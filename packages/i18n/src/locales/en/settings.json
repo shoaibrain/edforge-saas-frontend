@@ -1896,7 +1896,9 @@
     "notFound": "We couldn't find that. It may have been removed.",
     "conflict": "Someone else changed this while you were editing. Their version is loaded; check it and save again.",
     "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
-    "failed": "Something went wrong. Try again."
+    "failed": "Something went wrong. Try again.",
+    "archived": "This school is archived, so it can't be changed. An organization admin can restore it.",
+    "purgeSetup": "Only a school still being set up can be deleted. Archive this one instead."
   },
   "root": {
     "phone": {
@@ -2584,6 +2586,18 @@
         "title": "Receipt preview",
         "sub": "How a receipt from this school looks. A sample, not a real receipt."
       }
+    },
+    "backlog": {
+      "row": "Check for missing attendance",
+      "value_one": "Last {{n}} school day",
+      "value_other": "Last {{n}} school days",
+      "edit": "Change how far back",
+      "title": "Missing attendance",
+      "sub": "Today lists classes with no attendance taken on this many school days before today.",
+      "label": "School days to check",
+      "range": "Between {{min}} and {{max}} school days.",
+      "saved_one": "Today now checks the last school day.",
+      "saved_other": "Today now checks the last {{n}} school days."
     }
   },
   "staffAttendance": {

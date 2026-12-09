@@ -214,6 +214,29 @@ describe('School overview', () => {
     expect(screen.queryByRole('button', { name: 'Change attendance rules' })).not.toBeInTheDocument()
   })
 
+  it('shows how far back Today checks attendance, and lets a principal change only that (R4B-4)', async () => {
+    svc.getSchoolConfiguration.mockResolvedValue({ startTime: '10:00', endTime: '16:00', attendancePolicy: 'daily_presence', attendanceBacklogDays: 7 })
+    svc.updateSchoolConfiguration.mockResolvedValue({})
+    renderPage(PERSONAS.principal)
+    const rules = await screen.findByRole('region', { name: 'Attendance rules' })
+    expect(await within(rules).findByText('Last 7 school days')).toBeInTheDocument()
+    expect(within(rules).queryByRole('button', { name: 'Change attendance rules' })).not.toBeInTheDocument()
+    fireEvent.click(within(rules).getByRole('button', { name: 'Change how far back' }))
+    const panel = await screen.findByRole('dialog')
+    const days = within(panel).getByLabelText('School days to check')
+    fireEvent.change(days, { target: { value: '31' } })
+    expect(within(panel).getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.change(days, { target: { value: '10' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith('school-sm', { attendanceBacklogDays: 10 }))
+  })
+
+  it("shows the server's default window when the school set none", async () => {
+    renderPage(PERSONAS.orgAdmin)
+    const rules = await screen.findByRole('region', { name: 'Attendance rules' })
+    expect(await within(rules).findByText('Last 5 school days')).toBeInTheDocument()
+  })
+
   it('reads no branding, and shows none of its groups, for someone who may not view it', async () => {
     access.branding = false
     renderPage(PERSONAS.principal)

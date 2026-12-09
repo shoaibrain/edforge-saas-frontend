@@ -27,10 +27,14 @@ import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-clien
 import { SchoolRecordPanel, type SchoolRecordPart } from './SchoolRecordPanel'
 import { BrandingPanel, type BrandingPart } from './BrandingPanel'
 import { AttendancePanel } from './AttendancePanel'
+import { BacklogPanel } from './BacklogPanel'
+import { backlogDaysOf } from '@/lib/settings/backlog'
+import { rolesAt } from '@/lib/today-jobs'
+import { useAuthStore } from '@/stores/auth.store'
 import { useSchoolBrandingIfAllowed, type ProfileSection } from './profile-hooks'
 
 type CurrentYear = Awaited<ReturnType<typeof getCurrentAcademicYear>>
-type Editing = { kind: 'record'; part: SchoolRecordPart } | { kind: 'branding'; part: BrandingPart } | { kind: 'attendance' } | null
+type Editing = { kind: 'record'; part: SchoolRecordPart } | { kind: 'branding'; part: BrandingPart } | { kind: 'attendance' } | { kind: 'backlog' } | null
 
 interface ConfigLike {
   schoolDays?: number[]
@@ -38,6 +42,7 @@ interface ConfigLike {
   endTime?: string
   periodDuration?: number
   attendancePolicy?: string
+  attendanceBacklogDays?: number
   features?: { staffAttendance?: boolean }
 }
 
@@ -80,6 +85,9 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
   })
   const year = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId), enabled: false }).data
   const [editing, setEditing] = useState<Editing>(null)
+  // The backlog window is the one setting a principal may change (#1628 R4B-4).
+  const user = useAuthStore((s) => s.user)
+  const mayEditBacklog = isAdmin || rolesAt(user, schoolId).includes('Principal')
 
   const c = (config.data ?? {}) as ConfigLike
   const defaultDays = localeDefaults.schoolDayIndices.join(',')
@@ -201,7 +209,7 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
 
   const attendance = (
     <Section id="attendance">
-      <GroupedList header={t('schoolPages.profile.groups.attendance')} footer={isAdmin ? undefined : t('schoolPages.attendance.adminOnly')}>
+      <GroupedList header={t('schoolPages.profile.groups.attendance')} footer={isAdmin || mayEditBacklog ? undefined : t('schoolPages.attendance.adminOnly')}>
         <ListRow
           title={t('schoolPages.attendance.cardTitle')}
           value={policy ? t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }) : notSet}
@@ -210,7 +218,9 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
           title={t('schoolPages.profile.rows.staffAttendance')}
           value={c.features?.staffAttendance ? t('schoolPages.profile.values.on') : t('schoolPages.profile.values.off')}
         />
+        {config.data && <ListRow title={t('schoolPages.backlog.row')} value={t('schoolPages.backlog.value', { count: backlogDaysOf(c), n: n(String(backlogDaysOf(c))) })} />}
         {isAdmin && edit(t('schoolPages.profile.edit.attendance'), { kind: 'attendance' })}
+        {mayEditBacklog && config.data && edit(t('schoolPages.backlog.edit'), { kind: 'backlog' })}
       </GroupedList>
     </Section>
   )
@@ -245,6 +255,7 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
         <BrandingPanel part={editing.part} schoolId={schoolId} data={branding.data as BrandingResponse} onClose={() => setEditing(null)} />
       )}
       {editing?.kind === 'attendance' && <AttendancePanel schoolId={schoolId} onClose={() => setEditing(null)} />}
+      {editing?.kind === 'backlog' && <BacklogPanel schoolId={schoolId} days={backlogDaysOf(c)} onClose={() => setEditing(null)} />}
     </>
   )
 }
