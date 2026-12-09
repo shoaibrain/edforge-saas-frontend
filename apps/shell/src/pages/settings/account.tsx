@@ -9,7 +9,7 @@
  * R4B-6) and mirrors province and municipality into state and city for
  * older readers; nothing is packed into street2. GENERIC keeps street,
  * city, state, postal code and country, plus a landmark. An address needs a
- * street, or a ward and a municipality.
+ * street, or a ward and a municipality. The photo uploads in place (R4B-6).
  */
 
 import { useMemo, useState } from 'react'
@@ -19,11 +19,12 @@ import { toast } from 'sonner'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Button, GroupedList, ListRow, Modal, ModalFooter, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { Button, GroupedList, ListRow, Modal, ModalFooter, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { formatSchoolTime, localDigits, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
-import { useCurrentUserProfile, userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
+import { useCurrentUserProfile } from '@/hooks/useCurrentUserAvatar'
+import { ProfilePhoto } from '@/components/settings/ProfilePhoto'
 import { isTotpOn, useMfaPreference } from '@/hooks/useMfa'
 import { useShell } from '@/lib/shell-context'
 import { useArchetype } from '@/lib/settings/archetype'
@@ -222,7 +223,7 @@ function ProfileGroups({ profile, loaded, onEdit }: { profile: UserResponseDto; 
       <div className="flex flex-col gap-5">
         <SettingsCard label={t('account.page.detailsLabel')}>
           <div className="flex items-center gap-3.5">
-            <Avatar decorative size="xl" shape="circle" src={userAvatarSrc(profile)} name={shownName} alt="" />
+            <ProfilePhoto profile={profile} name={shownName} />
             <span className="flex min-w-0 flex-col gap-0.5">
               <b className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 {shownName}

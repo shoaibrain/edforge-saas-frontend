@@ -141,7 +141,16 @@
       "landmarkHelp": "A nearby place that helps find the address. Optional.",
       "landmarkTooLong": "Keep the landmark to 120 characters.",
       "addressAnchor": "Add a street, or a ward and a municipality.",
-      "wardOf": "Ward {{n}}"
+      "wardOf": "Ward {{n}}",
+      "photo": {
+        "add": "Add photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "saved": "Your photo is saved.",
+        "removed": "Your photo is removed.",
+        "type": "Choose a JPEG, PNG or WebP picture.",
+        "size": "Choose a picture of 2 MB or less."
+      }
     }
   },
   "security": {

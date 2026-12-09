@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   mfaOn: false,
 }))
 const updateUser = vi.hoisted(() => vi.fn())
+const photo = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('sonner', () => ({ toast }))
@@ -47,7 +48,10 @@ vi.mock('@/lib/shell-context', () => ({
   useShell: () => ({ availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate')] }),
   useTenant: () => ({ archetype: state.archetype }),
 }))
-vi.mock('@/services/users.service', () => ({ usersService: { updateUser } }))
+vi.mock('@/services/users.service', () => ({
+  usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
+}))
+vi.mock('@/hooks/useApiImage', () => ({ useApiImage: () => null }))
 
 import AccountPage from '../account'
 
@@ -258,10 +262,32 @@ describe('Your profile', () => {
     expect(within(panel).getByText('How you sign in. Ask an organization admin if it needs to change.')).toBeInTheDocument()
   })
 
-  it('offers no Change photo until uploads exist (R4B-6), and no developer note', () => {
+  it('adds a photo through a signed upload, and refuses a file the server would (R4B-6)', async () => {
+    const put = vi.fn().mockResolvedValue({ ok: true, status: 200 })
+    vi.stubGlobal('fetch', put)
+    photo.start.mockResolvedValue({ uploadUrl: 'https://uploads.test/p?sig=1', key: 'photos/u/1.png', headers: { 'x-amz-meta-user': 'u' }, expiresIn: 300 })
+    photo.complete.mockResolvedValue({ photoVersion: '2', photoUrl: '/users/u/photo?v=2' })
     renderPage(PERSONAS.teacher)
-    expect(screen.queryByRole('button', { name: 'Change photo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument()
+    const input = screen.getByLabelText('Add photo', { selector: 'input' })
+    fireEvent.change(input, { target: { files: [new File(['x'], 'me.gif', { type: 'image/gif' })] } })
+    expect(toast.error).toHaveBeenCalledWith('Choose a JPEG, PNG or WebP picture.')
+    const png = new File(['x'], 'me.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [png] } })
+    await waitFor(() => expect(photo.complete).toHaveBeenCalledWith(PERSONAS.teacher.id, 'photos/u/1.png'))
+    expect(photo.start).toHaveBeenCalledWith(PERSONAS.teacher.id, { contentType: 'image/png', size: 1 })
+    expect(put).toHaveBeenCalledWith('https://uploads.test/p?sig=1', { method: 'PUT', body: png, headers: { 'Content-Type': 'image/png', 'x-amz-meta-user': 'u' } })
+    expect(toast.success).toHaveBeenCalledWith('Your photo is saved.')
     expect(document.querySelector('[data-pending-backend]')).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it('offers to change or remove a photo the person has', async () => {
+    photo.remove.mockResolvedValue(undefined)
+    renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { photoUrl: '/users/u/photo?v=1', photoVersion: '1' }))
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+    await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
   })
 
   it('never shows the account ID, and copies it for support', async () => {

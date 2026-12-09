@@ -62,6 +62,9 @@ export interface UserResponseDto {
   phone?: string
   phoneCountryCode?: string
   avatarUrl?: string
+  /** R4B-6: present with an uploaded photo; `/users/{id}/photo?v={photoVersion}`, read with the token. */
+  photoVersion?: string
+  photoUrl?: string
   address?: UserAddress
   globalRole: GlobalRole
   status: 'pending' | 'active' | 'inactive' | 'suspended'
@@ -755,7 +758,36 @@ export async function getLoginHistory(
 // CONVENIENCE EXPORTS
 // ============================================================================
 
+// ============================================================================
+// PROFILE PHOTO (#1628 R4B-6)
+// ============================================================================
+
+export interface PhotoUploadTicket {
+  uploadUrl: string
+  key: string
+  /** Signed into the URL: the PUT must carry them. */
+  headers?: Record<string, string>
+  expiresIn: number
+}
+
+/** Ask where to upload a photo: `{ contentType, size }` must already pass `photoProblem`. */
+export async function startPhotoUpload(userId: string, body: { contentType: string; size: number }): Promise<PhotoUploadTicket> {
+  return apiPost<PhotoUploadTicket>(`/users/${encodeURIComponent(userId)}/photo`, body)
+}
+
+/** Use the uploaded photo. */
+export async function completePhotoUpload(userId: string, key: string): Promise<{ photoVersion: string; photoUrl: string }> {
+  return apiPatch<{ photoVersion: string; photoUrl: string }>(`/users/${encodeURIComponent(userId)}/photo`, { key })
+}
+
+export async function removePhoto(userId: string): Promise<void> {
+  return apiDelete<void>(`/users/${encodeURIComponent(userId)}/photo`)
+}
+
 export const usersService = {
+  startPhotoUpload,
+  completePhotoUpload,
+  removePhoto,
   // User profile
   getUser,
   listUsers,
