@@ -114,6 +114,15 @@ describe('Student accounts', () => {
     expect(within(chips).getByRole('button', { name: /accountsList\.chips\.all 40/ })).toBeInTheDocument()
   })
 
+  it('Late asks the server for its ranking with who to call, keeps its order, and counts nothing (R4B-5)', () => {
+    h.search = { chip: 'late' }
+    render(<Page />)
+    expect(h.listArgs[0]).toEqual(['s', { sort: 'daysLate', include: 'payerContact', enrollment: 'active' }])
+    const chips = screen.getByRole('group', { name: 'accountsList.chips.label' })
+    expect(within(chips).getByRole('button', { name: 'accountsList.chips.late' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('columnheader', { name: 'accountsList.contact.label' })).toBeInTheDocument()
+  })
+
   it('a search goes to the server over every account', () => {
     h.search = { q: 'aadesh' }
     render(<Page />)

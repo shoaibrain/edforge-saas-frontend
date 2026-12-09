@@ -54,7 +54,7 @@ import { withPageReset, type AccountsSearch } from '../../../lib/finance'
 import { accountFilters, accountGroups, accountsAnyStatus } from '../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
-import { accountsListSpec, statusLabel } from './accounts-list-spec'
+import { ContactCell, accountsListSpec, statusLabel } from './accounts-list-spec'
 import { accountListParams, accountRow } from './accounts-view'
 
 const MIN_SEARCH = 2
@@ -81,9 +81,11 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
   const everyone = search.chip === 'all' || search.chip === 'clear'
   const searching = query.length >= MIN_SEARCH
+  // Late (R4B-5, the overview's Late link): the server's ranking with who to call, kept in its order.
+  const ranked = search.chip === 'late' && !searching
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
   // Enrolled students unless the sheet says Any status (B-5); a search finds anyone.
-  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined }, everyone ? 'all' : 'owes', searching ? query : null))
+  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null))
   // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
   const yearName = useCurrentAcademicYear(schoolId).data?.name
   const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
@@ -91,7 +93,8 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
   const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t), value), [t, list.items, value])
   const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, status: undefined, sel: undefined }))
-  const rows = filters.filter(list.items).sort((a, b) => b.balance - a.balance)
+  const picked = filters.filter(list.items)
+  const rows = ranked ? picked : picked.sort((a, b) => b.balance - a.balance)
   const listName = t('phoneLists.accounts.list')
 
   const danger = 'text-[rgb(var(--state-danger-fg))]'
@@ -142,9 +145,17 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
     lang: 'en',
     gradeLabel: (g) => gradeLabelOf(g, t),
     onOpen: () => {},
-    phoneLine: (r) => metaOf(r.account),
+    phoneLine: (r) =>
+      ranked ? (
+        <span className="flex flex-col gap-0.5">
+          {metaOf(r.account) && <span>{metaOf(r.account)}</span>}
+          <ContactCell row={r} t={t} />
+        </span>
+      ) : (
+        metaOf(r.account)
+      ),
     phoneBalance: (r) => balanceOf(r.account),
-    empty: everyone ? k('noAccounts') : k('nobodyOwes'),
+    empty: everyone ? k('noAccounts') : ranked ? t('accountsList.empty.noneLate') : k('nobodyOwes'),
   })
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 

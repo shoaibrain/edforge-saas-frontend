@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { StudentAccount } from '@edforge/types'
-import { accountChipOf, accountRow, loadedAccountsView } from '../accounts-view'
+import { accountChipOf, accountListParams, accountRow, loadedAccountsView } from '../accounts-view'
 
 const acc = (id: string, grade: string, balance: number, over: Partial<StudentAccount> = {}) =>
   ({ id, studentId: id, schoolId: 's', studentName: id, gradeLevel: grade, balance, totalPaid: 0, createdAt: '', updatedAt: '', ...over }) as StudentAccount
@@ -33,7 +33,28 @@ describe('accountChipOf', () => {
   it('widens to everyone for All or the old Nothing owed; any other chip is Owes', () => {
     expect(accountChipOf({ chip: 'all' })).toBe('all')
     expect(accountChipOf({ chip: 'clear' })).toBe('all')
-    expect(accountChipOf({ chip: 'late' })).toBe('owes')
+    expect(accountChipOf({ chip: 'late' })).toBe('late')
+    expect(accountChipOf({ chip: 'previous' })).toBe('owes')
     expect(accountChipOf({})).toBe('owes')
+  })
+})
+
+describe('Late, families to contact (R4B-5)', () => {
+  const byGrade = (a: string, b: string) => Number(a) - Number(b)
+  it('asks the server to rank who is late, with who to call', () => {
+    expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
+    expect(accountListParams({ sort: 'owed', status: 'all' }, 'late', null)).toEqual({ sort: 'overdueAmount', include: 'payerContact' })
+    expect(accountListParams({}, 'late', 'asha')).toEqual({ search: 'asha' })
+    expect(accountListParams({}, 'owes', null)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
+  })
+  it("keeps the server's order and reads days late and the contact; null is no one to call, absent is unread", () => {
+    const list = [
+      acc('a', '3', 100, { overdueAmount: 100, daysLate: 70, payerContact: { name: 'Sita', relationship: 'mother', phone: '+977 98', source: 'contact' } }),
+      acc('b', '3', 900, { overdueAmount: 900, daysLate: 12, payerContact: null }),
+      acc('c', '3', 500, { overdueAmount: 500, daysLate: 5 }),
+    ]
+    const view = loadedAccountsView(list, undefined, byGrade, { ranked: true })
+    expect(view.rows.map((r) => r.name)).toEqual(['a', 'b', 'c'])
+    expect(view.rows.map((r) => [r.daysLate, r.contact === undefined ? 'unread' : r.contact?.name ?? null])).toEqual([[70, 'Sita'], [12, null], [5, 'unread']])
   })
 })

@@ -3115,12 +3115,16 @@
       "families": "Families",
       "status": "Status",
       "enrolled": "Enrolled",
-      "anyStatus": "Any status"
+      "anyStatus": "Any status",
+      "rank": "Rank by",
+      "rankDays": "Most days late",
+      "rankAmount": "Most overdue"
     },
     "chips": {
       "label": "Accounts",
       "owes": "Owes",
-      "all": "All"
+      "all": "All",
+      "late": "Late — families to contact"
     },
     "showing": {
       "search": "Searching every account",
@@ -3132,7 +3136,9 @@
       "loading": "Loading every account…",
       "none": "No student accounts yet.",
       "filtered": "No account matches.",
-      "clear": "Show every account"
+      "clear": "Show every account",
+      "noneLate": "No one is late.",
+      "latePartial": "Some invoices could not be read just now, so the late list is incomplete."
     },
     "table": {
       "child": "Child",
@@ -3172,6 +3178,13 @@
       "transferred": "Transferred",
       "withdrawn": "Withdrawn",
       "suspended": "Suspended"
+    },
+    "contact": {
+      "label": "Who to call",
+      "none": "No one to call",
+      "named": "{{name}} ({{relationship}})",
+      "call": "Call {{name}}, {{phone}}",
+      "noPhone": "No phone recorded"
     }
   },
   "accountPage": {

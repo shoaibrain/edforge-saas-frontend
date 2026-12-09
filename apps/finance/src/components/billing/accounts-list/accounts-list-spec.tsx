@@ -6,6 +6,9 @@
  * invoices, the balance with what of it is overdue). Both take their words
  * from the same formatters.
  *
+ * Late (R4B-5) ranks the late accounts on the server: its rows add how many
+ * days late and Who to call (the payer contact, with a call link).
+ *
  * Last payment is priority 2: Quick look beside the table drops it. Nothing here
  * fetches; the page owns its reads (the account list's server pages).
  */
@@ -29,6 +32,29 @@ export interface AccountsSpecContext {
   phoneLine: (row: AccountRow) => ReactNode
   phoneBalance: (row: AccountRow) => ReactNode
   empty: string
+  /** The Late ranking: adds days late and Who to call. */
+  ranked?: boolean
+}
+
+/** Who to call about a row: the payer's name and relationship, with a call link; "No one to call" when null; nothing when not read. */
+export function ContactCell({ row, t }: { row: Pick<AccountRow, 'contact'>; t: Translate }) {
+  const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.contact.${key}`, o)
+  const c = row.contact
+  if (c === undefined) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
+  if (c === null) return <span className="text-[rgb(var(--text-secondary))]">{k('none')}</span>
+  const tel = c.phone?.replace(/[^\d+]/g, '')
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate font-medium text-[rgb(var(--text-primary))]">{c.relationship ? k('named', { name: c.name, relationship: c.relationship }) : c.name}</span>
+      {c.phone && tel ? (
+        <a href={`tel:${tel}`} className="w-fit text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))] hover:underline" aria-label={k('call', { name: c.name, phone: c.phone })}>
+          {c.phone}
+        </a>
+      ) : (
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('noPhone')}</span>
+      )}
+    </span>
+  )
 }
 
 export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
@@ -78,7 +104,10 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
       label: k('table.late'),
       value: (r) =>
         r.late !== null && r.late > 0 ? (
-          <span className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('phone.overdueAmount', { amount: c.money(r.late) })}</span>
+          <span className="flex flex-col">
+            <span className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('phone.overdueAmount', { amount: c.money(r.late) })}</span>
+            {c.ranked && r.daysLate !== null && <span className="text-[rgb(var(--text-secondary))]">{k('table.daysLate', { count: r.daysLate })}</span>}
+          </span>
         ) : r.late === 0 && r.owed - r.previous > 0 ? (
           <span className="text-[rgb(var(--text-secondary))]">{k('table.notDue')}</span>
         ) : (
@@ -88,6 +117,19 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
       column: { className: 'text-xs' },
       priority: 1,
     },
+    ...(c.ranked
+      ? [
+          {
+            id: 'contact',
+            label: k('contact.label'),
+            text: (r: AccountRow) => (r.contact ? [r.contact.name, r.contact.phone].filter(Boolean).join(' ') : ''),
+            value: (r: AccountRow) => <ContactCell row={r} t={c.t} />,
+            card: 'none',
+            column: { className: 'text-sm' },
+            priority: 1,
+          } satisfies FieldSpec<AccountRow>,
+        ]
+      : []),
     {
       id: 'last',
       label: k('table.last'),

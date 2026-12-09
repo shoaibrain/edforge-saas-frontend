@@ -1,17 +1,18 @@
 /**
  * Student accounts on the desktop, as the server pages them (S4-07): each
  * row is one account as the list sends it, with no invoice read behind it.
- * The chips are the ones the list API can filter (who owes, everyone); the
+ * The chips are the ones the list API can filter (who owes, who is late,
+ * ranked with who to call (R4B-5), everyone); the
  * Grade filter narrows the pages loaded so far (the API has no grade filter
  * yet, edforge#1611), and the page says so. Status (B-5): the list and its
  * summary default to enrolled students; Any status drops that filter.
  */
-import type { StudentAccount } from '@edforge/types'
+import type { PayerContact, StudentAccount } from '@edforge/types'
 import { roundMoney } from '../../../utils/amount'
 import type { AccountsSearch } from '../../../lib/finance'
 
-/** The chips the account list API can filter: `hasOutstandingBalance`, or none. */
-export const DESKTOP_ACCOUNT_CHIPS = ['owes', 'all'] as const
+/** The chips the account list API can filter: `hasOutstandingBalance`, the late ranking (`sort`), or none. */
+export const DESKTOP_ACCOUNT_CHIPS = ['owes', 'late', 'all'] as const
 export type AccountChip = (typeof DESKTOP_ACCOUNT_CHIPS)[number]
 
 /**
@@ -19,9 +20,15 @@ export type AccountChip = (typeof DESKTOP_ACCOUNT_CHIPS)[number]
  * (enrolled or not, so the counter finds anyone), else who owes or everyone,
  * of enrolled students unless Status is any (`enrollment=active`, B-5).
  */
-export function accountListParams(search: Pick<AccountsSearch, 'status'>, chip: AccountChip, query: string | null): { search?: string; hasOutstandingBalance?: true; enrollment?: 'active' } {
+export function accountListParams(
+  search: Pick<AccountsSearch, 'status' | 'sort'>,
+  chip: AccountChip,
+  query: string | null,
+): { search?: string; hasOutstandingBalance?: true; enrollment?: 'active'; sort?: 'daysLate' | 'overdueAmount'; include?: 'payerContact' } {
   if (query) return { search: query }
   const enrollment = search.status === 'all' ? {} : { enrollment: 'active' as const }
+  // Late (R4B-5): the server ranks the accounts with something past due, with who to call; one page, no cursor.
+  if (chip === 'late') return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment }
   return chip === 'all' ? enrollment : { hasOutstandingBalance: true, ...enrollment }
 }
 
@@ -31,7 +38,8 @@ export const namedStudentStatus = (a: Pick<StudentAccount, 'studentStatus'>): (t
   (NAMED_STUDENT_STATUSES as readonly string[]).includes(a.studentStatus ?? '') ? (a.studentStatus as (typeof NAMED_STUDENT_STATUSES)[number]) : null
 
 /** A link to everyone (All, or the old Nothing owed) widens the list; any other chip is Owes. */
-export const accountChipOf = (search: Pick<AccountsSearch, 'chip'>): AccountChip => (search.chip === 'all' || search.chip === 'clear' ? 'all' : 'owes')
+export const accountChipOf = (search: Pick<AccountsSearch, 'chip'>): AccountChip =>
+  search.chip === 'all' || search.chip === 'clear' ? 'all' : search.chip === 'late' ? 'late' : 'owes'
 
 export interface AccountRow {
   account: StudentAccount
@@ -42,6 +50,10 @@ export interface AccountRow {
   previous: number
   /** What is past due (`overdueAmount`, edforge#1612); null from a server that does not send it. */
   late: number | null
+  /** Days since the oldest open invoice fell due; null when the server does not send it. */
+  daysLate: number | null
+  /** Who to call (`include=payerContact`): null = no one can be contacted, undefined = not read. */
+  contact: PayerContact | null | undefined
 }
 
 export function accountRow(a: StudentAccount): AccountRow {
@@ -52,13 +64,22 @@ export function accountRow(a: StudentAccount): AccountRow {
     owed: roundMoney(a.balance),
     previous: roundMoney(Math.max(0, a.openingBalanceRemaining ?? 0)),
     late: typeof a.overdueAmount === 'number' ? roundMoney(a.overdueAmount) : null,
+    daysLate: typeof a.daysLate === 'number' ? a.daysLate : null,
+    contact: a.payerContact,
   }
 }
 
 /** The loaded rows in the Grade asked for, most owed first; and every grade among them. */
-export function loadedAccountsView(accounts: readonly StudentAccount[], grade: string | undefined, compareGrades: (a: string, b: string) => number): { rows: AccountRow[]; grades: string[] } {
+export function loadedAccountsView(
+  accounts: readonly StudentAccount[],
+  grade: string | undefined,
+  compareGrades: (a: string, b: string) => number,
+  { ranked = false }: { ranked?: boolean } = {},
+): { rows: AccountRow[]; grades: string[] } {
   const all = accounts.map(accountRow)
-  const rows = (grade ? all.filter((r) => r.grade === grade) : all).sort((x, y) => y.owed - x.owed || x.name.localeCompare(y.name))
+  const picked = grade ? all.filter((r) => r.grade === grade) : all
+  // A ranked list (Late) keeps the server's order; otherwise most owed first.
+  const rows = ranked ? picked : picked.sort((x, y) => y.owed - x.owed || x.name.localeCompare(y.name))
   const grades = [...new Set(all.map((r) => r.grade).filter((g): g is string => !!g))].sort(compareGrades)
   return { rows, grades }
 }

@@ -87,9 +87,11 @@ function DesktopStudentAccounts() {
   const money = (n: number) => (settingsReady ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const short = (n: number) => (settingsReady ? formatCompact(n) : '—')
 
-  const view = useMemo(() => loadedAccountsView(list.items, search.grade, compareGrades), [list.items, search.grade])
-  // Chip counts are the summary's, never the pages loaded.
-  const chipCount = (c: (typeof DESKTOP_ACCOUNT_CHIPS)[number]) => (accounts ? (c === 'owes' ? accounts.owing : accounts.total) : null)
+  // Late (R4B-5): the server's ranking of who is late, with who to call; its order is kept.
+  const ranked = chip === 'late' && !searching
+  const view = useMemo(() => loadedAccountsView(list.items, search.grade, compareGrades, { ranked }), [list.items, search.grade, ranked])
+  // Chip counts are the summary's, never the pages loaded; the summary does not count Late, so Late shows none.
+  const chipCount = (c: (typeof DESKTOP_ACCOUNT_CHIPS)[number]) => (c === 'late' ? null : accounts ? (c === 'owes' ? accounts.owing : accounts.total) : null)
   const total = searching ? null : chipCount(chip)
   const selected = search.sel ? view.rows.find((r) => r.account.studentId === search.sel) : undefined
   const filtered = searching || !!search.grade || chip !== 'owes' || !enrolledOnly
@@ -97,14 +99,22 @@ function DesktopStudentAccounts() {
   const gradeOnLoaded = !!search.grade && list.hasMore
   const showing = searching ? k('showing.search') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
-  const emptyText = list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
+  const emptyText = ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
   // One declaration of the list (S8-05): the table's columns here, the card slots on a phone.
-  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText })
+  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText, ranked })
 
   // Every row of the list, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
-    const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Last payment']
-    const cells = view.rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.account.lastPaymentDate ?? ''])
+    const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Last payment', ...(ranked ? ['Days late', 'Who to call', 'Phone'] : [])]
+    const cells = view.rows.map((r) => [
+      r.name,
+      r.grade ?? '',
+      r.owed,
+      r.late ?? '',
+      r.previous,
+      r.account.lastPaymentDate ?? '',
+      ...(ranked ? [r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? ''] : []),
+    ])
     const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -187,6 +197,15 @@ function DesktopStudentAccounts() {
               options={[{ value: '', label: k('toolbar.enrolled') }, { value: 'all', label: k('toolbar.anyStatus') }]}
               onChange={(v) => set({ status: v === 'all' ? 'all' : undefined, sel: undefined })}
             />
+            {ranked && (
+              <PillSelect
+                label={k('toolbar.rank')}
+                value={search.sort === 'owed' ? 'owed' : ''}
+                active={search.sort === 'owed'}
+                options={[{ value: '', label: k('toolbar.rankDays') }, { value: 'owed', label: k('toolbar.rankAmount') }]}
+                onChange={(v) => set({ sort: v === 'owed' ? 'owed' : undefined, sel: undefined })}
+              />
+            )}
             <PillSelect
               label={k('toolbar.grade')}
               value={search.grade ?? ''}
@@ -214,7 +233,9 @@ function DesktopStudentAccounts() {
             const count = chipCount(c)
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'owes' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{count !== null ? num(count) : '—'}</b>
+                {k(`chips.${c}`)}
+                {c !== 'late' && ' '}
+                {c !== 'late' && <b className="font-semibold tabular-nums">{count !== null ? num(count) : '—'}</b>}
               </button>
             )
           })}
@@ -222,6 +243,14 @@ function DesktopStudentAccounts() {
         <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>
       </div>
 
+      {ranked && list.partial && (
+        <InlineAlert variant="warning">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('empty.latePartial')}
+            <button type="button" className="font-semibold underline" onClick={() => list.refetch()}>{k('empty.retry')}</button>
+          </span>
+        </InlineAlert>
+      )}
       {!ready ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
       ) : (
