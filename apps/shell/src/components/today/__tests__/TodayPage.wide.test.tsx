@@ -16,6 +16,9 @@ import { SCHOOLS } from '@/test/personas'
 const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
 const data = vi.hoisted(() => ({
+  user: null as Record<string, unknown> | null,
+  mine: { state: 'unknown', sections: [] } as { state: string; sections: unknown[] },
+  byGrade: null as Record<string, unknown> | null,
   denied: new Set<string>(),
   year: { data: { yearId: 'year-1', name: '2083-84' } as unknown, isSuccess: true, isError: false, isLoading: false },
   detail: {} as Record<string, unknown>,
@@ -33,6 +36,8 @@ const data = vi.hoisted(() => ({
   shell: null as { user: { tenantId: string }; onboardingCompletedAt: string | null } | null,
 }))
 
+vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: data.user }) }))
+vi.mock('../../../hooks/useMySections', () => ({ useMySections: () => data.mine }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
@@ -42,6 +47,8 @@ vi.mock('../../../lib/shell-context', () => ({
 }))
 vi.mock('../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ greeting: 'Good morning', date: 'Monday 7 December' }) }))
 vi.mock('@edforge/abac', () => ({
+  isSchoolLead: (user: { globalRole?: string; schoolRoles?: Record<string, string[]> } | null, schoolId: string) =>
+    !!user && (user.globalRole === 'TenantAdmin' || (user.schoolRoles?.[schoolId] ?? []).some((r) => r === 'Principal' || r === 'VicePrincipal')),
   usePermissionCheck: () => (ctx: { resource: string }) => !data.denied.has(ctx.resource),
   useCanAccess: () => true,
 }))
@@ -68,8 +75,10 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,
+  useTodayByGrade: (schoolId: string | null) => (schoolId ? data.byGrade : null),
 }))
-import { NoSchoolToday, WideToday } from '../WideToday'
+import { NoSchoolToday } from '../WideToday'
+import { TodayPage } from '../TodayPage'
 import { owedSummary } from '../../../../../../packages/finance-services/src/utils/owed'
 
 const owedOf = (rows: Array<[number, number, number]>) => {
@@ -77,11 +86,23 @@ const owedOf = (rows: Array<[number, number, number]>) => {
   return owedSummary({ outstanding: agingReport.reduce((n, b) => n + b.amount, 0), agingReport, totalInvoiced: 0, totalCollected: 0 })
 }
 
+const ROLE = { principal: 'Principal', teacher: 'Teacher', accountant: 'Accountant' } as const
+
+/** The persona as a signed-in user at the school; a teacher may not see billing. */
+function signIn(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
+  data.user =
+    persona === 'admin'
+      ? { id: 'u-admin', globalRole: 'TenantAdmin', assignments: {}, schoolRoles: {} }
+      : { id: `u-${persona}`, globalRole: 'User', assignments: { [SCHOOL]: ROLE[persona] }, schoolRoles: { [SCHOOL]: [ROLE[persona]] } }
+  if (persona === 'teacher') data.denied.add('billing')
+}
+
 function show(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
+  signIn(persona)
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={qc}>
-      <WideToday persona={persona} schoolId={SCHOOL} />
+      <TodayPage schoolId={SCHOOL} />
     </QueryClientProvider>,
   )
 }
@@ -101,6 +122,9 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   data.denied = new Set()
+  data.user = null
+  data.mine = { state: 'unknown', sections: [] }
+  data.byGrade = null
   data.year = { data: { yearId: 'year-1', name: '2083-84' }, isSuccess: true, isError: false, isLoading: false }
   data.detail = {
     status: 'ready',
@@ -134,11 +158,12 @@ afterEach(() => {
 })
 
 describe('the frame', () => {
-  it("heads the band with the page's one title and the day", () => {
+  it("heads the page with its one title and the day, above the band", () => {
     show('admin')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(within(band()).getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
-    expect(within(band()).getByText('Monday 7 December')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
+    expect(screen.getByText('Monday 7 December')).toBeInTheDocument()
+    expect(within(band()).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
   it("names the school's classrooms and students after the day, and leaves out what it can't count", () => {
@@ -160,15 +185,21 @@ describe('the frame', () => {
 })
 
 describe('the admin', () => {
-  it('draws one tile per classroom: who attended once taken, "Not marked" until then', () => {
+  it('lists attendance by grade, Nursery first, with "—" for a grade not marked yet', () => {
+    data.byGrade = {
+      '2': { total: 60, present: 55, absent: 5, recordedCount: 60 },
+      NUR: { total: 40, present: 38, absent: 2, recordedCount: 40 },
+      '10': { total: 50, present: 0, absent: 0, recordedCount: 0 },
+      '7': { total: 0, present: 0, absent: 0 },
+    }
     show('admin')
-    const tiles = within(screen.getByRole('list', { name: 'Classrooms today' })).getAllByRole('link')
-    expect(tiles).toHaveLength(10)
-    expect(tiles[0]).toHaveAccessibleName('Grade 1 A: 29 of 30 present')
-    expect(tiles[0]).toHaveTextContent('1 A 29 of 30')
-    expect(tiles[0]).toHaveAttribute('href', '/academics/classrooms/s1')
-    expect(tiles[4]).toHaveTextContent('5 A Not marked')
-    expect(tiles[4]).toHaveAttribute('href', '/academics/classrooms/s5?tab=progress&mode=attendance')
+    const rows = within(screen.getByRole('region', { name: 'Attendance by grade' })).getAllByRole('listitem')
+    expect(rows.map((r) => r.textContent)).toEqual(['Nursery2 absent38 of 40 present', 'Grade 25 absent55 of 60 present', 'Grade 10Not marked yet—'])
+  })
+
+  it('has no grade section on a day off or without the overview', () => {
+    show('admin')
+    expect(screen.queryByRole('region', { name: 'Attendance by grade' })).not.toBeInTheDocument()
   })
 
   it("shows the phone's figures as columns, each with its go link", () => {
@@ -179,26 +210,18 @@ describe('the admin', () => {
     expect(within(band()).getByText('NPR 1,10,700')).toBeInTheDocument()
   })
 
-  it('lists Needs you as a panel, one line each', () => {
+  it('leaves out of Needs you what a column already carries, and never calls that a clear day', () => {
     show('admin')
-    expect(needs()).toEqual(['6 classes haven’t taken attendance', '3 staff can’t sign in', '2 exams ready to publish'])
-  })
-
-  it('a taken classroom whose attendees the server does not count reads Taken, never a seat count', () => {
-    data.attendanceItems = (data.attendanceItems as Array<Record<string, unknown>>).map(({ presentCount: _p, ...r }) => r)
-    show('admin')
-    const tiles = within(screen.getByRole('list', { name: 'Classrooms today' })).getAllByRole('link')
-    expect(tiles[0]).toHaveTextContent('1 A Taken')
-    expect(tiles[0]).toHaveAccessibleName('Grade 1 A: taken, 30 students')
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Nothing needs you right now')).not.toBeInTheDocument()
   })
 })
 
 describe('the principal', () => {
-  it('reads the same classrooms and figures as the admin', () => {
+  it('reads the same figures as the admin; Needs you keeps what no column shows', () => {
     show('principal')
-    expect(within(screen.getByRole('list', { name: 'Classrooms today' })).getAllByRole('link')).toHaveLength(10)
     expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
-    expect(needs()).toEqual(['6 classes haven’t taken attendance', '2 exams ready to publish', '3 staff can’t sign in'])
+    expect(needs()).toEqual(['3 staff can’t sign in'])
   })
 
   it('shows fees today where the phone names the classes not marked, for information: it opens nothing (no Finance place)', () => {
@@ -226,7 +249,7 @@ describe('the done state (today-done)', () => {
     show('principal')
     expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
     expect(within(band()).getByText('94% present · 16 absent · all 10 classrooms marked')).toBeInTheDocument()
-    expect(needs()).toEqual(['2 exams ready to publish', '3 staff can’t sign in'])
+    expect(needs()).toEqual(['3 staff can’t sign in'])
   })
 
   it('never shows a share present while a student is still to mark, even with every classroom taken', () => {
@@ -235,14 +258,6 @@ describe('the done state (today-done)', () => {
     show('principal')
     expect(within(band()).queryByText(/% present/)).not.toBeInTheDocument()
     expect(within(band()).getByText('10 of 10 classrooms marked')).toBeInTheDocument()
-  })
-
-  it("draws the 90 % line on each classroom's bar, gold below it", () => {
-    allMarked()
-    const { container } = show('principal')
-    expect(container.querySelectorAll('[data-target]')).toHaveLength(10)
-    // 25 of 30 is 83 %: under the line.
-    expect(container.querySelectorAll('[data-below-target]')).toHaveLength(1)
   })
 
   it('says nothing needs the person only when every source answered and is clear', () => {
@@ -316,6 +331,43 @@ describe('the teacher', () => {
     expect(screen.queryByRole('list', { name: 'Your periods today' })).not.toBeInTheDocument()
     expect(within(band()).getByText('Class 7 B')).toBeInTheDocument()
   })
+  it('a principal who also teaches gets the school and their own classes on one page (C-01)', () => {
+    data.mine = { state: 'ready', sections: data.teacherSections }
+    data.user = { id: 'u-pt', globalRole: 'User', assignments: { [SCHOOL]: 'Principal' }, schoolRoles: { [SCHOOL]: ['Principal', 'Teacher'] } }
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <TodayPage schoolId={SCHOOL} />
+      </QueryClientProvider>,
+    )
+    // The school's columns, then the teacher's; no strip of one job's own.
+    expect(columns()).toContain('Take attendance')
+    expect(columns().indexOf('Review')).toBeLessThan(columns().indexOf('Take attendance'))
+    expect(screen.queryByRole('list', { name: 'Your periods today' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Your classes today' })).getAllByRole('listitem').length).toBeGreaterThan(0)
+    expect(needs()).toContain('Class 7 B attendance not taken')
+  })
+
+  it('a leader who teaches nothing has no teach job', () => {
+    data.mine = { state: 'ready', sections: [] }
+    show('principal')
+    expect(columns()).not.toContain('Take attendance')
+    expect(screen.queryByRole('region', { name: 'Your classes today' })).not.toBeInTheDocument()
+  })
+})
+
+describe('a role with none of the jobs', () => {
+  it("office staff keep the school's Today", () => {
+    data.user = { id: 'u-staff', globalRole: 'User', assignments: { [SCHOOL]: 'Staff' }, schoolRoles: { [SCHOOL]: ['Staff'] } }
+    data.denied = new Set(['billing'])
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <TodayPage schoolId={SCHOOL} />
+      </QueryClientProvider>,
+    )
+    expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
+  })
 })
 
 describe('the accountant', () => {
@@ -357,7 +409,8 @@ describe('the accountant', () => {
   it("columns are the phone's: take a payment, collected, late; Needs you the accounts late", () => {
     show('accountant')
     expect(columns()).toEqual(['Find a student', 'See payments', 'See accounts'])
-    expect(needs()).toEqual(['64 accounts late 31+ days'])
+    // The late accounts are the Overdue column's: Needs you does not repeat them.
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
   })
 })
 

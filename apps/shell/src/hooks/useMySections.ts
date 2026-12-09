@@ -21,9 +21,9 @@ export const mySectionsKeys = {
   sections: (schoolId: string, yearId: string, staffId: string) => ['home', 'my-sections', schoolId, yearId, staffId] as const,
 }
 
-export function useMySections(schoolId: string | null, academicYearId: string | undefined): MySections {
+export function useMySections(schoolId: string | null, academicYearId: string | undefined, { enabled = true }: { enabled?: boolean } = {}): MySections {
   const user = useAuthStore((s) => s.user)
-  const asks = !!user && mayTeach(user, schoolId)
+  const asks = enabled && !!user && mayTeach(user, schoolId)
   const own = useQuery({
     queryKey: mySectionsKeys.ownStaff(user?.id ?? ''),
     queryFn: () => getOwnStaffId(user!.id),

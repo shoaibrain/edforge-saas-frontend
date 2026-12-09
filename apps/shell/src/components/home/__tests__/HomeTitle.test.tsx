@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 /**
- * S7-08 (#902): Today has a visible title on a tablet and desktop (P-4
- * board 1). Phones render PhoneToday, which titles itself.
+ * S7-08 (#902): a student's Home has a visible title on a tablet and
+ * desktop (P-4 board 1).
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'

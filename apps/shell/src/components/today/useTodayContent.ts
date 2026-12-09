@@ -16,7 +16,6 @@ import { usePaymentsSummary } from '@edforge/finance-services'
 import { formatGatewayLabel } from '@edforge/types'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import type { ScaleRoom } from '@edforge/ui'
 import {
   staffSummaryKey,
   useDraftInvoiceCount,
@@ -32,7 +31,7 @@ import {
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
-import { classroomName } from '../../services/home.service'
+import { classroomName, type TeacherSectionItem } from '../../services/home.service'
 import {
   attendanceCard,
   cashBankSplit,
@@ -47,7 +46,6 @@ import {
   type NeedRow,
   type UpNextCard,
 } from '../../lib/today-cards'
-import { classAttendanceHref } from '../../lib/today-moments'
 import { clockIn, minutesOf, shortClock, teacherDay, weekdayOf, type DayRow, type DaySection, type RollState } from '../../lib/teacher-day'
 import type { DayItem } from '../home/phone/TodayLists'
 import type { DeckAbilities } from '../home/phone/TodayDeck'
@@ -71,9 +69,7 @@ export interface TodayContent {
   needsComplete: boolean
 }
 
-/** The admin's and the principal's strip: the classrooms expected today. Null while unknown. */
 export interface LeaderContent extends TodayContent {
-  rooms: ScaleRoom[] | null
   /** The year's open classrooms and the students enrolled, for the band's head row; null when not known. */
   facts: { classrooms: number | null; students: number | null }
   /** Columns shown for information only: the principal has no Finance place, so fees today opens nothing. */
@@ -126,8 +122,6 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
   const detail = useTodayAttendanceDetail(schoolId, yearId)
-  // The same overview and classroom reads, for each classroom's counts on the strip.
-  const roll = useSectionAttendanceItems(schoolId, yearId)
   // The overview's own mode when it sends one; else the school's setting or its archetype's default.
   const inferredMode = useAttendanceMode()
   const mode = effectiveAttendanceMode(detail.effectiveMode, inferredMode)
@@ -175,44 +169,11 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   // The row waits for each card's first answer, not for a refetch of one it already has.
   const deckSettled = attendance.state !== 'loading' && !fees.isLoading && !(staffLoading && staff === undefined) && !exams.isLoading
 
-  // The strip counts the classrooms the attendance card counts (T-1): under a once-a-day policy, the register ones.
-  const rooms = useMemo((): ScaleRoom[] | null => {
-    if (detail.status !== 'ready' || roll.isLoading) return null
-    const counted = new Set(
-      (mode === 'daily_presence' && detail.sections.some((s) => s.keepsDailyRegister === true)
-        ? detail.sections.filter((s) => s.keepsDailyRegister === true)
-        : detail.sections
-      ).map((s) => s.sectionId),
-    )
-    const complete = new Map(detail.sections.map((s) => [s.sectionId, s.isComplete]))
-    return roll.sections
-      .filter((s) => counted.has(s.sectionId))
-      .map((s) => {
-        const taken = complete.get(s.sectionId) === true
-        const words = s.name.trim().split(/\s+/)
-        // The grade is the name without its section ("Grade 7 A" → "Grade 7"), for the rows of a large school.
-        const grade = words.length > 1 ? words.slice(0, -1).join(' ') : s.name
-        return {
-          id: s.sectionId,
-          name: s.name,
-          code: roomCode(s.name),
-          grade,
-          gradeShort: roomCode(grade),
-          students: s.studentCount ?? 0,
-          // Who attended, only once the roll is complete and the server counts them; never a seat count.
-          present: taken && s.presentCount !== undefined ? s.presentCount : null,
-          taken,
-          href: taken ? `/academics/classrooms/${s.sectionId}` : classAttendanceHref(s.sectionId),
-        }
-      })
-  }, [detail.status, detail.sections, roll.isLoading, roll.sections, mode])
-
   return {
     cards,
     settled: deckSettled,
     needs,
     abilities,
-    rooms,
     facts: { classrooms: detail.classroomsInYear, students: detail.students?.enrolled ?? null },
     readOnly: persona === 'principal' ? ['fees'] : [],
     needsComplete:
@@ -266,8 +227,13 @@ const rank = (order: readonly string[], id: string) => {
   return i === -1 ? order.length : i
 }
 
-/** The teacher (T3, T5). */
-export function useTeacherToday(schoolId: string): TeacherContent {
+/**
+ * The teacher (T3, T5). `own` is the classrooms the user teaches when the
+ * page has already read them (a leader who also teaches, Round 4 C-01): the
+ * server scopes a plain teacher's section list to their own classrooms, not a
+ * leader's, so a leader's teach job passes its own list instead.
+ */
+export function useTeacherToday(schoolId: string, own?: { sections: TeacherSectionItem[]; isLoading: boolean }): TeacherContent {
   const { t } = useTranslation('dashboard')
   const num = useNum()
   const settings = useSettings()
@@ -275,7 +241,8 @@ export function useTeacherToday(schoolId: string): TeacherContent {
   const weekday = weekdayOf(schoolToday(settings.timezone))
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
-  const mine = useHomeTeacherSections(schoolId, yearId)
+  const listed = useHomeTeacherSections(schoolId, yearId, { enabled: !own })
+  const mine = own ?? listed
   const attendance = useSectionAttendanceItems(schoolId, yearId)
   // The same overview and classroom reads, for each classroom's register flag.
   const detail = useTodayAttendanceDetail(schoolId, yearId)

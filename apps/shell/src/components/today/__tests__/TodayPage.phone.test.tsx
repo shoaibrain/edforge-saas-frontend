@@ -7,18 +7,21 @@
  * Today homes it had. The card row shows in its final order or as the lead
  * card's skeleton alone: a later card never arrives ahead of it (#777 QA 12).
  */
-import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
+import type * as OwedModule from '../../../../../../packages/finance-services/src/utils/owed'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { SCHOOLS } from '@/test/personas'
-import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
+import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 
 const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
 const data = vi.hoisted(() => ({
+  user: null as Record<string, unknown> | null,
+  mine: { state: 'unknown', sections: [] } as { state: string; sections: unknown[] },
+  byGrade: null as Record<string, unknown> | null,
   policy: undefined as string | undefined,
   archetype: 'GENERIC' as string | null,
   denied: new Set<string>(),
@@ -37,32 +40,38 @@ const data = vi.hoisted(() => ({
   periods: null as { items: unknown[] } | null,
 }))
 
+vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: data.user }) }))
+vi.mock('../../../hooks/useMySections', () => ({ useMySections: () => data.mine }))
+vi.mock('../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ greeting: 'Good morning', date: 'Monday 7 December' }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
-vi.mock('../../../../lib/shell-context', () => ({
+vi.mock('../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
   useSchoolConfiguration: () => (data.policy ? { attendancePolicy: data.policy } : {}),
   useTenant: () => ({ archetype: data.archetype }),
   useOptionalShell: () => null,
 }))
 vi.mock('@edforge/abac', () => ({
+  isSchoolLead: (user: { globalRole?: string; schoolRoles?: Record<string, string[]> } | null, schoolId: string) =>
+    !!user && (user.globalRole === 'TenantAdmin' || (user.schoolRoles?.[schoolId] ?? []).some((r) => r === 'Principal' || r === 'VicePrincipal')),
   usePermissionCheck: () => (ctx: { resource: string }) => !data.denied.has(ctx.resource),
   useCanAccess: () => true,
 }))
 vi.mock('@edforge/finance-services', async () => ({
-  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../packages/finance-services/src/utils/owed')),
   paymentKeys: { studentAccounts: (schoolId: string) => ['studentAccounts', schoolId] },
   getStudentAccounts: vi.fn(),
   usePaymentsSummary: (_school: string, _period: unknown, options?: { enabled?: boolean }) =>
     options?.enabled === false ? { data: undefined, isLoading: false, isError: false } : { data: data.collected ?? undefined, isLoading: false, isError: false },
 }))
-vi.mock('../../../../hooks/useClassPeriods', () => ({
+vi.mock('../../../hooks/useClassPeriods', () => ({
   useClassPeriods: () => ({ data: data.periods ?? undefined, isLoading: false }),
 }))
-vi.mock('../../../../hooks/useHomeData', () => ({
+vi.mock('../../../hooks/useHomeData', () => ({
   staffSummaryKey: (schoolId: string) => ['staff', 'summary', schoolId],
   useShortMoney: () => (amount: number) => `NPR ${amount / 100000} lakh`,
   useHomeAcademicYear: () => data.year,
   useTodayAttendanceDetail: () => data.detail,
+  useStaffOnStaff: () => undefined,
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
   useExamResultsReady: (_school: string, _year: string, enabled: boolean) =>
     data.examsLoading ? { data: undefined, isLoading: true } : { data: enabled ? data.exams : undefined, isLoading: false },
@@ -72,10 +81,11 @@ vi.mock('../../../../hooks/useHomeData', () => ({
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,
+  useTodayByGrade: (schoolId: string | null) => (schoolId ? data.byGrade : null),
 }))
-import { PhoneToday } from '../PhoneToday'
-import { owedSummary } from '../../../../../../../packages/finance-services/src/utils/owed'
-import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
+import { TodayPage } from '../TodayPage'
+import { owedSummary } from '../../../../../../packages/finance-services/src/utils/owed'
+import { paritySummary } from '../../../../../../test-utils/fixtures/parity-school'
 
 /** The owed model from the year's age buckets ([minDays, invoices, amount]), as useFinanceSummary hands it on (S3-08). */
 const owedOf = (rows: Array<[number, number, number]>) => {
@@ -93,11 +103,23 @@ const FORTY = [...Array.from({ length: 38 }, (_, i) => grade(`G${i}`, true)), gr
 /** The card's figure, written as a large number and a small rest: matched on its whole text. */
 const figure = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
 
+const ROLE = { principal: 'Principal', teacher: 'Teacher', accountant: 'Accountant' } as const
+
+/** The persona as a signed-in user at the school; a teacher may not see billing. */
+function signIn(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
+  data.user =
+    persona === 'admin'
+      ? { id: 'u-admin', globalRole: 'TenantAdmin', assignments: {}, schoolRoles: {} }
+      : { id: `u-${persona}`, globalRole: 'User', assignments: { [SCHOOL]: ROLE[persona] }, schoolRoles: { [SCHOOL]: [ROLE[persona]] } }
+  if (persona === 'teacher') data.denied.add('billing')
+}
+
 function show(persona: 'teacher' | 'principal' | 'admin' | 'accountant') {
+  signIn(persona)
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const tree = () => (
     <QueryClientProvider client={qc}>
-      <PhoneToday persona={persona} schoolId={SCHOOL} />
+      <TodayPage schoolId={SCHOOL} />
     </QueryClientProvider>
   )
   const result = render(tree())
@@ -118,6 +140,9 @@ beforeEach(() => {
   data.policy = undefined
   data.archetype = 'GENERIC'
   data.denied = new Set()
+  data.user = null
+  data.mine = { state: 'unknown', sections: [] }
+  data.byGrade = null
   data.year = { data: { yearId: 'year-1', name: '2083-84' }, isSuccess: true, isError: false }
   data.detail = { status: 'ready', sections: FORTY, students: { marked: 561, enrolled: 610, rate: 91.8 }, classroomsInYear: 40 }
   data.staff = 6
@@ -136,19 +161,19 @@ afterEach(() => {
 })
 
 describe('the page (SH-2)', () => {
-  it('is a root screen titled Today, with no date line and no school switcher of its own', () => {
+  it('is a root screen titled Today, the day under its title, and no school switcher of its own', () => {
     show('admin')
     expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Today' })
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
-    expect(screen.queryByText(/Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/)).not.toBeInTheDocument()
+    expect(screen.getByText('Monday 7 December')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /school/i })).not.toBeInTheDocument()
   })
 
-  it('a phone on its side keeps its Today home: no card row', () => {
+  it('a phone on its side shows the same Today: the card row, then Needs you', () => {
     setLandscapePhone()
-    data.teacherSections = []
-    show('teacher')
-    expect(screen.queryByRole('group', { name: 'Today at a glance' })).not.toBeInTheDocument()
+    show('admin')
+    expect(screen.getByRole('group', { name: 'Today at a glance' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Needs you' })).toBeInTheDocument()
   })
 })
 
@@ -435,7 +460,7 @@ describe('the teacher (T3)', () => {
   it('Needs you names only the classes that have begun; the day lists the timetable with its pills', () => {
     show('teacher')
     expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B attendance not taken'])
-    const day = within(screen.getByRole('region', { name: 'Your day' })).getAllByRole('listitem')
+    const day = within(screen.getByRole('region', { name: 'Your classes today' })).getAllByRole('listitem')
     expect(day.map((li) => li.textContent)).toEqual([
       '10:00Class 6 A · EnglishRoom 8Taken',
       '10:45Class 7 B · ScienceRoom 12Next',
@@ -453,7 +478,7 @@ describe('the teacher (T3)', () => {
     expect(cardNames()).toEqual(['Up next'])
     expect(within(card('Up next')).getByText('Class 7 B')).toBeInTheDocument()
     expect(within(card('Up next')).getByText('Science · Room 12')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Your day' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Your classes today' })).not.toBeInTheDocument()
     expect(needs().map((a) => a.textContent)).toEqual(['3 classes haven’t taken attendance'])
   })
 

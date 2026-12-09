@@ -4,6 +4,11 @@
     "tablet": 18,
     "desktop": 18
   },
+  "/home#principal-teacher": {
+    "phone": 17,
+    "tablet": 19,
+    "desktop": 19
+  },
   "/academics": {
     "phone": 18,
     "tablet": 19,

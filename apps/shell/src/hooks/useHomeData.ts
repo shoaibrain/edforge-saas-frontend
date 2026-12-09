@@ -444,8 +444,9 @@ const teacherSectionsQuery = (schoolId: string | null, academicYearId: string | 
 export function useHomeTeacherSections(
   schoolId: string | null,
   academicYearId: string | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
 ) {
-  const query = useQuery({ ...teacherSectionsQuery(schoolId, academicYearId), enabled: !!schoolId })
+  const query = useQuery({ ...teacherSectionsQuery(schoolId, academicYearId), enabled: enabled && !!schoolId })
 
   const sections = useMemo<TeacherSectionItem[]>(
     () => query.data?.items ?? [],
@@ -489,6 +490,17 @@ function useAttendanceOverview(
 ) {
   const today = schoolToday(useSettings().timezone)
   return useQuery({ ...attendanceOverviewQuery(schoolId, academicYearId, today), enabled: !!schoolId && !!academicYearId })
+}
+
+/**
+ * Today's attendance by grade (Round 4, C-01), from the day's attendance
+ * overview the attendance card already reads: no request of its own. Null
+ * while unknown, on a day off, or from a server that does not count grades.
+ */
+export function useTodayByGrade(schoolId: string | null, academicYearId: string | undefined) {
+  const { data } = useAttendanceOverview(schoolId, academicYearId)
+  if (!data || data.isInstructionalDay === false) return null
+  return data.todaySummary?.byGradeLevel ?? null
 }
 
 function useYearClassrooms(

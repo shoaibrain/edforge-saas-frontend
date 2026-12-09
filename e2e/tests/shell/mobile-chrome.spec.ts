@@ -165,7 +165,7 @@ const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accou
   ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Settings']],
   // The teacher's Classes become Classrooms (S7-10).
   ['Teacher', ['Today', /^Class(es|rooms)$/, 'Students', 'Calendar', 'Settings']],
-  ['Accountant', ['Today', 'Payments', 'Student accounts', 'Invoices', 'Fee structures', 'Settings']],
+  ['Accountant', ['Today', 'Payments', 'Student accounts', 'Invoices', 'Agreements', 'Fee structures', 'Settings']],
 ]
 
 const rail = (page: Page) => page.locator('[data-shell-rail]').getByRole('navigation', { name: 'Sidebar navigation' })
@@ -219,6 +219,8 @@ test.describe('Desktop chrome unchanged', () => {
     await page.goto('/home')
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
     await expect(tabBar(page)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /sidebar/i })).toHaveCount(0)
+    // The one sidebar control is its fold toggle (Round 4 C-10), never a hamburger menu.
+    await expect(page.getByRole('button', { name: /menu/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Hide sidebar' })).toHaveCount(1)
   })
 })

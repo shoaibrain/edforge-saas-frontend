@@ -38,6 +38,8 @@ const PERSONA_PLACES: Record<Persona, Place[]> = {
     { label: 'Payments', permission: VIEW('billing') },
     { label: 'Student accounts', permission: VIEW('billing') },
     { label: 'Invoices', permission: VIEW('billing') },
+    // Family agreements join the accountant's places (Round 4 C-08).
+    { label: 'Agreements', permission: VIEW('billing') },
     { label: 'Fee structures', permission: { action: 'manage', resource: 'billing' } },
     SETTINGS,
   ],

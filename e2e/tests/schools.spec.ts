@@ -28,7 +28,8 @@ const badges = (page: Page) => page.locator('[data-sidebar-badge], [data-rail-ba
 const rows = (page: Page) =>
   page.viewportSize()!.width >= 1024 ? page.getByRole('table', { name: 'Schools' }) : page.getByRole('region', { name: 'Schools' }).getByRole('list')
 
-const switcher = (page: Page) => page.getByRole('button', { name: /^School: .*Switch school$/ })
+// Compact, the trigger is named "School: X. Switch school"; with words it is named by what it shows (WCAG 2.5.3, S14-02).
+const switcher = (page: Page) => page.getByRole('banner').getByRole('button', { name: /Switch school$/ })
 
 for (const size of WIDTHS) {
   for (const theme of ['light', 'dark'] as const) {
@@ -96,13 +97,13 @@ for (const size of WIDTHS) {
       test('the switcher’s All schools opens the hub; a school opens its Academics', async ({ page }) => {
         await page.goto('/home')
         await expect(switcher(page)).toBeVisible({ timeout: 20_000 })
-        const before = (await switcher(page).getAttribute('aria-label')) ?? ''
+        const before = (await switcher(page).textContent()) ?? ''
         await switcher(page).click()
         const menu = page.getByRole('menu')
         await menu.getByRole('menuitem', { name: /^All schools/ }).click()
         await expect(page).toHaveURL(/\/schools$/)
         await expect(page.getByRole('heading', { level: 1, name: 'Schools' })).toBeVisible()
-        await expect(switcher(page)).toHaveAccessibleName('School: All schools. Switch school')
+        await expect(switcher(page)).toHaveAccessibleName(/All schools.*Switch school$/)
 
         // On the hub, All schools is the current entry and no school is; picking one opens it.
         await switcher(page).click()
@@ -112,7 +113,7 @@ for (const size of WIDTHS) {
         const other = TWO_SCHOOLS.find((s) => !before.includes(s.name)) ?? basic
         await menu.getByRole('menuitem', { name: new RegExp(`^${other.name}`) }).click()
         await expect(page).toHaveURL(/\/academics/)
-        await expect(switcher(page)).toHaveAccessibleName(`School: ${other.name}. Switch school`)
+        await expect(switcher(page)).toHaveAccessibleName(new RegExp(`${other.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*Switch school$`))
       })
     })
   }

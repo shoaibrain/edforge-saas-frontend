@@ -6,8 +6,6 @@
  * - accountant: today's payments as blocks sized by amount, cash and bank.
  * Nothing here reads anything: the role's Today hook hands each strip its data.
  */
-import { ScaleStrip, type ScaleRoom } from '@edforge/ui'
-import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
 import { useTranslation } from '@edforge/i18n'
 import type { DayRow } from '../../lib/teacher-day'
 import { shortClock } from '../../lib/teacher-day'
@@ -16,14 +14,6 @@ import { cn } from '../../lib/utils'
 import { useGo, useNum, useWholeMoney } from '../home/phone/hooks'
 import type { PaymentBlock } from './useTodayContent'
 
-export function ClassroomStrip({ rooms }: { rooms: ScaleRoom[] }) {
-  const go = useGo()
-  if (rooms.length === 0) return null
-  // The 90 % line wherever attendance is judged (Q7, S3-01): a classroom below it fills gold.
-  return <ScaleStrip rooms={rooms} target={ATTENDANCE_TARGET} onOpen={(room) => room.href && go(room.href)()} />
-}
-
-/** The teacher's periods today, in timetable order: time, class, then its room or roll call. */
 export function PeriodStrip({ periods }: { periods: DayRow[] }) {
   const { t } = useTranslation('dashboard')
   const num = useNum()

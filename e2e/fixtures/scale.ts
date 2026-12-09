@@ -313,6 +313,11 @@ export async function mockSchoolAtScale(
   await page.route(api('/schools'), get((r) => r.fulfill(json({ items: [{ ...school, schoolCode: 'E2E-01', schoolType: 'secondary' }], hasMore: false }))))
   await page.route(api(`/schools/${SCHOOL_ID}`), get((r) => r.fulfill(json(school))))
   // The School profile's document branding (C-04): a formal name and one document colour, no assets.
+  // The bell schedule (Today's teach job reads it): seven 45-minute periods and lunch.
+  await page.route(api(`/schools/${SCHOOL_ID}/class-periods`), get((r) => {
+    const slot = (i: number, start: string, end: string, periodType = 'instructional') => ({ periodId: `period-${i}`, schoolId: SCHOOL_ID, classPeriodName: periodType === 'lunch' ? 'Lunch' : `Period ${i}`, startTime: start, endTime: end, periodType, sortOrder: i })
+    return r.fulfill(json({ items: [slot(1, '10:00', '10:45'), slot(2, '10:45', '11:30'), slot(3, '11:30', '12:15'), slot(4, '12:15', '13:00', 'lunch'), slot(5, '13:00', '13:45'), slot(6, '13:45', '14:30'), slot(7, '14:30', '15:15')] }))
+  }))
   await page.route(api(`/schools/${SCHOOL_ID}/branding`), get((r) => r.fulfill(json({ branding: { formalName: 'EdForge E2E Secondary School Pvt. Ltd.', panNumber: '601234567', colorPalette: { primary: '#0F766E', accent: '#B45309' } }, urls: {} }))))
   await page.route(api('/schools/*/academic-years/**'), get((r) => {
     const path = new URL(r.request().url()).pathname

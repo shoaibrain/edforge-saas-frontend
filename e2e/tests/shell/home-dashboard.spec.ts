@@ -8,7 +8,8 @@ test.describe('Today on a desktop', () => {
   test('opens on the Today band with the attendance column @smoke', async ({ page }) => {
     await page.goto('/home')
     const band = page.getByRole('region', { name: 'Today', exact: true })
-    await expect(band.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    // The page head carries the one title and the day (Round 4 C-01); the band carries the figures.
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     await expect(band.getByText('Attendance', { exact: true })).toBeVisible()
   })
 

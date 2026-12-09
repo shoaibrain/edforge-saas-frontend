@@ -38,6 +38,8 @@ export interface DailyAttendanceSummary {
   late: number
   excused: number
   attendanceRate: number
+  /** Today by grade code; `recordedCount` is absent on older servers. */
+  byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number; recordedCount?: number }>
 }
 
 export interface AcademicYearResponse {

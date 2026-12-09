@@ -396,5 +396,28 @@
     "yourClasses_one": "Your {{n}} classroom",
     "yourClasses_other": "Your {{n}} classrooms",
     "allClear": "Nothing needs you right now"
+  },
+  "todayPage": {
+    "title": "Today",
+    "byGrade": {
+      "title": "Attendance by grade",
+      "present": "{{present}} of {{total}} present",
+      "absent_one": "{{n}} absent",
+      "absent_other": "{{n}} absent",
+      "notMarked": "Not marked yet",
+      "grade": "Grade {{n}}",
+      "names": {
+        "ECD": "ECD",
+        "PPC": "PPC",
+        "PG": "Playgroup",
+        "NUR": "Nursery",
+        "LKG": "Lower KG",
+        "UKG": "Upper KG",
+        "PK": "Pre-K",
+        "K": "Kindergarten",
+        "KG": "Kindergarten"
+      }
+    },
+    "yourClasses": "Your classes today"
   }
 }

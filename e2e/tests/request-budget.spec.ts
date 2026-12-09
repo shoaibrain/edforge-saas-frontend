@@ -147,3 +147,32 @@ test.describe('request budget at real scale', () => {
     })
   }
 })
+
+/**
+ * Today for a person with two jobs (Round 4 C-01): a principal who also
+ * teaches gets the school's figures and their own classes, so /home reads
+ * their classrooms too. Its own row, `/home#principal-teacher`, at both sizes.
+ */
+test.describe('request budget: Today with two jobs', () => {
+  test.use({ role: 'PrincipalTeacher' })
+  const ROW = '/home#principal-teacher'
+  for (const size of ['parity', 'large'] as const) {
+    test(`/home stays within ${ROW} (${size})`, async ({ page, captured }) => {
+      await freezeSchoolDay(page)
+      await mockSchoolAtScale(page, 'PrincipalTeacher', { today: SCHOOL_DAY, size })
+      const row = {} as Record<Size, number>
+      const over: string[] = []
+      for (const vp of Object.keys(VIEWPORTS) as Size[]) {
+        await page.setViewportSize(VIEWPORTS[vp])
+        await page.goto('about:blank')
+        const { count, paths } = await countRequests(page, '/home')
+        row[vp] = count
+        const budget = budgets[ROW]?.[vp]
+        if (budget === undefined || count > budget) over.push(`${vp}: ${count} requests, budget ${budget ?? 'none'}\n  ${paths.join('\n  ')}`)
+      }
+      console.log(`budget ${ROW} (${size}): phone ${row.phone}, tablet ${row.tablet}, desktop ${row.desktop}`)
+      expect([...new Set(captured.unmocked)], 'API calls only the catch-all answered (add them to e2e/fixtures/scale.ts)').toEqual([])
+      expect(over, `Over budget on ${ROW} (e2e/request-budgets.json only goes down)`).toEqual([])
+    })
+  }
+})

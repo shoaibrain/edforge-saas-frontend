@@ -1,5 +1,5 @@
 /**
- * Every seedable role has a Home (S9-07): staff get Today at every width,
+ * Every seedable role has a Home (S9-07): staff get the one Today at every width,
  * staff with no school Today's no-school frame, students their dashboard,
  * parents the widget layout. The roles are e2e's E2E_ROLES.
  */
@@ -15,11 +15,10 @@ const layout = vi.hoisted(() => ({ value: 'desktop' as 'phone-portrait' | 'table
 
 vi.mock('../../hooks/useShellLayout', () => ({ useShellLayout: () => layout.value }))
 vi.mock('../../lib/shell-context', () => ({ useOptionalShell: () => null }))
-vi.mock('../../components/home/phone/PhoneToday', () => ({
-  PhoneToday: ({ persona }: { persona: string }) => <div data-home="phone-today">{persona}</div>,
+vi.mock('../../components/today/TodayPage', () => ({
+  TodayPage: () => <div data-home="today" />,
 }))
 vi.mock('../../components/today/WideToday', () => ({
-  WideToday: ({ persona }: { persona: string }) => <div data-home="wide-today">{persona}</div>,
   NoSchoolToday: ({ persona }: { persona: string }) => <div data-home="no-school-today">{persona}</div>,
 }))
 vi.mock('../../components/home/StudentDashboard', () => ({
@@ -53,15 +52,16 @@ function home() {
   return { kind: el?.getAttribute('data-home') ?? null, persona: el?.textContent ?? '' }
 }
 
-const EXPECTED: Record<string, { kind: 'today' | 'student' | 'portal'; persona?: string }> = {
-  TenantAdmin: { kind: 'today', persona: 'admin' },
-  Principal: { kind: 'today', persona: 'principal' },
-  VicePrincipal: { kind: 'today', persona: 'principal' },
-  Staff: { kind: 'today', persona: 'principal' },
-  Accountant: { kind: 'today', persona: 'accountant' },
-  Teacher: { kind: 'today', persona: 'teacher' },
-  Counselor: { kind: 'today', persona: 'teacher' },
-  Nurse: { kind: 'today', persona: 'teacher' },
+/** Staff get the one Today, which picks its sections from their jobs (TodayPage's own tests). */
+const EXPECTED: Record<string, { kind: 'today' | 'student' | 'portal' }> = {
+  TenantAdmin: { kind: 'today' },
+  Principal: { kind: 'today' },
+  VicePrincipal: { kind: 'today' },
+  Staff: { kind: 'today' },
+  Accountant: { kind: 'today' },
+  Teacher: { kind: 'today' },
+  Counselor: { kind: 'today' },
+  Nurse: { kind: 'today' },
   Student: { kind: 'student' },
   Parent: { kind: 'portal' },
 }
@@ -86,12 +86,7 @@ describe('HomePage: a Home for every role', () => {
       layout.value = width
       signIn(role)
       const got = home()
-      if (want.kind === 'today') {
-        expect(got.kind).toBe(width === 'phone-portrait' ? 'phone-today' : 'wide-today')
-        expect(got.persona).toBe(want.persona)
-      } else {
-        expect(got.kind).toBe(want.kind)
-      }
+      expect(got.kind).toBe(want.kind)
       document.body.innerHTML = ''
     }
   })
