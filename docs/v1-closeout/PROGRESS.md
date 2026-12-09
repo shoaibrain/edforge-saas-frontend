@@ -286,9 +286,9 @@ unknown ("—"), never 0. Request budgets went down or held; one new row,
 | Story | Commit | Status |
 | --- | --- | --- |
 | R4B-1, R4B-11 dated timetable with cover | 6b0f50f7 | done: "Your classes today" from `sections?view=timetable&teacher=me`; times and cover from the dated bell |
-| R4B-2 teaching summary | — | not wired: phone `/home` has no request headroom |
-| R4B-3 absent + guardian contact | — | not wired: phone `/home` has no request headroom |
-| R4B-4 backlog window | efacecb9 | done: School profile › Attendance rules (admin and Principal). The Today backlog items wait on headroom |
+| R4B-2 teaching summary | 2365f076 | done: Home's year classrooms come from `sections/summary?include=classwork` in place of the paged sections list (same count); Needs you names classrooms with no classwork this term (leaders: the school's; a teacher: their own). Unknown shows nothing |
+| R4B-3 absent + guardian contact | 70b29ae1 | done: a leader's Today has "Students to follow up", read from `attendance?status=absent,late&include=guardianContact` only on "Show who" (it holds families' phone numbers), so Today's own reads are unchanged |
+| R4B-4 backlog window | efacecb9, 928d976e | done: School profile › Attendance rules (admin and Principal); "Past days not marked" on the Academics overview, where the old attendance board lands (`/academics` 17/17/17 of 18/19/19). 503 ATTENDANCE_BACKLOG_UNAVAILABLE says the days can't be checked |
 | R4B-5 money | d8444a6e, 9a7048c6 | done: Collected by school month (only from a school-month server), due later / due today, and Late (families to contact) on Student accounts in place of the list read |
 | R4B-6 profile | 17a68410, d4bde627, ca4871d8 | done: two-step unknown, Nepal address + landmark, photo (presign → PUT → complete, remove) |
 | R4B-7 logos | d741857a | done: fetched with auth and `Accept: image/*`, object URL revoked on unmount, cached by `?v=`; Monogram on 404 |
@@ -296,7 +296,7 @@ unknown ("—"), never 0. Request budgets went down or held; one new row,
 | R4B-9 calendar | ad8b2434, 35bc1d71 | done: exams, fee due dates and staff leave from the one ledger read (`null` layer named as not loaded); subscribe dialog (link shown once, new link, turn off) |
 | R4B-10 document colour | — | backend only |
 | R4B-12 exam types without `schoolId` | — | nothing to do (bbd65317 already sends it) |
-| Error codes | f3f5b003 | done: BELL_SCHEDULE_IN_USE, CLASS_PERIOD_IN_USE, CONTACT_REPEATED_ON_STUDENT, FAMILY_CONTACT_REQUIRED (with SCHOOL_ARCHIVED, SCHOOL_PURGE_REQUIRES_SETUP, CONFIG_* and CALENDAR_FEED_FORBIDDEN in their stories). LEAVE_SUBSTITUTE_INVALID and ATTENDANCE_BACKLOG_UNAVAILABLE have no caller yet |
+| Error codes | f3f5b003 | done: BELL_SCHEDULE_IN_USE, CLASS_PERIOD_IN_USE, CONTACT_REPEATED_ON_STUDENT, FAMILY_CONTACT_REQUIRED (with SCHOOL_ARCHIVED, SCHOOL_PURGE_REQUIRES_SETUP, CONFIG_* and CALENDAR_FEED_FORBIDDEN in their stories). LEAVE_SUBSTITUTE_INVALID has no caller yet (no substitute picker); ATTENDANCE_BACKLOG_UNAVAILABLE in 928d976e |
 | e2e mock + schools order race | dccf40b0 | done |
 | Round 4 docs | this commit | done |
 
@@ -305,3 +305,8 @@ e2e 435 passed locally (request budget at both sizes, a11y, finance, shell,
 people, academics, personas, parity, legacy URLs); `bundle:budget` within
 (83 chunks, 2221.4 KB gzipped); `pnpm install --frozen-lockfile` clean.
 Signed-in baselines: refreshed in one CI run (see #978).
+
+Checks at 70b29ae1 (R4B-2, 3, 4): typecheck and lint clean; vitest 893 files,
+7495 tests; e2e request budget at both sizes (`/home` 15/16/16,
+`/home#principal-teacher` 16/18/18, `/academics` 17/17/17: none raised),
+a11y, personas, schools, shell and academics specs green locally.

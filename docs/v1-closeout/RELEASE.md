@@ -31,6 +31,8 @@ in [OPERATOR-NOTES.md](OPERATOR-NOTES.md).
 - **Today** is built from what the person does at the active school (lead,
   teach, money, staff), not one persona. "Your classes today" reads the dated
   timetable, with times and cover.
+  Needs you names the classrooms with no classwork this term; a leader can
+  open the students absent or late today with the guardian to call.
 - **Sidebar** folds to the icon rail (⌘\ or Ctrl+\); the calendar folds it
   by default below 1280 px.
 - **Settings**: Your profile and School profile are each one read-first page
@@ -42,8 +44,8 @@ in [OPERATOR-NOTES.md](OPERATOR-NOTES.md).
   collected by school month; paid by method). Student accounts has Late:
   the late families ranked by the server, with who to call. Family
   agreements is a place in the sidebar.
-- **Academics**: the overview by grade, term progress and the exams
-  pipeline; one Families tab.
+- **Academics**: the overview by grade, term progress, the exams pipeline
+  and the past days with classrooms not marked; one Families tab.
 - **Calendar**: the month takes the full width; exams, fee due dates and
   staff leave are layers; Subscribe gives a link for a calendar app.
 - **Schools** show their logos.
@@ -132,7 +134,6 @@ a field or endpoint on the backend; none blocks V1.
 | Today, accountant; Finance overview | "May be paid twice", "Never paid" | Count fields on the dashboard summary |
 | Today, admin and principal | Principal "Staff away", Coming up | A source among Today's reads |
 | Today, teacher | "Marks to enter", "Your students" | Per-teacher endpoints |
-| Today (Round 4) | Teaching summary (R4B-2), students to follow up (R4B-3), attendance backlog items (R4B-4) | Live on the backend; phone `/home` has no request headroom, so each waits for a read to be removed or merged |
 | Leave | A substitute on approval (LEAVE_SUBSTITUTE_INVALID) | No substitute picker in the UI yet |
 | Scheduling (not built on the backend) | Part-day cover, future-dated changes, the staff-exit handover, the student clash check, the student and parent timetable (403 TIMETABLE_STAFF_ONLY) | Backend work |
 
