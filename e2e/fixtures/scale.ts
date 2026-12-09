@@ -501,7 +501,7 @@ export async function mockSchoolAtScale(
       days.push(d.getUTCDay() === 6 ? { date: d.toISOString().slice(0, 10), isInstructionalDay: false, reason: 'weekend' } : { date: d.toISOString().slice(0, 10), isInstructionalDay: true })
     }
     // With include=blocks the range's calendar blocks come along (none seeded, as /calendar-blocks below).
-    const blocks = params.get('include') === 'blocks' ? { blocks: [] } : {}
+    const blocks = (params.get('include') ?? '').split(',').includes('blocks') ? { blocks: [] } : {}
     return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: from, endDate: to, instructionalDays: days.filter((d) => d.isInstructionalDay).length, months: [], days, ...blocks }))
   }))
   await page.route(api('/academics/attendance/policy'), get((r) =>

@@ -81,13 +81,12 @@ for (const size of WIDTHS) {
         await page.goto('/schools')
         const list = rows(page)
         await expect(list).toBeVisible()
-        // The Secondary still has classrooms to mark, so it leads.
-        const order = await list.getByText(/^EdForge E2E (Secondary|Basic) School$/).allTextContents()
-        expect(order).toEqual([secondary.name, basic.name])
         await expect(list.getByText(`${paidPct(secondary)}% of`, { exact: false })).toBeVisible()
         await expect(list.getByText(`${paidPct(basic)}% of`, { exact: false })).toBeVisible()
         await expect(list.getByText(`${secondary.today.marked} of ${secondary.today.students} marked`, { exact: false })).toBeVisible()
         await expect(list.getByText(`${Math.round((basic.today.present / basic.today.marked) * 100)}% present`, { exact: false })).toBeVisible()
+        // The Secondary still has classrooms to mark, so it leads: read once each school's figures are in.
+        await expect(list.getByText(/^EdForge E2E (Secondary|Basic) School$/)).toHaveText([secondary.name, basic.name])
         // The band is the rows summed.
         const band = page.getByRole('main').getByRole('region', { name: E2E_TENANT.tenantName })
         const students = secondary.today.students + basic.today.students
