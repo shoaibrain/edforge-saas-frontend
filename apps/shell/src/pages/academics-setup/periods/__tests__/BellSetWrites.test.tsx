@@ -251,6 +251,14 @@ describe('edit a bell set', () => {
     expect(await within(panel).findByRole('alert')).toHaveTextContent("You can't change this school's periods.")
   })
 
+  it('says a bell set classes still follow cannot be deleted, by its code (#1628)', async () => {
+    mock(apiDelete).mockRejectedValue(failure(409, 'in use', 'BELL_SCHEDULE_IN_USE'))
+    const panel = await openExam()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete bell set' }))
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Delete bell set' })).getByRole('button', { name: 'Delete bell set' }))
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('Classes still follow this bell set.')
+  })
+
   it('offers no bell set editing on a class-period set', async () => {
     nav.search = { set: 'set:Upper' }
     renderPage()

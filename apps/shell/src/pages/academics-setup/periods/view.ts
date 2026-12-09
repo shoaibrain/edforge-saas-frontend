@@ -21,7 +21,8 @@ export interface PeriodsProps {
 }
 
 /**
- * A failed write in words: the single-holder races, a refusal, a conflict
+ * A failed write in words: the single-holder races, a refusal, a set or
+ * period still in use, a conflict
  * (409, in the words of what was being saved), what the server didn't accept
  * (400/422, with its reason), or a plain retry.
  */
@@ -33,7 +34,10 @@ export function useWriteError(): (err: unknown, conflict: string) => string {
       const holder = singleHolderMessageKey(err)
       if (holder) return String(common(holder))
       if (isRefusal(err)) return t('periods.write.refused')
-      const { status, message } = readApiError(err)
+      const { status, message, code } = readApiError(err)
+      // #1628: a bell set or period that classes still meet in cannot be deleted (409, by code).
+      if (code === 'BELL_SCHEDULE_IN_USE') return t('periods.write.bellInUse')
+      if (code === 'CLASS_PERIOD_IN_USE') return t('periods.write.periodInUse')
       if (status === 409) return conflict
       if (status === 400 || status === 422) return t('periods.write.invalid', { message })
       return t('periods.write.failed')

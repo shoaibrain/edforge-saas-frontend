@@ -386,7 +386,9 @@
       "endAfterStart": "Ends must be after Starts.",
       "refused": "You can't change this school's periods.",
       "invalid": "That wasn't accepted: {{message}}",
-      "failed": "That couldn't be saved. Try again."
+      "failed": "That couldn't be saved. Try again.",
+      "bellInUse": "Classes still follow this bell set. Move them to another bell set, then delete it.",
+      "periodInUse": "Classes still meet in this period. Move them to another period, then delete it."
     },
     "addPeriod": "Add period",
     "add": "Add",

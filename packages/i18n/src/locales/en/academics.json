@@ -6539,7 +6539,9 @@
         "contactTooMany": "A shared guardian can be linked to at most 20 children.",
         "contactRepeated": "Each child can bring only one guardian to a shared guardian.",
         "testRecordsOff": "Marking test records is not turned on for this school yet.",
-        "testRecordSchoolOnly": "Only school-wide staff can mark test records."
+        "testRecordSchoolOnly": "Only school-wide staff can mark test records.",
+        "contactOnStudent": "That person is already a guardian of the same student. Pick a different student or person.",
+        "familyContact": "A family needs a primary contact or a payer. Add one, then save."
       },
       "guardians": {
         "tab": "Parents & guardians",
