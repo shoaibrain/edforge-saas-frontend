@@ -4,8 +4,8 @@
  * One page at every width, in the overview grammar (S6-10): the search that
  * finds a student to take a payment comes first; then the band, whose strip
  * is the year's collection against what was billed and whose columns are
- * what to act on; then the charts (Owed by age, Paid by method, Round 4
- * C-08) beside Today; then the pages that are links, not places, and Set up,
+ * what to act on; then the charts (Owed by age, Collected by month, Paid by method,
+ * Round 4 C-08, R4B-5) beside Today; then the pages that are links, not places, and Set up,
  * as quiet link rows.
  *
  * A phone keeps the large title and the phone frame; from 768 px the page
@@ -23,7 +23,7 @@ import { BandAction, Button, GroupedList, InlineAlert, ListRow, MobilePageFrame,
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { OverviewBand } from '../components/overview/OverviewBand'
 import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
-import { MethodsChart, OwedByAgeChart } from '../components/overview/OverviewCharts'
+import { MethodsChart, MonthlyCollectionsChart, OwedByAgeChart } from '../components/overview/OverviewCharts'
 import { useFinanceOverview, type FinanceOverview } from '../components/overview/useFinanceOverview'
 import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
@@ -149,6 +149,7 @@ function OverviewBody({ data }: { data: FinanceOverview }) {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
         <div className="flex min-w-0 flex-col gap-4">
           {data.owed?.ok && <OwedByAgeChart owed={data.owed} short={data.currency.formatShort} />}
+          <MonthlyCollectionsChart data={data} />
           <MethodsChart data={data} />
         </div>
         <TodayPanel data={data} />

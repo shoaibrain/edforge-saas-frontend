@@ -208,6 +208,42 @@ describe('Finance overview (S10-02)', () => {
     expect(screen.queryByRole('figure', { name: 'overviewPage.charts.methods.title' })).toBeNull()
   })
 
+  it('charts collections by school month when the server counts by school month (R4B-5)', () => {
+    h.summary = ok({
+      ...YEAR,
+      monthlyCollections: [
+        { month: '2026-05', collected: 4000, invoiced: 9000, paymentCount: 3, startDate: '2026-05-01', endDate: '2026-05-31' },
+        { month: '2026-04', collected: 7000, invoiced: 9500, paymentCount: 3, startDate: '2026-04-01', endDate: '2026-04-30' },
+      ],
+    })
+    render(<Overview />)
+    const months = screen.getByRole('figure', { name: 'overviewPage.charts.months.title' })
+    expect(text(months)).toMatch(/overviewPage\.charts\.months\.best:\{"month":"April","amount":"[^"]*7,000/)
+    const rows = within(within(months).getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/^April 2026.*7,000.*9,500/), expect.stringMatching(/^May 2026.*4,000.*9,000/)])
+  })
+
+  it('leaves Collected by month out on a server that counts by UTC month, never re-bucketed', () => {
+    h.summary = ok({ ...YEAR, monthlyCollections: [{ month: '2026-04', collected: 7000, invoiced: 9500, paymentCount: 3 }] })
+    render(<Overview />)
+    expect(screen.queryByRole('figure', { name: 'overviewPage.charts.months.title' })).toBeNull()
+  })
+
+  it('splits not due into due later and due today when the server sends both (R4B-5)', () => {
+    h.summary = ok({
+      ...YEAR,
+      agingReport: [
+        { label: 'Current', minDays: 0, maxDays: 0, count: 1, amount: 5000, notDue: { count: 1, amount: 3000 }, dueToday: { count: 1, amount: 2000 } },
+        { label: '31-60', minDays: 31, maxDays: 60, count: 1, amount: 2500 },
+      ],
+    })
+    render(<Overview />)
+    const table = within(screen.getByRole('figure', { name: /owedBracket/ })).getByRole('table')
+    expect(within(table).getByRole('row', { name: /charts\.ages\.dueLater .*3,000/ })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /charts\.ages\.dueToday .*2,000/ })).toBeInTheDocument()
+    expect(within(table).queryByRole('row', { name: /charts\.ages\.notDue/ })).toBeNull()
+  })
+
   it("Today: today's payments summary, the split by method, and today's latest payments only", () => {
     render(<Overview />)
     const today = panel(/todayPanel\.title/)

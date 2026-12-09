@@ -3748,7 +3748,9 @@
         "notDue": "Not due",
         "late1": "1–30 days late",
         "late31": "31–60 days late",
-        "late60": "60+ days late"
+        "late60": "60+ days late",
+        "dueLater": "Due later",
+        "dueToday": "Due today"
       },
       "owed": {
         "caption": "Owed by how late it is",
@@ -3767,6 +3769,15 @@
         "note_other": "this year · {{count}} payments",
         "noteYear": "this year",
         "more": "Payments"
+      },
+      "months": {
+        "title": "Collected by month",
+        "month": "Month",
+        "collected": "Collected",
+        "billed": "Billed",
+        "payments": "Payments",
+        "best": "most in {{month}}: {{amount}}",
+        "none": "nothing collected yet this year"
       }
     }
   },

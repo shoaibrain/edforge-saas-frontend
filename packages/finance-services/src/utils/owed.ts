@@ -38,6 +38,11 @@ export interface OwedFigures {
   lateAges: Record<LateAge, OwedAmount>
   /** Opening balances still owed, apart from owed; null when the server sends none or nothing is owed. */
   previousDues: { amount: number; accounts?: number } | null
+  /**
+   * Not due, split into due later and due today (school day), when the server
+   * sends the split and it adds up to not due; null otherwise (R4B-5).
+   */
+  notDueSplit: { later: OwedAmount; today: OwedAmount } | null
   /** Collected ÷ billed by value; `rate` (0–100) is null when nothing is billed. */
   paidSoFar: { collected: number; billed: number; rate: number | null }
 }
@@ -148,6 +153,19 @@ export const lateForNeedsYou = (ages: Record<OwedAge, OwedAmount>): OwedAmount =
 /** A late age is past the Needs-you threshold. */
 export const pastNeedsYou = (days: number) => days > NEEDS_YOU_LATE_DAYS
 
+const isPart = (p: unknown): p is { count: number; amount: number } =>
+  !!p && typeof p === 'object' && isNum((p as { amount: unknown }).amount) && isNum((p as { count: unknown }).count)
+
+/** The "Current" bucket's due-later / due-today split, when sent whole and adding up to not due. */
+export function notDueSplitOf(report: readonly AgingBucket[] | null | undefined, notDue: OwedAmount): OwedFigures['notDueSplit'] {
+  const current = (Array.isArray(report) ? report : []).filter(isBucket).filter(isNotDue)
+  if (current.length !== 1) return null
+  const { notDue: later, dueToday: today } = current[0]
+  if (!isPart(later) || !isPart(today)) return null
+  if (Math.abs(money(later.amount + today.amount) - notDue.amount) > 0.005) return null
+  return { later: { amount: money(later.amount), invoices: later.count }, today: { amount: money(today.amount), invoices: today.count } }
+}
+
 type OwedSource = Pick<DashboardSummary, 'outstanding' | 'agingReport' | 'totalInvoiced' | 'totalCollected' | 'previousBalanceOutstanding' | 'previousBalanceAccounts' | 'truncated'>
 
 /**
@@ -178,6 +196,7 @@ export function owedSummary(s: OwedSource | null | undefined): OwedSummary {
     notDue,
     late,
     lateAges,
+    notDueSplit: notDueSplitOf(s.agingReport, notDue),
     previousDues:
       typeof prev === 'number' && money(prev) > 0
         ? { amount: money(prev), ...(typeof s.previousBalanceAccounts === 'number' ? { accounts: s.previousBalanceAccounts } : {}) }

@@ -148,3 +148,17 @@ describe('owedAges (S3-09, W2-D2): one age rule for invoices and the server buck
     expect(lateForNeedsYou(ages)).toEqual({ amount: PARITY.late31to60 + PARITY.lateOver60, invoices: PARITY.lateInvoices31to60 + PARITY.lateInvoicesOver60 })
   })
 })
+
+describe('owedSummary not-due split (R4B-5)', () => {
+  const base = { outstanding: 300, totalInvoiced: 1000, totalCollected: 700 }
+  it('splits not due into due later and due today when the server sends both and they add up', () => {
+    const o = owedSummary({ ...base, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 3, amount: 300, notDue: { count: 2, amount: 200 }, dueToday: { count: 1, amount: 100 } }] })
+    expect(o.ok && o.notDueSplit).toEqual({ later: { amount: 200, invoices: 2 }, today: { amount: 100, invoices: 1 } })
+  })
+  it('gives no split from an older server or one that does not add up', () => {
+    const old = owedSummary({ ...base, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 3, amount: 300 }] })
+    expect(old.ok && old.notDueSplit).toBeNull()
+    const off = owedSummary({ ...base, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 3, amount: 300, notDue: { count: 2, amount: 150 }, dueToday: { count: 1, amount: 100 } }] })
+    expect(off.ok && off.notDueSplit).toBeNull()
+  })
+})

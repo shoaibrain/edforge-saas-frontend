@@ -27,6 +27,7 @@ const owed: OwedSummary = {
   notDue: { amount: billed - collected, invoices: 40 },
   late: { amount: 0, invoices: 0 },
   lateAges: { '1-30': { amount: 0, invoices: 0 }, '31-60': { amount: 0, invoices: 0 }, '60+': { amount: 0, invoices: 0 } },
+  notDueSplit: null,
   previousDues: null,
   paidSoFar: { collected, billed, rate: (collected / billed) * 100 },
 }
