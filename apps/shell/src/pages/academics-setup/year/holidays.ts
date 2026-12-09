@@ -1,0 +1,296 @@
+/**
+ * Holidays and breaks on the planner (S5-02, P-8 screen 5) are calendar
+ * blocks (`/calendar-blocks`): a block writes a CalendarDate for each day it
+ * covers, so a holiday added here closes those days in the ADR-04 ledger, on
+ * /calendar and in the planner's Closed row and school-day counts (#976 QA
+ * P1-4). The list is the year's closing blocks (`GET /calendar-blocks`); exam
+ * weeks and school events are blocks too and stay off it.
+ *
+ * A block's PATCH changes its name and descriptor only. An edit that moves
+ * the dates or changes who it closes for deletes the block and creates it
+ * again in one action, and when the create fails the original is created
+ * back (rollback). The PABSON seed list for the year's BS year
+ * (`GET /holiday-seeds?archetype=&year=`) adds the public holidays, with the
+ * seed's provenance (`source`) kept on each block.
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type {
+  CalendarBlockDescriptor,
+  CalendarBlockListItemDto,
+  CalendarEventDescriptor,
+  CreateCalendarBlockDto,
+  HolidaySeedResponse,
+  UpdateCalendarBlockDto,
+} from '@aibrains/shared-types'
+import { isRefusal } from '@edforge/api-client'
+import { tenantService, type HolidaySource } from '@/services/tenant.service'
+import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCalendarBlock } from '@/services/calendar.service'
+import { calendarKeys } from '@/hooks/useCalendar'
+import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
+import type { PlanYear } from './plan'
+
+export const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
+
+/** The kinds the panel offers. */
+export const HOLIDAY_KINDS = ['federal', 'break', 'school', 'professional_development'] as const
+export type HolidayKind = (typeof HOLIDAY_KINDS)[number]
+
+/** What each kind writes as a block: its descriptor and the event type on every day it covers. */
+const KIND_BLOCK: Record<HolidayKind, { descriptor: CalendarBlockDescriptor; eventType: CalendarEventDescriptor }> = {
+  federal: { descriptor: 'national_observance', eventType: 'holiday' },
+  break: { descriptor: 'school_vacation', eventType: 'break' },
+  school: { descriptor: 'other', eventType: 'holiday' },
+  // A staff day closes the school to students; the staff still work.
+  professional_development: { descriptor: 'other', eventType: 'student_holiday' },
+}
+
+const STAFF_DAYS = new Set<CalendarEventDescriptor>(['student_holiday', 'teacher_only', 'in_service'])
+const CLOSED_DAYS = new Set<CalendarEventDescriptor>(['holiday', 'non_instructional_day', 'weather_day'])
+
+/** A block's kind, or null for a block that isn't a holiday or break (an exam week, a school event). */
+export function kindOf(block: { descriptor: CalendarBlockDescriptor; eventType: CalendarEventDescriptor }): HolidayKind | null {
+  if (block.descriptor === 'exam_block') return null
+  if (block.eventType === 'break') return 'break'
+  if (STAFF_DAYS.has(block.eventType)) return 'professional_development'
+  if (CLOSED_DAYS.has(block.eventType)) return block.descriptor === 'other' ? 'school' : 'federal'
+  return null
+}
+
+/** A holiday or break on the planner: a closing calendar block. */
+export interface PlanHoliday {
+  /** The block's id. */
+  holidayId: string
+  name: string
+  date: string
+  /** The last day, when it runs more than one. */
+  endDate?: string
+  kind: HolidayKind
+  descriptor: CalendarBlockDescriptor
+  eventType: CalendarEventDescriptor
+  source?: HolidaySource
+}
+
+/** A holiday to write, before the school and year are added. */
+export interface HolidayBody {
+  name: string
+  date: string
+  endDate?: string
+  descriptor: CalendarBlockDescriptor
+  eventType: CalendarEventDescriptor
+  source?: HolidaySource
+}
+
+/** The year's holidays and breaks from its blocks, in date order. */
+export function holidaysOf(blocks: readonly CalendarBlockListItemDto[]): PlanHoliday[] {
+  const out: PlanHoliday[] = []
+  for (const b of blocks) {
+    const kind = kindOf({ descriptor: b.blockDescriptor, eventType: b.childEventType })
+    if (!kind) continue
+    const date = b.startDate.slice(0, 10)
+    const end = b.endDate.slice(0, 10)
+    out.push({
+      holidayId: b.blockId,
+      name: b.blockName,
+      date,
+      ...(end !== date ? { endDate: end } : {}),
+      kind,
+      descriptor: b.blockDescriptor,
+      eventType: b.childEventType,
+      ...(b.source ? { source: b.source } : {}),
+    })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+export interface HolidayDraft {
+  name: string
+  kind: HolidayKind
+  from: string
+  to: string
+}
+
+export type HolidayProblem = { field: 'name'; key: 'nameRequired' } | { field: 'dates'; key: 'datesRequired' | 'datesOrder' | 'outsideYear' }
+
+export function holidayDraftOf(holiday: PlanHoliday | null): HolidayDraft {
+  return {
+    name: holiday?.name ?? '',
+    kind: holiday?.kind ?? 'federal',
+    from: holiday?.date.slice(0, 10) ?? '',
+    to: (holiday?.endDate ?? holiday?.date ?? '').slice(0, 10),
+  }
+}
+
+export function holidayProblems(draft: HolidayDraft, year: Pick<PlanYear, 'startDate' | 'endDate'>): HolidayProblem[] {
+  const problems: HolidayProblem[] = []
+  if (!draft.name.trim()) problems.push({ field: 'name', key: 'nameRequired' })
+  const to = draft.to || draft.from
+  if (!draft.from) problems.push({ field: 'dates', key: 'datesRequired' })
+  else if (to < draft.from) problems.push({ field: 'dates', key: 'datesOrder' })
+  else if (draft.from < year.startDate.slice(0, 10) || to > year.endDate.slice(0, 10)) problems.push({ field: 'dates', key: 'outsideYear' })
+  return problems
+}
+
+/** The holiday to write; an edit that keeps the kind keeps the original's descriptor and event type. */
+export function holidayBody(draft: HolidayDraft, original?: PlanHoliday | null): HolidayBody {
+  const to = draft.to || draft.from
+  const block = original && original.kind === draft.kind ? { descriptor: original.descriptor, eventType: original.eventType } : KIND_BLOCK[draft.kind]
+  return {
+    name: draft.name.trim(),
+    date: draft.from,
+    ...(to !== draft.from ? { endDate: to } : {}),
+    ...block,
+    ...(original?.source ? { source: original.source } : {}),
+  }
+}
+
+/** The holiday as it was, to create it back. */
+export function restoreBody(holiday: PlanHoliday): HolidayBody {
+  return {
+    name: holiday.name,
+    date: holiday.date,
+    ...(holiday.endDate && holiday.endDate !== holiday.date ? { endDate: holiday.endDate } : {}),
+    descriptor: holiday.descriptor,
+    eventType: holiday.eventType,
+    ...(holiday.source ? { source: holiday.source } : {}),
+  }
+}
+
+/** POST /calendar-blocks for a holiday in the year. */
+export function blockBody(schoolId: string, yearId: string, body: HolidayBody): CreateCalendarBlockDto {
+  return {
+    schoolId,
+    academicYearId: yearId,
+    blockName: body.name,
+    blockDescriptor: body.descriptor,
+    startDate: body.date,
+    endDate: body.endDate ?? body.date,
+    childEventType: body.eventType,
+    ...(body.source ? { source: body.source } : {}),
+  }
+}
+
+/** The PATCH for an edit that keeps the dates and event type (only name and descriptor can change); null when it can't be a PATCH. */
+export function patchBody(body: HolidayBody, original: PlanHoliday): UpdateCalendarBlockDto | null {
+  if (body.date !== original.date || (body.endDate ?? body.date) !== (original.endDate ?? original.date) || body.eventType !== original.eventType) return null
+  return {
+    ...(body.name !== original.name ? { blockName: body.name } : {}),
+    ...(body.descriptor !== original.descriptor ? { blockDescriptor: body.descriptor } : {}),
+  }
+}
+
+export function unchanged(draft: HolidayDraft, holiday: PlanHoliday): boolean {
+  const was = holidayDraftOf(holiday)
+  return draft.name.trim() === was.name && draft.kind === was.kind && draft.from === was.from && (draft.to || draft.from) === was.to
+}
+
+/** Days from the first to the last, both counted. */
+export function spanDays(from: string, to?: string): number {
+  return Math.round((Date.parse((to || from).slice(0, 10)) - Date.parse(from.slice(0, 10))) / 86_400_000) + 1
+}
+
+type Seed = NonNullable<HolidaySeedResponse['seed']>
+
+/** The seed's holidays as blocks to write, in date order: single days are public holidays, blocks are breaks. */
+export function seedHolidays(seed: Seed): HolidayBody[] {
+  const descriptorOf = (category: string): CalendarBlockDescriptor =>
+    category === 'religious' ? 'religious_festival' : category === 'national' ? 'national_observance' : 'other'
+  return [
+    ...seed.singleDay.map((d) => ({ name: d.name, date: d.date, descriptor: descriptorOf(d.category), eventType: 'holiday' as const, source: seed.source })),
+    ...seed.blocks.map((b) => ({
+      name: b.name,
+      date: b.startDate,
+      endDate: b.endDate,
+      descriptor: b.category === 'school_specific' ? ('school_vacation' as const) : descriptorOf(b.category),
+      eventType: 'break' as const,
+      source: seed.source,
+    })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** The seed list for a BS year, read only while its panel is open. */
+export function useHolidaySeedList(archetype: string, bsYear: number | null, open: boolean) {
+  return useQuery({
+    queryKey: ['holiday-seeds', archetype, '', bsYear ?? 0],
+    queryFn: () => tenantService.getHolidaySeeds({ archetype, year: bsYear! }),
+    enabled: open && !!bsYear,
+    staleTime: 60 * 60 * 1000,
+  })
+}
+
+/** The year's holidays and breaks, from its calendar blocks. */
+export function useYearHolidays(schoolId: string, yearId: string) {
+  return useQuery({
+    queryKey: holidaysKey(schoolId, yearId),
+    queryFn: () => listCalendarBlocks(schoolId, yearId),
+    enabled: !!yearId,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** An edit whose create failed: whether the original holiday was created back. */
+export class HolidayReplaceError extends Error {
+  constructor(
+    readonly failure: unknown,
+    readonly restored: boolean,
+  ) {
+    super('holiday replace failed')
+  }
+}
+
+/** Adds holidays one block each; stops at a refusal. Returns the ones that failed. */
+export async function addHolidays(schoolId: string, yearId: string, bodies: readonly HolidayBody[]) {
+  const failed: { body: HolidayBody; error: unknown }[] = []
+  for (const body of bodies) {
+    try {
+      await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+    } catch (error) {
+      failed.push({ body, error })
+      if (isRefusal(error)) break
+    }
+  }
+  return failed
+}
+
+export function useHolidayWrites(schoolId: string, yearId: string) {
+  const queryClient = useQueryClient()
+  // The blocks list, the planner's ledger, and /calendar's reads (ledger, blocks, dates) all change.
+  const settle = () => {
+    void queryClient.invalidateQueries({ queryKey: holidaysKey(schoolId, yearId) })
+    void queryClient.invalidateQueries({ queryKey: ['school-calendar-ledger'] })
+    void queryClient.invalidateQueries({ queryKey: calendarKeys.all })
+  }
+  const create = useMutation({
+    mutationFn: (body: HolidayBody) => createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN),
+    onSettled: settle,
+  })
+  const remove = useMutation({
+    mutationFn: (holiday: PlanHoliday) => deleteCalendarBlock(schoolId, holiday.holidayId, REFUSAL_SHOWN),
+    onSettled: settle,
+  })
+  /** An edit: a PATCH when only the name or descriptor changes, else delete and create again with rollback. */
+  const replace = useMutation({
+    mutationFn: async ({ original, body }: { original: PlanHoliday; body: HolidayBody }) => {
+      const patch = patchBody(body, original)
+      if (patch) return updateCalendarBlock(schoolId, original.holidayId, patch, REFUSAL_SHOWN)
+      await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
+      try {
+        return await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+      } catch (failure) {
+        let restored = true
+        try {
+          await createCalendarBlock(blockBody(schoolId, yearId, restoreBody(original)), REFUSAL_SHOWN)
+        } catch {
+          restored = false
+        }
+        throw new HolidayReplaceError(failure, restored)
+      }
+    },
+    onSettled: settle,
+  })
+  /** Adds seed holidays one by one; stops at a refusal. Returns the ones that failed. */
+  const addMany = useMutation({
+    mutationFn: (bodies: HolidayBody[]) => addHolidays(schoolId, yearId, bodies),
+    onSettled: settle,
+  })
+  return { create, remove, replace, addMany }
+}

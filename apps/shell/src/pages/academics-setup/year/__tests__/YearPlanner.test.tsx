@@ -16,20 +16,21 @@ import { startAccountTrip } from '@edforge/config/account-sheet'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { bsMonthName, localDigits } from '@edforge/date-utils'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
-import { calendarDates2083, ledger2083, PERIODS, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
+import { calendarDates2083, ledger2083, PERIODS, PERIODS_WITH_SHORT, SCHOOL, TODAY, YEAR_ID, YEARS } from './fixtures'
 
-const perms = vi.hoisted(() => ({ edit: true, settings: true }))
+const perms = vi.hoisted(() => ({ edit: true, calendar: false }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const auth = vi.hoisted(() => ({ admin: false }))
 
 vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'settings:school' ? perms.settings : true),
+  usePermission: (action: string, resource: string) =>
+    resource === 'scheduling' && action === 'edit' ? perms.edit : resource === 'calendar' ? perms.calendar : true,
 }))
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
 }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: auth.admin ? 'TenantAdmin' : 'StandardUser' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
@@ -42,17 +43,18 @@ const svc = vi.hoisted(() => ({
   updateSchoolConfiguration: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
-const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn() }))
+const cal = vi.hoisted(() => ({ getCalendarDates: vi.fn(), listCalendarBlocks: vi.fn() }))
 vi.mock('@/services/calendar.service', () => cal)
 
 import SchoolYearPlannerPage from '../index'
 
 const LEDGER = ledger2083()
 
-function serve({ ledgerFails = false, years = YEARS } = {}) {
+function serve({ ledgerFails = false, years = YEARS, periods = PERIODS }: { ledgerFails?: boolean; years?: typeof YEARS; periods?: readonly object[] } = {}) {
   svc.getAcademicYears.mockResolvedValue(years)
-  svc.getGradingPeriods.mockResolvedValue(PERIODS)
+  svc.getGradingPeriods.mockResolvedValue(periods)
   svc.getSchoolConfiguration.mockResolvedValue({ schoolDays: [0, 1, 2, 3, 4, 5] })
+  cal.listCalendarBlocks.mockResolvedValue([])
   svc.updateSchoolConfiguration.mockResolvedValue({})
   cal.getCalendarDates.mockResolvedValue(calendarDates2083())
   api.apiGet.mockImplementation((url: string, params: Record<string, string>) => {
@@ -78,7 +80,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`))
   broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
   perms.edit = true
-  perms.settings = true
+  perms.calendar = false
   auth.admin = false
   nav.search = {}
   setDesktop({ width: 1440, height: 900 })
@@ -109,6 +111,16 @@ describe('permission', () => {
 })
 
 describe('desktop planner (N4)', () => {
+  it('a year that does not load says so and offers Try again on the desktop too (S13-09)', async () => {
+    serve()
+    svc.getAcademicYears.mockRejectedValueOnce(new Error('down'))
+    renderPage()
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    serve()
+    fireEvent.click(retry)
+    await waitFor(() => expect(svc.getAcademicYears.mock.calls.length).toBeGreaterThan(1))
+  })
+
   it('shows the year, its status and figures equal to the ledger', async () => {
     serve()
     renderPage()
@@ -139,6 +151,8 @@ describe('desktop planner (N4)', () => {
     }
     expect(within(timeline).getByText('Dashain')).toBeInTheDocument()
     expect(within(timeline).getByText('Summer vacation')).toBeInTheDocument()
+    // The whole name shows, wrapped in its month's column, never cut to "Sum…" (HQ QA).
+    expect(within(timeline).getByText('Summer vacation')).not.toHaveClass('truncate')
     expect(within(timeline).getByText('25–31')).toBeInTheDocument()
     expect(within(timeline).getByText('Today')).toBeInTheDocument()
   })
@@ -146,7 +160,8 @@ describe('desktop planner (N4)', () => {
   it('selects a term into the URL and reads its numbers', async () => {
     serve()
     const { rerender } = renderPage()
-    const term = await screen.findByRole('button', { name: /^Term 3/ })
+    const timeline = await screen.findByRole('region', { name: 'The year by month' })
+    const term = await within(timeline).findByRole('button', { name: /^Term 3/ })
     fireEvent.click(term)
     expect(nav.navigate).toHaveBeenCalled()
     const call = nav.navigate.mock.calls[0][0] as { search: (p: object) => object }
@@ -159,6 +174,44 @@ describe('desktop planner (N4)', () => {
     )
     const selected = await screen.findByRole('region', { name: 'Selected' })
     expect(within(selected).getByRole('heading', { name: 'Term 3' })).toBeInTheDocument()
+  })
+
+  it('opens the exact term whose band is clicked, a short term between two others included (#976 QA P1-5)', async () => {
+    serve({ periods: PERIODS_WITH_SHORT })
+    const { rerender } = renderPage()
+    const timeline = await screen.findByRole('region', { name: 'The year by month' })
+    const bands = {
+      'gp-1': await within(timeline).findByRole('button', { name: /^Term 1/ }),
+      'gp-short': within(timeline).getByRole('button', { name: /^Bridge term/ }),
+      'gp-2': within(timeline).getByRole('button', { name: /^Term 2/ }),
+      'gp-3': within(timeline).getByRole('button', { name: /^Term 3/ }),
+    }
+    // Bands sharing the Bhadra column never sit on one grid row, so none covers another.
+    const rows = (['gp-1', 'gp-short', 'gp-2'] as const).map((id) => bands[id].style.gridRow)
+    expect(new Set(rows).size).toBe(3)
+    for (const [id, band] of Object.entries(bands)) {
+      nav.navigate.mockClear()
+      fireEvent.click(band)
+      const call = nav.navigate.mock.calls[0][0] as { search: (p: object) => object }
+      expect(call.search({})).toEqual({ select: `term:${id}` })
+    }
+    nav.search = { select: 'term:gp-short' }
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <SchoolYearPlannerPage />
+      </QueryClientProvider>,
+    )
+    const selected = await screen.findByRole('region', { name: 'Selected' })
+    expect(within(selected).getByRole('heading', { name: 'Bridge term' })).toBeInTheDocument()
+  })
+
+  it('opens the short term’s own editor from its band for people who can change the calendar (#976 QA P1-5)', async () => {
+    perms.calendar = true
+    serve({ periods: PERIODS_WITH_SHORT })
+    nav.search = { select: 'term:gp-short' }
+    renderPage()
+    expect(await screen.findByRole('dialog', { name: /Bridge term/ })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /Term 2/ })).not.toBeInTheDocument()
   })
 
   it('shows the school week locked while the year is open, with no Change', async () => {
@@ -177,7 +230,7 @@ describe('desktop planner (N4)', () => {
     const week = await screen.findByRole('region', { name: 'School week' })
     fireEvent.click(await within(week).findByRole('button', { name: 'Change' }))
     const sheet = await screen.findByRole('dialog', { name: 'School week' })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Friday' }))
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith(SCHOOL, { schoolDays: [0, 1, 2, 3, 4] }))
   })
@@ -186,14 +239,14 @@ describe('desktop planner (N4)', () => {
     serve({ ledgerFails: true })
     renderPage()
     expect(await screen.findByText(/School days can't be read right now/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Term 1/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'The year by month' })).getByRole('button', { name: /^Term 1/ })).toBeInTheDocument()
   })
 
-  it('opens the old planner for people with school settings', async () => {
+  it('has no old planner button now that it is deleted (S5-10)', async () => {
     serve()
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Open in the old planner' }))
-    expect(nav.navigate).toHaveBeenCalledWith({ to: '/settings/school/year', search: { step: 'dates' } })
+    expect(await screen.findByRole('heading', { level: 1, name: 'School year 2083' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /old planner/i })).not.toBeInTheDocument()
   })
 })
 
@@ -220,14 +273,15 @@ describe('phone planner (G5)', () => {
     })
   }
 
-  it('opens the actions sheet with the year switcher and the old planner', async () => {
+  it('opens the actions sheet with the year switcher and no old planner row (S5-10)', async () => {
     setPhone()
     serve()
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'More actions' }))
     const sheet = await screen.findByRole('dialog', { name: 'School year' })
     expect(within(sheet).getByText('2084')).toBeInTheDocument()
-    expect(within(sheet).getByText('Open in the old planner')).toBeInTheDocument()
+    expect(within(sheet).queryByText(/old planner/i)).not.toBeInTheDocument()
+    expect(within(sheet).queryByText('Terms, holidays and the year itself are still changed there.')).not.toBeInTheDocument()
   })
 
   it('goes back to Academics, or to Account when opened from the account sheet', async () => {

@@ -8,19 +8,19 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
-import { useEffect, useMemo, useRef } from 'react'
-import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
+import { useEffect, useMemo } from 'react'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
 import { isSchoolLead } from '@edforge/abac'
-import { useDashboardSummary, yearMoneyOf, type YearMoney } from '@edforge/finance-services'
+import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import { formatGatewayLabel, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
-import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
-import { academicYearLabel, addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
+import { staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
+import { LOW_ATTENDANCE_THRESHOLD, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
+import { academicYearLabel, addIsoDays, localDigits, schoolDateParts, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../lib/shell-context'
 import { useAuthStore } from '../stores/auth.store'
-import { perClassroomGate } from '@edforge/api-client/request-gate'
 import {
   getAcademicsOverview,
   getEnrollmentSummary,
@@ -30,7 +30,6 @@ import {
   getClosedExams,
   getCurrentAcademicYear,
   currentAcademicYearKey,
-  getSectionRoster,
   getStaffSummary,
   getTeacherSections,
   getYearClassrooms,
@@ -41,12 +40,12 @@ import {
   type DailyAttendanceSummary,
   type SectionCompletionItem,
   type TeacherSectionItem,
+  type YearClassroom,
+  classroomsWithoutClasswork,
   classroomName,
 } from '../services/home.service'
-import type { ActivityItem } from '../components/home/RecentActivityFeed'
-import type { SectionAttendanceItem } from '../components/home/AttendanceBySectionCard'
 import { classesToday, effectiveAttendanceMode, examResultsReady } from '../lib/today-cards'
-import type { AttendancePolicy } from '@aibrains/shared-types'
+import type { AttendancePolicy, StaffSummaryDto } from '@aibrains/shared-types'
 
 // ============================================================================
 // DEBUG LOGGING (Ticket 1.2)
@@ -69,19 +68,6 @@ const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 10000)
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-type Translate = (key: string, values?: Record<string, unknown>) => string
-
-/** "Today · 8:55 AM", "Yesterday · …", "3 days ago · …", counted in school days. */
-function activityWhen(at: string, t: Translate, language: string, timeZone?: string): string {
-  const time = formatSchoolTime(at, { language, timeZone })
-  const day = schoolDayOf(at, timeZone)
-  if (!day) return time
-  const days = Math.round((Date.parse(schoolToday(timeZone)) - Date.parse(day)) / 86_400_000)
-  if (days <= 0) return t('homeV2.activity.today', { time })
-  if (days === 1) return t('homeV2.activity.yesterday', { time })
-  return t('homeV2.activity.daysAgo', { count: days, days: localDigits(days, language), time })
-}
 
 /** Money as Home shows it: "NPR 1.5 lakh", or "रू १.५ लाख" in Nepali, the same formatter Finance uses. */
 export function useShortMoney(): (amount: number) => string {
@@ -123,8 +109,6 @@ export const homeKeys = {
     [...homeKeys.all, 'attendance-overview', schoolId, yearId, date] as const,
   classrooms: (schoolId: string, yearId: string) =>
     [...homeKeys.all, 'classrooms', schoolId, yearId] as const,
-  roster: (schoolId: string, sectionId: string) =>
-    [...homeKeys.all, 'roster', schoolId, sectionId] as const,
   closedExams: (schoolId: string, yearId: string) =>
     [...homeKeys.all, 'closed-exams', schoolId, yearId] as const,
 }
@@ -139,7 +123,7 @@ const currentYearQuery = (schoolId: string | null) =>
   queryOptions({
     queryKey: currentAcademicYearKey(schoolId!),
     queryFn: () => getCurrentAcademicYear(schoolId!),
-    staleTime: 5 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
     refetchOnWindowFocus: false,
     retryDelay,
   })
@@ -235,7 +219,8 @@ export function useHomeAlerts(
   const language = i18n.language
   const formatShort = useShortMoney()
   const today = schoolToday(settings.timezone)
-  const startDate = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  // Not yet term to date (S3-01): the terms would cost /home a request over its budget; see ATTENDANCE_TREND_DAYS.
+  const startDate = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
 
   // Attendance data is teacher-driven (only changes when a roll is submitted), so
   // background polling produces network noise without freshness gain. React Query
@@ -261,7 +246,7 @@ export function useHomeAlerts(
         severity: 'critical',
         title: t('homeV2.alerts.overdueTitle', { amount: formatShort(financeSummary.overdue) }),
         description: t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate ?? 0, language) }),
-        href: '/finance/billing',
+        href: '/finance/payments',
         module: 'finance',
       })
     }
@@ -270,7 +255,7 @@ export function useHomeAlerts(
     if (low && low.total > 0) {
       const context = [
         todayAttendanceRate != null && t('homeV2.alerts.todayRate', { rate: formatRate(todayAttendanceRate, language) }),
-        trendAvg != null && t('homeV2.alerts.averageRate', { rate: formatRate(trendAvg, language), days: localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language) }),
+        trendAvg != null && t('homeV2.alerts.averageRate', { rate: formatRate(trendAvg, language), days: localDigits(ATTENDANCE_TREND_DAYS, language) }),
       ].filter(Boolean)
       items.push({
         id: 'attendance-critical',
@@ -279,7 +264,7 @@ export function useHomeAlerts(
           count: low.total,
           students: localDigits(low.total, language),
           threshold: localDigits(LOW_ATTENDANCE_THRESHOLD, language),
-          days: localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language),
+          days: localDigits(ATTENDANCE_TREND_DAYS, language),
         }),
         description: context.length > 0 ? context.join(' · ') : undefined,
         count: low.total,
@@ -318,7 +303,7 @@ export function useHomeAttendanceTrend(
   const timeZone = useSettings().timezone
   const language = useTranslation().i18n.language
   const today = schoolToday(timeZone)
-  const startDate = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  const startDate = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
 
   // 30-day rolling trend; sparse data that doesn't shift within a 5-minute window.
   const query = useQuery<DailyAttendanceSummary[], Error>({
@@ -369,6 +354,8 @@ export interface FeeTypeBreakdown {
 export interface FinanceSummaryData {
   /** The year's billed, collected and owed-by-age, as Finance shows them. */
   year: YearMoney
+  /** Owed, late by age, previous dues and paid so far: the one model Finance and Student accounts read (L-1). */
+  owed: OwedSummary
   totalInvoiced: number
   totalCollected: number
   outstanding: number
@@ -408,6 +395,7 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
     const d: DashboardSummary = query.data
     return {
       year: yearMoneyOf(d),
+      owed: owedSummary(d),
       totalInvoiced: d.totalInvoiced ?? 0,
       totalCollected: d.totalCollected ?? 0,
       outstanding: d.outstanding ?? 0,
@@ -458,8 +446,9 @@ const teacherSectionsQuery = (schoolId: string | null, academicYearId: string | 
 export function useHomeTeacherSections(
   schoolId: string | null,
   academicYearId: string | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
 ) {
-  const query = useQuery({ ...teacherSectionsQuery(schoolId, academicYearId), enabled: !!schoolId })
+  const query = useQuery({ ...teacherSectionsQuery(schoolId, academicYearId), enabled: enabled && !!schoolId })
 
   const sections = useMemo<TeacherSectionItem[]>(
     () => query.data?.items ?? [],
@@ -471,29 +460,6 @@ export function useHomeTeacherSections(
     isLoading: query.isLoading,
     isError: query.isError,
   }
-}
-
-/**
- * How many different students sit in these classrooms: a student in two of
- * them counts once. Null until every roster has been read.
- */
-export function useDistinctStudentCount(schoolId: string | null, sectionIds: string[]): number | null {
-  return useQueries({
-    queries: sectionIds.map((sectionId) => ({
-      queryKey: homeKeys.roster(schoolId!, sectionId),
-      // One roster read per classroom: at most four at a time (shared gate, #711 PR-6).
-      queryFn: ({ signal }) => perClassroomGate(() => getSectionRoster(sectionId, schoolId!), signal),
-      enabled: !!schoolId,
-      staleTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-      retry: retryTransient(2),
-      retryDelay,
-    })),
-    combine: (results) => {
-      if (results.some((r) => !r.data)) return null
-      return new Set(results.flatMap((r) => r.data!.students.map((st) => st.studentId))).size
-    },
-  })
 }
 
 // ============================================================================
@@ -511,9 +477,9 @@ const attendanceOverviewQuery = (schoolId: string | null, academicYearId: string
   })
 
 const yearClassroomsQuery = (schoolId: string | null, academicYearId: string | undefined) =>
-  queryOptions<TeacherSectionItem[], Error>({
+  queryOptions<YearClassroom[], Error>({
     queryKey: homeKeys.classrooms(schoolId!, academicYearId!),
-    queryFn: () => getYearClassrooms(schoolId!, academicYearId!),
+    queryFn: ({ signal }) => getYearClassrooms(schoolId!, academicYearId!, signal),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: retryTransient(2),
@@ -528,11 +494,43 @@ function useAttendanceOverview(
   return useQuery({ ...attendanceOverviewQuery(schoolId, academicYearId, today), enabled: !!schoolId && !!academicYearId })
 }
 
+/**
+ * Today's attendance by grade (Round 4, C-01), from the day's attendance
+ * overview the attendance card already reads: no request of its own. Null
+ * while unknown, on a day off, or from a server that does not count grades.
+ */
+export function useTodayByGrade(schoolId: string | null, academicYearId: string | undefined) {
+  const { data } = useAttendanceOverview(schoolId, academicYearId)
+  if (!data || data.isInstructionalDay === false) return null
+  return data.todaySummary?.byGradeLevel ?? null
+}
+
 function useYearClassrooms(
   schoolId: string | null,
   academicYearId: string | undefined,
 ) {
   return useQuery({ ...yearClassroomsQuery(schoolId, academicYearId), enabled: !!schoolId && !!academicYearId })
+}
+
+/**
+ * Classrooms with no classwork this term (#1628 R4B-2), from the same year
+ * classroom read attendance uses: no request of its own. `own` narrows it to
+ * the person's classrooms. Undefined while the read is pending, null when no
+ * classroom's classwork is known.
+ */
+export function useClassroomsWithoutClasswork(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+  own?: readonly string[],
+): number | null | undefined {
+  const { data, isError } = useYearClassrooms(schoolId, academicYearId)
+  const key = own?.join(',')
+  return useMemo(() => {
+    if (isError) return null
+    if (!data) return undefined
+    return classroomsWithoutClasswork(data, own ? new Set(own) : undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `own` by value
+  }, [data, isError, key])
 }
 
 /**
@@ -561,7 +559,7 @@ function useClassroomsToday(
  */
 export function classroomsDueToday(
   overview: AttendanceOverviewResponse | undefined,
-  classrooms: TeacherSectionItem[] | undefined,
+  classrooms: YearClassroom[] | undefined,
   classroomsFailed: boolean,
 ): SectionCompletionItem[] | undefined {
   const all = overview?.sectionCompletion?.sections
@@ -658,9 +656,11 @@ export interface TodayAttendanceDetail {
   /** The classrooms expected to take attendance today, by name; empty until ready. */
   sections: Array<{ sectionId: string; name: string; isComplete: boolean; keepsDailyRegister?: boolean }>
   /** Students marked today of those enrolled, and the share present: the server's count per student per day. */
-  students: { marked: number; enrolled: number; rate: number | null } | null
+  students: { marked: number; enrolled: number; rate: number | null; absent?: number } | null
   /** The year's open classrooms; null until read, or when the read failed. */
   classroomsInYear: number | null
+  /** Students enrolled across the year's open classrooms; null until read, or when the read failed. */
+  studentsInYear: number | null
   /** The policy the overview says it counted the day under; undefined until read, or from an older server. */
   effectiveMode?: AttendancePolicy
 }
@@ -678,8 +678,9 @@ export function useTodayAttendanceDetail(
   return useMemo(() => {
     const { status } = readTodayAttendance(data, error, isError, sections)
     const classroomsInYear = classrooms.data ? classrooms.data.length : null
+    const studentsInYear = classrooms.data ? classrooms.data.reduce((sum, c) => sum + (c.currentEnrollment ?? 0), 0) : null
     const effectiveMode = data?.effectiveMode
-    if (status !== 'ready' || !sections) return { status, sections: [], students: null, classroomsInYear, effectiveMode }
+    if (status !== 'ready' || !sections) return { status, sections: [], students: null, classroomsInYear, studentsInYear, effectiveMode }
     const byId = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
     const named = sections.map((s) => {
       const room = byId.get(s.sectionId)
@@ -692,15 +693,27 @@ export function useTodayAttendanceDetail(
     })
     const summary = data?.todaySummary
     const students = summary && summary.totalStudents > 0
-      ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents, rate: markedRate(summary) }
+      ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents, rate: markedRate(summary), absent: summary.absent }
       : null
-    return { status, sections: named, students, classroomsInYear, effectiveMode }
+    return { status, sections: named, students, classroomsInYear, studentsInYear, effectiveMode }
   }, [data, error, isError, sections, classrooms.data])
 }
 
 // ============================================================================
 // HOOK: useSectionAttendanceItems — Real section attendance from overview API
 // ============================================================================
+
+/** A classroom's attendance today, for Today's classroom strip and the teacher's classes. */
+export interface SectionAttendanceItem {
+  sectionId: string
+  name: string
+  status: 'taken' | 'partial' | 'pending'
+  studentCount?: number
+  recordedCount?: number
+  /** Students recorded as attending, when the overview counts them. */
+  presentCount?: number
+  attendanceRate?: number
+}
 
 export function useSectionAttendanceItems(
   schoolId: string | null,
@@ -719,6 +732,7 @@ export function useSectionAttendanceItems(
           : 'pending' as const,
         studentCount: s.studentCount,
         recordedCount: s.recordedCount,
+        ...(s.presentCount !== undefined && { presentCount: s.presentCount }),
       }))
     }
 
@@ -823,20 +837,50 @@ export const staffSummaryKey = (schoolId: string) => ['staff', 'summary', school
  * Staff on the school's list who can't sign in: no login, invited, or login
  * off (`GET /staff/summary`). One small read with the first wave, for the
  * school's leaders only, since the server refuses anyone else
- * (STAFF_SUMMARY_RESTRICTED, never retried).
+ * (STAFF_SUMMARY_RESTRICTED, never retried). With `fetch` false it only
+ * reads what that read left in the cache (the rail and the sidebar, S7-09).
  */
-export function useStaffCantSignIn(schoolId: string | null, enabled: boolean): number | undefined {
+export function useStaffCantSignIn(schoolId: string | null, enabled: boolean, fetch = true): number | undefined {
   const lead = isSchoolLead(useAuthStore((s) => s.user), schoolId)
-  return useQuery({
+  const allowed = enabled && lead && !!schoolId
+  const data = useQuery({
     queryKey: staffSummaryKey(schoolId!),
     queryFn: () => getStaffSummary(schoolId!),
-    enabled: enabled && lead && !!schoolId,
+    enabled: fetch && allowed,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
     retryDelay,
     select: staffCantSignInFromSummary,
   }).data
+  return allowed ? data : undefined
+}
+
+/**
+ * People on staff at the school from the staff summary's `byRole`: each
+ * staff member once, by their role here, counting only those whose
+ * employment has not ended (`active`). Nothing from an older server that
+ * sends no `byRole`.
+ */
+export function staffOnStaffFromSummary(summary: Pick<StaffSummaryDto, 'byRole'> | null | undefined): number | undefined {
+  if (!summary?.byRole) return undefined
+  return Object.values(summary.byRole).reduce((sum, role) => sum + (role?.active ?? 0), 0)
+}
+
+/**
+ * "24 staff" on the leaders' Today: read from the staff summary Today's own
+ * Can't-sign-in read leaves in the cache, so it makes no request.
+ */
+export function useStaffOnStaff(schoolId: string | null, enabled: boolean): number | undefined {
+  const lead = isSchoolLead(useAuthStore((s) => s.user), schoolId)
+  const allowed = enabled && lead && !!schoolId
+  const data = useQuery({
+    queryKey: staffSummaryKey(schoolId!),
+    queryFn: () => getStaffSummary(schoolId!),
+    enabled: false,
+    select: staffOnStaffFromSummary,
+  }).data
+  return allowed ? data : undefined
 }
 
 /**
@@ -860,74 +904,4 @@ export function useAccountsOverdue30Count(schoolId: string | null, enabled: bool
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const summary = useDashboardSummary(schoolId ?? '', { academicYear: year?.name }, { enabled: false }).data
   return enabled ? summary?.overdueAccounts?.over30 : undefined
-}
-
-// ============================================================================
-// HOOK: useRecentActivityItems — Build activity feed from finance data
-// ============================================================================
-
-export function useRecentActivityItems(
-  financeSummary: FinanceSummaryData | null,
-  financeLoading: boolean,
-): { items: ActivityItem[]; isLoading: boolean } {
-  const settings = useSettings()
-  const { t, i18n } = useTranslation('dashboard')
-  const language = i18n.language
-  const formatShort = useShortMoney()
-  const items = useMemo<ActivityItem[]>(() => {
-    if (!financeSummary) return []
-    const feed: ActivityItem[] = []
-
-    if (financeSummary.recentPayments) {
-      for (const p of financeSummary.recentPayments.slice(0, 5)) {
-        feed.push({
-          id: p.id,
-          text: t('homeV2.activity.paymentReceived', {
-            amount: formatShort(p.amount),
-            method: t(`payments:paymentGateways.gatewayLabels.${p.gateway}`, { defaultValue: formatGatewayLabel(p.gateway) }),
-          }),
-          timestamp: activityWhen(p.paidAt || p.createdAt, t, language, settings.timezone),
-          type: 'payment',
-        })
-      }
-    }
-
-    if (financeSummary.overdue > 0) {
-      feed.push({
-        id: 'overdue-auto',
-        text: t('homeV2.activity.overdue', { amount: formatShort(financeSummary.overdue) }),
-        timestamp: t('homeV2.activity.autoDetected'),
-        type: 'overdue',
-      })
-    }
-
-    return feed.slice(0, 5)
-  }, [financeSummary, formatShort, t, language, settings.timezone])
-
-  return { items, isLoading: financeLoading }
-}
-
-// ============================================================================
-// HOOK: useDayChangeDetection — Ticket 4.4
-// Detects when the day rolls over and invalidates stale date-based queries
-// ============================================================================
-
-export function useDayChangeDetection() {
-  const queryClient = useQueryClient()
-  const timeZone = useSettings().timezone
-  const cachedDateRef = useRef(schoolToday(timeZone))
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const current = schoolToday(timeZone)
-      if (current !== cachedDateRef.current) {
-        debugLog('day-change', `Day changed: ${cachedDateRef.current} → ${current}`)
-        cachedDateRef.current = current
-        // Invalidate all home queries since many are date-dependent
-        queryClient.invalidateQueries({ queryKey: homeKeys.all })
-      }
-    }, 60_000) // Check every 60 seconds
-
-    return () => clearInterval(interval)
-  }, [queryClient, timeZone])
 }

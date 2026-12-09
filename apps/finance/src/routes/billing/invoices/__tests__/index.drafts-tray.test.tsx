@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
-import { state, reset, invoice } from './invoices-page-harness'
+import { state, reset, invoice, serverList } from './invoices-page-harness'
 
 const h = vi.hoisted(() => ({ summaryArgs: [] as unknown[] }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
@@ -21,8 +21,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
   return {
     ...actual,
     useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083-academic-year', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
-    useYearInvoices: () => ({ data: state.invoices, isLoading: false, isError: false, refetch: vi.fn() }),
-    useInvoicesInfinite: () => ({ items: [], isLoading: false, hasMore: false, loadMore: vi.fn() }),
+    useInvoicesInfinite: (...a: Parameters<typeof serverList>) => serverList(...a),
     useGradingPeriods: () => ({ data: [] }),
     useFeeStructures: () => ({ data: [] }),
     useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),

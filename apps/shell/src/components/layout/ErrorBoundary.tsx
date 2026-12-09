@@ -91,7 +91,7 @@ function ErrorFallback({ error, errorInfo, resetError, showDetails }: ErrorFallb
             )}
           >
             <RefreshCw className="w-4 h-4" />
-            {isDeploymentError ? 'Reload Page' : 'Try Again'}
+            {isDeploymentError ? 'Reload Page' : 'Try again'}
           </button>
           <a
             href="/home"

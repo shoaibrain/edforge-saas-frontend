@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": ["$TURBO_EXTENDS$", "VERCEL_GIT_COMMIT_SHA", "COMMIT_SHA", "SW_KILL"],
       "inputs": [
         "$TURBO_DEFAULT$",
         ".env*",

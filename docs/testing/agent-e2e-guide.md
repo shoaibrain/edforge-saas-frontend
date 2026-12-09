@@ -82,6 +82,7 @@ test.describe('teacher grading', () => {
 pnpm e2e:auth-states                  # regenerate e2e/.auth/<role>.json (10 files)
 PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:smoke   # PR gate (@smoke only)
 PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:full    # everything except @seed
+PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (@persona-smoke; in full)
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 
@@ -103,6 +104,29 @@ mocks the API, so real Cognito is never contacted; pass placeholder values at
 (full set in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A
 **dev** server (`PLAYWRIGHT_START_SERVER=1`, which runs `dev:mvp`) doesn't need
 them — the auth config returns null instead of throwing outside PROD.
+
+## Preview harness and request budget (V1 close-out, #783)
+
+- **Request budget** — `e2e/tests/request-budget.spec.ts` (`@smoke`) counts the
+  API calls of each core route at 375 / 820 / 1280 against
+  `e2e/request-budgets.json`, which only goes down. It serves the lists at
+  production scale from the parity school (`test-utils/fixtures/parity-school.ts`
+  via `e2e/fixtures/scale.ts`) and fails on any call only the catch-all answered.
+  After a cut, lower the file with `E2E_BUDGET_WRITE=1` (one run) and commit it.
+- **Preview harness** — the `preview` project (`e2e/preview/`) opens routes on a
+  built deploy with a mocked session and the parity school; no real login, no
+  tenant data:
+
+  ```bash
+  PREVIEW_URL=https://<branch preview> pnpm test:e2e:preview
+  PREVIEW_ROUTES=/finance,/finance/payments PREVIEW_URL=… pnpm test:e2e:preview demo
+  ```
+
+  Without `PREVIEW_URL` it targets `PLAYWRIGHT_BASE_URL` (the CI build output
+  served by `scripts/e2e/serve-output.mjs`). Vercel previews of this project sit
+  behind Deployment Protection: set `VERCEL_AUTOMATION_BYPASS_SECRET` (Vercel →
+  Project → Settings → Deployment Protection → Protection Bypass for Automation)
+  and `E2E_ALLOWED_HOSTS` is not needed — the preview's own host is allowed.
 
 ## Watching the browser
 

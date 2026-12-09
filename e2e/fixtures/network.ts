@@ -15,6 +15,7 @@
 import type { Page } from '@playwright/test'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
@@ -27,7 +28,8 @@ export interface CapturedTraffic {
   unmocked: string[]
 }
 
-const today = () => new Date().toISOString().split('T')[0]
+// The school's day, not the UTC day: from 18:15 UTC Kathmandu is on tomorrow.
+const today = () => schoolDay()
 
 export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedTraffic> {
   const user = ROLE_USERS[role]
@@ -52,7 +54,7 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
         userId: user.id,
         globalRole: user.globalRole,
         isFullAccess: user.globalRole === 'TenantAdmin',
-        schools: Object.entries(user.assignments).map(([schoolId, role]) => ({ schoolId, schoolName: E2E_TENANT.schoolName, roles: [role], permissions: [] })),
+        schools: Object.entries(user.assignments).map(([schoolId, role]) => ({ schoolId, schoolName: E2E_TENANT.schoolName, roles: user.schoolRoles?.[schoolId] ?? [role], permissions: [] })),
         schoolPermissions: [],
       }),
     ),
@@ -73,6 +75,8 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
           schoolId,
           schoolName: E2E_TENANT.schoolName,
           role: r,
+          // Every role at the school, as /users/me lists them (assignments[].roles).
+          ...(user.schoolRoles?.[schoolId] ? { roles: user.schoolRoles[schoolId] } : {}),
         })),
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
@@ -237,6 +241,42 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
         late: 0,
         excused: 0,
         attendanceRate: 95,
+      }),
+    ),
+  )
+
+  // Owed now (useStudentAccountSummary) for roles that can view billing.
+  // Without it the catch-all's {} reached a money figure and the route errored.
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json({
+        totalAccounts: 42,
+        accountsWithBalance: 12,
+        accountsFullyPaid: 30,
+        totalOutstanding: 360000,
+        totalPaid: 1200000,
+        truncated: false,
+      }),
+    ),
+  )
+
+  // Today's fees (Today's fees column on every width, S9). The catch-all's {}
+  // fails the summary's schema and logs a query error.
+  await page.route('**/api/finance/schools/*/payments/summary**', (route) =>
+    route.fulfill(
+      json({
+        schoolId: E2E_TENANT.schoolId,
+        completed: { count: 3, amount: 24000 },
+        partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 },
+        refunded: { count: 0, amount: 0 },
+        voided: { count: 0, amount: 0 },
+        pending: { count: 0, amount: 0 },
+        failed: { count: 0, amount: 0 },
+        netCollected: 24000,
+        totalRefunded: 0,
+        totalCount: 3,
+        generatedAt: new Date().toISOString(),
+        truncated: false,
       }),
     ),
   )

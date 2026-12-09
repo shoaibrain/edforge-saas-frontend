@@ -11,6 +11,7 @@
  */
 import type { Page, Route } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID } = E2E_TENANT
 
@@ -18,9 +19,9 @@ function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
 }
 
-const DAY = 86_400_000
+/** A day relative to the run on the school's calendar (school-day.ts), so "ends today" is the page's today. */
 export function isoDay(offsetDays = 0): string {
-  return new Date(Date.now() + offsetDays * DAY).toISOString().split('T')[0]!
+  return schoolDay(offsetDays)
 }
 
 export const EXAM_IDS = {
@@ -237,8 +238,15 @@ export async function mockExamsApi(page: Page, opts: ExamsMockOptions = {}): Pro
     if (r.request().method() === 'POST') return r.fallback()
     if (opts.refuse) return r.fulfill(json({ statusCode: 403, message: 'Forbidden resource' }, 403))
     const cursor = new URL(r.request().url()).searchParams.get('cursor')
+    // List items carry their paper count, as the server's do (#1612).
+    // ...and, once results are built, their result-card counts by status (#976 QA P1-1).
+    const cardCounts = (examId: string) => {
+      const cards = state.cards.filter((c) => c.examId === examId)
+      return { resultCardsDraftCount: cards.filter((c) => c.status === 'draft').length, resultCardsPublishedCount: cards.filter((c) => c.status === 'published').length }
+    }
+    const listed = state.exams.map((e) => ({ ...e, papersTotal: (state.papers[e.examId] ?? []).length, ...(e.resultGenerationStatus === 'generated' ? cardCounts(e.examId) : {}) }))
     // Two pages: the first short page must not end the read.
-    return cursor ? r.fulfill(json({ items: state.exams.slice(3), hasMore: false })) : r.fulfill(json({ items: state.exams.slice(0, 3), hasMore: true, lastEvaluatedKey: 'page-2' }))
+    return cursor ? r.fulfill(json({ items: listed.slice(3), hasMore: false })) : r.fulfill(json({ items: listed.slice(0, 3), hasMore: true, lastEvaluatedKey: 'page-2' }))
   })
   await page.route('**/api/academics/exams', (r) => {
     if (r.request().method() !== 'POST') return r.fallback()

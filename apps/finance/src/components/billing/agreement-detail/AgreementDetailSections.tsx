@@ -89,7 +89,7 @@ export function StudentIdentity({
   }
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar name={student.name} size="md" />
+      <Avatar decorative name={student.name} size="md" />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/accounts/$studentId" params={{ studentId }} className="text-base font-semibold text-[rgb(var(--text-primary))] hover:underline">
@@ -365,7 +365,7 @@ export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
     <section className={card} aria-labelledby="agreement-payer-title">
       <div className={cardHead}><h2 id="agreement-payer-title" className={cardTitle}>{t('agreement.payer')}</h2></div>
       <div className="flex items-center gap-3 px-4 py-3.5">
-        <Avatar name={payer.name} size="md" />
+        <Avatar decorative name={payer.name} size="md" />
         <div className="min-w-0">
           <div className="text-base font-semibold text-[rgb(var(--text-primary))]">{payer.name}</div>
           <div className={cn('text-xs', muted)}>

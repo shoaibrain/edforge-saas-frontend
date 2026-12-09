@@ -1,11 +1,13 @@
 /**
  * The school year planner on tablet and desktop (N4, SY-02a): the year's
  * status and switcher, its figures, the 12-month timeline (terms as bands,
- * exam weeks, closures, school days per month, today) and the school week.
- * Read-only: a term or a month can be selected (`?select=`) to read its
- * numbers; the inspector and its editors come with SY-02b.
+ * exam weeks, closures, school days per month, today), the terms and the
+ * holidays and breaks, and the school week. A term or a month can be selected (`?select=`) to read
+ * its numbers; for people who can change the calendar a term opens its
+ * editor instead (P-8 screen 4).
  */
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { Flag, GraduationCap } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { Button, InlineAlert, Select, StatusBadge } from '@edforge/ui'
@@ -17,6 +19,7 @@ import {
   monthSchoolDays,
   schoolDaysBetween,
   termColumns,
+  termLanes,
   todayFraction,
   yearFigures,
   yearStatus,
@@ -24,6 +27,7 @@ import {
   type PlanTerm,
 } from './plan'
 import { adMonthOf, monthName, yearName, type PlannerProps } from './view'
+import { HolidaysList, TermsList } from './YearLists'
 
 const LABEL_COL = '7.5rem'
 const STATUS_TONE = { settingUp: 'warning', open: 'success', closing: 'info', closed: 'neutral' } as const
@@ -63,10 +67,25 @@ export function DesktopPlanner(props: PlannerProps) {
           </div>
           <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{[range, props.week.text].filter(Boolean).join(' · ')}</p>
         </div>
-        {props.openOldPlanner && (
-          <Button variant="outline" className="min-h-11" onClick={props.openOldPlanner}>
-            {t('year.actions.oldPlanner')}
+        {props.closeYear && (
+          <Button variant="outline" className="min-h-11" onClick={props.closeYear}>
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            {t('year.close.button')}
           </Button>
+        )}
+        {props.write?.makeCurrent && (
+          <Button variant="outline" className="min-h-11" onClick={props.write.makeCurrent}>
+            {t('year.open.makeCurrent')}
+          </Button>
+        )}
+        {props.write?.openYear && (
+          <div className="flex flex-col items-end gap-1">
+            <Button className="min-h-11" onClick={props.write.openYear} disabled={!!props.write.opensFrom}>
+              <Flag className="h-4 w-4" aria-hidden="true" />
+              {t('year.open.button', { year: yearName(year, calendar, language) })}
+            </Button>
+            {props.write.opensFrom && <span className="text-sm text-[rgb(var(--text-secondary))]">{t('year.open.opensFrom', { date: props.write.opensFrom })}</span>}
+          </div>
         )}
       </header>
 
@@ -81,11 +100,45 @@ export function DesktopPlanner(props: PlannerProps) {
         {figures && <Figure value={n(figures.closed)} label={t('year.figures.closed')} />}
       </dl>
 
+      {props.write?.startNext && (
+        <section
+          aria-label={t('year.next.notSetUp', { year: props.write.startNext.name })}
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-5 py-3"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-medium text-[rgb(var(--text-primary))]">{t('year.next.notSetUp', { year: props.write.startNext.name })}</span>
+            {props.write.startNext.starts && (
+              <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('year.next.starts', { date: props.write.startNext.starts })}</span>
+            )}
+          </span>
+          <Button variant="outline" className="min-h-11" onClick={props.write.startNext.start}>
+            {t('year.next.start', { year: props.write.startNext.name })}
+          </Button>
+        </section>
+      )}
+
+      {props.nextPlanning && (
+        <section
+          aria-label={t('year.next.inPlanning', { year: props.nextPlanning.name })}
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-5 py-3"
+        >
+          <span className="min-w-0 flex-1 text-base font-medium text-[rgb(var(--text-primary))]">{t('year.next.inPlanning', { year: props.nextPlanning.name })}</span>
+          <Button variant="outline" className="min-h-11" onClick={props.nextPlanning.show}>
+            {t('year.next.goTo', { year: props.nextPlanning.name })}
+          </Button>
+        </section>
+      )}
+
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
 
       <Timeline {...props} />
 
       <Selection {...props} />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <TermsList {...props} />
+        <HolidaysList {...props} />
+      </div>
 
       <section aria-labelledby="year-week" className="rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))]">
         <div className="flex min-h-14 flex-wrap items-center gap-3 px-5 py-3">
@@ -115,10 +168,14 @@ function Figure({ value, label }: { value: string; label: string }) {
   )
 }
 
-function Row({ id, count, label, children }: { id?: string; count: number; label: ReactNode; children: ReactNode }) {
+function Row({ id, count, rows = 1, label, children }: { id?: string; count: number; rows?: number; label: ReactNode; children: ReactNode }) {
   return (
-    <div id={id} className="grid items-center border-t border-[rgb(var(--cal-separator)/0.5)] py-3 first:border-t-0" style={{ gridTemplateColumns: `${LABEL_COL} repeat(${count}, minmax(0, 1fr))` }}>
-      <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+    <div
+      id={id}
+      className="grid items-center gap-y-1 border-t border-[rgb(var(--cal-separator)/0.5)] py-3 first:border-t-0"
+      style={{ gridTemplateColumns: `${LABEL_COL} repeat(${count}, minmax(0, 1fr))` }}
+    >
+      <span className="text-sm font-medium text-[rgb(var(--text-secondary))]" style={{ gridColumn: 1, gridRow: `1 / span ${rows}` }}>
         {label}
       </span>
       {children}
@@ -126,7 +183,7 @@ function Row({ id, count, label, children }: { id?: string; count: number; label
   )
 }
 
-const col = (from: number, to = from): CSSProperties => ({ gridColumn: `${from + 2} / ${to + 3}`, gridRow: 1 })
+const col = (from: number, to = from, row = 1): CSSProperties => ({ gridColumn: `${from + 2} / ${to + 3}`, gridRow: row })
 
 function Timeline({ months, terms, ledger, names, today, calendar, language, search, setSearch }: PlannerProps) {
   const { t } = useTranslation('calendar')
@@ -136,6 +193,9 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
   const toggle = (value: string) => setSearch({ select: selected === value ? undefined : value })
   if (!months.length) return null
   const count = months.length
+  // Terms sharing a month column sit in lanes, so every band is its own hit target.
+  const lanes = termLanes(months, terms)
+  const laneCount = Math.max(1, ...lanes.map((lane) => lane + 1))
 
   return (
     <section aria-label={t('year.timeline.label')} className="overflow-x-auto rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--cal-surface))]">
@@ -149,14 +209,15 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
           ))}
         </Row>
 
-        <Row id="year-row-terms" count={count} label={t('year.timeline.terms')}>
-          <span aria-hidden="true" className="h-12 rounded-lg bg-[rgb(var(--cal-track))]" style={{ gridColumn: '2 / -1', gridRow: 1 }} />
+        <Row id="year-row-terms" count={count} rows={laneCount} label={t('year.timeline.terms')}>
+          <span aria-hidden="true" className="h-full min-h-12 rounded-lg bg-[rgb(var(--cal-track))]" style={{ gridColumn: '2 / -1', gridRow: `1 / span ${laneCount}` }} />
           {terms.length === 0 && (
-            <span className="px-3 text-sm text-[rgb(var(--text-tertiary))]" style={{ gridColumn: '2 / -1', gridRow: 1 }}>
+            // Secondary, not tertiary: it sits on the track, which fails 4.5:1 in dark (S14-04).
+            <span className="px-3 text-sm text-[rgb(var(--text-secondary))]" style={{ gridColumn: '2 / -1', gridRow: 1 }}>
               {t('year.timeline.noTerms')}
             </span>
           )}
-          {terms.map((term) => {
+          {terms.map((term, index) => {
             const span = termColumns(months, term)
             if (!span) return null
             const value = `term:${term.id}`
@@ -168,14 +229,14 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(value)}
-                style={col(span.from, span.to)}
+                style={col(span.from, span.to, lanes[index] + 1)}
                 className={cn(
                   'z-[1] mx-0.5 flex min-h-12 min-w-0 flex-col justify-center rounded-lg border-s-4 border-[rgb(var(--cal-term-band))] px-3 text-start',
                   on ? 'bg-[rgb(var(--cal-selected-fill))] ring-2 ring-[rgb(var(--cal-selected-ring))]' : 'bg-[rgb(var(--cal-track))]',
                 )}
               >
-                <b className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{term.name}</b>
-                <span className="truncate text-sm text-[rgb(var(--text-secondary))]">
+                <b className="hyphens-auto text-sm font-semibold text-[rgb(var(--text-primary))] wrap-break-word">{term.name}</b>
+                <span className="text-sm text-[rgb(var(--text-secondary))] wrap-break-word">
                   {[termMonths(months, term, calendar, language), days === null ? '' : t('schoolDays', { count: days, n: n(days) })].filter(Boolean).join(' · ')}
                 </span>
               </button>
@@ -211,7 +272,8 @@ function Timeline({ months, terms, ledger, names, today, calendar, language, sea
               return (
                 <span key={m.key} style={col(i)} className="flex flex-wrap items-center gap-1 px-1" aria-label={t('year.timeline.closedDays', { month: monthName(m, calendar, language), n: n(c.days) })}>
                   {c.named.map((g) => (
-                    <span key={g.name} className="max-w-full truncate rounded-md bg-[rgb(var(--cal-closed-fill))] px-1.5 py-0.5 text-sm font-medium text-[rgb(var(--text-primary))]" title={g.name}>
+                    // The whole name, wrapped (and hyphenated) inside the month's column: "Summer vacation", never "Sum…" (HQ QA).
+                    <span key={g.name} className="max-w-full hyphens-auto rounded-md bg-[rgb(var(--cal-closed-fill))] px-1 py-0.5 text-xs font-medium leading-tight text-[rgb(var(--text-primary))] wrap-anywhere" title={g.name}>
                       {g.name}
                     </span>
                   ))}
@@ -271,11 +333,12 @@ function termMonths(months: readonly PlanMonth[], term: PlanTerm, calendar: Plan
   return span.from === span.to ? from : `${from}–${monthName(months[span.to], calendar, language)}`
 }
 
-function Selection({ months, terms, ledger, names, today, calendar, language, search, setSearch }: PlannerProps) {
+function Selection({ months, terms, ledger, names, today, calendar, language, search, setSearch, write }: PlannerProps) {
   const { t } = useTranslation('calendar')
   const n = (v: number) => localDigits(String(v), language)
   const select = search.select
-  if (!select) return null
+  // A term opens its editor for people who can change it.
+  if (!select || (write && select.startsWith('term:'))) return null
   let heading = ''
   const lines: [string, string][] = []
   if (select.startsWith('term:')) {

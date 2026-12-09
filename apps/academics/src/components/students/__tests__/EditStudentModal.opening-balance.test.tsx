@@ -17,8 +17,9 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAccounts: () => ({ data: [h.account], isLoading: false, error: null }),
   useSetOpeningBalance: () => ({ mutateAsync: h.setOB, isPending: false }),
 }))
+// Keys come back as themselves; an amount is appended so the formatted figure is still checked.
 vi.mock('@edforge/i18n', () => ({
-  useTranslation: () => ({ t: (k: string) => k }),
+  useTranslation: () => ({ t: (k: string, o?: { amount?: string }) => (o?.amount ? `${k} ${o.amount}` : k), i18n: { language: 'en' } }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => h.approver }))
 vi.mock('@edforge/config/school-context-channel', () => ({
@@ -89,7 +90,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
     await save()
     await waitFor(() => expect(screen.getByText(/already has invoices or payments in EdForge/)).toBeTruthy())
-    expect(screen.getByText('Add a note: this account already has invoices or payments.')).toBeTruthy()
+    expect(screen.getByText('studentsModule.previousDues.refused.hasHistory')).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
 
     fireEvent.change(field('openingBalanceNote'), { target: { value: 'Carried from BS 2082 books' } })
@@ -109,7 +110,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
     await save()
-    await waitFor(() => expect(screen.getByText(/A note is required/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('studentsModule.previousDues.refused.noteRequired')).toBeTruthy())
   })
 
   it('409 BELOW_SETTLED names the amount already collected', async () => {
@@ -117,7 +118,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '1000' } })
     await save()
-    await waitFor(() => expect(screen.getAllByText(/Can't go below NPR 1,500, which is already collected/).length).toBe(2))
+    await waitFor(() => expect(screen.getAllByText('studentsModule.previousDues.refused.belowSettled NPR 1,500').length).toBe(2))
   })
 
   it('403 APPROVER_REQUIRED says who can lower it', async () => {
@@ -126,14 +127,14 @@ describe('previous-balance editor (FIN-6.6)', () => {
     fireEvent.change(field('openingBalance'), { target: { value: '1800' } })
     await save()
     // Approvers see no up-front hint, so this text is the field error.
-    await waitFor(() => expect(screen.getByText('Only a Principal or a tenant administrator can lower previous dues.')).toBeTruthy())
-    expect(field('openingBalance').closest('div')?.parentElement?.textContent).toContain('Only a Principal')
+    await waitFor(() => expect(screen.getByText('studentsModule.previousDues.refused.approverRequired')).toBeTruthy())
+    expect(field('openingBalance').closest('div')?.parentElement?.textContent).toContain('studentsModule.previousDues.refused.approverRequired')
   })
 
   it('someone who is not an approver cannot lower it: nothing is sent', async () => {
     h.approver = false
     renderModal()
-    expect(screen.getByText('Only a Principal or a tenant administrator can lower previous dues.')).toBeTruthy()
+    expect(screen.getByText('studentsModule.previousDues.refused.approverRequired')).toBeTruthy()
     fireEvent.change(field('openingBalance'), { target: { value: '1800' } })
     await save()
     expect(h.setOB).not.toHaveBeenCalled()
@@ -157,7 +158,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
     await save()
-    await waitFor(() => expect(screen.getByText("The as-of date can't be after the school's today.")).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('studentsModule.previousDues.refused.asofFuture')).toBeTruthy())
   })
 
   it('a generic failure says so; the same body retries with the same key, an edited one gets a new key', async () => {
@@ -165,7 +166,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
     await save()
-    await waitFor(() => expect(screen.getByText('The previous dues could not be saved. Try again.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('studentsModule.previousDues.refused.failed')).toBeTruthy())
     await save()
     await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(2))
     fireEvent.change(field('openingBalance'), { target: { value: '2600' } })

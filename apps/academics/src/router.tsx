@@ -8,20 +8,19 @@
  * - /classrooms/create → Section create page
  * - /classrooms/$sectionId → Classroom detail page
  * - /classrooms/$sectionId/edit → Section edit page
- * - /classrooms/report-card → Report card page
  * - /curriculum → Curriculum module (courses, grade levels, standards)
  * - /curriculum/create → Add course page
  * - /curriculum/$courseId/edit → Edit course page
  * - /students → Students module
  *
- * Legacy routes (/scheduling, /grades, /attendance, etc.) redirect to /classrooms.
+ * Old URLs (/scheduling, /grades, /attendance, etc.) are redirected by the
+ * shell's legacy table before this router sees them (S2-02).
  */
 
 import {
     createRoute,
     createRootRoute,
     Outlet,
-    redirect,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
@@ -34,9 +33,7 @@ import { StudentProfilePage } from './routes/students/$studentId'
 import { AddStudentPage } from './components/school/students/AddStudentPage'
 import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
 import { StudentReportsPage } from './components/school/students/StudentReportsPage'
-import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
-import { CalendarModule } from './routes/calendar'
 import { CurriculumModule } from './routes/curriculum'
 import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
@@ -46,7 +43,6 @@ import { ExamEditPage } from './routes/exams/$examId.edit'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
 import { CourseEditPage } from './routes/curriculum/$courseId.edit'
-import { ReportCardPage } from './routes/grades/report-card'
 import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
@@ -74,15 +70,10 @@ const rootRoute = createRootRoute({
 // ============================================================================
 
 // Overview (Index)
-interface OverviewSearch {
-    arrange?: boolean
-}
-
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
     component: Overview,
-    validateSearch: (search: Record<string, unknown>): OverviewSearch => (search.arrange === true || search.arrange === '1' || search.arrange === 1 ? { arrange: true } : {}),
 })
 
 // Students
@@ -146,47 +137,6 @@ const studentProfileRoute = createRoute({
     }),
 })
 
-// Kept as a redirect so the path doesn't fall through to /students/$studentId.
-const studentProfilesRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/students/profiles',
-    beforeLoad: () => {
-        throw redirect({ to: '/students' })
-    },
-})
-
-// The old register import moved into Import students.
-const studentIemisImportRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/students/import/iemis',
-    beforeLoad: () => {
-        throw redirect({ to: '/students/import' })
-    },
-})
-
-// The old official-returns page moved into Students › Reports.
-const reportsGovernmentRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/reports/government',
-    beforeLoad: () => {
-        throw redirect({ to: '/students/reports' })
-    },
-})
-
-// Teachers
-const teachersRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/teachers',
-    component: TeachersModule,
-})
-
-// Calendar
-const calendarRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/calendar',
-    component: CalendarModule,
-})
-
 // ============================================================================
 // CLASSROOMS — Nested route tree
 // ============================================================================
@@ -213,13 +163,6 @@ const classroomsCreateRoute = createRoute({
     component: SectionCreatePage,
 })
 
-// Report Card: /classrooms/report-card
-const reportCardRoute = createRoute({
-    getParentRoute: () => classroomsLayoutRoute,
-    path: '/report-card',
-    component: ReportCardPage,
-})
-
 // Detail: /classrooms/$sectionId
 const classroomDetailRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
@@ -236,90 +179,8 @@ const classroomEditRoute = createRoute({
     component: SectionEditPage,
 })
 
-// ============================================================================
-// LEGACY REDIRECTS — Redirect old routes to /classrooms
-// ============================================================================
-
-const schedulingRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/scheduling',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: undefined } })
-    },
-    component: () => null,
-})
-
-const schedulingDetailRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/scheduling/$sectionId',
-    beforeLoad: ({ params }) => {
-        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: {} })
-    },
-    component: () => null,
-})
-
-const gradesRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/grades',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: 'gradebook' } })
-    },
-    component: () => null,
-})
-
-const attendanceRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/attendance',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: 'attendance' } })
-    },
-    component: () => null,
-})
-
-const attendanceDashboardRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/attendance/dashboard',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: 'attendance' } })
-    },
-    component: () => null,
-})
-
-const schedulesRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/schedules',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: undefined } })
-    },
-    component: () => null,
-})
-
-const timetablesRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/timetables',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: undefined } })
-    },
-    component: () => null,
-})
-
-const gradebooksRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/gradebooks',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: 'gradebook' } })
-    },
-    component: () => null,
-})
-
-const assessmentsRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/assessments',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: 'gradebook' } })
-    },
-    component: () => null,
-})
+// Old academics URLs (scheduling, gradebooks, courses…) are answered by the
+// shell's legacy table (apps/shell/src/router/legacy-redirects.ts, S2-02).
 
 const examsRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -348,51 +209,6 @@ const examDetailRoute = createRoute({
     path: '/exams/$examId',
     component: ExamDetailModule,
     validateSearch: validateExamDetailSearch,
-})
-
-const gradeLevelsRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/grade-levels',
-    beforeLoad: () => {
-        throw redirect({ to: '/curriculum', search: { tab: 'grade-levels' } })
-    },
-    component: () => null,
-})
-
-const coursesRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/courses',
-    beforeLoad: () => {
-        throw redirect({ to: '/curriculum', search: { tab: 'courses' } })
-    },
-    component: () => null,
-})
-
-const standardsRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/standards',
-    beforeLoad: () => {
-        throw redirect({ to: '/curriculum', search: { tab: 'standards' } })
-    },
-    component: () => null,
-})
-
-const sectionRosterRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/sections/$sectionId/roster',
-    beforeLoad: ({ params }) => {
-        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: 'people' } })
-    },
-    component: () => null,
-})
-
-const rosteringRedirectRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/rostering',
-    beforeLoad: () => {
-        throw redirect({ to: '/classrooms', search: { tab: undefined } })
-    },
-    component: () => null,
 })
 
 // Curriculum - Consolidated view of courses, grade levels, and standards
@@ -443,38 +259,17 @@ const routeTree = rootRoute.addChildren([
     studentReportsRoute,
     studentEnrollmentRoute,
     studentProfileRoute,
-    studentProfilesRoute,
-    studentIemisImportRoute,
-    reportsGovernmentRoute,
-    teachersRoute,
-    calendarRoute,
     // Classrooms (nested tree)
     classroomsLayoutRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
-        reportCardRoute,
         classroomEditRoute,
         classroomDetailRoute,
     ]),
-    // Legacy redirects
-    schedulingRedirectRoute,
-    schedulingDetailRedirectRoute,
-    gradesRedirectRoute,
-    attendanceRedirectRoute,
-    attendanceDashboardRedirectRoute,
-    schedulesRedirectRoute,
-    timetablesRedirectRoute,
-    gradebooksRedirectRoute,
-    assessmentsRedirectRoute,
     examsRoute,
     examCreateRoute,
     examEditRoute,
     examDetailRoute,
-    gradeLevelsRedirectRoute,
-    coursesRedirectRoute,
-    standardsRedirectRoute,
-    sectionRosterRedirectRoute,
-    rosteringRedirectRoute,
     // Other routes
     curriculumRoute,
     courseCreateRoute,

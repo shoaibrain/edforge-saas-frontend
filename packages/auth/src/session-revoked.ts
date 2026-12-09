@@ -4,6 +4,7 @@
  * (Platform Core S9), so the login page can say why; any other 401 is an expired or invalid token.
  */
 import { signOut } from 'aws-amplify/auth'
+import { purgeUserScopedStorage } from '@edforge/config/user-storage'
 import { clearPersistedAuth } from './persisted-auth'
 
 export const SESSION_REVOKED_REASON = 'revoked'
@@ -37,6 +38,9 @@ export async function onUnauthorized(err: unknown): Promise<void> {
   try {
     sessionStorage.setItem('edforge-session-invalidated', 'true')
     clearPersistedAuth()
+    // A revoked session (this device was signed out elsewhere) takes its drafts with it;
+    // an expired one keeps them, owner-stamped, for the same person signing back in (S1-10).
+    purgeUserScopedStorage({ keepDrafts: !isSessionRevokedError(err) })
     await signOut()
   } catch (error) {
     console.warn('[auth] sign-out after a 401 failed', error)

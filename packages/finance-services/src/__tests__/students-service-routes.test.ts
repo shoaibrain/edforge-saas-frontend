@@ -29,6 +29,13 @@ describe('students.service route shapes', () => {
     vi.clearAllMocks()
   })
 
+  it('searchStudents passes the abort signal so a newer search cancels it (S13-14)', async () => {
+    mockApiGet.mockResolvedValue({ items: [], hasMore: false })
+    const signal = new AbortController().signal
+    await searchStudents(SCHOOL, 'ann', 20, signal)
+    expect(mockApiGet).toHaveBeenCalledWith('/academics/students', expect.objectContaining({ search: 'ann' }), { signal })
+  })
+
   it('searchStudents → GET /academics/students', async () => {
     mockApiGet.mockResolvedValue({ items: [], hasMore: false })
     await searchStudents(SCHOOL, 'ann')
@@ -51,12 +58,12 @@ describe('students.service route shapes', () => {
     expect(mockApiGet).toHaveBeenNthCalledWith(1, '/academics/students', {
       schoolId: SCHOOL,
       status: 'active',
-      limit: 250,
+      limit: 500,
     })
     expect(mockApiGet).toHaveBeenNthCalledWith(2, '/academics/students', {
       schoolId: SCHOOL,
       status: 'active',
-      limit: 250,
+      limit: 500,
       cursor: 'k1',
     })
   })

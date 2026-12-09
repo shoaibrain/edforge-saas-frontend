@@ -101,7 +101,7 @@ describe('Classes upright follow the day’s policy', () => {
     OVERVIEW.current = day('per_section_granular')
     show()
     const notMarked = await screen.findByRole('region', { name: 'Not marked yet' })
-    expect(within(notMarked).getByRole('link', { name: /7 A/ })).toHaveTextContent('Not taken')
+    expect(within(notMarked).getByRole('link', { name: /7 A/ })).toHaveTextContent('Not marked')
     expect(within(screen.getByRole('region', { name: /Marked today/ })).getByRole('link', { name: /7 B/ })).toBeInTheDocument()
   })
 })

@@ -1,9 +1,9 @@
 /**
  * Mark sheet rules (plan §4.2, R3, R30). Saved marks are the exam's scores
  * read once to the end and grouped by paper; a sheet's edits are diffed into
- * new marks (bulk POST), changed single-part marks (PATCH) and changes the
- * backend cannot take yet (a saved Theory/Practical mark, or clearing a mark:
- * B10).
+ * new marks (bulk POST), changed marks (PATCH: a single mark, or a
+ * Theory/Practical mark with its parts, Σ parts = the mark) and cleared marks
+ * (DELETE: a wrong mark or a wrong Not taking goes back to blank). A2, B10.
  *
  * EXM-3: a student who does not sit a paper (an optional subject) is marked
  * "Not taking": saved as `notTaking: true` with no marks. It is distinct from
@@ -143,17 +143,16 @@ export interface MarkPatch {
   notTaking?: boolean
 }
 
-/**
- * Why a changed row is left as saved: `clear` empties a saved mark,
- * `notTakingClear` empties a saved Not taking (it can be replaced by a mark,
- * EXM-3), `splitEdit` changes a saved Theory/Practical mark. All wait on B10.
- */
-export type BlockedReason = 'splitEdit' | 'clear' | 'notTakingClear'
+/** A saved score emptied on the sheet (a mark or a Not taking): DELETE puts the row back to blank (A2). */
+export interface MarkDelete {
+  scoreId: string
+  enrollmentId: string
+}
 
 export interface MarkSheetDiff {
   creates: MarkCreate[]
   patches: MarkPatch[]
-  blocked: Array<{ enrollmentId: string; reason: BlockedReason }>
+  deletes: MarkDelete[]
   invalid: string[]
 }
 
@@ -165,16 +164,17 @@ function sameParts(a: Record<string, number> | undefined, b: Record<string, numb
 }
 
 /**
- * New marks go to bulk POST; a changed single-part mark goes to PATCH (bulk
- * would write a duplicate row, R3); a changed split mark or a cleared mark is
- * blocked until B10.
+ * New marks go to bulk POST; a changed saved mark goes to PATCH (bulk would
+ * write a duplicate row, R3), a split one with its parts and their total; an
+ * emptied saved mark or Not taking goes to DELETE. A half-filled split row is
+ * invalid, so a save waits until every part is in (Σ parts = total).
  */
 export function markSheetDiff(
   edits: Readonly<Record<string, MarkEdit>>,
   saved: ReadonlyMap<string, SavedScore>,
   paper: MarkPaper,
 ): MarkSheetDiff {
-  const out: MarkSheetDiff = { creates: [], patches: [], blocked: [], invalid: [] }
+  const out: MarkSheetDiff = { creates: [], patches: [], deletes: [], invalid: [] }
   const split = (paper.components ?? []).length > 0
   for (const [enrollmentId, edit] of Object.entries(edits)) {
     const row = markRowState(edit, paper)
@@ -189,7 +189,7 @@ export function markSheetDiff(
       continue
     }
     if (row.state === 'notMarked' || row.total === null) {
-      if (existing) out.blocked.push({ enrollmentId, reason: existing.notTaking ? 'notTakingClear' : 'clear' })
+      if (existing) out.deletes.push({ scoreId: existing.examScoreId, enrollmentId })
       continue
     }
     if (!existing) {
@@ -202,17 +202,12 @@ export function markSheetDiff(
       continue
     }
     if (split) {
-      if (!sameParts(existing.componentScores, row.parts ?? {})) out.blocked.push({ enrollmentId, reason: 'splitEdit' })
+      if (!sameParts(existing.componentScores, row.parts ?? {})) out.patches.push({ scoreId: existing.examScoreId, enrollmentId, rawScore: row.total, componentScores: row.parts })
       continue
     }
     if (existing.rawScore !== row.total) out.patches.push({ scoreId: existing.examScoreId, enrollmentId, rawScore: row.total })
   }
   return out
-}
-
-/** Rows this save would newly mark Not taking: once saved, only a mark replaces them (EXM-3, B10). */
-export function newNotTakingCount(diff: MarkSheetDiff): number {
-  return diff.creates.filter((c) => c.notTaking).length + diff.patches.filter((p) => p.notTaking === true).length
 }
 
 /** Edits that differ from what is saved (what "unsaved changes" counts). */

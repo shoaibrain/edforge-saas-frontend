@@ -33,6 +33,14 @@ export interface SearchBarProps {
   focusOnArrival?: boolean
   /** Accessible name when the placeholder is not enough. Defaults to the placeholder. */
   'aria-label'?: string
+  /** The longest search the server accepts. */
+  maxLength?: number
+  /**
+   * `field` (default): the phone's 44-high filled field. `pill`: the P-2
+   * board's 40-high outlined toolbar pill, the same shape as PillSelect and
+   * the chips beside it (ListToolbar `layout="desktop"`).
+   */
+  shape?: 'field' | 'pill'
   className?: string
 }
 
@@ -46,6 +54,8 @@ export function SearchBar({
   autoFocus,
   focusOnArrival,
   'aria-label': ariaLabel,
+  maxLength,
+  shape = 'field',
   className,
 }: SearchBarProps) {
   const labels = useHigLabels()
@@ -95,10 +105,18 @@ export function SearchBar({
     inputRef.current?.focus()
   }
 
+  const pill = shape === 'pill'
   return (
     <div role="search" className={cn('flex items-center gap-2', className)}>
-      <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl bg-[rgb(var(--background-tertiary))] ps-3">
-        <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 items-center',
+          pill
+            ? 'h-10 touch:h-11 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] ps-4 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))] focus-within:ring-offset-1'
+            : 'h-11 rounded-xl bg-[rgb(var(--background-tertiary))] ps-3',
+        )}
+      >
+        <Search aria-hidden="true" className={cn('flex-none text-[rgb(var(--text-tertiary))]', pill ? 'h-4 w-4' : 'h-4.5 w-4.5')} />
         <label htmlFor={id} className="sr-only">
           {ariaLabel ?? placeholder}
         </label>
@@ -112,18 +130,26 @@ export function SearchBar({
           autoComplete="off"
           autoFocus={autoFocus}
           value={draft}
+          maxLength={maxLength}
           placeholder={placeholder}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className={cn(
+            'min-w-0 flex-1 border-0 bg-transparent px-2 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden',
+            pill ? 'h-10 text-sm touch:h-11' : 'h-11 text-base',
+          )}
         />
         {draft.length > 0 && (
           <button
             type="button"
             onClick={clear}
             aria-label={labels.clearSearch}
-            className={cn('grid h-11 w-11 flex-none place-items-center rounded-xl border-0 bg-transparent text-[rgb(var(--text-tertiary))]', focusRingInset)}
+            className={cn(
+              'grid flex-none place-items-center border-0 bg-transparent text-[rgb(var(--text-tertiary))]',
+              pill ? 'h-10 w-10 rounded-full touch:h-11 touch:w-11' : 'h-11 w-11 rounded-xl',
+              focusRingInset,
+            )}
           >
-            <X aria-hidden="true" className="h-4.5 w-4.5" />
+            <X aria-hidden="true" className={pill ? 'h-3.5 w-3.5' : 'h-4.5 w-4.5'} />
           </button>
         )}
       </div>

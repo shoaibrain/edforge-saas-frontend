@@ -9,13 +9,18 @@
  *
  * The `?tab=` URL is the source of truth. On an upright phone the Courses
  * tab is a plain list (CU-1, `PhoneCurriculum`).
+ *
+ * Curriculum is a linked page, not a place (P-3 `curriculum`, S10-04): it
+ * opens from the Academics overview's head, its own head leads back with
+ * "‹ Academics" at every width, and the sidebar keeps Overview lit.
  */
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
-import { Button, Tabs, useIsPhonePortrait } from '@edforge/ui'
+import { localDigits } from '@edforge/date-utils'
+import { PageHero, Tabs, useIsPhonePortrait } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
@@ -41,7 +46,7 @@ export function CurriculumModule() {
 }
 
 function CurriculumTabs() {
-  const { t } = useAcademicsI18n()
+  const { t, formatNumber, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
   const coursePerms = useResourcePermissions('courses')
@@ -69,9 +74,19 @@ function CurriculumTabs() {
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
-      <h1 className="sr-only">{t('school.curriculum.title')}</h1>
-
-      <div className="flex flex-col-reverse gap-2 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:flex-row sm:items-end sm:gap-3 sm:px-6">
+      <div className="border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:px-6">
+        <PageHero
+          variant="page"
+          className="pb-1 md:pb-1"
+          back={{ label: t('curriculumModule.back'), href: '/academics', onClick: () => void navigate({ to: '/', search: {} as never }), everyWidth: true }}
+          title={t('school.curriculum.title')}
+          description={typeof activeCount === 'number' ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
+          primary={
+            activeTab === 'courses' && coursePerms.create
+              ? { label: t('curriculumModule.actions.addCourse'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/curriculum/create' }) }
+              : undefined
+          }
+        />
         <Tabs
           className="min-w-0 flex-1"
           variant="line"
@@ -80,12 +95,6 @@ function CurriculumTabs() {
           tabs={tabItems}
           aria-label={t('school.curriculum.title')}
         />
-        {activeTab === 'courses' && coursePerms.create && (
-          <Button size="sm" className="shrink-0 self-end sm:mb-2" onClick={() => navigate({ to: '/curriculum/create' })}>
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('curriculumModule.actions.addCourse')}
-          </Button>
-        )}
       </div>
 
       <div className="min-h-128 p-6" role="tabpanel" aria-label={activeTabLabel}>

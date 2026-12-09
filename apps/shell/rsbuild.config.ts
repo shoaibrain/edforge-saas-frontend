@@ -6,6 +6,11 @@ import { pluginReact } from '@rsbuild/plugin-react'
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
 
+// This build's id: the commit on Vercel, a timestamp otherwise (S1-13 error log, S1-17 worker cache).
+const BUILD_ID = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.COMMIT_SHA ?? '').slice(0, 12) || `local-${Date.now().toString(36)}`
+// SW_KILL=1: emit a service worker that deletes every cache and unregisters itself.
+const SW_KILL = process.env.SW_KILL === '1'
+
 // Get API URL from environment (used for proxy target in dev mode)
 const API_URL = process.env.VITE_API_URL
 if (!API_URL && process.env.NODE_ENV === 'development') {
@@ -27,10 +32,28 @@ export default defineConfig({
     },
   },
   source: {
-    entry: {
-      index: './src/main.tsx',
+    define: { ...publicVars, 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
+  },
+  // Two builds into one dist: the app, and /sw.js (S1-17) with the build id baked in.
+  environments: {
+    web: {
+      source: { entry: { index: './src/main.tsx' } },
     },
-    define: publicVars,
+    sw: {
+      source: {
+        entry: { sw: './src/sw/sw.ts' },
+        define: { __EDFORGE_BUILD_ID__: JSON.stringify(BUILD_ID), __EDFORGE_SW_KILL__: JSON.stringify(SW_KILL) },
+      },
+      output: {
+        target: 'web-worker',
+        distPath: { js: '' },
+        filename: { js: '[name].js' },
+        filenameHash: false,
+        cleanDistPath: false,
+        copy: [],
+      },
+      performance: { chunkSplit: { strategy: 'all-in-one' } },
+    },
   },
   server: {
     port: 3000,

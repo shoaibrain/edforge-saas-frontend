@@ -8,8 +8,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useShell } from '../../../lib/shell-context'
 import { tenantService } from '../../../services/tenant.service'
 import type { OnboardingStepProps } from '../onboarding.types'
+import { onboardingCompletedKey } from '@edforge/config/user-storage'
 
-const COMPLETED_KEY_PREFIX = 'edforge-onboarding-completed-'
 
 const CONFETTI_COLORS = ['teal', 'orange', 'violet', 'gold', 'blue', 'red'].map((h) => `rgb(var(--crayon-${h}))`)
 
@@ -80,7 +80,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
         // Cache in localStorage
         try {
           localStorage.setItem(
-            `${COMPLETED_KEY_PREFIX}${tenantId}`,
+            onboardingCompletedKey(tenantId),
             result.onboardingCompletedAt,
           )
         } catch { /* ignore */ }

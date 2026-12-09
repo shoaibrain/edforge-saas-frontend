@@ -62,11 +62,10 @@ describe('agreements and accounts search', () => {
 })
 
 describe('validateOverviewSearch and validateFeesSearch', () => {
-  it('keeps the period, the due date and the fee filters, and drops anything else', async () => {
+  it('keeps the year and the fee filters, and drops anything else', async () => {
     const { validateOverviewSearch, validateFeesSearch } = await import('../search')
-    expect(validateOverviewSearch({ period: '2083-08', due: '2026-12-16' })).toEqual({ year: undefined, period: '2083-08', due: '2026-12-16' })
-    expect(validateOverviewSearch({ period: 'week', due: 'soon' })).toEqual({ year: undefined, period: undefined, due: undefined })
-    expect(validateOverviewSearch({ period: 'today' }).period).toBe('today')
+    expect(validateOverviewSearch({ year: 'y', period: '2083-08', due: '2026-12-16' })).toEqual({ year: 'y' })
+    expect(validateOverviewSearch({ period: 'today' })).toEqual({ year: undefined })
     expect(validateFeesSearch({ view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1', year: 'y' })).toEqual({ year: 'y', view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1' })
     expect(validateFeesSearch({ view: 'grid', chip: 'deleted', per: 'week' })).toMatchObject({ view: undefined, chip: undefined, per: undefined })
   })

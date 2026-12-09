@@ -58,7 +58,7 @@ export function AuditExportDialog({ schoolId, settings, today, onClose }: {
   }
 
   return (
-    <Modal open onClose={() => !exporter.isPending && onClose()} title={k('title')} description={k('description')} showCloseButton={!exporter.isPending}>
+    <Modal presentation="auto" open onClose={() => !exporter.isPending && onClose()} title={k('title')} description={k('description')} showCloseButton={!exporter.isPending}>
       <div className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <DateInput id="audit-from" label={k('from')} value={from} onChange={setFrom} calendarSystem={settings.calendarSystem} today={today} max={today} />

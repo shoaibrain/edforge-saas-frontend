@@ -4,7 +4,10 @@
  * remaining term lists its months ("25 school days · Dashain 1 to 10", the
  * current month with a "Today · 14" pill) and its exam week as a row; then the
  * terms list and the school week. The actions sheet holds what exists today:
- * the year switcher, the school week and the old planner. Read-only.
+ * the year switcher and the school week. Close the year sits with the year's
+ * status rows for people who can promote students or close enrollments. People who can
+ * change the calendar open a term's or a holiday's sheet from its list (P-8
+ * screens 4 and 5) and add Nepal's public holidays.
  */
 import { useEffect, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
@@ -23,6 +26,7 @@ import {
   type PlanTerm,
 } from './plan'
 import { monthName, yearName, type PlannerProps } from './view'
+import { holidayLine } from './YearLists'
 
 export function PhonePlanner(props: PlannerProps) {
   const { t } = useTranslation('calendar')
@@ -96,7 +100,7 @@ export function PhonePlanner(props: PlannerProps) {
   const doneMonths = months.filter((_, i) => byTerm[i] >= 0 && terms[byTerm[i]].end < today)
   const shownTerms = terms.map((term, index) => ({ term, index })).filter(({ term }) => showDone || term.end >= today)
   const outside = months.filter((_, i) => byTerm[i] < 0)
-  const hasActions = years.length > 1 || week.canChange || !!props.openOldPlanner
+  const hasActions = years.length > 1 || week.canChange
   const list = (items: string[]) => new Intl.ListFormat(language === 'ne' ? 'ne' : 'en', { type: 'conjunction' }).format(items)
 
   return (
@@ -119,6 +123,35 @@ export function PhonePlanner(props: PlannerProps) {
       }
     >
       {props.ledgerFailed && <InlineAlert variant="warning">{t('year.timeline.noLedger')}</InlineAlert>}
+
+      {(props.write?.openYear || props.write?.makeCurrent || props.write?.startNext || props.nextPlanning || props.closeYear) && (
+        <GroupedList aria-label={t('year.open.status')}>
+          {props.write?.openYear && (
+            <ListRow
+              title={<span className="font-semibold text-[rgb(var(--tint-ink))]">{t('year.open.button', { year: yearName(year, calendar, language) })}</span>}
+              onPress={props.write.openYear}
+              disabled={!!props.write.opensFrom}
+              disabledReason={props.write.opensFrom ? t('year.open.opensFrom', { date: props.write.opensFrom }) : undefined}
+            />
+          )}
+          {props.write?.makeCurrent && <ListRow title={t('year.open.makeCurrent')} onPress={props.write.makeCurrent} />}
+          {props.closeYear && <ListRow title={t('year.close.button')} onPress={props.closeYear} />}
+          {props.write?.startNext && (
+            <ListRow
+              title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.start', { year: props.write.startNext.name })}</span>}
+              subtitle={t('year.next.notSetUp', { year: props.write.startNext.name })}
+              onPress={props.write.startNext.start}
+            />
+          )}
+          {props.nextPlanning && (
+            <ListRow
+              title={<span className="text-[rgb(var(--tint-ink))]">{t('year.next.goTo', { year: props.nextPlanning.name })}</span>}
+              subtitle={t('year.next.inPlanning', { year: props.nextPlanning.name })}
+              onPress={props.nextPlanning.show}
+            />
+          )}
+        </GroupedList>
+      )}
 
       <div id="year-months" className="flex flex-col gap-5">
         {done.length > 0 && !showDone && (
@@ -158,6 +191,7 @@ export function PhonePlanner(props: PlannerProps) {
           {terms.map((term) => (
             <ListRow
               key={term.id}
+              onPress={props.write ? () => props.write!.editTerm(term.id) : undefined}
               title={term.name}
               subtitle={
                 ledger
@@ -169,8 +203,25 @@ export function PhonePlanner(props: PlannerProps) {
               }
             />
           ))}
+          {props.write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.terms.add')}</span>} onPress={() => props.write!.editTerm('new')} accessory="none" />}
         </GroupedList>
       </div>
+
+      <GroupedList header={t('year.holidays.title')} footer={props.holidaysRead && props.holidays.length === 0 ? t('year.holidays.none') : undefined}>
+        {props.holidays.map((holiday) => (
+          <ListRow
+            key={holiday.holidayId}
+            title={holiday.name}
+            subtitle={holidayLine(holiday, calendar, language, t)}
+            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${holiday.kind}`) }}
+            onPress={props.write ? () => props.write!.editHoliday(holiday.holidayId) : undefined}
+          />
+        ))}
+        {props.write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.holidays.add')}</span>} onPress={() => props.write!.editHoliday('new')} accessory="none" />}
+        {props.write?.addPublicHolidays && (
+          <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.holidays.addPublic')}</span>} onPress={props.write.addPublicHolidays} accessory="none" />
+        )}
+      </GroupedList>
 
       <GroupedList header={t('year.week.title')} footer={week.locked ?? undefined}>
         <ListRow title={week.text || t('year.week.notSet')} onPress={week.canChange ? props.onChangeWeek : undefined} />
@@ -192,19 +243,16 @@ export function PhonePlanner(props: PlannerProps) {
             ))}
           </GroupedList>
         )}
-        {(week.canChange || props.openOldPlanner) && (
-          <GroupedList variant="plain" headingLevel={3} aria-label={t('year.actions.title')} footer={props.openOldPlanner ? t('year.actions.oldPlannerFoot') : undefined}>
-            {week.canChange && (
-              <ListRow
-                title={t('year.week.title')}
-                value={week.text}
-                onPress={() => {
-                  setActions(false)
-                  props.onChangeWeek()
-                }}
-              />
-            )}
-            {props.openOldPlanner && <ListRow title={t('year.actions.oldPlanner')} onPress={props.openOldPlanner} />}
+        {week.canChange && (
+          <GroupedList variant="plain" headingLevel={3} aria-label={t('year.actions.title')}>
+            <ListRow
+              title={t('year.week.title')}
+              value={week.text}
+              onPress={() => {
+                setActions(false)
+                props.onChangeWeek()
+              }}
+            />
           </GroupedList>
         )}
       </Sheet>

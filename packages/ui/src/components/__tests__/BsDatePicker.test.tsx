@@ -191,3 +191,52 @@ describe('DateInput on Bikram Sambat: defaultYear (CAL-10)', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
   })
 })
+
+describe('DateInput on the Gregorian calendar (HQ decision 4b on #976)', () => {
+  it('links its label to the field without an id and is 16px on a phone, so iOS does not zoom in', () => {
+    render(<DateInput label="Received on" value="2026-11-24" onChange={() => {}} calendarSystem="gregorian" />)
+    const field = screen.getByLabelText('Received on') as HTMLInputElement
+    expect(field.type).toBe('date')
+    expect(field.className).toContain('phone:text-base')
+    expect(field.className).toContain('phone:min-h-11')
+  })
+})
+
+describe('DateInput on phones, in both calendars (#976 QA P1-2)', () => {
+  const phoneSized = (el: HTMLElement) => {
+    expect(el.className).toContain('phone:text-base')
+    expect(el.className).toContain('phone:min-h-11')
+  }
+
+  it('gregorian: the label names the 16px, 44px-tall field, with no id passed', () => {
+    render(<DateInput label="Received on" value="2026-11-24" onChange={() => {}} calendarSystem="gregorian" />)
+    const field = screen.getByLabelText('Received on') as HTMLInputElement
+    expect(field.type).toBe('date')
+    phoneSized(field)
+  })
+
+  it('bikram_sambat: the label is wired to the trigger (generated id), which is 16px and 44px tall', () => {
+    const value = bsToGregorian(2083, 8, 12)
+    render(<DateInput label="Received on" value={value} onChange={() => {}} calendarSystem="bikram_sambat" today={today} />)
+    const label = screen.getByText('Received on')
+    const trigger = screen.getByRole('button', { name: `Received on 12 ${getBsMonthName(8, 'en')} 2083` })
+    expect(trigger.id).toBeTruthy()
+    expect(label.getAttribute('for')).toBe(trigger.id)
+    expect(screen.getByLabelText(/Received on/)).toBe(trigger)
+    phoneSized(trigger)
+  })
+
+  it('bikram_sambat: a passed id is the one the label points at', () => {
+    render(<DateInput id="paid-on" label="Received on" onChange={() => {}} calendarSystem="bikram_sambat" today={today} />)
+    expect(screen.getByText('Received on').getAttribute('for')).toBe('paid-on')
+    expect(document.getElementById('paid-on')?.tagName).toBe('BUTTON')
+  })
+
+  it('bikram_sambat: the typed YYYY/MM/DD field is labelled, 16px and 44px tall', () => {
+    render(<DateInput label="Received on" onChange={() => {}} calendarSystem="bikram_sambat" today={today} />)
+    fireEvent.click(screen.getByRole('button', { name: /Received on/ }))
+    const typed = screen.getByLabelText('Type the date (BS)') as HTMLInputElement
+    expect(typed.placeholder).toBe('YYYY/MM/DD')
+    phoneSized(typed)
+  })
+})

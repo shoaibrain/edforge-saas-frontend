@@ -95,7 +95,7 @@ export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: Repeat
                   <th scope="rowgroup" colSpan={5} className="px-3 py-2 text-left text-sm font-normal">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <Avatar name={pair.studentName} size="sm" />
+                        <Avatar decorative name={pair.studentName} size="sm" />
                         <Link
                           to="/accounts/$studentId"
                           params={{ studentId: pair.studentId }}

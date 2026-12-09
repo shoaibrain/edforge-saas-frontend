@@ -1,12 +1,16 @@
 /**
- * A band's action button (canvas `fx-btn`): a soft crayon pill with an ink
- * icon tile, or the primary action. A link when `href` is set.
+ * A band's action button (canvas `fx-btn`, round 4 `.act`): a soft pill with
+ * an ink icon tile, or the primary action. A link when `href` is set.
+ *
+ * Round 4 adds the page head's tones: `tint` (Import, Reports), `neutral`
+ * (More on a tablet), and `shape="round"`: the phone's 44 px circle that shows
+ * only the icon and keeps the words as its name.
  */
 import type { ReactNode } from 'react'
 import { cn, focusRing } from '../../utils'
 import type { PulseTone } from './Pulse'
 
-export type BandActionTone = PulseTone | 'primary'
+export type BandActionTone = PulseTone | 'primary' | 'tint' | 'neutral'
 
 const BODY: Record<BandActionTone, string> = {
   blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
@@ -16,6 +20,8 @@ const BODY: Record<BandActionTone, string> = {
   gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
   red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
   primary: 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]',
+  tint: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
 }
 
 const TILE: Record<BandActionTone, string> = {
@@ -26,6 +32,8 @@ const TILE: Record<BandActionTone, string> = {
   gold: 'bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--crayon-gold-soft))]',
   red: 'bg-[rgb(var(--crayon-red-ink))] text-[rgb(var(--crayon-red-soft))]',
   primary: 'bg-[rgb(var(--action-primary-fg)/0.18)]',
+  tint: 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]',
+  neutral: 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]',
 }
 
 export interface BandActionProps {
@@ -37,18 +45,27 @@ export interface BandActionProps {
   busy?: boolean
   disabled?: boolean
   className?: string
+  /** `round`: a 44 px circle with the icon alone; `children` become its accessible name. */
+  shape?: 'pill' | 'round'
   'aria-describedby'?: string
 }
 
-export function BandAction({ tone, icon, children, href, onClick, busy, disabled, className, ...rest }: BandActionProps) {
+export function BandAction({ tone, icon, children, href, onClick, busy, disabled, className, shape = 'pill', ...rest }: BandActionProps) {
+  const round = shape === 'round' && !!icon
   const cls = cn(
-    'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-50',
+    'inline-flex items-center no-underline disabled:cursor-not-allowed disabled:opacity-50',
+    round ? 'h-11 w-11 shrink-0 justify-center rounded-full' : 'h-10 gap-2 whitespace-nowrap rounded-xl pl-1.5 pr-3.5 text-sm font-semibold',
     focusRing,
     BODY[tone],
     !icon && 'pl-3.5',
     className,
   )
-  const body = (
+  const body = round ? (
+    <>
+      <span aria-hidden="true">{icon}</span>
+      <span className="sr-only">{children}</span>
+    </>
+  ) : (
     <>
       {icon && <span className={cn('grid h-7 w-7 place-items-center rounded-lg', TILE[tone])} aria-hidden="true">{icon}</span>}
       {children}

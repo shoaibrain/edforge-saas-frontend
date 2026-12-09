@@ -15,6 +15,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { getIdToken, isSessionRevokedError, onUnauthorized } from '@edforge/auth'
+import { installRateLimitBackoff } from './rate-limit'
 
 // ============================================================================
 // TYPES
@@ -82,6 +83,9 @@ export const api: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+// A throttled read waits and tries again; a write never does (S1-12).
+installRateLimitBackoff(api)
 
 // ============================================================================
 // REQUEST INTERCEPTOR — JWT + tenant + correlation ID + role context
@@ -207,7 +211,18 @@ export async function apiDelete<T>(
 }
 
 // Re-export axios types consumers may need
+/**
+ * An image the API serves behind sign-in (a school logo, a person's photo):
+ * an <img src> cannot send the token, so it is read as a blob. `Accept` must
+ * name an image type, or the gateway sends the body as base64 text (#1628).
+ */
+export async function apiGetImage(path: string): Promise<Blob> {
+  const response = await api.get<Blob>(path, { responseType: 'blob', headers: { Accept: 'image/*' } })
+  return response.data
+}
+
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
+export { installRateLimitBackoff, isApiBusyError, retryAfterMs, API_BUSY_EVENT, BUSY_MESSAGE_KEY, RATE_LIMIT_MAX_RETRIES } from './rate-limit'
 export { readApiError, isCode, isRefusal, isTransientError, retryTransient, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
 
 const unauthorizedHandlerInstalled = new WeakSet<AxiosInstance>()

@@ -13,9 +13,9 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Loader2, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react'
+import { paymentCallbackKey } from '@edforge/config/user-storage'
 import { useVerifyPayment } from '../../hooks/usePayments'
 
-const CALLBACK_CACHE_PREFIX = 'payment_verified_'
 
 export default function PaymentCallbackPage() {
   const { t } = useTranslation('payments')
@@ -46,7 +46,7 @@ export default function PaymentCallbackPage() {
   const cachedResult = useMemo(() => {
     if (!sessionId) return null
     try {
-      const cached = sessionStorage.getItem(`${CALLBACK_CACHE_PREFIX}${sessionId}`)
+      const cached = sessionStorage.getItem(paymentCallbackKey(sessionId))
       return cached ? JSON.parse(cached) : null
     } catch {
       return null
@@ -78,7 +78,7 @@ export default function PaymentCallbackPage() {
       verifiedOnce.current = true
       try {
         sessionStorage.setItem(
-          `${CALLBACK_CACHE_PREFIX}${sessionId}`,
+          paymentCallbackKey(sessionId),
           JSON.stringify(data),
         )
       } catch { /* sessionStorage full or unavailable — safe to ignore */ }

@@ -140,8 +140,8 @@ describe('CoursesTab hero', () => {
     expect(within(hero).getByText('1 inactive course')).toBeInTheDocument()
     expect(within(hero).getByText('7 of 8')).toBeInTheDocument()
     expect(within(hero).getByText('Grade 11 has 1 student and no course')).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '2no academic subject' })).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '2may be duplicates' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '2 no academic subject' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '2 may be duplicates' })).toBeInTheDocument()
   })
 
   it("reads the server's totals, not what the browser loaded", async () => {
@@ -162,7 +162,7 @@ describe('CoursesTab hero', () => {
 
   it('a check flag filters the courses through the URL', async () => {
     const view = renderTab()
-    await userEvent.click(screen.getByRole('button', { name: '2grades outside your school' }))
+    await userEvent.click(screen.getByRole('button', { name: '2 grades outside your school' }))
     expect(search.check).toBe('outside_grades')
     view.rerender()
     expect(tiles()).toEqual(['/curriculum/alg1', '/curriculum/alg2'])

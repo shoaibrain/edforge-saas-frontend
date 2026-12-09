@@ -1,28 +1,41 @@
 /**
- * Invoices: the school's money year, month by month.
+ * Invoices: the school's year of invoices.
  *
- * One band (year, Due or Issued, the twelve months, Due in the month, Late
- * across the school, the year's to-do flags), then the toolbar, the status
- * chips, the drafts tray while drafts are shown, and the list. Every number
- * but the tray's draft count comes from the year's invoices through
- * `lib/finance`; the URL holds the view. Route: /finance/invoices.
- * Phones get PhoneInvoices (#717 A3, M3).
+ * One band (the year, Due or Issued, the months, what is still owed, late
+ * across the school by age, the drafts to issue), then the kit's
+ * ListToolbar, the status chips with their counts, the drafts tray while
+ * drafts are shown, and the list. S4-08 (L-19): the list is the server's,
+ * 50 at a time, filtered by the list API (year, status or Open's status
+ * list, grade, search, agreement); owed and late are the year's dashboard
+ * summary through the owed model; the months and the chip counts are the
+ * server's invoice totals for the same filters (`invoices/totals`), never a
+ * sum of loaded rows, and left out when the totals are missing or partial.
+ * A picked month filters the list and the chip counts by due or issue date
+ * (S8-04, #909: `dueFrom`/`dueTo` or `issuedFrom`/`issuedTo`); a search
+ * looks across the year. What the list API cannot filter (a term, a To do
+ * flag) narrows the loaded rows and says so.
+ * The URL holds the view. Route: /finance/invoices. Phones get PhoneInvoices
+ * (#717 A3, M3).
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
+  owedSummary,
   useAcademicYears,
+  useDashboardSummary,
   useExportInvoicesCsv,
   useFeeStructures,
   useGradingPeriods,
+  useInvoiceTotals,
   useInvoicesInfinite,
-  useYearInvoices,
+  type InvoiceTotalsParams,
 } from '@edforge/finance-services'
-import type { Invoice } from '@edforge/types'
+import type { Invoice, InvoiceFilterDto, InvoiceStatus } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
@@ -32,19 +45,25 @@ import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, isListed, looksLikeTest, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type PageSize } from '../../../lib/finance'
-import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
-import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
+import { calendarKind, dayLabel, isListed, looksLikeTest, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type MonthView, type StatusChip } from '../../../lib/finance'
+import { InvoicesActions, InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
+import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
+import { lateText } from '../../../components/shared/late-tone'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
-import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../components/billing/invoices-month/invoice-view'
+import { INVOICE_SORT_COLUMN, invoiceColumns, invoicesListSpec } from '../../../components/billing/invoices-month/invoices-list-spec'
+import { bandMonths, buildInvoicesView, monthRange, wholeTotals, gradeOf, invoiceSignals, onceFeeIds } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
-import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { PhoneInvoices } from './phone/PhoneInvoices'
 
-const ONCE = new Set(['one_time', 'annual'])
+/** A server page of the list. */
+const PAGE = 50
+/** The status chips, in the board's order. */
+const STATUS_CHIPS: ReadonlyArray<StatusChip | 'all'> = ['all', 'draft', 'open', 'paid', 'written_off']
+/** Open, as the list API's status list. */
+const OPEN_STATUSES: InvoiceStatus[] = ['issued', 'partially_paid', 'overdue']
 
 export default function InvoicesPage() {
   const isPhone = useIsPhone()
@@ -69,10 +88,6 @@ function DesktopInvoices() {
   const set = (patch: Partial<InvoicesSearch>) =>
     void navigate({ to: '/invoices', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
   const listTop = useRef<HTMLDivElement>(null)
-  const goPage = (page: number) => {
-    set({ page: page > 1 ? page : undefined })
-    listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-  }
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
@@ -80,72 +95,119 @@ function DesktopInvoices() {
   const { label: labelOf, options: yearOptions } = useYearLabel()
   const yearLabel = labelOf(year)
 
-  const invoicesQuery = useYearInvoices(schoolId, year?.name)
-  // Never paint amounts in the fallback currency while settings resolve, nor a
-  // total while the year is still loading: a placeholder is never short.
-  const ready = settingsReady && (!invoicesQuery.isLoading || !!search.agreementChainId)
+  // The band: the year's totals from the dashboard summary, through the owed model.
+  const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
+  const owed = yearSummary.data ? owedSummary(yearSummary.data) : null
+  // The list: the server's pages, filtered by what the list API filters. Open is its status list.
+  const query = search.q?.trim() ?? ''
+  const searching = query.length >= 2
+  const status: InvoiceStatus | InvoiceStatus[] | undefined =
+    search.status ??
+    (search.flag === 'drafts' || search.chip === 'draft'
+      ? 'draft'
+      : search.chip === 'paid'
+        ? 'paid'
+        : search.chip === 'written_off'
+          ? 'written_off'
+          : search.late
+            ? 'overdue'
+            : search.chip === 'open'
+              ? OPEN_STATUSES
+              : undefined)
+  const listEnabled = !!search.agreementChainId || !!year?.name
+  // The server's totals for the list's filters without the status, so every chip has its count; the months by due or issue month.
+  const by: MonthView = search.by ?? 'due'
+  const totalsParams: InvoiceTotalsParams = search.agreementChainId
+    ? { agreementChainId: search.agreementChainId, monthBy: by }
+    : { academicYear: year?.name, ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }), monthBy: by }
+  const totalsQuery = useInvoiceTotals(schoolId, totalsParams, { enabled: listEnabled })
+  const totals = wholeTotals(totalsQuery.data)
+  // The months on the strip: the year's twelve in the totals' calendar; the school's month today.
+  const months = useMemo(() => bandMonths(totals, (kind) => (year?.startDate ? yearMonths(year.startDate, kind) : [])), [totals, year?.startDate])
+  const monthCalendar = months?.calendar ?? calendar
+  const currentMonthKey = monthKey(monthOf(schoolToday, monthCalendar))
+  // The picked month as AD days on the due or issue date (S8-04, #909); a search looks across the year.
+  const range = searching ? null : monthRange(search.month, monthCalendar, totalsQuery.data?.byMonth)
+  const bounds = range ? (by === 'due' ? { dueFrom: range.from, dueTo: range.to } : { issuedFrom: range.from, issuedTo: range.to }) : {}
+  const pickedMonth = range && search.month ? (months?.months.find((m) => m.key === search.month)?.month ?? null) : null
+  const pickedName = pickedMonth ? `${monthName(pickedMonth, monthCalendar, lang)} ${pickedMonth.year}` : null
+  const filters: InvoiceFilterDto = search.agreementChainId
+    ? { agreementChainId: search.agreementChainId, ...bounds }
+    : { academicYear: year?.name, ...(status && { status }), ...(search.grade && { gradeLevel: search.grade }), ...(searching && { search: query }), ...bounds }
+  const invoicesQuery = useInvoicesInfinite(schoolId, filters, { limit: PAGE, enabled: listEnabled })
+  // The chips count the picked month: its own totals, read when a month is picked.
+  const monthTotalsQuery = useInvoiceTotals(schoolId, { ...totalsParams, ...bounds }, { enabled: listEnabled && !!range })
+  const counted = range ? wholeTotals(monthTotalsQuery.data) : totals
+  // Never paint amounts in the fallback currency while settings resolve: a placeholder is never short.
+  const ready = settingsReady
   const money = (amount: number) => (ready ? formatWhole(amount) : '—')
   const short = (amount: number) => (ready ? formatCompact(amount) : '—')
-  // One server list: an agreement's invoices, or a search across every year when nothing in this year matches.
-  const query = search.q?.trim() ?? ''
-  const [yearMatches, setYearMatches] = useState(true)
-  const lookElsewhere = !search.agreementChainId && query.length >= 2 && invoicesQuery.isSuccess && !yearMatches
-  const serverQuery = useInvoicesInfinite(
-    schoolId,
-    search.agreementChainId ? { agreementChainId: search.agreementChainId } : lookElsewhere ? { search: query } : undefined,
-    { enabled: !!search.agreementChainId || lookElsewhere },
-  )
+  // A search finds nothing this year: look in every year.
+  const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
+  const serverQuery = useInvoicesInfinite(schoolId, { search: query }, { limit: PAGE, enabled: lookElsewhere })
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
   const structures = useFeeStructures(schoolId).data
-  const onceFees = useMemo(
-    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), schoolToday).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
-    [structures, schoolToday],
-  )
+  const onceFees = useMemo(() => onceFeeIds(structures, schoolToday), [structures, schoolToday])
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
   const exportCsv = useExportInvoicesCsv()
 
-  const allInvoices: Invoice[] = useMemo(
-    () => (search.agreementChainId ? (serverQuery.items as Invoice[]) : (invoicesQuery.data ?? [])),
-    [search.agreementChainId, serverQuery.items, invoicesQuery.data],
-  )
-  const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
-  const currentMonthKey = monthKey(monthOf(schoolToday, calendar))
-  const effective: InvoicesSearch = useMemo(() => {
-    // A To do flag counts the whole year, so its list shows the whole year too.
-    if (search.flag) return { ...search, month: 'all' }
-    if (search.month) return search
-    const inYear = months.some((m) => monthKey(m) === currentMonthKey)
-    return { ...search, month: inYear ? currentMonthKey : 'all' }
-  }, [search, months, currentMonthKey])
-  const by = effective.by ?? 'due'
+  const allInvoices: Invoice[] = invoicesQuery.items as Invoice[]
+  // The server filters by the month; the loaded rows are not narrowed by it again.
+  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all' }), [search])
   const signals = useMemo(() => invoiceSignals(allInvoices, onceFees), [allInvoices, onceFees])
   const view = useMemo(
-    () => buildInvoicesView({ invoices: allInvoices, months, search: effective, view: by, calendar, schoolToday, signals }),
-    [allInvoices, months, effective, by, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices: allInvoices, months: [], search: effective, view: 'due', calendar, schoolToday, signals }),
+    [allInvoices, effective, calendar, schoolToday, signals],
   )
-
-  const hasRows = view.rows.length > 0
-  if (hasRows !== yearMatches) setYearMatches(hasRows)
+  const more = invoicesQuery.hasMore
+  // Narrowed past what the server filters (a term, a To do flag): only the loaded rows are looked at.
+  const narrowedHere = !!search.term || search.flag === 'same_fee' || search.flag === 'test'
+  // The chip counts from the totals (cancelled is never listed); none without whole totals.
+  const statusCount = (s: InvoiceStatus) => counted?.byStatus.find((r) => r.status === s)?.count ?? 0
+  const chipCount: Record<StatusChip | 'all', number> | null = counted
+    ? {
+        all: counted.count - statusCount('cancelled'),
+        draft: statusCount('draft'),
+        open: counted.open.count,
+        paid: statusCount('paid'),
+        written_off: statusCount('written_off'),
+      }
+    : null
+  const lateCount = counted ? counted.late.count : null
   const elsewhere: Invoice[] = useMemo(
     () => (lookElsewhere ? (serverQuery.items as Invoice[]).filter((i) => isListed(i) && i.academicYear !== year?.name) : []),
     [lookElsewhere, serverQuery.items, year?.name],
   )
   const rows = view.rows.length > 0 ? view.rows : elsewhere
 
-  const monthOptions = [
-    { value: 'all', label: k('toolbar.allYear') },
-    ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` })),
-  ]
   const gradeName = new Map(gradeChoices.filter((g) => g.value).map((g) => [g.value, g.label]))
   const gradeLabel = (code: string | undefined) => (code ? (gradeName.get(code) ?? code) : '')
   const gradeOptions = gradeChoices.map((g) => ({ value: g.value, label: g.value ? g.label : k('toolbar.all') }))
   const termOptions = [{ value: '', label: k('toolbar.all') }, ...termsOf(termsQuery.data ?? [], looksLikeTest).map((term) => ({ value: term.name, label: term.name }))]
 
-  const pickedName = view.picked ? monthName(view.picked.month, calendar, lang) : ''
-  const showing = view.searching ? k('showing.search', { year: yearLabel }) : search.flag ? k(`showing.flag.${search.flag}`) : view.picked ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName }) : k('showing.year', { year: yearLabel })
+  const showing = view.searching
+    ? k('showing.search', { year: yearLabel })
+    : search.flag
+      ? k(`showing.flag.${search.flag}`)
+      : range
+        ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName ?? search.month })
+        : k('showing.year', { year: yearLabel })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
-  const later = !!view.picked && view.picked.key > currentMonthKey
-  const emptyText = filtered ? k('empty.filters') : later ? k('empty.later', { month: pickedName }) : k('empty.month', { month: pickedName || yearLabel })
+  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
+  const loadMore = (
+    <Button variant="secondary" size="sm" disabled={invoicesQuery.isFetchingNextPage} onClick={() => invoicesQuery.loadMore()}>
+      {k('phone.loadMore', { count: PAGE })}
+    </Button>
+  )
+  const footer =
+    allInvoices.length === 0 ? null : more ? (
+      <span className="flex flex-wrap items-center justify-between gap-3">
+        <span>{narrowedHere ? k('phone.filteredLoaded', { loaded: allInvoices.length }) : k('footer.loaded', { count: allInvoices.length })}</span>
+        {loadMore}
+      </span>
+    ) : (
+      <span>{k('footer.all', { count: allInvoices.length })}</span>
+    )
 
   const showsDrafts = !search.agreementChainId && (search.flag === 'drafts' || search.chip === 'draft' || search.status === 'draft')
 
@@ -153,6 +215,8 @@ function DesktopInvoices() {
   const openQuickLook = (inv: Invoice) => set({ sel: inv.id })
   const quick = search.sel ? (allInvoices.find((i) => i.id === search.sel) ?? elsewhere.find((i) => i.id === search.sel)) : undefined
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+  // One declaration of the list (S8-04): the table's columns here, the card slots on a phone.
+  const spec = invoicesListSpec({ t, money, calendar, lang, schoolToday, gradeLabel, signals, onOpen: openQuickLook, phoneLine: () => null, phoneBalance: () => null, empty: emptyText })
   const actions = useInvoiceActions(schoolId, money)
   const accountLink = (inv: Pick<Invoice, 'studentId' | 'studentName'>) =>
     void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, state: carryName(inv.studentName) })
@@ -205,7 +269,7 @@ function DesktopInvoices() {
   if (yearsQuery.isError) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('invoices.title')}</h1>
+        <PageHero variant="page" title={t('invoices.title')} />
         <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
       </div>
     )
@@ -214,7 +278,7 @@ function DesktopInvoices() {
   if (!yearsQuery.isLoading && years.length === 0) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('invoices.title')}</h1>
+        <PageHero variant="page" title={t('invoices.title')} />
         <InlineAlert variant="info">{k('noYear')}</InlineAlert>
       </div>
     )
@@ -222,7 +286,27 @@ function DesktopInvoices() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{t('invoices.title')}</h1>
+      <PageHero
+        variant="page"
+        title={t('invoices.title')}
+        description={k('period.today', { date: dayLabel(schoolToday, calendar, lang) })}
+        menu={
+          <InvoicesActions
+            onExport={() =>
+              exportCsv.mutate(schoolId, {
+                onError: () => toast.error(k('error.exportFailed')),
+              })
+            }
+            exporting={exportCsv.isPending}
+            onTakePayment={() => void navigate({ to: '/payments/record' })}
+            onBill={() => void navigate({ to: '/invoices/generate' })}
+            more={[
+              { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
+              { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
+            ]}
+          />
+        }
+      />
       {actions.dialogs}
 
       {search.agreementChainId && (
@@ -236,7 +320,7 @@ function DesktopInvoices() {
         </InlineAlert>
       )}
 
-      {invoicesQuery.isError && !search.agreementChainId ? (
+      {invoicesQuery.error && !search.agreementChainId ? (
         <div role="alert" className="rounded-2xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-5 py-4 text-sm">
           <p className="font-semibold text-[rgb(var(--text-primary))]">{k('error.title')}</p>
           <p className="mt-1 text-[rgb(var(--text-secondary))]">{k('error.body')}</p>
@@ -247,32 +331,23 @@ function DesktopInvoices() {
       ) : (
         <>
           <InvoicesBand
-            view={view}
+            owed={owed}
+            drafts={yearSummary.data?.draftTotals?.count ?? null}
+            months={months}
             years={yearOptions(years)}
             yearId={year?.yearId ?? ''}
             yearName={yearLabel}
             onYear={(yearId) => set({ year: yearId, month: undefined, sel: undefined })}
             by={by}
-            onBy={(next) => set({ by: next === 'due' ? undefined : next })}
-            calendar={calendar}
+            onBy={(next) => set({ by: next === 'due' ? undefined : next, month: undefined })}
             currentMonthKey={currentMonthKey}
-            search={effective}
-            onMonth={(key) => set({ month: key ?? 'all', ...(key && { flag: undefined }), sel: undefined })}
-            onLate={() => set({ late: true, month: 'all', chip: undefined, status: undefined, flag: undefined, sel: undefined })}
-            onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, month: 'all', late: undefined, chip: undefined, status: undefined, sel: undefined })}
-            sameFeeCount={signals.extraCopies.size}
-            testCount={signals.test.size}
-            money={money}
+            onMonth={(key) => set({ month: key ?? undefined })}
             short={short}
-            onExport={() =>
-              exportCsv.mutate(schoolId, {
-                onError: () => toast.error(k('error.exportFailed')),
-              })
-            }
-            exporting={exportCsv.isPending}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
-            loading={!ready}
+            search={search}
+            onLate={() => set({ late: true, month: undefined, chip: undefined, status: undefined, flag: undefined, sel: undefined })}
+            onFlag={(flag) => set({ flag, month: undefined, late: undefined, chip: undefined, status: undefined, sel: undefined })}
+            money={money}
+            loading={!ready || yearSummary.isLoading}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
           />
           {invoicesQuery.isLoading && !search.agreementChainId ? (
@@ -281,18 +356,106 @@ function DesktopInvoices() {
             </p>
           ) : (
             <>
-              <InvoicesToolbar
-                search={effective}
-                set={set}
-                view={view}
-                monthOptions={monthOptions}
-                gradeOptions={gradeOptions}
-                termOptions={termOptions}
-                showing={showing}
-                bsDates={calendar === 'bs'}
-              />
+              {/* The toolbar, the chips and the key read as one block, 12 px apart, as before. */}
+              <div className="flex flex-col gap-3">
+                <ListToolbar
+                  layout="desktop"
+                  listName={t('invoices.title')}
+                  placeholder={k('toolbar.search')}
+                  search={effective.q ?? ''}
+                  onSearch={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, status: undefined })}
+                  debounceMs={0}
+                  minChars={1}
+                  chips={[]}
+                  onRemoveChip={() => undefined}
+                  controls={
+                    <>
+                      <PillSelect label={k('toolbar.grade')} value={effective.grade ?? ''} options={gradeOptions} active={!!effective.grade} onChange={(v) => set({ grade: v || undefined })} />
+                      {termOptions.length > 1 && <PillSelect label={k('toolbar.term')} value={effective.term ?? ''} options={termOptions} active={!!effective.term} onChange={(v) => set({ term: v || undefined })} />}
+                    </>
+                  }
+                  end={
+                    <>
+                      <PillSelect
+                        label={k('toolbar.sort')}
+                        value={effective.sort ?? 'late'}
+                        options={[
+                          { value: 'late', label: k('toolbar.sortLate') },
+                          { value: 'due', label: k('toolbar.sortDue') },
+                          { value: 'owed', label: k('toolbar.sortOwed') },
+                          { value: 'number', label: k('toolbar.sortNumber') },
+                        ]}
+                        onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
+                      />
+                      <Tabs
+                        variant="segmented"
+                        aria-label={k('toolbar.group')}
+                        value={effective.group ?? 'invoices'}
+                        onChange={(v) => set({ group: v === 'student' ? 'student' : undefined })}
+                        tabs={[
+                          { id: 'invoices', label: k('toolbar.invoices') },
+                          { id: 'student', label: k('toolbar.byStudent') },
+                        ]}
+                      />
+                    </>
+                  }
+                />
+                {/* The status chips and the Late toggle, counted by the server's totals; the showing line at the end. */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div role="group" aria-label={k('chips.label')} className="flex flex-wrap items-center gap-2">
+                    {STATUS_CHIPS.map((id) => {
+                      const on = (effective.chip ?? 'all') === id && !effective.status
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={on}
+                          className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)}
+                          onClick={() => set({ chip: id === 'all' ? undefined : id, status: undefined, sel: undefined })}
+                        >
+                          {k(`chips.${id}`)}
+                          {chipCount && <b className="font-semibold tabular-nums">{chipCount[id]}</b>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <span aria-hidden="true" className="mx-1 h-5 w-px bg-[rgb(var(--border-secondary))]" />
+                  <button
+                    type="button"
+                    aria-pressed={!!effective.late}
+                    className={cn(
+                      CHIP,
+                      effective.late
+                        ? 'border-transparent bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]'
+                        : 'border-[rgb(var(--state-warning-mark)/0.6)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--state-warning-fg))]',
+                    )}
+                    onClick={() => set({ late: effective.late ? undefined : true, sel: undefined })}
+                  >
+                    <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-warning-mark))]" />
+                    {k('chips.late')}
+                    {lateCount !== null && <b className="font-semibold tabular-nums">{lateCount}</b>}
+                  </button>
+                  <span className="flex-1" />
+                  <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
+                  <span className="inline-flex items-center gap-2">
+                    <b className="font-bold uppercase tracking-wide">{k('key.paid')}</b>
+                    <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
+                      <span className="block h-full w-3/5 bg-[rgb(var(--crayon-teal))]" />
+                    </span>
+                    {k('key.paidText')}
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <b className="font-bold uppercase tracking-wide">{k('key.late')}</b>
+                    <b className={cn('font-semibold', lateText(12))}>{k('table.daysLate', { count: 12 })}</b>
+                    {k('key.lateText')}
+                  </span>
+                  {calendar === 'bs' && <span className="ml-auto">{k('key.datesBs')}</span>}
+                </div>
+              </div>
               {showsDrafts && year && (
-                <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={invoicesQuery.data ?? []} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
+                <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching && !range ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
               {!search.agreementChainId && search.flag === 'same_fee' && <RepeatsTray count={signals.extraCopies.size} yearId={year?.yearId} />}
               {lookElsewhere && (
@@ -307,19 +470,13 @@ function DesktopInvoices() {
               <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>
               <InvoicesList
                 rows={rows}
-                page={search.page}
-                size={search.size ?? 50}
-                onPage={goPage}
-                onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
+                fields={invoiceColumns(spec, !!quick)}
+                sorted={INVOICE_SORT_COLUMN[search.sort ?? 'late']}
+                loaded={more ? allInvoices.length : undefined}
+                footer={footer}
                 grouped={effective.group === 'student'}
-                signals={signals}
-                schoolToday={schoolToday}
-                calendar={calendar}
-                lang={lang}
                 gradeLabel={gradeLabel}
                 money={money}
-                onOpen={openQuickLook}
-                compact={!!quick}
                 selected={picked}
                 onToggle={toggle}
                 onToggleAll={toggleAll}

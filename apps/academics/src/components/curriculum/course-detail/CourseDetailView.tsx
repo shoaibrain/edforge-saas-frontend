@@ -1,5 +1,5 @@
 /**
- * Course details (plan §5.4, CourseDetail.dc.html), behind `acadCourseDetail`:
+ * Course details (plan §5.4, CourseDetail.dc.html):
  * a banner in the course's own hue, a facts line, and tabs About · Classes ·
  * Learning goals (`?tab` keeps overview | sections | standards so old links
  * work). Learning goals render only while `acadStandards` is on. Exams by

@@ -29,6 +29,11 @@ export interface DataTableColumnMeta {
   className?: string
   /** Display label for a faceted filter option whose raw value is an id/enum. */
   facetLabelMap?: (value: unknown) => string
+  /**
+   * The cell holds its own control (checkbox, menu, button): with `rowHref`
+   * it sits above the row's link and keeps its own click.
+   */
+  interactive?: boolean
 }
 
 // ============================================================================
@@ -282,7 +287,17 @@ export interface DataTableProps<TData> {
   renderSubComponent?: (props: { row: Row<TData> }) => ReactNode
 
   // -- Row Click --
+  /**
+   * With `rowHref`, a plain click on the row (the list's own navigation);
+   * without it, the row is a button that calls this.
+   */
   onRowClick?: (row: TData) => void
+  /**
+   * The row's link (#790 S6-05): the record, or this page with `?sel=` for
+   * Quick look (`searchHref`). The row becomes a real `<a href>`: new tab,
+   * copy link and Enter work. Prefer it to a bare `onRowClick`.
+   */
+  rowHref?: (row: TData) => string
 
   // -- Toolbar --
   searchPlaceholder?: string

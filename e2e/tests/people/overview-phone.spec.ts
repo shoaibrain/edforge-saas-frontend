@@ -1,30 +1,27 @@
-// #717 B1 People on a phone. Runs in the phone projects (@phone). Remote route — requires served remotes.
-// Written with the slice; GitHub Actions is refused for billing, so this has not run in CI.
+// People on a phone: the same staff room page as the desktop (S10-03), in the root frame.
+// Runs in the phone projects (@phone). Remote route — requires served remotes.
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
-test.describe('People on a phone (P1, board E1 upright)', () => {
-  test('the staff count (attendance off), what needs you, and the sections @phone', async ({ page }) => {
+test.describe('People on a phone (S10-03)', () => {
+  test('the staff room, who works today (attendance off), and the places on its side @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people')
-    const needs = page.getByRole('region', { name: 'Needs you' })
-    if ((page.viewportSize()?.height ?? 0) > 500) {
-      // Upright, board E1: who is on staff stands in for In today, and who can't sign in leads Needs you (PE-1).
-      await expect(page.getByText('On staff', { exact: true })).toBeVisible()
-      await expect(needs.getByRole('link').first()).toContainText('can’t sign in: invite them')
-      await expect(needs.getByRole('link').first()).toHaveAttribute('href', '/people/staff')
-      await expect(page.getByText(/Coming soon|Teaching load/)).toHaveCount(0)
-    } else {
-      await expect(page.getByRole('region', { name: 'Staff', exact: true })).toBeVisible()
-      await expect(needs.getByRole('link').first()).toContainText('Left, but can still sign in')
-      await expect(page.getByRole('link', { name: /^Staff/ })).toHaveAttribute('href', '/people/staff')
-    }
+    const band = page.getByRole('region', { name: 'The staff room today' })
+    await expect(band.getByText('Working today')).toBeVisible()
+    await expect(band.getByRole('link', { name: 'Anita Gurung, away' })).toBeVisible()
     await expect(page.getByText('In today')).toHaveCount(0)
+    await expect(page.getByText(/Coming soon|Teaching load|Not set up yet/)).toHaveCount(0)
+    if ((page.viewportSize()?.height ?? 0) <= 500) {
+      // On its side there is no dock: the People places follow as rows.
+      const places = page.getByRole('region', { name: 'Sections' })
+      await expect(places.getByRole('link', { name: /^Staff/ })).toHaveAttribute('href', '/people/staff')
+      await expectTapTargets(places.getByRole('link'))
+    }
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
-    await expectTapTargets(page.getByRole('region', { name: 'Needs you' }).getByRole('link'))
   })
 
   test('reads staff attendance only while the school has it on @phone', async ({ page }) => {
@@ -34,7 +31,7 @@ test.describe('People on a phone (P1, board E1 upright)', () => {
     })
     await mockPeopleApi(page)
     await page.goto('/people')
-    await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'The staff room today' }).getByText('Working today')).toBeVisible()
     expect(asked).toHaveLength(0)
   })
 })

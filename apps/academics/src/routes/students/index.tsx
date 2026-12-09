@@ -1,16 +1,17 @@
 /**
  * Students module (/students): the school's students (the default tab), its
- * families (?tab=families), the guardian directory (?tab=guardians) and every
+ * families (?tab=families: households, or &view=people for the parents and
+ * guardians; the old ?tab=guardians opens the people view) and every
  * movement in and out this year (?tab=enrollments), in
  * components/school/students.
  */
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { FileText, Plus, School, Upload } from 'lucide-react'
-import { Card, Tabs, cn, useIsPhone } from '@edforge/ui'
+import { Card, PageActions, PageHero, SegmentedControl, Tabs, cn, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
@@ -26,6 +27,8 @@ import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { useStudentTotal } from '../../hooks/useStudents'
 import { useEnrolledThisYear } from '../../hooks/useAcademicsOverview'
+import { schoolToday, useSchoolDate } from '@edforge/date-utils'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 
 function NoSchoolGuard() {
   const { t } = useAcademicsI18n()
@@ -52,8 +55,8 @@ export function StudentsModule() {
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   if (!schoolId) return <NoSchoolGuard />
   if (isPhone) {
-    // Guardians live inside a family on a phone, so the guardian directory opens Families.
-    if (search.tab === 'families' || search.tab === 'guardians') return search.family ? <PhoneFamily familyId={search.family} /> : <PhoneFamilies />
+    // Guardians live inside a family on a phone, so the people view opens Families.
+    if (search.tab === 'families') return search.family ? <PhoneFamily familyId={search.family} /> : <PhoneFamilies />
     if (search.tab === 'enrollments') return <PhoneEnrollments />
     return <PhoneStudents />
   }
@@ -69,36 +72,64 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
   const active = search.tab ?? 'students'
+  // The page head's "272 active · Sunday 21 Mangsir" (S8-02): the Students tab reports its active count once the roster is in.
+  const [activeCount, setActiveCount] = useState<number | null>(null)
+  const { format } = useSchoolDate()
+  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
+  const setView = useCallback((view: string) => navigate({ search: { tab: 'families', view: view === 'people' ? 'people' : undefined } as never, replace: true }), [navigate])
 
   const tabs = [
     { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
-    { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items.length || undefined },
-    { id: 'guardians', label: <span className="inline-flex items-center gap-1.5">{t('school.students.guardians.tab')}</span> },
+    { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items?.length || undefined },
     { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending.data || undefined },
   ]
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
-      <h1 className="sr-only">{t('school.students.title')}</h1>
-      <div className="flex flex-wrap items-end gap-3 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-3">
-        <Tabs className="min-w-0 flex-1" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
-        {perms.create && (
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
-              {t('school.students.importStudents')}
-            </Link>
-            <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
-              {t('school.students.reports')}
-            </Link>
-            <Link to="/students/new" search={{} as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
-              <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
-              {t('school.students.addStudent')}
-            </Link>
-          </div>
-        )}
+      <div className="border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-4">
+        <PageHero
+          variant="page"
+          title={t('school.students.title')}
+          description={active === 'students' && activeCount !== null ? t('school.students.activeToday', { count: activeCount, date: format(today, 'weekday') }) : undefined}
+          menu={
+            perms.create && (
+              <PageActions
+                secondary={[
+                  {
+                    label: t('school.students.importStudents'),
+                    icon: <Upload className="h-4 w-4" aria-hidden="true" />,
+                    onSelect: () => void navigate({ to: '/students/import' }),
+                    node: (
+                      <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+                        {t('school.students.importStudents')}
+                      </Link>
+                    ),
+                  },
+                  {
+                    label: t('school.students.reports'),
+                    icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+                    onSelect: () => void navigate({ to: '/students/reports' }),
+                    node: (
+                      <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                        {t('school.students.reports')}
+                      </Link>
+                    ),
+                  },
+                ]}
+                primary={
+                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
+                    {t('school.students.addStudent')}
+                  </Link>
+                }
+              />
+            )
+          }
+        />
+        <Tabs className="min-w-0" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
       </div>
       <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'students' ? t('school.students.tab') : t(`school.students.${active}.tab`)}>
         <AnimatePresence mode="wait">
@@ -109,15 +140,23 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
               </TabErrorBoundary>
             ) : active === 'families' ? (
               <TabErrorBoundary tabName={t('school.students.families.tab')}>
-                <FamiliesTab />
-              </TabErrorBoundary>
-            ) : active === 'guardians' ? (
-              <TabErrorBoundary tabName={t('school.students.guardians.tab')}>
-                <GuardiansTab />
+                <div className="flex flex-col gap-4">
+                  <SegmentedControl
+                    className="w-fit"
+                    value={search.view ?? 'households'}
+                    onChange={setView}
+                    aria-label={t('school.students.families.views')}
+                    tabs={[
+                      { id: 'households', label: t('school.students.families.households') },
+                      { id: 'people', label: t('school.students.guardians.tab') },
+                    ]}
+                  />
+                  {search.view === 'people' ? <GuardiansTab /> : <FamiliesTab />}
+                </div>
               </TabErrorBoundary>
             ) : (
               <TabErrorBoundary tabName={t('school.students.tab')}>
-                <StudentsTab />
+                <StudentsTab onActiveCount={setActiveCount} />
               </TabErrorBoundary>
             )}
           </motion.div>

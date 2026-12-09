@@ -8,14 +8,10 @@
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import {
-  Users,
   Calendar,
   ArrowRight,
   GraduationCap,
-  ClipboardCheck,
-  FileText,
   CreditCard,
-  BookOpen,
   Baby,
   CloudLightning,
 } from 'lucide-react'
@@ -53,82 +49,6 @@ export interface QuickAction {
 
 // Defined with refined, subtle Apple-like color palettes
 
-const ADMIN_QUICK_ACTIONS: QuickAction[] = [
-  {
-    id: 'add-student',
-    label: 'Add Student',
-    description: 'Enroll new student',
-    labelKey: 'quickAction.addStudent',
-    descriptionKey: 'quickAction.enrollNewStudent',
-    icon: Users,
-    href: '/academics/students',
-    color: {
-      bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-info-fg))]',
-      border: 'border-[rgb(var(--state-info-border)/0.35)]',
-    },
-  },
-  {
-    id: 'record-attendance',
-    label: 'Attendance',
-    description: 'Mark daily attendance',
-    labelKey: 'quickAction.attendance',
-    descriptionKey: 'quickAction.markDailyAttendance',
-    icon: Calendar,
-    href: '/academics/classrooms?tab=attendance',
-    color: {
-      bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-warning-fg))]',
-      border: 'border-[rgb(var(--state-warning-border)/0.35)]',
-    },
-  },
-]
-
-const TEACHER_QUICK_ACTIONS: QuickAction[] = [
-  {
-    id: 'my-classrooms',
-    label: 'My Classrooms',
-    description: 'View your classrooms',
-    labelKey: 'quickAction.myClasses',
-    descriptionKey: 'quickAction.viewYourClasses',
-    icon: BookOpen,
-    href: '/academics/gradebooks',
-    color: {
-      bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-info-fg))]',
-      border: 'border-[rgb(var(--state-info-border)/0.35)]',
-    },
-  },
-  {
-    id: 'record-attendance',
-    label: 'Attendance',
-    description: 'Mark class attendance',
-    labelKey: 'quickAction.attendance',
-    descriptionKey: 'quickAction.markClassAttendance',
-    icon: ClipboardCheck,
-    href: '/academics/classrooms?tab=attendance',
-    color: {
-      bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-warning-fg))]',
-      border: 'border-[rgb(var(--state-warning-border)/0.35)]',
-    },
-  },
-  {
-    id: 'gradebook',
-    label: 'Gradebook',
-    description: 'Enter grades',
-    labelKey: 'quickAction.gradebook',
-    descriptionKey: 'quickAction.enterGrades',
-    icon: GraduationCap,
-    href: '/academics/gradebooks',
-    color: {
-      bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-info-fg))]',
-      border: 'border-[rgb(var(--state-info-border)/0.35)]',
-    },
-  },
-]
-
 const STUDENT_QUICK_ACTIONS: QuickAction[] = [
   {
     id: 'my-grades',
@@ -156,20 +76,6 @@ const STUDENT_QUICK_ACTIONS: QuickAction[] = [
       bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]',
       text: 'text-[rgb(var(--state-warning-fg))]',
       border: 'border-[rgb(var(--state-warning-border)/0.35)]',
-    },
-  },
-  {
-    id: 'assignments',
-    label: 'Assignments',
-    description: 'Pending homework',
-    labelKey: 'quickAction.assignments',
-    descriptionKey: 'quickAction.pendingHomework',
-    icon: FileText,
-    href: '/student-portal/assignments',
-    color: {
-      bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-      text: 'text-[rgb(var(--state-info-fg))]',
-      border: 'border-[rgb(var(--state-info-border)/0.35)]',
     },
   },
 ]
@@ -223,9 +129,8 @@ export function getQuickActionsForRole(roleCategory: RoleCategory | null): Quick
   switch (roleCategory) {
     case 'student': return STUDENT_QUICK_ACTIONS
     case 'parent': return PARENT_QUICK_ACTIONS
-    case 'educator': return TEACHER_QUICK_ACTIONS
-    case 'administrator': return ADMIN_QUICK_ACTIONS
-    // Fail closed: an unresolved role must never see privileged actions
+    // Staff have Today (S9-07), not this widget. Fail closed: an unresolved
+    // role must never see privileged actions.
     default: return []
   }
 }

@@ -2,7 +2,7 @@
 /**
  * Classes on an upright phone, by persona.
  * - A lead (board A2): grade sections, not subject classrooms (C-2), "Not
- *   marked yet" first, then "Marked today · N classes", each with its class
+ *   marked yet" first, then "Marked today · N classrooms", each with its class
  *   teacher, students and one pill.
  * - A teacher (board A5): their own classes, "Today" in timetable order with
  *   what each still needs, then "Rest of the week" with its days.
@@ -93,7 +93,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
     data: {
       ...(day.instructional ? {} : { isInstructionalDay: false }),
       todaySummary: {},
-      sectionCompletion: { sections: day.sections ?? (day.instructional ? [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 33 }] : []) },
+      sectionCompletion: { sections: day.sections ?? (day.instructional ? [{ sectionId: 'sci-7a', studentCount: 34, recordedCount: 34 }] : []) },
     },
   }),
 }))
@@ -133,25 +133,29 @@ describe('Classes on an upright phone', () => {
     const notMarked = await screen.findByRole('region', { name: 'Not marked yet' })
     const six = within(notMarked).getByRole('link', { name: /6 B/ })
     expect(six).toHaveTextContent('Class teacher Teacher Three · 35 students')
-    expect(six).toHaveTextContent('Not taken')
+    expect(six).toHaveTextContent('Not marked')
     // One teacher takes every classroom of 8 A: they are its class teacher.
     expect(within(notMarked).getByRole('link', { name: /8 A/ })).toHaveTextContent('Class teacher Teacher Me')
-    const marked = screen.getByRole('region', { name: 'Marked today · 1 class' })
+    const marked = screen.getByRole('region', { name: 'Marked today · 1 classroom' })
+    // The rows counted above them (S8-06, P-4 board): "N classrooms · 1 marked today · M not yet".
+    const notYet = within(notMarked).getAllByRole('link').length
+    const total = notYet + 1 + within(screen.getByRole('region', { name: 'Not meeting today' })).getAllByRole('link').length
+    expect(screen.getByTestId('classes-day-summary')).toHaveTextContent(`${total} classrooms · 1 marked today · ${notYet} not yet`)
     // Science 7A and Maths 7A are one row; its students are not summed, and it opens the classroom holding the marks.
     const seven = within(marked).getByRole('link', { name: /7 A/ })
     expect(seven).toHaveTextContent('35 students')
     expect(seven).not.toHaveTextContent('Class teacher')
     expect(seven).toHaveTextContent('Taken')
     expect(seven).toHaveAttribute('href', '/academics/classrooms/sci-7a')
-    expect(within(screen.getByRole('region', { name: 'Not meeting today' })).getByRole('link', { name: /9 B/ })).not.toHaveTextContent('Not taken')
+    expect(within(screen.getByRole('region', { name: 'Not meeting today' })).getByRole('link', { name: /9 B/ })).not.toHaveTextContent('Not marked')
     expect(screen.queryByText('Science 7A')).not.toBeInTheDocument()
   })
 
-  it('is titled "Classes", as the dock and board A2 name it (#777 QA 7a)', async () => {
+  it('is titled "Classrooms", as the dock names it (P-4, S7-10; was "Classes", #777 QA 7a)', async () => {
     show(ADMIN)
     await screen.findByRole('region', { name: 'Not marked yet' })
     // A root screen's title is the one the shell's bar shows.
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classrooms' })
   })
 
   it('on a day the school is closed, a lead sees every section under "Not meeting today", never headerless (#777 QA 7b)', async () => {
@@ -160,7 +164,7 @@ describe('Classes on an upright phone', () => {
     const closed = await screen.findByRole('region', { name: 'Not meeting today' })
     expect(within(closed).getAllByRole('link').map((r) => r.querySelector('span span')?.textContent)).toEqual(['6 B', '7 A', '8 A', '9 B'])
     expect(screen.queryByRole('region', { name: 'Not marked yet' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Not taken')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not marked')).not.toBeInTheDocument()
   })
 
   it('writes its counts and section names in Nepali digits in Nepali, whatever digits the browser gives the locale (#777 QA 5)', async () => {
@@ -175,7 +179,7 @@ describe('Classes on an upright phone', () => {
       show(ADMIN)
       const six = await screen.findByRole('link', { name: /६ B/ })
       expect(six).toHaveTextContent('३५ विद्यार्थी')
-      expect(screen.getByRole('region', { name: 'आज हाजिरी लिइयो · १ कक्षा' })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'आज हाजिरी लिइयो · १ कक्षाकोठा' })).toBeInTheDocument()
       // Section letters and the teachers' names are the school's own; every figure is Nepali.
       expect(document.body.textContent).not.toMatch(/[0-9]/)
     } finally {
@@ -190,7 +194,7 @@ describe('Classes on an upright phone', () => {
     await user.click(await screen.findByRole('button', { name: /^Filters/ }))
     const sheet = await screen.findByRole('dialog', { name: 'Filters' })
     expect(within(sheet).getByRole('button', { name: 'Show 4 results' })).toBeInTheDocument()
-    await user.click(within(sheet).getByRole('checkbox', { name: 'Not taken' }))
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Not marked' }))
     expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
   })
 
@@ -208,10 +212,10 @@ describe('Classes on an upright phone', () => {
     expect(rows.map((r) => r.querySelector('span span')?.textContent)).toEqual(['Class 7 A · Maths', 'Class 8 A · Maths'])
     // Started at 10:00 with no marks.
     expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('10:00 · Room 12')
-    expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('Not taken')
+    expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('Not marked')
     // At 2:00, not started yet: nothing to say. They are 8 A's class teacher.
     expect(rowOf(/Class 8 A · Maths/)).toHaveTextContent('2:00 · class teacher')
-    expect(rowOf(/Class 8 A · Maths/)).not.toHaveTextContent('Not taken')
+    expect(rowOf(/Class 8 A · Maths/)).not.toHaveTextContent('Not marked')
     const week = screen.getByRole('region', { name: 'Rest of the week' })
     expect(within(week).getByRole('link', { name: /Class 9 B · Science/ })).toHaveTextContent('Mon, Wed')
     // Only their own classes.
@@ -229,14 +233,14 @@ describe('Classes on an upright phone', () => {
     expect(screen.queryByText(/Class 10 A/)).not.toBeInTheDocument()
   })
 
-  it('is titled "Classes" for a teacher too, as board A5 names it (#777 T-3)', async () => {
+  it('is titled "Classrooms" for a teacher too: one name for every role (P-4, S7-10)', async () => {
     show(TEACHER)
     await screen.findByRole('region', { name: 'Today' })
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classes' })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Classrooms' })
   })
 
   it('a teacher’s class says what its section still needs when the server expects the register elsewhere or nowhere (#777 T-2)', async () => {
-    // Once a day: the overview expects no register in these classrooms, as the classroom page would still say "Not taken".
+    // Once a day: the overview expects no register in these classrooms, as the classroom page would still say "Not marked".
     more.rooms = [
       // They alone teach 10 A: its class teacher. Started at 10:00.
       room('en-10a', 'en10', 'English 10A', 'English', '10A', ['staff-me', 'Teacher Me'], [[2, 'p1']]),
@@ -253,7 +257,7 @@ describe('Classes on an upright phone', () => {
     show(TEACHER)
     const today = await screen.findByRole('region', { name: 'Today' })
     expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('class teacher')
-    expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('Not taken')
+    expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('Not marked')
     expect(within(today).getByRole('link', { name: /Class 6 B · Art/ })).toHaveTextContent('Taken')
     // Not their register, and 7 A has no marks: nothing to say.
     expect(within(today).getByRole('link', { name: /Class 7 A · Maths/ })).not.toHaveTextContent(/taken/i)
@@ -267,7 +271,7 @@ describe('Classes on an upright phone', () => {
     expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeInTheDocument()
     await user.click(within(sheet).getByRole('checkbox', { name: 'Today' }))
     expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
-    await user.click(within(sheet).getByRole('checkbox', { name: 'Attendance not taken' }))
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Attendance not marked' }))
     expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeInTheDocument()
   })
 })

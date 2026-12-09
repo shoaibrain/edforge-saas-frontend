@@ -69,7 +69,7 @@ function BackLink() {
   return (
     <Link
       to="/accounts"
-      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+      className="hidden items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] phone:inline-flex print:hidden"
     >
       <ArrowLeft className="h-4 w-4" />
       {t('studentAccount.page.back')}
@@ -213,7 +213,7 @@ function DesktopStudentAccount() {
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={name} size="lg" />
+          <Avatar decorative name={name} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">

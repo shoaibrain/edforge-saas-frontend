@@ -4,7 +4,6 @@
  * "What happens" list and the selection dock.
  */
 import type { ReactNode } from 'react'
-import { Fragment } from 'react'
 import { Check, X, AlertTriangle } from 'lucide-react'
 import { StackBar, cn, type StackPart } from '@edforge/ui'
 import { SOFT, type Tone } from './tones'
@@ -37,24 +36,10 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
   return <button type="button" className={cls} onClick={onClick} disabled={disabled}>{tile}{children}</button>
 }
 
-/** The line above a band: bold title, then quiet context separated by dots; actions on the right. */
-export function BandHead({ title, parts, actions }: { title: ReactNode; parts: ReactNode[]; actions?: ReactNode }) {
-  return (
-    <>
-      <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
-        <b className="font-semibold text-[rgb(var(--text-primary))]">{title}</b>
-        {parts.filter(Boolean).map((p, i) => <Fragment key={i}> · {p}</Fragment>)}
-      </span>
-      {actions && <span className="ml-auto flex flex-wrap items-center gap-2">{actions}</span>}
-    </>
-  )
-}
-
-
 /** A share bar of chart series (`SERIES_FILL`, People's own data), named for screen readers. */
 export function SeriesBar({ parts, label }: { parts: ReadonlyArray<{ value: number; fill: string }>; label: string }) {
   return (
-    <span role="img" aria-label={label} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+    <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
       {parts.filter((p) => p.value > 0).map((p, i) => <span key={i} className={cn('block h-full', p.fill)} style={{ flexGrow: p.value, flexBasis: 0 }} />)}
     </span>
   )
@@ -80,11 +65,6 @@ export function Legend({ items }: { items: ReadonlyArray<LegendItem> }) {
       ))}
     </span>
   )
-}
-
-/** A dashed "needs backend" / "needs policy" marker: the figure waits on something the server doesn't give yet. */
-export function Pending({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-dashed border-[rgb(var(--border-primary))] px-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{children}</span>
 }
 
 /** A carded section: a header row (title, quiet caption, a link on the right) over its rows. */

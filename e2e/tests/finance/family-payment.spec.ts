@@ -2,6 +2,7 @@
 //   - the student→family resolve request CARRIES ?schoolId= (backend 400s
 //     without it — the fixture mirrors that, so a missing param fails loudly)
 //   - the family header and both children come along; the amount starts empty
+//   - one receipt pays both children, with its PDF one tap away
 //   - the POST body for two children: { familyId, applications, amount ===
 //     sum(applications) }, NO top-level invoiceId, NO currency
 //   - a bank transfer can't pay more than is owed, and never POSTs
@@ -40,7 +41,10 @@ test.describe('Take a payment — brothers and sisters', () => {
     await amount.fill('6500')
     await page.getByRole('button', { name: /^Record NPR/ }).click()
 
-    await expect(page.getByRole('button', { name: 'Print receipt' })).toBeVisible()
+    // One receipt for both children, offered to open or print as a PDF.
+    await expect(page.getByText('NPR 6,500 recorded · 1 receipt')).toBeVisible()
+    await expect(page.getByText('RCT-2082-0042')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Receipt PDF' })).toBeVisible()
     const write = captured.writes.find((w) => w.url.includes('/payments/manual'))
     expect(write).toBeTruthy()
     const body = write!.body as Record<string, any>

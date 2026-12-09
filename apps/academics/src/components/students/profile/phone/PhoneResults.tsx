@@ -19,7 +19,7 @@ import { useSchoolProfile } from '../../../../hooks/useSchool'
 import { isNgScore, ngReason } from '../../../../lib/exams/cards'
 import { gradeName } from '../../../school/curriculum/labels'
 import { useStudentTrends } from '../../../school/gradebook/useStudentRates'
-import { LOW_ATTENDANCE_WINDOW_DAYS } from '../../../../lib/school/students'
+import { ATTENDANCE_TREND_DAYS } from '../../../../lib/school/students'
 import { openReportCardPrint, reportCardPrintOptions } from '../../../exams/ReportCardPrint'
 import { usePush } from '../../../school/students/phone/push'
 import { headline, usePublishedCards } from './results'
@@ -34,7 +34,7 @@ export function PhoneResults({ student, cardId, fromFamily }: { student: Student
   const schoolId = useActiveSchoolId() || ''
   const { format, today } = useSchoolDate()
   const ids = useMemo(() => [student.studentId], [student.studentId])
-  const trend = useStudentTrends(schoolId, ids, addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS), today).trends.get(student.studentId)
+  const trend = useStudentTrends(schoolId, ids, addIsoDays(today, -ATTENDANCE_TREND_DAYS), today).trends.get(student.studentId)
   const attendanceRate = trend && trend.totalDays > 0 ? Math.min(100, trend.rate) : null
   const results = usePublishedCards(student.currentEnrollment?.enrollmentId)
   const index = cardId ? results.cards.findIndex((c) => c.cardId === cardId) : results.cards.length - 1

@@ -22,6 +22,7 @@ import { StatusPill, type StatusPillVariant } from './StatusPill'
 import { AnimatedProgressBar } from './AnimatedProgressBar'
 import { Ring } from './Ring'
 import { AnimatedIcon, type IconName } from './motion'
+import { figureAttrs, type FigureName } from './page-kit/figure-attrs'
 
 export type { IconName }
 
@@ -45,6 +46,8 @@ interface StatMetricBase {
   subTone?: 'danger' | 'warning'
   /** Big metric value (formatted string, e.g. "255", "0%"). */
   value: string
+  /** The shared figure this value shows, for the figure-parity spec (S3-21): its glossary name and raw value. */
+  figure?: { name: FigureName; value: number | string }
   /** Optional leading icon (a sized lucide element, e.g. <Users className="w-4 h-4" />). */
   icon?: ReactNode
   /**
@@ -305,6 +308,7 @@ function Segment({ metric }: { metric: StatMetric }) {
               ? 'text-[rgb(var(--state-success-fg))]'
               : VALUE[state],
           )}
+          {...(metric.figure && figureAttrs(metric.figure.name, metric.figure.value))}
         >
           {metric.value}
         </span>

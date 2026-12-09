@@ -60,6 +60,8 @@ export const staffKeys = {
     [...staffKeys.all, 'assignments', id] as const,
   history: (id: string) =>
     [...staffKeys.all, 'history', id] as const,
+  scheduled: (id: string) =>
+    [...staffKeys.all, 'scheduled-status', id] as const,
   credentials: (id: string) =>
     [...staffKeys.all, 'credentials', id] as const,
   trainings: (id: string) =>
@@ -276,6 +278,34 @@ export function useRemoveAssignment() {
     mutationFn: ({ staffId, assignmentId }) =>
       staffService.removeAssignment(staffId, assignmentId),
     onSuccess: () => invalidatePeople(queryClient),
+  })
+}
+
+/**
+ * The pending future-dated employment status change (`GET
+ * /staff/:id/employment-status`), null when none is pending. TenantAdmin
+ * only, so the profile asks only for an admin.
+ */
+export function useScheduledEmploymentChange(staffId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: staffKeys.scheduled(staffId),
+    queryFn: () => staffService.getScheduledEmploymentChange(staffId),
+    enabled: enabled && !!staffId,
+    retry: false,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/** Cancel the pending change (`DELETE /staff/:id/employment-status`). */
+export function useCancelScheduledEmploymentChange() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, { staffId: string }>({
+    mutationFn: ({ staffId }) => staffService.cancelScheduledEmploymentChange(staffId),
+    onSuccess: (_r, { staffId }) => {
+      queryClient.setQueryData(staffKeys.scheduled(staffId), null)
+      invalidatePeople(queryClient)
+    },
   })
 }
 

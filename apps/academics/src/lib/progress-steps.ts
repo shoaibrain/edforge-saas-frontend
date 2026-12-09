@@ -29,6 +29,8 @@ export interface RollStudent {
   studentId: string
   name: string
   number: string
+  /** The classroom roll number, when the school numbers its rolls. */
+  roll?: string | null
 }
 
 /** Statuses a row locked by another classroom's daily presence can still take. */
@@ -54,7 +56,10 @@ export function needsReason(entry: RollEntry): boolean {
 }
 
 export interface RollCounts {
+  /** Attending here: present and remote (R4-1: remote counts as present). */
   present: number
+  /** Of `present`, those who joined from home. */
+  remote: number
   absent: number
   tardy: number
   excused: number
@@ -66,7 +71,7 @@ export interface RollCounts {
 }
 
 export function rollCounts(ids: readonly string[], entries: Readonly<Record<string, RollEntry>>, lockedIds: ReadonlySet<string> = new Set()): RollCounts {
-  const c: RollCounts = { present: 0, absent: 0, tardy: 0, excused: 0, other: 0, unmarked: 0, elsewhere: 0, needReason: 0 }
+  const c: RollCounts = { present: 0, remote: 0, absent: 0, tardy: 0, excused: 0, other: 0, unmarked: 0, elsewhere: 0, needReason: 0 }
   for (const id of ids) {
     const e = entries[id] ?? emptyEntry()
     if (needsReason(e)) c.needReason += 1
@@ -77,6 +82,10 @@ export function rollCounts(ids: readonly string[], entries: Readonly<Record<stri
         break
       case 'present':
         c.present += 1
+        break
+      case 'remote':
+        c.present += 1
+        c.remote += 1
         break
       case 'absent':
         c.absent += 1
@@ -95,16 +104,30 @@ export function rollCounts(ids: readonly string[], entries: Readonly<Record<stri
 }
 
 export type RollChip = 'all' | 'unmarked' | 'absentTardy' | 'note'
-export type RollSort = 'name' | 'number' | 'unmarked'
+export type RollSort = 'name' | 'roll' | 'number' | 'unmarked'
 
-export function filterRoll(
-  students: readonly RollStudent[],
+/** A search matches the name, the classroom roll or the student ID, the same on both layouts (W2-C2). */
+export function rollMatches(s: RollStudent, search: string | undefined): boolean {
+  const q = search?.trim().toLowerCase() ?? ''
+  return !q || s.name.toLowerCase().includes(q) || (s.roll ?? '').toLowerCase().includes(q) || s.number.toLowerCase().includes(q)
+}
+
+const byName = (a: RollStudent, b: RollStudent) => a.name.localeCompare(b.name)
+
+/** Students with a roll first, in roll order (2 before 10); then the rest by name. */
+export function byRoll(a: RollStudent, b: RollStudent): number {
+  if (a.roll && b.roll) return a.roll.localeCompare(b.roll, undefined, { numeric: true }) || byName(a, b)
+  if (a.roll || b.roll) return a.roll ? -1 : 1
+  return byName(a, b)
+}
+
+export function filterRoll<S extends RollStudent>(
+  students: readonly S[],
   entries: Readonly<Record<string, RollEntry>>,
   opts: { search?: string; chip?: RollChip },
-): RollStudent[] {
-  const q = opts.search?.trim().toLowerCase() ?? ''
+): S[] {
   return students.filter((s) => {
-    if (q && !s.name.toLowerCase().includes(q) && !s.number.toLowerCase().includes(q)) return false
+    if (!rollMatches(s, opts.search)) return false
     const e = entries[s.studentId] ?? emptyEntry()
     switch (opts.chip) {
       case 'unmarked':
@@ -119,12 +142,12 @@ export function filterRoll(
   })
 }
 
-export function sortRoll(students: readonly RollStudent[], entries: Readonly<Record<string, RollEntry>>, sort: RollSort): RollStudent[] {
-  const byName = (a: RollStudent, b: RollStudent) => a.name.localeCompare(b.name)
+export function sortRoll<S extends RollStudent>(students: readonly S[], entries: Readonly<Record<string, RollEntry>>, sort: RollSort): S[] {
   const list = [...students]
-  if (sort === 'number') return list.sort((a, b) => a.number.localeCompare(b.number) || byName(a, b))
+  if (sort === 'roll') return list.sort(byRoll)
+  if (sort === 'number') return list.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }) || byName(a, b))
   if (sort === 'unmarked') {
-    const rank = (s: RollStudent) => ((entries[s.studentId]?.status ?? null) === null ? 0 : 1)
+    const rank = (s: S) => ((entries[s.studentId]?.status ?? null) === null ? 0 : 1)
     return list.sort((a, b) => rank(a) - rank(b) || byName(a, b))
   }
   return list.sort(byName)

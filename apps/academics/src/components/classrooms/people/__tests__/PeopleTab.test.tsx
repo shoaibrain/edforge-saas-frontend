@@ -162,10 +162,10 @@ describe('PeopleTab', () => {
     expect(screen.queryByRole('button', { name: /^Aafrin Khatun/ })).toBeNull()
   })
 
-  it('offers Take attendance when today is not taken yet', () => {
+  it('offers Take attendance when today is not marked yet', () => {
     taken = false
     renderTab()
-    expect(screen.getByText('Not taken yet')).toBeInTheDocument()
+    expect(screen.getByText('Not marked yet')).toBeInTheDocument()
     expect(screen.getByText('Take attendance')).toBeInTheDocument()
   })
 

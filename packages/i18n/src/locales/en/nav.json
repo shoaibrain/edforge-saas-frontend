@@ -37,7 +37,6 @@
   "calendar": "Calendar",
   "fees": "Fee Payments",
   "overview": "Overview",
-  "schoolCalendar": "School Calendar",
   "documentation": "Documentation",
   "notifications": "Notifications",
   "myProfile": "My Profile",
@@ -46,7 +45,13 @@
   "helpSupport": "Help & Support",
   "getHelp": "Get help with EdForge",
   "signOut": "Sign out",
-
+  "unsentOnSignOut": {
+    "title_one": "Attendance for {{n}} class is not sent yet. Sign out anyway?",
+    "title_other": "Attendance for {{n}} classes is not sent yet. Sign out anyway?",
+    "body": "Signing out removes them from this device.",
+    "confirm": "Sign out anyway",
+    "cancel": "Stay signed in"
+  },
   "tabBar": {
     "label": "Main",
     "more": "More",
@@ -61,14 +66,10 @@
     "finance": "Finance",
     "analytics": "Analytics",
     "settings": "Settings",
-
     "finance-home": "Overview",
     "invoices": "Invoices",
-    "student-accounts": "Student Accounts",
+    "student-accounts": "Student accounts",
     "payments": "Payments",
-    "agreements": "Agreements",
-    "credit-notes": "Credit Notes",
-
     "settings-home": "Overview",
     "my-account": "Your profile",
     "preferences": "Preferences",
@@ -80,32 +81,23 @@
     "branding": "Branding",
     "rbac-security": "Roles & permissions",
     "auth-debug": "Auth Debug",
-    "fee-structures": "Fee Structures",
-    "discount-rules": "Discount Rules",
+    "fee-structures": "Fee structures",
+    "discount-rules": "Discount rules",
     "payment-gateways": "Payment Gateways",
-
     "academics-home": "Overview",
     "students": "Students",
     "classrooms": "Classrooms",
-    "curriculum": "Curriculum",
     "exams": "Exams",
     "academics-calendar": "Calendar",
-
     "people-home": "Overview",
     "staff-directory": "Staff",
     "people-leave": "Leave",
-    "people-attendance": "Attendance",
     "hr-admin": "HR Admin",
-
-    "analytics-overview": "Overview",
-    "analytics-dashboard": "Adoption Dashboard",
-
     "my-grades": "My Grades",
     "my-attendance": "My Attendance",
     "my-schedule": "My Schedule",
     "my-assignments": "Assignments",
     "calendar": "Calendar",
-
     "children-overview": "Overview",
     "children-grades": "Grades",
     "children-attendance": "Attendance",
@@ -115,22 +107,19 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
-    "school-year": "School year & terms",
-    "academics-year": "School year & terms",
+    "academics-year": "School year",
     "academics-periods": "Periods and bells",
     "school-grades": "Grades and classes",
-    "school-rooms": "Rooms and departments",
-    "school-attendance": "Attendance policy"
+    "school-rooms": "Rooms",
+    "school-attendance": "Attendance policy",
+    "agreements": "Agreements"
   },
-
   "group": {
     "main": "MAIN",
     "academics": "MY ACADEMICS",
     "resources": "RESOURCES",
     "account": "ACCOUNT",
     "workspace": "WORKSPACE",
-    "billing": "BILLING",
-    "configuration": "CONFIGURATION",
     "children": "MY CHILDREN",
     "payments": "PAYMENTS",
     "school": "SCHOOL",
@@ -139,11 +128,10 @@
     "organization": "ORGANIZATION",
     "activity": "ACTIVITY",
     "setup": "SETUP",
-    "access": "ACCESS"
+    "also-finance": "Also in Finance"
   },
-
   "module": {
-    "home": "Home",
+    "home": "Today",
     "home-student": "My Portal",
     "home-parent": "Family Portal",
     "settings": "Settings",
@@ -156,7 +144,6 @@
     "schools": "Schools",
     "calendar": "Calendar"
   },
-
   "breadcrumb": {
     "setup": "Setup",
     "details": "Details",
@@ -181,7 +168,7 @@
     "generate": "Bill students",
     "repeats": "Review repeats",
     "configuration": "Configuration",
-    "fee-structures": "Fee Structures",
+    "fee-structures": "Fee structures",
     "accounts": "Student Accounts",
     "payments": "Payments",
     "record": "Take a payment",
@@ -238,8 +225,12 @@
   },
   "schoolSwitcher": {
     "label": "School: {{school}}. Switch school",
+    "switch": "Switch school",
     "find": "Find a school",
     "allSchools": "All schools",
+    "schools": "Schools",
+    "schoolCount_one": "{{n}} school",
+    "schoolCount_other": "{{n}} schools",
     "yourSchools": "Your schools",
     "noneFound": "No schools match",
     "settingUp": "Setting up",
@@ -255,6 +246,7 @@
   "phoneTabs": {
     "today": "Today",
     "classes": "Classes",
+    "classrooms": "Classrooms",
     "students": "Students",
     "academics": "Academics",
     "people": "People",
@@ -267,7 +259,8 @@
     "invoices": "Invoices",
     "staff": "Staff",
     "leave": "Leave",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "agreements": "Agreements"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",
@@ -289,9 +282,11 @@
     "orgSchools_other": "{{n}} schools in your organization",
     "groups": {
       "school-setup": "School setup",
-      "finance-setup": "Finance setup",
-      "people-setup": "People setup",
-      "you": "You"
+      "finance-setup": "Finance",
+      "organization": "Organization",
+      "you": "You",
+      "this-school": "This school",
+      "set-up": "Set up in their module"
     },
     "rows": {
       "academics-year": "School year and terms",
@@ -300,7 +295,7 @@
       "school-rooms": "Rooms and departments",
       "fee-structures": "Fee structures",
       "discount-rules": "Discount rules",
-      "users-access": "Users and access",
+      "users-access": "Users & access",
       "rbac-security": "Roles",
       "my-account": "Profile",
       "security": "Sign-in and security",
@@ -312,13 +307,28 @@
       "dark": "Dark",
       "system": "Automatic"
     },
-    "back": "Account"
+    "back": "Account",
+    "install": {
+      "row": "Install EdForge",
+      "iosTitle": "Add EdForge to your Home Screen",
+      "iosShare": "Tap Share in Safari's toolbar",
+      "iosAdd": "Choose Add to Home Screen"
+    },
+    "setupMore": "{{list}}…"
   },
   "themeSystem": "This device",
   "routeError": {
     "updating": "EdForge was updated. Loading the new version…",
     "newVersion": "A new version of EdForge is ready",
     "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "failed": "This page didn't open",
+    "failedBody": "Reload to try again, or go to Today.",
+    "today": "Go to Today"
+  },
+  "backToToday": "Back to Today",
+  "sidebarToggle": {
+    "hide": "Hide sidebar",
+    "show": "Show sidebar"
   }
 }

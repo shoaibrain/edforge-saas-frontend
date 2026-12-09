@@ -6,6 +6,8 @@
  * Uses sessionStorage to prevent infinite reload loops.
  */
 
+import { activateWaitingWorker } from '../sw/register'
+
 const RELOAD_KEY = 'edforge:chunk-reload'
 const RELOAD_COOLDOWN_MS = 10_000
 
@@ -48,6 +50,8 @@ export function handleChunkLoadError(error: unknown): boolean {
 
   console.warn('[EdForge] Stale deployment detected. Reloading to fetch latest version...')
   markReload()
+  // A newer service worker waiting: let it take over, so the reload lands on the new version (S1-18).
+  activateWaitingWorker()
   window.location.reload()
   return true
 }

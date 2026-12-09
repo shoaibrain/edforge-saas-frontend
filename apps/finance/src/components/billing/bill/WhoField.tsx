@@ -12,6 +12,10 @@ import { cn } from '@edforge/ui'
 import { useSearchStudents } from '@edforge/finance-services'
 import type { FamilyResponse } from '@edforge/types'
 import { tokenKey, type WhoToken } from '../../../lib/finance'
+import { useDebouncedValue } from '../generate-invoice/use-debounced'
+
+/** The student search waits this long after the last key (S13-14). */
+export const WHO_SEARCH_DEBOUNCE_MS = 300
 
 export interface WhoFieldProps {
   schoolId: string
@@ -43,7 +47,10 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const q = query.trim().toLowerCase()
   // The server matches one word, so it is asked for the first and the full name narrows what comes back.
   const words = q.split(/\s+/).filter(Boolean)
-  const students = useSearchStudents(schoolId, q.length >= 2 ? (words[0] ?? '') : '')
+  // The server is asked once typing pauses, not on every key; a superseded read is cancelled.
+  const wanted = q.length >= 2 ? (words[0] ?? '') : ''
+  const term = useDebouncedValue(wanted, WHO_SEARCH_DEBOUNCE_MS)
+  const students = useSearchStudents(schoolId, term)
   const picked = new Set(tokens.map(tokenKey))
 
   const options = useMemo<{ token: WhoToken; label: string; sub: string }[]>(() => {
@@ -96,7 +103,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
-  const showNone = open && q.length >= 2 && options.length === 0 && !students.isFetching
+  const showNone = open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
 
   return (
     <div className="flex flex-col gap-2">

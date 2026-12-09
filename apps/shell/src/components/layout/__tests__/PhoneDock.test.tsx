@@ -143,7 +143,7 @@ describe('Level 1', () => {
     renderDock()
     const account = screen.getByRole('button', { name: 'Account' })
     expect(account).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(account).toHaveTextContent('AA')
+    expect(account.querySelector('[data-initials="AA"]')).not.toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     fireEvent.click(account)
     expect(screen.getByRole('dialog', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
@@ -156,12 +156,12 @@ describe('Level 1', () => {
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Academics', 'People'])
   })
 
-  it('a teacher keeps Level 1 inside Academics: Today, Classes, Students', () => {
+  it('a teacher keeps Level 1 inside Academics: Today, Classrooms, Students', () => {
     at('/academics/classrooms', TEACHER, { counts: { classesNotMarked: 2 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'Classes', 'Students'])
-    expect(within(dock).getByRole('link', { name: 'Classes' })).toHaveAttribute('aria-current', 'page')
+    expect(linkNames(dock)).toEqual(['Today', 'Classrooms', 'Students'])
+    expect(within(dock).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('button', { name: /Back to Today/ })).not.toBeInTheDocument()
   })
 
@@ -174,11 +174,11 @@ describe('Level 1', () => {
 })
 
 describe('Level 2', () => {
-  it('an admin in Academics: the lead circle, then Overview, Students, Classes, Exams', () => {
+  it('an admin in Academics: the lead circle, then Overview, Students, Classrooms, Exams', () => {
     at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
-    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes, 3 need you', 'Exams'])
+    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classrooms, 3 need you', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
     // Only the active place is current: the router's own match must not also mark Overview.
     expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)

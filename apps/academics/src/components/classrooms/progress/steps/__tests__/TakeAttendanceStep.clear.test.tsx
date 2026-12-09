@@ -31,7 +31,7 @@ vi.mock('../../../../../hooks/useAttendance', async () => ({
   usePresenceLocks: () => ({ data: { locks: [] } }),
 }))
 vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null }),
 }))
 
 import { apiDelete, apiGet } from '../../../../../lib/api'
@@ -47,7 +47,11 @@ function Harness() {
 }
 
 const renderStep = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><Harness /></QueryClientProvider>)
-const savedPresent = async (name: string) => within(await screen.findByRole('radiogroup', { name: `Attendance for ${name}` })).findByRole('radio', { name: 'Present', checked: true })
+// A saved day reads as pills until Change (P-5 board 4, S11-03).
+const savedPresent = async (name: string) => {
+  await userEvent.click(await screen.findByRole('button', { name: "Change this day's attendance" }))
+  return within(await screen.findByRole('radiogroup', { name: `Attendance for ${name}` })).findByRole('radio', { name: 'Present', checked: true })
+}
 
 describe('TakeAttendanceStep, clearing a saved mark', () => {
   beforeEach(() => {

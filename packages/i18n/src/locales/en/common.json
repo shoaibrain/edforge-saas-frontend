@@ -9,6 +9,11 @@
   "conflict": {
     "reloaded": "Someone else changed this. We reloaded it; check and save again."
   },
+  "apiBusy": "EdForge is busy — try again in a moment",
+  "update": {
+    "available": "New version available",
+    "reload": "Reload"
+  },
   "save": "Save",
   "cancel": "Cancel",
   "delete": "Delete",
@@ -45,7 +50,7 @@
   "inactive": "Inactive",
   "pending": "Pending",
   "learnMore": "Learn More",
-  "tryAgain": "Try Again",
+  "tryAgain": "Try again",
   "goHome": "Go Home",
   "goBack": "Go Back",
   "download": "Download",
@@ -58,10 +63,29 @@
   "unsavedChanges": "You have unsaved changes",
   "language": "Language",
   "theme": "Theme",
+  "pageKit": {
+    "summary": "Summary",
+    "toFix": "To fix",
+    "toFixNone": "Nothing to fix",
+    "more": "More",
+    "scale": {
+      "classroomsToday": "Classrooms today",
+      "byGrade": "Classrooms today, by grade",
+      "present": "{{present}} of {{students}}",
+      "notMarked": "Not marked",
+      "roomPresent": "{{name}}: {{present}} of {{students}} present",
+      "roomNotMarked": "{{name}}: not marked yet, {{students}} students",
+      "taken": "{{taken}} of {{count}} taken",
+      "keyTaken": "Taken",
+      "keyAbsent": "{{n}} or more absent",
+      "order": "Not-marked grades first",
+      "roomTaken": "{{name}}: taken, {{students}} students"
+    }
+  },
   "months": {
     "baisakh": "Baishakh",
     "jestha": "Jestha",
-    "ashadh": "Ashadh",
+    "ashadh": "Asar",
     "shrawan": "Shrawan",
     "bhadra": "Bhadra",
     "ashwin": "Ashwin",
@@ -104,6 +128,7 @@
     "tryAgain": "Try again",
     "undo": "Undo",
     "offline": "No internet. Your work is kept on this phone.",
+    "offlineWide": "No internet. Changes are saved once you are back online.",
     "loading": "Loading",
     "stepDone": "done",
     "done": "Done",
@@ -158,5 +183,45 @@
       "after": "Pick a date on or before {{date}}.",
       "before": "Pick a date on or after {{date}}."
     }
+  },
+  "pager": {
+    "range": "{{from}}–{{to}} of {{total}}",
+    "shown": "{{shown}} of {{total}}",
+    "rowsPerPage": "Rows per page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "nav": "Pages"
+  },
+  "selection": {
+    "aria": "Selection actions",
+    "selected": "{{n}} selected",
+    "selectAll": "Select all {{n}}",
+    "clear": "Clear",
+    "page": "Select the rows on this page",
+    "row": "Select {{name}}",
+    "rowPlain": "Select row",
+    "clearSelection": "Clear selection"
+  },
+  "listState": {
+    "rows": "rows",
+    "emptyTitle": "No {{list}} yet",
+    "match": "No {{list}} match “{{q}}”",
+    "matchCause": "No {{list}} match “{{q}}” among {{cause}}",
+    "matchFilters": "No {{list}} match “{{q}}” with these filters",
+    "cause": "No {{list}} among {{cause}}",
+    "hintSearch": "Check the spelling, or search all {{list}}.",
+    "showAll": "Show all",
+    "errorTitle": "This list did not load",
+    "errorBody": "Check your connection and try again.",
+    "deniedTitle": "You do not have access to this list",
+    "deniedWho": "{{who}} can give you access.",
+    "deniedAdmin": "An organization admin can give you access."
+  },
+  "confirmDiscard": {
+    "title": "Discard your changes?",
+    "body": "What you entered here isn't saved yet.",
+    "discard": "Discard",
+    "keep": "Keep editing"
   }
 }

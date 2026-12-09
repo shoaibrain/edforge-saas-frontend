@@ -1,0 +1,19 @@
+import { CORE_ROUTES } from '../fixtures/core-routes'
+
+/**
+ * Routes the screens project renders (the core routes, e2e/fixtures/core-routes.ts) (S0-06, #805). UI tickets attach these
+ * PNGs next to their design boards. Override per run with
+ * SCREENS_ROUTES=/finance,/finance/payments.
+ */
+
+export const SCREEN_ROUTES: readonly string[] = CORE_ROUTES
+
+export function screenRoutes(): string[] {
+  const fromEnv = (process.env.SCREENS_ROUTES ?? '').split(',').map((r) => r.trim()).filter(Boolean)
+  return fromEnv.length ? fromEnv : [...SCREEN_ROUTES]
+}
+
+/** File-safe name for a route: `/finance/payments?tab=x` → `finance-payments-tab-x`. */
+export function routeSlug(route: string): string {
+  return route.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '') || 'root'
+}

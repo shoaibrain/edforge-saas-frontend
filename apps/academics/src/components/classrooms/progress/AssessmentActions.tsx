@@ -115,7 +115,7 @@ function EditAssessmentDialog({ column, at, nameOf, t, onClose }: Omit<Assessmen
   }
 
   return (
-    <Modal presentation="auto" open onClose={() => !update.isPending && onClose()} title={t('classrooms.progress.assessment.editTitle', { name: column.name })} description={t('classrooms.progress.assessment.editBody')} size="md">
+    <Modal presentation="panel" open onClose={() => !update.isPending && onClose()} title={t('classrooms.progress.assessment.editTitle', { name: column.name })} description={t('classrooms.progress.assessment.editBody')} size="md">
       <div className="flex flex-col gap-3">
         <div className="flex gap-3">
           <Field required label={t('classrooms.progress.marksStep.name')} error={nameError} className="min-w-0 flex-1">

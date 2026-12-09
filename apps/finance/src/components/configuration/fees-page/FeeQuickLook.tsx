@@ -1,8 +1,9 @@
 /**
  * One fee at a glance: its price per bill and per year, who pays it, what it
- * billed this year, the agreements that replace it, its price history, and
- * what can be done with it: edit, retire (it billed), delete (it never did),
- * or bring a retired fee back.
+ * billed this year and the agreements that bill its type instead (the
+ * server's usage summary), its price history, and what can be done with it:
+ * edit, retire (it billed), delete (the server says it never did), or bring a
+ * retired fee back. Without the summary it shows no billed figure and offers Retire.
  */
 import { useTranslation } from '@edforge/i18n'
 import { Button, QuickLookPanel } from '@edforge/ui'
@@ -12,12 +13,10 @@ import { gradeSpan } from './fees-view'
 
 export type FeeAction = 'edit' | 'price' | 'retire' | 'copies' | 'delete' | 'restore' | 'assign'
 
-export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang, money, gradeLabel, onClose, returnFocus, onAction }: {
+export function FeeQuickLook({ row, schoolId, grades, calendar, lang, money, gradeLabel, onClose, returnFocus, onAction }: {
   row: CatalogEntry
   schoolId: string
   grades: readonly string[]
-  /** Agreements in force that replace this fee type, and the children they cover. */
-  agreements: { count: number; children: number }
   calendar: CalendarKind
   lang: 'en' | 'ne'
   money: (n: number) => string
@@ -40,7 +39,8 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
     taxed && k('quick.noteTax'),
     row.standing === 'retired' && k('quick.noteRetired'),
   ].filter(Boolean) as string[]
-  const end: FeeAction | null = row.standing === 'retired' ? 'restore' : u.billed > 0 || u.drafts > 0 ? 'retire' : 'delete'
+  // Delete only for a fee the server says never billed (no invoice, no draft); any doubt, Retire.
+  const end: FeeAction = row.standing === 'retired' ? 'restore' : u && u.invoices === 0 && u.billed === 0 && u.drafts === 0 && (row.standing === 'never_billed' || row.standing === 'test') ? 'delete' : 'retire'
   return (
     <QuickLookPanel
       label={k('quick.label')}
@@ -64,7 +64,7 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
           {row.standing !== 'retired' && row.standing !== 'test' && fee.isActive && <Button className="flex-1" onClick={() => onAction('price')}>{k('quick.price')}</Button>}
           {row.standing !== 'retired' && <Button variant="secondary" onClick={() => onAction('edit')}>{k('quick.edit')}</Button>}
           {fee.assignmentMode === 'opt_in' && fee.isActive && <Button variant="outline" onClick={() => onAction('assign')}>{k('quick.assign')}</Button>}
-          {end && <Button variant={end === 'restore' ? 'primary' : 'outline'} onClick={() => onAction(end)}>{k(`quick.${end}`)}</Button>}
+          {<Button variant={end === 'restore' ? 'primary' : 'outline'} onClick={() => onAction(end)}>{k(`quick.${end}`)}</Button>}
           {row.copies > 1 && row.standing !== 'retired' && <Button variant="outline" className="w-full" onClick={() => onAction('copies')}>{k('quick.copies', { count: row.copies - 1 })}</Button>}
         </div>
       }
@@ -75,18 +75,20 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
         {fee.autoApplyOnEnrollment && <Line a={k('tags.onEnrolment')} b="" />}
         {fee.proRateOnMidTermEntry && <Line a={k('quick.proRate')} b="" />}
       </Block>
-      <Block title={k('quick.thisYear')}>
+      {u && (
+        <Block title={k('quick.thisYear')}>
         {u.billed > 0 ? (
           <>
             <Line a={k('quick.billedTo', { count: u.students })} b={money(u.billed)} />
             <Line a={k('quick.paid')} b={`${Math.round((u.paid / u.billed) * 100)}% · ${k('quick.estimate')}`} />
           </>
-        ) : (
+        ) : u.drafts === 0 ? (
           <Line a={k('table.neverBilled')} b="" />
-        )}
+        ) : null}
         {u.drafts > 0 && <Line a={k('quick.drafts', { count: u.drafts })} b={money(u.draftTotal)} />}
-        <Line a={k('quick.agreements')} b={agreements.count > 0 ? k('quick.agreementsCount', { count: agreements.count, children: agreements.children }) : k('quick.none')} />
+        {u.agreements !== undefined && <Line a={k('quick.agreements')} b={u.agreements > 0 ? k('quick.agreementsCount', { count: u.agreements }) : k('quick.none')} />}
       </Block>
+      )}
       <Block title={k('quick.history')}>
         <ol className="flex flex-col gap-1.5 text-sm">
           {versions.map((v, i) => (

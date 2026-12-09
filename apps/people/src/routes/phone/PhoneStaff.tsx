@@ -14,6 +14,10 @@
  * gets an Invite pill on a row with no sign-in (the Give login sheet) and a
  * Remind pill on one invited but not signed in (the invitation sent again).
  * On its side, and for everyone else, the rows stay grouped by job family.
+ *
+ * 25 rows, then "Show 25 more" under them (#790 S8-03, the kit's phone
+ * pager); the page is the URL's `page`, as on desktop, so crossing 768 px
+ * keeps it. A section header counts the whole section.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -31,6 +35,7 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
+  Pager,
   RowInitials,
   StatusBadge,
   cn,
@@ -49,6 +54,8 @@ import { STAFF_LEGACY_CLEARED, cantSignIn, staffFilters, staffGroups, staffScope
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { rowBadge } from './badges'
 import { usePush } from './push'
+
+const STAFF_PAGE_SIZE = 25
 
 /**
  * The row's pill (board E2: 12 / 600, fully round, the badge's own padding)
@@ -80,13 +87,13 @@ export function PhoneStaff() {
   const portrait = useIsPhonePortrait()
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
-  const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId)
+  const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const remind = useSendInvitation()
   const [inviting, setInviting] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
 
   const set = (patch: Partial<StaffSearch>) =>
-    void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, sel: undefined, shown: undefined, ...patch }), replace: true })
+    void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, sel: undefined, page: undefined, ...patch }), replace: true })
   // On staff, and who left with a sign-in still on only while a lead's chip says so; a search looks through everyone.
   const value = useMemo(() => staffFilters(search, decodeFilters(search.filters)), [search])
   const scoped = useMemo(() => staffScope(all, search.q, value, isLead), [all, search.q, value, isLead])
@@ -113,6 +120,18 @@ export function PhoneStaff() {
     : JOB_FAMILIES.map((f) => ({ key: f.family, rows: rows.filter((r) => familyOf(r.staff.role) === f.family) }))
         .filter((g) => g.rows.length > 0)
         .map((g) => ({ ...g, header: t('staffList.phone.familyHeader', { family: t(`staffList.phone.family.${g.key}`), n: n(g.rows.length) }) }))
+
+  // The first `page` × 25 rows in the order shown, section by section.
+  const limit = (search.page ?? 1) * STAFF_PAGE_SIZE
+  let room = limit
+  const paged = groups
+    .map((g) => {
+      const part = g.rows.slice(0, Math.max(0, room))
+      room -= part.length
+      return { ...g, rows: part }
+    })
+    .filter((g) => g.rows.length > 0)
+  const shownCount = Math.min(limit, rows.length)
 
   const sendAgain = (row: PersonRow, userId: string) =>
     remind.mutate(userId, {
@@ -161,8 +180,6 @@ export function PhoneStaff() {
           listName={listName}
           search={search.q ?? ''}
           onSearch={(q) => set({ q: q || undefined })}
-          debounceMs={0}
-          minChars={1}
           chips={filters.chips}
           onRemoveChip={filters.remove}
           onOpenFilters={filters.openSheet}
@@ -179,7 +196,7 @@ export function PhoneStaff() {
       ) : listState === 'empty' ? (
         <MobileCardList items={[]} getKey={() => ''} renderRow={() => <MobileCardRow title="" />} state="empty" empty={{ title: t('staffList.empty.none') }} />
       ) : (
-        groups.map((g) => (
+        paged.map((g) => (
           <GroupedList key={g.key} header={g.header}>
             {g.rows.map((r) => {
               const pill = pillOf(r)
@@ -199,6 +216,20 @@ export function PhoneStaff() {
             })}
           </GroupedList>
         ))
+      )}
+
+      {listState === 'ready' && rows.length > STAFF_PAGE_SIZE && (
+        <Pager
+          variant="more"
+          className="px-4"
+          page={search.page ?? 1}
+          pages={Math.ceil(rows.length / STAFF_PAGE_SIZE)}
+          from={1}
+          to={shownCount}
+          total={rows.length}
+          size={STAFF_PAGE_SIZE}
+          onPage={(page) => set({ page })}
+        />
       )}
 
       {inviting && <GiveLoginDialog staff={inviting.staff} row={inviting} onClose={() => setInviting(null)} />}

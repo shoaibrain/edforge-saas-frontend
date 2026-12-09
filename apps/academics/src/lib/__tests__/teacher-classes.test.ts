@@ -45,12 +45,12 @@ describe('the teacher’s day', () => {
     expect(classesLater([cls({ id: 'B 10' }), cls({ id: 'B 9', meetsToday: false }), cls({ id: 'A', meetsToday: false })]).map((r) => r.id)).toEqual(['A', 'B 9'])
   })
 
-  it('says Taken once marked, Not taken once a due class has started, and nothing before', () => {
+  it('says Taken once marked, Not marked once a due class has started, and nothing before', () => {
     const at = (h: number, m = 0) => h * 60 + m
     expect(classPill(cls({ id: 'a', recorded: 12 }), '14:00', at(9))).toBe('taken')
     expect(classPill(cls({ id: 'a' }), '10:45', at(11))).toBe('notTaken')
     expect(classPill(cls({ id: 'a' }), '14:00', at(11))).toBeNull()
-    // The timetable cannot say when: a due class with no marks is not taken.
+    // The timetable cannot say when: a due class with no marks is not marked.
     expect(classPill(cls({ id: 'a' }), null, at(8))).toBe('notTaken')
     // Not due under the school's register policy, or the day not known.
     expect(classPill(cls({ id: 'a', due: false }), '10:00', at(11))).toBeNull()

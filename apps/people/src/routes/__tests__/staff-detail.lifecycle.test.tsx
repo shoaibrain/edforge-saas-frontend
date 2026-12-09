@@ -88,6 +88,41 @@ beforeEach(() => {
 
 afterEach(() => resetSchoolContext())
 
+describe('what the profile shows of the record (HQ QA P2)', () => {
+  const UUID = '0b9f6c2e-4f1a-4c33-9d1e-5a7b2c8d9e01'
+
+  it('never shows the internal staff UUID, on the overview or the Records tab', async () => {
+    staff = { ...STAFF, staffId: UUID, staffUniqueId: UUID }
+    const { unmount } = renderPage()
+    await screen.findByRole('banner')
+    expect(screen.queryByText(new RegExp(UUID))).not.toBeInTheDocument()
+    unmount()
+    route.search = { tab: 'records' }
+    renderPage()
+    await screen.findByRole('banner')
+    expect(await screen.findAllByText('Staff Unique ID')).not.toHaveLength(0)
+    expect(screen.queryByText(new RegExp(UUID))).not.toBeInTheDocument()
+    expect(screen.queryByText('System Staff ID')).not.toBeInTheDocument()
+  })
+
+  it('still shows a real staff ID', async () => {
+    renderPage()
+    expect(await within(await screen.findByRole('banner')).findByText('ST-001')).toBeInTheDocument()
+  })
+
+  it('names the year, not its generated slug', async () => {
+    const base = mock(apiGet).getMockImplementation() as (url: string, ...rest: unknown[]) => unknown
+    mock(apiGet).mockImplementation(async (url: string, ...rest: unknown[]) =>
+      url === '/schools/school-hill/academic-years/current'
+        ? { yearId: '2083-academic-year', schoolId: 'school-hill', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' }
+        : base(url, ...rest),
+    )
+    renderPage()
+    expect(await screen.findByText(/^2083 · 0 days taken$/)).toBeInTheDocument()
+    expect(screen.queryByText(/2083-academic-year/)).not.toBeInTheDocument()
+  })
+})
+
 describe('staff profile lifecycle', () => {
   it('gives a login from the header and refreshes the record', async () => {
     const user = userEvent.setup()
@@ -120,13 +155,13 @@ describe('staff profile lifecycle', () => {
   it('offers a login only to a tenant admin, on the Access tab too', async () => {
     route.search = { tab: 'access' }
     const view = renderPage()
-    expect(await screen.findByText('Asha has no login yet')).toBeInTheDocument()
+    expect(await screen.findByText("Asha can't sign in yet")).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Give login' }).length).toBeGreaterThan(0)
     view.unmount()
 
     admin.value = false
     renderPage()
-    await screen.findByText('Asha has no login yet')
+    await screen.findByText("Asha can't sign in yet")
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
   })
 

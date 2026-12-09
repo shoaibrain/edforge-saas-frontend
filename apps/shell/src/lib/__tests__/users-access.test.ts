@@ -158,6 +158,7 @@ describe('filters → GET /users params', () => {
       school: undefined,
       view: undefined,
       person: undefined,
+      size: undefined,
     })
   })
 

@@ -7,6 +7,8 @@
  * the server serves under `attendance:view`, so a person without it (an
  * Accountant, a Nurse) does not get the layer even though they hold
  * `calendar:view`. Terms and exam weeks are for staff only (plan §3.1).
+ * Fee due dates (`billing:view`) and staff leave (staff only) come with the
+ * same ledger read (R4B-9), so they also need `attendance:view`.
  */
 import type { Action, Resource } from '@edforge/abac'
 import type { CalendarRole } from '@edforge/ui'
@@ -17,6 +19,18 @@ export const LAYER_ROLE: Record<LayerId, CalendarRole> = {
   closures: 'closure',
   terms: 'exam',
   staff: 'staff',
+  fees: 'fee',
+  leave: 'leave',
+}
+
+/** The layer list's groups: what the school holds, and finance and people. */
+export const LAYER_GROUP: Record<LayerId, 'school' | 'other'> = {
+  events: 'school',
+  closures: 'school',
+  terms: 'school',
+  staff: 'school',
+  fees: 'other',
+  leave: 'other',
 }
 
 interface LayerRule {
@@ -29,6 +43,8 @@ export const LAYER_RULES: Record<LayerId, LayerRule> = {
   closures: { needs: [['view', 'calendar'], ['view', 'attendance']] },
   terms: { needs: [['view', 'calendar']], staffOnly: true },
   staff: { needs: [['view', 'calendar']] },
+  fees: { needs: [['view', 'calendar'], ['view', 'attendance'], ['view', 'billing']], staffOnly: true },
+  leave: { needs: [['view', 'calendar'], ['view', 'attendance']], staffOnly: true },
 }
 
 export function permittedLayers(

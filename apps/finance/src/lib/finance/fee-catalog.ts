@@ -94,61 +94,39 @@ export function sheetCell(fee: FeeStructure, grade: string, per: SheetPer): { am
   return { amount: roundMoney(yearly / PARTS[per]), whole: false }
 }
 
-export interface UsageLine {
-  feeStructureId?: string
-  total: number
-}
-export interface UsageInvoice {
-  id: string
-  studentId?: string | null
-  status: string
-  grandTotal: number
-  amountPaid: number
-  lineItems?: readonly UsageLine[]
+/** One fee family's year, as `GET …/fee-structures/usage` sends it (`feeStructureUsageItemSchema`). */
+export interface FeeUsageItem {
+  familyId: string
+  feeStructureIds: readonly string[]
+  invoices: number
+  students: number
+  billed: number
+  paid: number
+  drafts: number
+  draftTotal: number
+  /** Active agreements today covering the fee's type; absent when agreements could not be read. */
+  agreements?: number
+  neverBilled: boolean
 }
 
 export interface FeeUsage {
   billed: number
-  /** Each invoice's paid share applied to its lines: an estimate until the server allocates (edforge#1511). */
+  /** Each invoice's paid amount spread over its lines by the server: an estimate per fee. */
   paid: number
   invoices: number
   students: number
   drafts: number
   draftTotal: number
+  /** Agreements in force that bill this fee's type instead; undefined when the server could not say. */
+  agreements?: number
 }
 
 const emptyUsage = (): FeeUsage => ({ billed: 0, paid: 0, invoices: 0, students: 0, drafts: 0, draftTotal: 0 })
 
-/** What each fee family billed in these invoices, keyed by `familyOf`. Cancelled invoices count nowhere. */
-export function usageByFamily(invoices: readonly UsageInvoice[], fees: readonly FeeStructure[]): Map<string, FeeUsage> {
-  const rootOf = new Map(fees.map((f) => [f.id, familyOf(f)]))
-  const acc = new Map<string, FeeUsage & { inv: Set<string>; kids: Set<string>; draftInv: Set<string> }>()
-  for (const inv of invoices) {
-    if (inv.status === 'cancelled') continue
-    const share = inv.grandTotal > 0 ? Math.min(1, inv.amountPaid / inv.grandTotal) : 0
-    for (const line of inv.lineItems ?? []) {
-      if (!line.feeStructureId) continue
-      const root = rootOf.get(line.feeStructureId) ?? line.feeStructureId
-      let u = acc.get(root)
-      if (!u) {
-        u = { ...emptyUsage(), inv: new Set(), kids: new Set(), draftInv: new Set() }
-        acc.set(root, u)
-      }
-      if (inv.status === 'draft') {
-        u.draftInv.add(inv.id)
-        u.draftTotal += line.total
-        continue
-      }
-      u.billed += line.total
-      u.paid += line.total * share
-      u.inv.add(inv.id)
-      if (inv.studentId) u.kids.add(inv.studentId)
-    }
-  }
-  const out = new Map<string, FeeUsage>()
-  for (const [root, u] of acc) {
-    out.set(root, { billed: roundMoney(u.billed), paid: roundMoney(u.paid), invoices: u.inv.size, students: u.kids.size, drafts: u.draftInv.size, draftTotal: roundMoney(u.draftTotal) })
-  }
+/** The server's usage items, reachable from every fee structure id each one covers (versions, copies, a replaced fee). */
+export function usageById(items: readonly FeeUsageItem[]): Map<string, FeeUsageItem> {
+  const out = new Map<string, FeeUsageItem>()
+  for (const item of items) for (const id of [item.familyId, ...(item.feeStructureIds ?? [])]) if (id) out.set(id, item)
   return out
 }
 
@@ -163,16 +141,18 @@ export interface CatalogEntry {
   copies: number
   versions: FeeStructure[]
   standing: FeeStanding
-  usage: FeeUsage
+  /** What it billed this year; null when the server's usage is not in, so nothing is said about it. */
+  usage: FeeUsage | null
 }
 
 /**
  * One row per distinct fee of a year. Versions of a fee fold into their active
  * version (an earlier price is history, not a row); copies fold by
  * `catalogKey`. A fee with no active version is retired; a test-looking name
- * is a test record whatever it billed.
+ * is a test record whatever it billed. `usage` is the server's (usageById);
+ * without it a fee is never called never billed.
  */
-export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap<string, FeeUsage>): CatalogEntry[] {
+export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap<string, FeeUsageItem> | null): CatalogEntry[] {
   const families = new Map<string, FeeStructure[]>()
   for (const f of fees) {
     const root = familyOf(f)
@@ -191,14 +171,23 @@ export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap
     } else byKey.set(key, { fee: head, members: [...members], roots: new Set([root]) })
   }
   return [...byKey.entries()].map(([key, e]) => {
-    const u = [...e.roots].reduce<FeeUsage>((n, r) => {
-      const x = usage.get(r)
-      if (!x) return n
-      return { billed: n.billed + x.billed, paid: n.paid + x.paid, invoices: n.invoices + x.invoices, students: n.students + x.students, drafts: n.drafts + x.drafts, draftTotal: n.draftTotal + x.draftTotal }
-    }, emptyUsage())
+    // Each server family once, however many of its ids (and copies) this row holds.
+    const items = usage ? [...new Set(e.members.map((m) => usage.get(m.id) ?? usage.get(familyOf(m))).filter((x): x is FeeUsageItem => !!x))] : []
+    const unknownAgreements = items.length === 0 || items.some((x) => x.agreements === undefined)
+    const u: FeeUsage | null = usage && items.length > 0
+      ? {
+          ...items.reduce<FeeUsage>(
+            (n, x) => ({ billed: n.billed + x.billed, paid: n.paid + x.paid, invoices: n.invoices + x.invoices, students: n.students + x.students, drafts: n.drafts + x.drafts, draftTotal: n.draftTotal + x.draftTotal }),
+            emptyUsage(),
+          ),
+          agreements: unknownAgreements ? undefined : items.reduce((n, x) => n + (x.agreements ?? 0), 0),
+        }
+      : null
     const versions = e.members.filter((m) => familyOf(m) === familyOf(e.fee)).sort((a, b) => (b.version ?? 1) - (a.version ?? 1))
-    const standing: FeeStanding = looksLikeTest(e.fee.name) || looksLikeTest(e.fee.description) ? 'test' : !e.fee.isActive ? 'retired' : u.billed > 0 || u.drafts > 0 ? 'in_use' : 'never_billed'
-    return { key, fee: e.fee, members: e.members, copies: e.roots.size, versions, standing, usage: { ...u, billed: roundMoney(u.billed), paid: roundMoney(u.paid), draftTotal: roundMoney(u.draftTotal) } }
+    // A fee the server does not list is never called never billed: only its `neverBilled` says so.
+    const neverBilled = !!u && items.length > 0 && items.every((x) => x.neverBilled)
+    const standing: FeeStanding = looksLikeTest(e.fee.name) || looksLikeTest(e.fee.description) ? 'test' : !e.fee.isActive ? 'retired' : neverBilled ? 'never_billed' : 'in_use'
+    return { key, fee: e.fee, members: e.members, copies: e.roots.size, versions, standing, usage: u && { ...u, billed: roundMoney(u.billed), paid: roundMoney(u.paid), draftTotal: roundMoney(u.draftTotal) } }
   })
 }
 

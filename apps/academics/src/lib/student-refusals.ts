@@ -91,6 +91,11 @@ export function studentRefusal(err: unknown, t: T): StudentRefusal {
       return say('contactTooMany')
     case 'CONTACT_MEMBER_REPEATED':
       return say('contactRepeated')
+    // #1626/#1628: one person twice on the same student, and a family with no primary or payer contact.
+    case 'CONTACT_REPEATED_ON_STUDENT':
+      return say('contactOnStudent')
+    case 'FAMILY_CONTACT_REQUIRED':
+      return say('familyContact')
     default:
       return { code, text: message, reload: false }
   }

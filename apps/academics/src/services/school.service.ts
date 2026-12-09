@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPut } from '../lib/api'
+import { readApiError } from '@edforge/api-client/errors'
 
 // ============================================================================
 // TYPES
@@ -77,13 +78,22 @@ export async function getAcademicYears(
 /**
  * Get the current academic year for a school
  * GET /schools/:schoolId/academic-years/current
+ *
+ * A 404 means no year is current yet (normal during setup): null, as the
+ * shell's read of the same shared cache entry gives (S4-01). Any other
+ * failure throws.
  */
 export async function getCurrentAcademicYear(
   schoolId: string
-): Promise<AcademicYearResponseDto> {
-  return apiGet<AcademicYearResponseDto>(
-    `/schools/${schoolId}/academic-years/current`
-  )
+): Promise<AcademicYearResponseDto | null> {
+  try {
+    return await apiGet<AcademicYearResponseDto>(
+      `/schools/${schoolId}/academic-years/current`
+    )
+  } catch (err) {
+    if (readApiError(err).status === 404) return null
+    throw err
+  }
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
  * The Settings parts (SS0): page frame, card, row, card-plus-rail, save bar,
- * the waiting-state note, the language picker and the receipt preview.
+ * the language picker and the receipt preview.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -24,16 +24,13 @@ import {
   SettingsRow,
   SettingsSplit,
   UnsavedChangesBar,
-  WaitingOnBackend,
 } from '../SettingsShared'
 import { LanguagePicker } from '../LanguagePicker'
 import { ReceiptPreview } from '../ReceiptPreview'
-import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 
 afterEach(() => {
-  resetPendingBackendForTest()
   resetViewport()
   vi.restoreAllMocks()
 })
@@ -52,15 +49,23 @@ describe('Settings parts', () => {
     for (const button of within(bar).getAllByRole('button')) expect(button.className).toContain('phone:flex-1')
   })
 
-  it('frame: a heading for screen readers and one lead line', () => {
-    render(
+  it('frame: a visible title from 768 px (S7-08, #902) and one lead line', () => {
+    const page = (
       <SettingsFrame title="Preferences" lead="How EdForge looks and reads for you.">
         <p>body</p>
-      </SettingsFrame>,
+      </SettingsFrame>
     )
+    const { unmount } = render(page)
     const heading = screen.getByRole('heading', { level: 1, name: 'Preferences' })
-    expect(heading).toHaveClass('sr-only')
+    expect(heading).not.toHaveClass('sr-only')
+    expect(heading.className).not.toContain('md:sr-only')
     expect(screen.getByText('How EdForge looks and reads for you.')).toBeInTheDocument()
+    unmount()
+
+    // A phone without a back is unchanged: its heading stays for screen readers.
+    setPhone()
+    render(page)
+    expect(screen.getByRole('heading', { level: 1, name: 'Preferences' })).toHaveClass('sr-only')
   })
 
   it('frame with a back: a pushed screen on a phone, with no module switch (#760); the page elsewhere', () => {
@@ -70,7 +75,7 @@ describe('Settings parts', () => {
       </SettingsFrame>
     )
     const { unmount } = render(page)
-    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).toHaveClass('sr-only')
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).not.toHaveClass('sr-only')
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
     unmount()
 
@@ -123,13 +128,6 @@ describe('Settings parts', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'Save for all 6 schools' }))
     expect(onReset).toHaveBeenCalledTimes(1)
     expect(onSave).toHaveBeenCalledTimes(1)
-  })
-
-  it('waiting on the backend: a note, and the endpoint logged by name', () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
-    render(<WaitingOnBackend item="BA5" />)
-    expect(screen.getByText('parts.waitingOnBackend')).toBeInTheDocument()
-    expect(info).toHaveBeenCalledWith(expect.stringContaining('[pending-backend] BA5:'))
   })
 
   it('language picker: English and Nepali only, native name first', () => {

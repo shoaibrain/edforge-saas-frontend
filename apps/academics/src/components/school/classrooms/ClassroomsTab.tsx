@@ -1,20 +1,63 @@
 /**
- * The Classrooms tab (/classrooms, ?tab=classrooms): one hero band (today's
- * attendance, the term's marks, seats), then every classroom of the chosen
- * year as cards or a grouped list. The view, group, grade chip, seat flag,
- * year and open quick look live in the URL; search, teacher, course, status
- * and sort are page state.
+ * The Classrooms tab (/classrooms) on the list board (S8-06, P-4
+ * "Classrooms"): the band (attendance today as the school's sentence, the
+ * term's marks, seats), the pill toolbar (search, Teacher, Status, Sort, By
+ * classroom / List, Export), the today presets with the showing line, the
+ * key, then the table with Quick look in the page.
+ *
+ * The list is the kit's: the fields come from `classroomsListSpec`, the state
+ * is the URL (`q`, `teacher`, `state`, `today`, `grade`, `focus`, `sort`,
+ * `sel`, `page`, `size`; `classrooms-search.ts`), 25 rows a page (25 / 50 /
+ * 100), a row is a link to its quick look, the checkbox selects without
+ * opening it and the dark selection bar carries the bulk actions. `?view=cards`
+ * shows a card per classroom instead of the table.
  *
  * Replaces the Attention Corner and the KPI band, which counted only the
  * first 50 classrooms and used the device's date.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Download, LayoutGrid, List, Plus, School, Search } from 'lucide-react'
-import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
+import { ChevronRight, Download, FileText, MessageSquare } from 'lucide-react'
+import {
+  Button,
+  Checkbox,
+  ChipsShowing,
+  FilterChips,
+  Flag,
+  InlineAlert,
+  ListKey,
+  ListKeyTerm,
+  ListState,
+  Pager,
+  ListToolbar,
+  PillSelect,
+  PulseBand,
+  PulseSection,
+  QuickLookFrame,
+  ROW_LINK_CONTROL,
+  ROW_LINK_ROW,
+  RowLink,
+  SelectionContextBar,
+  StackBar,
+  TABLET_HIDDEN,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  cn,
+  listStateOf,
+  useListSelection,
+  useListUrlState,
+  useQuickLook,
+  visibleFields,
+  type FilterChip,
+  type ListSearch,
+} from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
@@ -22,6 +65,7 @@ import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
+import { useDebounce } from '../../../hooks/useDebounce'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import { rosterFileName } from '../../../lib/roster'
 import { longDate } from '../../../lib/school-date'
@@ -30,57 +74,45 @@ import {
   classroomsToCsv,
   downloadCsv,
   filterClassrooms,
-  gradeChips,
   gradesLabel,
-  groupClassrooms,
   marksText,
   marksTotals,
+  matchesTodayPreset,
   seatsSummary,
   sortClassrooms,
+  studentsMarkedToday,
   todaySummary,
   type ClassroomFilter,
-  type ClassroomGroup,
   type ClassroomRow,
   type ClassroomSort,
-  type SeatFocus,
   type StatusFilter,
+  type TodayPreset,
 } from '../../../lib/school/classrooms'
-import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { YearChip } from '../YearChip'
 import { ClassroomTile } from './ClassroomTile'
-import { ClassroomsList } from './ClassroomsList'
 import { QuickLook } from './QuickLook'
 import { useClassroomsData } from './useClassroomsData'
+import { CLASSROOMS_FILTER_IDS, CLASSROOMS_SORT_KEYS, classroomsListSpec, tableFields } from './classroomsListSpec'
 
 export interface ClassroomsSearch {
-  view?: 'list'
-  group?: Exclude<ClassroomGroup, 'teacher'>
-  grade?: string
-  focus?: SeatFocus
+  view?: 'list' | 'cards'
   sel?: string
   year?: string
 }
 
-const SORTS: ClassroomSort[] = ['grade', 'attention', 'fullest', 'emptiest', 'teacher']
-const GROUPS: ClassroomGroup[] = ['teacher', 'grade', 'course', 'none']
+type FilterId = (typeof CLASSROOMS_FILTER_IDS)[number]
+
 const STATUSES: StatusFilter[] = ['active', 'closed', 'all']
+const TODAY_PRESETS: TodayPreset[] = ['not_marked', 'marked']
+const DEFAULT_SORT = { key: 'grade', dir: 'asc' } as const
 
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000)
 }
 
-function chip(on: boolean): string {
-  return cn(
-    'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
-    on
-      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
-      : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
-  )
-}
-
 function seg(on: boolean): string {
   return cn(
-    'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm',
+    'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm',
     on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]',
   )
 }
@@ -88,10 +120,11 @@ function seg(on: boolean): string {
 const GO = 'text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function ClassroomsTab() {
-  const { t } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
-  const search = useSearch({ strict: false }) as ClassroomsSearch
+  const raw = useSearch({ strict: false }) as Record<string, unknown>
+  const search = raw as ClassroomsSearch
   const schedPerms = useResourcePermissions('scheduling')
   const gradePerms = useResourcePermissions('grades')
   const canTake = usePermission('create', 'attendance')
@@ -102,47 +135,81 @@ export function ClassroomsTab() {
   const { rows, year, term, today, todayKind, calendarSystem } = data
   const yearName = useYearLabel()(year)
   const yearFile = useYearFileLabel()(year)
+  const view = search.view === 'cards' ? 'cards' : 'list'
 
-  const view = search.view === 'list' ? 'list' : 'class'
-  const group: ClassroomGroup = search.group ?? 'teacher'
-  const [query, setQuery] = useState('')
-  const [teacherId, setTeacherId] = useState<string | null>(null)
-  const [courseId, setCourseId] = useState<string | null>(null)
-  const [status, setStatus] = useState<StatusFilter>('active')
-  const [sort, setSort] = useState<ClassroomSort>('grade')
-  const [selected, setSelected] = useState<Set<string>>(new Set())
-
+  const writeUrl = useCallback(
+    (next: ListSearch) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
+    [navigate],
+  )
   const setSearch = useCallback(
     (patch: Partial<ClassroomsSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),
     [navigate],
   )
+  const list = useListUrlState(raw, writeUrl, { filterIds: CLASSROOMS_FILTER_IDS, singleIds: CLASSROOMS_FILTER_IDS, sortKeys: CLASSROOMS_SORT_KEYS, defaultSort: DEFAULT_SORT })
+  const { query: lq } = list
+  const filterOf = (id: FilterId) => {
+    const v = lq.filters[id]
+    return typeof v === 'string' ? v : undefined
+  }
+  const setFilter = (id: FilterId, value: string | undefined) => {
+    const { [id]: _drop, ...rest } = lq.filters
+    list.set({ filters: value ? { ...rest, [id]: value } : rest })
+  }
+  const teacherId = filterOf('teacher') ?? null
+  const status = (STATUSES.includes(filterOf('state') as StatusFilter) ? filterOf('state') : 'active') as StatusFilter
+  const preset = (TODAY_PRESETS as readonly string[]).includes(filterOf('today') ?? '') && todayKind === 'school' ? (filterOf('today') as TodayPreset) : null
+  const grade = filterOf('grade') ?? null
+  const focus = (['full', 'low'] as const).find((f) => f === filterOf('focus')) ?? null
+  const sort = (lq.sort?.key ?? 'grade') as ClassroomSort
 
-  const filter = useMemo<ClassroomFilter>(
-    () => ({ query, teacherId, courseId, status, grade: search.grade ?? null, focus: search.focus ?? null }),
-    [query, teacherId, courseId, status, search.grade, search.focus],
-  )
-  const shown = useMemo(() => sortClassrooms(filterClassrooms(rows, filter), sort), [rows, filter, sort])
-  const anyGrade = useMemo(() => filterClassrooms(rows, filter, 'grade'), [rows, filter])
-  const chips = useMemo(() => gradeChips(anyGrade), [anyGrade])
+  // The box follows ?q= when the URL changes (back, a link); typing writes ?q= once it settles.
+  const [query, setQuery] = useState(lq.q ?? '')
+  const settledQuery = useDebounce(query.trim(), 300)
+  const writtenQuery = useRef(lq.q)
+  useEffect(() => {
+    if (lq.q === writtenQuery.current) return
+    writtenQuery.current = lq.q
+    setQuery(lq.q ?? '')
+  }, [lq.q])
+  useEffect(() => {
+    const q = settledQuery || undefined
+    if (q === writtenQuery.current) return
+    writtenQuery.current = q
+    list.set({ q })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settledQuery])
+
+  const filter = useMemo<ClassroomFilter>(() => ({ query, teacherId, status, grade, focus }), [query, teacherId, status, grade, focus])
+  // Everything but today's preset: the presets count from here.
+  const base = useMemo(() => filterClassrooms(rows, filter), [rows, filter])
+  const shown = useMemo(() => {
+    const sorted = sortClassrooms(
+      base.filter((r) => matchesTodayPreset(r, preset)),
+      sort,
+    )
+    return lq.sort?.dir === 'desc' ? sorted.reverse() : sorted
+  }, [base, preset, sort, lq.sort?.dir])
   const inStatus = useMemo(() => filterClassrooms(rows, { status }), [rows, status])
-  const gradeName = useCallback((g: string) => gradesLabel([g], t), [t])
-  const groups = useMemo(() => groupClassrooms(shown, group, t('school.classrooms.noCourse'), gradeName), [shown, group, t, gradeName])
+  const presetCount = (p: TodayPreset) => base.filter((r) => matchesTodayPreset(r, p)).length
 
   const todayTotals = todaySummary(rows)
+  const students = studentsMarkedToday(rows)
   const marks = marksTotals(rows)
   const seats = seatsSummary(rows)
   const termName = term?.name ?? t('school.classrooms.thisTerm')
   const dueLabel = term?.gradesDueDate ? longDate(term.gradesDueDate, calendarSystem) : null
   const todayLong = longDate(today, calendarSystem)
-  const todayHeading = formatSchoolDate(today, 'weekday', { calendar: calendarSystem, secondary: true })
 
-  const filterOn = !!(query || teacherId || courseId || search.grade || search.focus || status !== 'active')
+  const filterOn = !!(query || teacherId || grade || focus || preset || status !== 'active')
   const showAll = () => {
     setQuery('')
-    setTeacherId(null)
-    setCourseId(null)
-    setStatus('active')
-    setSearch({ grade: undefined, focus: undefined })
+    writtenQuery.current = undefined
+    list.clear()
+  }
+  const clearSearch = () => {
+    setQuery('')
+    writtenQuery.current = undefined
+    list.set({ q: undefined })
   }
 
   const teacherCounts = useMemo(() => {
@@ -150,6 +217,7 @@ export function ClassroomsTab() {
     for (const r of inStatus) for (const id of new Set([r.teacherId, ...r.coTeacherIds])) counts.set(id, (counts.get(id) ?? 0) + 1)
     return counts
   }, [inStatus])
+  const teacherName = teacherId ? data.teachers.find((x) => x.staffId === teacherId)?.name ?? data.staffName(teacherId) : null
 
   const csvLabels = {
     headers: [
@@ -169,31 +237,55 @@ export function ClassroomsTab() {
     today: (r: ClassroomRow) => todayText(r.today, t),
     marks: (r: ClassroomRow) => marksText(r, t).text,
   }
-  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${yearFile || 'export'}.csv`)
+  const exportRows = (rowsOut: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(rowsOut, csvLabels), `classrooms-${yearFile || 'export'}.csv`)
 
-  const toggle = (id: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  const selectedRows = rows.filter((r) => selected.has(r.id))
-  const openRow = search.sel ? rows.find((r) => r.id === search.sel) ?? null : null
-  const closeQuickLook = () => {
-    const id = search.sel
-    setSearch({ sel: undefined })
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-classroom-open="${id}"]`)?.focus())
-  }
+  // 25 rows a page, paged on the device: the year's classrooms are one read.
+  const size = lq.size
+  const pages = Math.max(1, Math.ceil(shown.length / size))
+  const page = Math.min(lq.page, pages)
+  const pageRows = useMemo(() => shown.slice((page - 1) * size, page * size), [shown, page, size])
+  // A classroom opened from a link or Back is on the page that shows its row.
+  useEffect(() => {
+    if (!lq.sel || data.isLoading) return
+    const at = shown.findIndex((r) => r.id === lq.sel)
+    const on = at < 0 ? null : Math.floor(at / size) + 1
+    if (on !== null && on !== lq.page) list.set({ page: on })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lq.sel, data.isLoading])
+
+  const listKey = JSON.stringify([lq.q, teacherId, status, preset, grade, focus, year?.yearId])
+  const selection = useListSelection({
+    pageIds: useMemo(() => pageRows.map((r) => r.id), [pageRows]),
+    allIds: useMemo(() => shown.map((r) => r.id), [shown]),
+    resetKey: listKey,
+  })
+  const selectedRows = rows.filter((r) => selection.isSelected(r.id))
+
+  const ql = useQuickLook({ sel: lq.sel, onSelect: list.select, recordHref: (id) => `/classrooms/${id}`, onPush: (href) => void navigate({ to: href as never }) })
+  const openRow = view === 'list' && lq.sel ? rows.find((r) => r.id === lq.sel) ?? null : null
+  const compact = !!openRow
+
+  const spec = useMemo(
+    () =>
+      classroomsListSpec({
+        t,
+        formatNumber,
+        rowHref: (r) => `/classrooms/${r.id}`,
+        addHref: schedPerms.create ? '/classrooms/create' : undefined,
+        emptyTitle: t('school.classrooms.emptyTitle', { year: yearName }),
+      }),
+    [t, formatNumber, schedPerms.create, yearName],
+  )
+  const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: compact })
+  const subField = spec.fields.find((f) => f.id === 'sub')!
 
   const rosterPdf = useDownloadRosterPdf()
-  const [printing, setPrinting] = useState(false)
   const printRosters = async () => {
     const printedOn = schoolToday(getSchoolContext().resolvedSettings?.timezone)
     const fileDay = calendarSystem === 'bikram_sambat' ? formatSchoolDate(printedOn, 'numeric', { calendar: calendarSystem }) : printedOn
-    setPrinting(true)
+    const targets = selectedRows
     let failed = 0
-    for (const r of selectedRows) {
+    for (const r of targets) {
       try {
         await rosterPdf.mutateAsync({
           sectionId: r.id,
@@ -205,9 +297,20 @@ export function ClassroomsTab() {
         failed += 1
       }
     }
-    setPrinting(false)
-    if (failed > 0) toast.error(t('school.classrooms.rosterPdfsFailed', { count: failed, total: selectedRows.length }))
+    if (failed > 0) toast.error(t('school.classrooms.rosterPdfsFailed', { count: failed, total: targets.length }))
   }
+
+  const cause = [
+    preset ? t(`school.classrooms.cause.${preset}`) : '',
+    focus ? t(`school.classrooms.hero.${focus}`) : '',
+    grade ? gradesLabel([grade], t) : '',
+    teacherName ?? '',
+    status !== 'active' ? t(`school.classrooms.statusOption.${status}`) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const state = listStateOf({ loading: data.isLoading, error: data.isError, count: shown.length, filtered: rows.length > 0 })
+  const stillToMark = todayTotals.notTaken + todayTotals.inProgress
 
   return (
     <div className="flex flex-col gap-4">
@@ -215,10 +318,8 @@ export function ClassroomsTab() {
         label={t('school.classrooms.heroLabel')}
         head={
           <>
-            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => { setSelected(new Set()); setSearch({ year: id, sel: undefined }) }} />}
+            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => { selection.clear(); setSearch({ year: id, sel: undefined }) }} />}
             {term && <span>{dueLabel ? t('school.classrooms.termDue', { term: term.name, date: dueLabel }) : term.name}</span>}
-            <span className="flex-1" />
-            <span>{todayHeading}</span>
           </>
         }
       >
@@ -226,14 +327,17 @@ export function ClassroomsTab() {
           <PulseSection
             tone="blue"
             label={t('school.classrooms.hero.attendance')}
-            value={t('school.classrooms.hero.ofExpected', { taken: todayTotals.taken, expected: todayTotals.expected })}
-            unit={t('school.classrooms.hero.attendanceUnit')}
+            value={formatNumber(todayTotals.taken)}
+            unit={t('school.classrooms.hero.takenOf', { expected: formatNumber(todayTotals.expected), marked: formatNumber(students.marked), enrolled: formatNumber(students.enrolled) })}
             caption={[
-              t('school.classrooms.hero.notTaken', { count: todayTotals.notTaken }),
-              t('school.classrooms.hero.inProgress', { count: todayTotals.inProgress }),
+              t('school.classrooms.hero.stillToMark', { count: stillToMark, value: formatNumber(stillToMark) }),
               ...(todayTotals.off > 0 ? [t('school.classrooms.hero.off', { count: todayTotals.off })] : []),
             ].join(' · ')}
-            action={<button type="button" className={GO} onClick={() => navigate({ search: { tab: 'attendance' } as never })}>{t('school.classrooms.hero.openAttendance')}</button>}
+            action={
+              <button type="button" className={GO} onClick={() => navigate({ to: '/', search: {} as never })}>
+                {t('school.classrooms.hero.openAttendance')} →
+              </button>
+            }
           >
             <StackBar
               label={t('school.classrooms.hero.attendanceBar', { taken: todayTotals.taken, part: todayTotals.inProgress, none: todayTotals.notTaken })}
@@ -258,8 +362,8 @@ export function ClassroomsTab() {
         <PulseSection
           tone="violet"
           label={t('school.classrooms.hero.marks', { term: termName })}
-          value={marks.loading ? '…' : t('school.classrooms.hero.ofClassrooms', { n: marks.withMarks, total: marks.classrooms })}
-          unit={t('school.classrooms.hero.marksUnit')}
+          value={marks.loading ? '…' : formatNumber(marks.withMarks)}
+          unit={marks.loading ? undefined : t('school.classrooms.hero.marksOf', { total: formatNumber(marks.classrooms) })}
           caption={
             term?.gradesDueDate && todayKind !== 'past_year' && dueLabel
               ? daysBetween(today, term.gradesDueDate) >= 0
@@ -267,7 +371,11 @@ export function ClassroomsTab() {
                 : t('school.classrooms.hero.duePassed', { date: dueLabel })
               : undefined
           }
-          action={<button type="button" className={GO} onClick={() => navigate({ search: { tab: 'gradebook' } as never })}>{t('school.classrooms.hero.openGradebook')}</button>}
+          action={
+            <button type="button" className={GO} onClick={() => navigate({ search: { tab: 'gradebook' } as never })}>
+              {t('school.classrooms.hero.openGradebook')} →
+            </button>
+          }
         >
           <StackBar
             label={t('school.classrooms.hero.marksBar', { marking: marks.withMarks, none: marks.classrooms - marks.withMarks })}
@@ -282,183 +390,159 @@ export function ClassroomsTab() {
           label={t('school.classrooms.hero.seats')}
           value={seats.pct === null ? '—' : `${seats.pct}%`}
           unit={seats.seats > 0 ? t('school.classrooms.hero.seatsUnit', { count: seats.seats }) : t('school.classrooms.hero.noLimits')}
-          caption={seats.full + seats.low > 0 ? t('school.classrooms.hero.pickFlag') : t('school.classrooms.hero.noFlags')}
+          caption={seats.full + seats.low > 0 ? undefined : t('school.classrooms.hero.noFlags')}
         >
           {seats.full + seats.low > 0 && (
             <div role="group" aria-label={t('school.classrooms.hero.seatFlags')} className="flex flex-wrap gap-2">
               {seats.full > 0 && (
-                <Flag tone="orange" count={seats.full} label={t('school.classrooms.hero.full')} pressed={search.focus === 'full'} onClick={() => setSearch({ focus: search.focus === 'full' ? undefined : 'full' })} />
+                <Flag tone="orange" count={seats.full} label={t('school.classrooms.hero.full')} pressed={focus === 'full'} onClick={() => setFilter('focus', focus === 'full' ? undefined : 'full')} />
               )}
               {seats.low > 0 && (
-                <Flag tone="gold" count={seats.low} label={t('school.classrooms.hero.low')} pressed={search.focus === 'low'} onClick={() => setSearch({ focus: search.focus === 'low' ? undefined : 'low' })} />
+                <Flag tone="gold" count={seats.low} label={t('school.classrooms.hero.low')} pressed={focus === 'low'} onClick={() => setFilter('focus', focus === 'low' ? undefined : 'low')} />
               )}
             </div>
           )}
         </PulseSection>
       </PulseBand>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('school.classrooms.searchPlaceholder')}
-          aria-label={t('school.classrooms.searchLabel')}
-          prefix={<Search className="h-4 w-4" aria-hidden="true" />}
-          className="w-72"
-        />
-        <Select
-          value={teacherId ?? ''}
-          onChange={(v) => setTeacherId(v || null)}
-          clearable
-          placeholder={t('school.classrooms.allTeachers')}
-          aria-label={t('school.classrooms.teacher')}
-          options={data.teachers.filter((x) => teacherCounts.has(x.staffId)).map((x) => ({ value: x.staffId, label: `${x.name} · ${teacherCounts.get(x.staffId)}` }))}
-          className="w-48"
-        />
-        <Select
-          value={courseId ?? ''}
-          onChange={(v) => setCourseId(v || null)}
-          clearable
-          placeholder={t('school.classrooms.allCourses')}
-          aria-label={t('school.classrooms.course')}
-          options={data.courses.map((c) => ({ value: c.courseId, label: c.name }))}
-          className="w-48"
-        />
-        <Select
-          value={status}
-          onChange={(v) => v && setStatus(v as StatusFilter)}
-          aria-label={t('school.classrooms.status')}
-          options={STATUSES.map((value) => ({ value, label: t(`school.classrooms.statusOption.${value}`) }))}
-          className="w-32"
-        />
-        <span className="flex-1" />
-        {view === 'class' ? (
-          <Select
-            value={sort}
-            onChange={(v) => v && setSort(v as ClassroomSort)}
-            aria-label={t('school.classrooms.sortLabel')}
-            options={SORTS.map((value) => ({ value, label: t(`school.classrooms.sort.${value}`) }))}
-            className="w-52"
-          />
-        ) : (
-          <Select
-            value={group}
-            onChange={(v) => v && setSearch({ group: v === 'teacher' ? undefined : (v as ClassroomsSearch['group']) })}
-            aria-label={t('school.classrooms.groupLabel')}
-            options={GROUPS.map((value) => ({ value, label: t(`school.classrooms.group.${value}`) }))}
-            className="w-48"
-          />
-        )}
-        <Button variant="outline" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          {t('school.classrooms.export')}
-        </Button>
-        <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-          <button type="button" aria-pressed={view === 'class'} onClick={() => setSearch({ view: undefined, sel: undefined })} className={seg(view === 'class')}>
-            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('school.classrooms.classView')}
-          </button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ view: 'list' })} className={seg(view === 'list')}>
-            <List className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('school.classrooms.listView')}
-          </button>
-        </div>
-      </div>
+      <ListToolbar
+        layout="desktop"
+        listName={t('school.tabs.classrooms')}
+        placeholder={t('school.classrooms.searchPlaceholder')}
+        searchLabel={t('school.classrooms.searchLabel')}
+        maxLength={100}
+        search={query}
+        onSearch={setQuery}
+        debounceMs={0}
+        minChars={1}
+        chips={[]}
+        onRemoveChip={() => undefined}
+        controls={
+          <>
+            <PillSelect
+              label={t('school.classrooms.teacher')}
+              value={teacherId ?? ''}
+              active={!!teacherId}
+              onChange={(v) => setFilter('teacher', v || undefined)}
+              options={[
+                { value: '', label: t('school.classrooms.anyTeacher') },
+                ...data.teachers.filter((x) => teacherCounts.has(x.staffId)).map((x) => ({ value: x.staffId, label: x.name, count: formatNumber(teacherCounts.get(x.staffId) ?? 0) })),
+              ]}
+            />
+            <PillSelect
+              label={t('school.classrooms.status')}
+              value={status}
+              active={status !== 'active'}
+              onChange={(v) => setFilter('state', v === 'active' ? undefined : v)}
+              options={STATUSES.map((value) => ({ value, label: t(`school.classrooms.statusOption.${value}`) }))}
+            />
+          </>
+        }
+        end={
+          <>
+            <PillSelect
+              label={t('school.classrooms.sortPill')}
+              value={sort}
+              onChange={(v) => list.set({ sort: v === 'grade' ? undefined : { key: v, dir: 'asc' } })}
+              options={CLASSROOMS_SORT_KEYS.map((value) => ({ value, label: t(`school.classrooms.sort.${value}`) }))}
+            />
+            <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-full bg-[rgb(var(--background-tertiary))] p-1">
+              <button type="button" aria-pressed={view === 'cards'} onClick={() => setSearch({ view: 'cards', sel: undefined })} className={seg(view === 'cards')}>
+                {t('school.classrooms.classView')}
+              </button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ view: undefined })} className={seg(view === 'list')}>
+                {t('school.classrooms.listView')}
+              </button>
+            </div>
+            <Button variant="outline" className="rounded-full" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('school.classrooms.export')}
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
-        {chips.length > 1 && (
-          <div role="group" aria-label={t('school.classrooms.gradeFilter')} className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={!search.grade} onClick={() => setSearch({ grade: undefined })} className={chip(!search.grade)}>
-              {t('school.classrooms.allGrades')} <b className="font-semibold tabular-nums">{anyGrade.length}</b>
+        {todayKind === 'school' && rows.length > 0 && (
+          <FilterChips
+            label={t('school.classrooms.todayFilter')}
+            chips={[
+              { id: '', label: t('school.classrooms.allGrades'), count: formatNumber(base.length), pressed: !preset },
+              ...TODAY_PRESETS.map<FilterChip>((p) => ({ id: p, label: t(`school.classrooms.preset.${p}`), count: formatNumber(presetCount(p)), pressed: preset === p })),
+            ]}
+            onPick={(id) => setFilter('today', !id || preset === id ? undefined : id)}
+          />
+        )}
+        <ChipsShowing>
+          <span aria-live="polite" className="text-sm text-[rgb(var(--text-secondary))]">
+            {filterOn ? t('school.classrooms.showingSome', { shown: shown.length, total: inStatus.length }) : t('school.classrooms.showingAll', { count: shown.length })}
+          </span>
+          {filterOn && (
+            <button type="button" onClick={showAll} className={cn(GO, 'ml-2')}>
+              {t('school.classrooms.showAll')}
             </button>
-            {chips.map((c) => (
-              <button key={c.grade} type="button" aria-pressed={search.grade === c.grade} onClick={() => setSearch({ grade: search.grade === c.grade ? undefined : c.grade })} className={chip(search.grade === c.grade)}>
-                {gradeName(c.grade)} <b className="font-semibold tabular-nums">{c.count}</b>
-              </button>
-            ))}
-          </div>
-        )}
-        <span className="flex-1" />
-        <span className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-          {filterOn ? t('school.classrooms.showingSome', { shown: shown.length, total: inStatus.length }) : t('school.classrooms.showingAll', { count: shown.length })}
-        </span>
-        {filterOn && (
-          <Button variant="ghost" size="sm" onClick={showAll}>
-            {t('school.classrooms.showAll')}
-          </Button>
-        )}
+          )}
+        </ChipsShowing>
       </div>
 
-      {view === 'class' && rows.length > 0 && <ColourKey t={t} termName={termName} />}
-
-      {view === 'list' && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--tint-ink))]">
-          <span>{t('school.classrooms.selectedCount', { count: selected.size })}</span>
-          <span className="flex-1" />
-          <Button variant="outline" size="sm" onClick={printRosters} isLoading={printing} disabled={printing}>
-            {t('school.classrooms.rosterPdfs')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
-            {t('school.classrooms.exportThese')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => backendPending(t('school.classrooms.messageTeachers'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}>
-            {t('school.classrooms.messageTeachers')}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-            {t('school.classrooms.clear')}
-          </Button>
-        </div>
+      {rows.length > 0 && (
+        <ListKey
+          items={[
+            <>
+              <ListKeyTerm>{t('school.key.today')}</ListKeyTerm>
+              {LEGEND_TODAY.map((x) => (
+                <span key={x.key} className={cn('inline-flex h-6 items-center rounded-md px-2 font-semibold', x.cls)}>
+                  {t(`school.key.${x.key}`)}
+                </span>
+              ))}
+            </>,
+            ...(view === 'cards'
+              ? [
+                  <>
+                    <ListKeyTerm>{t('school.key.seats')}</ListKeyTerm>
+                    {LEGEND_SEATS.map((x) => (
+                      <span key={x.key} className="inline-flex items-center gap-1.5">
+                        <i className={cn('block h-1.5 w-4 rounded-full', x.cls)} aria-hidden="true" />
+                        {t(`school.key.${x.key}`)}
+                      </span>
+                    ))}
+                  </>,
+                ]
+              : []),
+            <>
+              <ListKeyTerm>{termName}</ListKeyTerm>
+              <span className="font-semibold text-[rgb(var(--text-primary))]">{t('school.key.average')}</span>
+              <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.key.blanks')}</span>
+              <span className="font-medium">{t('school.key.noMarks')}</span>
+            </>,
+          ]}
+        />
       )}
 
       {year && <GradeMismatches schoolId={schoolId} yearId={year.yearId} t={t} />}
 
-      {data.isLoading ? (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-60 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" />
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]" aria-hidden="true">
-            <School className="h-6 w-6" />
-          </span>
-          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.classrooms.emptyTitle', { year: yearName })}</p>
-          <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.classrooms.emptyBody')}</p>
-          {schedPerms.create && (
-            <Button onClick={() => navigate({ to: '/classrooms/create' })}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('school.classrooms.newClassroom')}
-            </Button>
-          )}
-        </div>
-      ) : shown.length === 0 ? (
-        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.classrooms.noMatch')}</p>
-      ) : view === 'class' ? (
+      {state ? (
+        <ListState
+          state={state}
+          list={t('phoneLists.classes.list')}
+          empty={spec.empty}
+          search={lq.q}
+          cause={cause || undefined}
+          onClearSearch={clearSearch}
+          onShowAll={showAll}
+          onRetry={data.retry}
+        />
+      ) : view === 'cards' ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map((r) => (
             <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={canRecordIn(r)} />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-          <div className="min-w-0 flex-1">
-            <ClassroomsList
-              groups={groups}
-              shown={shown}
-              selected={selected}
-              openId={openRow?.id ?? null}
-              termName={termName}
-              t={t}
-              onToggle={toggle}
-              onToggleAll={() => setSelected(shown.every((r) => selected.has(r.id)) ? new Set() : new Set(shown.map((r) => r.id)))}
-              onOpen={(id) => setSearch({ sel: search.sel === id ? undefined : id })}
-              compact={!!openRow}
-            />
-          </div>
-          {openRow && (
-            <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">
+        <QuickLookFrame
+          width={384}
+          panel={
+            openRow && (
               <QuickLook
                 key={openRow.id}
                 row={openRow}
@@ -472,11 +556,131 @@ export function ClassroomsTab() {
                 canTake={canTake}
                 canRecord={canRecordIn(openRow)}
                 canEdit={schedPerms.edit}
-                onClose={closeQuickLook}
+                onClose={ql.close}
               />
-            </div>
-          )}
-        </div>
+            )
+          }
+        >
+          {/* No min-width on the table: at 820 px it fits the page, never scrolling sideways. */}
+          <div className="overflow-hidden rounded-xl border-[0.5px] border-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))]">
+            <Table className="w-full table-fixed border-collapse text-sm" aria-label={t('school.classrooms.listLabel')}>
+              <TableHeader>
+                <TableRow className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                  <TableHead scope="col" className="w-10 py-2.5 pl-4">
+                    {selection.enabled && (
+                      <Checkbox size="sm" checked={selection.page === 'all'} indeterminate={selection.page === 'some'} onChange={() => selection.togglePage()} aria-label={t('school.classrooms.selectAllShown')} />
+                    )}
+                  </TableHead>
+                  {columns.map((f) => (
+                    <TableHead
+                      key={f.id}
+                      scope="col"
+                      className={cn('px-3 py-2.5', f.priority === 3 && TABLET_HIDDEN, f.column?.align === 'end' && 'w-24 text-right', f.id === 'classroom' && 'w-[32%]', f.id === 'today' && 'w-36')}
+                    >
+                      {f.label}
+                    </TableHead>
+                  ))}
+                  <TableHead scope="col" className="w-10 px-3 py-2.5">
+                    <span className="sr-only">{t('school.classrooms.col.open')}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pageRows.map((r) => {
+                  const isOpen = openRow?.id === r.id
+                  const selected = selection.isSelected(r.id)
+                  return (
+                    <TableRow
+                      key={r.id}
+                      data-classroom-row={r.id}
+                      className={cn(
+                        ROW_LINK_ROW,
+                        'border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] hover:bg-[rgb(var(--background-primary))]',
+                        (isOpen || selected) && 'bg-[rgb(var(--tint-soft)/0.5)]',
+                        isOpen && 'shadow-[inset_3px_0_0_rgb(var(--tint))]',
+                      )}
+                    >
+                      <TableCell className={cn('w-10 py-2.5 pl-4', ROW_LINK_CONTROL)}>
+                        {selection.enabled && <Checkbox size="sm" checked={selected} onChange={() => selection.toggle(r.id)} aria-label={t('school.classrooms.select', { name: r.title })} />}
+                      </TableCell>
+                      {columns.map((f) =>
+                        f.id === 'classroom' ? (
+                          <TableCell key={f.id} className="min-h-13 px-3 py-2">
+                            <span className="flex min-w-0 flex-col">
+                              <RowLink
+                                href={ql.href(r.id)}
+                                onOpen={() => ql.onOpen(r.id)}
+                                data-row-id={r.id}
+                                aria-label={t('school.classrooms.quickLookAt', { name: r.title })}
+                                aria-expanded={isOpen}
+                                aria-controls={isOpen ? 'classroom-quick-look' : undefined}
+                                className="truncate font-semibold text-[rgb(var(--text-primary))]"
+                              >
+                                {r.title}
+                              </RowLink>
+                              <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{subField.value(r)}</span>
+                            </span>
+                          </TableCell>
+                        ) : (
+                          <TableCell key={f.id} className={cn('px-3 py-2', f.priority === 3 && TABLET_HIDDEN, f.column?.align === 'end' && 'text-right')}>
+                            {f.value(r)}
+                          </TableCell>
+                        ),
+                      )}
+                      <TableCell className="px-3 py-2 text-right text-[rgb(var(--text-tertiary))]" aria-hidden="true">
+                        <ChevronRight className="ml-auto h-4 w-4" />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+            {shown.length > 25 ? (
+              <Pager
+                className="border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] px-4 py-3"
+                page={page}
+                pages={pages}
+                from={(page - 1) * size + 1}
+                to={Math.min(page * size, shown.length)}
+                total={shown.length}
+                size={size}
+                sizes={[25, 50, 100]}
+                onPage={(next) => list.set({ page: next })}
+                onSize={(next) => list.set({ size: next })}
+                labels={{
+                  range: (from, to, total) => t('school.classrooms.pagerRange', { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total) }),
+                  rowsPerPage: t('school.students.pager.rowsPerPage'),
+                  previous: t('school.students.pager.previous'),
+                  next: t('school.students.pager.next'),
+                  page: (n) => t('school.students.pager.page', { page: formatNumber(n) }),
+                  nav: t('school.classrooms.pagerNav'),
+                }}
+              />
+            ) : null}
+          </div>
+        </QuickLookFrame>
+      )}
+
+      {view === 'list' && (
+        <SelectionContextBar
+          variant="float"
+          selectedCount={selection.count}
+          totalCount={shown.length}
+          onSelectAll={selection.selectAll}
+          onClear={selection.clear}
+          aria-label={t('school.classrooms.selectionLabel')}
+          actions={[
+            { id: 'rosters', label: t('school.classrooms.rosterPdfs'), icon: <FileText className="h-4 w-4" aria-hidden="true" />, applicableIds: selectedRows.map((r) => r.id), onAction: () => void printRosters() },
+            { id: 'export', label: t('school.classrooms.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, applicableIds: selectedRows.map((r) => r.id), onAction: () => exportRows(selectedRows) },
+            {
+              id: 'message',
+              label: t('school.classrooms.messageTeachers'),
+              icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
+              applicableIds: selectedRows.map((r) => r.id),
+              onAction: () => backendPending(t('school.classrooms.messageTeachers'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true }),
+            },
+          ]}
+        />
       )}
 
       {rows.length > 0 && <Notes rows={shown} todayKind={todayKind} t={t} />}
@@ -531,34 +735,6 @@ const LEGEND_SEATS: { key: string; cls: string }[] = [
   { key: 'full', cls: 'bg-[rgb(var(--state-warning-fg))]' },
   { key: 'low', cls: 'bg-[rgb(var(--state-warning-fg))]' },
 ]
-
-function ColourKey({ t, termName }: { t: (k: string, v?: Record<string, unknown>) => string; termName: string }) {
-  return (
-    <div role="group" aria-label={t('school.key.label')} className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[rgb(var(--text-secondary))]">
-      <span className="flex flex-wrap items-center gap-1.5">
-        <span className="font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.key.today')}</span>
-        {LEGEND_TODAY.map((x) => (
-          <span key={x.key} className={cn('inline-flex h-6 items-center rounded-md px-2 font-semibold', x.cls)}>{t(`school.key.${x.key}`)}</span>
-        ))}
-      </span>
-      <span className="flex flex-wrap items-center gap-2.5">
-        <span className="font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.key.seats')}</span>
-        {LEGEND_SEATS.map((x) => (
-          <span key={x.key} className="inline-flex items-center gap-1.5">
-            <i className={cn('block h-1.5 w-4 rounded-full', x.cls)} aria-hidden="true" />
-            {t(`school.key.${x.key}`)}
-          </span>
-        ))}
-      </span>
-      <span className="flex flex-wrap items-center gap-2.5">
-        <span className="font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{termName}</span>
-        <span className="font-semibold text-[rgb(var(--text-primary))]">{t('school.key.average')}</span>
-        <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.key.blanks')}</span>
-        <span className="font-medium text-[rgb(var(--text-tertiary))]">{t('school.key.noMarks')}</span>
-      </span>
-    </div>
-  )
-}
 
 const NOTE_TONE = {
   blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',

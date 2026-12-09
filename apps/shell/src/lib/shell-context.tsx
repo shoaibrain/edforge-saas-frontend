@@ -19,8 +19,10 @@ import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
 import { mapApiAcademicYear, tenantService } from '../services/tenant.service'
 import { currentAcademicYearKey, getCurrentAcademicYear } from '../services/home.service'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
+import { activeSchoolKey } from '@edforge/config/user-storage'
 import { queryMatchesSchool } from './school-queries'
 import { isPortalRole, workSchoolIds } from './shell-people'
 
@@ -261,7 +263,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     },
     enabled: isAuthenticated && !!activeSchoolId,
     retry: false,
-    staleTime: 30 * 60 * 1000, // 30 minutes
+    staleTime: SCHOOL_READ_STALE_MS,
   })
 
   // Fetch workspace settings for the tenant.
@@ -306,11 +308,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
 
   // Fetch school configuration when active school changes
   const { data: schoolConfigurationData } = useQuery({
-    queryKey: ['schoolConfiguration', activeSchoolId],
+    queryKey: schoolConfigurationKey(activeSchoolId),
     queryFn: () => tenantService.getSchoolConfiguration(activeSchoolId!),
     enabled: isAuthenticated && !!activeSchoolId,
     retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: SCHOOL_READ_STALE_MS,
   })
 
   // ============================================================================
@@ -397,7 +399,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     }
 
     const preferredId = userProfile?.defaultSchoolId
-    const lastUsed = localStorage.getItem(`edforge-active-school-${user.id}`)
+    const lastUsed = localStorage.getItem(activeSchoolKey(user.id))
     // Someone who works at one school and is a parent at another starts where they work.
     // The fetched profile's assignments, since the auth store may not have merged them yet.
     const workIds = userProfile?.assignments
@@ -425,7 +427,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       const userId = useAuthStore.getState().user?.id
       if (userId) {
         try {
-          localStorage.setItem(`edforge-active-school-${userId}`, schoolId)
+          localStorage.setItem(activeSchoolKey(userId), schoolId)
         } catch {
           // ignore
         }

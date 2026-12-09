@@ -59,14 +59,14 @@ describe('<Avatar>', () => {
 
     rerender(<Avatar name="Sita Rai" src={avatarUrl('staff', 'Sita Rai')} />)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.textContent).toContain('SR')
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
   })
 
   it('falls back to initials on a load error, and retries for a new src', () => {
     const { container, rerender } = render(<Avatar name="Sita Rai" src={avatarUrl('staff', STAFF)} />)
     fireEvent.error(container.querySelector('img')!)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.textContent).toContain('SR')
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
 
     rerender(<Avatar name="Sita Rai" src={avatarUrl('student', STUDENT)} />)
     expect(container.querySelector('img')).not.toBeNull()
@@ -75,6 +75,50 @@ describe('<Avatar>', () => {
   it('<IdentityCell> without avatarSrc renders initials', () => {
     const { container } = render(<IdentityCell name="Bikash Thapa" />)
     expect(container.querySelector('img')).toBeNull()
-    expect(container.textContent).toContain('BT')
+    expect(container.querySelector('[data-initials="BT"]')).not.toBeNull()
+  })
+})
+
+describe('initialsOf and <Monogram> (R1, R2)', () => {
+  it('takes the first letter of the first two words, whole for Devanagari', async () => {
+    const { initialsOf } = await import('../components/Monogram')
+    expect(initialsOf('Bibek Thapa')).toBe('BT')
+    expect(initialsOf('  asha   kumari rai ')).toBe('AK')
+    expect(initialsOf('सीता राई')).toBe('सर')
+    expect(initialsOf('Shree Janata School', 3)).toBe('SJS')
+    expect(initialsOf('')).toBe('')
+    expect(initialsOf(undefined)).toBe('')
+  })
+
+  it('draws the letters as content: silent alone, an image with a label', async () => {
+    const { Monogram } = await import('../components/Monogram')
+    const { container, getByRole } = render(
+      <>
+        <Monogram text="BT" />
+        <Monogram text="4" label="4 schools" />
+      </>,
+    )
+    const [silent, named] = Array.from(container.querySelectorAll('[data-initials]'))
+    expect(silent).toHaveAttribute('aria-hidden', 'true')
+    expect(silent.textContent).toBe('')
+    expect(named).toBe(getByRole('img', { name: '4 schools' }))
+  })
+})
+
+describe('<Avatar> names (R1)', () => {
+  it('is an image named for the person when it stands alone, photo or not', () => {
+    const { getByRole, rerender } = render(<Avatar name="Asha Rai" />)
+    expect(getByRole('img', { name: 'Asha Rai' })).toBeInTheDocument()
+    rerender(<Avatar name="Asha Rai" src="/avatar/v1/lorelei/abc.svg" />)
+    expect(getByRole('img', { name: 'Asha Rai' })).toBeInTheDocument()
+  })
+
+  it('is silent when decorative, aria-hidden or alt="", so the name beside it is read once', () => {
+    for (const props of [{ decorative: true }, { 'aria-hidden': true as const }, { alt: '' }]) {
+      const { container, unmount } = render(<Avatar name="Asha Rai" {...props} />)
+      expect(container.querySelector('[role="img"]')).toBeNull()
+      expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+      unmount()
+    }
   })
 })

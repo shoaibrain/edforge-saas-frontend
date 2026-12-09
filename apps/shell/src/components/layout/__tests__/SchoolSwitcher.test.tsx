@@ -1,22 +1,32 @@
 /**
  * The school switcher (SS1): who sees which schools, Manage schools beside New
  * school, translated copy, and one schools call (no per-row year state).
+ * S12-02: an organization admin with two or more schools gets All schools,
+ * which opens the Schools hub (P-6 board 2).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { School, UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 
-const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null }))
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, pathname: '/home' }))
 const setActiveSchool = vi.hoisted(() => vi.fn())
 const getSchools = vi.hoisted(() => vi.fn())
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, search: _search, ...rest }: { to: string; children: ReactNode; search?: unknown }) => (
-    <a href={to} {...rest}>
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.pathname } }),
+  Link: ({ to, children, search: _search, replace: _replace, onClick, ...rest }: { to: string; children: ReactNode; search?: unknown; replace?: boolean; onClick?: () => void }) => (
+    <a
+      href={to}
+      {...rest}
+      onClick={(e) => {
+        e.preventDefault()
+        onClick?.()
+      }}
+    >
       {children}
     </a>
   ),
@@ -40,7 +50,7 @@ const ALL: School[] = [
   schoolRow('westfield', { status: 'setup', isActive: false }),
 ]
 
-async function open(user: UserIdentity, activeSchoolId: string) {
+async function open(user: UserIdentity, activeSchoolId: string, trigger: RegExp = new RegExp(SCHOOLS.scoggins.name)) {
   state.user = user
   state.activeSchoolId = activeSchoolId
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -49,8 +59,7 @@ async function open(user: UserIdentity, activeSchoolId: string) {
       <SchoolSwitcher />
     </QueryClientProvider>,
   )
-  const trigger = await screen.findByRole('button', { name: new RegExp(SCHOOLS.scoggins.name) })
-  fireEvent.click(trigger)
+  fireEvent.click(await screen.findByRole('button', { name: trigger }))
   return screen.getByRole('menu')
 }
 
@@ -66,6 +75,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  state.pathname = '/home'
   getSchools.mockResolvedValue(ALL)
   await i18n.changeLanguage('en')
 })
@@ -73,8 +83,7 @@ beforeEach(async () => {
 describe('SchoolSwitcher', () => {
   it('an organization admin sees every school, can find one, and can add or manage schools', async () => {
     const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
-    expect(rowNames(menu)).toEqual(['Golden Gate School', 'Himalayan Model School', 'Scoggins Middle School', 'Westfield High School'])
-    expect(within(menu).getByText('All schools')).toBeInTheDocument()
+    expect(rowNames(menu)).toEqual(['All schools', 'Golden Gate School', 'Himalayan Model School', 'Scoggins Middle School', 'Westfield High School'])
     expect(within(menu).getByPlaceholderText('Find a school')).toBeInTheDocument()
     expect(within(menu).getByText('Setting up')).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'New school' })).toHaveAttribute('href', '/settings/organization/schools/new')
@@ -107,6 +116,55 @@ describe('SchoolSwitcher', () => {
   it('makes one schools call, with no per-school year reads', async () => {
     await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(getSchools).toHaveBeenCalledTimes(1)
+  })
+
+  describe('All schools (S12-02)', () => {
+    it('comes first for an organization admin, says how many schools, and opens the hub', async () => {
+      const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
+      const all = within(menu).getAllByRole('menuitem')[0]
+      expect(all).toHaveAttribute('href', '/schools')
+      expect(all).toHaveTextContent('All schools')
+      expect(all).toHaveTextContent('4 schools')
+      expect(all).not.toHaveAttribute('aria-current')
+      expect(within(menu).getByText('Schools')).toBeInTheDocument()
+    })
+
+    it('on the hub the trigger reads All schools, All schools is current, and a school opens its Academics', async () => {
+      state.pathname = '/schools'
+      const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id, /All schools/)
+      expect(screen.getByRole('button', { name: 'All schools 4 schools Switch school' })).toHaveTextContent('4 schools')
+      expect(within(menu).getAllByRole('menuitem')[0]).toHaveAttribute('aria-current', 'page')
+      expect(within(menu).getByRole('menuitem', { name: /Scoggins/ })).not.toHaveAttribute('aria-current')
+      const goldenGate = within(menu).getByRole('menuitem', { name: /Golden Gate/ })
+      expect(goldenGate).toHaveAttribute('href', '/academics')
+      fireEvent.click(goldenGate)
+      expect(setActiveSchool).toHaveBeenCalledWith(SCHOOLS.goldenGate.id)
+    })
+
+    it('opening the active school from the hub does not switch', async () => {
+      state.pathname = '/schools'
+      const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id, /All schools/)
+      fireEvent.click(within(menu).getByRole('menuitem', { name: /Scoggins/ }))
+      expect(setActiveSchool).not.toHaveBeenCalled()
+    })
+
+    it('is not offered to staff, nor to an admin with one school', async () => {
+      state.pathname = '/schools'
+      let menu = await open(PERSONAS.principalOfTwo, SCHOOLS.scoggins.id)
+      expect(within(menu).queryByRole('menuitem', { name: /All schools/ })).not.toBeInTheDocument()
+      expect(within(menu).getByRole('menuitem', { name: /Scoggins/ })).toHaveAttribute('aria-current', 'true')
+      cleanup()
+      getSchools.mockResolvedValue([schoolRow('scoggins')])
+      menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
+      expect(within(menu).queryByRole('menuitem', { name: /All schools/ })).not.toBeInTheDocument()
+    })
+
+    it('a search hides it while it filters the schools', async () => {
+      const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
+      fireEvent.change(within(menu).getByPlaceholderText('Find a school'), { target: { value: 'gold' } })
+      expect(within(menu).queryByRole('menuitem', { name: /All schools/ })).not.toBeInTheDocument()
+      expect(rowNames(menu)).toEqual(['Golden Gate School'])
+    })
   })
 
   it('speaks Nepali', async () => {

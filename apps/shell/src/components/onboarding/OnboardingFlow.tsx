@@ -5,6 +5,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { onboardingSessionKey } from '@edforge/config/user-storage'
 import { useShell } from '../../lib/shell-context'
 import { OnboardingProgressBar } from './OnboardingProgressBar'
 import { OnboardingTopbar } from './OnboardingTopbar'
@@ -22,7 +23,6 @@ import {
   type OnboardingStepProps,
 } from './onboarding.types'
 
-const SESSION_KEY_PREFIX = 'edforge-onboarding-'
 const SESSION_MAX_AGE_MS = 30 * 60 * 1000 // 30 minutes
 
 interface SessionState {
@@ -34,7 +34,7 @@ interface SessionState {
 export function OnboardingFlow() {
   const { user } = useShell()
   const tenantId = user?.tenantId ?? ''
-  const sessionKey = `${SESSION_KEY_PREFIX}${tenantId}`
+  const sessionKey = onboardingSessionKey(tenantId)
 
   // Restore session or start fresh
   const [currentStep, setCurrentStep] = useState<number>(() => {

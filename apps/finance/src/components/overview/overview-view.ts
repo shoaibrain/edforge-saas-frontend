@@ -1,126 +1,71 @@
 /**
- * The Finance Overview's figures for a period (the whole academic year, a
- * school month, or today), each with the meaning the other pages give it:
+ * The Finance overview's figures (S10-02, P-3 board 2), from the year's
+ * dashboard summary only:
  *
- * - Money in: payments received by payment day, voided out, refunds netted
- *   (Payments' `totalsByMonth`; today's counter nets refunds made today).
- * - Billed: invoices issued in the period, and the share of those invoices
- *   paid so far (Invoices' `figuresByMonth` on the issued view). The whole
- *   year is the server's: the year's invoices net of credits (`yearBilledOf`).
- *
- * Money received is never divided by money billed.
+ * - the band's columns: Late (the owed model's late invoices, aged), drafts
+ *   not sent, and accounts with an invoice due this week. The board's "Paid
+ *   twice?" and "Never paid" have no count on any summary, so they are left
+ *   out, never drawn as 0;
+ * - the year's money by method, as shares, for the Collected panel;
+ * - today's money by method (`cashToday`), for the Today panel.
  */
-import { counterDay, figuresByMonth, isBilled, monthKey, monthOf, paymentDay, totalsByMonth, type CalendarKind, type CalendarMonth, type CounterPayment, type InvoiceFigures, type MonthFigures, type PaymentMethod, type YearBilled } from '../../lib/finance'
+import type { DashboardSummary } from '@edforge/types'
+import type { OwedSummary } from '@edforge/finance-services'
+import { paymentMethod, type PaymentMethod } from '../../lib/finance'
 import { roundMoney } from '../../utils/amount'
 
-export type OverviewPeriod = { kind: 'year' } | { kind: 'month'; key: string } | { kind: 'today' }
+/** On a phone the page is the grouped background, so the band and the panels take the cell surface. */
+export const PHONE_SURFACE = 'max-md:bg-[rgb(var(--background-secondary))]'
 
-export interface OverviewInvoice extends InvoiceFigures {
-  lineItems?: readonly { discount?: number }[]
-}
+const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
 
-export interface StripMonth {
-  key: string
-  month: CalendarMonth
-  billed: number
-  paid: number
-  percent: number
-}
-
-export interface MoneyIn {
-  amount: number
-  payments: number
-  refunds: number
-  byMethod: Record<PaymentMethod, number>
-}
-
-export interface BilledFigures {
-  billed: number
-  paid: number
-  percent: number
+export interface LateColumn {
+  /** Late invoices and what they owe (the owed model). */
   invoices: number
-  discounts: number
+  amount: number
+  /** Late invoices more than 60 days past due. */
+  over60: number
+  /** Distinct accounts more than 30 days late, when the server counts them (`overdueAccounts`). */
+  accountsOver30: number | null
 }
 
-export interface OverviewFigures {
-  currentKey: string
-  strip: StripMonth[]
-  year: BilledFigures
-  moneyIn: MoneyIn
-  billed: BilledFigures
+export interface BandColumns {
+  /** Null when the owed model gives no figure (malformed, partial or cut-short summary). */
+  late: LateColumn | null
+  /** Drafts not issued yet; null when the summary does not say. */
+  drafts: { count: number; amount: number } | null
+  /** Accounts with an invoice due in the school's next seven days; null on a server that does not send it. */
+  dueWeek: { accounts: number; amount: number } | null
 }
 
-const pct = (paid: number, billed: number) => (billed > 0 ? Math.round((paid / billed) * 100) : 0)
-
-function billedOf(f: MonthFigures | undefined, discounts: number): BilledFigures {
-  const billed = roundMoney(f?.billed ?? 0)
-  const paid = roundMoney(f?.collected ?? 0)
-  return { billed, paid, percent: pct(paid, billed), invoices: f?.billedCount ?? 0, discounts: roundMoney(discounts) }
-}
-
-export function buildOverview(input: {
-  months: readonly CalendarMonth[]
-  invoices: readonly OverviewInvoice[]
-  payments: readonly CounterPayment[]
-  year: YearBilled
-  period: OverviewPeriod
-  today: string
-  timeZone: string | undefined
-  kind: CalendarKind
-}): OverviewFigures {
-  const { months, invoices, payments, period, today, timeZone, kind } = input
-  const keys = new Set(months.map(monthKey))
-  const issued = figuresByMonth(invoices, 'issued', kind)
-  const received = totalsByMonth(payments, timeZone, kind)
-  const discountsIn = (pick: (inv: OverviewInvoice) => boolean) =>
-    invoices.filter((i) => isBilled(i) && pick(i)).reduce((n, i) => n + (i.lineItems ?? []).reduce((m, l) => m + (Number(l.discount) || 0), 0), 0)
-  const monthOfInvoice = (i: OverviewInvoice) => (i.issuedDate ? monthKey(monthOf(i.issuedDate, kind)) : '')
-
-  const strip = months.map((month) => {
-    const key = monthKey(month)
-    const f = issued.months.get(key)
-    return { key, month, billed: roundMoney(f?.billed ?? 0), paid: roundMoney(f?.collected ?? 0), percent: pct(f?.collected ?? 0, f?.billed ?? 0) }
-  })
-  const year: BilledFigures = { ...input.year, percent: pct(input.year.paid, input.year.billed), discounts: roundMoney(discountsIn(() => true)) }
-
-  const empty = (): Record<PaymentMethod, number> => ({ cash: 0, bank_transfer: 0, cheque: 0, online: 0 })
-  let moneyIn: MoneyIn
-  let billed: BilledFigures
-  if (period.kind === 'today') {
-    const day = counterDay(payments, today, timeZone)
-    moneyIn = { amount: day.net, payments: day.payments, refunds: day.refunds, byMethod: day.byMethod }
-    const todays = invoices.filter((i) => isBilled(i) && (i.issuedDate ?? '').slice(0, 10) === today)
-    const b = todays.reduce((n, i) => n + i.grandTotal, 0)
-    const p = todays.reduce((n, i) => n + i.amountPaid, 0)
-    billed = { billed: roundMoney(b), paid: roundMoney(p), percent: pct(p, b), invoices: todays.length, discounts: roundMoney(discountsIn((i) => (i.issuedDate ?? '').slice(0, 10) === today)) }
-  } else if (period.kind === 'month') {
-    const t = received.months.get(period.key)
-    moneyIn = { amount: roundMoney(t?.kept ?? 0), payments: t?.count ?? 0, refunds: 0, byMethod: t ? { cash: t.cash, bank_transfer: t.bank_transfer, cheque: t.cheque, online: t.online } : empty() }
-    billed = billedOf(issued.months.get(period.key), discountsIn((i) => monthOfInvoice(i) === period.key))
-  } else {
-    const byMethod = empty()
-    let amount = 0
-    let count = 0
-    for (const key of keys) {
-      const t = received.months.get(key)
-      if (!t) continue
-      amount += t.kept
-      count += t.count
-      for (const m of Object.keys(byMethod) as PaymentMethod[]) byMethod[m] += t[m]
-    }
-    moneyIn = { amount: roundMoney(amount), payments: count, refunds: 0, byMethod }
-    billed = year
+export function bandColumns(s: Pick<DashboardSummary, 'draftTotals' | 'agingDueNext7Days' | 'overdueAccounts'>, owed: OwedSummary): BandColumns {
+  const over30 = s.overdueAccounts?.over30
+  const drafts = s.draftTotals
+  const due = s.agingDueNext7Days
+  return {
+    late: owed.ok
+      ? { invoices: owed.late.invoices, amount: owed.late.amount, over60: owed.lateAges['60+'].invoices, accountsOver30: finite(over30) ? over30 : null }
+      : null,
+    drafts: drafts && finite(drafts.count) && finite(drafts.amount) ? { count: drafts.count, amount: drafts.amount } : null,
+    dueWeek: due && finite(due.accountCount) && finite(due.amount) ? { accounts: due.accountCount, amount: due.amount } : null,
   }
-  return { currentKey: monthKey(monthOf(today, kind)), strip, year, moneyIn, billed }
 }
 
-/** Payments of the period, newest first: the Latest card and Today's list. */
-export function paymentsIn<P extends CounterPayment>(payments: readonly P[], period: OverviewPeriod, months: readonly CalendarMonth[], today: string, timeZone: string | undefined, kind: CalendarKind): P[] {
-  const keys = new Set(months.map(monthKey))
-  return payments.filter((p) => {
-    const day = paymentDay(p, timeZone)
-    if (period.kind === 'today') return day === today
-    const key = monthKey(monthOf(day, kind))
-    return period.kind === 'month' ? key === period.key : keys.has(key)
-  })
+/** Shares of money by method (whole percents), largest first; null when the server sends no split. */
+export function methodShares(byGateway: Record<string, number> | undefined): Array<{ method: PaymentMethod; amount: number; pct: number }> | null {
+  if (!byGateway || typeof byGateway !== 'object') return null
+  const out = new Map<PaymentMethod, number>()
+  for (const [gateway, amount] of Object.entries(byGateway)) if (finite(amount) && amount > 0) out.set(paymentMethod(gateway), (out.get(paymentMethod(gateway)) ?? 0) + amount)
+  const total = [...out.values()].reduce((n, a) => n + a, 0)
+  if (total <= 0) return null
+  return [...out.entries()].map(([method, amount]) => ({ method, amount: roundMoney(amount), pct: Math.round((amount / total) * 100) })).sort((a, b) => b.amount - a.amount)
+}
+
+/** Today's money by method from `cashToday`, when it is today's; null otherwise. */
+export function methodsToday(cash: DashboardSummary['cashToday'] | undefined, today: string): Record<PaymentMethod, number> | null {
+  if (!cash || cash.date !== today || !cash.byMethod) return null
+  const out: Record<PaymentMethod, number> = { cash: 0, bank_transfer: 0, cheque: 0, online: 0 }
+  for (const [gateway, amount] of Object.entries(cash.byMethod)) if (Number.isFinite(amount)) out[paymentMethod(gateway)] += amount
+  for (const m of Object.keys(out) as PaymentMethod[]) out[m] = roundMoney(out[m])
+  return out
 }

@@ -24,6 +24,7 @@ import { formatRate, useShortMoney } from '../../../hooks/useHomeData'
 import { HUB_FIGURES_MAX, useSchoolPulses, type SchoolPulse } from '../../../hooks/useSchoolPulses'
 import { needsYou } from '../../../lib/today-moments'
 import { Monogram } from '../../layout/SchoolSwitcher'
+import { logoOf } from '../../../lib/school-logo'
 
 const byName = (a: School, b: School) => a.name.localeCompare(b.name)
 
@@ -60,7 +61,14 @@ function PulseLines({ pulse }: { pulse: SchoolPulse }) {
             <Sparkline values={pulse.week} tone="academics" width={48} height={16} label={t('phone.schools.week')} />
           )}
           {pulse.money && (
-            <span>{t('phone.schools.fees', { collected: money(pulse.money.collected), billed: money(pulse.money.billed) })}</span>
+            <span>
+              {[
+                pulse.money.rate === null
+                  ? t('phone.schools.fees', { collected: money(pulse.money.collected), billed: money(pulse.money.billed) })
+                  : t('phone.schools.feesPaid', { collected: money(pulse.money.collected), billed: money(pulse.money.billed), pct: num(Math.round(pulse.money.rate)) }),
+                pulse.money.late > 0 ? t('phone.schools.feesLate', { amount: money(pulse.money.late) }) : null,
+              ].filter(Boolean).join(' · ')}
+            </span>
           )}
         </span>
       )}
@@ -85,7 +93,7 @@ function SchoolRow({ school, pulse, disabled, onSeen, onOpen }: {
     <ListRow
       leading={
         <span ref={ref} className="block">
-          <Monogram name={school.name} className="h-10 w-10 rounded-xl" />
+          <Monogram name={school.name} logoUrl={logoOf(school)} className="h-10 w-10 rounded-xl" />
         </span>
       }
       title={

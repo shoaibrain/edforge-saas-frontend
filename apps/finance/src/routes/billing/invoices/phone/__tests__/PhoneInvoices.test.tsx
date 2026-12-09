@@ -1,7 +1,7 @@
 /**
  * Invoices on a phone (#717 A3, M3): the count and what is still owed, days
- * late amber under 60 and red from 60, and a row that opens the student's
- * account. No table, no repeats row.
+ * late amber under 60 and red from 60, and a row that opens the invoice
+ * (S13-18). No table, no repeats row.
  *
  * The one data view (#756 §6.5, P4): Status (Issued, Draft, Overdue) and
  * Month in the sheet with a live count of the rows it then shows (OR within a
@@ -11,7 +11,7 @@
  * Status also offers Paid, and an older Paid link (`chip` or `status`) opens
  * on the paid invoices with a Paid chip.
  *
- * Upright, an overdue invoice's amount is in danger ink (#765, F1 and F3); one
+ * An overdue invoice's amount is in danger ink (#765, F1 and F3); one
  * not due yet stays in primary ink, and on its side the phone keeps both plain.
  *
  * Upright, the accountant's Invoices is pushed from Today ("‹ Today"), not a
@@ -35,6 +35,9 @@ const h = vi.hoisted(() => ({
   appNavigate: vi.fn(),
   more: false,
   loadMore: vi.fn(),
+  feeReads: [] as string[],
+  fees: [] as unknown[],
+  listFilters: [] as Record<string, unknown>[],
 }))
 
 vi.mock('@edforge/abac', async (importOriginal) => ({
@@ -50,7 +53,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isError: false, refetch: vi.fn() }),
   YEAR_INVOICE_PAGE: 50,
   useYearInvoices: h.desktopOnly,
-  useYearInvoicePages: () => ({
+  useYearInvoicePages: h.desktopOnly,
+  // The list API (S4-08): the year's pages, with the search the server filters by.
+  useInvoicesInfinite: (_s: string, filters: Record<string, unknown>) => (h.listFilters.push(filters), {
     items: h.year.isLoading || h.year.isError ? [] : h.rows,
     isLoading: h.year.isLoading,
     error: h.year.isError ? new Error('nope') : null,
@@ -59,9 +64,10 @@ vi.mock('@edforge/finance-services', () => ({
     loadMore: h.loadMore,
     refetch: vi.fn(),
   }),
-  useFeeStructures: h.desktopOnly,
+  // Read only when a link asks for extra copies of a fee (S3-12): an empty school id is no read.
+  useFeeStructures: (schoolId: string) => (h.feeReads.push(schoolId), { data: schoolId ? h.fees : undefined, isLoading: false }),
   useGradingPeriods: h.desktopOnly,
-  useInvoicesInfinite: h.desktopOnly,
+  useDashboardSummary: h.desktopOnly,
   useExportInvoicesCsv: h.desktopOnly,
 }))
 vi.mock('../../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's-1' }) }))
@@ -105,6 +111,9 @@ beforeEach(() => {
   h.appNavigate.mockReset()
   h.more = false
   h.loadMore.mockReset()
+  h.feeReads = []
+  h.fees = []
+  h.listFilters = []
   h.search = {}
   h.year = { isLoading: false, isError: false }
   h.rows = [
@@ -124,6 +133,15 @@ const navigatedSearch = () => {
 const names = () => screen.queryAllByRole('link').map((a) => a.textContent ?? '')
 
 describe('PhoneInvoices', () => {
+  it('a search goes to the list API over the whole year, not only the loaded pages (S4-08)', () => {
+    render(<InvoicesPage />)
+    expect(h.listFilters.at(-1)).toEqual({ academicYear: '2083' })
+    cleanup()
+    h.search = { q: 'bina' }
+    render(<InvoicesPage />)
+    expect(h.listFilters.at(-1)).toEqual({ academicYear: '2083', search: 'bina' })
+  })
+
   it("upright, the accountant's Invoices is pushed from Today: the bar goes back to Today, not Finance (A-2)", async () => {
     h.accountant = true
     const { getPhoneChrome } = await import('@edforge/config/phone-chrome')
@@ -162,7 +180,7 @@ describe('PhoneInvoices', () => {
     expect(screen.getByRole('link', { name: /Nisha Bhandari.*Paid/ })).toBeTruthy()
   })
 
-  it('upright, an overdue amount is in danger ink and one not due yet is not; on its side neither is', () => {
+  it('an overdue amount is in danger ink upright and on its side, one not due yet is not (S13-03)', () => {
     const { unmount } = render(<InvoicesPage />)
     expect(screen.getByText('NPR 1,500').className).toContain('state-danger-fg')
     expect(screen.getByText('NPR 3,000').className).not.toContain('state-danger-fg')
@@ -170,7 +188,7 @@ describe('PhoneInvoices', () => {
     setLandscapePhone()
     try {
       render(<InvoicesPage />)
-      expect(screen.getByText('NPR 1,500').className).not.toContain('state-danger-fg')
+      expect(screen.getByText('NPR 1,500').className).toContain('state-danger-fg')
       expect(screen.getByText('12 days late').className).toContain('state-warning-fg')
     } finally {
       setPhone()
@@ -188,10 +206,10 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = screen.getByRole('dialog', { name: 'Filters' })
-    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Overdue', 'Paid'])
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['Issued', 'Draft', 'Late', 'Paid'])
     expect(within(within(sheet).getByRole('radiogroup', { name: 'Month' })).getAllByRole('radio').map((c) => c.textContent)).toEqual(['November 2026', 'December 2026'])
     expect(within(sheet).getByRole('button', { name: 'Show 5 results' })).toBeTruthy()
-    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Overdue' }))
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Late' }))
     expect(within(sheet).getByRole('button', { name: 'Show 2 results' })).toBeTruthy()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Issued' }))
     expect(within(sheet).getByRole('button', { name: 'Show 3 results' })).toBeTruthy()
@@ -206,7 +224,7 @@ describe('PhoneInvoices', () => {
     const { unmount } = render(<InvoicesPage />)
     // Late first, the latest first.
     expect(names().map((n) => n.match(/Pratik Sah|Bina Rana|Nisha|Dev|Esha/)?.[0])).toEqual(['Pratik Sah', 'Bina Rana'])
-    expect(screen.getByRole('button', { name: 'Remove filter Overdue' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove filter Late' })).toBeTruthy()
     unmount()
     h.search = { flag: 'drafts' }
     render(<InvoicesPage />)
@@ -245,14 +263,15 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     expect(names()).toHaveLength(4)
     expect(names().every((n) => n.includes('Student Over'))).toBe(true)
-    expect(screen.getByRole('button', { name: 'Remove filter Overdue more than 30 days' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove filter Late 31+ days' })).toBeTruthy()
   })
 
-  it("a row opens the student's account", () => {
+  it('a row opens the invoice it shows, not the account (S13-18, #959)', () => {
     render(<InvoicesPage />)
-    fireEvent.click(screen.getByRole('link', { name: /Bina Rana/ }))
-    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'stu-0410' }, state: expect.any(Function) })
-    expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Bina Rana' })
+    const row = screen.getByRole('link', { name: /Bina Rana/ })
+    expect(row).toHaveAttribute('href', '/finance/invoices/0410')
+    fireEvent.click(row)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices/$invoiceId', params: { invoiceId: '0410' } })
   })
 
   it('says when there are no invoices, when filters leave none, and when they fail to load', () => {
@@ -292,5 +311,42 @@ describe('PhoneInvoices', () => {
     expect(screen.getByText(/Filtered over the 5 invoices loaded so far/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Load 50 more invoices' }))
     expect(h.loadMore).toHaveBeenCalledTimes(1)
+  })
+
+  describe('extra copies of a fee, by the desktop rule (S3-12, W2-D3)', () => {
+    const fee = (id: string, frequency: string) => ({ id, schoolId: 's-1', name: id, feeType: 'admission', frequency, amount: 5000, currency: 'NPR', isActive: true, academicYearId: 'y', academicYear: '2083', gradeLevels: ['5'], taxRate: 0, taxType: 'none', effectiveFrom: '2026-04-14', createdAt: '', updatedAt: '' })
+    const line = (feeStructureId: string) => [{ id: `l-${feeStructureId}`, feeStructureId, description: feeStructureId, amount: 5000, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: 5000 }]
+    beforeEach(() => {
+      // The annual admission fee is billed to Bina twice, in two periods: only the once-a-year rule sees the repeat.
+      h.rows = [
+        inv('0501', 'Bina Rana', '2026-05-10', 5000, 0, { studentId: 'stu-bina', billingPeriod: 'Baisakh', lineItems: line('adm') }),
+        inv('0502', 'Bina Rana', '2026-11-10', 5000, 0, { studentId: 'stu-bina', billingPeriod: 'Kartik', lineItems: line('adm') }),
+        inv('0503', 'Pratik Sah', '2026-11-01', 4000, 0, { studentId: 'stu-pratik', billingPeriod: 'Kartik', lineItems: line('tui') }),
+      ]
+      h.fees = [fee('adm', 'annual'), fee('tui', 'monthly')]
+    })
+
+    it('reads no fee catalog on an ordinary open', () => {
+      render(<InvoicesPage />)
+      expect(h.feeReads.every((id) => id === '')).toBe(true)
+    })
+
+    it('a same-fee link lists the extra copy the desktop counts, with a chip that clears it', () => {
+      h.search = { flag: 'same_fee' }
+      render(<InvoicesPage />)
+      expect(h.feeReads).toContain('s-1')
+      expect(names()).toHaveLength(1)
+      expect(names()[0]).toContain('Bina Rana')
+      fireEvent.click(screen.getByRole('button', { name: `Remove filter ${en.invoicesMonth.phone.flags.same_fee}` }))
+      expect(navigatedSearch()).toMatchObject({ flag: undefined })
+    })
+
+    it('a test-records link needs no fee catalog', () => {
+      h.rows = [...h.rows, inv('0600', 'Test Student', '2026-11-01', 100, 0)]
+      h.search = { flag: 'test' }
+      render(<InvoicesPage />)
+      expect(h.feeReads.every((id) => id === '')).toBe(true)
+      expect(names()).toEqual([expect.stringContaining('Test Student')])
+    })
   })
 })

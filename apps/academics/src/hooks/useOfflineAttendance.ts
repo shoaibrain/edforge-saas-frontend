@@ -2,10 +2,13 @@
  * useOfflineAttendance Hook
  *
  * Provides offline-resilient attendance state management.
- * - Saves to localStorage on every status change
- * - Auto-saves to server every 30 seconds
+ * - Save queues the marks on this device first, then sends them (one bulk POST)
+ * - A queued save that did not go out is retried every 30 seconds while online,
+ *   and on reconnect. The timer runs only while a save is queued (Q6, S11-05):
+ *   no write without a change, never two sends at once, never an empty send.
+ * - The marks tapped before Save are kept as a local draft (`…:draft`) so a
+ *   reload restores them; a draft is never sent, by the timer or at sign-out.
  * - Tracks online/offline state
- * - Retries failed saves on reconnect
  *
  * Task 1.15: Fix partial-save data loss — only clear entries that succeeded
  * Task 5.1: localStorage cleanup + quota handling
@@ -13,6 +16,16 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { AttendanceStatus, BulkAttendanceResponse } from '../services/academics.service'
+import {
+  ATTENDANCE_DRAFT_PREFIX as STORAGE_PREFIX,
+  attendanceDraftKey,
+  draftOwner,
+  isOwnDraft,
+  registerDraftSender,
+  unsentRollCallKeys,
+  type StorageOwner,
+} from '@edforge/config/user-storage'
+import { recordBulkSectionAttendance } from '../services/academics.service'
 
 export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'error'
 
@@ -28,27 +41,38 @@ interface OfflineAttendanceState {
   entries: AttendanceEntry[]
   lastSavedAt: number | null
   dirty: boolean
+  /** Who took it: another user's or tenant's roll call is never read (S1-10). */
+  owner?: StorageOwner | null
 }
 
-const STORAGE_PREFIX = 'attendance:'
 const AUTO_SAVE_INTERVAL_MS = 30 * 1000 // 30 seconds
 const CLEANUP_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 function getStorageKey(schoolId: string, sectionId: string, date: string) {
-  return `${STORAGE_PREFIX}${schoolId}:${sectionId}:${date}`
+  return attendanceDraftKey(schoolId, sectionId, date)
 }
+
+/** The local draft beside a day's queue: never dirty, so sign-out never sends it (S11-05). */
+export function rollDraftKey(storageKey: string) {
+  return `${storageKey}:draft`
+}
+
+/** The tapped marks before Save; kept on this device only. */
+export type RollDraftEntry = AttendanceEntry
 
 function loadFromStorage(key: string): OfflineAttendanceState | null {
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return null
-    return JSON.parse(raw) as OfflineAttendanceState
+    const state = JSON.parse(raw) as OfflineAttendanceState
+    return isOwnDraft(state) ? state : null
   } catch {
     return null
   }
 }
 
-function saveToStorage(key: string, state: OfflineAttendanceState) {
+function saveToStorage(key: string, unstamped: OfflineAttendanceState) {
+  const state = { ...unstamped, owner: draftOwner() }
   try {
     localStorage.setItem(key, JSON.stringify(state))
   } catch (error: any) {
@@ -106,6 +130,34 @@ function cleanupOldEntries() {
   }
 }
 
+/**
+ * Sign-out sends what is kept here first (S1-10): every roll call this user
+ * took and did not send, by the school, classroom and day in its key. A
+ * record the server refuses stays kept; the rest are marked sent.
+ */
+export async function sendStoredRollCalls(): Promise<void> {
+  for (const key of unsentRollCallKeys()) {
+    const [schoolId, sectionId, date] = key.slice(STORAGE_PREFIX.length).split(':')
+    const state = loadFromStorage(key)
+    if (!schoolId || !sectionId || !date || !state) continue
+    const records = state.entries
+      .filter((e) => e.status !== null)
+      .map((e) => ({ studentId: e.studentId, status: e.status as AttendanceStatus, notes: e.notes || undefined, excuseReason: e.excuseReason || undefined }))
+    if (records.length === 0) continue
+    try {
+      const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records })
+      const failed = new Set((result?.errors ?? []).map((e) => e.studentId))
+      saveToStorage(key, failed.size > 0
+        ? { entries: state.entries.filter((e) => failed.has(e.studentId)), lastSavedAt: Date.now(), dirty: true }
+        : { entries: state.entries, lastSavedAt: Date.now(), dirty: false })
+    } catch {
+      // Still offline or refused: it stays kept, and sign-out asks.
+    }
+  }
+}
+
+registerDraftSender(sendStoredRollCalls)
+
 interface UseOfflineAttendanceOptions {
   schoolId: string
   sectionId: string
@@ -124,12 +176,19 @@ export function useOfflineAttendance({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
   // What is kept on this device and not yet on the server, so a screen can say so after a reload.
-  const [pending, setPending] = useState<AttendanceEntry[] | null>(null)
+  const [pending, setPending] = useState<AttendanceEntry[] | null>(() => {
+    const kept = loadFromStorage(storageKey)
+    return kept?.dirty && kept.entries.length > 0 ? kept.entries : null
+  })
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [lastAttemptAt, setLastAttemptAt] = useState<number | null>(null)
+  const [draft, setDraft] = useState<AttendanceEntry[] | null>(() => loadFromStorage(rollDraftKey(storageKey))?.entries ?? null)
   const dirtyRef = useRef(false)
+  const inFlightRef = useRef(false)
   const entriesRef = useRef<AttendanceEntry[]>([])
-  const autoSaveTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const draftKey = rollDraftKey(storageKey)
+  // A save is queued (kept here, not on the server yet): the only time the timer runs.
+  const queued = pending !== null && pending.length > 0
 
   // Flush to server
   const flushToServer = useCallback(async (enrichedRecords?: Array<{ studentId: string; status: AttendanceStatus; notes?: string; studentName?: string; excuseReason?: string }>) => {
@@ -143,7 +202,9 @@ export function useOfflineAttendance({
         excuseReason: e.excuseReason || undefined,
       }))
 
-    if (records.length === 0) return
+    // Never an empty send, and never two at once (the timer and a reconnect can race).
+    if (records.length === 0 || inFlightRef.current) return
+    inFlightRef.current = true
 
     setSaveStatus('saving')
     setLastAttemptAt(Date.now())
@@ -181,6 +242,8 @@ export function useOfflineAttendance({
       setSaveStatus('saved')
     } catch {
       setSaveStatus(isOnline ? 'error' : 'offline')
+    } finally {
+      inFlightRef.current = false
     }
   }, [onSave, storageKey, isOnline])
 
@@ -211,6 +274,9 @@ export function useOfflineAttendance({
     // Task 5.1: Clean up old entries on mount
     cleanupOldEntries()
 
+    const kept = loadFromStorage(draftKey)
+    setDraft(kept && kept.entries.length > 0 ? kept.entries : null)
+
     const saved = loadFromStorage(storageKey)
     if (saved && saved.entries.length > 0) {
       entriesRef.current = saved.entries
@@ -223,22 +289,31 @@ export function useOfflineAttendance({
         setSaveStatus('saved')
       }
     }
-  }, [storageKey, isOnline])
+  }, [storageKey, draftKey, isOnline])
 
-  // Auto-save timer
+  // Retry timer (Q6): armed only while a save is queued and the browser is online.
   useEffect(() => {
-    autoSaveTimerRef.current = setInterval(() => {
-      if (dirtyRef.current && isOnline) {
-        flushToServer()
-      }
+    if (!queued || !isOnline) return
+    const timer = setInterval(() => {
+      if (dirtyRef.current) void flushToServer()
     }, AUTO_SAVE_INTERVAL_MS)
+    return () => clearInterval(timer)
+  }, [queued, isOnline, flushToServer])
 
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearInterval(autoSaveTimerRef.current)
-      }
+  /** Keeps the tapped marks on this device (restored after a reload); never sent. */
+  const keepDraft = useCallback((entries: AttendanceEntry[]) => {
+    if (entries.length === 0) {
+      clearStorage(draftKey)
+      return
     }
-  }, [isOnline, flushToServer])
+    saveToStorage(draftKey, { entries, lastSavedAt: Date.now(), dirty: false })
+  }, [draftKey])
+
+  /** Drops the draft: it matches the server again, or Save queued it. */
+  const dropDraft = useCallback(() => {
+    clearStorage(draftKey)
+    setDraft(null)
+  }, [draftKey])
 
   // Save entries to localStorage (immediate, on every change)
   const persistLocally = useCallback((entries: AttendanceEntry[]) => {
@@ -278,8 +353,12 @@ export function useOfflineAttendance({
     persistLocally,
     save,
     clearSaved,
+    keepDraft,
+    dropDraft,
     /** Entries kept on this device that the server does not have yet. */
     pending,
+    /** The marks tapped before Save, as kept at mount (local only). */
+    draft,
     savedAt,
     lastAttemptAt,
     retryEveryMs: AUTO_SAVE_INTERVAL_MS,

@@ -98,19 +98,19 @@ describe('Classes and Today agree on what is due', () => {
     const notMarked = await screen.findByRole('region', { name: 'Not marked yet' })
     const rows = within(notMarked).getAllByRole('link')
     expect(rows).toHaveLength(todayNotMarked())
-    expect(within(notMarked).getByRole('link', { name: /5 A/ })).toHaveTextContent('Not taken')
+    expect(within(notMarked).getByRole('link', { name: /5 A/ })).toHaveTextContent('Not marked')
     // The overview says nothing about 6 A: its Tuesday timetable decides.
-    expect(within(notMarked).getByRole('link', { name: /6 A/ })).toHaveTextContent('Not taken')
+    expect(within(notMarked).getByRole('link', { name: /6 A/ })).toHaveTextContent('Not marked')
     // Not expected today: nothing owed.
     expect(within(notMarked).queryByRole('link', { name: /5 B/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /5 B/ })).not.toHaveTextContent('Not taken')
+    expect(screen.getByRole('link', { name: /5 B/ })).not.toHaveTextContent('Not marked')
   })
 
-  it('on its side, the same classroom says Not taken', async () => {
+  it('on its side, the same classroom says Not marked', async () => {
     setLandscapePhone()
     show()
-    expect(await screen.findByRole('link', { name: /Class 5 A/ })).toHaveTextContent('Not taken')
-    expect(screen.getByRole('link', { name: /Class 5 B/ })).not.toHaveTextContent('Not taken')
-    expect(screen.getAllByText('Not taken')).toHaveLength(todayNotMarked())
+    expect(await screen.findByRole('link', { name: /Class 5 A/ })).toHaveTextContent('Not marked')
+    expect(screen.getByRole('link', { name: /Class 5 B/ })).not.toHaveTextContent('Not marked')
+    expect(screen.getAllByText('Not marked')).toHaveLength(todayNotMarked())
   })
 })

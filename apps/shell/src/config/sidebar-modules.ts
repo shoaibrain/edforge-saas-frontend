@@ -22,19 +22,14 @@ import {
   UsersRound,
   CreditCard,
   Wallet,
-  FileSignature,
-  TicketPercent,
   BadgePercent,
   type LucideIcon,
   Calendars,
   ClipboardPlus,
   ClipboardList,
-  BookOpen,
   Calendar,
   Baby,
   Bug,
-  Paintbrush,
-  BarChart3,
   History,
   CircleUser,
   SlidersHorizontal,
@@ -43,7 +38,6 @@ import {
   Network,
   CalendarDays,
   BellRing,
-  ClipboardCheck,
   Layers,
   Building2,
   UserCheck,
@@ -56,10 +50,10 @@ import {
   Shield,
   User,
   Bell,
+  FileSignature,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { CrayonHue } from '@edforge/ui'
-import type { CalendarFlag } from '@edforge/config/calendar-flags'
 import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 import type { PhonePersona } from '../lib/phone-persona'
@@ -76,6 +70,8 @@ export interface NavItemPermission {
 export interface NavItem {
   id: string
   label: string
+  /** The full `nav:` key of the name, when it is not `sidebar.<id>` (a persona place, lib/persona-places). */
+  labelKey?: string
   icon: LucideIcon
   href?: string
   onClick?: () => void
@@ -95,9 +91,6 @@ export interface NavItem {
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
 
-  // Shown only while this calendar rollout flag (FL-01) is on for the tenant
-  requiresCalendarFlag?: CalendarFlag
-
   // Badge for notifications/counts
   badge?: number | string
 
@@ -111,6 +104,8 @@ export interface NavItem {
 export interface NavItemGroup {
   id: string
   label?: string  // Group header like "ACCOUNT", "WORKSPACE"
+  /** Drawn below a rule (P-4: Calendar and Settings under the persona's places). */
+  separated?: boolean
   items: NavItem[]
 }
 
@@ -130,7 +125,6 @@ export type SidebarModule =
   | 'academics'
   | 'finance'
   | 'people'
-  | 'analytics'
   | 'parent-portal'
   | 'student-portal'
   | 'schools'
@@ -144,7 +138,8 @@ export type SidebarModule =
 
 const homeModule: ModuleConfig = {
   id: 'home',
-  title: 'Home',
+  // Staff call /home Today (P-1, S9-06): the tab title reads "Today · EdForge".
+  title: 'Today',
   groups: [
     {
       id: 'main',
@@ -176,7 +171,6 @@ const homeModule: ModuleConfig = {
           icon: CalendarDays,
           href: '/calendar',
           permission: { action: 'view', resource: 'calendar' },
-          requiresCalendarFlag: 'calendarHomes',
         },
         // Analytics is PARKED (backend 403) — hidden from nav. The /analytics
         // route renders a placeholder. See docs/deferred/parked-mfes.md.
@@ -325,16 +319,18 @@ const canSeeActivity = (user: UserIdentity, activeSchoolId: string | null) =>
   user.globalRole === 'TenantAdmin' || (!!activeSchoolId && schoolsWithRole(user, 'Principal').includes(activeSchoolId))
 
 /**
- * Settings (#711 HIG IA): ten rows in three groups plus one Activity log row.
- * This one list drives the desktop sidebar (master) and the phone root list,
- * so no link ever appears twice. Grades, rooms, users and roles belong to
- * their modules (PR-5); module shortcuts (fees, gateways) live in Finance.
+ * Settings (#711 HIG IA, D1): You, This school and Organization, plus one
+ * Activity log row. This one list drives the desktop sidebar (master) and the
+ * phone root list. Settings holds you and organization-wide admin; a module's
+ * setup lives in that module and is only linked from here: the school year,
+ * periods, grades and rooms in Academics (S2-12), fees and gateways in
+ * Finance. The school calendar is the top-level Calendar, not an Academics row.
  */
 const settingsModule: ModuleConfig = {
   id: 'settings',
   title: 'Settings',
   icon: Settings,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'you',
@@ -375,30 +371,6 @@ const settingsModule: ModuleConfig = {
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
         },
-        {
-          id: 'school-year',
-          label: 'Calendar & terms',
-          icon: CalendarDays,
-          href: '/settings/school/year',
-          permission: { action: 'view', resource: 'settings:school' },
-          requiresActiveSchool: true,
-        },
-        {
-          id: 'school-attendance',
-          label: 'Attendance policy',
-          icon: ClipboardCheck,
-          href: '/settings/school/attendance',
-          permission: { action: 'view', resource: 'settings:school' },
-          requiresActiveSchool: true,
-        },
-        {
-          id: 'branding',
-          label: 'Branding',
-          icon: Paintbrush,
-          href: '/settings/branding',
-          permission: { action: 'view', resource: 'branding' },
-          requiresActiveSchool: true,
-        },
       ],
     },
     {
@@ -417,6 +389,21 @@ const settingsModule: ModuleConfig = {
           label: 'Organization',
           icon: Network,
           href: '/settings/organization',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          // Who can sign in, and what each school role can do: organization-wide, so Settings › Organization (S2-14, R4-2).
+          id: 'users-access',
+          label: 'Users & access',
+          icon: UserCheck,
+          href: '/settings/organization/access',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'rbac-security',
+          label: 'Roles & permissions',
+          icon: ShieldUser,
+          href: '/settings/organization/roles',
           tenantRoles: ['TenantAdmin'],
         },
         ...(import.meta.env.DEV
@@ -457,7 +444,7 @@ const academicsModule: ModuleConfig = {
   id: 'academics',
   title: 'Academics',
   icon: GraduationCap,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'main',
@@ -488,15 +475,6 @@ const academicsModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
-          // Curriculum: Courses main view; Grade Levels/Standards in "Configure"
-          id: 'curriculum',
-          label: 'Curriculum',
-          icon: BookOpen,
-          href: '/academics/curriculum',
-          permission: { action: 'view', resource: 'courses' },
-          requiresActiveSchool: true,
-        },
-        {
           // Exams: school + academic-year scoped exam management (term exams,
           // scores, result cards). School-scoped, not per-section.
           id: 'exams',
@@ -507,7 +485,8 @@ const academicsModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
-          // The school calendar lives at /calendar (#717 CA-01); Academics links into it.
+          // The school calendar lives at /calendar (#717 CA-01); Academics links
+          // into it (P-4 sidebars board, S2-15).
           id: 'academics-calendar',
           label: 'Calendar',
           icon: CalendarDays,
@@ -550,7 +529,7 @@ const academicsModule: ModuleConfig = {
         },
         {
           id: 'school-rooms',
-          label: 'Rooms and departments',
+          label: 'Rooms',
           icon: Building2,
           href: '/academics/setup/rooms',
           permission: { action: 'view', resource: 'settings:school' },
@@ -565,31 +544,27 @@ const financeModule: ModuleConfig = {
   id: 'finance',
   title: 'Finance',
   icon: Wallet,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'main',
       items: [
         { id: 'finance-home', label: 'Overview', icon: GalleryVerticalEnd, href: '/finance', permission: { action: 'view', resource: 'billing' } },
-      ],
-    },
-    {
-      id: 'billing',
-      label: 'BILLING',
-      items: [
+        // Credit notes and Fees billed twice open from links on the Overview and
+        // Invoices pages (P-4 sidebars board, S2-15). Family agreements are a
+        // place of their own (Round 4, C-08).
         { id: 'invoices', label: 'Invoices', icon: CreditCard, href: '/finance/invoices', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'student-accounts', label: 'Student Accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'student-accounts', label: 'Student accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'payments', label: 'Payments', icon: Wallet, href: '/finance/payments', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'credit-notes', label: 'Credit Notes', icon: TicketPercent, href: '/finance/credit-notes', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
     {
-      id: 'configuration',
-      label: 'CONFIGURATION',
+      id: 'setup',
+      label: 'Setup',
       items: [
-        { id: 'fee-structures', label: 'Fee Structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'discount-rules', label: 'Discount Rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'fee-structures', label: 'Fee structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'discount-rules', label: 'Discount rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
   ],
@@ -604,7 +579,7 @@ const peopleModule: ModuleConfig = {
   id: 'people',
   title: 'People',
   icon: Users,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'main',
@@ -634,72 +609,9 @@ const peopleModule: ModuleConfig = {
           permission: { action: 'view', resource: 'staff' },
           requiresActiveSchool: true,
         },
-        {
-          // Staff attendance (hajiri): only while the school has it on (Settings › school › Attendance)
-          id: 'people-attendance',
-          label: 'Attendance',
-          icon: ClipboardList,
-          href: '/people/attendance',
-          permission: { action: 'view', resource: 'staff' },
-          requiresActiveSchool: true,
-          requiresSchoolFeature: 'staffAttendance',
-        },
         // HR Admin nav intentionally omitted — HR administration (payroll,
         // reviews, contracts) is out of scope for V1 and ships in a later
         // release. Don't surface a non-shippable placeholder in the nav.
-      ],
-    },
-    {
-      // Who can sign in, and what each school role can do — moved here from Settings (#711 PR-5).
-      id: 'access',
-      label: 'Access',
-      items: [
-        {
-          id: 'users-access',
-          label: 'Users & access',
-          icon: UserCheck,
-          href: '/people/access',
-          tenantRoles: ['TenantAdmin'],
-        },
-        {
-          id: 'rbac-security',
-          label: 'Roles & permissions',
-          icon: ShieldUser,
-          href: '/people/roles',
-          tenantRoles: ['TenantAdmin'],
-        },
-      ],
-    },
-  ],
-}
-
-// ============================================================================
-// ANALYTICS MODULE - Tenant adoption insights, dashboards, exports
-// ============================================================================
-
-const analyticsModule: ModuleConfig = {
-  id: 'analytics',
-  title: 'Analytics',
-  icon: BarChart3,
-  backTo: { path: '/home', label: 'Back to Home' },
-  groups: [
-    {
-      id: 'main',
-      items: [
-        {
-          id: 'analytics-overview',
-          label: 'Overview',
-          icon: GalleryVerticalEnd,
-          href: '/analytics',
-          permission: { action: 'view', resource: 'analytics' },
-        },
-        {
-          id: 'analytics-dashboard',
-          label: 'Adoption Dashboard',
-          icon: BarChart3,
-          href: '/analytics/dashboard',
-          permission: { action: 'view', resource: 'analytics' },
-        },
       ],
     },
   ],
@@ -713,7 +625,7 @@ const studentPortalModule: ModuleConfig = {
   id: 'student-portal',
   title: 'Student Portal',
   icon: GraduationCap,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'academics',
@@ -753,7 +665,7 @@ const parentPortalModule: ModuleConfig = {
   id: 'parent-portal',
   title: 'Family Portal',
   icon: Baby,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [
     {
       id: 'children',
@@ -812,7 +724,7 @@ const calendarModule: ModuleConfig = {
   id: 'calendar',
   title: 'Calendar',
   icon: CalendarDays,
-  backTo: { path: '/home', label: 'Back to Home' },
+  backTo: { path: '/home', label: 'Back to Today' },
   groups: [],
 }
 
@@ -835,7 +747,6 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   academics: academicsModule,
   finance: financeModule,
   people: peopleModule,
-  analytics: analyticsModule,
   'student-portal': studentPortalModule,
   'parent-portal': parentPortalModule,
   schools: schoolsModule,
@@ -849,15 +760,15 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
 // own: each row names an item of a module group by id, with the sheet's icon.
 // ============================================================================
 
-export type AccountSheetGroupId = 'school-setup' | 'finance-setup' | 'people-setup' | 'you'
+export type AccountSheetGroupId = 'school-setup' | 'finance-setup' | 'organization' | 'you'
 
 interface AccountSheetSource {
   /** The crayon of the group's icon chips. */
   tone: CrayonHue
   module: SidebarModule
   group: string
-  /** Item ids of that group, in the sheet's order, each with the sheet's icon. */
-  rows: [itemId: string, icon: LucideIcon][]
+  /** Item ids of that group, in the sheet's order, each with the sheet's icon; a third entry names another group of the module. */
+  rows: [itemId: string, icon: LucideIcon, fromGroup?: string][]
 }
 
 const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
@@ -867,15 +778,16 @@ const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
     group: 'setup',
     rows: [['academics-year', Calendar], ['academics-periods', Clock], ['school-grades', Presentation], ['school-rooms', LayoutGrid]],
   },
-  'finance-setup': { tone: 'gold', module: 'finance', group: 'configuration', rows: [['fee-structures', Coins], ['discount-rules', ReceiptText]] },
-  'people-setup': { tone: 'orange', module: 'people', group: 'access', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
+  // Family agreements open from here on a phone (Round 4, C-08): an accountant upright never lands on the Finance overview.
+  'finance-setup': { tone: 'gold', module: 'finance', group: 'setup', rows: [['agreements', FileSignature, 'main'], ['fee-structures', Coins], ['discount-rules', ReceiptText]] },
+  organization: { tone: 'orange', module: 'settings', group: 'organization', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
   you: { tone: 'teal', module: 'settings', group: 'you', rows: [['my-account', User], ['security', Shield], ['preferences', Bell]] },
 }
 
 /** School leads set the school up; an accountant sets up fees; everyone else sees their own settings. */
 const ACCOUNT_SHEET_GROUPS: Record<PhonePersona, AccountSheetGroupId[]> = {
-  admin: ['school-setup', 'finance-setup', 'people-setup'],
-  principal: ['school-setup', 'finance-setup', 'people-setup'],
+  admin: ['school-setup', 'finance-setup', 'organization'],
+  principal: ['school-setup', 'finance-setup', 'organization'],
   accountant: ['finance-setup', 'you'],
   teacher: ['you'],
 }
@@ -892,16 +804,49 @@ export function accountSheetTone(group: string): CrayonHue {
 export function accountSheetGroups(persona: PhonePersona | null): NavItemGroup[] {
   return (persona ? ACCOUNT_SHEET_GROUPS[persona] : (['you'] as const)).map((id) => {
     const source = ACCOUNT_SHEET_SOURCES[id]
-    const items = SIDEBAR_MODULES[source.module].groups.find((g) => g.id === source.group)?.items ?? []
+    const groupItems = (group: string) => SIDEBAR_MODULES[source.module].groups.find((g) => g.id === group)?.items ?? []
     return {
       id,
-      items: source.rows.flatMap(([itemId, icon]) => {
-        const item = items.find((i) => i.id === itemId)
+      items: source.rows.flatMap(([itemId, icon, fromGroup]) => {
+        const item = groupItems(fromGroup ?? source.group).find((i) => i.id === itemId)
         return item ? [{ ...item, icon }] : []
       }),
     }
   })
 }
+
+// ============================================================================
+// ACCOUNT MENU - the avatar menu on tablet and desktop (P-4, S7-06): Settings'
+// own groups, You / This school / Organization (the activity log closes
+// Organization), then "Set up in their module": one row per module whose
+// Setup group the person may open. Like the sheet, it adds no link of its own.
+// ============================================================================
+
+export type AccountMenuGroupId = 'you' | 'this-school' | 'organization'
+
+const settingsGroup = (id: string) => settingsModule.groups.find((g) => g.id === id)?.items ?? []
+
+/** You / This school / Organization, before the ABAC filter. The dev-only Auth Debug page stays in Settings. */
+export const ACCOUNT_MENU_GROUPS: NavItemGroup[] = [
+  { id: 'you', items: settingsGroup('you') },
+  { id: 'this-school', items: settingsGroup('this-school') },
+  { id: 'organization', items: [...settingsGroup('organization'), ...settingsGroup('activity')].filter((i) => i.id !== 'auth-debug') },
+]
+
+/**
+ * Settings on the rail and the sidebar (P-4, S7-11): its own groups, the
+ * activity log closing Organization as on the board. One stable array, since
+ * the ABAC filter memoizes on it.
+ */
+export const SETTINGS_WIDE_GROUPS: NavItemGroup[] = settingsModule.groups
+  .filter((g) => g.id !== 'activity')
+  .map((g) => (g.id === 'organization' ? { ...g, items: [...g.items, ...settingsGroup('activity')] } : g))
+
+/** One group per module with a Setup group; the menu links its first item the person may open. */
+export const ACCOUNT_MENU_SETUP: NavItemGroup[] = (['academics', 'finance'] as const).map((module) => ({
+  id: module,
+  items: SIDEBAR_MODULES[module].groups.find((g) => g.id === 'setup')?.items ?? [],
+}))
 
 /**
  * Get module config by ID
@@ -961,7 +906,6 @@ export function detectModuleFromPath(pathname: string): SidebarModule {
   if (pathname.startsWith('/academics')) return 'academics'
   if (pathname.startsWith('/finance')) return 'finance'
   if (pathname.startsWith('/people')) return 'people'
-  if (pathname.startsWith('/analytics')) return 'analytics'
   if (pathname.startsWith('/student-portal')) return 'student-portal'
   if (pathname.startsWith('/parent-portal')) return 'parent-portal'
   if (pathname === '/schools' || pathname.startsWith('/schools/')) return 'schools'

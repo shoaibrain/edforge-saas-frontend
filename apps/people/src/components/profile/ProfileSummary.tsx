@@ -12,10 +12,10 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, cn } from '@edforge/ui'
-import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, workingDaysOff, type PersonRow } from '../../lib/people'
+import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, staffCode, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, Tile } from '../people-ui/parts'
-import { HeadLink, Legend, PCard, Pending, SeriesBar } from '../people-ui/kit'
+import { HeadLink, Legend, PCard, SeriesBar } from '../people-ui/kit'
 import { eventText } from '../people-ui/audit'
 import { SERIES_FILL, SOFT } from '../people-ui/tones'
 
@@ -166,20 +166,20 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
         >
           <SeriesBar
             label={[...byType].map(([k, v]) => `${typeName(k)} ${v}`).join(', ') || t('profile.summary.noLeave')}
-            parts={[...[...byType].map(([k, v]) => ({ value: v, fill: SERIES_FILL[leaveSeries(k)] })), { value: total > 0 ? Math.max(total * 2, 1) : 0, fill: '' }]}
+            parts={[...byType].map(([k, v]) => ({ value: v, fill: SERIES_FILL[leaveSeries(k)] }))}
           />
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Legend items={[...[...byType].map(([k, v]) => ({ fill: SERIES_FILL[leaveSeries(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) })), { tone: 'rest' as const, label: t('profile.leaveCard.allowed') }]} />
-            <Pending>{t('profile.needsPolicy')}</Pending>
-          </span>
-          <p className="text-xs text-[rgb(var(--text-secondary))]">{total === 0 ? t('profile.summary.noLeave') : t('profile.leaveCard.note')}</p>
+          {total === 0 ? (
+            <p className="text-xs text-[rgb(var(--text-secondary))]">{t('profile.summary.noLeave')}</p>
+          ) : (
+            <Legend items={[...byType].map(([k, v]) => ({ fill: SERIES_FILL[leaveSeries(k)], label: typeName(k), count: t('profile.summary.days', { count: v, n: n(v) }) }))} />
+          )}
         </PCard>
       </div>
 
       <aside className="flex flex-col gap-5">
         <PCard title={t('profile.summary.about')} aside={canManage && onEdit ? <HeadLink onClick={onEdit}>{t('profile.aboutCard.edit')}</HeadLink> : undefined} bodyClassName="px-4 py-3">
           <dl>
-            <Line label={t('profile.aboutCard.staffId')}><span className="font-mono text-xs">{s.staffUniqueId || '—'}</span></Line>
+            <Line label={t('profile.aboutCard.staffId')}><span className="font-mono text-xs">{staffCode(s) ?? '—'}</span></Line>
             <Line label={t('profile.about.phone')}>{s.phone ? <a className="hover:underline" href={`tel:${s.phone.replace(/\s+/g, '')}`}>{s.phone}</a> : <span className="text-[rgb(var(--state-warning-fg))]">{t('profile.about.none')}</span>}</Line>
             <Line label={t('profile.about.email')}>{s.email ? <a className="break-all hover:underline" href={`mailto:${s.email}`}>{s.email}</a> : '—'}</Line>
             {address && (
@@ -222,7 +222,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
               {row.login === 'active' && (
                 <Line label={t('ready.fact.login')}>
                   {row.account?.lastLoginAt ? t('profile.loginCard.active', { when: daysAgo(t, row.account.lastLoginAt, today, i18n.language) }) : t('profile.loginCard.activeNoDate')}
-                  {row.account?.mfaEnabled !== undefined && <Quiet>{row.account.mfaEnabled ? t('profile.loginCard.twoStepOn') : t('profile.loginCard.twoStepOff')}</Quiet>}
+                  {typeof row.account?.mfaEnabled === 'boolean' && <Quiet>{row.account.mfaEnabled ? t('profile.loginCard.twoStepOn') : t('profile.loginCard.twoStepOff')}</Quiet>}
                 </Line>
               )}
               {s.email && <Line label={t('profile.loginCard.email')}><span className="break-all">{s.email}</span></Line>}
@@ -254,7 +254,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                   const actor = rows.find((r) => r.staff.userId === e.actor.userId)
                   return (
                     <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
-                      <Avatar name={actor?.name ?? '?'} size="sm" />
+                      <Avatar decorative name={actor?.name ?? '?'} size="sm" />
                       <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
                       <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
                     </li>

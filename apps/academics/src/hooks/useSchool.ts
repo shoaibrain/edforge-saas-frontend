@@ -5,22 +5,18 @@
  * academic years and grading periods (terms).
  */
 
-import { retrySingleHolder, retryTransient, singleHolderMessageKey } from '@edforge/api-client/errors'
-import { i18n } from '@edforge/i18n'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { currentAcademicYearKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
+import { retryTransient } from '@edforge/api-client/errors'
+import { useQuery } from '@tanstack/react-query'
 import {
   getSchoolProfile,
   getAcademicYears,
   getCurrentAcademicYear,
   getGradingPeriods,
-  setCurrentAcademicYear,
-  updateAcademicYearStatus,
   type SchoolProfileDto,
   type AcademicYearResponseDto,
   type GradingPeriodResponseDto,
 } from '../services/school.service'
-import { parseApiError } from '../services/academics.service'
 
 // ============================================================================
 // QUERY KEYS
@@ -32,8 +28,8 @@ export const schoolKeys = {
     [...schoolKeys.all, 'profile', schoolId] as const,
   academicYears: (schoolId: string) =>
     [...schoolKeys.all, 'academic-years', schoolId] as const,
-  currentYear: (schoolId: string) =>
-    [...schoolKeys.all, 'current-year', schoolId] as const,
+  /** The one current-year entry the shell and every module share (S4-01). */
+  currentYear: (schoolId: string) => currentAcademicYearKey(schoolId),
   gradingPeriods: (schoolId: string, yearId: string) =>
     [...schoolKeys.all, 'grading-periods', schoolId, yearId] as const,
 }
@@ -85,11 +81,11 @@ export function useAcademicYears(schoolId: string, enabled = true) {
  * Hook to fetch the current academic year for a school
  */
 export function useCurrentAcademicYear(schoolId: string, enabled = true) {
-  return useQuery<AcademicYearResponseDto, Error>({
+  return useQuery<AcademicYearResponseDto | null, Error>({
     queryKey: schoolKeys.currentYear(schoolId),
     queryFn: () => getCurrentAcademicYear(schoolId),
     enabled: enabled && !!schoolId,
-    staleTime: 10 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
     refetchOnWindowFocus: false,
     retry: retryTransient(2),
   })
@@ -113,65 +109,5 @@ export function useGradingPeriods(
     enabled: enabled && !!schoolId && !!yearId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-  })
-}
-
-// ============================================================================
-// SET CURRENT ACADEMIC YEAR
-// ============================================================================
-
-export function useSetCurrentAcademicYear() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    AcademicYearResponseDto,
-    Error,
-    { schoolId: string; yearId: string }
-  >({
-    mutationFn: ({ schoolId, yearId }) =>
-      retrySingleHolder(() => setCurrentAcademicYear(schoolId, yearId)),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.academicYears(variables.schoolId),
-      })
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.currentYear(variables.schoolId),
-      })
-      toast.success('Academic year set as current')
-    },
-    onError: (error) => {
-      const holderKey = singleHolderMessageKey(error)
-      toast.error(holderKey ? String(i18n.t(`common:${holderKey}`)) : parseApiError(error).message)
-    },
-  })
-}
-
-// ============================================================================
-// UPDATE ACADEMIC YEAR STATUS
-// ============================================================================
-
-export function useUpdateAcademicYearStatus() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    AcademicYearResponseDto,
-    Error,
-    { schoolId: string; yearId: string; status: AcademicYearResponseDto['status'] }
-  >({
-    mutationFn: ({ schoolId, yearId, status }) =>
-      updateAcademicYearStatus(schoolId, yearId, status),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.academicYears(variables.schoolId),
-      })
-      queryClient.invalidateQueries({
-        queryKey: schoolKeys.currentYear(variables.schoolId),
-      })
-      toast.success('Academic year status updated')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
   })
 }

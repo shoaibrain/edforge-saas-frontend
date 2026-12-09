@@ -239,7 +239,7 @@ function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModal
       title={t('security.changePassword')}
       description={t('security.changePasswordDescription')}
       size="md"
-      presentation="auto"
+      presentation="panel"
     >
       {formError && (
         <InlineAlert variant="danger" className="mb-5">

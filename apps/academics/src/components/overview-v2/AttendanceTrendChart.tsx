@@ -1,7 +1,7 @@
 /**
  * AttendanceTrendChart — V2
  *
- * 30-day attendance rate area chart with 80% threshold reference line,
+ * 30-day attendance rate area chart with the attendance target line (ATTENDANCE_TARGET),
  * custom HTML legend, and V2 token-based styling.
  */
 
@@ -21,8 +21,9 @@ import { ArrowRight } from 'lucide-react'
 import { useV2ChartColors } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { AttendanceTrendPoint } from '../../hooks/useAcademicsOverview'
+import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
 
-const THRESHOLD = 80
+const THRESHOLD = ATTENDANCE_TARGET
 
 function TrendSkeleton() {
   return (
@@ -78,13 +79,12 @@ interface AttendanceTrendChartProps {
   bare?: boolean
 }
 
-/** Reusable footer link → the attendance view (also usable as a WidgetCard footer). */
-export function AttendanceTrendChartFooter() {
+/** The footer link → the school's attendance, on the Academics overview. */
+function AttendanceTrendChartFooter() {
   const { t } = useTranslation('academics')
   return (
     <Link
-      to="/classrooms"
-      search={{ tab: 'attendance' }}
+      to="/"
       className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--accent-enrollment-text))]"
     >
       {t('moduleOverview.attendanceTrend.viewAttendance')}

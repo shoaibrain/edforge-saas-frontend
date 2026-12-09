@@ -1,5 +1,5 @@
 /**
- * Roles & permissions (/people/roles): one card per school role, read from
+ * Roles & permissions (/settings/organization/roles): one card per school role, read from
  * the server's role defaults against its catalog, mocked at the apiGet
  * boundary; "Held by" counts a complete GET /users list and reads "—" past
  * the cap.
@@ -84,8 +84,8 @@ function serve({ refused = false, users = { items: PEOPLE, hasMore: false } as R
 
 function renderPage() {
   const rootRoute = createRootRoute({ component: Outlet })
-  const page = createRoute({ getParentRoute: () => rootRoute, path: '/people/roles', component: RolesPage })
-  const router = createRouter({ routeTree: rootRoute.addChildren([page]), history: createMemoryHistory({ initialEntries: ['/people/roles'] }) })
+  const page = createRoute({ getParentRoute: () => rootRoute, path: '/settings/organization/roles', component: RolesPage })
+  const router = createRouter({ routeTree: rootRoute.addChildren([page]), history: createMemoryHistory({ initialEntries: ['/settings/organization/roles'] }) })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
@@ -186,9 +186,9 @@ describe('Roles & permissions page', () => {
     renderPage()
 
     const held = await screen.findByRole('link', { name: 'Held by 2 people' })
-    expect(held).toHaveAttribute('href', '/people/access?schoolRole=Principal')
-    expect(screen.getByRole('link', { name: 'Held by 1 person' })).toHaveAttribute('href', '/people/access?schoolRole=Teacher')
-    expect(screen.getByRole('link', { name: 'Organization admins' })).toHaveAttribute('href', '/people/access?role=TenantAdmin')
+    expect(held).toHaveAttribute('href', '/settings/organization/access?schoolRole=Principal')
+    expect(screen.getByRole('link', { name: 'Held by 1 person' })).toHaveAttribute('href', '/settings/organization/access?schoolRole=Teacher')
+    expect(screen.getByRole('link', { name: 'Organization admins' })).toHaveAttribute('href', '/settings/organization/access?role=TenantAdmin')
   })
 
   it('reads "—" when the list is too long to count', async () => {

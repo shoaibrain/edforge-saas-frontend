@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 import { can } from '@edforge/abac'
+import { bsRange } from '@edforge/date-utils'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type * as Abac from '@edforge/abac'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
@@ -18,6 +19,8 @@ const state = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   user: null as unknown,
   schoolId: 'school-sm' as string | null,
+  /** Grading periods to serve instead of the one Term 3. */
+  terms: null as Record<string, string>[] | null,
 }))
 const navigate = vi.hoisted(() => vi.fn())
 const apiGet = vi.hoisted(() => vi.fn())
@@ -35,7 +38,6 @@ vi.mock('@edforge/abac', async (importOriginal) => {
   return {
     ...real,
     usePermissionCheck: () => (ctx: Parameters<typeof real.can>[1]) => real.can(state.user as UserIdentity, ctx),
-    useCalendarFlag: () => true,
   }
 })
 vi.mock('@edforge/date-utils', async (importOriginal) => ({
@@ -61,7 +63,9 @@ function respond(url: string, params?: Record<string, string>) {
       const reason = d === '2026-12-13' ? 'holiday' : d === '2027-01-01' ? 'holiday' : weekday === 6 ? 'weekend' : undefined
       days.push({ date: d, weekday, calendarDate: d, isInstructionalDay: !reason, ...(reason && { reason }), source: 'calendar' })
     }
-    return { days, schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: days.filter((d) => d.isInstructionalDay).length }
+    const ledger = { days, schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: days.filter((d) => d.isInstructionalDay).length }
+    // With include=blocks the ledger carries the range's blocks (#873).
+    return String(params!.include).split(',').includes('blocks') ? { ...ledger, blocks: (respond('/calendar-blocks', params) as { items: unknown[] }).items } : ledger
   }
   if (url === '/calendar-blocks') {
     const all = [
@@ -75,7 +79,7 @@ function respond(url: string, params?: Record<string, string>) {
   if (url.endsWith('/academic-years/current')) return { yearId: 'y1' }
   if (url.endsWith('/grading-periods')) {
     return {
-      items: [{ termId: 't3', name: 'Term 3', startDate: '2026-11-01', endDate: '2027-01-31', examStartDate: '2026-11-17', examEndDate: '2026-11-21', gradesDueDate: '2026-12-02' }],
+      items: state.terms ?? [{ termId: 't3', name: 'Term 3', startDate: '2026-11-01', endDate: '2027-01-31', examStartDate: '2026-11-17', examEndDate: '2026-11-21', gradesDueDate: '2026-12-02' }],
     }
   }
   throw new Error(`unexpected ${url}`)
@@ -103,6 +107,7 @@ beforeEach(() => {
   apiGet.mockImplementation(async (url: string, params?: Record<string, string>) => respond(url, params))
   state.user = person('Principal')
   state.schoolId = SCHOOL
+  state.terms = null
 })
 
 afterEach(() => resetViewport())
@@ -177,10 +182,12 @@ describe('on a phone at 360', () => {
       'Closures and holidays',
       'Terms and exam weeks',
       'Staff days',
+      'Fee due dates',
+      'Staff leave',
     ])
     fireEvent.click(within(sheet).getByRole('switch', { name: 'Terms and exam weeks' }))
-    expect(lastSearch()).toMatchObject({ search: { layers: 'events,closures,staff' }, replace: true })
-    expect(JSON.parse(window.localStorage.getItem(`edforge.calendar.layers.u-Principal.${SCHOOL}`)!)).toEqual(['events', 'closures', 'staff'])
+    expect(lastSearch()).toMatchObject({ search: { layers: 'events,closures,staff,fees,leave' }, replace: true })
+    expect(JSON.parse(window.localStorage.getItem(`edforge.calendar.layers.u-Principal.${SCHOOL}`)!)).toEqual(['events', 'closures', 'staff', 'fees', 'leave'])
   })
 
   it('hides the closures layer from an accountant and never reads the ledger for them', async () => {
@@ -197,17 +204,46 @@ describe('on a phone at 360', () => {
 describe('on desktop', () => {
   beforeEach(() => setDesktop({ width: 1440 }))
 
-  it('shows Month (N1): the toolbar title and term, closed days named, and the layers in the sidebar', async () => {
+  it('names the terms covering the month shown, not today’s term: Bhadra, Poush across two, Magh, and none in Chaitra (#976 QA P1-6)', async () => {
+    const month = (m: number) => bsRange(2083, m)!
+    // Today (15 Mangsir) is in Term 2.
+    state.terms = [
+      { termId: 't1', name: 'Term 1', startDate: month(1).start, endDate: month(4).end },
+      { termId: 't2', name: 'Term 2', startDate: month(5).start, endDate: '2026-12-30' },
+      { termId: 't3', name: 'Term 3', startDate: '2026-12-31', endDate: month(11).end },
+    ]
+    const cases: [string, string, string | null, RegExp | null][] = [
+      ['2083-05-10', 'Bhadra 2083', 'Term 2 · ', /Term [13]/],
+      ['2083-09-10', 'Poush 2083', 'Term 2 and Term 3 · ', /Term 1/],
+      ['2083-10-10', 'Magh 2083', 'Term 3 · ', /Term [12]/],
+      ['2083-12-10', 'Chaitra 2083', null, /Term \d/],
+    ]
+    for (const [date, title, line, absent] of cases) {
+      const { unmount } = show({ view: 'month', date })
+      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+      await waitFor(() => expect(screen.getAllByText(/\d+ school days/).length).toBeGreaterThan(0))
+      // The terms read lands with the ledger's; wait for the month's own line.
+      if (line) await waitFor(() => expect(screen.getAllByText(new RegExp(`(^| · )${line}\\d+ school days`)).length).toBeGreaterThan(0))
+      else await waitFor(() => expect(apiGet.mock.calls.some(([u]) => String(u).endsWith('/grading-periods'))).toBe(true))
+      expect(screen.queryByText(absent!)).toBeNull()
+      unmount()
+    }
+  })
+
+  it('shows Month (N1): the toolbar title and term, closed days named, and the layers behind Calendars', async () => {
     show()
     expect(screen.getByRole('heading', { level: 1, name: 'Mangsir 2083' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/Term 3 · \d+ school days/)).toBeInTheDocument())
     expect(screen.getByText('Bibah Panchami · closed')).toBeInTheDocument()
-    const sidebar = screen.getByRole('complementary', { name: 'Calendar sidebar' })
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    const sidebar = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(sidebar).getAllByRole('checkbox').map((c) => c.textContent)).toEqual([
       'School events',
       'Closures and holidays',
       'Terms and exam weeks',
       'Staff days',
+      'Fee due dates',
+      'Staff leave',
     ])
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(lastSearch().search).toMatchObject({ date: '2083-09-15' })
@@ -226,25 +262,26 @@ describe('on desktop', () => {
   it('opens a shared link on the named school when the viewer can see it, else on their own', async () => {
     state.user = person(null, 'TenantAdmin')
     const first = show({ school: 'school-gg' })
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/calendar-blocks', expect.objectContaining({ schoolId: 'school-gg' }), expect.anything()))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/attendance/school-calendar', expect.objectContaining({ schoolId: 'school-gg' }), expect.anything()))
     first.unmount()
     apiGet.mockClear()
     state.user = person('Principal')
     show({ school: 'school-gg' })
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/calendar-blocks', expect.objectContaining({ schoolId: SCHOOL }), expect.anything()))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/attendance/school-calendar', expect.objectContaining({ schoolId: SCHOOL }), expect.anything()))
     expect(apiGet.mock.calls.some(([, p]) => p?.schoolId === 'school-gg')).toBe(false)
   })
 })
 
 describe('the permission matrix reaches the page', () => {
   it.each([
-    ['Teacher', 4],
+    ['Teacher', 5],
     ['Accountant', 3],
   ] as const)('%s gets %i layers', async (role, count) => {
     setDesktop({ width: 1440 })
     state.user = person(role)
     show()
-    const sidebar = screen.getByRole('complementary', { name: 'Calendar sidebar' })
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    const sidebar = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(sidebar).getAllByRole('checkbox')).toHaveLength(count)
     expect(can(state.user as UserIdentity, { action: 'view', resource: 'calendar', schoolId: SCHOOL })).toBe(true)
   })
@@ -458,12 +495,12 @@ describe('the keyboard (CA-10)', () => {
 })
 
 describe('layout by width (§10.4)', () => {
-  it('768–1023: the Calendars sidebar sits behind a toolbar button and Week shows as the agenda (N12)', async () => {
+  it('768–1023: the calendars sit behind the Calendars button and Week shows as the agenda (N12)', async () => {
     setDesktop({ width: 900 })
     show({ view: 'week', date: '2083-08-15' })
-    expect(screen.queryByRole('complementary', { name: 'Calendar sidebar' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }))
-    const popover = screen.getByRole('dialog', { name: 'Calendar sidebar' })
+    expect(screen.queryByRole('dialog', { name: 'Month and calendars' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    const popover = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(popover).getAllByRole('checkbox').length).toBeGreaterThan(0)
     expect(screen.queryByRole('group', { name: 'All day' })).toBeNull()
     expect(screen.getByRole('listitem', { name: 'Friday 18 Mangsir 2083' })).toBeInTheDocument()

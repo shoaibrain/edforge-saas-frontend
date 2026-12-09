@@ -12,27 +12,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, cn, type PulseTone } from '@edforge/ui'
+import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, StickySaveBar, cn, type PulseTone } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../stores/app.store'
-import { useMarkStaffAttendance, usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
-import { readApiError } from '@edforge/api-client/errors'
-import { parseApiError } from '../services/people.service'
+import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
 import {
   ATTENDANCE_STATUSES,
   ATTENDANCE_TONE,
-  STAFF_ATTENDANCE_VERSION_CONFLICT,
   addDays,
   buildRegister,
   calendarKindOf,
   dayNumber,
   registerCounts,
   schoolMonthOf,
-  toEntries,
   weekdayOf,
   type AttendanceSearch,
   type RegisterLine,
@@ -43,6 +38,7 @@ import { Segmented } from '../components/people-ui/choices'
 import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
 import { PortraitAttendance } from './phone/PortraitAttendance'
+import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
@@ -59,11 +55,14 @@ function DesktopAttendance() {
   const schoolDays = useSchoolDays(schoolId)
   const config = useSchoolConfig(schoolId)
   const enabled = config.data?.features?.staffAttendance === true
-  const roster = usePeopleRoster(schoolId)
+  // The register shows the staff and the month's leave: no leave window around today, classrooms or accounts.
+  const roster = usePeopleRoster(schoolId, {})
   const leave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead)
+  /** The figures wait for the staff and the month's leave, which proposes On leave. */
+  const ready = roster.ready && !leave.isPending
   const att = useStaffAttendance(schoolId, month.from, month.to, enabled && isLead)
-  const mark = useMarkStaffAttendance(schoolId ?? '')
   const savedDay = att.data?.days.find((d) => d.date === date)
+  const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
   const [lines, setLines] = useState<RegisterLine[]>(base)
   const [dirty, setDirty] = useState(false)
@@ -86,20 +85,7 @@ function DesktopAttendance() {
   const shown = text ? lines.filter((l) => l.row.name.toLowerCase().includes(text)) : lines
 
   const save = async () => {
-    try {
-      await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version })
-      setDirty(false)
-      toast.success(t('attendance.saved', { date: format(date, 'medium') }))
-    } catch (err) {
-      const parsed = parseApiError(err)
-      if (readApiError(err).status === 409 && parsed.code === STAFF_ATTENDANCE_VERSION_CONFLICT) {
-        // Someone saved this day after it was read: show their register.
-        toast.error(t('attendance.conflict'))
-        void att.refetch()
-        return
-      }
-      toast.error(parsed.message)
-    }
+    if ((await saveDay(lines)) === 'saved') setDirty(false)
   }
 
   if (!schoolId) return null
@@ -120,7 +106,7 @@ function DesktopAttendance() {
           <h2 className="text-xl font-bold text-[rgb(var(--text-primary))]">{t('attendance.off.title')}</h2>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('attendance.off.body')}</p>
           {isAdmin ? (
-            <a className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" href={`/settings/organization/schools/${schoolId}?tab=attendance`}>{t('attendance.off.turnOn')}</a>
+            <a className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" href={'/settings/school#attendance'}>{t('attendance.off.turnOn')}</a>
           ) : (
             <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('attendance.off.askAdmin')}</p>
           )}
@@ -179,7 +165,7 @@ function DesktopAttendance() {
         }
       >
         {ATTENDANCE_STATUSES.map((s) => (
-          <PulseSection key={s} tone={PULSE[ATTENDANCE_TONE[s]]} label={t(`attendance.status.${s}`)} value={roster.ready ? n(counts[s]) : '—'} />
+          <PulseSection key={s} tone={PULSE[ATTENDANCE_TONE[s]]} label={t(`attendance.status.${s}`)} value={ready ? n(counts[s]) : '—'} />
         ))}
       </PulseBand>
 
@@ -191,7 +177,7 @@ function DesktopAttendance() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('leaveBoard.search')} />
+        <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('leaveBoard.search')} />
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => { setLines((prev) => prev.map((l) => (l.leave ? l : { ...l, status: 'present' }))); setDirty(true) }}>
           {t('attendance.allPresent')}
         </Button>
@@ -220,27 +206,26 @@ function DesktopAttendance() {
         </ul>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary)/0.95)] px-6 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-end gap-3">
-          {dirty && <span className="mr-auto text-sm font-semibold text-[rgb(var(--state-warning-fg))]" role="status">{t('attendance.unsaved')}</span>}
-          <Button onClick={() => void save()} isLoading={mark.isPending} disabled={!roster.ready || lines.length === 0}>
-            {t('attendance.save', { date: format(date, 'monthDay') })}
-          </Button>
-        </div>
-      </div>
+      <StickySaveBar
+        layout="inline"
+        className="mt-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] pb-3 shadow-lg md:px-5"
+        status={dirty ? t('attendance.unsaved') : undefined}
+        statusTone="warning"
+        primary={{ label: t('attendance.save', { date: format(date, 'monthDay') }), onPress: () => void save(), busy: saving, disabled: !ready || lines.length === 0 }}
+      />
     </div>
   )
 }
 
 /**
- * On a phone held upright the address is the day list, a People place, and
- * `?mode=mark` the register, a task screen (#756 D6). On its side the
- * register stays at both, as before.
+ * On a phone held upright, and on a tablet or desktop (S2-16), the address is
+ * the day list and `?mode=mark` the register (#756 D6). A phone on its side
+ * keeps the register at both, as before.
  */
 export default function AttendancePage() {
   const phone = useIsPhone()
   const portrait = useIsPhonePortrait()
   const { mode } = useSearch({ strict: false }) as AttendanceSearch
-  if (!phone) return <DesktopAttendance />
+  if (!phone) return mode === 'mark' ? <DesktopAttendance /> : <PortraitAttendance frame="desktop" />
   return portrait && mode !== 'mark' ? <PortraitAttendance /> : <PhoneAttendance />
 }

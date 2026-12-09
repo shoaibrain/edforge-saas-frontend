@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LeaveRequestResponseDto, PeopleAuditEventDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
@@ -26,7 +27,8 @@ export const peopleKeys = {
   leave: (schoolId: string, from: string, to: string) => [...staffKeys.all, 'school-leave', schoolId, from, to] as const,
   leaveAll: (schoolId: string) => [...staffKeys.all, 'school-leave', schoolId] as const,
   sections: (schoolId: string, yearId: string) => ['people', 'sections', schoolId, yearId] as const,
-  config: (schoolId: string) => ['people', 'school-config', schoolId] as const,
+  /** The shell's own entry for the school's configuration (S4-01). */
+  config: (schoolId: string) => schoolConfigurationKey(schoolId),
   attendance: (schoolId: string, from: string, to: string) => ['people', 'staff-attendance', schoolId, from, to] as const,
   attendanceAll: (schoolId: string) => ['people', 'staff-attendance', schoolId] as const,
   audit: (schoolId: string) => ['people', 'audit', schoolId] as const,
@@ -65,10 +67,10 @@ export function useSchoolLeave(schoolId: string | null | undefined, from: string
 }
 
 /** This year's active classrooms of the school, every page. */
-export function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined) {
+export function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined, enabled = true) {
   return useQuery<SectionLite[]>({
     queryKey: peopleKeys.sections(schoolId ?? '', academicYearId ?? ''),
-    enabled: !!schoolId && !!academicYearId,
+    enabled: enabled && !!schoolId && !!academicYearId,
     staleTime: 60_000,
     queryFn: async () => {
       const items: SectionLite[] = []
@@ -95,7 +97,7 @@ export function useSchoolConfig(schoolId: string | null | undefined) {
   return useQuery<SchoolConfigLite>({
     queryKey: peopleKeys.config(schoolId ?? ''),
     enabled: !!schoolId,
-    staleTime: 5 * 60_000,
+    staleTime: SCHOOL_READ_STALE_MS,
     queryFn: () => apiGet<SchoolConfigLite>(`/schools/${schoolId}/configuration`),
   })
 }
@@ -140,7 +142,8 @@ interface UserRow {
   userId: string
   lastInvitedAt?: string
   lastLoginAt?: string
-  mfaEnabled?: boolean
+  /** R4B-6: null when the sign-in service could not say. */
+  mfaEnabled?: boolean | null
   schoolRoles?: Array<{ schoolId: string; roles?: string[]; role?: string }>
 }
 
@@ -194,21 +197,40 @@ export function rosterLeaveWindow(today: string): { from: string; to: string } {
 }
 
 /**
- * The roster rows and their counts for the active school. `ready` waits for
- * the staff and, for the school's leaders, the leave; classrooms fill in when
- * Academics answers. The school-wide leave is read by leaders only: anyone
- * else is refused it (403), so their roster never asks and never shows leave
- * as unknown.
+ * What a People screen shows beyond the staff list (S4-02, L-8). Each is one
+ * read, so a screen names only what it renders: Add staff reads the staff
+ * alone; the attendance register no leave window, classrooms or accounts. A row's
+ * classroom fields (teaching, the classrooms fact, the "no classroom" flag)
+ * hold only where `classrooms` is read, its leave (today's leave, waiting,
+ * next leave) only where `leave` is, and `account` only where `accounts` is.
  */
-export function usePeopleRoster(schoolId: string | null | undefined) {
+export interface RosterReads {
+  /** The school's leave around today (leaders only): who is away, waiting and coming up. */
+  leave?: boolean
+  /** This year's classrooms: teaching load, the classrooms fact and its flag. */
+  classrooms?: boolean
+  /** The school's user accounts (leaders only): last invite, last sign-in, 2-step, sign-in roles. */
+  accounts?: boolean
+}
+
+/**
+ * The roster rows and their counts for the active school, with the reads the
+ * screen names. `ready` waits for the staff and, where the screen reads it
+ * for a leader, the leave; classrooms fill in when Academics answers. The
+ * school-wide leave and the accounts are read by leaders only: anyone else is
+ * refused them (403), so their roster never asks and never shows leave as
+ * unknown.
+ */
+export function usePeopleRoster(schoolId: string | null | undefined, reads: RosterReads) {
   const today = useSchoolToday()
   const year = useCurrentAcademicYear(schoolId ?? undefined).data
   const isLead = useIsSchoolLead(schoolId)
   const roster = useSchoolRoster(schoolId)
   const window = rosterLeaveWindow(today)
-  const leave = useSchoolLeave(schoolId, window.from, window.to, isLead)
-  const sections = useSchoolSections(schoolId, year?.yearId)
-  const accounts = useSchoolAccounts(schoolId, isLead)
+  const readsLeave = isLead && !!reads.leave
+  const leave = useSchoolLeave(schoolId, window.from, window.to, readsLeave)
+  const sections = useSchoolSections(schoolId, year?.yearId, !!reads.classrooms)
+  const accounts = useSchoolAccounts(schoolId, isLead && !!reads.accounts)
   const rows = useMemo(
     () =>
       buildRoster({
@@ -230,15 +252,15 @@ export function usePeopleRoster(schoolId: string | null | undefined) {
     yearStart: year?.startDate?.slice(0, 10),
     yearName: year?.name,
     leaves: leave.data?.items ?? ([] as LeaveRequestResponseDto[]),
-    ready: roster.isSuccess && (!isLead || leave.isSuccess || leave.isError),
+    ready: roster.isSuccess && (!readsLeave || leave.isSuccess || leave.isError),
     /** A leader's school-wide leave read failed (an older server): leave shows as unknown. Never true for anyone else. */
-    leaveMissing: isLead && leave.isError,
+    leaveMissing: readsLeave && leave.isError,
     classroomsReady: sections.isSuccess,
     truncated: !!roster.data?.truncated || !!leave.data?.truncated,
     error: roster.error,
     refetch: () => {
       void roster.refetch()
-      if (isLead) void leave.refetch()
+      if (readsLeave) void leave.refetch()
     },
   }
 }

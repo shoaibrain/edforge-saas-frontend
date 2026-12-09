@@ -8,20 +8,53 @@ export const PROVINCES = ['Koshi', 'Madhesh', 'Bagmati', 'Gandaki', 'Lumbini', '
 
 export const COUNTRIES = ['US', 'CA', 'GB', 'AU', 'DE', 'FR', 'IN', 'JP', 'MX', 'BR', 'NP'] as const
 
-const EMPTY_ADDRESS = { street: '', street2: '', city: '', state: '', postalCode: '', country: '' }
+const EMPTY_ADDRESS = { street: '', street2: '', city: '', state: '', postalCode: '', country: '', province: '', district: '', municipality: '', wardNumber: '', landmark: '' }
 
-export function formValuesOf(profile: UserResponseDto | undefined): UserProfileFormValues {
+/** The form's values; a Nepal school (`nepal`) starts Nepal's fields from what was saved before them. */
+export function formValuesOf(profile: UserResponseDto | undefined, { nepal = false }: { nepal?: boolean } = {}): UserProfileFormValues {
+  const address = { ...EMPTY_ADDRESS, ...profile?.address }
   return {
     firstName: profile?.firstName ?? '',
     lastName: profile?.lastName ?? '',
     displayName: profile?.displayName ?? '',
     email: profile?.email ?? '',
     phone: profile?.phone ?? '',
-    address: { ...EMPTY_ADDRESS, ...profile?.address },
+    address: nepal ? nepalFirst(address) : address,
   }
 }
 
-const ADDRESS_KEYS = ['street', 'street2', 'city', 'state', 'postalCode', 'country'] as const
+/**
+ * An address saved before Nepal's fields existed kept the province in
+ * `state` and the municipality in `city`: the form starts from those, so
+ * nothing already entered is lost.
+ */
+function nepalFirst<A extends { state?: string; city?: string; province?: string; municipality?: string }>(a: A): A {
+  return { ...a, province: a.province || a.state || '', municipality: a.municipality || a.city || '' }
+}
+
+/** Nepal's fields also go in the general ones, so a reader of `state` and `city` still finds them. */
+export function withGeneralFields(values: UserProfileFormValues): UserProfileFormValues {
+  const a = values.address
+  if (!a) return values
+  return { ...values, address: { ...a, state: a.province || a.state || '', city: a.municipality || a.city || '' } }
+}
+
+type AddressLike = Partial<Record<(typeof ADDRESS_KEYS)[number], string>>
+
+/** An address holds anything at all. */
+const hasAny = (a: AddressLike | undefined) => !!a && ADDRESS_KEYS.some((k) => (a[k] ?? '').trim() !== '')
+
+/**
+ * An address the server accepts is anchored by a street, or by a ward and a
+ * municipality (#1628 R4B-6, edforge#498). An empty address needs neither.
+ */
+export function addressAnchored(a: AddressLike | undefined): boolean {
+  if (!hasAny(a)) return true
+  const has = (k: (typeof ADDRESS_KEYS)[number]) => (a?.[k] ?? '').trim() !== ''
+  return has('street') || (has('wardNumber') && has('municipality'))
+}
+
+const ADDRESS_KEYS = ['street', 'street2', 'city', 'state', 'postalCode', 'country', 'province', 'district', 'municipality', 'wardNumber', 'landmark'] as const
 
 /**
  * Only what changed. The address goes whole when any part of it changed, so
@@ -65,6 +98,9 @@ export function profileFormSchema(t: Translate) {
     displayName: z.string().max(100, t('account.page.nameTooLong')).optional().or(z.literal('')),
     email: z.string(),
     phone: z.string().max(30).optional().or(z.literal('')),
-    address: userAddressSchema.optional(),
+    address: userAddressSchema
+      .extend({ landmark: z.string().max(120, t('account.page.landmarkTooLong')).optional().or(z.literal('')) })
+      .optional()
+      .refine((a) => addressAnchored(a), { message: t('account.page.addressAnchor'), path: ['street'] }),
   })
 }

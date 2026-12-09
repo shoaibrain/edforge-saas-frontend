@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 
 const fixed = (total: number, ids: string[]) => ({ agreementType: 'fixed_total', totalAmount: total, allocation: ids.map((studentId) => ({ studentId, amount: total / ids.length })) })
-const h = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), items: [] as unknown[] }))
+const h = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), items: [] as unknown[], manages: true }))
 const ITEMS = [
   { id: 'a1', title: 'Chaudhary siblings', status: 'active', studentIds: ['s1', 's2'], coveredFeeTypes: ['transport'], payer: { name: 'Santosh Chaudhary', phone: '9800000000' }, effectiveFrom: '2026-09-01', effectiveTo: '2027-06-30', createdAt: '2026-09-01', terms: fixed(20000, ['s1', 's2']), studentNames: [{ studentId: 's1', name: 'Aadesh Chaudhary' }, { studentId: 's2', name: 'Aashik Chaudhary' }], figures: { billed: 20000, collected: 17000, outstanding: 3000, lateInvoiceCount: 1 } },
   { id: 'a2', title: 'Ansari family', status: 'cancelled', studentIds: ['s3'], coveredFeeTypes: ['exam'], payer: { name: 'Salim Ansari' }, effectiveFrom: '2026-07-01', effectiveTo: '2027-06-30', createdAt: '2026-07-01', terms: fixed(30000, ['s3']), studentNames: [{ studentId: 's3', name: 'Aahil Ansari' }], figures: { billed: 30000, collected: 30000, outstanding: 0, lateInvoiceCount: 0 } },
@@ -31,6 +31,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
   normalizePlatformLanguage: (l: string) => l,
@@ -48,10 +49,33 @@ const renderPage = () =>
 beforeEach(() => {
   h.search = {}
   h.items = ITEMS
+  h.manages = true
   h.navigate.mockReset()
 })
 
 describe('Agreements page', () => {
+  it('is a linked page: one title, "‹ Finance" back at every width, and New agreement in its head (S10-04)', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.band' })).toBeTruthy()
+    const back = screen.getByRole('link', { name: 'agreementsList.back' })
+    expect(back.getAttribute('href')).toBe('/finance')
+    expect(back.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+    fireEvent.click(back)
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/' })
+    const news = screen.getAllByRole('button', { name: 'agreementsList.newAgreement' })
+    fireEvent.click(news[0]!)
+    expect(h.navigate).toHaveBeenLastCalledWith({ to: '/agreements/create' })
+    // The band no longer carries the action: every New agreement is in the head.
+    for (const b of news) expect(b.closest('header')).not.toBeNull()
+  })
+
+  it('reads for anyone who views billing; only who manages billing starts a new agreement (Round 4, C-08)', () => {
+    h.manages = false
+    renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.band' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'agreementsList.newAgreement' })).toBeNull()
+  })
+
   it('opens on agreements in force, with chips that count every standing', () => {
     renderPage()
     expect(screen.getByText('Chaudhary siblings')).toBeTruthy()

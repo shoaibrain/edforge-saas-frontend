@@ -28,4 +28,19 @@ if [ -n "$(find "$OUTPUT_DIR" -name remoteEntry.js -print -quit)" ] || [ -d "$OU
   exit 1
 fi
 
+# The service worker (S1-17): present, self-contained, and carrying this build's id.
+if [ ! -f "$OUTPUT_DIR/sw.js" ]; then
+  echo "  FATAL: Missing sw.js"
+  exit 1
+fi
+SW_BUILD_ID="${VERCEL_GIT_COMMIT_SHA:-${COMMIT_SHA:-}}"
+SW_BUILD_ID="${SW_BUILD_ID:0:12}"
+if [ -n "$SW_BUILD_ID" ] && ! grep -q "$SW_BUILD_ID" "$OUTPUT_DIR/sw.js"; then
+  echo "  FATAL: sw.js does not carry build id $SW_BUILD_ID"
+  exit 1
+fi
+if [ "${SW_KILL:-}" = "1" ]; then
+  echo "  SW_KILL=1: sw.js is the self-unregistering worker"
+fi
+
 echo "==> Build complete. Output integrity verified."

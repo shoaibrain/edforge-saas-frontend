@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { AttendanceTrend } from '../AttendanceTrend'
 
 describe('AttendanceTrend', () => {
@@ -30,14 +31,11 @@ describe('AttendanceTrend', () => {
     expect(container.textContent).toContain('91%')
   })
 
-  it('applies the 90%-at-risk threshold colors (not the 60/80 dashboard scheme)', () => {
-    // 85% must be WARNING (gold), proving the 80/90 model — under 60/80 it
-    // would be GOOD.
-    const warn = render(<AttendanceTrend rate={85} />)
-    expect(warn.container.innerHTML).toContain('--crayon-gold')
-    cleanup()
-    const danger = render(<AttendanceTrend rate={79.9} />)
+  it('colours by the one at-risk line, LOW_ATTENDANCE_THRESHOLD (S3-01)', () => {
+    expect(LOW_ATTENDANCE_THRESHOLD).toBe(90)
+    const danger = render(<AttendanceTrend rate={89.9} />)
     expect(danger.container.innerHTML).toContain('--crayon-red')
+    expect(danger.container.innerHTML).not.toContain('--crayon-gold')
     cleanup()
     const good = render(<AttendanceTrend rate={90} />)
     expect(good.container.innerHTML).toContain('--crayon-teal')

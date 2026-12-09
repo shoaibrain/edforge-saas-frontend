@@ -69,7 +69,7 @@ describe('One family on a phone (S4)', () => {
     expect(within(fees).getByText('Sibling agreement')).toBeInTheDocument()
     expect(within(fees).getByText(/owed for 2 children/)).toBeInTheDocument()
     expect(within(fees).getByText('1 invoice late · the oldest by 12 days')).toBeInTheDocument()
-    expect(within(fees).getByRole('link', { name: 'Take payment' })).toHaveAttribute('href', '/finance/payments/record?familyId=f2&studentId=s1')
+    expect(within(fees).getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', '/finance/payments/record?familyId=f2&studentId=s1')
   })
 
   it('leaves the fees out for someone who cannot see billing', async () => {

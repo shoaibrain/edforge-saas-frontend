@@ -1,0 +1,10 @@
+{
+  "totalGzipKB": 2218.5,
+  "largestGzipKB": 370.3,
+  "over150": 5,
+  "notes": [
+    "Measured 2026-12-08 on feat/790-v1-closeout-s6-s10 (mocked e2e build, scripts/build-deploy.sh). origin/main 55b37180: total 2302.7 KB, largest 369.4 KB, 4 chunks over 150 KB.",
+    "The five chunks over 150 KB gzipped: the shell vendor chunk with Amplify and i18n (370 KB; main 369), the academics module (326; main 355), shell app code (226; main 230), recharts with SheetJS (209; main had recharts alone at 98) and the finance module (203; main 209).",
+    "The fifth is not new code: SheetJS, which main copied into the academics, shell and a third chunk, now ships once in the chart vendor chunk. Total JS is 84 KB gzipped smaller than main."
+  ]
+}

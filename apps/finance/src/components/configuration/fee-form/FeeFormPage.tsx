@@ -211,7 +211,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
                 <span className="text-sm text-[rgb(var(--text-secondary))]">{d.frequency === 'one_time' ? k('once') : k('perYear')}</span>
               </span>
               {months.length === 12 && (
-                <span role="img" aria-label={k('billsIn', { months: months.filter((_, i) => bills.has(i)).map((m) => monthName(m, calendar, lang)).join(', ') })} className="grid grid-cols-12 gap-0.5">
+                <span role="img" aria-label={k('billsIn', { months: months.filter((_, i) => bills.has(i)).map((m) => monthName(m, calendar, lang)).join(', ') })} className="grid grid-cols-6 gap-0.5 sm:grid-cols-12">
                   {months.map((m, i) => (
                     <span key={`${m.year}-${m.month}`} className="flex flex-col items-center gap-0.5 text-xs text-[rgb(var(--text-tertiary))]">
                       <i className={cn('block h-4 w-full rounded-sm', bills.has(i) ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--background-tertiary))]', i < startIndex && 'opacity-40')} />

@@ -63,7 +63,7 @@ export function PhoneCurriculum() {
     <MobilePageFrame
       title={t('school.curriculum.title')}
       chrome="pushed"
-      back={{ label: t('moduleOverview.phone.portrait.title'), href: router.buildLocation(home as never).publicHref, onPress: () => void navigate(home as never) }}
+      back={{ label: t('curriculumModule.back'), href: router.buildLocation(home as never).publicHref, onPress: () => void navigate(home as never) }}
       state={state}
       onRetry={courses.retry}
       trailing={

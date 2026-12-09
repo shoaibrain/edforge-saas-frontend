@@ -12,14 +12,12 @@ import {
 } from '@tanstack/react-query'
 import { seedFrom, shellKeys } from '../lib/shell-cache'
 import {
-  getAttendanceSummary,
   getStudentAttendance,
   getStudentAttendanceSummary,
   getCalendarDate,
   getAttendanceTrend,
   getAttendanceAlerts,
   getAttendanceOverview,
-  getChronicAbsence,
   getAttendancePolicy,
   getPresenceLocks,
   type AttendanceRecord,
@@ -34,7 +32,6 @@ import type {
   AttendancePolicyResponseDto,
   PresenceLockResponseDto,
 } from '@aibrains/shared-types'
-import type { ChronicAbsencePage } from '../types/wave1'
 
 // ============================================================================
 // QUERY KEYS
@@ -61,8 +58,6 @@ export const attendanceKeys = {
     [...attendanceKeys.all, 'calendar-date', schoolId, date] as const,
   overview: (schoolId: string, academicYearId: string, date: string) =>
     [...attendanceKeys.all, 'overview', schoolId, academicYearId, date] as const,
-  chronic: (schoolId: string, academicYearId: string, startDate: string, endDate: string, limit: number) =>
-    [...attendanceKeys.all, 'chronic', schoolId, academicYearId, startDate, endDate, limit] as const,
   policy: (schoolId: string) =>
     [...attendanceKeys.all, 'policy', schoolId] as const,
   presenceLocks: (schoolId: string, date: string) =>
@@ -72,31 +67,6 @@ export const attendanceKeys = {
 // ============================================================================
 // DAILY ATTENDANCE SUMMARY
 // ============================================================================
-
-interface UseAttendanceSummaryOptions {
-  schoolId: string
-  date: string
-  academicYearId?: string
-  enabled?: boolean
-}
-
-/**
- * Hook to fetch daily attendance summary for a school
- */
-export function useAttendanceSummary({
-  schoolId,
-  date,
-  academicYearId,
-  enabled = true,
-}: UseAttendanceSummaryOptions) {
-  return useQuery<DailyAttendanceSummary, Error>({
-    queryKey: attendanceKeys.summary(schoolId, date),
-    queryFn: () => getAttendanceSummary(schoolId, date, academicYearId),
-    enabled: enabled && !!schoolId && !!date,
-    staleTime: 30 * 1000, // 30 seconds - attendance changes frequently
-    refetchOnWindowFocus: true,
-  })
-}
 
 // ============================================================================
 // ATTENDANCE RECORDS BY DATE
@@ -272,31 +242,6 @@ export function useAttendanceOverview({
     enabled: enabled && !!schoolId && !!academicYearId && !!date,
     staleTime: 60 * 1000, // 60 seconds - matches backend cache
     placeholderData: keepPreviousData, // Prevents loading flicker on date change
-  })
-}
-
-/** The first page of chronically absent students between two dates, worst first, with the server's total. */
-export function useChronicAbsence({
-  schoolId,
-  academicYearId,
-  startDate,
-  endDate,
-  limit,
-  enabled = true,
-}: {
-  schoolId: string
-  academicYearId: string
-  startDate: string
-  endDate: string
-  limit: number
-  enabled?: boolean
-}) {
-  return useQuery<ChronicAbsencePage, Error>({
-    queryKey: attendanceKeys.chronic(schoolId, academicYearId, startDate, endDate, limit),
-    queryFn: ({ signal }) => getChronicAbsence({ schoolId, academicYearId, startDate, endDate, limit }, signal),
-    enabled: enabled && !!schoolId && !!academicYearId && !!startDate && !!endDate,
-    staleTime: 60 * 1000,
-    placeholderData: keepPreviousData,
   })
 }
 

@@ -1,9 +1,7 @@
 /**
- * The school's page (G3) and About the school (G4) on a phone: focused
- * screens with their own back bar; counts only when known; the year as a
- * meter with Term N of M linking to today's year page; "Get it ready" while
- * setting up; About as grouped rows with the School name sheet (full and
- * short name, PATCH with only what changed).
+ * The School profile on a phone (G3, C-04): a focused screen with its own
+ * back bar; no counts; "Get it ready" while setting up; the profile's groups
+ * as rows, each edited in a sheet that sends only what changed.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -15,13 +13,26 @@ import { PERSONAS } from '@/test/personas'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 
 const state = vi.hoisted(() => ({ user: null as UserIdentity | null, navigate: vi.fn(), hierarchy: undefined as unknown }))
-const calendar = vi.hoisted(() => ({ homes: false }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useCalendarFlag: () => calendar.homes }))
+const access = vi.hoisted(() => ({ scheduling: true }))
+vi.mock('@edforge/abac', () => ({ usePermission: (_action: string, resource: string) => (resource === 'scheduling' ? access.scheduling : true) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate }))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => state.navigate,
+  useLocation: (o?: { select?: (l: { hash: string }) => unknown }) => (o?.select ? o.select({ hash: '' }) : { hash: '' }),
+}))
+vi.mock('@edforge/identity-services', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useSchoolBranding: (id?: string) => ({ data: id ? { branding: null, urls: {} } : undefined }),
+  useUpdateBranding: () => ({ mutate: vi.fn(), isPending: false }),
+}))
 vi.mock('@edforge/date-utils', async (original) => ({ ...(await original<typeof DateUtils>()), schoolToday: () => '2026-11-30' }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-sm' }), useTenant: () => ({ archetype: 'PABSON' }) }))
+vi.mock('@/lib/shell-context', () => ({
+  useActiveSchool: () => ({ activeSchoolId: 'school-sm' }),
+  useTenant: () => ({ archetype: 'PABSON' }),
+  useShell: () => ({ resolvedSettings: { currency: 'NPR', numberFormat: 'south_asian' } }),
+  useWorkspaceSettings: () => undefined,
+}))
 vi.mock('@/hooks/useEducationOrgs', () => ({
   edOrgKeys: { hierarchy: () => ['h'], leas: () => ['l'] },
   useOrganizationHierarchy: () => ({ data: state.hierarchy }),
@@ -43,7 +54,6 @@ const svc = vi.hoisted(() => ({
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
 
 import SchoolOverviewPage from '../../school/overview'
-import SchoolAboutPage from '../../school/about'
 
 const SCHOOL = {
   id: 'school-sm',
@@ -57,10 +67,14 @@ const SCHOOL = {
   enabledGradeLevels: ['1', '2', '3'],
 }
 
-function renderPage(page: 'overview' | 'about', user: UserIdentity = PERSONAS.orgAdmin) {
+function renderPage(_page: 'overview', user: UserIdentity = PERSONAS.orgAdmin) {
   state.user = user
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  render(<QueryClientProvider client={qc}>{page === 'overview' ? <SchoolOverviewPage /> : <SchoolAboutPage />}</QueryClientProvider>)
+  render(
+    <QueryClientProvider client={qc}>
+      <SchoolOverviewPage />
+    </QueryClientProvider>,
+  )
 }
 
 beforeAll(async () => {
@@ -97,34 +111,45 @@ describe('School page — phone (G3)', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
   })
 
-  it('shows the counts the hierarchy returned, and leaves Classes out', async () => {
+  it('shows no counts and no year meter, even when the hierarchy has counts (S2-13)', async () => {
     state.hierarchy = { sea: null, educationServiceCenters: [], unassigned: [{ id: 'school-sm', name: SCHOOL.name, type: 'school', status: 'Active', studentCount: 412, staffCount: 38, children: [] }] }
     renderPage('overview')
-    expect(await screen.findByText('412')).toBeInTheDocument()
-    expect(screen.getByText('38')).toBeInTheDocument()
-    expect(screen.queryByText('Classes')).not.toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1, name: SCHOOL.name })
+    expect(screen.queryByText('412')).not.toBeInTheDocument()
+    expect(screen.queryByText(/school days to go/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Term/ })).not.toBeInTheDocument()
   })
 
-  it('shows the year as Term N of M with a meter, days to go, and links to the year page', async () => {
+  it('links the school year, grades and rooms to Academics (S2-12, S2-13)', async () => {
     renderPage('overview')
-    const year = await screen.findByRole('link', { name: /Term 3 of 4/ })
-    expect(year).toHaveAttribute('href', '/settings/school/year')
-    expect(within(year).getByRole('img', { name: /Term 3 of 4/ })).toBeInTheDocument()
-    expect(year).toHaveTextContent('103 school days to go')
+    const year = await screen.findByRole('link', { name: /School year/ })
+    expect(year).toHaveAttribute('href', '/academics/setup/year')
+    expect(year).toHaveTextContent('Academics')
+    expect(screen.getByRole('link', { name: /Grades and classes/ })).toHaveAttribute('href', '/academics/setup/grades')
+    expect(screen.getByRole('link', { name: /Rooms and departments/ })).toHaveAttribute('href', '/academics/setup/rooms')
     fireEvent.click(year)
-    expect(state.navigate).toHaveBeenCalledWith({ to: '/settings/school/year' })
+    expect(state.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: {} })
   })
 
-  it('flags a missing phone on About the school', async () => {
+  it('has no school year row for someone who may not change the schedule (S2-12)', async () => {
+    access.scheduling = false
     renderPage('overview')
-    expect(await screen.findByRole('link', { name: /About the school/ })).toHaveTextContent('Phone missing')
+    expect(await screen.findByRole('link', { name: /Grades and classes/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /School year/ })).not.toBeInTheDocument()
+    access.scheduling = true
   })
 
-  it('a school setting up shows "Get it ready" in place of the year', async () => {
+  it('says Not added for a missing phone, and never makes one up', async () => {
+    renderPage('overview')
+    const contact = await screen.findByRole('region', { name: 'Address and contact' })
+    expect(within(contact).getByText('Not added')).toBeInTheDocument()
+    expect(within(contact).getByText('office@hillside.example')).toBeInTheDocument()
+  })
+
+  it('a school setting up shows "Get it ready"', async () => {
     svc.getSchool.mockResolvedValue({ ...SCHOOL, status: 'setup' })
     renderPage('overview')
     expect(await screen.findByRole('heading', { name: 'Get it ready' })).toBeInTheDocument()
-    expect(screen.queryByText(/Term 3 of 4/)).not.toBeInTheDocument()
   })
 
   it('Pause or close lists the allowed moves for an organization admin only', async () => {
@@ -147,42 +172,33 @@ describe('School page — phone (G3)', () => {
   })
 })
 
-describe('About the school — phone (G4)', () => {
-  it('lists the details as grouped rows with ‹ School', async () => {
-    renderPage('about')
-    expect(await screen.findByRole('heading', { level: 1, name: 'About the school' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'School' })).toHaveAttribute('href', '/settings/school')
-    expect(await screen.findByText('Short name: Hillside School')).toBeInTheDocument()
+describe('School profile groups — phone (C-04)', () => {
+  it('reads the details as grouped rows, with no form on the page', async () => {
+    renderPage('overview')
+    const identity = await screen.findByRole('region', { name: 'Identity' })
+    expect(within(identity).getByText('Hillside School')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
-  it('the name opens the School name sheet and saves only the changed short name', async () => {
-    renderPage('about')
-    fireEvent.click(await screen.findByRole('button', { name: /Hillside Secondary English Boarding School/ }))
-    const sheet = await screen.findByRole('dialog', { name: 'School name' })
-    expect(within(sheet).getByText('15 of 22')).toBeInTheDocument()
+  it('edits the school details in a sheet and saves only the changed short name', async () => {
+    renderPage('overview')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit school details' }))
+    const sheet = await screen.findByRole('dialog')
     fireEvent.change(within(sheet).getByLabelText(/Short name/), { target: { value: 'Hillside' } })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { shortName: 'Hillside' }))
   })
 
-  it('shows the school days while calendarHomes is off', async () => {
-    calendar.homes = false
-    renderPage('about')
-    expect(await screen.findByText('Open on')).toBeInTheDocument()
-  })
-
-  it('leaves the school days to the year planner while calendarHomes is on (SY-05)', async () => {
-    calendar.homes = true
-    renderPage('about')
-    expect(await screen.findByText('Hours')).toBeInTheDocument()
+  it('leaves the school days to the year planner (SY-05, S2-11)', async () => {
+    renderPage('overview')
+    const day = await screen.findByRole('region', { name: 'School day' })
+    expect(within(day).getByText('Starts')).toBeInTheDocument()
     expect(screen.queryByText('Open on')).not.toBeInTheDocument()
-    calendar.homes = false
   })
 
-  it('a principal reads the name but cannot open the sheet', async () => {
-    renderPage('about', PERSONAS.principal)
-    await screen.findByText('Short name: Hillside School')
-    expect(screen.queryByRole('button', { name: /Hillside Secondary/ })).not.toBeInTheDocument()
+  it('a principal reads the details but gets no school details editor', async () => {
+    renderPage('overview', PERSONAS.principal)
+    await screen.findByRole('region', { name: 'Identity' })
+    expect(screen.queryByRole('button', { name: 'Edit school details' })).not.toBeInTheDocument()
   })
 })

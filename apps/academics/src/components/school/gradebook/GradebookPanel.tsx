@@ -3,15 +3,18 @@
  * so far ("Not judged" for pre-primary while it is not judged), its
  * assessments with blanks, students with zero on everything and
  * categories with no assessment, with links into the classroom's Progress
- * page, where marks are recorded and the term is finalized.
+ * page, where marks are recorded and the term is finalized. Who has zero on
+ * everything, and which categories have no assessment, come from the
+ * classroom's own grades (`book`), which the table's summary does not carry.
  */
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, X } from 'lucide-react'
 import { cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { ClassroomRow } from '../../../lib/school/classrooms'
 import { classroomDetail } from '../../../lib/school/gradebook'
+import { classroomMarks } from '../../../lib/school/marks'
 import type { ClassroomBook, PolicyInfo } from '../classrooms/useClassroomsData'
 import { ICON_BUTTON } from '../classrooms/styles'
 
@@ -41,7 +44,12 @@ export function GradebookPanel({
   }, [row.id])
 
   const m = row.marks
-  const detail = book && m ? classroomDetail({ roster: book.roster, grades: book.grades, policy, zeroOnEverything: m.zeroOnEverything, missingCategoryIds: m.missingCategories }) : null
+  const detail = useMemo(() => {
+    if (!book || !m) return null
+    const weighted = (policy?.categoryWeights ?? []).filter((c) => typeof c.weight === 'number' && c.weight > 0).map((c) => c.categoryId)
+    const own = classroomMarks({ roster: book.roster, grades: book.grades, passMark: null, prePrimary: row.prePrimary, weightedCategoryIds: weighted, windowOpen: true })
+    return classroomDetail({ roster: book.roster, grades: book.grades, policy, zeroOnEverything: own.zeroOnEverything, missingCategoryIds: own.missingCategories })
+  }, [book, m, policy, row.prePrimary])
   const params = { sectionId: row.id }
   const progress = (extra: Record<string, string | undefined>) => ({ tab: 'progress', term: termId ?? undefined, ...extra }) as never
   const onKeyDown = (e: KeyboardEvent) => {

@@ -15,7 +15,7 @@ describe('stages', () => {
     expect(stageOf(e('6', '6', { status: 'withdrawn', exitWithdrawTypeDescriptor: 'No show' }))).toBe('noshow')
   })
   it('counts stages, pending from students', () => {
-    expect(stageCounts([e('1', '6'), e('3', '6', { status: 'withdrawn' }), e('5', '12', { status: 'completed' })], 6)).toEqual({ pending: 6, enrolled: 1, left: 1, finished: 1, noshow: 0 })
+    expect(stageCounts([e('1', '6'), e('3', '6', { status: 'withdrawn' }), e('5', '12', { status: 'completed' })], 6)).toEqual({ pending: 6, enrolled: 1, left: 1, finished: 1, noshow: 0, joined: 1 })
   })
 })
 
@@ -47,5 +47,12 @@ describe('dates and order', () => {
     expect(dayOfYear('2026-04-14', '2027-04-13', '2026-11-18')).toEqual({ day: 219, total: 365 })
     expect(dayOfYear('2026-04-14', '2027-04-13', '2027-05-01')).toBeNull()
     expect(dayOfYear(undefined, '2027-04-13', '2026-11-18')).toBeNull()
+  })
+})
+
+describe('stageCounts joined (S3-04)', () => {
+  it('counts new and transferred-in enrolments as joined, not returning ones', () => {
+    const rows = [e('1', '6'), e('2', '6', { enrollmentType: 'returning' }), e('3', '6', { enrollmentType: 'transfer' })]
+    expect(stageCounts(rows, 0)).toMatchObject({ enrolled: 3, joined: 2 })
   })
 })

@@ -11,8 +11,9 @@
 import { useQueries } from '@tanstack/react-query'
 import { retryTransient } from '@edforge/api-client/errors'
 import { createRequestGate } from '@edforge/api-client/request-gate'
-import { getDashboardSummary, paymentKeys } from '@edforge/finance-services'
-import { LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
+import { getDashboardSummary, owedSummary, paymentKeys } from '@edforge/finance-services'
+import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import type { DashboardSummary } from '@edforge/types'
 import { useSettings } from '../lib/shell-context'
@@ -26,7 +27,7 @@ import {
   type AcademicYearResponse,
   type AttendanceOverviewResponse,
   type DailyAttendanceSummary,
-  type TeacherSectionItem,
+  type YearClassroom,
 } from '../services/home.service'
 import { classroomsDueToday, homeKeys, readTodayAttendance, type TodayAttendance } from './useHomeData'
 
@@ -42,10 +43,18 @@ export interface SchoolPulse {
   today: TodayAttendance
   /** Students marked today, the weight of this school's rate in the hub's sentence. */
   recorded: number | null
-  /** The last seven school days' rates, oldest first; empty until read. */
+  /**
+   * Students marked today of those enrolled, from the attendance overview's
+   * day summary: the figures Today shows ("113 of 272 marked", S12-03, L-22).
+   * Null until today's attendance is ready, or when the server counts nobody.
+   */
+  students: { marked: number; enrolled: number } | null
+  /** Students enrolled across the year's open classrooms; null until read, or when the read failed. */
+  studentsInYear: number | null
+  /** The last seven school days' rates, oldest first; today's only once every classroom is taken. Empty until read. */
   week: number[]
-  /** Collected and billed this year; null without billing access or until read. */
-  money: { collected: number; billed: number } | null
+  /** Paid so far this year by value, and what is late (`owedSummary`); null without billing access, until read, or when the summary's parts do not add up. */
+  money: { collected: number; billed: number; rate: number | null; late: number } | null
   /** The school's top moment; null until today's attendance is known. */
   moment: Moment | null
   /** Every read this row waits on has answered (a school without a current year has nothing to wait on). */
@@ -57,7 +66,7 @@ const base = { staleTime: 2 * 60 * 1000, refetchOnWindowFocus: false, retry: ret
 export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<string>, withMoney: boolean): Record<string, SchoolPulse> {
   const timeZone = useSettings().timezone
   const today = schoolToday(timeZone)
-  const trendFrom = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
+  const trendFrom = addIsoDays(today, -ATTENDANCE_TREND_DAYS)
 
   const years = useQueries({
     queries: schoolIds.map((id) => ({
@@ -65,7 +74,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       queryFn: ({ signal }: { signal: AbortSignal }) => schoolsHubGate(() => getCurrentAcademicYear(id), signal),
       enabled: seen.has(id),
       ...base,
-      staleTime: 5 * 60 * 1000,
+      staleTime: SCHOOL_READ_STALE_MS,
     })),
   }) as Array<{ data?: AcademicYearResponse | null; isSuccess: boolean; isError: boolean }>
   const yearOf = (i: number) => years[i]?.data?.yearId
@@ -87,7 +96,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       ...base,
       staleTime: 5 * 60 * 1000,
     })),
-  }) as Array<{ data?: TeacherSectionItem[]; isError: boolean }>
+  }) as Array<{ data?: YearClassroom[]; isError: boolean }>
 
   const trends = useQueries({
     queries: schoolIds.map((id) => ({
@@ -99,11 +108,12 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
     })),
   }) as Array<{ data?: DailyAttendanceSummary[] }>
 
+  // The school year's summary, the read Finance and Today make (one cache entry), not every year's invoices.
   const money = useQueries({
-    queries: schoolIds.map((id) => ({
-      queryKey: paymentKeys.dashboard(id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => schoolsHubGate(() => getDashboardSummary(id), signal),
-      enabled: seen.has(id) && withMoney,
+    queries: schoolIds.map((id, i) => ({
+      queryKey: paymentKeys.dashboard(id, { academicYear: years[i]?.data?.name }),
+      queryFn: ({ signal }: { signal: AbortSignal }) => schoolsHubGate(() => getDashboardSummary(id, { academicYear: years[i]?.data?.name }), signal),
+      enabled: seen.has(id) && withMoney && !!years[i]?.data?.name,
       ...base,
       staleTime: 60 * 1000,
     })),
@@ -115,13 +125,21 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
     const rooms = classrooms[i]
     const sections = classroomsDueToday(overview?.data, rooms?.data, rooms?.isError ?? false)
     const attendance = readTodayAttendance(overview?.data, overview?.error, overview?.isError ?? false, sections)
-    const summary = money[i]?.data
+    const owed = money[i]?.data ? owedSummary(money[i]!.data!) : null
     const noYear = (years[i]?.isSuccess && !years[i]?.data) || years[i]?.isError
+    const summary = attendance.status === 'ready' ? overview?.data?.todaySummary : undefined
+    // A half-marked morning is not the day's figure: today's point joins the line once every classroom is taken.
+    const dayComplete = attendance.status === 'ready' && attendance.total > 0 && attendance.taken >= attendance.total
     pulses[id] = {
       today: attendance,
-      recorded: attendance.status === 'ready' ? overview?.data?.todaySummary?.totalRecorded ?? null : null,
-      week: (trends[i]?.data ?? []).slice(-WEEK).map((d) => d.attendanceRate),
-      money: withMoney && summary ? { collected: summary.totalCollected ?? 0, billed: summary.totalInvoiced ?? 0 } : null,
+      recorded: summary?.totalRecorded ?? null,
+      students: summary && summary.totalStudents > 0 ? { marked: summary.totalRecorded ?? 0, enrolled: summary.totalStudents } : null,
+      studentsInYear: rooms?.data ? rooms.data.reduce((sum, c) => sum + (c.currentEnrollment ?? 0), 0) : null,
+      week: (trends[i]?.data ?? [])
+        .filter((d) => d.date !== today || dayComplete)
+        .slice(-WEEK)
+        .map((d) => d.attendanceRate),
+      money: withMoney && owed?.ok ? { ...owed.paidSoFar, late: owed.late.amount } : null,
       moment: attendance.status === 'loading' ? null : topMoment({ attendance }),
       settled: !!noYear || attendance.status !== 'loading',
     }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
-import { feeGroupsOf, monthsPeriod, owedByAge, previousDuesOf, receivedOf, yearBilledOf } from '../summary'
-import { paymentsSummaryOf, summaryOf } from './summary-fixture'
+import { monthsPeriod, previousDuesOf, receivedOf } from '../summary'
+import { paymentsSummaryOf } from './summary-fixture'
 
 describe('monthsPeriod', () => {
   it('is a BS month as the AD days it covers', () => {
@@ -31,37 +31,6 @@ describe('monthsPeriod', () => {
   })
 })
 
-describe('yearBilledOf', () => {
-  it('counts each billed invoice once, taking the past-due partly paid overlap out', () => {
-    const s = summaryOf({
-      totalInvoiced: 19000.004,
-      totalCollected: 11000,
-      invoicesByStatus: { draft: 4, issued: 5, partially_paid: 3, paid: 7, overdue: 2, cancelled: 1 },
-      pastDuePartiallyPaid: { count: 1, amount: 500 },
-    })
-    expect(yearBilledOf(s)).toEqual({ billed: 19000, paid: 11000, invoices: 16 })
-  })
-})
-
-describe('feeGroupsOf', () => {
-  it('groups fee types the way the fee catalog does, most billed first', () => {
-    const s = summaryOf({
-      byFeeType: [
-        { feeType: 'tuition', invoiceCount: 3, totalAmount: 8400, collectedAmount: 4200 },
-        { feeType: 'transport', invoiceCount: 1, totalAmount: 1500, collectedAmount: 0 },
-        { feeType: 'hostel', invoiceCount: 1, totalAmount: 900, collectedAmount: 900 },
-        { feeType: 'uniform', invoiceCount: 1, totalAmount: 700, collectedAmount: 300 },
-        { feeType: 'exam', invoiceCount: 1, totalAmount: 0, collectedAmount: 0 },
-      ],
-    })
-    expect(feeGroupsOf(s)).toEqual([
-      { group: 'tuition', billed: 8400, paid: 4200 },
-      { group: 'other', billed: 1600, paid: 1200 },
-      { group: 'transport', billed: 1500, paid: 0 },
-    ])
-  })
-})
-
 describe('receivedOf', () => {
   it('keeps the money after refunds and counts every payment that came in, refunded ones too', () => {
     const s = paymentsSummaryOf({
@@ -73,46 +42,6 @@ describe('receivedOf', () => {
       netCollected: 10000,
     })
     expect(receivedOf(s)).toEqual({ net: 10000, count: 6 })
-  })
-})
-
-describe('owedByAge', () => {
-  const aging = [
-    { label: 'Current', minDays: 0, maxDays: 0, count: 412, amount: 2240000 },
-    { label: '1-30 days', minDays: 1, maxDays: 30, count: 30, amount: 90000.5 },
-    { label: '31-60 days', minDays: 31, maxDays: 60, count: 10, amount: 40000 },
-    { label: '90+ days', minDays: 91, maxDays: null, count: 6, amount: 30000 },
-  ]
-
-  it('splits not due, overdue and more than 30 days late, counting invoices as the server does', () => {
-    expect(owedByAge({ agingReport: aging })).toEqual({
-      notDue: { amount: 2240000, invoices: 412 },
-      overdue: { amount: 160000.5, invoices: 46 },
-      over30: { amount: 70000, invoices: 16 },
-    })
-  })
-
-  it('counts accounts only where one bucket holds the invoices, since an account can sit in several buckets (edforge#1611)', () => {
-    const withAccounts = aging.map((b, n) => ({ ...b, accountCount: [335, 25, 9, 5][n] }))
-    const owed = owedByAge({ agingReport: withAccounts })
-    expect(owed.notDue).toEqual({ amount: 2240000, invoices: 412, accounts: 335 })
-    // Three overdue buckets hold invoices: 25 + 9 + 5 could count one account twice, so no account figure.
-    expect(owed.overdue.accounts).toBeUndefined()
-    expect(owed.over30.accounts).toBeUndefined()
-    // One overdue bucket holding everything is exact; empty buckets beside it add nothing.
-    const one = withAccounts.map((b) => (b.minDays > 1 ? { ...b, count: 0, amount: 0, accountCount: 0 } : b))
-    expect(owedByAge({ agingReport: one }).overdue).toEqual({ amount: 90000.5, invoices: 30, accounts: 25 })
-    expect(owedByAge({ agingReport: one }).over30).toEqual({ amount: 0, invoices: 0, accounts: 0 })
-  })
-
-  it('gives no account figure when the server sends none (an older server)', () => {
-    const owed = owedByAge({ agingReport: aging })
-    expect('accounts' in owed.notDue || 'accounts' in owed.overdue || 'accounts' in owed.over30).toBe(false)
-  })
-
-  it('reads an empty year as nothing owed, not as missing', () => {
-    const none = { amount: 0, invoices: 0 }
-    expect(owedByAge({ agingReport: [] })).toEqual({ notDue: none, overdue: none, over30: none })
   })
 })
 

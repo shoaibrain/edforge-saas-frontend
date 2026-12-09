@@ -114,9 +114,6 @@
         "BR": "Brazil",
         "NP": "Nepal"
       },
-      "railTitle": "How others see you",
-      "railSub": "On rosters, messages and receipts",
-      "changePhoto": "Change photo",
       "yourRoles": "Your roles",
       "everySchool": "every school",
       "yourAccount": "Your account",
@@ -133,7 +130,27 @@
       "stateOrProvince": "State or province",
       "nameInvalid": "Use letters, spaces, apostrophes, dots or hyphens.",
       "nameRequired": "Enter a name.",
-      "nameTooLong": "Keep it under 50 characters."
+      "nameTooLong": "Keep it under 50 characters.",
+      "editName": "Edit name",
+      "editContact": "Edit contact",
+      "editAddress": "Edit address",
+      "fullName": "Full name",
+      "notAdded": "Not added",
+      "sameAsName": "Same as your name",
+      "landmark": "Landmark",
+      "landmarkHelp": "A nearby place that helps find the address. Optional.",
+      "landmarkTooLong": "Keep the landmark to 120 characters.",
+      "addressAnchor": "Add a street, or a ward and a municipality.",
+      "wardOf": "Ward {{n}}",
+      "photo": {
+        "add": "Add photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "saved": "Your photo is saved.",
+        "removed": "Your photo is removed.",
+        "type": "Choose a JPEG, PNG or WebP picture.",
+        "size": "Choose a picture of 2 MB or less."
+      }
     }
   },
   "security": {
@@ -517,8 +534,7 @@
         "locked_during_active_year": "locked once a school year opens. Only EdForge support can change it.",
         "immutable": "set when the organization was created and can't change.",
         "always_editable": "couldn't be saved. Try again."
-      },
-      "lockDate": "Locked on"
+      }
     }
   },
   "common": {
@@ -663,432 +679,6 @@
   },
   "schoolConfiguration": {
     "lockedTooltip": "Locked during active academic year"
-  },
-  "schoolCalendar": {
-    "title": "School Calendar",
-    "subtitle": "{{year}} Calendar Management",
-    "academicYearFallback": "Academic Year",
-    "stats": {
-      "daysElapsed": "{{passed}} of {{total}} days elapsed",
-      "instructionalDays": "Instructional Days",
-      "instructionalProgress": "{{completed}} completed, {{remaining}} remaining",
-      "holidays": "Holidays",
-      "noHolidays": "No holidays scheduled"
-    },
-    "generate": {
-      "title": "Generate Calendar",
-      "dateRangeMiddle": "to",
-      "replaceWarning": "Existing dates for this year will be replaced."
-    }
-  },
-  "academicSetup": {
-    "steps": {
-      "years": "Academic Years",
-      "sessions": "Sessions & Terms",
-      "calendar": "Calendar",
-      "bellSchedule": "Bell Schedule"
-    },
-    "fields": {
-      "startDate": "Start Date",
-      "endDate": "End Date",
-      "yearName": "Year Name",
-      "sessionName": "Session Name",
-      "termDescriptor": "Term Descriptor",
-      "beginDate": "Begin Date"
-    },
-    "actions": {
-      "creating": "Creating...",
-      "saving": "Saving...",
-      "activating": "Activating...",
-      "applying": "Applying…",
-      "generating": "Generating...",
-      "createAcademicYear": "Create Academic Year",
-      "newAcademicYear": "New Academic Year",
-      "activateYear": "Activate Year",
-      "activate": "Activate",
-      "setAsCurrent": "Set as Current",
-      "addSession": "Add Session",
-      "applyTemplate": "Apply template",
-      "createSession": "Create Session",
-      "use": "Use"
-    },
-    "toasts": {
-      "currentSet": "Academic year set as current",
-      "currentSetFailed": "Failed to set academic year as current",
-      "missingYearId": "Unable to update year: missing yearId"
-    },
-    "confirmCurrent": {
-      "replacing": "Make \"{{year}}\" the current academic year? \"{{current}}\" will no longer be marked current.",
-      "default": "Make \"{{year}}\" the current academic year? Dashboards, attendance, and grades will anchor on this year."
-    },
-    "status": {
-      "planning": "Planning",
-      "active": "Active",
-      "completed": "Archived"
-    },
-    "badges": {
-      "current": "Current",
-      "notCurrent": "Not current"
-    },
-    "yearModal": {
-      "createTitle": "Create Academic Year",
-      "editTitle": "Edit Academic Year",
-      "viewTitle": "View Academic Year",
-      "bsPlaceholder": "e.g., 2083",
-      "adPlaceholder": "e.g., 2025-2026",
-      "planningNoticePrefix": "The academic year will be created in \"Planning\" status with no sessions yet. Open the next step",
-      "planningNoticeSuffix": "to define your terms — pick a template or create them individually, then activate the year.",
-      "lockedNotice": "This academic year is {{status}} and cannot be modified. Dates are locked to maintain data integrity.",
-      "activationLocksNotice": "Once this year is activated, dates will be locked and cannot be changed."
-    },
-    "activate": {
-      "title": "Activate Academic Year",
-      "intro": "You are about to activate",
-      "actionLeadIn": "This action:",
-      "lockDates": "Will lock the start and end dates permanently",
-      "deactivateCurrent": "Will deactivate any currently active academic year",
-      "cannotReverse": "Cannot be reversed back to \"Planning\""
-    },
-    "years": {
-      "title": "Academic Years",
-      "description": "Each school year has its own dates, terms and holidays.",
-      "driftTitle": "\"{{year}}\" is active but no year is designated as current.",
-      "driftDescription": "Dashboards, attendance, and grades depend on a designated current year.",
-      "emptyTitle": "No academic years yet",
-      "emptyDescription": "Create your first academic year to begin setting up your school's academic structure.",
-      "datesNotSet": "Dates not set",
-      "currentTooltip": "This year anchors dashboards, attendance, and grades.",
-      "notCurrentTooltip": "This year is active but no year is designated as current. Use 'Set as Current' to fix.",
-      "setCurrentTooltip": "Designate as the current academic year",
-      "nextStep": "Next step: Add sessions (semesters/trimesters) to this academic year to define grading periods.",
-      "integrityNote": "Academic years cannot be deleted once created. This preserves historical data integrity. Mark completed years as archived to hide them from active views."
-    },
-    "sessions": {
-      "title": "Sessions & Terms",
-      "descriptionPrefix": "Define semesters, trimesters, or quarters within",
-      "hint": "Terms divide the year into grading periods, such as First Term or Q1. Students get a report card for each term.",
-      "templateApplied": "PABSON template applied: {{count}} terms created",
-      "templateApplyFailed": "Template apply failed",
-      "templateApplyStopped": "Template apply stopped: {{message}}",
-      "createFailed": "Failed to create session",
-      "pabsonTemplate": {
-        "title": "PABSON 4-term template",
-        "description": "One click creates the four PABSON terms, each three BS months long and starting on the 1st of its first month. You can edit names or dates afterward. Skip this if your school uses a different rhythm.",
-        "terms": {
-          "first": "First Term (Baishakh–Ashadh)",
-          "second": "Second Term (Shrawan–Ashwin)",
-          "third": "Third Term (Kartik–Poush)",
-          "fourth": "Fourth Term (Magh–Chaitra)"
-        }
-      },
-      "cardTitle": "{{year}} Sessions",
-      "configuredCount": "{{count}} sessions configured",
-      "newSession": "New Session",
-      "sessionNamePlaceholder": "e.g., First Semester",
-      "termDescriptorPlaceholder": "Select term descriptor...",
-      "emptyTitle": "No sessions yet",
-      "emptyDescription": "Create your first session above — e.g., \"First Semester\" covering April through September. Sessions define when report cards are generated.",
-      "nepalSuggestionsTitle": "Suggested for Nepal schools (Semester system):",
-      "firstSemester": "First Semester",
-      "firstSemesterDetail": "Baishakh – Ashwin  (Apr – Oct)",
-      "secondSemester": "Second Semester",
-      "secondSemesterDetail": "Kartik – Chaitra  (Oct – Mar)",
-      "sessionFallback": "Session"
-    },
-    "termDescriptors": {
-      "fall_semester": "Fall Semester",
-      "spring_semester": "Spring Semester",
-      "year_round": "Year Round",
-      "summer": "Summer",
-      "first_quarter": "First Quarter",
-      "second_quarter": "Second Quarter",
-      "third_quarter": "Third Quarter",
-      "fourth_quarter": "Fourth Quarter"
-    },
-    "examWindow": {
-      "saved": "Exam window saved",
-      "savedWithWarnings": "Exam window saved with {{count}} holiday overlap warning(s)",
-      "saveFailed": "Failed to save exam window. Try again.",
-      "notSet": "Not set",
-      "tooltip": "Exam window — auto-syncs to the calendar",
-      "summary": "Exam: {{range}}",
-      "edit": "Edit exam window",
-      "set": "Set exam window",
-      "rangeHelp": "Exam dates must be inside the session range ({{start}} – {{end}}). Saving auto-generates orange exam-window markers on the calendar.",
-      "startDate": "Exam Start Date",
-      "endDate": "Exam End Date",
-      "saveDates": "Save exam dates",
-      "warningTitle": "Heads up — {{count}} date in this exam window overlaps a holiday:",
-      "warningTitle_other": "Heads up — {{count}} dates in this exam window overlap a holiday:",
-      "warningDescription": "Saved as-is. Adjust dates above or clear the warning by setting the exam window outside the holidays."
-    },
-    "calendar": {
-      "resetTooltip": "To reset the calendar, use Configuration → Danger Zone",
-      "generated": "Calendar generated · {{count}} days",
-      "scheduledCount": "{{count}} scheduled",
-      "generateDescription": "Auto-generate instructional and non-instructional days for this academic year based on your school's locale and schedule configuration.",
-      "detectedNepal": "Detected locale: Nepal (NP) · Saturday weekend · {{count}} public holidays loaded",
-      "detectedInternational": "Detected locale: International · Gregorian calendar",
-      "countryLocale": "Country / Locale",
-      "weekends": "Weekends",
-      "schoolDays": "School Days",
-      "previewLabel": "Preview:",
-      "previewRangePrefix": "Will generate dates from",
-      "previewInstructional": "✓ Active days → Instructional days",
-      "previewWeekends": "✓ Weekend days → Non-instructional (weekend)",
-      "previewHolidays": "✓ {{count}} national holidays from {{locale}} public holiday calendar will be applied",
-      "previewNoHolidayCalendar": "⚠ No locale holiday calendar available — holidays can be added manually after generation",
-      "confirmIntro": "This will generate calendar dates for {{year}} from",
-      "confirmInstructional": "✓ Active days will be marked as instructional",
-      "confirmWeekends": "✓ Weekend days will be marked as non-instructional",
-      "confirmHolidays": "✓ {{count}} public holidays will be applied",
-      "confirmSessionCounts": "✓ Session instructional day counts will be updated automatically",
-      "confirmGenerate": "Confirm & Generate",
-      "dayTypes": "Day types:",
-      "localeNames": {
-        "nepal": "Nepal",
-        "locale": "locale"
-      },
-      "localeOptions": {
-        "nepal": "Nepal (NP)",
-        "unitedStates": "United States (US)",
-        "india": "India (IN)",
-        "custom": "Custom"
-      },
-      "weekendOptions": {
-        "saturday": "Saturday only (Nepal default)",
-        "saturdaySunday": "Saturday & Sunday",
-        "fridaySaturday": "Friday & Saturday",
-        "sunday": "Sunday only"
-      }
-    },
-    "bellSchedule": {
-      "description": "Define class periods and time slots for each type of school day.",
-      "useTemplate": "Use Template",
-      "collapse": "▲ Collapse",
-      "expand": "▼ Expand",
-      "scheduleNamePlaceholder": "e.g., \"Regular Day\", \"Early Release\"",
-      "createHint": "Create an empty schedule, then add periods to it. Or use a template above to start with pre-built periods.",
-      "createSchedule": "Create Schedule",
-      "templateHint": "Pre-built schedules — edit after applying",
-      "noDefaultTitle": "No usable default bell schedule.",
-      "noDefaultDescription": "Activation will be refused until a real (multi-period) schedule is marked as the school's default. Use",
-      "placeholderTooltip": "This default schedule has only one period. Set a real schedule before activating the academic year.",
-      "placeholderChip": "Placeholder — set a real schedule before activating AY",
-      "emptyTitle": "No bell schedules yet",
-      "emptyDescription": "Apply a template above or create your first schedule to define how each type of school day is structured.",
-      "createFirstSchedule": "+ Create First Schedule",
-      "templates": {
-        "academic": {
-          "name": "Standard school day",
-          "description": "Your school group’s usual periods, breaks and lunch"
-        },
-        "examDay": {
-          "name": "Exam day",
-          "description": "Long exam blocks with a break between them"
-        }
-      },
-      "toasts": {
-        "scheduleCreated": "Bell schedule created",
-        "scheduleSaved": "Bell schedule saved",
-        "scheduleDeleted": "Bell schedule deleted",
-        "periodSaved": "Period saved",
-        "periodDeleted": "Period deleted"
-      },
-      "editSchedule": "Edit {{name}}",
-      "deleteSchedule": "Delete {{name}}",
-      "editPeriod": "Edit {{name}}",
-      "deletePeriod": "Delete {{name}}",
-      "confirmDeletePeriod": "Remove {{name}} from {{schedule}}? This can't be undone.",
-      "confirmDeleteSchedule": "Delete the {{name}} schedule and its periods? A schedule used on calendar days can't be deleted. This can't be undone."
-    },
-    "classPeriods": {
-      "title": "Class periods",
-      "description": "The time slots classes are timetabled into, kept apart from the bell schedules above.",
-      "refused": "Your role can't view class periods.",
-      "empty": "No class periods yet.",
-      "confirmDelete": "Delete {{name}}? Classrooms placed in this period lose that time slot. This can't be undone."
-    },
-    "terms": {
-      "edit": "Edit {{name}}",
-      "delete": "Delete {{name}}",
-      "editTitle": "Edit term",
-      "editPairedHint": "Its grading period takes the same name and dates.",
-      "endAfterBegin": "The end date must be after the begin date.",
-      "saved": "Term saved",
-      "deleted": "Term deleted",
-      "deleteTitle": "Delete term",
-      "confirmDelete": "Delete {{name}}? Its grading period is removed too. This can't be undone."
-    },
-    "gradingPeriods": {
-      "unpairedTitle": "Grading periods with no term",
-      "unpairedDescription": "Left over from deleted or test terms. Remove the ones you don't use.",
-      "remove": "Remove {{name}}",
-      "removeTitle": "Remove grading period",
-      "confirmRemove": "Remove {{name}} from this year's terms?",
-      "removeConfirm": "Remove",
-      "removed": "Grading period removed"
-    },
-    "holidays": {
-      "title": "Holidays",
-      "description": "Days off in this year.",
-      "add": "Add holiday",
-      "addTitle": "Add holiday",
-      "fromList": "Add from holiday list",
-      "fromListTitle": "Add from holiday list",
-      "name": "Name",
-      "date": "Date",
-      "endDate": "Last day (optional)",
-      "type": "Type",
-      "types": {
-        "federal": "Public holiday",
-        "state": "Regional holiday",
-        "school": "School holiday",
-        "break": "Break",
-        "professional_development": "Staff day"
-      },
-      "dateTaken": "There's already a holiday on this date.",
-      "outsideYear": "Pick a date inside this year.",
-      "endAfterStart": "The last day can't be before the first.",
-      "added": "Holiday added",
-      "deleted": "Holiday deleted",
-      "delete": "Delete {{name}}",
-      "deleteTitle": "Delete holiday",
-      "confirmDelete": "Delete {{name}}? This can't be undone.",
-      "refused": "Your role can't view holidays.",
-      "empty": "No holidays yet.",
-      "noList": "There's no holiday list for this school's group and year.",
-      "previewTitle": "Holidays to add",
-      "previewSummary": "From the {{year}} holiday list. Days already in this year are left out.",
-      "loadingList": "Loading the holiday list…",
-      "listFailed": "Couldn't load the holiday list.",
-      "allAdded": "Every holiday on the list is already added.",
-      "someFailed": "{{count}} holiday couldn't be added",
-      "someFailed_other": "{{count}} holidays couldn't be added",
-      "retryRest": "Try the {{count}} left",
-      "addCount": "Add {{count}} holiday",
-      "addCount_other": "Add {{count}} holidays",
-      "seedsAdded": "{{count}} holiday added",
-      "seedsAdded_other": "{{count}} holidays added"
-    }
-  },
-  "schoolBellSchedule": {
-    "title": "Bell Schedule",
-    "actions": {
-      "startFromTemplate": "Start from Template",
-      "newSchedule": "New Schedule",
-      "addPeriod": "Add Period",
-      "setAsDefault": "Set as default"
-    },
-    "validation": {
-      "endAfterStart": "End time must be after start time"
-    },
-    "badges": {
-      "default": "Default"
-    },
-    "howItWorks": {
-      "title": "How bell schedules work",
-      "steps": {
-        "create": {
-          "label": "Create a schedule",
-          "sub": "\"Regular Day\", \"Early Release\""
-        },
-        "periods": {
-          "label": "Add periods to it",
-          "sub": "Class times, lunch, homeroom"
-        },
-        "calendar": {
-          "label": "Assign to calendar",
-          "sub": "Which days use which schedule"
-        }
-      }
-    },
-    "periodForm": {
-      "editTitle": "Edit Period",
-      "addTitle": "Add Period",
-      "editInSchedule": "Edit a time slot in \"{{schedule}}\".",
-      "addInSchedule": "Add a time slot in \"{{schedule}}\".",
-      "editStandalone": "Edit a class period time slot.",
-      "addStandalone": "Add a class period time slot.",
-      "periodName": "Period Name",
-      "periodNamePlaceholder": "e.g., Period 1, Homeroom, Lunch",
-      "periodSet": "Period set",
-      "periodSetPlaceholder": "e.g., Lower, Upper, Fri",
-      "periodSetHint": "Optional. Groups periods that run on a different timetable, such as the lower grades or Fridays.",
-      "startTime": "Start Time",
-      "endTime": "End Time",
-      "periodType": "Period Type",
-      "academic": "Academic (counts toward instructional hours)"
-    },
-    "deletePeriod": {
-      "title": "Delete Period"
-    },
-    "scheduleForm": {
-      "editTitle": "Edit Schedule",
-      "newTitle": "New Bell Schedule",
-      "editDescription": "Update this schedule's settings.",
-      "scheduleName": "Schedule Name",
-      "dayType": "Day Type",
-      "effectiveDate": "Effective Date"
-    },
-    "deleteSchedule": {
-      "title": "Delete Schedule"
-    },
-    "periodTypes": {
-      "instructional": {
-        "label": "Instructional"
-      },
-      "homeroom": {
-        "label": "Homeroom"
-      },
-      "lunch": {
-        "label": "Lunch"
-      },
-      "recess": {
-        "label": "Recess"
-      },
-      "passing": {
-        "label": "Passing"
-      },
-      "advisory": {
-        "label": "Advisory"
-      },
-      "assembly": {
-        "label": "Assembly"
-      },
-      "study_hall": {
-        "label": "Study Hall"
-      },
-      "extracurricular": {
-        "label": "Extracurricular"
-      },
-      "break": {
-        "label": "Break"
-      }
-    },
-    "dayTypes": {
-      "regular": {
-        "label": "Regular"
-      },
-      "early_release": {
-        "label": "Early Release"
-      },
-      "late_start": {
-        "label": "Late Start"
-      },
-      "assembly": {
-        "label": "Assembly"
-      },
-      "testing": {
-        "label": "Testing"
-      },
-      "half_day": {
-        "label": "Half Day"
-      },
-      "special": {
-        "label": "Special"
-      }
-    }
   },
   "organization": {
     "phone": {
@@ -1383,7 +973,8 @@
         "active": "Active",
         "suspended": "Suspended",
         "inactive": "Inactive",
-        "closed": "Closed"
+        "closed": "Closed",
+        "archived": "Archived"
       },
       "deleteTitle": "Delete {{name}}?",
       "deleteLinked_one": "It's marked inactive, and its {{count}} school stays linked to it. Move the school first if it belongs to another {{local}}.",
@@ -1412,7 +1003,13 @@
       },
       "districtNotReturned_one": "{{count}} school is linked to a {{local}} that couldn't be read, so it's listed under \"{{none}}\" for now.",
       "districtNotReturned_other": "{{count}} schools are linked to a {{local}} that couldn't be read, so they're listed under \"{{none}}\" for now.",
-      "districtsUnavailable": "Every school is listed, but the {{local}} names couldn't be read, so schools show under \"{{none}}\" for now. {{reason}}"
+      "districtsUnavailable": "Every school is listed, but the {{local}} names couldn't be read, so schools show under \"{{none}}\" for now. {{reason}}",
+      "archived": {
+        "title": "Archived schools",
+        "sub": "Out of every list and switcher. Restore one to use it again.",
+        "open": "Open",
+        "none": "No archived schools."
+      }
     }
   },
   "rbac": {
@@ -1462,7 +1059,7 @@
     }
   },
   "usersAccess": {
-    "title": "Users & Access",
+    "title": "Users & access",
     "pulse": {
       "label": "Accounts at a glance",
       "people": "People",
@@ -1475,7 +1072,7 @@
       "expiredSub": "need a new invite",
       "disabled": "Disabled",
       "disabledSub": "cannot sign in",
-      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them.",
+      "capped": "This workspace has more than {{cap}} people, so the totals are left out.",
       "notCounted": "Not counted",
       "unavailable": "Couldn't count right now.",
       "loading": "Counting…",
@@ -1497,7 +1094,6 @@
     "toolbar": {
       "search": "Search name or email",
       "searchLabel": "Search people",
-      "clearSearch": "Clear search",
       "searchShort": "Search",
       "account": "Account",
       "role": "Role",
@@ -1562,12 +1158,7 @@
     "list": {
       "label": "People",
       "selectAll": "Select everyone shown",
-      "select": "Select {{name}}",
-      "showing_one": "Showing {{count}} person",
-      "showing_other": "Showing {{count}} people",
-      "partial_one": "Showing {{count}} person so far. The rest are still on the server.",
-      "partial_other": "Showing {{count}} people so far. The rest are still on the server.",
-      "loadMore": "Load more"
+      "select": "Select {{name}}"
     },
     "actions": {
       "resend": "Resend",
@@ -1616,7 +1207,7 @@
       "retry": "Try again"
     },
     "denied": {
-      "title": "You can't see Users & Access",
+      "title": "You can't see Users & access",
       "body": "Only an organization admin can see who has an account and change their access."
     },
     "csv": {
@@ -1875,10 +1466,6 @@
         "save": "Save",
         "saved": "Role details saved.",
         "refused": "Only an organization admin or this school's principal can change these details."
-      },
-      "twoStep": {
-        "title": "Two-step sign-in",
-        "state": "Whether it's on"
       }
     }
   },
@@ -2304,7 +1891,6 @@
       "unsaved": "You have changes that aren't saved.",
       "discard": "Discard"
     },
-    "waitingOnBackend": "Waiting on the backend",
     "languages": {
       "ne": "Nepali"
     },
@@ -2331,7 +1917,9 @@
     "notFound": "We couldn't find that. It may have been removed.",
     "conflict": "Someone else changed this while you were editing. Their version is loaded; check it and save again.",
     "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
-    "failed": "Something went wrong. Try again."
+    "failed": "Something went wrong. Try again.",
+    "archived": "This school is archived, so it can't be changed. An organization admin can restore it.",
+    "purgeSetup": "Only a school still being set up can be deleted. Archive this one instead."
   },
   "root": {
     "phone": {
@@ -2370,8 +1958,7 @@
       "twoStepOn": "Two-step on",
       "twoStepOff": "Two-step off",
       "schools_one": "{{count}} school",
-      "schools_other": "{{count}} schools",
-      "yearTerm": "{{year}} · Term {{term}}"
+      "schools_other": "{{count}} schools"
     },
     "unknownSchool": "A school you no longer see"
   },
@@ -2425,6 +2012,20 @@
         "body": "A closed school can't be opened again. It needs no school year open.",
         "confirm": "Close for good",
         "done": "The school is closed."
+      },
+      "archived": {
+        "menu": "Archive",
+        "title": "Archive {{name}}?",
+        "body": "It leaves the school switcher and every list. Its records are kept and can't be changed. An organization admin can restore it.",
+        "confirm": "Archive",
+        "done": "The school is archived."
+      },
+      "restore": {
+        "menu": "Restore",
+        "title": "Restore {{name}}?",
+        "body": "It comes back to the school switcher and its records can be changed again.",
+        "confirm": "Restore",
+        "done": "The school is restored."
       }
     },
     "delete": {
@@ -2435,7 +2036,17 @@
       "type": "Type {{name}} to confirm.",
       "confirm_removed": "Remove for good",
       "confirm_inactive": "Make inactive",
-      "done": "Done."
+      "done": "Done.",
+      "counts": {
+        "title": "What is removed",
+        "checking": "Checking what this school has…",
+        "failed": "Couldn't check what this school has, so it can't be deleted now. Try again.",
+        "identity": "School set-up records",
+        "roleAssignments": "Role assignments",
+        "academics": "Academic records",
+        "finance": "Finance records",
+        "s3Objects": "Files"
+      }
     },
     "setup": {
       "activate": "Activate school",
@@ -2451,15 +2062,6 @@
       "calendar_generated": "Make the school calendar",
       "other": "Finish a set-up step"
     },
-    "careful": {
-      "rebuild": "Rebuild this year's calendar",
-      "rebuildSub": "Holidays and school days go back to the year's template. Changes made by hand are lost.",
-      "rebuildButton": "Rebuild",
-      "confirmTitle": "Rebuild the {{year}} calendar?",
-      "confirmBody_one": "{{count}} day goes back to the template, and changes made by hand are lost.",
-      "confirmBody_other": "{{count}} days go back to the template, and changes made by hand are lost.",
-      "typeYear": "Type {{year}} to confirm."
-    },
     "readOnly": "Only organization admins can change a school's profile.",
     "identity": "Identity",
     "location": "Location and contact",
@@ -2473,7 +2075,6 @@
       "website": "Website",
       "phone": "Phone",
       "email": "Email",
-      "days": "Open on",
       "calendar": "Calendar",
       "start": "Starts",
       "end": "Ends",
@@ -2494,24 +2095,10 @@
       "vocational": "Vocational school",
       "special_education": "Special education school"
     },
-    "days": {
-      "sunday": "Sun",
-      "monday": "Mon",
-      "tuesday": "Tue",
-      "wednesday": "Wed",
-      "thursday": "Thu",
-      "friday": "Fri",
-      "saturday": "Sat"
-    },
     "lockedByYear": "Locked while {{year}} is open.",
     "minutes_one": "{{count}} minute",
     "minutes_other": "{{count}} minutes",
     "saved": "School profile saved.",
-    "firstYear": {
-      "title": "This is the first school year to open.",
-      "body": "Opening it locks these for every school, for good. Only EdForge support can change them after:",
-      "ifFirst": "If no school in your organization has opened a school year yet, opening this one locks currency, time zone, calendar and week for every school, for good."
-    },
     "validation": {
       "name": "Enter a name of 2 to 100 characters.",
       "email": "Enter an email address, like office@school.edu.",
@@ -2850,7 +2437,6 @@
   "schoolPages": {
     "phone": {
       "code": "Code {{code}}",
-      "yearTerm": "{{year}} · Term {{n}} of {{of}}",
       "calendar": "Calendar",
       "phoneMissing": "Phone missing",
       "emailMissing": "Email missing",
@@ -2882,34 +2468,14 @@
       "lead": "Its name, codes, place and contact, and the school day."
     },
     "overview": {
-      "title": "School overview",
+      "title": "School profile",
       "status": {
         "active": "Open",
         "setup": "Setting up",
         "suspended": "Paused",
         "inactive": "Inactive",
-        "closed": "Closed"
-      },
-      "counts": {
-        "students": "Students",
-        "staff": "Staff",
-        "classes": "Classes"
-      },
-      "notServed": "Not available yet",
-      "year": {
-        "title": "This school year",
-        "none": "No school year yet. Add one to see the year here.",
-        "open": "Open School year",
-        "term": "Term {{n}} of {{of}} · {{name}}",
-        "today": "Today · {{date}}",
-        "toGo_one": "{{n}} school day to go",
-        "toGo_other": "{{n}} school days to go"
-      },
-      "facts": {
-        "schoolDays": "School days",
-        "holidays": "Holidays",
-        "examWeeks": "Exam weeks",
-        "hours": "School day"
+        "closed": "Closed",
+        "archived": "Archived"
       },
       "ready": {
         "title": "Get it ready",
@@ -2918,16 +2484,11 @@
         "step": "{{n}}.",
         "next": "Next: {{step}}"
       },
-      "nextSteps": {
-        "title": "Next steps",
-        "sub": "{{done}} of {{total}} done",
-        "steps": {
-          "courses": "Add a course",
-          "staff": "Add staff",
-          "classrooms": "Make a classroom",
-          "students": "Enrol students",
-          "fees": "Set your fees"
-        }
+      "setUp": {
+        "title": "Set up in Academics",
+        "year": "School year",
+        "yearSub": "Terms, holidays and exam days",
+        "yearOpen": "{{year}} · opens the year planner"
       },
       "areas": {
         "label": "This school's settings",
@@ -3017,72 +2578,73 @@
       "adminOnly": "Only organization admins can change how attendance is taken.",
       "saved": "Attendance is now taken: {{mode}}"
     },
-    "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it."
-  },
-  "schoolYearPage": {
-    "yearTitle": "School year {{year}}",
-    "title": "School year",
-    "lead": "Set the year's dates, terms and exam weeks, holidays and events, and what a school day looks like.",
-    "switcher": {
-      "label": "Year",
-      "option": "{{year}} · {{status}}",
-      "planNext": "Plan next year"
+    "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it.",
+    "profile": {
+      "lead": "Who the school is and how it shows on receipts, report cards and other documents.",
+      "groups": {
+        "identity": "Identity",
+        "contact": "Address and contact",
+        "documents": "Contact on documents",
+        "signature": "Principal signature",
+        "day": "School day",
+        "attendance": "Attendance rules"
+      },
+      "rows": {
+        "name": "School name",
+        "nameOnDocuments": "Name on documents",
+        "tagline": "Tagline",
+        "pan": "PAN",
+        "vat": "VAT registration",
+        "logo": "Logo",
+        "colour": "Document colour",
+        "address": "Address",
+        "addressLines": "Address on documents",
+        "signature": "Signature",
+        "staffAttendance": "Staff attendance",
+        "threshold": "A day counts as present from"
+      },
+      "values": {
+        "sameAsName": "Same as the school name",
+        "added": "Added",
+        "notAdded": "Not added",
+        "on": "On",
+        "off": "Off"
+      },
+      "foot": {
+        "adminOnly": "Organization admins change these.",
+        "branding": "Organization admins and the principal change these. New documents use them; documents already sent stay as they were.",
+        "colour": "Receipts, invoices and report cards print in this colour.",
+        "locked": "Locked while {{year}} is open.",
+        "lockedNoName": "Locked while a school year is open.",
+        "formalNameHelp": "Left empty, documents use the school name."
+      },
+      "edit": {
+        "details": "Edit school details",
+        "identity": "Edit how documents show the school",
+        "contact": "Edit address and contact",
+        "documents": "Edit contact on documents",
+        "signature": "Change signature",
+        "day": "Edit school day",
+        "attendance": "Change attendance rules"
+      },
+      "receipt": {
+        "open": "Receipt preview",
+        "title": "Receipt preview",
+        "sub": "How a receipt from this school looks. A sample, not a real receipt."
+      }
     },
-    "stepsLabel": "Steps to set up the year",
-    "stepNumber": "Step {{n}}:",
-    "steps": {
-      "dates": "Year dates",
-      "terms": "Terms and exam weeks",
-      "holidays": "Holidays and events",
-      "day": "A school day"
-    },
-    "state": {
-      "done": "Done",
-      "todo": "To do"
-    },
-    "holidays": {
-      "add": "Add holiday or event",
-      "changeDay": "Change {{date}}",
-      "pickDay": "Pick a day in the month to change it on its own."
+    "backlog": {
+      "row": "Check for missing attendance",
+      "value_one": "Last {{n}} school day",
+      "value_other": "Last {{n}} school days",
+      "edit": "Change how far back",
+      "title": "Missing attendance",
+      "sub": "Today lists classes with no attendance taken on this many school days before today.",
+      "label": "School days to check",
+      "range": "Between {{min}} and {{max}} school days.",
+      "saved_one": "Today now checks the last school day.",
+      "saved_other": "Today now checks the last {{n}} school days."
     }
-  },
-  "calendar": {
-    "today": "Today",
-    "prevMonth": "Previous month",
-    "nextMonth": "Next month",
-    "dayDateBs": "{{weekday}} {{bs}}, {{ad}}",
-    "dayDateAd": "{{weekday}} {{ad}}",
-    "holiday": "Holiday: {{name}}",
-    "event": "Event: {{name}}",
-    "exam": "Exam: {{name}}",
-    "examOfTerm": "{{term}} exam",
-    "details": {
-      "label": "What's on {{date}}",
-      "close": "Close day details",
-      "noTerm": "Not in a term",
-      "nothing": "Nothing on the calendar this day."
-    },
-    "legend": {
-      "label": "Calendar key",
-      "holiday": "Holiday (school closed)",
-      "event": "Event (school open)",
-      "exam": "Exam days"
-    },
-    "month": {
-      "terms": "Terms this month",
-      "gridLabel": "Days of {{month}}"
-    },
-    "year": {
-      "label": "School year",
-      "noTerm": "No term",
-      "exams": "Exams: {{names}}",
-      "holidays_one": "{{n}} holiday",
-      "holidays_other": "{{n}} holidays",
-      "events_one": "{{n}} event",
-      "events_other": "{{n}} events"
-    },
-    "unnamedHoliday": "Holiday",
-    "unnamedEvent": "School event"
   },
   "staffAttendance": {
     "title": "Staff attendance",

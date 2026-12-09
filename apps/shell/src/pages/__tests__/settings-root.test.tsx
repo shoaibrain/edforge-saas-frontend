@@ -85,7 +85,7 @@ beforeEach(async () => {
 afterEach(() => resetViewport())
 
 describe('Settings root — phone', () => {
-  it('an organization admin gets exactly nine rows in You, This school, Organization and Activity log', () => {
+  it('an organization admin gets exactly nine rows in You, This school, Organization (with Users & access and Roles, S2-14) and Activity log', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
@@ -95,10 +95,10 @@ describe('Settings root — phone', () => {
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
-      '/settings/school/attendance',
-      '/settings/branding',
       '/settings/workspace',
       '/settings/organization',
+      '/settings/organization/access',
+      '/settings/organization/roles',
       '/settings/audit',
     ])
   })
@@ -112,11 +112,11 @@ describe('Settings root — phone', () => {
     }
   })
 
-  it('held sideways, the school year stays in Settings: only portrait moves it to the account sheet (#760)', () => {
+  it('held sideways, the school year is not a Settings row either: it is set up in Academics (S2-12)', () => {
     state.layout = 'phone-landscape'
     setLandscapePhone()
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
-    expect(rowLinks().map((a) => a.getAttribute('href'))).toContain('/settings/school/year')
+    expect(rowLinks().map((a) => a.getAttribute('href'))).not.toContain('/settings/school/year')
   })
 
   it('opens with the person, shows live previews, and flags two-step off', () => {

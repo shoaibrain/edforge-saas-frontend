@@ -131,12 +131,12 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           <Sparkles className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
           {matchNote}
         </p>
-        <SearchPill size="sm" className="w-56 flex-none" value={find} onChange={setFind} placeholder={k('find')} />
+        <SearchPill size="sm" className="w-full sm:w-56 sm:flex-none" value={find} onChange={setFind} placeholder={k('find')} />
       </div>
       {groups.length > 0 ? (
         <ul className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))]">{groups}</ul>

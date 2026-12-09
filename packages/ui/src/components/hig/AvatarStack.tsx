@@ -6,6 +6,7 @@
  * landscape keeps the old overlap (§6.8).
  */
 import { cn } from '../../utils'
+import { initialsOf } from '../Monogram'
 import { Avatar } from '../Avatar'
 import { CRAYON_SURFACE, type CrayonHue } from './tones'
 
@@ -49,15 +50,6 @@ const RING = {
 
 const FACE = { sm: 'h-8 w-8', md: 'h-10 w-10' } as const
 
-function initialsOf(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-}
 
 export function AvatarStack({ people, max = 4, total, size = 'sm', on = 'surface', tones, label, className }: AvatarStackProps) {
   const shown = people.slice(0, max)

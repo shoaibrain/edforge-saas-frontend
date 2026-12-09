@@ -44,24 +44,22 @@ git checkout archive/prototype-mfes-2026-06-09 -- apps/edfi
 malformed `]0` invisible-button classes (the patterns established across the
 academics and finance MFEs).
 
-## Parked (kept in-tree, dormant)
+## Analytics (removed in V1 close-out S2-05, decision D5)
 
-`apps/analytics` (`@edforge/analytics`) **is** intended to ship, but the adoption
-dashboard currently fails with a backend **403** (see the "Adoption dashboard"
-page). It is **parked**, not removed:
+`apps/analytics` (`@edforge/analytics`) was parked behind a "coming soon"
+placeholder because its adoption dashboard failed with a backend 403. Epic
+#783 decision D5 deletes it: the app, its sidebar module and the placeholder
+route are gone, and any `/analytics/*` URL redirects to Today (`/home`)
+through the shell's legacy table (`apps/shell/src/router/legacy-redirects.ts`).
+`@vercel/analytics` and the landing-page telemetry are unrelated and stay.
 
-- Removed from the shell sidebar (not advertised to operators).
-- The `/analytics/*` route renders a clean "parked" placeholder instead of
-  loading the broken remote, and the `analytics` Module Federation remote is
-  unregistered in the shell — so the 403 dashboard is unreachable.
-- The `apps/analytics` code is **untouched** and **not yet migrated** to the
-  design system.
+The last tree with the app is the parent of the S2-05 commit (`3fb8833` on
+`feat/780-v1-ui-closeout`). To revive it:
 
-### Un-park checklist (when the backend 403 is fixed)
+```bash
+git checkout 3fb8833 -- apps/analytics
+```
 
-1. Re-register the `analytics` remote in `apps/shell/rsbuild.config.ts`.
-2. Restore the `AnalyticsModule` lazy import + the real `/analytics/*` route
-   component in `apps/shell/src/router.tsx` (replace the parked placeholder).
-3. Restore the Analytics nav entry in `apps/shell/src/config/sidebar-modules.ts`.
-4. Apply the design-system migration to `apps/analytics` (see the revival note
-   above) before shipping.
+then re-register the remote and route in the shell, restore the sidebar
+module, remove the `/analytics/$` legacy entry, and apply the design-system
+migration (see the revival note above) before shipping.

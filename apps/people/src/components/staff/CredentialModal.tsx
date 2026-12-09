@@ -181,7 +181,7 @@ export function CredentialModal({
     <Modal
       open={open}
       onClose={() => void handleClose()}
-      presentation="auto"
+      presentation="panel"
       title={isEditing ? t('credentials.modal.editTitle') : t('credentials.modal.addTitle')}
       description={isEditing ? t('credentials.modal.editDescription') : t('credentials.modal.addDescription')}
       size="lg"

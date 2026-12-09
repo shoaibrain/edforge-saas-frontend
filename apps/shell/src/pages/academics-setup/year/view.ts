@@ -1,5 +1,6 @@
 /** Labels and props both planner layouts share. */
 import { academicYearLabel, adMonthShort, bsMonthName, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
+import type { PlanHoliday } from './holidays'
 import type { Ledger, PlanCalendar, PlanMonth, PlanTerm, PlanYear } from './plan'
 import type { YearSearch } from './search'
 
@@ -11,6 +12,24 @@ export interface PlannerWeek {
   canChange: boolean
 }
 
+/** What a person who can change the calendar (`calendar:edit`) can open from the planner; null for everyone else. */
+export interface PlannerWrite {
+  /** Opens a term's editor (`?select=term:<id>`), or `new` to add one. */
+  editTerm: (id: string) => void
+  /** Opens a holiday's editor (`?select=holiday:<id>`), or `new` to add one. */
+  editHoliday: (id: string) => void
+  /** Opens the public holidays for the year's BS year; null for a Gregorian school. */
+  addPublicHolidays: (() => void) | null
+  /** Opens "Open <year>?" for a year still being set up; null otherwise. */
+  openYear: (() => void) | null
+  /** "1 Baishakh 2084" while the year hasn't started: Open is turned off until then. */
+  opensFrom: string | null
+  /** Makes an open year that isn't the current one current; null otherwise. */
+  makeCurrent: (() => void) | null
+  /** "2084 isn't set up yet": starts the year after the shown one while no later year exists; null otherwise. */
+  startNext: { name: string; starts: string | null; start: () => void } | null
+}
+
 export interface PlannerProps {
   schoolId: string
   years: PlanYear[]
@@ -18,6 +37,9 @@ export interface PlannerProps {
   title: string
   months: PlanMonth[]
   terms: PlanTerm[]
+  holidays: PlanHoliday[]
+  /** Whether the holidays were read; an unread list is never shown as "No holidays yet". */
+  holidaysRead: boolean
   ledger: Ledger | undefined
   ledgerFailed: boolean
   names: ReadonlyMap<string, string>
@@ -28,8 +50,15 @@ export interface PlannerProps {
   setSearch: (next: Partial<YearSearch>) => void
   week: PlannerWeek
   onChangeWeek: () => void
-  /** Opens the old planner, or null when the person can't open it. */
-  openOldPlanner: (() => void) | null
+  write: PlannerWrite | null
+  /** "2084 is being set up · Show 2084": the later year still in planning, which hides Start next year; null otherwise. */
+  nextPlanning: { name: string; show: () => void } | null
+  /**
+   * Opens Close the year (promote students, close enrollments) on the current
+   * year, for a role that can promote (`grades:edit`) or close enrollments
+   * (`enrollment:edit`); null otherwise.
+   */
+  closeYear: (() => void) | null
 }
 
 export function monthName(month: PlanMonth, calendar: PlanCalendar, language: string, form: 'long' | 'short' = 'long'): string {

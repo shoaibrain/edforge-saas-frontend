@@ -38,7 +38,7 @@ export function ChangeRoleModal({ user, t, onClose }: { user: Person & Pick<User
   }
 
   return (
-    <Modal
+    <Modal presentation="auto"
       open
       onClose={() => !mutation.isPending && onClose()}
       title={t('usersAccess.roleChange.title', { name: personName(user) })}
@@ -94,7 +94,7 @@ export function DisableAccountDialog({ person, t, onClose }: { person: Person; t
   }
 
   return (
-    <Modal open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.disable.title', { name })} description={t('usersAccess.disable.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.disable.title', { name })} description={t('usersAccess.disable.body')} size="md">
       {alert}
       <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('usersAccess.dialog.cancel')}</Button>
@@ -125,7 +125,7 @@ export function DeleteAccountDialog({ person, t, onClose }: { person: Person; t:
   }
 
   return (
-    <Modal open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.delete.title', { name })} description={t('usersAccess.delete.body')} size="md">
+    <Modal presentation="auto" open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.delete.title', { name })} description={t('usersAccess.delete.body')} size="md">
       {alert}
       <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('usersAccess.dialog.cancel')}</Button>

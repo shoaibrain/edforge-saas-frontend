@@ -14,8 +14,9 @@
  * On its side: the term in view (a picker), what needs the operator, then
  * Coming up and Done, each row with its dates, grades and status word.
  *
- * Reads: the year's exams, papers for drafts only and draft-card counts for
- * closed, generated exams, the same as the desktop list (`buildExamsView`).
+ * Reads: the year's exams only (S4-05). Drafts with no papers come from
+ * `papersTotal` and draft cards from `resultCardsDraftCount`; no result
+ * cards are read. "Ready" is closed with results built and draft cards left.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -40,24 +41,18 @@ import {
 import { useSchoolDate } from '@edforge/date-utils'
 import { useExamsContext } from '../../../hooks/useExamsContext'
 import { useYearExams } from '../../../hooks/useExams'
-import { useExamCoursesFor } from '../../../hooks/useExamCourses'
-import { useDraftCardCounts } from '../../../hooks/useResultCards'
+import { useExamBuckets } from '../../../hooks/useExamBuckets'
+import { resultsBuilt } from '../../../lib/exams/buckets'
 import { buildExamsView, type FlagKind } from '../../../lib/exams/list-view'
 import { examAbilities } from '../../../lib/exams/abilities'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { validateExamsSearch, type ExamsSearch } from '../../../lib/exams/search'
 import { useAcademicsI18n, usePhoneNumber } from '../../../lib/i18n'
 import { examGroups } from '../../../lib/phone-list-filters'
+import { EXAM_STAGES } from '../../../lib/exams/stages'
+import { ExamStatusChip } from '../ExamStatusChip'
 
 const DONE = new Set(['closed', 'published'])
-
-/** The stages an upright phone lists the year's exams in, in this order (board A3). */
-const STAGES = [
-  { key: 'ready', label: 'phoneLists.exams.ready', statuses: ['closed'] },
-  { key: 'marking', label: 'phoneLists.exams.marking', statuses: ['in_progress'] },
-  { key: 'coming', label: 'phoneLists.exams.coming', statuses: ['draft', 'scheduled'] },
-  { key: 'published', label: 'phoneLists.exams.published', statuses: ['published'] },
-] as const
 
 export function PhoneExams() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -74,11 +69,8 @@ export function PhoneExams() {
 
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
-  const draftIds = useMemo(() => exams.filter((e) => e.status === 'draft').map((e) => e.examId), [exams])
-  const draftPapers = useExamCoursesFor(draftIds, ctx.perms.view)
-  const draftsWithoutPapers = useMemo(() => new Set(draftIds.filter((id) => draftPapers.byExam.get(id)?.length === 0)), [draftIds, draftPapers.byExam])
-  const readyIds = useMemo(() => exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated').map((e) => e.examId), [exams])
-  const draftCards = useDraftCardCounts(readyIds, ctx.schoolId, ctx.perms.viewCards)
+  // Draft-card counts come on the list items: no result cards are read (#976 QA P1-1).
+  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.perms)
   // Upright the stages hold the whole year: no term picker.
   const view = useMemo(
     () =>
@@ -121,7 +113,8 @@ export function PhoneExams() {
       key={e.examId}
       title={e.examName}
       subtitle={flags?.length ? <span className="text-[rgb(var(--state-warning-fg))]">{needText(e, flags)}</span> : line(e)}
-      status={{ tone: 'neutral', label: t(`examModule.status.${e.status}`) }}
+      // One tone per exam stage on every width (S13-01): the desktop's chip, not a grey badge.
+      badge={<ExamStatusChip status={e.status} />}
       {...open(e)}
     />
   )
@@ -139,7 +132,7 @@ export function PhoneExams() {
   const subjects = (e: ExamResponseDto) => (e.papersTotal ? t('phoneLists.exams.subjects', { count: e.papersTotal, value: n(e.papersTotal) }) : '')
   const stageRow = (e: ExamResponseDto) => {
     const flags = view.flagsOf.get(e.examId) ?? []
-    const built = e.status === 'closed' && e.resultGenerationStatus === 'generated'
+    const built = resultsBuilt(e)
     const failed = e.status === 'closed' && e.resultGenerationStatus === 'failed'
     const warn = (text: string) => <span className="text-[rgb(var(--state-warning-fg))]">{text}</span>
     const subtitle = built
@@ -166,7 +159,8 @@ export function PhoneExams() {
       />
     )
   }
-  const byStage = STAGES.map((stage) => ({
+  // The same stages as the desktop list (S8-07).
+  const byStage = EXAM_STAGES.map((stage) => ({
     ...stage,
     rows: rows
       .filter((e) => (stage.statuses as readonly string[]).includes(e.status))

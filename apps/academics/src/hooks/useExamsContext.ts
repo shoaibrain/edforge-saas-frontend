@@ -46,7 +46,7 @@ export function useExamsContext() {
   const periods = useGradingPeriods(schoolId, academicYearId, !!academicYearId)
   const terms = useMemo(() => toTerms(periods.data), [periods.data])
   const perms = useExamPermissions(schoolId)
-  const pattern = useExamPattern(!!schoolId && perms.view)
+  const pattern = useExamPattern(schoolId, !!schoolId && perms.view)
   const profile = useSchoolProfile(schoolId || null)
   const enabledGrades = profile.data?.enabledGradeLevels as string[] | undefined
   const gradeChoices = useMemo(() => examGradeChoices(enabledGrades), [enabledGrades])

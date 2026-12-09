@@ -1,15 +1,18 @@
 /**
- * The Student accounts rows: the child (student id when two share a name),
- * what they owe (with the previous dues inside it, the school's carried-forward
- * balance, said in violet) and whether an agreement covers them, how late as a
- * bar (previous dues in violet), paid this year and the last payment; a page at
- * a time.
+ * The Student accounts rows, as the server pages them (S4-07), in the
+ * Student accounts ListSpec's columns (S8-05, `accounts-list-spec`): the
+ * child, what they owe (with the previous dues inside it, the school's
+ * carried-forward balance), what of it is past due when the server says
+ * (`overdueAmount`), and the last payment, which gives way to Quick look.
+ * The list is most owed first, and Owed shows the arrow. Each row is a link
+ * to this page with `?sel=` (S6-05, L-5), so a new tab or a copied link
+ * lands on the same quick look. The footer says how many are loaded and
+ * loads the next page.
  */
-import type { KeyboardEvent } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Pager, StackBar, Table, cn } from '@edforge/ui'
-import { UuidBadge } from '@edforge/archetype'
-import { dayLabel, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
+import { ROW_LINK_ROW, Table, cn, type FieldSpec } from '@edforge/ui'
 import type { AccountRow } from './accounts-view'
 
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
@@ -17,121 +20,56 @@ const TD = 'px-3 py-3 align-middle'
 
 export function AccountsList(p: {
   rows: readonly AccountRow[]
-  calendar: CalendarKind
-  lang: 'en' | 'ne'
-  money: (n: number) => string
-  gradeLabel: (g: string) => string
+  /** The ListSpec's columns for this width and Quick look. */
+  fields: readonly FieldSpec<AccountRow>[]
   selectedId?: string
-  onOpen: (row: AccountRow) => void
-  page?: number
-  size: number
-  onPage: (page: number) => void
-  onSize: (size: number) => void
   emptyText: string
   onClear?: () => void
-  /** The quick look is open beside the list: below 2xl, Paid this year and Last payment give way to it. */
-  compact?: boolean
+  /** How many are loaded, and the button that loads more. */
+  footer?: ReactNode
 }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
-  const slice = pageOf(p.rows, p.page, p.size)
-  const side = p.compact ? 'hidden 2xl:table-cell' : ''
-  const onKey = (e: KeyboardEvent<HTMLElement>, r: AccountRow) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      p.onOpen(r)
-    }
-  }
   if (p.rows.length === 0) {
     return (
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{p.emptyText}</p>
         {p.onClear && <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={p.onClear}>{k('empty.clear')}</button>}
+        {p.footer && <div className="mt-3">{p.footer}</div>}
       </div>
     )
   }
+  const end = (f: FieldSpec<AccountRow>) => f.column?.align === 'end' && 'text-right'
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <Table className="w-full min-w-max text-sm xl:min-w-0">
         <thead className="border-b border-[rgb(var(--border-secondary))]">
           <tr>
-            <th className={TH}>{k('table.child')}</th>
-            <th className={cn(TH, 'text-right')}>{k('table.owed')}</th>
-            <th className={TH}>{k('table.late')}</th>
-            <th className={cn(TH, 'text-right', side)}>{k('table.paid')}</th>
-            <th className={cn(TH, side)}>{k('table.last')}</th>
+            {p.fields.map((f) => (
+              <th key={f.id} aria-sort={f.id === 'owed' ? 'descending' : undefined} className={cn(TH, end(f))}>
+                {f.label}
+                {f.id === 'owed' && <ArrowDown className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-[rgb(var(--border-secondary))]">
-          {slice.rows.map((r) => {
-            const a = r.age
-            return (
-              <tr
-                key={r.account.id}
-                data-row-id={r.account.studentId}
-                tabIndex={0}
-                aria-selected={p.selectedId === r.account.studentId}
-                onClick={() => p.onOpen(r)}
-                onKeyDown={(e) => onKey(e, r)}
-                className={cn('cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', p.selectedId === r.account.studentId && 'bg-[rgb(var(--tint-soft)/0.5)]')}
-              >
-                <td className={TD}>
-                  <span className="flex items-center gap-3">
-                    <Avatar name={r.name || '?'} size="md" />
-                    <span className="min-w-0">
-                      <b className="block truncate text-[rgb(var(--text-primary))]">{r.name || k('table.unnamed')}</b>
-                      <span className="flex flex-wrap items-center gap-1 text-xs text-[rgb(var(--text-tertiary))]">
-                        {r.grade && <span>{p.gradeLabel(r.grade)}</span>}
-                        {r.sameName > 0 && (
-                          <>
-                            <span>· {k('table.sameName', { count: r.sameName })}</span>
-                            <UuidBadge value={r.account.studentId} />
-                          </>
-                        )}
-                      </span>
-                      {r.repeats.count > 0 && <span className="mt-0.5 inline-block rounded bg-[rgb(var(--state-warning-bg))] px-1.5 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{k('table.repeats', { count: r.repeats.count })}</span>}
-                    </span>
-                  </span>
+          {p.rows.map((r) => (
+            <tr
+              key={r.account.id}
+              aria-selected={p.selectedId === r.account.studentId}
+              className={cn(ROW_LINK_ROW, 'cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)]', p.selectedId === r.account.studentId && 'bg-[rgb(var(--tint-soft)/0.5)]')}
+            >
+              {p.fields.map((f) => (
+                <td key={f.id} className={cn(TD, end(f), f.id === 'late' && 'w-44', f.column?.className)}>
+                  {f.value(r)}
                 </td>
-                <td className={cn(TD, 'text-right')}>
-                  <b className={cn('whitespace-nowrap tabular-nums', r.owed > 0 ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]')}>{p.money(r.owed)}</b>
-                  {r.previous > 0 && <span className="block whitespace-nowrap text-xs text-[rgb(var(--text-secondary))]">{k('table.inclPrevious', { amount: p.money(r.previous) })}</span>}
-                  {r.onAgreement && <span className="block text-xs text-[rgb(var(--state-info-fg))]">{k('table.onAgreement')}</span>}
-                </td>
-                <td className={cn(TD, 'w-44')}>
-                  {a.total > 0 ? (
-                    <>
-                      <StackBar
-                        label={k('table.ageBarPrevious', { notDue: p.money(a.notDue), late: p.money(a.late), previous: p.money(a.previousDues) })}
-                        parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }, { value: a.previousDues, tone: 'violet' }]}
-                      />
-                      <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">
-                        {a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : a.total - a.previousDues > 0 ? k('table.notDue') : k('table.previousOnly')}
-                        {r.other > 0 && <span className="block">{k('table.other', { amount: p.money(r.other) })}</span>}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
-                  )}
-                </td>
-                <td className={cn(TD, 'text-right tabular-nums', side)}>{p.money(r.paidYear)}</td>
-                <td className={cn(TD, side)}>{r.account.lastPaymentDate ? dayLabel(r.account.lastPaymentDate, p.calendar, p.lang) : <span className="text-[rgb(var(--text-tertiary))]">{k('table.never')}</span>}</td>
-              </tr>
-            )
-          })}
+              ))}
+            </tr>
+          ))}
         </tbody>
       </Table>
-      <Pager className="border-t border-[rgb(var(--border-secondary))] px-4 py-3" page={slice.page} pages={slice.pages} from={slice.from} to={slice.to} total={slice.total} size={p.size} sizes={PAGE_SIZES} onPage={p.onPage}
-        onSize={p.onSize}
-        labels={{
-          range: (from, to, total) => k('footer.range', { from, to, total }),
-          rowsPerPage: k('footer.rowsPerPage'),
-          previous: k('footer.previous'),
-          next: k('footer.next'),
-          page: (n) => k('footer.page', { page: n }),
-          nav: k('footer.nav'),
-        }}
-      />
+      {p.footer && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{p.footer}</div>}
     </div>
   )
 }

@@ -68,7 +68,7 @@ export function SEASetupForm({ open, onClose, existingSea, title }: SEASetupForm
   })
 
   const { handleSubmit, reset, formState: { isDirty } } = methods
-  const { guardedClose } = useFormDirtyGuard({ isDirty, onClose })
+  const { guardedClose, discardSheet } = useFormDirtyGuard({ isDirty, onClose })
 
   // Populate form with existing SEA data for edit mode
   useEffect(() => {
@@ -116,7 +116,7 @@ export function SEASetupForm({ open, onClose, existingSea, title }: SEASetupForm
       title={title ?? (isEdit ? t('organization.forms.sea.editTitle') : t('organization.forms.sea.createTitle'))}
       description={t('organization.forms.sea.description')}
       size="2xl"
-      presentation="auto"
+      presentation="panel"
     >
       <FormProvider {...methods}>
         <form onSubmit={onSubmit} className="space-y-6 max-h-[60vh] overflow-y-auto px-1 py-2">
@@ -215,6 +215,7 @@ export function SEASetupForm({ open, onClose, existingSea, title }: SEASetupForm
           {isEdit ? t('organization.forms.sea.updateAction') : t('organization.forms.sea.createAction')}
         </Button>
       </ModalFooter>
+      {discardSheet}
     </Modal>
   )
 }

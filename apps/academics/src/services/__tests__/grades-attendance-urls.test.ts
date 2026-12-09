@@ -1,31 +1,29 @@
 /**
  * Service-URL guard for the grades and attendance slice: the grading-policy
  * PATCH with its scheme fields, bulk unfinalize, assessment edit and delete,
- * clearing a section-attendance mark and chronic absence. Pins the exact URL,
+ * and clearing a section-attendance mark. Pins the exact URL,
  * params and body each call sends.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../lib/api', () => ({
   api: {},
-  apiGet: vi.fn().mockResolvedValue({ items: [], total: 0, tooNewCount: 0, chronicThresholdPct: 10, minimumRecordedDays: 10, hasMore: false }),
+  apiGet: vi.fn(),
   apiPost: vi.fn().mockResolvedValue({ unfinalized: 0, notFinal: 0, errors: [] }),
   apiPut: vi.fn(),
   apiPatch: vi.fn().mockResolvedValue({}),
   apiDelete: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { apiDelete, apiGet, apiPatch, apiPost } from '../../lib/api'
+import { apiDelete, apiPatch, apiPost } from '../../lib/api'
 import {
   bulkUnfinalizeGrades,
   clearSectionAttendance,
   deleteAssessment,
-  getChronicAbsence,
   updateAssessment,
   updateGradingPolicy,
 } from '../academics.service'
 
-const get = apiGet as unknown as ReturnType<typeof vi.fn>
 const post = apiPost as unknown as ReturnType<typeof vi.fn>
 const patch = apiPatch as unknown as ReturnType<typeof vi.fn>
 const del = apiDelete as unknown as ReturnType<typeof vi.fn>
@@ -64,13 +62,5 @@ describe('attendance URLs', () => {
   it('clearSectionAttendance → DELETE /academics/section-attendance/:date/:sectionId/:studentId?schoolId=', async () => {
     await clearSectionAttendance('2026-11-18', 'sec-1', 'stu-1', SCHOOL)
     expect(del).toHaveBeenCalledWith(`/academics/section-attendance/2026-11-18/sec-1/stu-1?schoolId=${SCHOOL}`)
-  })
-
-  it('getChronicAbsence → GET /academics/attendance/chronic with school, year, dates and page size', async () => {
-    const params = { schoolId: SCHOOL, academicYearId: 'y83', startDate: '2026-04-14', endDate: '2026-11-18', limit: 12 }
-    await getChronicAbsence(params)
-    expect(get).toHaveBeenCalledWith('/academics/attendance/chronic', params, { signal: undefined })
-    await getChronicAbsence({ ...params, cursor: 'next' })
-    expect(get).toHaveBeenLastCalledWith('/academics/attendance/chronic', { ...params, cursor: 'next' }, { signal: undefined })
   })
 })

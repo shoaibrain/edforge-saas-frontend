@@ -22,6 +22,7 @@
 
 import type { Page } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, tenantId: TENANT_ID, schoolName: SCHOOL_NAME } = E2E_TENANT
 
@@ -62,9 +63,8 @@ export function staff(overrides: Record<string, unknown> = {}): Record<string, u
  * a principal, and a support-staff member (with no user account) so the KPI
  * tiles + role/system-access badges all have something to render.
  */
-const DAY = 86_400_000
-/** A day relative to the run (YYYY-MM-DD), so "today" in the mocks is the browser's today. */
-export const dayFrom = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10)
+/** A day relative to the run on the school's calendar (school-day.ts), so "today" in the mocks is the page's today. */
+export const dayFrom = (offset: number) => schoolDay(offset)
 
 /**
  * Deterministic roster for a PABSON school: working teachers, one on sick
@@ -149,6 +149,8 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
   await page.route('**/api/staff/*/trainings**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/staff/*/leave**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/staff/*/employment-history**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
+  // The pending scheduled status change (StaffScheduledChangeResponseDto): none pending.
+  await page.route('**/api/staff/*/employment-status', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ item: null })) : r.fallback()))
 
   // School-wide reads of the redesigned pages: leave, classrooms, configuration,
   // staff attendance and the people audit.

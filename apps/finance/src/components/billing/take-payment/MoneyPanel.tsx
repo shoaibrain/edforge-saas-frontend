@@ -6,10 +6,10 @@
  * received, the split between children, the receipt it makes, and Record.
  * Cash over what is owed is change to give back; other methods can't over-pay.
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Banknote, Building2, Info, Landmark, QrCode, ReceiptText, Smartphone, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
+import { DateInput, Input, StickySaveBar, Textarea, cn } from '@edforge/ui'
 import { OFFLINE_METHODS, dayLabel, isWalletMethod, manualMethodLabel, manualMethodWord, type CalendarKind, type ManualMethod } from '../../../lib/finance'
 import { amountInWords } from '../../../utils/amount-in-words'
 import type { Allocation, Child, ReceiptPlan } from './pay-model'
@@ -36,7 +36,8 @@ export interface MoneyPanelProps {
   allocation: Allocation
   children: readonly Child[]
   plan: ReceiptPlan
-  paidToday?: { amount: number; time: string; receipt: string }
+  /** The payer's account says a payment came in today (S3-11): their name. */
+  paidToday?: string
   blocked: string | null
   busy: boolean
   onRecord: () => void
@@ -60,6 +61,7 @@ const METHOD_ICON: Record<ManualMethod, typeof Banknote> = {
 
 export function MoneyPanel(p: MoneyPanelProps) {
   const { t } = useTranslation('payments')
+  const blockedId = useId()
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.money.${key}`, o)
   const [noteOpen, setNoteOpen] = useState(!!p.notes)
   const a = p.allocation
@@ -100,8 +102,8 @@ export function MoneyPanel(p: MoneyPanelProps) {
           : k('plan.several', { count: p.plan.count })
 
   return (
-    <section aria-label={k('label')} className="flex flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] shadow-md">
-      <header className="flex items-center justify-between bg-[rgb(var(--background-secondary))] px-5 py-3 text-sm">
+    <section aria-label={k('label')} className="flex flex-col rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] shadow-md">
+      <header className="flex items-center justify-between rounded-t-2xl bg-[rgb(var(--background-secondary))] px-5 py-3 text-sm">
         <b className="text-[rgb(var(--text-primary))]">{k('title')}</b>
         <span className="text-[rgb(var(--text-secondary))]">{k('today', { date: dayLabel(p.today, p.calendar, p.lang) })}</span>
       </header>
@@ -110,7 +112,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
           <p role="note" className="flex gap-2 rounded-xl bg-[rgb(var(--state-info-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-info-fg))]">
             <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
             <span>
-              <b className="block">{k('paidToday', { amount: p.money(p.paidToday.amount), time: p.paidToday.time, receipt: p.paidToday.receipt })}</b>
+              <b className="block">{k('paidToday', { name: p.paidToday })}</b>
               {k('paidTodayBody')}
             </span>
           </p>
@@ -210,13 +212,23 @@ export function MoneyPanel(p: MoneyPanelProps) {
             + {k('note')}
           </button>
         )}
-
-        <Button size="lg" variant={p.blocked ? 'secondary' : 'primary'} onClick={p.onRecord} disabled={p.busy} aria-describedby={p.blocked ? 'take-payment-blocked' : undefined}>
-          {p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord })}
-        </Button>
-        {p.blocked && <span id="take-payment-blocked" className="sr-only">{p.blocked}</span>}
-        {a.applied > 0 && <p className="text-xs text-[rgb(var(--text-secondary))]">{amountInWords(a.applied, p.lang)}</p>}
       </div>
+      {/* The record button stays in reach while the long panel scrolls (S13-17, W4-8). */}
+      <StickySaveBar
+        className="rounded-b-2xl px-5"
+        summary={a.applied > 0 ? <span className="text-xs font-normal text-[rgb(var(--text-secondary))]">{amountInWords(a.applied, p.lang)}</span> : undefined}
+        // Until it can be recorded, the button is muted, says what is missing, and is
+        // described by that reason for assistive tech (as before S13-17; R9).
+        primary={{
+          label: p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord }),
+          onPress: p.onRecord,
+          busy: p.busy,
+          disabled: p.busy,
+          tone: p.blocked ? 'secondary' : 'primary',
+          describedBy: p.blocked ? blockedId : undefined,
+        }}
+      />
+      {p.blocked && <span id={blockedId} className="sr-only">{p.blocked}</span>}
     </section>
   )
 }

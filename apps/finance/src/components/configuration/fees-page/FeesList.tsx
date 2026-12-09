@@ -123,7 +123,9 @@ export function FeesList(p: {
                       )}
                     </td>
                     <td className={cn(TD, 'w-52')}>
-                      {u.billed > 0 ? (
+                      {!u ? (
+                        <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
+                      ) : u.billed > 0 ? (
                         <>
                           <StackBar label={k('table.billedBar', { billed: p.money(u.billed), paid: p.money(u.paid) })} parts={[{ value: u.paid, tone: 'done' }, { value: Math.max(0, u.billed - u.paid), tone: 'part' }]} />
                           <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">{k('table.billedLine', { billed: p.short(u.billed), count: u.students, pct: Math.round((u.paid / u.billed) * 100) })}</span>

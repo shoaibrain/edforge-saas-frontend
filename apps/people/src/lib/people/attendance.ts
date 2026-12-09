@@ -45,6 +45,11 @@ export function registerCounts(lines: readonly RegisterLine[]): Record<StaffAtte
   return out
 }
 
+/** Saved statuses only: the day line's late, half day, absent and on leave, never a proposal. */
+export function markedCounts(lines: readonly RegisterLine[]): Record<StaffAttendanceStatus, number> {
+  return registerCounts(lines.filter((l) => l.saved))
+}
+
 /**
  * Where a line stands on the day list (#756 §6.5 Staff attendance, D6): in
  * (present, late, half day), not in (absent) or on leave, as saved. Before
@@ -60,7 +65,8 @@ export function dayStatusOf(line: RegisterLine): DayStatus {
 
 /**
  * "21 of 24": the people marked in, of everyone on the day's register. One
- * denominator, the register, on the overview and the day list alike; null
+ * rule and one denominator, the register, on the overview (upright and on its
+ * side) and the day list alike (W2-E2); null
  * until the day is saved, so nothing reads as a count no one took.
  */
 export function inToday(lines: readonly RegisterLine[], day: StaffAttendanceDay | undefined): { in: number; of: number } | null {

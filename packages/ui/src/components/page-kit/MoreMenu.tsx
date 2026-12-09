@@ -22,10 +22,12 @@ export interface MoreMenuProps {
   /** Accessible name of the trigger, e.g. "More actions". */
   label: string
   items: readonly MoreMenuItem[]
+  /** Words shown beside the ⋯ (the tablet's "More" pill); the trigger is then named by them. */
+  text?: string
   className?: string
 }
 
-export function MoreMenu({ label, items, className }: MoreMenuProps) {
+export function MoreMenu({ label, items, text, className }: MoreMenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -128,7 +130,7 @@ export function MoreMenu({ label, items, className }: MoreMenuProps) {
       <button
         ref={trigger}
         type="button"
-        aria-label={label}
+        aria-label={text ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? `${id}-menu` : undefined}
@@ -140,13 +142,24 @@ export function MoreMenu({ label, items, className }: MoreMenuProps) {
           }
         }}
         className={cn(
-          'grid h-11 w-11 place-items-center rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))]',
+          text
+            ? 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-[rgb(var(--background-tertiary))] pl-1.5 pr-3.5 text-sm font-semibold text-[rgb(var(--text-primary))]'
+            : 'grid h-11 w-11 place-items-center rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))]',
           'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
           open && 'bg-[rgb(var(--background-tertiary))]',
           focusRing,
         )}
       >
-        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+        {text ? (
+          <>
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]" aria-hidden="true">
+              <MoreHorizontal className="h-4 w-4" />
+            </span>
+            {text}
+          </>
+        ) : (
+          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+        )}
       </button>
       {open && (
         <div

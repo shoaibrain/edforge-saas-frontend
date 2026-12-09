@@ -5,7 +5,7 @@
  * cards, which said the same things twice.
  */
 import type { ReactNode } from 'react'
-import { cn } from '../../utils'
+import { cn, focusRing } from '../../utils'
 
 export type PulseTone = 'blue' | 'violet' | 'orange' | 'teal' | 'gold' | 'red'
 
@@ -27,19 +27,53 @@ const FLAG: Record<PulseTone, string> = {
   red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
 }
 
-/** `lead` sits full width between the head row and the sections, e.g. a month strip. */
-export function PulseBand({ label, head, lead, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; children: ReactNode; className?: string }) {
+/** The band's hairline (round 4): `--border-primary` at 15 %, 0.5 px. */
+const HAIR = 'border-[rgb(var(--border-primary)/0.15)]'
+
+/**
+ * The band (round 4 `.pband`): one surface, a head row across the top, then a
+ * full-width row, then the figure columns divided by hairlines. On a phone the
+ * columns sit two to a row; from 768 px they share one row.
+ *
+ * `lead` sits full width under the head row as it is drawn, e.g. a month
+ * strip; `strip` is the padded picture row (`.bx`): the classrooms today, the
+ * year's billing, the staff room. A band with no columns is a panel: the
+ * same surface and head row over one body (`OverviewPanel`).
+ *
+ * `stack` puts the columns one under another below 640 px, for a band whose
+ * figures are full amounts ("NPR 2,61,00,000") that two narrow phone columns
+ * would run together or cut.
+ */
+export function PulseBand({ label, head, lead, strip, stack, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; strip?: ReactNode; stack?: boolean; children?: ReactNode; className?: string }) {
   return (
     <section aria-label={label} className={cn('overflow-hidden rounded-2xl bg-[rgb(var(--background-primary))]', className)}>
       {head && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-[rgb(var(--border-secondary))] px-5 py-2.5 text-sm text-[rgb(var(--text-secondary))]">
+        <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 border-b-[0.5px] px-3.5 py-2.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))] md:px-5 lg:py-1.5', HAIR)}>
           {head}
         </div>
       )}
-      {lead && <div className="border-b border-[rgb(var(--border-secondary))]">{lead}</div>}
-      <div className="grid grid-cols-1 divide-y divide-[rgb(var(--border-secondary))] lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-y-0">{children}</div>
+      {lead && <div className={cn('border-b-[0.5px]', HAIR)}>{lead}</div>}
+      {strip && <div className={cn('grid min-w-0 gap-3 border-b-[0.5px] px-3.5 py-3 last:border-b-0 md:px-5 md:py-3.5', HAIR)}>{strip}</div>}
+      {children && (
+        <div
+          className={cn(
+            'grid grid-cols-2 [&>*:nth-child(even)]:border-l-[0.5px] [&>*:nth-child(n+3)]:border-t-[0.5px] [&>*]:border-[rgb(var(--border-primary)/0.15)]',
+            'md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:[&>*+*]:border-l-[0.5px] md:[&>*:nth-child(n+3)]:border-t-0',
+            '[&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1',
+            stack && 'max-sm:grid-cols-1 max-sm:[&>*:nth-child(even)]:border-l-0 max-sm:[&>*+*]:border-t-[0.5px] max-sm:[&>*:only-child]:col-span-1',
+          )}
+        >
+          {children}
+        </div>
+      )}
     </section>
   )
+}
+
+export interface PulseGo {
+  label: ReactNode
+  href?: string
+  onClick?: () => void
 }
 
 export function PulseSection({
@@ -50,6 +84,7 @@ export function PulseSection({
   children,
   caption,
   action,
+  go,
 }: {
   tone: PulseTone
   label: string
@@ -58,24 +93,36 @@ export function PulseSection({
   children?: ReactNode
   caption?: ReactNode
   action?: ReactNode
+  /** The column's one action as an overview draws it (`.cap .go`): "See them →". */
+  go?: PulseGo
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 px-5 pb-3.5 pt-4">
-      <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-        <i className={cn('block h-2 w-2 rounded-full', DOT[tone])} aria-hidden="true" />
+    <div className="flex min-w-0 flex-col gap-2 px-3.5 py-3 md:px-4 lg:gap-1.5 lg:px-5 lg:pb-2.25 lg:pt-2.5">
+      <span className="flex items-center gap-2 whitespace-nowrap text-2xs font-semibold uppercase leading-4 tracking-[0.05em] text-[rgb(var(--text-tertiary))]">
+        <i className={cn('block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
         {label}
       </span>
       {(value !== undefined || unit) && (
-        <span className="flex flex-wrap items-baseline gap-2">
-          {value !== undefined && <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{value}</b>}
-          {unit && <span className="text-sm text-[rgb(var(--text-secondary))]">{unit}</span>}
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          {value !== undefined && <b className="whitespace-nowrap text-phone-title1 font-bold leading-8 tracking-[-0.02em] tabular-nums text-[rgb(var(--text-primary))] md:text-2xl md:leading-7">{value}</b>}
+          {unit && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{unit}</span>}
         </span>
       )}
       {children}
-      {(caption || action) && (
-        <span className="flex flex-wrap items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
+      {(caption || action || go) && (
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
           {caption && <span>{caption}</span>}
-          {action && <span className="ml-auto">{action}</span>}
+          {action && <span className="ml-auto touch:[&>:is(a,button)]:min-h-11">{action}</span>}
+          {go && (
+            <a
+              href={go.href ?? '#'}
+              onClick={go.onClick ? (e) => { e.preventDefault(); go.onClick?.() } : undefined}
+              className={cn('ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-md font-semibold text-[rgb(var(--tint))] no-underline touch:min-h-11', focusRing)}
+            >
+              {go.label}
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
         </span>
       )}
     </div>
@@ -108,7 +155,7 @@ const PART: Record<StackPart['tone'], string> = {
 export function StackBar({ parts, label }: { parts: readonly StackPart[]; label: string }) {
   const total = parts.reduce((n, p) => n + p.value, 0)
   return (
-    <span role="img" aria-label={label} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+    <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
       {total > 0 &&
         parts
           .filter((p) => p.value > 0)
@@ -117,17 +164,21 @@ export function StackBar({ parts, label }: { parts: readonly StackPart[]; label:
   )
 }
 
-/** A colour-coded filter: a count and a word, pressed while it filters what is below. */
+/**
+ * A colour-coded filter (round 4 `.flag`): a count and a word, pressed while
+ * it filters what is below.
+ */
 export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; /** Already in the reader's digits when a string. */ count: number | string; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
   const cls = cn(
-    'inline-flex h-9 items-center gap-2 rounded-lg border border-transparent px-3 text-sm font-semibold',
+    'inline-flex h-8.5 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-2.75 text-phone-footnote font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
     FLAG[tone],
-    pressed && 'border-current shadow-[inset_0_0_0_1px_currentColor]',
+    pressed && 'shadow-[inset_0_0_0_1.5px_currentColor]',
   )
   const body = (
     <>
-      <b className="text-base font-bold tabular-nums">{count}</b>
+      {/* "11 Below 90%", not "11Below 90%": the name keeps its words apart (S14-02). */}
+      <b className="text-phone-subhead font-bold tabular-nums">{count}</b>{' '}
       {label}
     </>
   )

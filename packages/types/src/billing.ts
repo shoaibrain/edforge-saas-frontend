@@ -166,6 +166,8 @@ export interface StudentAccount {
   // unreachable, so always fall back to `studentName` / render grade as "—".
   studentFullName?: string
   gradeLevel?: string
+  /** The student's academics status (`active`, `graduated`, `withdrawn`, …); list only, absent when the roster lacks the student. */
+  studentStatus?: string
   // List only, read-time from the school's open invoices (edforge#1612).
   // `overdueAmount`: the part of the open invoices past due today (school
   // timezone); `openInvoiceCount`: invoices that still owe money. Previous
@@ -173,6 +175,22 @@ export interface StudentAccount {
   // when the server could not read the invoices: never read absent as 0.
   overdueAmount?: number
   openInvoiceCount?: number
+  /** Earliest due date among the open invoices, and the days from it to today (school day); absent with `overdueAmount`. */
+  oldestDueDate?: string
+  daysLate?: number
+  /**
+   * `include=payerContact` only (R4B-5): who to call about the account. Null
+   * when no guardian can be contacted; absent when it could not be read.
+   */
+  payerContact?: PayerContact | null
+}
+
+/** Who to call about an account: the student's primary guardian, else the first one without a contact restriction. */
+export interface PayerContact {
+  name: string
+  relationship?: string
+  phone?: string
+  source: 'contact' | 'guardian'
 }
 
 /**
@@ -407,6 +425,12 @@ export interface InvoiceFilterDto {
   agreementChainId?: string
   /** Student name or invoice number (≥ 2 characters; Sprint 11 Phase 2). */
   search?: string
+  /** Inclusive AD dates on `dueDate` (S8-04, #909). */
+  dueFrom?: string
+  dueTo?: string
+  /** Inclusive AD dates on `issuedDate`. */
+  issuedFrom?: string
+  issuedTo?: string
   /** Server-side cursor pagination — prefer over deprecated page/pageSize. */
   limit?: number
   cursor?: string

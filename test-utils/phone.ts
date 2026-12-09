@@ -18,6 +18,7 @@ interface Viewport {
 
 const PHONE: Viewport = { width: 390, height: 844 }
 const LANDSCAPE_PHONE: Viewport = { width: 727, height: 400 }
+const TABLET: Viewport = { width: 820, height: 1180 }
 const DESKTOP: Viewport = { width: 1024, height: 768 }
 
 let viewport: Viewport | null = null
@@ -82,6 +83,11 @@ export function setPhone(size: Partial<Viewport> = {}): void {
 /** A 727 × 400 phone on its side. */
 export function setLandscapePhone(): void {
   install(LANDSCAPE_PHONE)
+}
+
+/** An 820 × 1180 tablet in portrait: the 768–1023 px shell (top bar and rail). */
+export function setTablet(size: Partial<Viewport> = {}): void {
+  install({ ...TABLET, ...size })
 }
 
 /** A 1024 px desktop, the size desktop tests assume (or a wider one). */

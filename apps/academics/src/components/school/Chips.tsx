@@ -8,10 +8,18 @@ import { useAcademicsI18n } from '../../lib/i18n'
 import { todayLabel, type ClassroomToday } from '../../lib/school/attendance'
 import { seatState, type SeatState } from '../../lib/school/seats'
 
+/** One tone per status on every width (S13-01, audit §10.3): taken is success, not taken is warning. */
+export const TODAY_TONE: Record<ClassroomToday['state'], 'success' | 'warning' | 'neutral'> = {
+  taken: 'success',
+  in_progress: 'warning',
+  not_taken: 'warning',
+  off: 'neutral',
+}
+
 const TODAY: Record<ClassroomToday['state'], string> = {
-  taken: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  in_progress: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  not_taken: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  taken: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
+  in_progress: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  not_taken: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   off: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 

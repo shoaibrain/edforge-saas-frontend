@@ -11,8 +11,8 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-import { mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
-import type { FinanceCapture } from '../../fixtures/finance'
+import { mockFinanceApi, SCHOOL_ID, studentFamily } from '../../fixtures/finance'
+import type { FinanceCapture, FinanceMockOptions } from '../../fixtures/finance'
 import { E2E_TENANT } from '../../fixtures/role-data.mjs'
 
 const FEE_TYPE_ENUM = new Set([
@@ -20,6 +20,16 @@ const FEE_TYPE_ENUM = new Set([
   'lab', 'hostel', 'uniform', 'miscellaneous', 'custom',
 ])
 const FREQUENCY_ENUM = new Set(['one_time', 'monthly', 'quarterly', 'annual'])
+
+/** Families are UUIDs on the backend, and the form refuses any other familyId. */
+const FAMILY_ID = '7c1e4b2a-5d3f-4a8e-9b61-2f0d8c3a9e14'
+
+/** The finance mocks with the first child's family on file under a real (UUID) id. */
+const mockApi = (page: Page, opts: FinanceMockOptions = {}) =>
+  mockFinanceApi(page, {
+    studentFamilyBody: studentFamily({ family: { ...(studentFamily().family as Record<string, unknown>), id: FAMILY_ID } }),
+    ...opts,
+  })
 
 /** Who: type into the Who field and press Enter on the first match. */
 async function addChild(page: Page, search: string, fullName: string) {
@@ -31,8 +41,10 @@ async function addChild(page: Page, search: string, fullName: string) {
 
 async function fillWho(page: Page, children: Array<[string, string]>) {
   for (const [search, name] of children) await addChild(page, search, name)
-  // No family on file: the payer is "Someone else".
-  await page.locator('#new-agreement-payer').fill('Ram Sharma')
+  // The first child's family is on file (Sharma Family): its contact is the
+  // payer until someone picks otherwise, and the name comes from the record.
+  await expect(page.getByRole('radio', { name: 'Ram Sharma · Sharma Family contact' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('#new-agreement-payer')).toHaveValue('Ram Sharma')
 }
 
 async function pickFees(page: Page, ...labels: string[]) {
@@ -113,12 +125,12 @@ test.describe('New agreement', () => {
   test.beforeEach(async ({ page }) => {
     // Dev-mode MF remotes compile on first hit — allow for the cold start.
     test.setTimeout(60_000)
-    // The date rules are relative to the school's today (BS 2083/07/30).
+    // The date rules are relative to the school's today (BS 2083/07/29).
     await page.clock.setFixedTime(new Date('2026-11-15T06:00:00Z'))
   })
 
   test('a family total POSTs the exact backend contract @smoke', async ({ page }) => {
-    const captured = await mockFinanceApi(page)
+    const captured = await mockApi(page)
     await page.goto('/finance/agreements/create')
 
     await fillWho(page, [['aar', 'Aarav Sharma'], ['bha', 'Bhavna Poudel']])
@@ -144,6 +156,7 @@ test.describe('New agreement', () => {
     for (const ft of body.coveredFeeTypes) expect(FEE_TYPE_ENUM.has(ft)).toBe(true)
     expect(body.studentIds).toEqual(['stu-aarav', 'stu-bhavna'])
     expect(body.payer).toMatchObject({ name: 'Ram Sharma' })
+    expect(body.familyId).toBe(FAMILY_ID)
     expect(body.terms.agreementType).toBe('fixed_total')
     expect(body.terms.totalAmount).toBe(60000)
     const allocationSum = body.terms.allocation.reduce((acc: number, a: { amount: number }) => acc + a.amount, 0)
@@ -156,7 +169,7 @@ test.describe('New agreement', () => {
   })
 
   test('BS dates are echoed in both calendars and POSTed as ISO AD (FIN-AG.2)', async ({ page }) => {
-    const captured = await mockFinanceApi(page)
+    const captured = await mockApi(page)
     await useBsSchool(page)
     await page.goto('/finance/agreements/create')
 
@@ -168,19 +181,21 @@ test.describe('New agreement', () => {
     await expect(page.getByTestId('agreement-effectiveFrom-echo')).toContainText('2083/07/23')
     await pickBs(page, 'Ends', '22 Kartik 2084', 1)
     await expect(page.getByTestId('agreement-effectiveTo-echo')).toContainText('2084/07/22')
-    await expect(page.getByText('366 days')).toBeVisible()
+    // The official BS 2083 table (shared-types 0.109+, #752 CAL-1): Kartik 23
+    // 2083 is 9 Nov 2026 and Kartik 22 2084 is 7 Nov 2027, 364 days counted inclusive.
+    await expect(page.getByText('364 days', { exact: true })).toBeVisible()
 
     await saveDraft(page)
     await expect(page.getByText('Agreement created')).toBeVisible()
 
     const body = createdAgreementWrite(captured)
-    expect(body.effectiveFrom).toBe('2026-11-08')
-    expect(body.effectiveTo).toBe('2027-11-08')
+    expect(body.effectiveFrom).toBe('2026-11-09')
+    expect(body.effectiveTo).toBe('2027-11-07')
     expect(body).not.toHaveProperty('acknowledgeDateWarning')
   })
 
   test('per child and fee POSTs every (student × feeType) line', async ({ page }) => {
-    const captured = await mockFinanceApi(page)
+    const captured = await mockApi(page)
     await page.goto('/finance/agreements/create')
 
     await fillWho(page, [['aar', 'Aarav Sharma'], ['bha', 'Bhavna Poudel']])
@@ -218,7 +233,7 @@ test.describe('New agreement', () => {
   })
 
   test('a server 400 shows its validation messages inline in the summary', async ({ page }) => {
-    await mockFinanceApi(page, { createAgreementResponse: 'validation_error' })
+    await mockApi(page, { createAgreementResponse: 'validation_error' })
     await page.goto('/finance/agreements/create')
 
     await fillWho(page, [['aar', 'Aarav Sharma']])

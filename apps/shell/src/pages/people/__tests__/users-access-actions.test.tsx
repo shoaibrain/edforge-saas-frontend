@@ -1,5 +1,5 @@
 /**
- * Users & Access account actions (/people/access), mocked at the
+ * Users & Access account actions (/settings/organization/access), mocked at the
  * apiGet/apiPatch/apiDelete boundary with the real wire envelope: each row's
  * "More actions" for its account state, the global-role dialog (its copy, the
  * sign-out notice and the toast from `sessionsRevoked`), Disable, Enable and
@@ -79,8 +79,8 @@ function refused(status: number, code: string, path: string) {
 
 function renderPage() {
   const rootRoute = createRootRoute({ component: Outlet })
-  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/people/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
-  const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: ['/people/access'] }) })
+  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/organization/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
+  const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: ['/settings/organization/access'] }) })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>

@@ -9,19 +9,19 @@ import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
-import { useCalendarFlag, usePermissionCheck } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { schoolsWithRole } from '../lib/school-roles'
 import { tenantService } from '../services/tenant.service'
+import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 function useNavItemVisible(): (item: NavItem) => boolean {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()
-  const calendarHomes = useCalendarFlag('calendarHomes')
   // The shell loads the active school's configuration (shell-context); read the same cache entry.
   const schoolConfig = useQuery({
-    queryKey: ['schoolConfiguration', activeSchoolId],
+    queryKey: schoolConfigurationKey(activeSchoolId),
     queryFn: () => tenantService.getSchoolConfiguration(activeSchoolId!),
     enabled: false,
   }).data as { features?: Record<string, boolean | undefined> } | undefined
@@ -43,12 +43,11 @@ function useNavItemVisible(): (item: NavItem) => boolean {
 
       if (item.visibleTo && !item.visibleTo(user, activeSchoolId)) return false
       if (item.requiresSchoolFeature && schoolConfig?.features?.[item.requiresSchoolFeature] !== true) return false
-      if (item.requiresCalendarFlag === 'calendarHomes' && !calendarHomes) return false
 
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },
-    [user, activeSchoolId, checkPermission, schoolConfig, calendarHomes]
+    [user, activeSchoolId, checkPermission, schoolConfig]
   )
 }
 

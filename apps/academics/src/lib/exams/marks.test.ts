@@ -10,7 +10,6 @@ import {
   groupScoresByPaper,
   markRowState,
   markSheetDiff,
-  newNotTakingCount,
   subjectProgress,
   blankEdit,
   notTakingEdit,
@@ -100,15 +99,25 @@ describe('markSheetDiff', () => {
     const d = markSheetDiff({ e1: { text: '55' }, e2: { text: '40' }, e3: { text: '70' }, e4: { text: '' } }, saved, single)
     expect(d.creates).toEqual([{ enrollmentId: 'e2', rawScore: 40 }])
     expect(d.patches).toEqual([{ scoreId: 's-e1', enrollmentId: 'e1', rawScore: 55 }])
-    expect(d.blocked).toEqual([])
+    expect(d.deletes).toEqual([])
   })
 
-  it('blocks a changed saved split mark and a cleared mark', () => {
+  it('patches a changed saved split mark with its parts and their total (A2)', () => {
     const saved = new Map([['e1', score({ enrollmentId: 'e1', examCourseId: 'p2', rawScore: 80, componentScores: { TH: 60, PR: 20 } })]])
-    expect(markSheetDiff({ e1: { components: { TH: '61', PR: '20' } } }, saved, split).blocked).toEqual([{ enrollmentId: 'e1', reason: 'splitEdit' }])
-    expect(markSheetDiff({ e1: { components: { TH: '60', PR: '20' } } }, saved, split)).toMatchObject({ creates: [], patches: [], blocked: [] })
+    expect(markSheetDiff({ e1: { components: { TH: '61', PR: '20' } } }, saved, split).patches).toEqual([{ scoreId: 's-e1', enrollmentId: 'e1', rawScore: 81, componentScores: { TH: 61, PR: 20 } }])
+    expect(markSheetDiff({ e1: { components: { TH: '60', PR: '20' } } }, saved, split)).toMatchObject({ creates: [], patches: [], deletes: [] })
+  })
+
+  it('holds a half-filled split correction back as invalid, so the save waits for every part', () => {
+    const saved = new Map([['e1', score({ enrollmentId: 'e1', examCourseId: 'p2', rawScore: 80, componentScores: { TH: 60, PR: 20 } })]])
+    expect(markSheetDiff({ e1: { components: { TH: '61', PR: '' } } }, saved, split)).toMatchObject({ patches: [], invalid: ['e1'] })
+  })
+
+  it('deletes a saved mark emptied on the sheet (A2)', () => {
     const one = new Map([['e1', score({ enrollmentId: 'e1' })]])
-    expect(markSheetDiff({ e1: { text: '' } }, one, single).blocked).toEqual([{ enrollmentId: 'e1', reason: 'clear' }])
+    expect(markSheetDiff({ e1: { text: '' } }, one, single)).toMatchObject({ creates: [], patches: [], deletes: [{ scoreId: 's-e1', enrollmentId: 'e1' }] })
+    const parts = new Map([['e1', score({ enrollmentId: 'e1', examCourseId: 'p2', rawScore: 80, componentScores: { TH: 60, PR: 20 } })]])
+    expect(markSheetDiff({ e1: { components: { TH: '', PR: '' } } }, parts, split).deletes).toEqual([{ scoreId: 's-e1', enrollmentId: 'e1' }])
   })
 
   it('creates split marks with their parts and lists invalid rows', () => {
@@ -168,7 +177,7 @@ describe('Not taking (EXM-3)', () => {
     expect(dirtyRows({ e2: notTakingEdit(single) }, saved, single)).toEqual(['e2'])
   })
 
-  it('sends notTaking with no rawScore, sets the flag on a saved mark, and clears it only with marks', () => {
+  it('sends notTaking with no rawScore, sets the flag on a saved mark, clears it with marks, and deletes an emptied one', () => {
     const saved = new Map([
       ['e2', score({ enrollmentId: 'e2', rawScore: 55 })],
       ['e3', score({ enrollmentId: 'e3', rawScore: 0, notTaking: true })],
@@ -181,8 +190,7 @@ describe('Not taking (EXM-3)', () => {
       { scoreId: 's-e2', enrollmentId: 'e2', notTaking: true },
       { scoreId: 's-e3', enrollmentId: 'e3', rawScore: 62, notTaking: false },
     ])
-    expect(d.blocked).toEqual([{ enrollmentId: 'e4', reason: 'notTakingClear' }])
-    expect(newNotTakingCount(d)).toBe(2)
+    expect(d.deletes).toEqual([{ scoreId: 's-e4', enrollmentId: 'e4' }])
   })
 
   it('patches a split paper back from Not taking with its parts', () => {

@@ -49,6 +49,9 @@ const CSP = {
   'connect-src': ["'self'", 'https://*.amazonaws.com', 'https://*.amazoncognito.com'],
   'img-src': ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com'],
   'object-src': ["'none'"],
+  // The service worker and the manifest (S1-16).
+  'worker-src': ["'self'"],
+  'manifest-src': ["'self'"],
   'base-uri': ["'none'"],
   'frame-src': ["'self'", 'blob:'],
   'frame-ancestors': ["'self'"],

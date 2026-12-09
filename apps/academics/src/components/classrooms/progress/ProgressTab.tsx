@@ -28,7 +28,7 @@ import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
 import { UnfinalizeDialog } from './UnfinalizeDialog'
 import { PhoneProgressStudents } from './PhoneProgressStudents'
-import { classroomTitle } from '../../../lib/add-students'
+import { classroomTitle } from '../../../lib/classroom-title'
 import type { PolicyLike } from '../../../lib/school/policy'
 
 type ProgressSearch = {
@@ -239,7 +239,8 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.title')}</h2>
+          {/* One heading per section (L-18): on a phone the frame already titles the page. */}
+          {!isPhone && <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.title')}</h2>}
           {data.periods.length > 0 && (
             <div role="group" aria-label={t('classrooms.progress.termLabel')} className="inline-flex flex-wrap gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
               {data.periods.map((p) => {

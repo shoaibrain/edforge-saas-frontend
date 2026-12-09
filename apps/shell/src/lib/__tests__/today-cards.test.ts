@@ -9,7 +9,6 @@ import {
   effectiveAttendanceMode,
   examResultsReady,
   needsYouRows,
-  overdueInvoices,
   todayDeck,
   wholePercent,
   type AttendanceInput,
@@ -114,6 +113,13 @@ describe('the card row per role (boards T1 to T4)', () => {
     expect(deck[1]).toMatchObject({ classes: [{ name: '6 B' }] })
   })
 
+  it("the wide band puts the principal's fees today where the phone names the classes not marked, and drops Coming up (P-1)", () => {
+    const fees = { collected: 110700, payments: 11 }
+    expect(todayDeck('principal', { attendance, feesToday: fees, examResults: { count: 2, exam: null } }, { wide: true }).map((c) => c.id)).toEqual(['attendance', 'fees', 'exams'])
+    expect(todayDeck('admin', { attendance, feesToday: fees, staffCantSignIn: 3, comingUp: { date: '2026-12-08', title: 'Meeting' } }, { wide: true }).map((c) => c.id)).toEqual(['attendance', 'fees', 'signIns'])
+    expect(todayDeck('teacher', { upNext: { state: 'done' } }, { wide: true }).map((c) => c.id)).toEqual(['upNext'])
+  })
+
   it('the teacher: up next, then their day once the timetable is known', () => {
     expect(todayDeck('teacher', { upNext: { state: 'done' }, yourDay: { classes: 5, nextFree: '13:15', lastEnd: '14:45' } }).map((c) => c.id)).toEqual(['upNext', 'yourDay'])
     expect(todayDeck('teacher', { upNext: { state: 'loading' }, yourDay: null }).map((c) => c.id)).toEqual(['upNext'])
@@ -186,15 +192,6 @@ describe('exams and money', () => {
     expect(examResultsReady([...exams, { examName: 'Unit 2', status: 'closed', resultGenerationStatus: 'generated' }])).toEqual({ count: 2, exam: null })
   })
 
-  it('overdue invoices, from the aging buckets', () => {
-    const aging = [
-      { minDays: 0, count: 400 },
-      { minDays: 1, count: 30 },
-      { minDays: 31, count: 10 },
-      { minDays: 61, count: 6 },
-    ]
-    expect(overdueInvoices(aging)).toBe(46)
-  })
 })
 
 describe('the cash and bank split of today’s collection (T4, #1611)', () => {

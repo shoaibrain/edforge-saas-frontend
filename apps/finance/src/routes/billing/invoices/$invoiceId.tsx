@@ -13,7 +13,7 @@ import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { MobilePageFrame, Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { ArrowLeft, AlertTriangle, FileText } from 'lucide-react'
+import { AlertTriangle, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -172,15 +172,7 @@ export default function InvoiceDetailPage() {
       back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
     >
       <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">
-        {/* Back nav; on a phone the frame's back row does this */}
-        <button
-          onClick={() => navigate({ to: '/invoices' })}
-          className="phone:hidden flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('invoiceDetail.backToInvoices')}
-        </button>
-
+        {/* No back link: the frame's back row on a phone, the shell's breadcrumb from 768 px (S7-07). */}
         {generated && (
           <GeneratedBanner
             generated={generated}

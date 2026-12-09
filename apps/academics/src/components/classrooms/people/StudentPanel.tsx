@@ -8,7 +8,6 @@
  * offered without `onRemoved` (a closed classroom). Reason chips stay hidden
  * until the server stores a reason (shoaibrain/edforge#1246).
  */
-import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -350,13 +349,6 @@ export function StudentPanel({
         <div className="flex flex-wrap items-center gap-2 bg-[rgb(var(--background-primary))] px-5 py-4">
           <Button variant="outline" size="sm" onClick={openProfile}>
             {t('classrooms.people.panel.openProfile')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate({ to: '/classrooms/report-card', search: { studentId: row.studentId } as never, state: carryName(row.name) })}
-          >
-            {t('classrooms.people.panel.reportCard')}
           </Button>
           <span className="flex-1" />
           {onRemoved && (

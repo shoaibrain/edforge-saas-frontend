@@ -43,18 +43,18 @@ const row = (grade: string, recorded: number | null, meetsToday = true, meetsLat
 describe('Classes', () => {
   const rows = [row('5', 30), row('5', 0), row('6', 0, false), row('6', 12)]
 
-  it('a lead filters by Attendance (Not taken, Taken) and Grade; OR within, AND across; the count is the rows', () => {
+  it('a lead filters by Attendance (Not marked, Taken) and Grade; OR within, AND across; the count is the rows', () => {
     const groups = classLeadGroups(t, rows, ['5', '6'], label)
     expect(ids(groups)).toEqual([
       ['attendance', ['not', 'taken']],
       ['grade', ['5', '6']],
     ])
-    // A classroom that does not meet today owes no register: not "Not taken".
+    // A classroom that does not meet today owes no register: not "Not marked".
     expect(run(rows, groups, { attendance: ['not'] })).toEqual([rows[1]])
     expect(run(rows, groups, { attendance: ['not', 'taken'] })).toHaveLength(3)
     expect(run(rows, groups, { attendance: ['taken'], grade: ['6'] })).toEqual([rows[3]])
     expect(run(rows, groups, { grade: ['5', '6'] })).toHaveLength(4)
-    // Meets today but not due under the school's register policy: not "Not taken" either.
+    // Meets today but not due under the school's register policy: not "Not marked" either.
     const subject = { ...row('5', 0), due: false }
     expect(run([subject], classLeadGroups(t, [subject], ['5'], label), { attendance: ['not'] })).toEqual([])
   })
@@ -63,7 +63,7 @@ describe('Classes', () => {
     expect(ids(classLeadGroups(t, [row('5', null)], ['5'], label))).toEqual([])
   })
 
-  it('a teacher filters by When (Today, Rest of the week) and Needs (Attendance not taken)', () => {
+  it('a teacher filters by When (Today, Rest of the week) and Needs (Attendance not marked)', () => {
     const mine = [row('7', 0, true, false), row('7', 34, true, true), row('8', 0, false, true), row('8', 0, false, false)]
     const groups = classTeacherGroups(t, mine)
     expect(ids(groups)).toEqual([
@@ -99,7 +99,7 @@ describe('Classes', () => {
     expect(timetableDays({ meetings: [] }, SUN_TO_FRI)).toEqual([])
     // One period, no days: not on Saturday, the school's day off.
     expect(whenItMeets(timetableDays({ classPeriodId: 'p1' }, SUN_TO_FRI), 6)).toEqual({ meetsToday: false, meetsLater: false })
-    // Unset: never Today, so never "Not taken", and not the rest of the week.
+    // Unset: never Today, so never "Not marked", and not the rest of the week.
     const unset = { grade: '5', recorded: 0, ...whenItMeets(timetableDays({ meetings: [] }, SUN_TO_FRI), 2) }
     expect(unset).toMatchObject({ meetsToday: false, meetsLater: false })
     const groups = classTeacherGroups(t, [unset])

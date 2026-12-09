@@ -58,7 +58,7 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     await page.goto(`/academics/exams/${EXAM_IDS.midTerm}?tab=marks`)
-    const cell = page.getByRole('textbox', { name: /Mark mark for Aarav Sharma/ })
+    const cell = page.getByRole('textbox', { name: /^Mark for Aarav Sharma/ })
     await expect(cell).toHaveValue('62')
     await expect(cell).toBeEnabled()
   })
@@ -83,13 +83,15 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expect(page).toHaveURL(/tab=sections/)
   })
 
-  test('overview: to do today puts the exam ending today first', async ({ page }) => {
+  test('overview: the Exams column counts the exams ready to publish and opens them', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     await page.goto('/academics')
-    await expect(page.getByRole('heading', { name: 'To do today' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Mid-term Exam ends today/ })).toBeVisible()
-    await expect(page.getByText('Exams · where each one is')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Academics' })).toBeVisible()
+    await expect(page.getByTestId('figure-readyToPublish')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Academics today' }).getByText('ready to publish', { exact: true })).toBeVisible()
+    // The exams pipeline under the band names the same ready exams.
+    await expect(page.getByRole('region', { name: 'Exams this year' })).toContainText('ready to publish')
   })
 })
 
@@ -98,7 +100,8 @@ test.describe('Exams wave 4 — Principal before B1', () => {
 
   test('is refused with plain words and no exam controls', async ({ page }) => {
     await mockAcademicsApi(page)
-    await mockExamsApi(page)
+    // Before B1 the server refuses school roles on exams (403); the role's own grants do not.
+    await mockExamsApi(page, { refuse: true })
     await page.goto('/academics/exams')
     await expect(page.getByText('Exams are not turned on for your role yet')).toBeVisible()
     await expect(page.getByText('Create exam')).toHaveCount(0)

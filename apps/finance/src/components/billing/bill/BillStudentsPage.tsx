@@ -5,15 +5,15 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarDays, FilePlus2, PencilLine } from 'lucide-react'
+import { PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Modal, ModalFooter } from '@edforge/ui'
-import { useDashboardSummary, useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
-import { readPaymentTargets } from '@edforge/types'
+import { Button, Modal, ModalFooter, PageHero } from '@edforge/ui'
+import { useDashboardSummary, useStudentFamily } from '@edforge/finance-services'
+import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { adShort, copyVerdicts, daysPastDue, dayLabel, isReceived, monthName, paymentDay, tokenKey, type WhoToken } from '../../../lib/finance'
+import { adShort, copyVerdicts, daysPastDue, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
 import { BillDock } from './BillDock'
@@ -57,16 +57,10 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const slots = useCalendarSlots(p, lang)
   const approver = useIsConcessionApprover(schoolId)
   const family = useStudentFamily(schoolId, p.one?.studentId ?? null)
-  const history = useSchoolPaymentHistory(schoolId)
   const summary = useDashboardSummary(schoolId, { academicYear: p.year?.name }, { enabled: !!p.year?.name })
   const timeZone = useSchoolTimeZone()
-  const lastPaidDay = p.one
-    ? (history.data ?? [])
-        .filter((pay) => isReceived(pay) && (readPaymentTargets(pay) ?? []).some((target) => target.studentId === p.one!.studentId))
-        .map((pay) => paymentDay(pay, timeZone))
-        .sort()
-        .at(-1)
-    : undefined
+  // The child's account says when they last paid (S4-07): no school payment list is read.
+  const lastPaidDay = p.one && p.oneSide.lastPaymentDate ? schoolDayOf(p.oneSide.lastPaymentDate, timeZone) : undefined
   const [discountFor, setDiscountFor] = useState<string | null>(null)
   const [oneOffOpen, setOneOffOpen] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -82,7 +76,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
     )
   }
 
-  const draftCount = summary.data?.draftTotals.count ?? 0
+  // A summary without draft totals opens with no drafts link instead of crashing (#976 QA P1-3).
+  const draftCount = summary.data?.draftTotals?.count ?? 0
   const quick: { token: WhoToken; label: string }[] = [
     ...(p.who.grades.length > 1 ? p.who.grades.map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: `${gradeLabel(g.grade)} · ${g.count}` })).filter((o) => p.one?.grade === (o.token as { grade: string }).grade) : []),
     ...(family.data?.family ? [{ token: { kind: 'family', familyId: family.data.family.id, name: family.data.family.name } as WhoToken, label: k('who.familyOf', { name: family.data.family.name, count: family.data.siblings.length }) }] : []),
@@ -121,37 +116,38 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   }
 
   return (
-    <div className="flex flex-col gap-6 px-6 pt-6">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--crayon-gold-soft)/0.6)] px-5 py-4">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--background-primary))]">
-          <FilePlus2 className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title')}</h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))]">{k('subtitle')}</p>
-        </div>
-        {firstLabel && (
-          <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
-            <CalendarDays className="h-4 w-4 text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true" />
-            <span>
-              <b className="block text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{k('dueOn', { date: dayLabel(p.dueDate, p.calendar, lang) })}</span>
-            </span>
-          </span>
-        )}
-        {draftCount > 0 && (
-          <Link to="/invoices" search={{ flag: 'drafts' }} className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm hover:border-[rgb(var(--crayon-gold-ink))]">
-            <PencilLine className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
-            <span>
-              <b className="block text-[rgb(var(--text-primary))]">{k('drafts', { count: draftCount })}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{k('draftsSub')}</span>
-            </span>
-          </Link>
-        )}
-        <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
-          {k('cancel')}
-        </Button>
-      </header>
+    <div className="flex flex-col gap-5 px-6 pt-6">
+      <PageHero
+        variant="page"
+        title={k('title')}
+        description={
+          firstLabel ? (
+            <>
+              <b className="font-semibold text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
+              {' · '}
+              {k('dueOn', { date: dayLabel(p.dueDate, p.calendar, lang) })}
+            </>
+          ) : undefined
+        }
+        menu={
+          <>
+            {draftCount > 0 && (
+              <Link
+                to="/invoices"
+                search={{ flag: 'drafts' }}
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))]"
+                title={k('draftsSub')}
+              >
+                <PencilLine className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
+                {k('drafts', { count: draftCount })}
+              </Link>
+            )}
+            <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
+              {k('cancel')}
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,44%)]">
         <div className="flex min-w-0 flex-col gap-7">
@@ -174,8 +170,8 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
                 <Link to="/accounts" className="font-semibold text-[rgb(var(--text-primary))] underline">{k('who.seeAll')}</Link>
               </p>
             )}
+            {many && !!p.manySide.draftStudents && <p role="note" className="rounded-2xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">{k('notice.draftsMany', { count: p.manySide.draftStudents, label: firstLabel })}</p>}
             {existingDraft && <DraftNotice text={k('notice.draftOne', { label: firstLabel, invoice: existingDraft.invoiceNumber, amount: money(existingDraft.grandTotal) })} invoice={existingDraft} />}
-            {many && p.drafts.length > 0 && <p role="note" className="rounded-2xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">{k('notice.draftsMany', { count: new Set(p.drafts.map((d) => d.studentId)).size, label: firstLabel })}</p>}
             {p.repeats.map((r) => (
               <RepeatedFeeNotice key={r.feeStructureId + r.keep.id} schoolId={schoolId} repeat={r} verdicts={verdicts} who={p.one?.name ?? ''} canCancel={approver} money={money} />
             ))}
@@ -289,7 +285,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
       )}
       {discountRow && <DiscountDialog fee={discountRow.name} max={discountRow.amount} initial={p.choices.discounts[discountRow.key]} onSave={(v) => p.setDiscounts((d) => ({ ...d, [discountRow.key]: v }))} onClose={() => setDiscountFor(null)} />}
       {oneOffOpen && <OneOffDialog onAdd={(line) => p.setOneOffs((all) => [...all, line])} onClose={() => setOneOffOpen(false)} />}
-      <Modal open={confirm} onClose={() => setConfirm(false)} title={k('confirm.title', { count: studentsBilled * Math.max(1, p.labels.length) })} description={k('confirm.body', { labels: p.labels.join(', ') })}>
+      <Modal presentation="auto" open={confirm} onClose={() => setConfirm(false)} title={k('confirm.title', { count: studentsBilled * Math.max(1, p.labels.length) })} description={k('confirm.body', { labels: p.labels.join(', ') })}>
         <ul className="text-sm text-[rgb(var(--text-primary))]">
           {p.manySide.grades.map((g) => (
             <li key={g.grade} className="flex justify-between border-t border-[rgb(var(--border-primary)/0.35)] py-1.5">

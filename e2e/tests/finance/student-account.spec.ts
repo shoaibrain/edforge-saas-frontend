@@ -5,10 +5,12 @@
 //     the period, with a payment linked to its receipt
 //   - in a browser far from the school, the ledger window ends on the school's
 //     date (FIN-3.1); the e2e workspace is Asia/Kathmandu
+// The ledger window is read against the school's today and stops at the
+// year's end, so the clock is pinned inside the e2e year (SCHOOL_DAY).
 
 import type { Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-import { invoice, mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
+import { invoice, mockFinanceApi, pinSchoolDay, SCHOOL_DAY, SCHOOL_ID } from '../../fixtures/finance'
 
 const ACCOUNT = {
   id: 'acct-aarav',
@@ -56,6 +58,7 @@ test.describe('Student account page (Accountant)', () => {
   test.beforeEach(async ({ page }) => {
     // Dev-mode MF remotes compile on first hit — allow for the cold start.
     test.setTimeout(60_000)
+    await pinSchoolDay(page)
     await mockFinanceApi(page, { invoices: [invoice()] })
     await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {
       const path = new URL(route.request().url()).pathname
@@ -103,9 +106,8 @@ test.describe('Student account page (Accountant)', () => {
 
     const from = url.searchParams.get('from') ?? ''
     const to = url.searchParams.get('to') ?? ''
-    const today = new Date().toISOString().slice(0, 10)
     expect(from < to).toBe(true)
-    expect(to < today).toBe(true)
+    expect(to < SCHOOL_DAY).toBe(true)
     await expect(bar).toBeHidden()
   })
 
@@ -143,12 +145,12 @@ test.describe('Student account page (Accountant)', () => {
     test.use({ timezoneId: 'America/Chicago' })
 
     test("the ledger window ends on the school's date, not the browser's @smoke", async ({ page }) => {
-      // 19:00 UTC: still 12 Nov in Chicago, already 13 Nov in Kathmandu.
-      await page.clock.setFixedTime(new Date('2026-11-12T19:00:00Z'))
+      // 19:00 UTC: still 15 Jan in Chicago, already 16 Jan in Kathmandu (inside the year).
+      await page.clock.setFixedTime(new Date('2026-01-15T19:00:00Z'))
       const statementRequest = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement'))
       await page.goto('/finance/accounts/stu-aarav')
       const to = new URL((await statementRequest).url()).searchParams.get('to')
-      expect(to).toBe('2026-11-13')
+      expect(to).toBe('2026-01-16')
     })
   })
 })

@@ -68,8 +68,12 @@ export async function expectFieldFontSize(scope: Page | Locator, min = 16): Prom
   expect(small, `fields under ${min}px`).toEqual([])
 }
 
-/** P1: no tables or grids on a phone screen; lists are MobileCardList rows. */
+/**
+ * P1: no tables or grids on a phone screen; lists are MobileCardList rows. A
+ * chart's figures as a screen-reader table (`ChartFigure`, `sr-only`) are not
+ * on the screen.
+ */
 export async function expectNoTable(scope: Page | Locator): Promise<void> {
   const root = rootOf(scope)
-  await expect(root.locator('table:visible, [role="table"]:visible, [role="grid"]:visible')).toHaveCount(0)
+  await expect(root.locator(':is(table, [role="table"], [role="grid"]):visible:not(.sr-only)')).toHaveCount(0)
 }

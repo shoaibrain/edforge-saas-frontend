@@ -10,13 +10,12 @@
  *   neither              ->  "—"
  *
  * Pure SVG (no per-row chart lib). Threshold colors match AttendanceDonutRing
- * (the surface it replaces): < 80 danger, < 90 warning, >= 90 good — i.e. the
- * 90%-at-risk model used across the academics attendance surface. This is
- * deliberately NOT the @edforge/types getAttendanceColor (60/80), which serves
- * a different, dashboard-level semantic.
+ * (the surface it replaces): below LOW_ATTENDANCE_THRESHOLD (90 %) is danger,
+ * at or above it good — the one at-risk line (S3-01).
  */
 
 import type { CSSProperties } from 'react'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { cn } from '../utils'
 
 // ============================================================================
@@ -50,13 +49,10 @@ export interface AttendanceTrendProps {
 
 // Crayons draw the spark, bar and caret; inks carry the value text.
 const DANGER = { mark: 'rgb(var(--crayon-red))', ink: 'rgb(var(--state-danger-fg))' }
-const WARNING = { mark: 'rgb(var(--crayon-gold))', ink: 'rgb(var(--state-warning-fg))' }
 const GOOD = { mark: 'rgb(var(--crayon-teal))', ink: 'rgb(var(--state-success-fg))' }
 
 function thresholdTone(rate: number): { mark: string; ink: string } {
-  if (rate < 80) return DANGER
-  if (rate < 90) return WARNING
-  return GOOD
+  return rate < LOW_ATTENDANCE_THRESHOLD ? DANGER : GOOD
 }
 
 const CARET: Record<AttendanceTrendDirection, { color: string; path: string; label: string }> = {

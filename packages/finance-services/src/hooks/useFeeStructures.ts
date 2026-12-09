@@ -9,6 +9,7 @@ import type { CreateFeeStructureDto, UpdateFeeStructureDto } from '@edforge/type
 import {
   getFeeStructures,
   getFeeStructureVersions,
+  getFeeStructureUsage,
   createFeeStructure,
   updateFeeStructure,
   deleteFeeStructure,
@@ -45,6 +46,16 @@ export function useFeeStructures(schoolId: string) {
       }),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** What each fee billed in the year (one read); refreshed with the fee list when a fee changes. */
+export function useFeeStructureUsage(schoolId: string, academicYear: string | undefined) {
+  return useQuery({
+    queryKey: [...feeStructureKeys.list(schoolId), 'usage', academicYear ?? ''] as const,
+    queryFn: () => getFeeStructureUsage(schoolId, academicYear as string),
+    enabled: !!schoolId && !!academicYear,
+    staleTime: 60 * 1000,
   })
 }
 

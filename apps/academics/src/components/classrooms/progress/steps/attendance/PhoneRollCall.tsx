@@ -4,14 +4,14 @@
  *
  * - Everyone starts present on a day with nothing saved; Present is the quiet
  *   chip, so only the exceptions stand out.
- * - One tap per exception on a P / A / L control; the rarer statuses, the
- *   reason and a note live in the student's sheet (tap the name).
+ * - One tap per exception on a P / A / L control; Excused, Remote and a note
+ *   live behind the row's ⋯ (a sheet; tapping the name opens it too).
  * - Absence reasons are asked once, at Save, in one sheet.
  * - One bulk save. The bar says what is true: not saved yet, saving, saved at
  *   9:42, or kept on this phone until the internet is back.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CloudDownload, Lock } from 'lucide-react'
+import { ChevronDown, CloudDownload, Lock, PenLine } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -37,18 +37,18 @@ import {
 import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
-import { classroomTitle } from '../../../../../lib/add-students'
-import { LOCK_ALLOWED, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
+import { classroomTitle } from '../../../../../lib/classroom-title'
+import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
+import { RollMoreButton, RollPill } from './RollMore'
+import { ROLL_SEARCH_ABOVE, rollSummary } from './roll-more'
 import type { RollCall, RollCallStudent } from './useRollCall'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 type Choice = 'present' | 'absent' | 'late'
 
-/** Search appears only when scrolling the roll would take longer than typing. */
-const SEARCH_FROM = 25
 const CHOICES: Choice[] = ['present', 'absent', 'late']
 const TONE: Record<Choice, StatusChoiceOption<Choice>['tone']> = { present: 'neutral', absent: 'danger', late: 'warning' }
 const META_TONE: Partial<Record<RollStatus, string>> = {
@@ -79,12 +79,6 @@ export interface PhoneRollCallProps {
   roll: RollCall
 }
 
-function byRoll(a: RollCallStudent, b: RollCallStudent): number {
-  if (a.roll && b.roll) return a.roll.localeCompare(b.roll, undefined, { numeric: true }) || a.name.localeCompare(b.name)
-  if (a.roll || b.roll) return a.roll ? -1 : 1
-  return a.name.localeCompare(b.name)
-}
-
 function samePending(roll: RollCall): boolean {
   const pending = roll.offline.pending
   if (!pending || pending.length === 0) return false
@@ -106,32 +100,28 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const [dayOpen, setDayOpen] = useState(false)
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
   const [editingPending, setEditingPending] = useState(false)
+  const [changing, setChanging] = useState(false)
 
-  const sorted = useMemo(() => [...students].sort(byRoll), [students])
-  const q = query.trim().toLowerCase()
-  const shown = useMemo(
-    () => (q ? sorted.filter((s) => s.name.toLowerCase().includes(q) || (s.roll ?? '').toLowerCase().includes(q) || s.number.toLowerCase().includes(q)) : sorted),
-    [sorted, q],
-  )
+  // The desktop's roll order and search (W2-C2): roll first, then name; name, roll or student ID.
+  const sorted = useMemo(() => sortRoll(students, entries, 'roll'), [students, entries])
+  const shown = useMemo(() => filterRoll(sorted, entries, { search: query }), [sorted, entries, query])
 
   const n = (value: number) => formatNumber(value)
-  const summary = [
-    t('attendance.phone.count.present', { count: counts.present, value: n(counts.present) }),
-    t('attendance.phone.count.absent', { count: counts.absent, value: n(counts.absent) }),
-    t('attendance.phone.count.late', { count: counts.tardy, value: n(counts.tardy) }),
-    ...(counts.excused + counts.other > 0 ? [t('attendance.phone.count.other', { count: counts.excused + counts.other, value: n(counts.excused + counts.other) })] : []),
-    ...(counts.unmarked > 0 ? [t('attendance.phone.count.unmarked', { count: counts.unmarked, value: n(counts.unmarked) })] : []),
-    ...(counts.elsewhere > 0 ? [t('attendance.phone.count.elsewhere', { count: counts.elsewhere, value: n(counts.elsewhere) })] : []),
-  ].join(' · ')
+  const summary = rollSummary(counts, t, n)
 
   const saving = offline.saveStatus === 'saving'
   const keptOnPhone = samePending(roll) && (!offline.isOnline || offline.saveStatus === 'offline')
   const showPendingCard = keptOnPhone && !editingPending
+  // Saved (P-5 board 4): the day is on file and nothing changed; rows read as pills until Change.
+  const saved = !readOnly && !roll.loading && roll.server.size > 0 && !dirty && !changing && !keptOnPhone
 
   // A save that went through gets one quiet confirmation.
   const lastStatus = useRef(offline.saveStatus)
   useEffect(() => {
-    if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') toast({ message: t('attendance.phone.savedToast') })
+    if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') {
+      toast({ message: t('attendance.phone.savedToast') })
+      setChanging(false)
+    }
     lastStatus.current = offline.saveStatus
   }, [offline.saveStatus, toast, t])
 
@@ -173,6 +163,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
 
   const markAll = (statusTo: RollStatus | null, message: string) => {
     const before = roll.bulkSet(roll.ids, statusTo)
+    setChanging(true)
     toast({ message, onUndo: () => roll.restore(before) })
   }
 
@@ -228,23 +219,26 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        title={t('attendance.phone.title')}
+        title={t('classrooms.progress.roll.titleOf', { name: classroomTitle(section) })}
         chrome="pushed"
         hideTabBar
         back={{ label: classroomTitle(section), onPress: () => go({ to: 'back' }) }}
         subtitle={
-          <button
-            type="button"
-            onClick={() => setDayOpen(true)}
-            aria-label={t('attendance.phone.day.change', { date: dateText })}
-            className={cn('-mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg border-0 bg-transparent px-1 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
-          >
-            {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
-            <ChevronDown aria-hidden="true" className="h-4 w-4" />
-          </button>
+          <span className="inline-flex flex-wrap items-center gap-x-1.5">
+            <button
+              type="button"
+              onClick={() => setDayOpen(true)}
+              aria-label={t('attendance.phone.day.change', { date: dateText })}
+              className={cn('-mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg border-0 bg-transparent px-1 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
+            >
+              {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
+            </button>
+            {students.length > 0 && <span>· {t('p5.classroom.students', { count: students.length, value: n(students.length) })}</span>}
+          </span>
         }
         trailing={
-          readOnly ? undefined : (
+          readOnly || saved ? undefined : (
             <MoreMenu
               label={t('attendance.phone.more.label')}
               items={[
@@ -255,14 +249,14 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
           )
         }
         accessory={
-          students.length > SEARCH_FROM && !showPendingCard ? (
-            <SearchBar value={query} onChange={setQuery} placeholder={t('attendance.phone.search')} debounceMs={0} minChars={1} />
+          students.length > ROLL_SEARCH_ABOVE && !showPendingCard ? (
+            <SearchBar value={query} onChange={setQuery} placeholder={t('p5.roll.search', { value: n(students.length) })} debounceMs={0} minChars={1} />
           ) : undefined
         }
         state={roll.failed ? 'error' : 'ready'}
         onRetry={roll.retry}
         bottomBar={
-          readOnly ? undefined : (
+          readOnly || saved ? undefined : (
             <StickySaveBar
               summary={summary}
               status={status?.text}
@@ -299,23 +293,39 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                   const e = entries[s.studentId]
                   const tone = e.status === 'absent' ? 'danger' : e.status === 'excused' || e.status === 'remote' ? 'info' : 'warning'
                   const label = [t(`attendance.status.${e.status}.label`), e.reason ? t(`classrooms.progress.roll.reason.${e.reason}`) : ''].filter(Boolean).join(' · ')
-                  return <ListRow key={s.studentId} title={s.name} leading={<Avatar name={s.name} size="md" className="ring-0" />} status={{ tone, label }} />
+                  return <ListRow key={s.studentId} title={s.name} leading={<Avatar decorative name={s.name} size="md" className="ring-0" />} status={{ tone, label }} />
                 })}
               </GroupedList>
             )}
           </>
         ) : (
           <>
-            {!readOnly && students.length > 0 && (
-              <p className="-mt-2 m-0 text-sm leading-snug text-[rgb(var(--text-secondary))]">
-                {roll.defaulting ? t('attendance.phone.hint.default') : roll.server.size > 0 ? t('attendance.phone.hint.saved') : t('attendance.phone.hint.mark')}
-              </p>
+            {saved ? (
+              <div className="-mt-2 flex flex-col gap-1">
+                <p role="status" className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{status?.text}</p>
+                <p className="m-0 text-sm leading-snug tabular-nums text-[rgb(var(--text-secondary))]">{summary}</p>
+                <Button variant="ghost" size="sm" className="self-end" aria-label={t('p5.roll.changeLabel')} onClick={() => setChanging(true)}>
+                  <PenLine className="h-4 w-4" aria-hidden="true" />
+                  {t('p5.roll.change')}
+                </Button>
+              </div>
+            ) : (
+              !readOnly && students.length > 0 && (
+                <p className="-mt-2 m-0 text-sm leading-snug text-[rgb(var(--text-secondary))]">
+                  {roll.defaulting ? (
+                    <>
+                      <b className="block font-semibold text-[rgb(var(--text-primary))]">{t('p5.roll.hint.lead')}</b>
+                      {t('p5.roll.hint.rest')}
+                    </>
+                  ) : roll.server.size > 0 ? t('attendance.phone.hint.saved') : t('attendance.phone.hint.mark')}
+                </p>
+              )
             )}
             <MobileCardList
               items={shown}
               getKey={(s) => s.studentId}
               state={roll.loading ? 'loading' : students.length === 0 || shown.length === 0 ? 'empty' : 'ready'}
-              empty={{ title: students.length === 0 ? t('classrooms.progress.noStudents') : t('classrooms.people.noMatch') }}
+              empty={{ title: students.length === 0 ? t('classrooms.progress.noStudents') : t('p5.roll.noMatch') }}
               aria-label={t('attendance.phone.listLabel')}
               renderRow={(s) => {
                 const e = entries[s.studentId]
@@ -328,27 +338,31 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                       <button
                         type="button"
                         onClick={() => setStudentId(s.studentId)}
-                        className={cn('border-0 bg-transparent p-0 text-left font-semibold text-inherit after:absolute after:inset-y-0 after:start-0 after:end-36 after:content-[""]', focusRingInset)}
+                        className={cn('border-0 bg-transparent p-0 text-left font-semibold text-inherit after:absolute after:inset-y-0 after:start-0 after:end-48 after:content-[""]', focusRingInset)}
                       >
                         {s.name}
                       </button>
                     }
                     meta={meta(s, e)}
                     control={
-                      locked.has(s.studentId) && e.status === null ? (
+                      saved ? (
+                        <RollPill status={e.status} t={t} />
+                      ) : locked.has(s.studentId) && e.status === null ? (
                         <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-base font-semibold text-[rgb(var(--text-secondary))]">
                           <Lock className="h-4 w-4" aria-hidden="true" />
                           {t('attendance.phone.marked')}
                         </span>
                       ) : (
-                      <StatusChoice
-                        className="relative"
-                        value={value}
-                        onChange={(c) => roll.choose(s.studentId, c)}
-                        options={options(s)}
-                        disabled={readOnly}
-                        aria-label={t('classrooms.progress.roll.rowLabel', { name: s.name })}
-                      />
+                        <span className="relative flex items-center gap-1">
+                          <StatusChoice
+                            value={value}
+                            onChange={(c) => roll.choose(s.studentId, c)}
+                            options={options(s)}
+                            disabled={readOnly}
+                            aria-label={t('classrooms.progress.roll.rowLabel', { name: s.name })}
+                          />
+                          <RollMoreButton name={s.name} status={e.status} expanded={studentId === s.studentId} onPress={() => setStudentId(s.studentId)} t={t} />
+                        </span>
                       )
                     }
                   />
@@ -430,7 +444,7 @@ function RollAvatar({ name, status }: { name: string; status: RollStatus | null 
   const dot = status ? DOT[status] : undefined
   return (
     <span className="relative block">
-      <Avatar name={name} size="md" className="ring-0" />
+      <Avatar decorative name={name} size="md" className="ring-0" />
       {dot && <span aria-hidden="true" className={cn('absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-[rgb(var(--background-secondary))]', dot)} />}
     </span>
   )

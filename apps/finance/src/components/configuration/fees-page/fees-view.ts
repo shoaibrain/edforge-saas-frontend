@@ -48,6 +48,8 @@ export interface FeesView {
     high: number
     billed: number
     paid: number
+    /** False when the server's usage summary is not in: billed and paid are then not figures. */
+    known: boolean
     byGroup: { group: CatalogGroup; billed: number }[]
     inUse: number
     changed: number
@@ -81,13 +83,13 @@ export function buildFeesView(input: { entries: readonly CatalogEntry[]; grades:
 
   const groups = GROUP_ORDER.map((group) => {
     const list = rows.filter((e) => feeGroupOf(e.fee) === group)
-    return { group, rows: list, billed: roundMoney(list.reduce((n, e) => n + e.usage.billed, 0)) }
+    return { group, rows: list, billed: roundMoney(list.reduce((n, e) => n + (e.usage?.billed ?? 0), 0)) }
   }).filter((g) => g.rows.length > 0)
 
   const cost = costByGrade(live.map((e) => e.fee), grades)
   const withTuition = cost.filter((c) => c.tuition > 0).map((c) => c.total)
   const counted = all.filter((e) => e.standing !== 'test')
-  const byGroup = GROUP_ORDER.map((group) => ({ group, billed: roundMoney(counted.filter((e) => feeGroupOf(e.fee) === group).reduce((n, e) => n + e.usage.billed, 0)) }))
+  const byGroup = GROUP_ORDER.map((group) => ({ group, billed: roundMoney(counted.filter((e) => feeGroupOf(e.fee) === group).reduce((n, e) => n + (e.usage?.billed ?? 0), 0)) }))
 
   return {
     rows,
@@ -105,7 +107,8 @@ export function buildFeesView(input: { entries: readonly CatalogEntry[]; grades:
       low: withTuition.length ? Math.min(...withTuition) : 0,
       high: withTuition.length ? Math.max(...withTuition) : 0,
       billed: roundMoney(byGroup.reduce((n, g) => n + g.billed, 0)),
-      paid: roundMoney(counted.reduce((n, e) => n + e.usage.paid, 0)),
+      paid: roundMoney(counted.reduce((n, e) => n + (e.usage?.paid ?? 0), 0)),
+      known: all.length === 0 || all.some((e) => e.usage !== null),
       byGroup,
       inUse: all.filter(chipHolds.in_use).length,
       changed: live.filter((e) => e.versions.length > 1).length,

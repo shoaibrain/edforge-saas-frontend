@@ -9,7 +9,7 @@ import type { ExamDetailData } from '../../../../hooks/useExamDetail'
 import type { ExamAbilities } from '../../../../lib/exams/abilities'
 import { initI18n } from '@edforge/i18n'
 
-const save = vi.fn(async () => ({ created: 1, patched: 0, failed: 0, errored: false }))
+const save = vi.fn(async (): Promise<Record<string, unknown>> => ({ created: 1, patched: 0, cleared: 0, failed: 0, errored: false, refusal: null }))
 const enrollments = [
   { enrollmentId: 'e1', studentId: 's1', studentName: 'Aarav Sharma', gradeLevel: '5', status: 'enrolled' },
   { enrollmentId: 'e2', studentId: 's2', studentName: 'Bina Rai', gradeLevel: '5', status: 'enrolled' },
@@ -49,10 +49,17 @@ const scores = (saved: Map<string, unknown> = new Map()) => ({
   isError: false,
   refetch: vi.fn(async () => ({ data: { byPaper: new Map([['p1', saved]]) } })),
 })
-const data = (saved?: Map<string, unknown>) => ({ papers: [paper], courses: [{ courseId: 'c1', gradeLevels: ['5'] }], scores: scores(saved) }) as unknown as ExamDetailData
+const splitPaper = {
+  ...paper,
+  components: [
+    { code: 'TH', label: 'Theory', fullMarks: 75, passMarks: 27 },
+    { code: 'PR', label: 'Practical', fullMarks: 25, passMarks: 10 },
+  ],
+}
+const data = (saved?: Map<string, unknown>, p: typeof paper = paper) => ({ papers: [p], courses: [{ courseId: 'c1', gradeLevels: ['5'] }], scores: scores(saved) }) as unknown as ExamDetailData
 
-function Harness({ saved }: { saved?: Map<string, unknown> }) {
-  return <MarksTab ctx={ctx} exam={exam} data={data(saved)} abilities={abilities} mine={null} search={{}} set={vi.fn()} onBack={vi.fn()} />
+function Harness({ saved, split = false }: { saved?: Map<string, unknown>; split?: boolean }) {
+  return <MarksTab ctx={ctx} exam={exam} data={data(saved, split ? (splitPaper as unknown as typeof paper) : paper)} abilities={abilities} mine={null} search={{}} set={vi.fn()} onBack={vi.fn()} />
 }
 
 const field = (name: string) => screen.getByRole('textbox', { name: new RegExp(`Mark for ${name}`, 'i') })
@@ -67,8 +74,13 @@ describe('Exam mark entry on a phone', () => {
 
   it('shows one number field per student, with the paper as a row, and no table', () => {
     render(<Harness />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Science · Grade 5' })).toBeInTheDocument()
-    expect(screen.getByText('Second term exam · out of 100 · pass 40')).toBeInTheDocument()
+    // One heading per section (L-18, S11-06): "{subject} marks", the exam, class and full marks below.
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Science marks' })).toBeInTheDocument()
+    expect(screen.getByText('Second term exam · Grade 5 · out of 100')).toBeInTheDocument()
+    // QA P2: the field reads "Mark for …", never "Mark mark for …".
+    expect(screen.getByRole('textbox', { name: 'Mark for Bina Rai, out of 100' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /Mark mark/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Grade 5')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Second term exam/ })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -114,7 +126,7 @@ describe('Exam mark entry on a phone', () => {
     expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save 1 mark' }))
     expect(save).toHaveBeenCalledTimes(1)
-    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e1', rawScore: 78 })], patches: [] })
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e1', rawScore: 78 })], patches: [], deletes: [] })
     expect(localStorage.getItem('exam-marks:x1:p1:5')).toBeNull()
   })
 
@@ -147,9 +159,9 @@ describe('Exam marks on a desktop', () => {
     const user = userEvent.setup()
     render(<Harness />)
     expect(screen.getByRole('table')).toBeInTheDocument()
-    await user.type(screen.getByRole('textbox', { name: 'Mark mark for Bina Rai, out of 100' }), '55')
+    await user.type(screen.getByRole('textbox', { name: 'Mark for Bina Rai, out of 100' }), '55')
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
-    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e2', rawScore: 55 })], patches: [] })
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e2', rawScore: 55 })], patches: [], deletes: [] })
     expect(localStorage.getItem('exam-marks:x1:p1:5')).toBeNull()
   })
 
@@ -158,10 +170,10 @@ describe('Exam marks on a desktop', () => {
     render(<Harness />)
     expect(screen.getByRole('columnheader', { name: 'Not taking' })).toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'Bina Rai does not take Science' }))
-    expect(screen.getByRole('textbox', { name: 'Mark mark for Bina Rai, out of 100' })).toBeDisabled()
-    expect(within(screen.getByRole('textbox', { name: 'Mark mark for Bina Rai, out of 100' }).closest('tr') as HTMLElement).getByText('Not taking', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Mark for Bina Rai, out of 100' })).toBeDisabled()
+    expect(within(screen.getByRole('textbox', { name: 'Mark for Bina Rai, out of 100' }).closest('tr') as HTMLElement).getByText('Not taking', { selector: 'span' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
-    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [{ enrollmentId: 'e2', notTaking: true }], patches: [] })
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [{ enrollmentId: 'e2', notTaking: true }], patches: [], deletes: [] })
   })
 
   it('shows a saved Not taking score as ticked', () => {
@@ -174,20 +186,64 @@ describe('Exam marks on a desktop', () => {
     const user = userEvent.setup()
     render(<Harness saved={new Map([['e3', { examScoreId: 's3', examCourseId: 'p1', enrollmentId: 'e3', rawScore: 0, notTaking: true, version: 1 }]])} />)
     await user.click(screen.getByRole('checkbox', { name: 'Chandra Thapa does not take Science' }))
-    expect(screen.getByText('1 student is saved as Not taking. To undo it, enter their mark; clearing it to blank is waiting on EdForge.')).toBeInTheDocument()
-    expect(screen.queryByText(/saved mark can't be changed here yet/)).not.toBeInTheDocument()
-    await user.type(screen.getByRole('textbox', { name: 'Mark mark for Chandra Thapa, out of 100' }), '64')
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Mark for Chandra Thapa, out of 100' }), '64')
     expect(screen.queryByText(/is saved as Not taking/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
-    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [{ scoreId: 's3', enrollmentId: 'e3', rawScore: 64, notTaking: false }] })
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [{ scoreId: 's3', enrollmentId: 'e3', rawScore: 64, notTaking: false }], deletes: [] })
+  })
+
+  it('clears a wrong saved mark: emptied and saved, it is deleted (A2)', async () => {
+    const user = userEvent.setup()
+    render(<Harness saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 78, version: 1 }]])} />)
+    const input = screen.getByRole('textbox', { name: 'Mark for Aarav Sharma, out of 100' })
+    await user.clear(input)
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [], deletes: [{ scoreId: 's1', enrollmentId: 'e1' }] })
+  })
+
+  it('corrects a saved Theory/Practical mark with one PATCH of its parts and their total (A2)', async () => {
+    const user = userEvent.setup()
+    render(<Harness split saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 80, componentScores: { TH: 60, PR: 20 }, version: 1 }]])} />)
+    const theory = screen.getByRole('textbox', { name: 'Theory mark for Aarav Sharma, out of 75' })
+    await user.clear(theory)
+    await user.type(theory, '61')
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [{ scoreId: 's1', enrollmentId: 'e1', rawScore: 81, componentScores: { TH: 61, PR: 20 } }], deletes: [] })
+  })
+
+  it('holds Save until every part is in, so the parts always add up to the total', async () => {
+    const user = userEvent.setup()
+    render(<Harness split saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 80, componentScores: { TH: 60, PR: 20 }, version: 1 }]])} />)
+    await user.clear(screen.getByRole('textbox', { name: 'Practical mark for Aarav Sharma, out of 25' }))
+    await user.type(screen.getByRole('textbox', { name: 'Theory mark for Aarav Sharma, out of 75' }), '{Backspace}')
+    expect(screen.getByRole('button', { name: 'Save marks' })).toBeDisabled()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a named 409', 'EXAM_LOCKED', /Marks can't change once the exam is closed\./],
+    ['an unnamed 422', null, /^0 saved, 1 not saved\. The sheet was read again: check the marks and save again\.$/],
+  ])('shows %s inline when a part correction is refused, keeping the row', async (_label, refusal, text) => {
+    save.mockResolvedValueOnce({ created: 0, patched: 0, cleared: 0, failed: 1, errored: true, refusal })
+    const user = userEvent.setup()
+    render(<Harness split saved={new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore: 80, componentScores: { TH: 60, PR: 20 }, version: 1 }]])} />)
+    const practical = screen.getByRole('textbox', { name: 'Practical mark for Aarav Sharma, out of 25' })
+    await user.clear(practical)
+    await user.type(practical, '22')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(practical).toHaveValue('22')
   })
 
   it('keeps a save that did not go through on the sheet until the next edit or discard', async () => {
-    save.mockResolvedValueOnce({ created: 0, patched: 0, failed: 1, errored: true })
+    save.mockResolvedValueOnce({ created: 0, patched: 0, cleared: 0, failed: 1, errored: true, refusal: null })
     const user = userEvent.setup()
     render(<Harness saved={new Map([['e3', { examScoreId: 's3', examCourseId: 'p1', enrollmentId: 'e3', rawScore: 0, notTaking: true, version: 1 }]])} />)
     await user.click(screen.getByRole('checkbox', { name: 'Chandra Thapa does not take Science' }))
-    await user.type(screen.getByRole('textbox', { name: 'Mark mark for Chandra Thapa, out of 100' }), '64')
+    await user.type(screen.getByRole('textbox', { name: 'Mark for Chandra Thapa, out of 100' }), '64')
     await user.click(screen.getByRole('button', { name: 'Save marks' }))
     const note = '0 saved, 1 not saved. The sheet was read again: check the marks and save again.'
     expect(await screen.findByText(note)).toBeInTheDocument()
@@ -213,18 +269,19 @@ describe('Not taking on a phone (EXM-3)', () => {
     expect(screen.getByRole('button', { name: 'Not taking: Bina Rai' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('textbox', { name: /Mark for Bina Rai/i })).not.toBeInTheDocument()
     expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
-    expect(screen.getByText('Once saved, Not taking can be replaced with a mark, but not cleared to blank.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save 1 mark' }))
-    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [{ enrollmentId: 'e2', notTaking: true }], patches: [] })
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [{ enrollmentId: 'e2', notTaking: true }], patches: [], deletes: [] })
   })
 
-  it('turns a saved Not taking back into a field and asks for a mark', async () => {
+  it('clears a wrong saved Not taking: unticked and saved blank, it is deleted (A2)', async () => {
     const user = userEvent.setup()
     render(<Harness saved={new Map([['e2', { examScoreId: 's2', examCourseId: 'p1', enrollmentId: 'e2', rawScore: 0, notTaking: true, version: 1 }]])} />)
     await user.click(screen.getByRole('button', { name: 'Done 1' }))
     await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
-    expect(field('Bina Rai')).toBeInTheDocument()
-    expect(screen.getByText('1 student is saved as Not taking. To undo it, enter their mark; clearing it to blank is waiting on EdForge.')).toBeInTheDocument()
+    expect(field('Bina Rai')).toHaveValue('')
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Save 1/ }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [], deletes: [{ scoreId: 's2', enrollmentId: 'e2' }] })
   })
   it('unticking an unsaved Not taking brings back the saved mark, with nothing to save', async () => {
     const user = userEvent.setup()
@@ -234,21 +291,25 @@ describe('Not taking on a phone (EXM-3)', () => {
     await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
     expect(field('Bina Rai')).toHaveValue('88')
     expect(screen.getByText('1 entered · 2 to do')).toBeInTheDocument()
-    expect(screen.queryByText(/saved mark can't be changed here yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/waiting on EdForge/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Save \d/ })).not.toBeInTheDocument()
   })
 
-  it('writes the Not taking note count in Nepali digits (N3)', async () => {
+  it('keeps a clear that was refused on the sheet, says why, in Nepali digits under ne (A2, N3)', async () => {
     const i18n = initI18n()
+    save.mockResolvedValueOnce({ created: 0, patched: 0, cleared: 0, failed: 1, errored: true, refusal: 'EXAM_LOCKED' })
     try {
       const user = userEvent.setup()
       render(<Harness saved={new Map([['e2', { examScoreId: 's2', examCourseId: 'p1', enrollmentId: 'e2', rawScore: 0, notTaking: true, version: 1 }]])} />)
       await user.click(screen.getByRole('button', { name: 'Done 1' }))
       await user.click(screen.getByRole('button', { name: 'Not taking: Bina Rai' }))
+      await user.click(screen.getByRole('button', { name: /^Save 1/ }))
+      expect(await screen.findByText(/Marks can't change once the exam is closed\./)).toBeInTheDocument()
+      expect(field('Bina Rai')).toHaveValue('')
       await act(async () => {
         await i18n.changeLanguage('ne')
       })
-      expect(screen.getByText(/^१ विद्यार्थी नलिएको भनी सुरक्षित छ/)).toBeInTheDocument()
+      expect(screen.getByText(/^० सुरक्षित भए, १ भएनन्।.*परीक्षा बन्द भएपछि अंक बदल्न मिल्दैन।/)).toBeInTheDocument()
     } finally {
       await i18n.changeLanguage('en')
     }

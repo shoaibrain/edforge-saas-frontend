@@ -5,8 +5,11 @@
  * year at school costs in each grade, what the fees billed, tidy-up flags;
  * then the fees grouped by type with a quick look (who pays, this year,
  * agreements instead, price history; edit, retire, delete, bring back).
- * New fee and Edit open their own pages (H6). Every fee structure is loaded (all pages) and this year's invoices are read
- * for what each fee billed, so every count is whole. The URL holds the state
+ * New fee and Edit open their own pages (H6). It reads the fee structures and
+ * the year's usage summary (`fee-structures/usage`, one read: what each fee
+ * billed, its drafts and agreements, and whether it never billed), never the
+ * year's invoices. When the summary is missing or partial, no billed figure
+ * is shown and a fee offers Retire, not Delete. The URL holds the state
  * (validateFeesSearch).
  */
 import { useMemo, useState } from 'react'
@@ -14,15 +17,15 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn } from '@edforge/ui'
+import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn, useIsPhonePortrait } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useFeeStructures, useSchoolAgreements, useYearInvoices } from '@edforge/finance-services'
+import { useAcademicYears, useFeeStructureUsage, useFeeStructures } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../hooks/useYearLabel'
-import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageByFamily, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
+import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageById, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
 import { FeesList } from '../../components/configuration/fees-page/FeesList'
@@ -38,6 +41,9 @@ import { SetupFrame } from '../../components/configuration/SetupFrame'
 
 
 export default function FeeStructuresPage() {
+  // A phone's pushed frame names the screen, so its head row says only the
+  // year; wider, the head row's label is the h1.
+  const phone = useIsPhonePortrait()
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -60,13 +66,14 @@ export default function FeeStructuresPage() {
   const { label: labelOf, options: yearOptions } = useYearLabel()
   const yearLabel = labelOf(year)
   const feesQuery = useFeeStructures(schoolId)
-  const invoicesQuery = useYearInvoices(schoolId, year?.name)
-  const agreements = useSchoolAgreements(schoolId).data?.items
+  const usageQuery = useFeeStructureUsage(schoolId, year?.name)
+  // A partial or failed summary says nothing: no billed figure, no "never billed", no Delete.
+  const usage = usageQuery.data && !usageQuery.data.truncated ? usageById(usageQuery.data.items) : null
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
 
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
 
-  const ready = settingsReady && feesQuery.isSuccess && (invoicesQuery.isSuccess || !year)
+  const ready = settingsReady && feesQuery.isSuccess && (!year || !usageQuery.isLoading)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const short = (n: number) => (ready ? formatCompact(n) : '—')
 
@@ -74,16 +81,11 @@ export default function FeeStructuresPage() {
     const all = Array.isArray(feesQuery.data) ? feesQuery.data : []
     return year ? all.filter((f) => f.academicYearId === year.yearId || (!f.academicYearId && f.academicYear === year.name)) : all
   }, [feesQuery.data, year])
-  const entries = useMemo(() => catalogEntries(yearFees, usageByFamily(invoicesQuery.data ?? [], yearFees)), [yearFees, invoicesQuery.data])
+  const entries = useMemo(() => catalogEntries(yearFees, usage), [yearFees, usageQuery.data]) // eslint-disable-line react-hooks/exhaustive-deps -- usage follows usageQuery.data
   const view = useMemo(() => buildFeesView({ entries, grades: gradeCodes, search }), [entries, gradeCodes, search])
   const selected = search.sel ? view.all.find((e) => e.fee.id === search.sel) : undefined
   const assigning = search.assign ? view.all.find((e) => e.fee.id === search.assign && e.fee.assignmentMode === 'opt_in')?.fee : undefined
 
-  const inForce = useMemo(() => (agreements ?? []).filter((a) => a.status === 'active' && a.effectiveFrom <= today && a.effectiveTo >= today), [agreements, today])
-  const agreementsFor = (row: CatalogEntry) => {
-    const list = inForce.filter((a) => a.coveredFeeTypes.includes(row.fee.feeType))
-    return { count: list.length, children: new Set(list.flatMap((a) => a.studentIds)).size }
-  }
 
   const chip: FeeChip = search.chip ?? 'in_use'
   const searching = !!search.q?.trim()
@@ -106,13 +108,13 @@ export default function FeeStructuresPage() {
 
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
-  if (feesQuery.isError || invoicesQuery.isError) {
+  if (feesQuery.isError) {
     return (
       <SetupFrame title={k('title')}>
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => { void feesQuery.refetch(); void invoicesQuery.refetch() }}>{k('empty.retry')}</button>
+            <button type="button" className="font-semibold underline" onClick={() => void feesQuery.refetch()}>{k('empty.retry')}</button>
           </span>
         </InlineAlert>
       </SetupFrame>
@@ -129,7 +131,12 @@ export default function FeeStructuresPage() {
           labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
         />
       )}
-      <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
+      {/* Wider than a phone, the page's visible title (page-title.spec.ts), drawn as the head row's bold label. */}
+      {phone ? (
+        year && <span className="inline-block first-letter:uppercase">{k('year.for', { year: yearLabel })}</span>
+      ) : (
+        <span><h1 className="inline font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h1>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
+      )}
       <span className="flex-1" />
       <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -139,7 +146,7 @@ export default function FeeStructuresPage() {
   )
 
   return (
-    <SetupFrame title={k('title')}>
+    <SetupFrame title={k('title')} ownTitle>
       <FeesBand
         view={view}
         search={search}
@@ -153,7 +160,7 @@ export default function FeeStructuresPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
+        <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
         <PillSelect
           label={k('toolbar.type')}
           value={search.type ?? ''}
@@ -193,7 +200,7 @@ export default function FeeStructuresPage() {
             const on = !searching && !search.flag && chip === c
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'in_use' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{ready ? view.chips[c] : '—'}</b>
               </button>
             )
           })}
@@ -226,7 +233,6 @@ export default function FeeStructuresPage() {
                 row={selected}
                 schoolId={schoolId}
                 grades={gradeCodes}
-                agreements={agreementsFor(selected)}
                 calendar={calendar}
                 lang={lang}
                 money={money}

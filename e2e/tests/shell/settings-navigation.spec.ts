@@ -11,8 +11,10 @@ const SETTINGS_ROUTES = [
   '/settings/security',
   '/settings/workspace',
   '/settings/organization',
+  '/settings/organization/access',
+  '/settings/organization/roles',
   '/settings/security-policies',
-  '/settings/branding',
+  '/settings/school',
 ]
 
 test.describe('Settings navigation', () => {
@@ -20,10 +22,11 @@ test.describe('Settings navigation', () => {
     await page.goto('/settings')
     await expect(page).toHaveURL(/\/settings\/account/)
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'Activity log']) {
+    // Users & access and Roles & permissions are Settings › Organization rows again (S2-14, R4-2).
+    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'Users & access', 'Roles & permissions', 'Activity log']) {
       await expect(nav.getByRole('link', { name: item, exact: true })).toBeVisible()
     }
-    for (const gone of ['Overview', 'Users & access', 'Roles & permissions']) {
+    for (const gone of ['Overview', 'Calendar & terms']) {
       await expect(nav.getByRole('link', { name: gone, exact: true })).toHaveCount(0)
     }
   })
@@ -43,15 +46,23 @@ test.describe('Settings navigation', () => {
       ).toBeVisible()
       expect(new URL(page.url()).pathname, `bounced off ${route}`).not.toBe('/login')
     }
-    await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
+    // The two-step preference is read from Cognito itself (Amplify fetchMFAPreference), which a mocked
+    // session cannot answer; a signed-in user has the session. Every other error still fails the test.
+    const cognitoOnly = (e: string) => e.includes('User needs to be authenticated to call this API')
+    await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource') && !cognitoOnly(e)))
   })
 })
 
+// Auth Debug is dev-only by design (import.meta.env.DEV): a dev server shows it to TenantAdmin, a production build to no one.
+const DEV_SERVER = process.env.PLAYWRIGHT_START_SERVER === '1'
+
 test.describe('Settings gating — TenantAdmin', () => {
-  test('Auth Debug is visible for TenantAdmin', async ({ page }) => {
+  test('Auth Debug is visible for TenantAdmin on a dev server, and on no production build', async ({ page }) => {
     await page.goto('/settings')
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    await expect(nav.getByRole('link', { name: 'Auth Debug' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Your profile' })).toBeVisible()
+    if (DEV_SERVER) await expect(nav.getByRole('link', { name: 'Auth Debug' })).toBeVisible()
+    else await expect(nav.getByRole('link', { name: 'Auth Debug' })).toHaveCount(0)
   })
 })
 
@@ -69,8 +80,9 @@ test.describe('Settings gating — Teacher', () => {
 test.describe('Moved out of Settings (#711 PR-5) — one-release redirects', () => {
   test('old Settings URLs land on their new homes, keeping the query @smoke', async ({ page }) => {
     for (const [from, to] of [
-      ['/settings/access?account=expired', /\/people\/access\?account=expired/],
-      ['/settings/roles', /\/people\/roles$/],
+      // Users & access and Roles & permissions live under Settings › Organization (S2-14).
+      ['/settings/access?account=expired', /\/settings\/organization\/access\?account=expired/],
+      ['/settings/roles', /\/settings\/organization\/roles$/],
       ['/settings/school/grades', /\/academics\/setup\/grades$/],
       ['/settings/school/rooms', /\/academics\/setup\/rooms$/],
     ] as const) {

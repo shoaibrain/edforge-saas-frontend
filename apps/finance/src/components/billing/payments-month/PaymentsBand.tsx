@@ -1,13 +1,14 @@
 /**
  * The one hero band on Payments: the year, the period and the page actions;
  * the twelve months as cash, bank and cheque; then Collected in the month,
- * Cash in the drawer today, and the month's things to check. "All year" and
+ * Cash in the drawer today, and the month's To fix flags. "All year" and
  * Collected are the server's totals; the months, the method split, the
- * drawer and the checks are counted from the loaded payments.
+ * drawer and the flags are counted from the loaded payments. Each To fix
+ * flag (paid twice?, part refunded, voided) filters the list through `flag=`.
  */
 import { Download, FilePlus2, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Flag, MonthStrip, MonthStripKey, PulseBand, PulseSection, YearChip, cn, type MonthStripMonth, type YearOption } from '@edforge/ui'
+import { MonthStrip, MonthStripKey, PageActions, PulseBand, PulseSection, TodoCards, YearChip, cn, type MonthStripMonth, type YearOption } from '@edforge/ui'
 import { monthName, monthShort, type CalendarKind, type PaymentsSearch } from '../../../lib/finance'
 import type { PaymentsView } from './payment-view'
 
@@ -31,16 +32,13 @@ export interface PaymentsBandProps {
   currentMonthKey: string
   search: PaymentsSearch
   onMonth: (key: string | null) => void
-  onFlag: (flag: NonNullable<PaymentsSearch['flag']>) => void
+  /** Put a To fix filter on, or take it off (`undefined`). */
+  onFlag: (flag: PaymentsSearch['flag']) => void
   money: (amount: number) => string
   short: (amount: number) => string
-  onExport: () => void
-  exporting: boolean
-  onBill: () => void
-  onTakePayment: () => void
   onMonthReport: () => void
   onCloseDay: () => void
-  /** Payments are still loading: say so instead of "nothing to check". */
+  /** Payments are still loading: the To fix counts are not known yet, so no flag shows. */
   loading?: boolean
 }
 
@@ -48,11 +46,60 @@ const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-s
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
 const LINK = 'font-semibold text-[rgb(var(--text-primary))] hover:underline'
 
+/**
+ * The Payments page head's actions (S7-03 / S7-08): Export and Bill students
+ * beside Take a payment from 1024 px, behind More on a tablet.
+ */
+export function PaymentsActions({ onExport, exporting, onBill, onTakePayment }: { onExport: () => void; exporting: boolean; onBill: () => void; onTakePayment: () => void }) {
+  const { t } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.${key}`, o)
+  return (
+    <PageActions
+      secondary={[
+        {
+          label: k('actions.export'),
+          icon: <Download className="h-4 w-4" aria-hidden="true" />,
+          onSelect: onExport,
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={onExport} aria-busy={exporting || undefined}>
+              <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.export')}
+            </button>
+          ),
+        },
+        {
+          label: k('actions.bill'),
+          icon: <FilePlus2 className="h-4 w-4" aria-hidden="true" />,
+          onSelect: onBill,
+          node: (
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={onBill}>
+              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.bill')}
+            </button>
+          ),
+        },
+      ]}
+      primary={
+        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={onTakePayment}>
+          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </span>
+          {k('actions.takePayment')}
+        </button>
+      }
+    />
+  )
+}
+
 /** A share bar in the method hues: cash orange, bank blue, cheque violet, online teal. */
 function MethodBar({ parts, label }: { parts: { value: number; cls: string }[]; label: string }) {
   const total = parts.reduce((n, p) => n + p.value, 0)
   return (
-    <span role="img" aria-label={label} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+    <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
       {total > 0 && parts.filter((p) => p.value > 0).map((p, i) => <span key={i} className={cn('block h-full', p.cls)} style={{ flexGrow: p.value, flexBasis: 0 }} />)}
     </span>
   )
@@ -107,27 +154,6 @@ export function PaymentsBand(p: PaymentsBandProps) {
           <span>
             <b className="font-semibold text-[rgb(var(--text-primary))]">{picked ? `${name} ${picked.month.year}` : k('period.allYear', { year: p.yearName })}</b>
             {state && ` · ${state}`}
-          </span>
-          <span className="flex-1" />
-          <span className="flex items-center gap-2">
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
-              <span className={cn(TILE, 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]')}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.export')}
-            </button>
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')} onClick={p.onBill}>
-              <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
-                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.bill')}
-            </button>
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onTakePayment}>
-              <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {k('actions.takePayment')}
-            </button>
           </span>
         </>
       }
@@ -190,17 +216,17 @@ export function PaymentsBand(p: PaymentsBandProps) {
           </button>
         }
       />
-      <PulseSection
-        tone="red"
-        label={k('check.label', { scope: picked ? k('check.thisMonth') : k('check.thisYear') })}
-        caption={p.loading ? k('counting') : view.twicePairs + view.partRefunded + view.voided > 0 ? k('check.caption') : k('check.none')}
-      >
-        <span className="flex flex-wrap gap-2" role="group" aria-label={k('check.label', { scope: '' })}>
-          {view.twicePairs > 0 && <Flag tone="gold" count={view.twicePairs} label={k('check.twice')} pressed={p.search.flag === 'twice'} onClick={() => p.onFlag('twice')} />}
-          {view.partRefunded > 0 && <Flag tone="blue" count={view.partRefunded} label={k('check.refunded')} pressed={p.search.flag === 'refunded'} onClick={() => p.onFlag('refunded')} />}
-          {view.voided > 0 && <Flag tone="violet" count={view.voided} label={k('check.voided')} pressed={p.search.flag === 'voided'} onClick={() => p.onFlag('voided')} />}
-        </span>
-      </PulseSection>
+      <TodoCards
+        variant="fix"
+        label={k('fix.label', { scope: picked ? name : p.yearName })}
+        active={{ flag: p.search.flag }}
+        onApply={(_key, value) => p.onFlag(value as PaymentsSearch['flag'])}
+        items={[
+          { id: 'twice', tone: 'gold', count: p.loading ? undefined : view.twicePairs, label: k('fix.twice'), filter: { key: 'flag', value: 'twice' } },
+          { id: 'refunded', tone: 'blue', count: p.loading ? undefined : view.partRefunded, label: k('fix.refunded'), filter: { key: 'flag', value: 'refunded' } },
+          { id: 'voided', tone: 'violet', count: p.loading ? undefined : view.voided, label: k('fix.voided'), filter: { key: 'flag', value: 'voided' } },
+        ]}
+      />
     </PulseBand>
   )
 }

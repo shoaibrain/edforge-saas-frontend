@@ -268,6 +268,12 @@ export const userAddressSchema = z.object({
   state: z.string().max(50).optional().or(z.literal('')),
   postalCode: z.string().max(20).optional().or(z.literal('')),
   country: z.string().max(50).optional().or(z.literal('')),
+  // #1628 R4B-6: Nepal's address parts and a landmark (edforge#498).
+  province: z.string().max(50).optional().or(z.literal('')),
+  district: z.string().max(50).optional().or(z.literal('')),
+  municipality: z.string().max(100).optional().or(z.literal('')),
+  wardNumber: z.string().max(10).optional().or(z.literal('')),
+  landmark: z.string().max(120).optional().or(z.literal('')),
 })
 
 export const userProfileSchema = z.object({

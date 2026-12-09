@@ -14,8 +14,11 @@ export function usePageText() {
     const n = (value: string | number) => localDigits(value, lang)
     const words: SourceWords = {
       closed: (reason: NonInstructionalReason) => t(`closed.${reason}`, { defaultValue: 'Closed' }),
+      examWeek: (term: string) => t('terms.examWeek', { term }),
       marksDue: (term: string) => t('terms.marksDue', { term }),
       reportCards: (term: string) => t('terms.reportCards', { term }),
+      onLeave: (count: number, names: readonly string[]) =>
+        names.length > 0 ? t('leave.named', { names: names.join(', ') }) : t('leave.count', { count, n: localDigits(count, lang) }),
     }
     /** "16 Mangsir 2083", or without the year. */
     const bsDay = (iso: string, withYear = true) => {
@@ -62,6 +65,8 @@ export function usePageText() {
       bsDay,
       bsSpan,
       monthYear: (year: number, month: number) => `${bsMonthName(month, lang)} ${n(year)}`,
+      /** "Term 2 and Term 3". */
+      list: (items: readonly string[]) => new Intl.ListFormat(ne ? 'ne' : 'en', { type: 'conjunction' }).format(items),
       weekday: (iso: string, form: 'long' | 'short' = 'short') => weekdayName(weekdayOf(iso), lang, form),
     }
   }, [t, lang])

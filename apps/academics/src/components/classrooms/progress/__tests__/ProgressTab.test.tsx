@@ -22,7 +22,7 @@ const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
 })
 const recordGrade = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search, useRouter: () => ({ history: { back: vi.fn(), canGoBack: () => false }, navigate, buildLocation: () => ({ href: '/', pathname: '/', search: {}, hash: '' }), subscribe: () => () => {}, state: { location: { pathname: '/' } } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 const gradePerms = { view: true, create: true, edit: true, delete: false }
 let staffOf: string | null = null
@@ -41,7 +41,7 @@ vi.mock('../../../../services/academics.service', async () => ({
 vi.mock('../steps/TakeAttendanceStep', () => ({
   TakeAttendanceStep: ({ day, onBack, closed }: { day: string; onBack: () => void; closed?: boolean }) => (
     <div>
-      <p>Roll call for {day}{closed ? ', read-only' : ''}</p>
+      <p>Attendance for {day}{closed ? ', read-only' : ''}</p>
       <button type="button" onClick={onBack}>Back to progress</button>
     </div>
   ),
@@ -174,7 +174,7 @@ describe('ProgressTab', () => {
     const user = userEvent.setup()
     const { again } = renderTab()
     const ribbon = screen.getByRole('group', { name: 'Needs a look' })
-    expect(within(ribbon).getByText('Not taken yet')).toBeInTheDocument()
+    expect(within(ribbon).getByText('Not marked yet')).toBeInTheDocument()
     expect(within(ribbon).getByText('1 blank mark')).toBeInTheDocument()
     expect(within(ribbon).getByText('Below the 35% pass mark this term')).toBeInTheDocument()
     expect(within(ribbon).getByText('Under the 90% attendance line, at school, 30 days')).toBeInTheDocument()
@@ -185,6 +185,29 @@ describe('ProgressTab', () => {
     expect(screen.getByText('Showing 1 of 3 · with a blank mark')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open Bikash Gurung/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Open Aafrin Khatun/ })).not.toBeInTheDocument()
+  })
+
+  it('one heading per section (L-18): the Progress heading on wide screens, none under the phone frame title', () => {
+    const wide = renderTab()
+    expect(screen.getByRole('heading', { level: 2, name: 'Progress' })).toBeInTheDocument()
+    wide.unmount()
+    const before = window.matchMedia
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderTab()
+      expect(screen.queryByRole('heading', { level: 2, name: 'Progress' })).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = before
+    }
   })
 
   it('shows the term, the marks card and the policy pass mark', () => {
@@ -232,7 +255,7 @@ describe('ProgressTab', () => {
   it('reads only on a finalized term', () => {
     final = true
     renderTab()
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
     expect(screen.queryByText('1 blank mark')).not.toBeInTheDocument()
     expect(screen.getByText('Finalized')).toBeInTheDocument()
@@ -275,7 +298,7 @@ describe('ProgressTab', () => {
   it('opens Record marks and Finalize as page steps', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()
-    await user.click(screen.getByRole('button', { name: 'Record marks' }))
+    await user.click(screen.getByRole('button', { name: 'Enter marks' }))
     again()
     expect(search).toMatchObject({ mode: 'marks' })
     expect(screen.getByText('Record marks step: choose')).toBeInTheDocument()
@@ -296,16 +319,16 @@ describe('ProgressTab', () => {
     await user.click(screen.getAllByRole('button', { name: 'Take attendance' })[0])
     again()
     expect(search).toMatchObject({ mode: 'attendance' })
-    expect(screen.getByText('Roll call for 2026-11-17')).toBeInTheDocument()
+    expect(screen.getByText('Attendance for 2026-11-17')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Back to progress' }))
     expect(search.mode).toBeUndefined()
   })
 
   it('reads only for a closed classroom: no attendance, marks, assessment changes or finalizing', () => {
     renderTab(true)
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Not taken yet')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not marked yet')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
@@ -317,7 +340,7 @@ describe('ProgressTab', () => {
     const { again } = renderTab()
     const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
     expect(editable()).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Finalize' })).toBeInTheDocument()
@@ -333,7 +356,7 @@ describe('ProgressTab', () => {
     const user = userEvent.setup()
     const { again } = renderTab()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
     await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
@@ -352,17 +375,17 @@ describe('ProgressTab', () => {
     Object.assign(gradePerms, { create: false, edit: false })
     const { again } = renderTab()
     const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
     expect(editable()).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
 
     staffOf = 'someone-else'
     again()
-    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
 
     staffOf = 'staff-1'
     again()
-    expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
     expect(editable().length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
@@ -385,7 +408,7 @@ describe('ProgressTab', () => {
   it('opens a closed classroom’s day read-only, and never the marks or finalize steps', () => {
     search = { mode: 'attendance' }
     const { again } = renderTab(true)
-    expect(screen.getByText('Roll call for 2026-11-17, read-only')).toBeInTheDocument()
+    expect(screen.getByText('Attendance for 2026-11-17, read-only')).toBeInTheDocument()
     search = { mode: 'marks' }
     again()
     expect(screen.queryByText(/Record marks step/)).not.toBeInTheDocument()

@@ -33,6 +33,7 @@ import type { ExamDetailData } from '../../../hooks/useExamDetail'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { markSavedLine } from './marks/saved-line'
 import { MarkSaveNotes } from './marks/MarkSaveNotes'
 import { useMarkSheet, type MarkSheet } from './marks/useMarkSheet'
 import { PhoneMarkEntry } from './marks/PhoneMarkEntry'
@@ -63,7 +64,7 @@ export function MarksTab(props: MarksTabProps) {
 }
 
 function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; data: ExamDetailData; search: ExamDetailSearch; mine: ReadonlySet<string> | null; sheet: MarkSheet }) {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t, formatNumber, i18n } = useAcademicsI18n()
   const tableRef = useRef<HTMLTableElement>(null)
   const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, cursors, setCursors, roster, saved } = sheet
   if (!paper || !mp) return null
@@ -127,7 +128,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
         </InlineAlert>
       )}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      <MarkSaveNotes diff={diff} saveFailed={sheet.saveFailed} />
+      <MarkSaveNotes saveFailed={sheet.saveFailed} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {sheet.canRoster && (
@@ -167,7 +168,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   <TableRow key={e.enrollmentId} className="hover:bg-transparent">
                     <TableCell className="px-3 py-2.5">
                       <span className="flex items-center gap-2.5">
-                        <Avatar name={name} size="sm" />
+                        <Avatar decorative name={name} size="sm" />
                         <span className="min-w-0">
                           <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
                           <span className="block text-xs text-[rgb(var(--text-secondary))]">
@@ -193,7 +194,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                               value={notTaking ? '' : value}
                               disabled={!canType || notTaking}
                               onKeyDown={onCellKey}
-                              aria-label={k('cellAria', { part: parts ? (p.label ?? p.code) : k('mark'), name, full: p.fullMarks })}
+                              aria-label={parts ? k('cellAria', { part: p.label ?? p.code, name, full: formatNumber(p.fullMarks) }) : k('cellAriaWhole', { name, full: formatNumber(p.fullMarks) })}
                               aria-invalid={bad || undefined}
                               onChange={(ev) => {
                                 const v = ev.target.value
@@ -239,7 +240,9 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   ? <span className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('fixRed')}</span>
                   : dirty.length
                     ? k('unsaved', { count: dirty.length })
-                    : k('allSaved')}
+                    : sheet.savedAt
+                      ? <span className="font-semibold text-[rgb(var(--state-success-fg))]">{markSavedLine(sheet.savedAt, sheet.average, t, i18n.language, formatNumber)}</span>
+                      : k('allSaved')}
             </span>
             {canType && <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('hint')}</span>}
             <span className="flex-1" />

@@ -1,0 +1,169 @@
+/// <reference types="@testing-library/jest-dom" />
+/**
+ * The classroom band (P-5 `classroom`, S11-01): today, the class, four
+ * figure columns each with one link, and Students by roll. A figure that is
+ * loading or could not be read is left out, never drawn as 0.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { ClassroomBand } from '../ClassroomBand'
+import type { ClassroomGlance } from '../useClassroomGlance'
+import { OverviewTab } from '../../overview/OverviewTab'
+
+let roster: Array<{ studentId: string; studentName: string; rollNumber?: string }> = []
+let glance: ClassroomGlance
+const navigate = vi.fn()
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: true }), usePermission: () => true }))
+vi.mock('@edforge/date-utils', async () => ({
+  ...(await vi.importActual<object>('@edforge/date-utils')),
+  useSchoolDate: () => ({ today: '2026-12-06', format: () => 'Sunday 21 Mangsir' }),
+}))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch' }))
+vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => false }))
+vi.mock('../../../../hooks/useSections', () => ({ useSectionRoster: () => ({ data: { students: roster } }) }))
+vi.mock('../useClassroomGlance', () => ({ useClassroomGlance: () => glance }))
+
+const section = {
+  sectionId: 'sec',
+  schoolId: 'sch',
+  courseId: 'c-sci',
+  courseName: 'Science',
+  sectionName: 'Grade 7 A',
+  primaryTeacherId: 'st-1',
+  currentEnrollment: 26,
+  maxEnrollment: 30,
+  roomNumber: '12',
+  isActive: true,
+} as unknown as SectionResponseDto
+
+const loading: ClassroomGlance = {
+  grade: undefined,
+  grades: undefined,
+  teaches: false,
+  isClassTeacher: false,
+  names: undefined,
+  taken: null,
+  attendanceFailed: false,
+  presentToday: undefined,
+  period: undefined,
+  topic: undefined,
+  timetable: undefined,
+  term: undefined,
+  marks: undefined,
+  month: undefined,
+}
+
+const full: ClassroomGlance = {
+  ...loading,
+  grade: '7',
+  names: ['Aarav Shrestha', 'Anisha Gurung', 'Bina Rai'],
+  taken: false,
+  period: { kind: 'today', start: '10:30' },
+  topic: 'Light: shadows and reflection',
+  term: { id: 't2', name: 'Second term' },
+  marks: { entered: 20, total: 26, allFinal: false },
+  month: { rate: 93, absent3: 1 },
+}
+
+function renderBand(over: Partial<{ canTake: boolean; canMark: boolean }> = {}) {
+  const go = vi.fn()
+  render(<ClassroomBand section={section} schoolId="sch" glance={glance} go={go} canTake={over.canTake ?? true} canMark={over.canMark ?? true} />)
+  return go
+}
+
+describe('ClassroomBand', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    glance = full
+    roster = [
+      { studentId: 'c', studentName: 'Chiran Thapa', rollNumber: '10' },
+      { studentId: 'a', studentName: 'Aarav Shrestha', rollNumber: '1' },
+      { studentId: 'b', studentName: 'Anisha Gurung', rollNumber: '2' },
+      { studentId: 'd', studentName: 'Bina Rai', rollNumber: '3' },
+    ]
+  })
+
+  it('heads with today, the period and the topic; the strip says the class and room', () => {
+    renderBand()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(band).toHaveTextContent('Today· Sunday 21 Mangsir· Science 10:30· Light: shadows and reflection')
+    expect(within(band).getByText('26 students · Room 12')).toBeInTheDocument()
+  })
+
+  it('draws the four columns, each with its one link', async () => {
+    const go = renderBand()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(within(band).getByText('Attendance today')).toBeInTheDocument()
+    expect(within(band).getByText('Not marked')).toBeInTheDocument()
+    expect(within(band).getByText('93%')).toBeInTheDocument()
+    expect(within(band).getByText('Second term marks')).toBeInTheDocument()
+    expect(within(band).getByText('of 26 entered')).toBeInTheDocument()
+    expect(within(band).getByText('Absent 3+ days')).toBeInTheDocument()
+    expect(within(band).getByText('student')).toBeInTheDocument()
+
+    await userEvent.click(within(band).getByRole('link', { name: 'Take attendance' }))
+    expect(go).toHaveBeenLastCalledWith({ tab: 'progress', mode: 'attendance' })
+    await userEvent.click(within(band).getByRole('link', { name: 'Enter marks' }))
+    expect(go).toHaveBeenLastCalledWith({ tab: 'progress', mode: 'marks' })
+    await userEvent.click(within(band).getByRole('link', { name: 'See who' }))
+    expect(go).toHaveBeenLastCalledWith({ tab: 'people' })
+  })
+
+  it('once today is taken, says how many came and links to the register', () => {
+    glance = { ...full, taken: true, presentToday: 24 }
+    renderBand()
+    expect(screen.getByText('24')).toBeInTheDocument()
+    expect(screen.getByText('of 26 present')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See the register' })).toBeInTheDocument()
+  })
+
+  it('leaves out every figure still loading or unreadable, never a 0', () => {
+    glance = { ...loading, month: null, marks: null, term: null }
+    renderBand()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(within(band).queryByText('Attendance today')).not.toBeInTheDocument()
+    expect(within(band).queryByText('This month')).not.toBeInTheDocument()
+    expect(within(band).queryByText('Absent 3+ days')).not.toBeInTheDocument()
+    expect(within(band).queryByText(/marks/)).not.toBeInTheDocument()
+    expect(within(band).queryByText('0')).not.toBeInTheDocument()
+  })
+
+  it('offers no Take attendance link to someone who may not take it', () => {
+    renderBand({ canTake: false, canMark: false })
+    expect(screen.queryByRole('link', { name: 'Take attendance' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See marks' })).toBeInTheDocument()
+  })
+
+  it('lists the first three students by roll, and links to all of them', async () => {
+    const go = renderBand()
+    const panel = screen.getByRole('region', { name: 'Students' })
+    const rows = within(panel).getAllByRole('listitem').map((li) => li.textContent)
+    expect(rows).toEqual(['Aarav ShresthaRoll 1', 'Anisha GurungRoll 2', 'Bina RaiRoll 3'])
+    expect(panel).toHaveTextContent('first 3 by roll')
+    await userEvent.click(within(panel).getByRole('link', { name: 'All 4' }))
+    expect(go).toHaveBeenLastCalledWith({ tab: 'people' })
+  })
+})
+
+describe('OverviewTab (768 px and up)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    glance = full
+    roster = []
+  })
+
+  it('is the band, and its links move the classroom page', async () => {
+    render(<OverviewTab section={section} />)
+    await userEvent.click(screen.getByRole('link', { name: 'Take attendance' }))
+    expect(navigate).toHaveBeenCalledWith({ search: { tab: 'progress', mode: 'attendance' } })
+  })
+
+  it('a closed classroom offers no Take attendance', () => {
+    render(<OverviewTab section={section} closed />)
+    expect(screen.queryByRole('link', { name: 'Take attendance' })).not.toBeInTheDocument()
+  })
+})

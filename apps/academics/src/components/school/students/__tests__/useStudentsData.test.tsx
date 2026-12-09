@@ -4,23 +4,24 @@ import { renderHook } from '@testing-library/react'
 import { useStudentsData } from '../useStudentsData'
 
 const fetchNextPage = vi.fn()
+// A1: each row carries this year's classrooms and its term-to-date attendance rate.
 const students = [
-  { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-01-01', guardians: [{ firstName: 'Hari', lastName: 'Gurung', relationship: 'father' }] },
-  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansari', relationship: 'father' }] },
-  { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [] },
+  { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-01-01', guardians: [{ firstName: 'Hari', lastName: 'Gurung', relationship: 'father' }], sections: [{ sectionId: 's1', sectionName: 'Grade 6 A', sectionNumber: 'A' }], attendanceRate: { studentId: 'a', presentDays: 40, recordedDays: 60, rate: 66.7 } },
+  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansari', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
+  { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [], sections: [], attendanceRate: { studentId: 'c', presentDays: 0, recordedDays: 0, rate: null } },
 ]
 
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }) }))
 const rosterArgs = vi.fn()
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: () => true }))
+let canViewAttendance = true
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: () => canViewAttendance }))
 let familiesAllowed = true
-let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }]
+let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
 const familiesArgs = vi.fn()
-const queriesAsked = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (args: unknown) => {
     rosterArgs(args)
-    return { data: { pages: [{ items: students, total: 3 }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage }
+    return { data: { pages: [{ items: students, total: 3 }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage, error: null, refetch: vi.fn() }
   },
   useDuplicateCandidates: () => ({
     groups: [{
@@ -38,26 +39,34 @@ vi.mock('../../../../hooks/useStudents', () => ({
   flattenStudentPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
   getTotalFromPages: (d: { pages: { total?: number }[] }) => d.pages[0]?.total,
 }))
-vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' } }) }))
+vi.mock('../../../../hooks/useSchool', () => ({
+  useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' }, isLoading: false }),
+  useGradingPeriods: () => ({
+    data: [
+      { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2026-08-15', sequence: 1, isCurrent: false },
+      { termId: 't2', name: 'Second term', startDate: '2026-08-16', endDate: '2026-12-31', sequence: 2, isCurrent: false },
+    ],
+    isLoading: false,
+  }),
+}))
+vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), schoolToday: () => '2026-12-06' }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ todayAttendanceSummary: { present: 2, absent: 1, late: 1, excused: 0, halfDay: 0, totalRecorded: 3, totalStudents: 3 } }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({ sections: [{ sectionId: 's1' }], isLoading: false }),
-  useBulkSectionRosters: () => [{ data: { students: [{ studentId: 'a' }] }, isLoading: false, dataUpdatedAt: 1 }],
+  useBulkSectionRosters: () => {
+    throw new Error('the Students list reads no rosters (A1)')
+  },
 }))
 vi.mock('../../../../hooks/useFamily', () => ({
-  familyKeys: { members: (s: string, f: string) => ['families', s, f] },
   useCanListFamilies: () => familiesAllowed,
   useFamilies: (...a: unknown[]) => {
     familiesArgs(...a)
     return { data: { items: familyItems }, isError: false }
   },
 }))
-vi.mock('../../gradebook/useStudentRates', () => ({ useStudentRates: () => ({ rates: new Map([['a', 67], ['b', 100]]), isLoading: false }) }))
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: { alerts: [], total: 9 } }),
-  useQueries: (o: { queries: unknown[] }) => {
-    queriesAsked(o.queries.length)
-    return o.queries.map(() => ({ data: { items: [{ studentId: 'a' }] }, dataUpdatedAt: 1 }))
+  useQueries: () => {
+    throw new Error('the Students list reads no family on its own (S4-04)')
   },
 }))
 
@@ -68,17 +77,59 @@ describe('useStudentsData', () => {
     expect(d.students).toHaveLength(3)
     expect(d.total).toBe(3)
     expect(d.yearLabel).toBe('2083')
-    expect(d.lowAttendanceTotal).toBe(9)
     expect(d.todayMarks).toEqual({ present: 1, absent: 1, late: 1, marked: 3, total: 3 })
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
-    expect(rosterArgs).toHaveBeenCalledWith({ schoolId: 'school-1', limit: 200, sort: 'name', staleTime: 5 * 60 * 1000 })
+    expect(rosterArgs).toHaveBeenCalledWith({
+      schoolId: 'school-1',
+      limit: 500,
+      sort: 'name',
+      staleTime: 5 * 60 * 1000,
+      view: { include: ['sections', 'attendanceRate'], academicYearId: 'y83', termId: 't2' },
+      enabled: true,
+    })
     expect(d.duplicates.get('a')).toEqual({ otherIds: ['x'], reasons: ['name_dob_exact'], readmitted: true })
     expect(d.duplicatePairs.map((p) => p.key)).toEqual(['a|x'])
     expect(d.checksOf(students[0] as never)).toEqual(['low_attendance', 'duplicate'])
     expect(d.checksOf(students[1] as never)).toEqual(['no_classroom'])
     expect(d.checksOf(students[2] as never)).toEqual(['no_phone', 'test'])
+  })
+
+  it('fills the attendance and classroom columns from the one list read (A1)', () => {
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    const d = result.current
+    expect(d.attendanceOn).toBe(true)
+    expect([...d.rates]).toEqual([['a', 66.7], ['b', 100]])
+    expect(d.rates.has('c')).toBe(false)
+    expect(d.classroomsOf.get('a')).toEqual([{ sectionId: 's1', title: 'Grade 6 A' }])
+    expect(d.classroomsOf.has('b')).toBe(false)
+    expect([...(d.classrooms ?? [])]).toEqual([['a', 1], ['b', 0], ['c', 0]])
+    // Low attendance is counted from the rows, term-to-date (Q7): a, under 90 %.
+    expect(students.filter((s) => d.checksOf(s as never).includes('low_attendance')).map((s) => s.studentId)).toEqual(['a'])
+  })
+
+  it('keeps a real 0 % as a rate and flags it; an unrecorded rate (null) is no rate and no flag (S1-04)', () => {
+    students.push({ studentId: 'd', firstName: 'Dipa', lastName: 'Rai', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-02-02', guardians: [{ firstName: 'Ram', lastName: 'Rai', relationship: 'father' }], sections: [{ sectionId: 's1', sectionName: 'Grade 6 A', sectionNumber: 'A' }], attendanceRate: { studentId: 'd', presentDays: 0, recordedDays: 12, rate: 0 } })
+    try {
+      const { result } = renderHook(() => useStudentsData('school-1'))
+      expect(result.current.rates.get('d')).toBe(0)
+      expect(result.current.checksOf(students[3] as never)).toContain('low_attendance')
+      expect(result.current.rates.has('c')).toBe(false)
+      expect(result.current.checksOf(students[2] as never)).not.toContain('low_attendance')
+    } finally {
+      students.pop()
+    }
+  })
+
+  it('asks for the classrooms alone, and shows no attendance, without attendance:view', () => {
+    canViewAttendance = false
+    rosterArgs.mockClear()
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    expect(rosterArgs).toHaveBeenLastCalledWith(expect.objectContaining({ view: { include: ['sections'], academicYearId: 'y83', termId: 't2' } }))
+    expect(result.current.attendanceOn).toBe(false)
+    expect(result.current.rates.size).toBe(0)
+    canViewAttendance = true
   })
 
   it('counts a late student once, as late, not also as present (T-13)', () => {
@@ -99,18 +150,18 @@ describe('useStudentsData', () => {
       { id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' }, memberStudentIds: ['a', 'c'] },
       { id: 'f2', name: 'Ansari family', primaryContact: { name: 'Aliman Ansari' }, memberStudentIds: [] },
     ]
-    queriesAsked.mockClear()
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true }, { enabled: true, staleTime: 5 * 60 * 1000 })
-    expect(queriesAsked.mock.calls.every(([n]) => n === 0)).toBe(true)
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
-    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }]
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
   })
 
-  it('still reads the members of a family listed without them (an older server)', () => {
-    queriesAsked.mockClear()
-    renderHook(() => useStudentsData('school-1'))
-    expect(queriesAsked).toHaveBeenCalledWith(1)
+  it('makes no read of its own for a family listed without member ids (S4-04)', () => {
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' } }]
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    expect(result.current.families.map((f) => f.studentIds)).toEqual([[]])
+    expect(result.current.familyOf.size).toBe(0)
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
   })
 })

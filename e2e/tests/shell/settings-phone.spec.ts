@@ -66,7 +66,6 @@ test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
     ['/settings/security', 'Back to Settings'],
     ['/settings/workspace', 'Settings'],
     ['/settings/school', 'Settings'],
-    ['/settings/school/about', 'School'],
   ]
   for (const [path, backName] of pages) {
     test(`${path}: no sideways scroll, 16px fields, 44px buttons @phone`, async ({ page }) => {
@@ -109,10 +108,10 @@ test.describe('Settings A1 screens on phones (#717)', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('the school name sheet opens from About with Cancel and Save @phone', async ({ page }) => {
-    await page.goto('/settings/school/about')
-    await page.getByRole('main').getByRole('listitem').getByRole('button').first().click()
-    const sheet = page.getByRole('dialog', { name: 'School name' })
+  test('the school details sheet opens from the School profile with Cancel and Save @phone', async ({ page }) => {
+    await page.goto('/settings/school')
+    await page.getByRole('button', { name: 'Edit school details' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Edit school details' })
     await expect(sheet.getByRole('button', { name: 'Cancel' })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Save' })).toBeVisible()
     await sheet.getByRole('button', { name: 'Cancel' }).click()

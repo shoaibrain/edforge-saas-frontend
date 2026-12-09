@@ -15,6 +15,8 @@ export type NonInstructionalReason = 'holiday' | 'vacation' | 'weekend' | 'break
 export interface DayStatus {
   instructional: boolean
   reason?: NonInstructionalReason
+  /** The holiday, closure or event named on the day's calendar row. */
+  name?: string
 }
 
 /** A term with its dates, for the toolbar's "Term 3". */
@@ -39,6 +41,8 @@ export interface SourceChunk {
   /** School days in the range, from the ledger. */
   schoolDays?: number
   terms?: TermSpan[]
+  /** Layers whose read failed on the server (`null` in the merged calendar): unknown, never empty. */
+  unavailable?: LayerId[]
 }
 
 export interface SourceRead {
@@ -61,8 +65,12 @@ export interface CalendarSource {
 /** The words a source needs for items that have no name of their own. */
 export interface SourceWords {
   closed: (reason: NonInstructionalReason) => string
+  /** A term's exam week, its own row apart from the term's band (L-20): "Exam week · Third term". */
+  examWeek: (term: string) => string
   marksDue: (term: string) => string
   reportCards: (term: string) => string
+  /** A day's approved staff leave: "3 on leave", or the names for a leader. */
+  onLeave: (count: number, names: readonly string[]) => string
 }
 
 export interface RangeView {
@@ -71,6 +79,8 @@ export interface RangeView {
   schoolWeek: number[] | null
   schoolDays: number | null
   terms: TermSpan[]
+  /** Shown layers the server could not read for this range. */
+  unavailable: LayerId[]
 }
 
 const CLOSED_REASONS: readonly NonInstructionalReason[] = ['holiday', 'vacation', 'break', 'non_instructional']
@@ -82,8 +92,9 @@ function overlaps(e: CalendarEvent, range: IsoRange) {
 }
 
 /**
- * Closed days the ledger knows that no named closure covers, as one event per
- * run of days with the same reason ("Holiday", "Vacation").
+ * Closed days the ledger knows that no closure block covers, as one event per
+ * run of days with the same reason and name: the day's name ("Bibah
+ * Panchami"), else its reason ("Holiday", "Vacation").
  */
 export function closureRuns(
   days: Readonly<Record<string, DayStatus>>,
@@ -93,18 +104,20 @@ export function closureRuns(
   const runs: LayeredEvent[] = []
   let open: LayeredEvent | null = null
   let openReason: NonInstructionalReason | undefined
+  let openName: string | undefined
   for (const day of Object.keys(days).sort()) {
     const status = days[day]
     const closed = !status.instructional && !!status.reason && CLOSED_REASONS.includes(status.reason) && !covered.has(day)
-    if (closed && open && openReason === status.reason && addIsoDays(endOf(open), 1) === day) {
+    if (closed && open && openReason === status.reason && openName === status.name && addIsoDays(endOf(open), 1) === day) {
       open.end = day
       continue
     }
     if (open) runs.push(open)
     open = closed
-      ? { id: `closed:${day}`, layer: 'closures', role: 'closure', title: words.closed(status.reason!), start: day, end: day }
+      ? { id: `closed:${day}`, layer: 'closures', role: 'closure', title: status.name || words.closed(status.reason!), start: day, end: day }
       : null
     openReason = closed ? status.reason : undefined
+    openName = closed ? status.name : undefined
   }
   if (open) runs.push(open)
   return runs.map((e) => (e.end === e.start ? { ...e, end: undefined } : e))
@@ -122,7 +135,9 @@ export function mergeRange(
   let schoolDays: number | null = null
   const terms: TermSpan[] = []
   const named: LayeredEvent[] = []
+  const unavailable = new Set<LayerId>()
   for (const chunk of chunks) {
+    for (const id of chunk.unavailable ?? []) if (layers.includes(id)) unavailable.add(id)
     Object.assign(days, chunk.days)
     if (chunk.schoolWeek) schoolWeek = chunk.schoolWeek
     if (chunk.schoolDays !== undefined) schoolDays = chunk.schoolDays
@@ -151,7 +166,16 @@ export function mergeRange(
   }
 
   events.sort((a, b) => a.start.localeCompare(b.start) || (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title))
-  return { events, days, schoolWeek, schoolDays, terms }
+  return { events, days, schoolWeek, schoolDays, terms, unavailable: [...unavailable] }
+}
+
+/**
+ * The terms a range overlaps, in date order: a month's header names the terms
+ * that cover the month shown, never the term today is in (#976 QA P1-6).
+ * Two when the month spans two terms, none when no term covers it.
+ */
+export function termsIn(terms: readonly TermSpan[], range: IsoRange): TermSpan[] {
+  return terms.filter((t) => t.start <= range.end && t.end >= range.start).sort((a, b) => a.start.localeCompare(b.start))
 }
 
 /** The term a day falls in, else the one that holds most of the range. */

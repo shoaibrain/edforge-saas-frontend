@@ -36,6 +36,21 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+
+  /* S14-04: every other blurred surface follows. The sticky save bars, the
+     back bar and the mark-entry toolbar are already 92-95 % opaque, and a
+     dialog's scrim keeps its tint; only the blur behind them goes. Unlayered,
+     so it wins over Tailwind's backdrop-blur utilities. */
+  .glass,
+  .overlay,
+  [class*='backdrop-blur'] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .glass {
+    background-color: rgb(var(--background-secondary));
+  }
 }
 
 /* The 0.5px glass edge: under a bar, and around a floating capsule. */
@@ -421,7 +436,7 @@ html[lang='ne'] .ef-hig-section-header {
   --cal-closed-fill: var(--background-tertiary);
   --cal-closed-text: var(--text-tertiary);
   --cal-day-off-text: var(--text-tertiary);
-  --cal-outside-text: var(--text-disabled);
+  --cal-outside-text: var(--text-tertiary); /* dimmer than the month, still 4.5:1 (S14-02) */
   /* Structure. */
   --cal-term-band: var(--level-2);
   --cal-track: var(--track);

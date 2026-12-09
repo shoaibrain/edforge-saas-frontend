@@ -15,7 +15,7 @@ import { useUserRoles, invalidatePeople } from '../../hooks'
 import { useSchools } from '../../hooks/useSchools'
 import { peopleService } from '../../services/people.service'
 import { staffService } from '../../services/staff.service'
-import { addableRoles, heldRoles, jobKey } from '../../lib/people'
+import { jobKey, rolesAt } from '../../lib/people'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { daysAgo } from '../../components/staff-list/quick-action'
 import { GiveLoginDialog } from '../../components/staff'
@@ -74,9 +74,9 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   })()
 
   const assignment = (staff.schoolAssignments ?? []).find((a) => a.schoolId === here && !a.endDate)
-  const held = heldRoles(roles.data?.schoolRoles?.find((r) => r.schoolId === here))
+  const { held, names: heldNames, addable } = rolesAt(roles.data, here)
   const orgAdmin = (roles.data as { globalRole?: string } | undefined)?.globalRole === 'TenantAdmin'
-  const canAddRole = isAdmin && row.onStaff && !!userId && roles.isSuccess && addableRoles(held.map((h) => h.role)).length > 0
+  const canAddRole = isAdmin && row.onStaff && !!userId && roles.isSuccess && addable.length > 0
 
   return (
     <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back}>
@@ -92,7 +92,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
             ) : undefined
           }
         />
-        {userId && security.isSuccess && <ListRow title={t('profile.phone.signIn.twoStep')} value={security.data.mfaEnabled ? t('profile.phone.on') : t('profile.phone.off')} />}
+        {userId && security.isSuccess && typeof security.data.mfaEnabled === 'boolean' && <ListRow title={t('profile.phone.signIn.twoStep')} value={security.data.mfaEnabled ? t('profile.phone.on') : t('profile.phone.off')} />}
       </GroupedList>
 
       <GroupedList header={t('profile.phone.atSchool')} footer={t('profile.phone.atSchoolFooter')}>
@@ -137,7 +137,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
       )}
 
       {dialog === 'login' && <GiveLoginDialog staff={staff} row={row} onClose={() => setDialog(null)} />}
-      {dialog === 'role' && userId && <AddRoleDialog staff={staff} userId={userId} schoolId={here} schoolName={schoolName} held={held.map((h) => h.role)} onClose={() => setDialog(null)} />}
+      {dialog === 'role' && userId && <AddRoleDialog staff={staff} userId={userId} schoolId={here} schoolName={schoolName} held={heldNames} onClose={() => setDialog(null)} />}
     </MobilePageFrame>
   )
 }

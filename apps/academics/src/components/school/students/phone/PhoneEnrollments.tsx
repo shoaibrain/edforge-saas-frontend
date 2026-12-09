@@ -16,7 +16,7 @@ import { useActiveSchoolId } from '../../../../stores/app.store'
 import { useCurrentAcademicYear } from '../../../../hooks/useSchool'
 import { flattenEnrollmentPages, useEnrollmentSummary, useEnrollments } from '../../../../hooks/useEnrollments'
 import { useStudentTotal, useStudents } from '../../../../hooks/useStudents'
-import { dayOfYear, joinedAs, sortForStage, stageDate, stageOf } from '../../../../lib/school/enrollments'
+import { dayOfYear, joinedAs, sortForStage, stageCounts, stageDate, stageOf } from '../../../../lib/school/enrollments'
 import { fullName } from '../../../../lib/school/students'
 import { gradeName } from '../../curriculum/labels'
 import { AdmitSheet } from './AdmitSheet'
@@ -48,7 +48,7 @@ export function PhoneEnrollments() {
   const enrollments = useMemo(() => flattenEnrollmentPages(list.data), [list.data])
   const joined = useMemo(() => sortForStage(enrollments.filter((e) => stageOf(e) === 'enrolled' && joinedAs(e) !== 'returning')), [enrollments])
   const left = useMemo(() => sortForStage(enrollments.filter((e) => stageOf(e) === 'left' || stageOf(e) === 'noshow')), [enrollments])
-  const noShows = left.filter((e) => stageOf(e) === 'noshow').length
+  const counts = useMemo(() => stageCounts(enrollments, 0), [enrollments])
   const pending = useMemo(() => (waiting.data?.pages ?? []).flatMap((p) => p.items), [waiting.data])
   const waitingCount = waitingTotal.data ?? null
   const active: Segment = segment ?? (waitingCount ? 'waiting' : 'joined')
@@ -58,9 +58,9 @@ export function PhoneEnrollments() {
   const subtitle = year.data ? [year.data.name, day ? k('day', { day: formatNumber(day.day), total: formatNumber(day.total) }) : ''].filter(Boolean).join(' · ') : undefined
   const cells: { key: string; value: number | null }[] = [
     { key: 'enrolled', value: summary.data?.totalEnrolled ?? null },
-    { key: 'joined', value: counting ? null : joined.length },
-    { key: 'left', value: counting ? null : left.length - noShows },
-    { key: 'noshow', value: counting ? null : noShows },
+    { key: 'joined', value: counting ? null : counts.joined },
+    { key: 'left', value: counting ? null : counts.left },
+    { key: 'noshow', value: counting ? null : counts.noshow },
   ]
 
   const state = year.isLoading ? 'loading' : year.isError && !year.data ? 'error' : 'ready'
@@ -72,7 +72,7 @@ export function PhoneEnrollments() {
     return (
       <ListRow
         key={e.enrollmentId}
-        leading={<Avatar name={e.studentName ?? ''} size="md" className="ring-0" />}
+        leading={<Avatar decorative name={e.studentName ?? ''} size="md" className="ring-0" />}
         title={e.studentName || t('school.students.enrollments.unknownStudent')}
         subtitle={what}
         {...push({ to: '/students/$studentId', params: { studentId: e.studentId } })}
@@ -125,7 +125,7 @@ export function PhoneEnrollments() {
                   {pending.map((s) => (
                     <ListRow
                       key={s.studentId}
-                      leading={<Avatar name={fullName(s)} size="md" className="ring-0" />}
+                      leading={<Avatar decorative name={fullName(s)} size="md" className="ring-0" />}
                       title={fullName(s)}
                       subtitle={[s.currentGradeLevel ? gradeName(s.currentGradeLevel, t) : '', s.createdAt ? k('applied', { date: format(s.createdAt, 'monthDay') }) : ''].filter(Boolean).join(' · ')}
                       {...(perms.edit ? { onPress: () => setAdmitting(s) } : push({ to: '/students/$studentId', params: { studentId: s.studentId } }))}

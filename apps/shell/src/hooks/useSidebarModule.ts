@@ -130,8 +130,8 @@ function useSearchParams(): Record<string, unknown> {
  * 
  * Matching priority:
  * 1. Exact path + query param match (e.g., /settings?tab=account)
- * 2. Exact path match (e.g., /academics/teachers)
- * 3. Prefix match for nested routes (e.g., /academics for /academics/teachers/123)
+ * 2. Exact path match (e.g., /academics/students)
+ * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123)
  */
 export function useActiveNavItem(): string | null {
   const pathname = usePathname()
@@ -144,48 +144,63 @@ export function useActiveNavItem(): string | null {
       Object.entries(search).map(([k, v]) => [k, String(v)])
     ).toString()
 
-    // Collect all items from all groups for multi-pass matching
-    const allItems: { id: string; href: string }[] = []
-    for (const group of config.groups) {
-      for (const item of group.items) {
-        if (item.href) {
-          allItems.push({ id: item.id, href: item.href })
-        }
-      }
-    }
-
-    // PASS 1: Check for exact query param matches (e.g., /settings?tab=account)
-    for (const item of allItems) {
-      if (item.href.includes('?')) {
-        const [itemPath, itemQuery] = item.href.split('?')
-        if (pathname === itemPath && searchString.includes(itemQuery)) {
-          return item.id
-        }
-      }
-    }
-
-    // PASS 2: Check for exact path matches (most specific first)
-    // Sort by href length descending to match most specific paths first
-    const sortedItems = [...allItems]
-      .filter(item => !item.href.includes('?'))
-      .sort((a, b) => b.href.length - a.href.length)
-
-    for (const item of sortedItems) {
-      if (pathname === item.href) {
-        return item.id
-      }
-    }
-
-    // PASS 3: Check for prefix matches (for deeply nested routes)
-    // Already sorted by length descending, so most specific prefix wins
-    for (const item of sortedItems) {
-      if (item.href !== '/home' && pathname.startsWith(item.href + '/')) {
-        return item.id
-      }
-    }
-
-    // Return null when no match found - this is expected when at /home
-    // since "Home" is now handled by the unified HomeNavButton component
-    return null
+    return activeNavItemId(pathname, searchString, config.groups)
   }, [pathname, search, config])
+}
+
+/**
+ * The sidebar item a path lights. A screen pushed from a place lights that
+ * place; a page reached by a link from a module's Overview (Curriculum,
+ * Agreements, Credit notes, Fees billed twice: S2-15) lights the Overview,
+ * because its path sits under the module root.
+ *
+ * Matching priority:
+ * 1. Exact path + query param match (e.g., /settings?tab=account)
+ * 2. Exact path match (e.g., /academics/students)
+ * 3. Prefix match for nested routes (e.g., /academics for /academics/students/123)
+ */
+export function activeNavItemId(pathname: string, searchString: string, groups: ModuleConfig['groups']): string | null {
+  // Collect all items from all groups for multi-pass matching
+  const allItems: { id: string; href: string }[] = []
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.href) {
+        allItems.push({ id: item.id, href: item.href })
+      }
+    }
+  }
+
+  // PASS 1: Check for exact query param matches (e.g., /settings?tab=account)
+  for (const item of allItems) {
+    if (item.href.includes('?')) {
+      const [itemPath, itemQuery] = item.href.split('?')
+      if (pathname === itemPath && searchString.includes(itemQuery)) {
+        return item.id
+      }
+    }
+  }
+
+  // PASS 2: Check for exact path matches (most specific first)
+  // Sort by href length descending to match most specific paths first
+  const sortedItems = [...allItems]
+    .filter(item => !item.href.includes('?'))
+    .sort((a, b) => b.href.length - a.href.length)
+
+  for (const item of sortedItems) {
+    if (pathname === item.href) {
+      return item.id
+    }
+  }
+
+  // PASS 3: Check for prefix matches (for deeply nested routes)
+  // Already sorted by length descending, so most specific prefix wins
+  for (const item of sortedItems) {
+    if (item.href !== '/home' && pathname.startsWith(item.href + '/')) {
+      return item.id
+    }
+  }
+
+  // Return null when no match found - this is expected when at /home
+  // since "Home" is now handled by the unified HomeNavButton component
+  return null
 }

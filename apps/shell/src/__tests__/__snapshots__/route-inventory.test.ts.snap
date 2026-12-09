@@ -1,0 +1,141 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`route inventory > snapshots every full path the app serves, marking redirects 1`] = `
+"/
+/about
+/academics
+/academics/$
+/academics/assessments  → /academics/classrooms?tab=gradebook
+/academics/attendance  → /academics/classrooms?tab=attendance
+/academics/attendance/dashboard  → /academics/classrooms?tab=attendance
+/academics/calendar  → /calendar
+/academics/classrooms
+/academics/classrooms/$sectionId
+/academics/classrooms/$sectionId/edit
+/academics/classrooms/create
+/academics/classrooms/report-card  → /academics/students
+/academics/courses  → /academics/curriculum?tab=courses
+/academics/curriculum
+/academics/curriculum/$courseId
+/academics/curriculum/$courseId/edit
+/academics/curriculum/create
+/academics/exams
+/academics/exams/$examId
+/academics/exams/$examId/edit
+/academics/exams/new
+/academics/grade-levels  → /academics/curriculum?tab=grade-levels
+/academics/gradebooks  → /academics/classrooms?tab=gradebook
+/academics/grades  → /academics/classrooms?tab=gradebook
+/academics/reports/government  → /academics/students/reports
+/academics/rostering  → /academics/classrooms
+/academics/schedules  → /academics/classrooms
+/academics/scheduling  → /academics/classrooms
+/academics/scheduling/$sectionId  → /academics/classrooms/$sectionId
+/academics/sections/$sectionId/roster  → /academics/classrooms/$sectionId?tab=people
+/academics/setup/grades
+/academics/setup/periods
+/academics/setup/rooms
+/academics/setup/year
+/academics/standards  → /academics/curriculum?tab=standards
+/academics/students
+/academics/students/$studentId
+/academics/students/enrollment
+/academics/students/import
+/academics/students/import/iemis  → /academics/students/import
+/academics/students/new
+/academics/students/profiles  → /academics/students
+/academics/students/reports
+/academics/teachers  → /people/staff?job=teacher
+/academics/timetables  → /academics/classrooms
+/analytics/$  → /home
+/auth/callback
+/calendar
+/contact
+/finance
+/finance/$
+/finance/accounts
+/finance/accounts/$studentId
+/finance/agreements
+/finance/agreements/$agreementId
+/finance/agreements/$agreementId/change
+/finance/agreements/create
+/finance/billing  → /finance/invoices
+/finance/billing/accounts  → /finance/accounts
+/finance/billing/invoices  → /finance/invoices
+/finance/billing/payments  → /finance/payments
+/finance/configuration/discount-rules
+/finance/configuration/discount-rules/$ruleId/edit
+/finance/configuration/discount-rules/new
+/finance/configuration/fee-structures
+/finance/configuration/fee-structures/$feeId/edit
+/finance/configuration/fee-structures/$feeId/price
+/finance/configuration/fee-structures/new
+/finance/configuration/payment-gateways
+/finance/credit-notes
+/finance/credit-notes/new
+/finance/dashboard  → /finance
+/finance/invoices
+/finance/invoices/$invoiceId
+/finance/invoices/bulk-generate  → /finance/invoices/generate?mode=batch
+/finance/invoices/generate
+/finance/invoices/repeats
+/finance/payments
+/finance/payments/$paymentId/receipt
+/finance/payments/record
+/forgot-password
+/home
+/legal/accessibility
+/login
+/onboarding
+/parent-portal
+/parent-portal/attendance
+/parent-portal/fees
+/parent-portal/grades
+/parent-portal/schedule
+/payments/callback
+/people
+/people/$
+/people/access  → /settings/organization/access
+/people/attendance
+/people/leave
+/people/new  → /academics/students/new
+/people/roles  → /settings/organization/roles
+/people/staff
+/people/staff/$staffId
+/people/staff/$staffId/edit
+/people/staff/new
+/privacy
+/schools
+/security
+/settings
+/settings/access  → /settings/organization/access
+/settings/account
+/settings/audit
+/settings/auth-debug  → /settings
+/settings/branding  → /settings/school
+/settings/general  → /settings/preferences
+/settings/notifications  → /settings/preferences
+/settings/organization
+/settings/organization/$orgType/$orgId
+/settings/organization/access
+/settings/organization/roles
+/settings/organization/schools  → /settings/school
+/settings/organization/schools/$schoolId
+/settings/organization/schools/new
+/settings/preferences
+/settings/roles  → /settings/organization/roles
+/settings/school
+/settings/school/about  → /settings/school
+/settings/school/attendance  → /settings/school
+/settings/school/grades  → /academics/setup/grades
+/settings/school/rooms  → /academics/setup/rooms
+/settings/school/year  → /academics/setup/year
+/settings/security
+/settings/security-policies  → /settings/organization/roles
+/settings/workspace
+/student-portal
+/student-portal/attendance
+/student-portal/grades
+/student-portal/schedule
+/terms"
+`;

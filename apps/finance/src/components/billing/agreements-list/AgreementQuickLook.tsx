@@ -53,7 +53,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
           <span className="flex items-center gap-3">
             <span className="flex -space-x-2">
               {row.kids.slice(0, 3).map((kid) => (
-                <Avatar key={kid.studentId} name={kid.name || '?'} size="md" />
+                <Avatar decorative key={kid.studentId} name={kid.name || '?'} size="md" />
               ))}
             </span>
             <span className="min-w-0">

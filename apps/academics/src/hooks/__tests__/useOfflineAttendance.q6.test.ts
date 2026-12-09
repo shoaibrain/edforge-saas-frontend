@@ -1,0 +1,130 @@
+/**
+ * Q6 (S11-05): the roll call writes only on Save. The retry timer runs only
+ * while a save is queued and online; a draft kept on this device is never
+ * sent; two flushes never send twice.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+
+vi.mock('../../services/academics.service', () => ({ recordBulkSectionAttendance: vi.fn() }))
+
+import { unsentRollCallKeys } from '@edforge/config/user-storage'
+import { rollDraftKey, useOfflineAttendance } from '../useOfflineAttendance'
+
+const KEY = 'attendance:sch-1:sec-1:2026-12-07'
+const ENTRIES = [
+  { studentId: 's1', status: 'absent' as const, notes: '', excuseReason: 'medical' },
+  { studentId: 's2', status: 'present' as const, notes: '' },
+]
+
+function setOnline(online: boolean) {
+  Object.defineProperty(window.navigator, 'onLine', { value: online, configurable: true })
+  window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+}
+
+const mount = (onSave: ReturnType<typeof vi.fn>) =>
+  renderHook(() => useOfflineAttendance({ schoolId: 'sch-1', sectionId: 'sec-1', date: '2026-12-07', onSave: onSave as never }))
+
+describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('a clean mount never writes, however long it stays open', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    mount(onSave)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000)
+    })
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('a kept draft is never sent, comes back after a remount, and is not an unsent roll call', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    const first = mount(onSave)
+    act(() => first.result.current.keepDraft(ENTRIES))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(90_000)
+    })
+    expect(onSave).not.toHaveBeenCalled()
+    expect(unsentRollCallKeys()).toEqual([])
+    first.unmount()
+
+    const again = mount(onSave)
+    expect(again.result.current.draft).toEqual(ENTRIES)
+    expect(again.result.current.pending).toBeNull()
+    act(() => again.result.current.dropDraft())
+    expect(localStorage.getItem(rollDraftKey(KEY))).toBeNull()
+    expect(again.result.current.draft).toBeNull()
+  })
+
+  it('a save made offline goes out exactly once when the internet is back', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    act(() => setOnline(false))
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(result.current.saveStatus).toBe('offline')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(onSave).not.toHaveBeenCalled()
+
+    await act(async () => {
+      setOnline(true)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(result.current.pending).toBeNull()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(90_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failed save is retried by the timer, which stops once it succeeds', async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(result.current.saveStatus).toBe('error')
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(result.current.saveStatus).toBe('saved')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+  })
+
+  it('two flushes at once send once', async () => {
+    let finish: (v: unknown) => void = () => {}
+    const onSave = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+    const { result } = mount(onSave as never)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      void result.current.save()
+      void result.current.save()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      finish({ errors: [] })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.saveStatus).toBe('saved')
+  })
+})

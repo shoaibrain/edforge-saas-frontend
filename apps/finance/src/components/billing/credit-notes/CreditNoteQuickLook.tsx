@@ -56,7 +56,7 @@ export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNu
       top={
         <>
           <span className="flex items-center gap-3">
-            <Avatar name={studentName || '?'} size="md" />
+            <Avatar decorative name={studentName || '?'} size="md" />
             <span className="min-w-0">
               <b className="block truncate text-[rgb(var(--text-primary))]">{studentName ?? k('table.unnamed')}</b>
               <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{note.description}</span>

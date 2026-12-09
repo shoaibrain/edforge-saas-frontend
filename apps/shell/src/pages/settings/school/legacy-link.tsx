@@ -1,8 +1,9 @@
 /**
  * Old school links (`/settings/organization/schools/$schoolId?tab=…`, SS14):
- * the school page has no tabs any more; each area is its own page working on
- * the header's school. This route switches the header to `$schoolId` and goes
- * to the page that replaced the tab. A school the person can't read gets the
+ * the school page has no tabs any more; its settings are one School profile
+ * (with a section per area) and its setup is in Academics, each working on the
+ * header's school. This route switches the header to `$schoolId` and goes to
+ * the page, and section, that replaced the tab. A school the person can't read gets the
  * not-found state, never a silent switch to some other school.
  */
 import { useEffect } from 'react'
@@ -13,17 +14,17 @@ import { InlineAlert } from '@edforge/ui'
 import { useShell } from '@/lib/shell-context'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
 
-/** The page that replaced each old tab. */
-export const TAB_PAGES: Record<string, string> = {
-  config: '/settings/school/about',
-  'academic-setup': '/settings/school/year',
-  attendance: '/settings/school/attendance',
-  structure: '/academics/setup/rooms',
-  'grade-levels': '/academics/setup/grades',
+/** The page (and School profile section) that replaced each old tab. */
+export const TAB_PAGES: Record<string, { to: string; hash?: string }> = {
+  config: { to: '/settings/school', hash: 'identity' },
+  'academic-setup': { to: '/academics/setup/year' },
+  attendance: { to: '/settings/school', hash: 'attendance' },
+  structure: { to: '/academics/setup/rooms' },
+  'grade-levels': { to: '/academics/setup/grades' },
 }
 
-export function schoolPageFor(tab: string | undefined): string {
-  return (tab && TAB_PAGES[tab]) || '/settings/school'
+export function schoolPageFor(tab: string | undefined): { to: string; hash?: string } {
+  return (tab && TAB_PAGES[tab]) || { to: '/settings/school' }
 }
 
 export default function SchoolLegacyLink() {
@@ -50,5 +51,6 @@ export default function SchoolLegacyLink() {
   }
   if (activeSchoolId !== schoolId) return null
   if (tab === 'audit-log') return <Navigate to="/settings/audit" search={{ school: schoolId } as never} replace />
-  return <Navigate to={schoolPageFor(tab) as never} replace />
+  const target = schoolPageFor(tab)
+  return <Navigate to={target.to as never} hash={target.hash} replace />
 }

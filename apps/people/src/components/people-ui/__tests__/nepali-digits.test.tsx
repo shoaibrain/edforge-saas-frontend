@@ -1,6 +1,6 @@
 /**
  * Nepali reads Devanagari digits everywhere a count shows: To-do flags, the
- * Set-up column, "n days ago", "and n more"; and the Latest feed names an
+ * Set-up column, "n days ago", "n more"; and the Latest feed names an
  * unknown person without a doubled possessive.
  */
 import '@testing-library/jest-dom/vitest'
@@ -30,8 +30,8 @@ describe('Nepali digits', () => {
     expect(daysAgo(t, '2026-11-24', '2026-11-27', 'en')).toBe('3 दिन अघि')
   })
 
-  it('writes "and n more" in Devanagari', () => {
-    expect(t('peopleOverview.needs.more', { count: 8, n: localDigits(8, 'ne') })).toBe(' र अरू ८')
+  it('writes "n more" in Devanagari', () => {
+    expect(t('peopleOverview.room.more', { n: localDigits(8, 'ne') })).toBe('थप ८')
   })
 
   it('writes the Set-up count in Devanagari', () => {

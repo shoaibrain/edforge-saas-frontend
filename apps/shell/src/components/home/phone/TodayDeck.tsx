@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { CalendarClock, CircleAlert, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
-import { TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
+import { Figure, TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useShortMoney } from '../../../hooks/useHomeData'
 import { classesLeft, wholePercent, type AttendanceCard, type DeckCard, type UpNextCard } from '../../../lib/today-cards'
@@ -37,9 +37,13 @@ function DeckCardSkeleton() {
   )
 }
 
-type CardView = Omit<TodayCardProps, 'variant'> & Pick<Required<TodayCardProps>, 'variant'>
+/**
+ * A card as the phone draws it; `figure` is the same headline split into the
+ * number and the rest of its sentence, for the wide band's columns (P-1).
+ */
+export type CardView = Omit<TodayCardProps, 'variant'> & Pick<Required<TodayCardProps>, 'variant'> & { figure?: { value: string; unit?: string } }
 
-function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | 'loading' | null {
+export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | 'loading' | null {
   const { t } = useTranslation('dashboard')
   const go = useGo()
   const num = useNum()
@@ -75,27 +79,46 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
       case 'quiet':
         return { ...base, title: t('phoneToday.deck.attendance.quiet'), subtitle: t('phone.today.quietSub') }
       case 'open': {
+        // One sentence on every surface (S3-03, L-2): "113 of 272 marked · 4 of 10 classrooms taken";
+        // the share present and the absent only once the day is complete.
         const { students, classes } = card
-        const rate = students && students.marked > 0 ? students.rate : null
-        const counts = {
-          marked: students && num(students.marked),
-          enrolled: students && num(students.enrolled),
-          taken: classes && num(classes.taken),
-          total: classes && num(classes.total),
-        }
-        const caption =
-          students && classes
-            ? t('phoneToday.deck.attendance.caption', counts)
-            : students
-              ? t('phoneToday.deck.attendance.captionStudents', counts)
-              : classes
-                ? t('phoneToday.deck.attendance.captionClasses', counts)
-                : undefined
         const left = classesLeft(card)
+        // Complete only when every classroom is taken and every enrolled student is marked (L-2, today-done):
+        // a part of the day never reads as its share present.
+        const classesDone = !classes || (classes.total > 0 && classes.taken >= classes.total)
+        const studentsDone = !students || (students.enrolled > 0 && students.marked >= students.enrolled)
+        const complete = (!!classes || !!students) && classesDone && studentsDone
+        const rate = complete && students && students.marked > 0 ? students.rate : null
+        // The figure large, the rest of the sentence small (board P-1): "113 of 272 marked".
+        const figure = (value: number, rest: string) => (
+          <>
+            {num(value)} <small className="text-[0.45em] font-semibold">{rest}</small>
+          </>
+        )
+        const title = students
+          ? figure(students.marked, t('phoneToday.deck.attendance.markedRest', { enrolled: num(students.enrolled) }))
+          : classes
+            ? figure(classes.taken, t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) }))
+            : t('phoneToday.deck.attendance.noneMarked')
+        const subtitle =
+          rate != null && students
+            ? classes
+              ? t('phoneToday.deck.attendance.done', { rate: num(wholePercent(rate)), absent: num(students.absent ?? 0), total: num(classes.total) })
+              : t('phoneToday.deck.attendance.doneStudents', { rate: num(wholePercent(rate)), absent: num(students.absent ?? 0) })
+            : students && classes
+              ? left
+                ? t('phoneToday.deck.attendance.classesTaken', { taken: num(classes.taken), total: num(classes.total), left: num(left) })
+                : t('phoneToday.deck.attendance.classesOnly', { taken: num(classes.taken), total: num(classes.total) })
+              : undefined
         return {
           ...base,
-          title: rate != null ? t('phoneToday.deck.attendance.present', { rate: num(wholePercent(rate)) }) : t('phoneToday.deck.attendance.noneMarked'),
-          subtitle: caption,
+          title,
+          figure: students
+            ? { value: num(students.marked), unit: t('phoneToday.deck.attendance.markedRest', { enrolled: num(students.enrolled) }) }
+            : classes
+              ? { value: num(classes.taken), unit: t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) }) }
+              : undefined,
+          subtitle,
           action: left ? link(t('phone.today.seeClasses', { count: left, n: num(left) }), ATTENDANCE_BOARD_HREF) : board,
         }
       }
@@ -144,7 +167,12 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
         if (card.card.state === 'loading') return 'loading'
         if (card.card.state === 'unavailable') return { ...base, title: t('phoneToday.unavailable'), action }
         const n = card.card.payments
-        return { ...base, title: n > 0 ? t('phoneToday.deck.takePayment.figure', { n: num(n) }) : t('phoneToday.deck.takePayment.none'), action }
+        return {
+          ...base,
+          title: n > 0 ? t('phoneToday.deck.takePayment.figure', { n: num(n) }) : t('phoneToday.deck.takePayment.none'),
+          figure: n > 0 ? { value: num(n), unit: t('todayWide.paymentsToday', { count: n }) } : undefined,
+          action,
+        }
       }
       case 'fees':
         return {
@@ -169,7 +197,7 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
           variant: 'violet',
           icon: ClipboardCheck,
           eyebrow: t('phoneToday.deck.exams.label'),
-          title: t('phoneToday.deck.exams.figure', { count: card.results, n: num(card.results) }),
+          title: <Figure name="readyToPublish" value={card.results}>{t('phoneToday.deck.exams.figure', { count: card.results, n: num(card.results) })}</Figure>,
           subtitle: card.exam ? t('phoneToday.deck.exams.captionExam', { exam: card.exam }) : t('phoneToday.deck.exams.caption'),
           action: link(t('phoneToday.deck.exams.action'), '/academics/exams'),
         }
@@ -223,7 +251,7 @@ function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | '
           variant: 'red',
           icon: CircleAlert,
           eyebrow: t('phoneToday.deck.overdue.label'),
-          title: short(card.amount),
+          title: <Figure name="late" value={card.amount}>{short(card.amount)}</Figure>,
           // Accounts, as the server counts them; never summed from the aging buckets.
           subtitle: card.accountsOver30
             ? t('phoneToday.deck.overdue.over30', { invoices, count: card.accountsOver30, n: num(card.accountsOver30) })
@@ -270,7 +298,9 @@ export function TodayDeck({ cards, abilities, settled = true }: { cards: DeckCar
     : cards.flatMap((card) => {
         const v = view(card)
         if (v === null) return []
-        return [v === 'loading' ? <DeckCardSkeleton key={card.id} /> : <TodayCard key={card.id} {...v} />]
+        if (v === 'loading') return [<DeckCardSkeleton key={card.id} />]
+        const { figure: _figure, ...props } = v
+        return [<TodayCard key={card.id} {...props} />]
       })
   return (
     <TodayCardRow label={t('phoneToday.deck.label')}>

@@ -293,7 +293,8 @@ export async function assignRole(userId: string, data: AssignRoleDto): Promise<v
 export interface SecurityOverview {
   userId: string
   email: string
-  mfaEnabled: boolean
+  /** R4B-6: from the sign-in service; null when it could not say. */
+  mfaEnabled: boolean | null
   mfaMethod: 'totp' | 'sms' | null
   lastLoginAt: string | null
   lastLoginIp: string | null

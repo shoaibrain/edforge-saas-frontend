@@ -1,5 +1,5 @@
 /**
- * Users & Access (/people/access): the URL state, the `GET /users` params
+ * Users & Access (/settings/organization/access): the URL state, the `GET /users` params
  * it sends, the pulse-band counts, what each account row says and offers,
  * and every refusal in plain words.
  */
@@ -34,10 +34,17 @@ export interface AccessSearch {
   /** A school role held at any school (the Roles page's "Held by N" link); sent as `role`. */
   schoolRole?: AbacSchoolRole
   school?: string
-  view?: 'cards'
+  /** Cards or the list; absent is the layout's default (cards on a phone, the list otherwise; S13-13). */
+  view?: 'cards' | 'list'
   /** The person open in the drawer. */
   person?: string
+  /** Rows a page: 25 (absent), 50 or 100 (S8-09). */
+  size?: number
 }
+
+/** The list's page sizes; `GET /users` takes a `limit` of 1 to 100. */
+export const ACCESS_PAGE_SIZES = [25, 50, 100] as const
+export const ACCESS_PAGE_SIZE = 25
 
 /**
  * Every key is returned, a dropped one as undefined: the router merges the
@@ -53,8 +60,12 @@ export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch
     role: GLOBAL_ROLES.includes(raw.role as GlobalRole) ? (raw.role as GlobalRole) : undefined,
     schoolRole: abacSchoolRoleSchema.safeParse(raw.schoolRole).success ? (raw.schoolRole as AbacSchoolRole) : undefined,
     school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
-    view: raw.view === 'cards' ? 'cards' : undefined,
+    view: raw.view === 'cards' || raw.view === 'list' ? raw.view : undefined,
     person: typeof raw.person === 'string' && raw.person !== '' ? raw.person : undefined,
+    size: (() => {
+      const n = Number(raw.size)
+      return n === 50 || n === 100 ? n : undefined
+    })(),
   }
 }
 
@@ -98,6 +109,13 @@ export function listParamsOf(search: AccessSearch): Omit<ListUsersParams, 'curso
 }
 
 export const COUNT_PARAMS = listParamsOf({})
+
+/** One page of the list as the server pages it: the filters, `size` rows, from `cursor` (S8-09). */
+export function pageParamsOf(search: AccessSearch, size: number, cursor: string | undefined): ListUsersParams {
+  const params: ListUsersParams = { ...listParamsOf(search), limit: size }
+  if (cursor) params.cursor = cursor
+  return params
+}
 
 // ============================================================================
 // PULSE-BAND COUNTS

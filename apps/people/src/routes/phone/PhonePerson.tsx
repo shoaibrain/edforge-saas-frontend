@@ -20,6 +20,8 @@ import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { ArchiveStaffDialog, EmploymentStatusDialog, GiveLoginDialog } from '../../components/staff'
 import { usePerson, useStatusLine } from './person'
 import { usePush } from './push'
+import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
+import { SOFT } from '../../components/people-ui/tones'
 
 const READY_ORDER: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const RECORDS: ProfileTab[] = ['work', 'leave', 'records', 'access', 'history']
@@ -103,12 +105,12 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     <MobilePageFrame
       title={row.name}
       chrome="pushed"
-      leading={<Avatar name={row.name || '?'} size="xl" className="ring-0" />}
+      leading={<Avatar decorative name={row.name || '?'} size="xl" className="ring-0" />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>
           {status && (
-            <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold', status.tone === 'danger' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+            <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold', SOFT[status.tone])}>
               {status.text}
             </span>
           )}
@@ -117,6 +119,8 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       back={back}
       trailing={menu.length ? <MoreMenu label={t('actions.more')} items={menu} /> : undefined}
     >
+      {/* A status change dated ahead, as on a wider profile (#921 / #928). */}
+      <ScheduledChangeBanner staff={staff} enabled={isAdmin} />
       {(tel || shownEmail(staff.email) || canRecord) && (
         <div className="grid grid-cols-3 gap-2">
           {tel && (

@@ -18,6 +18,7 @@ import type {
 import type { SchoolAssignment } from '@edforge/auth'
 import type {
   CreateSchoolDto,
+  SchoolPurgeResponseDto,
   UpdateSchoolDto,
   UpdateSchoolGradeLevelsDto,
   CreateDepartmentDto,
@@ -25,6 +26,8 @@ import type {
   CreateAcademicYearDto,
   UpdateAcademicYearDto,
   UpdateAcademicYearStatusDto,
+  RolloverAcademicYearDto,
+  RolloverAcademicYearResponseDto,
   UserPermissionsResponseDto,
   HolidaySeedResponse,
 } from '@aibrains/shared-types'
@@ -110,6 +113,8 @@ export type SchoolRecord = School & {
   localEducationAgencyId?: string | null
   /** The address exactly as the server sent it, so an edit can send it back whole. */
   rawAddress?: Record<string, unknown> | null
+  /** `/schools/{id}/logo?v={version}` when the school has an uploaded logo (#1628 R4B-7). */
+  logoUrl?: string
 }
 
 // Helper to map API school format to Frontend School interface
@@ -120,6 +125,8 @@ function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
     emisSchoolCode: apiSchool.emisSchoolCode,
     localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
     rawAddress: apiSchool.address ?? null,
+    // Only a versioned logo URL: it is the one the API serves and caches (R4B-7).
+    ...(apiSchool.logoVersion && typeof apiSchool.logoUrl === 'string' ? { logoUrl: apiSchool.logoUrl } : {}),
     id: apiSchool.schoolId || apiSchool.id,
     tenantId: apiSchool.tenantId || tenantId || '',
     name: apiSchool.name,
@@ -164,7 +171,7 @@ export interface SchoolListResponse {
 /**
  * Get all schools for a tenant
  */
-export async function getSchools(tenantId: string): Promise<School[]> {
+export async function getSchools(tenantId: string): Promise<SchoolRecord[]> {
   const response = await apiGet<SchoolResponse>(`/schools`, { tenantId })
   // The API returns DynamoDB sort-key (UUID) order — sort by name so
   // "first school" fallbacks and the switcher list are deterministic.
@@ -297,6 +304,26 @@ export async function getActivationRequirements(
  */
 export async function deleteSchool(schoolId: string): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}`)
+}
+
+/**
+ * What deleting a school still setting up would remove (#1628 R4B-8): a dry
+ * run, so the counts are shown before anything is removed. 409
+ * `SCHOOL_PURGE_REQUIRES_SETUP` for a school past set-up.
+ */
+export async function previewSchoolDelete(schoolId: string): Promise<SchoolPurgeResponseDto> {
+  return apiDelete<SchoolPurgeResponseDto>(`/schools/${schoolId}?dryRun=true`)
+}
+
+/** Remove a school still setting up, after its dry-run counts were shown. */
+export async function purgeSchool(schoolId: string): Promise<SchoolPurgeResponseDto> {
+  return apiDelete<SchoolPurgeResponseDto>(`/schools/${schoolId}?dryRun=false`)
+}
+
+/** The organization's archived schools (#1628 R4B-8); `GET /schools` leaves them out by default. */
+export async function getArchivedSchools(tenantId: string): Promise<SchoolRecord[]> {
+  const response = await apiGet<SchoolResponse>(`/schools`, { tenantId, status: 'archived' })
+  return (response.items || []).map((item) => mapApiSchool(item, tenantId)).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 // ============================================================================
@@ -581,11 +608,13 @@ export async function updateAcademicYear(
 export async function updateAcademicYearStatus(
   schoolId: string,
   academicYearId: string,
-  data: UpdateAcademicYearStatusDto
+  data: UpdateAcademicYearStatusDto,
+  config?: ExtraConfig
 ): Promise<AcademicYear> {
   const result = await apiPut<any, UpdateAcademicYearStatusDto>(
     `/schools/${schoolId}/academic-years/${academicYearId}/status`,
-    data
+    data,
+    config
   )
   return mapApiAcademicYear(result, schoolId)
 }
@@ -604,12 +633,33 @@ export async function updateAcademicYearStatus(
  */
 export async function setCurrentAcademicYear(
   schoolId: string,
-  academicYearId: string
+  academicYearId: string,
+  config?: ExtraConfig
 ): Promise<AcademicYear> {
   const result = await apiPut<any>(
     `/schools/${schoolId}/academic-years/${academicYearId}/set-current`,
+    undefined,
+    config
   )
   return mapApiAcademicYear(result, schoolId)
+}
+
+/**
+ * Roll a year over into the next one: a dry run previews it, the same call
+ * without dryRun creates it (terms, school week and bell schedules carried).
+ * POST /schools/{schoolId}/academic-years/{yearId}/rollover
+ */
+export async function rolloverAcademicYear(
+  schoolId: string,
+  academicYearId: string,
+  data: RolloverAcademicYearDto,
+  config?: ExtraConfig
+): Promise<RolloverAcademicYearResponseDto> {
+  return apiPost<RolloverAcademicYearResponseDto, RolloverAcademicYearDto>(
+    `/schools/${schoolId}/academic-years/${academicYearId}/rollover`,
+    data,
+    config
+  )
 }
 
 // ============================================================================
@@ -660,9 +710,9 @@ interface UpdateGradingPeriodDto {
   gradesDueDate?: string
   reportCardDate?: string
   isActive?: boolean
-  /** Sprint S1: exam window inside the effective [startDate, endDate]. */
-  examStartDate?: string
-  examEndDate?: string
+  /** Sprint S1: exam window inside the effective [startDate, endDate]; null clears it. */
+  examStartDate?: string | null
+  examEndDate?: string | null
 }
 
 interface GradingPeriodResponse {
@@ -715,11 +765,13 @@ export async function getGradingPeriods(
 export async function createGradingPeriod(
   schoolId: string,
   yearId: string,
-  data: CreateGradingPeriodDto
+  data: CreateGradingPeriodDto,
+  config?: ExtraConfig
 ): Promise<GradingPeriod> {
   const result = await apiPost<any, CreateGradingPeriodDto>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`,
-    data
+    data,
+    config
   )
   return mapApiGradingPeriod(result)
 }
@@ -737,6 +789,16 @@ export async function createGradingPeriods(
     periods.map(period => createGradingPeriod(schoolId, yearId, period))
   )
   return results
+}
+
+/**
+ * Delete a grading period (a guarded soft delete): 204, or 409
+ * GRADING_PERIOD_IN_USE while an exam or a gradebook row refers to it, and
+ * ACADEMIC_YEAR_CLOSED in a completed or archived year.
+ * DELETE /schools/{schoolId}/academic-years/{yearId}/grading-periods/{termId}
+ */
+export async function deleteGradingPeriod(schoolId: string, yearId: string, termId: string, config?: ExtraConfig): Promise<void> {
+  await apiDelete<void>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods/${termId}`, config)
 }
 
 /**
@@ -807,7 +869,15 @@ export interface Holiday {
   holidayType: HolidayType
   affectsStudents: boolean
   affectsStaff: boolean
+  /** Where a seeded holiday came from (the holiday-seeds list and its status). */
+  source?: HolidaySource
   createdAt: string
+}
+
+export interface HolidaySource {
+  seedId: string
+  version: string
+  status: 'provisional' | 'confirmed'
 }
 
 export interface CreateHolidayDto {
@@ -817,6 +887,7 @@ export interface CreateHolidayDto {
   holidayType: HolidayType
   affectsStudents?: boolean
   affectsStaff?: boolean
+  source?: HolidaySource
 }
 
 interface HolidayListResponse {
@@ -869,10 +940,10 @@ export async function deleteHoliday(
 }
 
 /**
- * The archetype's holiday list for a BS year in a region.
+ * The archetype's holiday list for a BS year, in a region when one is given.
  * GET /holiday-seeds?archetype=&region=&year=
  */
-export async function getHolidaySeeds(params: { archetype?: string; region: string; year: number }): Promise<HolidaySeedResponse> {
+export async function getHolidaySeeds(params: { archetype?: string; region?: string; year: number }): Promise<HolidaySeedResponse> {
   return apiGet<HolidaySeedResponse>('/holiday-seeds', params)
 }
 
@@ -948,6 +1019,9 @@ export const tenantService = {
   // School Configuration
   getSchoolConfiguration,
   updateSchoolConfiguration,
+  previewSchoolDelete,
+  purgeSchool,
+  getArchivedSchools,
 
   // Departments
   getDepartments,
@@ -963,10 +1037,12 @@ export const tenantService = {
   updateAcademicYear,
   updateAcademicYearStatus,
   setCurrentAcademicYear,
+  rolloverAcademicYear,
 
   // Grading Periods
   getGradingPeriods,
   createGradingPeriod,
+  deleteGradingPeriod,
   createGradingPeriods,
   updateGradingPeriod,
 
@@ -974,6 +1050,7 @@ export const tenantService = {
   getHolidays,
   createHoliday,
   deleteHoliday,
+  getHolidaySeeds,
 
   // School Years (Legacy)
 

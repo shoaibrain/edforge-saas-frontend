@@ -103,7 +103,7 @@ export function LeaveDecisionSheet({ decision, person, canDecide, busy, today, s
       closeDisabled={busy}
       title={l.staffName}
       description={job}
-      icon={<Avatar name={l.staffName || '?'} size="lg" className="ring-0" />}
+      icon={<Avatar decorative name={l.staffName || '?'} size="lg" className="ring-0" />}
       footer={footer}
     >
       <div className="flex flex-col gap-3">

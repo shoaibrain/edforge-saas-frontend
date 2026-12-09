@@ -168,7 +168,7 @@ export function TrainingModal({
     <Modal
       open={open}
       onClose={() => void handleClose()}
-      presentation="auto"
+      presentation="panel"
       title={isEditing ? 'Edit Training' : 'Add Training'}
       description={
         isEditing

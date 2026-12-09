@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
@@ -63,10 +63,10 @@ describe('Staff on a phone (P2)', () => {
     const teachers = screen.getByRole('region', { name: 'Teachers · 2' })
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveAttribute('href', '/people/staff/anita')
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveTextContent('On leave')
-    expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent('No sign-in')
-    expect(within(teachers).getByText('AG')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent("Can't sign in")
+    expect(teachers.querySelector('[data-initials="AG"]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('region', { name: 'Office · 1' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
@@ -99,6 +99,27 @@ describe('Staff on a phone (P2)', () => {
     expect(screen.queryByRole('link', { name: /Anita Gurung/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove filter Can’t sign in yet' }))
     expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
+  })
+
+  it('searches from 2 characters, once typing pauses for 300 ms (S13-14)', () => {
+    vi.useFakeTimers()
+    try {
+      render(<StaffPage />)
+      const box = screen.getByPlaceholderText('Search staff')
+      fireEvent.change(box, { target: { value: 'b' } })
+      act(() => void vi.advanceTimersByTime(1000))
+      expect(h.navigate).not.toHaveBeenCalled()
+      fireEvent.change(box, { target: { value: 'bi' } })
+      act(() => void vi.advanceTimersByTime(299))
+      fireEvent.change(box, { target: { value: 'bim' } })
+      act(() => void vi.advanceTimersByTime(299))
+      expect(h.navigate).not.toHaveBeenCalled()
+      act(() => void vi.advanceTimersByTime(1))
+      expect(h.navigate).toHaveBeenCalledTimes(1)
+      expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ q: 'bim' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('finds people by phone number and says when nobody matches', async () => {
@@ -152,7 +173,7 @@ describe('Staff upright for a leader (board E2)', () => {
     expect(within(section('Signed in · 2')).getAllByRole('link')).toHaveLength(2)
     expect(screen.queryByText(/on staff ·/)).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /^Teachers/ })).not.toBeInTheDocument()
-    expect(screen.queryByText('No sign-in')).not.toBeInTheDocument()
+    expect(screen.queryByText("Can't sign in")).not.toBeInTheDocument()
   })
 
   it('gives an admin an Invite pill where there is no sign-in and a Remind pill where the invite is waiting, beside the row’s link', () => {
@@ -261,5 +282,23 @@ describe('Staff upright for a leader (board E2)', () => {
     } finally {
       await initI18n().changeLanguage('en')
     }
+  })
+
+  it('shows 25 rows, then Show 25 more, with the page in the URL (S8-03)', async () => {
+    const user = userEvent.setup()
+    setLandscapePhone()
+    const crowd = Array.from({ length: 30 }, (_, i) => staff({ staffId: `t${String(i).padStart(2, '0')}`, firstName: `T${String(i).padStart(2, '0')}` }))
+    h.roster.mockReturnValue(roster(crowd))
+    const { unmount } = render(<StaffPage />)
+    expect(screen.getAllByRole('link', { name: /^T\d\d Rai/ })).toHaveLength(25)
+    expect(screen.getByRole('region', { name: 'Teachers · 30' })).toBeInTheDocument()
+    expect(screen.getByText('25 of 30')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show 5 more' }))
+    expect(h.navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ page: 2 })
+    unmount()
+    h.search = { page: 2 }
+    render(<StaffPage />)
+    expect(screen.getAllByRole('link', { name: /^T\d\d Rai/ })).toHaveLength(30)
+    expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument()
   })
 })

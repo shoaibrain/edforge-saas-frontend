@@ -4,11 +4,12 @@ import {
   filterClassrooms,
   gradeChips,
   gradesLabel,
-  groupClassrooms,
   marksText,
   marksTotals,
+  matchesTodayPreset,
   seatsSummary,
   sortClassrooms,
+  studentsMarkedToday,
   todaySummary,
   type ClassroomRow,
 } from './classrooms'
@@ -27,7 +28,7 @@ const t = (key: string, v: Record<string, unknown> = {}) => {
 }
 
 function marks(p: Partial<ClassroomMarks> = {}): ClassroomMarks {
-  return { assessments: 1, entered: 5, cells: 5, blanks: 0, classAverage: 80, graded: 5, belowPass: 0, zeroOnEverything: [], missingCategories: [], status: 'marking', ...p }
+  return { assessments: 1, entered: 5, cells: 5, blanks: 0, classAverage: 80, graded: 5, belowPass: 0, zeroOnEverything: [], zeroCount: 0, missingCategories: [], status: 'marking', ...p }
 }
 
 function row(p: Partial<ClassroomRow> & { id: string }): ClassroomRow {
@@ -118,26 +119,6 @@ describe('sortClassrooms', () => {
   })
 })
 
-describe('groupClassrooms', () => {
-  const open = filterClassrooms(rows, {})
-  it('groups by teacher of record with seats filled', () => {
-    const groups = groupClassrooms(open, 'teacher', 'No course', (g) => g)
-    expect(groups.map((g) => [g.label, g.rows.length, g.enrolled])).toEqual([
-      ['Kishor KC', 1, 15],
-      ['Ramesh Adhikari', 3, 48],
-      ['Sunita Thapa', 1, 30],
-    ])
-  })
-  it('groups by grade with a two-grade classroom in both groups', () => {
-    const groups = groupClassrooms(open, 'grade', 'No course', (g) => `G${g}`)
-    expect(groups.map((g) => g.label)).toEqual(['GUKG', 'G4', 'G5', 'G6', 'G9', 'G10'])
-    expect(groups.find((g) => g.label === 'G10')?.rows.map((r) => r.id)).toEqual(['g910'])
-  })
-  it('one group without groups', () => {
-    expect(groupClassrooms(open, 'none', 'No course', (g) => g)).toHaveLength(1)
-  })
-})
-
 describe('hero totals', () => {
   it('counts open classrooms only and never calls seats students', () => {
     expect(seatsSummary(rows)).toEqual({ enrolled: 93, seats: 150, pct: 62, full: 1, low: 1 })
@@ -181,5 +162,26 @@ describe('classroomsToCsv', () => {
       '"Grade 5, Section B",Math,MATH100,Grade 5,Ramesh Adhikari,15,30,Active,Taken,80%',
       '',
     ])
+  })
+})
+
+describe('today presets (S8-06)', () => {
+  const day = [
+    row({ id: 'a', today: { state: 'taken', recorded: 30, total: 30 } }),
+    row({ id: 'b', today: { state: 'in_progress', recorded: 12, total: 28 } }),
+    row({ id: 'c', today: { state: 'not_taken', recorded: 0, total: 25 } }),
+    row({ id: 'd', today: { state: 'off', recorded: 0, total: 20 } }),
+    row({ id: 'e', isActive: false, today: { state: 'not_taken', recorded: 0, total: 10 } }),
+    row({ id: 'f', today: { state: 'not_taken', recorded: 0, total: 0 } }),
+  ]
+
+  it('counts a part-marked classroom as not marked, and leaves out closed, empty and off classrooms', () => {
+    expect(day.filter((r) => matchesTodayPreset(r, 'marked')).map((r) => r.id)).toEqual(['a'])
+    expect(day.filter((r) => matchesTodayPreset(r, 'not_marked')).map((r) => r.id)).toEqual(['b', 'c'])
+    expect(day.filter((r) => matchesTodayPreset(r, null))).toHaveLength(6)
+  })
+
+  it('counts the students marked of those due today, each classroom capped at its roster', () => {
+    expect(studentsMarkedToday([...day, row({ id: 'g', today: { state: 'taken', recorded: 9, total: 8 } })])).toEqual({ marked: 50, enrolled: 91 })
   })
 })

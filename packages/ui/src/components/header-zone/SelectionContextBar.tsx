@@ -17,11 +17,20 @@
  * of the count. Esc (while mounted) and ✕ clear the selection. The actions row
  * scrolls horizontally rather than wrapping. Heavy surfaces (drawer/modal) are
  * the page's concern — this bar only invokes `onAction(applicableIds)`.
+ *
+ * `variant="float"` (#790 S6-08, P-2 "Rows selected") is the dark bar that
+ * floats at the foot of a list once a row is ticked: the count, the bulk
+ * actions, "Select all N" and Clear. The phone has no bulk selection, so the
+ * floating bar renders nothing there. The words default to
+ * `common.selection` (en / ne).
  */
 
 import { useEffect, useMemo, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Lock, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
+import { localDigits } from '@edforge/date-utils'
+import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
 
 export interface SelectionAction {
   id: string
@@ -29,6 +38,12 @@ export interface SelectionAction {
   icon?: ReactNode
   /** Ids of the selected rows this action can apply to. */
   applicableIds: string[]
+  /**
+   * Applies to the whole selection, rows on other pages included ("Select
+   * all N" on a list the server pages): never disabled for want of ids and no
+   * subset count; the handler reads the list's `ListSelection.scope`.
+   */
+  wholeSelection?: boolean
   /** The signed-in role lacks permission — render with a lock, don't hide. */
   locked?: boolean
   /** Tooltip when locked (e.g. "Requires Admin"). */
@@ -45,11 +60,8 @@ export interface SelectionContextBarLabels {
   clear: string
 }
 
-const FALLBACK_LABELS: SelectionContextBarLabels = {
-  selected: (count) => `${count} selected`,
-  selectAll: (total) => `Select all ${total}`,
-  clear: 'Clear selection',
-}
+/** `toolbar`: swaps into the toolbar's footprint. `float`: the dark bar at the list's foot. */
+export type SelectionContextBarVariant = 'toolbar' | 'float'
 
 export interface SelectionContextBarProps {
   selectedCount: number
@@ -61,6 +73,7 @@ export interface SelectionContextBarProps {
   /** Single-select peek strip (avatar + name + one key stat line). */
   peek?: ReactNode
   labels?: Partial<SelectionContextBarLabels>
+  variant?: SelectionContextBarVariant
   className?: string
   'aria-label'?: string
 }
@@ -73,12 +86,25 @@ export function SelectionContextBar({
   actions,
   peek,
   labels: labelOverrides,
+  variant = 'toolbar',
   className,
   'aria-label': ariaLabel,
 }: SelectionContextBarProps) {
-  const labels = useMemo(
-    () => ({ ...FALLBACK_LABELS, ...labelOverrides }),
-    [labelOverrides],
+  const { t, i18n } = useTranslation('common')
+  // Nepali digits on a phone held upright, as the HIG labels show them.
+  const digits = useIsPhonePortrait() ? i18n.language : 'en'
+  const isPhone = useIsPhone()
+  const float = variant === 'float'
+  const labels = useMemo<SelectionContextBarLabels>(
+    () => ({
+      selected: (count) => t('selection.selected', { n: localDigits(count, digits), defaultValue: `${count} selected` }),
+      selectAll: (total) => t('selection.selectAll', { n: localDigits(total, digits), defaultValue: `Select all ${total}` }),
+      clear: float
+        ? t('selection.clear', { defaultValue: 'Clear' })
+        : t('selection.clearSelection', { defaultValue: 'Clear selection' }),
+      ...labelOverrides,
+    }),
+    [t, digits, float, labelOverrides],
   )
 
   // Esc clears the selection while the bar is mounted (the bar only exists
@@ -91,10 +117,26 @@ export function SelectionContextBar({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClear])
 
+  if (float) {
+    if (isPhone || selectedCount === 0) return null
+    return (
+      <FloatBar
+        selectedCount={selectedCount}
+        totalCount={totalCount}
+        onClear={onClear}
+        onSelectAll={onSelectAll}
+        actions={actions}
+        labels={labels}
+        ariaLabel={ariaLabel ?? t('selection.aria', { defaultValue: 'Selection actions' })}
+        className={className}
+      />
+    )
+  }
+
   return (
     <div
       role="toolbar"
-      aria-label={ariaLabel ?? 'Selection actions'}
+      aria-label={ariaLabel ?? t('selection.aria', { defaultValue: 'Selection actions' })}
       className={cn(
         'flex min-h-9 items-center gap-3 rounded-lg border-l-2 border-l-[rgb(var(--border-focus))] bg-gradient-to-r from-[rgb(var(--state-success-bg)/0.35)] to-transparent px-3 py-1.5',
         className,
@@ -129,7 +171,7 @@ export function SelectionContextBar({
       {/* Middle: actions — horizontal scroll, never wraps */}
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
         {actions.map((action) => {
-          const applicable = action.applicableIds.length
+          const applicable = action.wholeSelection ? selectedCount : action.applicableIds.length
           const off = action.locked || applicable === 0
           const showCount = !off && applicable < selectedCount
           const title = action.locked
@@ -186,6 +228,86 @@ export function SelectionContextBar({
           {labels.selectAll(totalCount)}
         </button>
       ) : null}
+    </div>
+  )
+}
+
+interface FloatBarProps {
+  selectedCount: number
+  totalCount?: number
+  onClear: () => void
+  onSelectAll?: () => void
+  actions: SelectionAction[]
+  labels: SelectionContextBarLabels
+  ariaLabel: string
+  className?: string
+}
+
+/** The dark bar at the foot of a list (P-2 "Rows selected"). */
+function FloatBar({
+  selectedCount,
+  totalCount,
+  onClear,
+  onSelectAll,
+  actions,
+  labels,
+  ariaLabel,
+  className,
+}: FloatBarProps) {
+  const button = cn(
+    'inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition-colors',
+    focusRing,
+  )
+  return (
+    <div
+      role="toolbar"
+      aria-label={ariaLabel}
+      data-variant="float"
+      className={cn(
+        'sticky bottom-4 z-20 mx-auto flex w-fit max-w-full items-center gap-2 rounded-2xl bg-[rgb(var(--background-inverse))] p-2 text-[rgb(var(--text-inverted))] shadow-lg',
+        className,
+      )}
+    >
+      <span className="whitespace-nowrap px-2 text-sm font-semibold tabular-nums" aria-live="polite">
+        {labels.selected(selectedCount)}
+      </span>
+      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
+        {actions.map((action) => {
+          const applicable = action.wholeSelection ? selectedCount : action.applicableIds.length
+          const off = action.locked || applicable === 0
+          return (
+            <button
+              key={action.id}
+              type="button"
+              aria-disabled={off || undefined}
+              title={action.locked ? action.lockedReason : applicable === 0 ? action.disabledReason : undefined}
+              onClick={() => {
+                if (!off) action.onAction?.(action.applicableIds)
+              }}
+              className={cn(
+                button,
+                'bg-[rgb(var(--text-inverted)/0.12)]',
+                off ? 'cursor-not-allowed opacity-50' : 'hover:bg-[rgb(var(--text-inverted)/0.2)]',
+              )}
+            >
+              {action.icon}
+              {action.label}
+              {!off && applicable < selectedCount ? (
+                <span className="tabular-nums opacity-75">{applicable}</span>
+              ) : null}
+              {action.locked ? <Lock className="h-3 w-3" aria-hidden="true" /> : null}
+            </button>
+          )
+        })}
+      </div>
+      {onSelectAll && totalCount != null && selectedCount < totalCount ? (
+        <button type="button" onClick={onSelectAll} className={cn(button, 'underline-offset-2 hover:underline')}>
+          {labels.selectAll(totalCount)}
+        </button>
+      ) : null}
+      <button type="button" onClick={onClear} className={cn(button, 'hover:bg-[rgb(var(--text-inverted)/0.12)]')}>
+        {labels.clear}
+      </button>
     </div>
   )
 }

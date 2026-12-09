@@ -45,6 +45,7 @@ import {
 } from '@edforge/ui'
 import { useState } from 'react'
 import { Archive, Upload, UserPlus } from 'lucide-react'
+import { PageKitShowcase } from './page-kit-showcase'
 
 const surfaceTokens = [
   ['background.primary', 'var(--background-primary)'],
@@ -599,6 +600,8 @@ export default function DesignSystemDevPage() {
             </div>
           </Stack>
         </SectionCard>
+
+        <PageKitShowcase />
       </Stack>
     </PageShell>
   )

@@ -14,17 +14,75 @@ export interface ClassroomToday {
   total: number
 }
 
+/** One classroom's counts for the day, as `/sections/summary` or the attendance overview gives them. */
+export interface ClassroomMarks {
+  /** Students on the roster. */
+  studentCount: number
+  /** Roster students with a record for the day. */
+  recordedCount: number
+  /** Of those, the students counted present, when the read says. */
+  presentCount?: number
+  /** The server says every student on the roster is marked. */
+  isComplete?: boolean
+}
+
+/** Taken: every enrolled student is marked (a classroom with nobody on its roster is never taken). */
+export function isTaken(entry: ClassroomMarks): boolean {
+  return entry.isComplete === true || (entry.studentCount > 0 && entry.recordedCount >= entry.studentCount)
+}
+
 /** A classroom's attendance today from the overview's per-classroom counts. */
-export function classroomToday(
-  entry: { studentCount: number; recordedCount: number; isComplete?: boolean } | undefined,
-  meetsToday = true,
-): ClassroomToday {
+export function classroomToday(entry: ClassroomMarks | undefined, meetsToday = true): ClassroomToday {
   if (!meetsToday) return { state: 'off', recorded: 0, total: entry?.studentCount ?? 0 }
   if (!entry) return { state: 'not_taken', recorded: 0, total: 0 }
   const { studentCount: total, recordedCount: recorded } = entry
-  if (entry.isComplete || (total > 0 && recorded >= total)) return { state: 'taken', recorded, total }
+  if (isTaken(entry)) return { state: 'taken', recorded, total }
   if (recorded > 0) return { state: 'in_progress', recorded, total }
   return { state: 'not_taken', recorded, total }
+}
+
+/**
+ * The school's classrooms today, one rule for every surface (S3-02, L-22):
+ * "113 of 272 marked · 4 of 10 classrooms taken". A classroom with nobody on
+ * its roster has nothing to take and is not counted. The share present waits
+ * until every classroom is taken (null before), and until each says who was
+ * present, so a half-marked morning never reads as the day's figure.
+ */
+export interface ClassroomsToday {
+  /** Students marked, each classroom capped at its roster. */
+  marked: number
+  /** Students on the counted classrooms' rosters. */
+  enrolled: number
+  classroomsTaken: number
+  classrooms: number
+  /** Present ÷ marked, a whole percent, once the day is complete; else null. */
+  presentPct: number | null
+}
+
+export function classroomsToday(entries: readonly ClassroomMarks[]): ClassroomsToday {
+  let marked = 0
+  let enrolled = 0
+  let taken = 0
+  let classrooms = 0
+  let present = 0
+  let presentKnown = true
+  for (const e of entries) {
+    if (e.studentCount <= 0) continue
+    classrooms += 1
+    enrolled += e.studentCount
+    marked += Math.min(e.recordedCount, e.studentCount)
+    if (isTaken(e)) taken += 1
+    if (e.presentCount === undefined) presentKnown = false
+    else present += e.presentCount
+  }
+  const complete = classrooms > 0 && taken === classrooms
+  return {
+    marked,
+    enrolled,
+    classroomsTaken: taken,
+    classrooms,
+    presentPct: complete && presentKnown && marked > 0 ? Math.round((present / marked) * 100) : null,
+  }
 }
 
 export interface CountingPolicy {
@@ -35,6 +93,12 @@ export interface CountingPolicy {
 }
 
 const DEFAULT_ATTENDING = ['present', 'late', 'tardy', 'remote']
+
+function attendingSet(policy: CountingPolicy): Set<string> {
+  const attending = new Set((policy.attendingCategories?.length ? policy.attendingCategories : DEFAULT_ATTENDING).map((s) => s.toLowerCase()))
+  if (policy.excusedTreatment === 'present_for_rate') attending.add('excused')
+  return attending
+}
 
 export interface AtSchool {
   /** Unique students with any record today. */
@@ -53,8 +117,7 @@ export interface AtSchool {
  * classroom counts the day.
  */
 export function atSchool(records: ReadonlyArray<{ studentId: string; status: string }>, policy: CountingPolicy = {}): AtSchool {
-  const attending = new Set((policy.attendingCategories?.length ? policy.attendingCategories : DEFAULT_ATTENDING).map((s) => s.toLowerCase()))
-  if (policy.excusedTreatment === 'present_for_rate') attending.add('excused')
+  const attending = attendingSet(policy)
   const weight = (status: string): number => {
     const s = status.toLowerCase()
     if (attending.has(s)) return 1
@@ -102,4 +165,28 @@ export function todayLabel(today: ClassroomToday, t: (k: string, v?: Record<stri
  */
 export function dayMarks(summary: { present: number; absent: number; late: number }): { present: number; absent: number; late: number } {
   return { present: Math.max(0, summary.present - summary.late), absent: summary.absent, late: summary.late }
+}
+
+/**
+ * The school's "X of N students marked" (#976 QA P0-2): students with a record
+ * for the day out of the students enrolled at the school, from the day's
+ * school summary (the attendance overview's `todaySummary`, or the dashboard
+ * overview's attendance). Classrooms › Attendance, Academics and Students all
+ * read it, so the three show one denominator. A sum of classroom rosters is
+ * not this number: a student in no classroom is still enrolled, and one in
+ * two classrooms is counted once. Null without a summary, never a guess.
+ */
+export interface SchoolMarked {
+  marked: number
+  enrolled: number
+}
+
+export function schoolMarked(
+  summary: { totalStudents: number; totalRecorded?: number; present?: number; late?: number; absent?: number; excused?: number } | null | undefined,
+): SchoolMarked | null {
+  // No students enrolled is no share to draw (and the Academics band hides its column).
+  if (!summary || typeof summary.totalStudents !== 'number' || summary.totalStudents <= 0) return null
+  // A student marked late was marked.
+  const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.late ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
+  return { marked, enrolled: summary.totalStudents }
 }

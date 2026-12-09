@@ -27,10 +27,15 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => search,
 }))
-vi.mock('@edforge/abac', () => ({
-  useAcadFlag: (flag: string) => flags[flag] ?? false,
-  useResourcePermissions: () => perms,
-}))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return {
+    ABACContext: createContext(null),
+    useAcadFlag: (flag: string) => flags[flag] ?? false,
+    useResourcePermissions: () => perms,
+    usePermission: () => perms.create,
+  }
+})
 vi.mock('@edforge/date-utils', async () => ({
   ...(await vi.importActual<object>('@edforge/date-utils')),
   useSchoolDate: () => ({ format: (day: string) => `day ${day}` }),
@@ -49,7 +54,7 @@ vi.mock('../../../hooks/useSections', async () => ({
   useSection: () => ({ data: section, isLoading: false, error: null }),
   useDeleteSection: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
-vi.mock('../../../hooks/useCourses', () => ({ useCourse: () => ({ data: undefined }) }))
+vi.mock('../../../hooks/useCourses', () => ({ useCourse: () => ({ data: undefined }), courseKeys: { lists: () => ['courses', 'list'] } }))
 vi.mock('../../../components/classrooms/overview/OverviewTab', () => ({ OverviewTab: () => <p>Overview tab</p> }))
 vi.mock('../../../components/classrooms/classwork/ClassworkTab', () => ({ ClassworkTab: () => <p>Classwork tab</p> }))
 vi.mock('../../../components/classrooms/people/PeopleTab', () => ({
@@ -171,5 +176,68 @@ describe('a closed classroom on the classroom page', () => {
     section = { ...closed, currentEnrollment: 3 }
     renderPage()
     expect(await menuItems()).toContain('Close classroom…')
+  })
+})
+
+describe('the classroom page on a desktop: one title rule (L-16, S3-20)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search = { tab: 'people' }
+    flags = {}
+    perms = { view: true, create: true, edit: true, delete: true }
+    section = { ...open, primaryTeacherName: 'Sita Rai' } as SectionWave1
+  })
+
+  it('titles the classroom by its name, the subject and class teacher below while the grade is unknown, and names the breadcrumb the same', () => {
+    const crumbs: unknown[] = []
+    const onCrumb = (e: Event) => crumbs.push((e as CustomEvent).detail)
+    window.addEventListener('edforge:crumb', onCrumb)
+    try {
+      renderPage()
+      // The page head: grade (or subject) · class teacher above the classroom's name, in the one h1.
+      const h1 = screen.getByRole('heading', { level: 1 })
+      expect(within(h1).getByText('Science 7A')).toBeInTheDocument()
+      expect(within(h1).getByText('Science 7 · Sita Rai')).toBeInTheDocument()
+      expect(crumbs).toContainEqual({ segment: SECTION, label: 'Science 7A' })
+    } finally {
+      window.removeEventListener('edforge:crumb', onCrumb)
+    }
+  })
+})
+
+describe('the classroom page on a desktop: the band, not a dark hero (P-5, S11-01)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search = {}
+    flags = {}
+    perms = { view: true, create: true, edit: true, delete: true }
+    section = { ...open, primaryTeacherName: 'Sita Rai' } as SectionWave1
+  })
+
+  it('has no cover picture, and the head carries Take attendance and Enter marks over the tabs', async () => {
+    renderPage()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByText('Overview tab')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Take attendance' }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
+    expect(screen.getByRole('tablist', { name: 'Classroom tabs' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Enter marks' }))
+    expect(navigate).toHaveBeenCalledWith({ search: { tab: 'progress', mode: 'marks' } })
+  })
+
+  it('offers neither action on a closed classroom', () => {
+    flags = { acadSectionClosedLock: true }
+    section = { ...closed, primaryTeacherName: 'Sita Rai' } as SectionWave1
+    renderPage()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
+  })
+  it('taking the roll is its own task screen: no classroom head, no tabs (S11-03)', () => {
+    search = { tab: 'progress', mode: 'attendance' }
+    renderPage()
+    expect(screen.getByText('Progress tab editable')).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Classroom tabs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
   })
 })

@@ -11,11 +11,8 @@ import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/role
 import { mockPeopleApi } from '../../fixtures/people'
 
 test.describe('People overview', () => {
-  test.beforeEach(async ({ page }) => {
+  test('loads the remote and draws the staff room @smoke', async ({ page }) => {
     await mockPeopleApi(page)
-  })
-
-  test('loads the remote and renders the roster @smoke', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/people')
 
@@ -28,14 +25,28 @@ test.describe('People overview', () => {
     // presence confirms the remote mounted and the shell recognized the route.
     await expect(nav.getByRole('link', { name: 'Staff', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Leave', exact: true })).toBeVisible()
-    // Needs you leads with the waiting leave requests, then the person who left but can still sign in.
-    const needs = page.getByRole('region', { name: 'Needs you' })
-    await expect(needs.getByRole('listitem').first()).toContainText('leave requests are waiting')
-    await expect(needs.getByRole('listitem').nth(1)).toContainText('Bibhuti Mukhiya left but can still sign in')
-    // Anita is on sick leave today.
-    await expect(page.getByRole('region', { name: 'Away today' }).getByText('Anita Gurung')).toBeVisible()
+    // The staff room band (S10-03) leads with what needs doing; the faces sit
+    // in Who's in today below it. Anita is on sick leave, so she is marked away.
+    const band = page.getByRole('region', { name: 'The staff room today' })
+    await expect(band.getByText('Working today')).toBeVisible()
+    await expect(page.getByRole('region', { name: "Who's in today" }).getByRole('link', { name: 'Anita Gurung, away' })).toBeVisible()
+    await expect(band.getByText('Leave to decide')).toBeVisible()
+    await expect(band.getByText("Can't sign in", { exact: true }).last()).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Leave this week' })).toContainText('Anita Gurung')
+    await expect(page.getByRole('region', { name: 'Teams' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Users, access and roles are set up in Settings/ })).toHaveAttribute('href', '/settings/organization/access')
+    // No desktop "Coming soon" or "Not set up yet" marker remains on People.
+    await expect(page.getByText(/Coming soon|Not set up yet/)).toHaveCount(0)
 
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
+  })
+
+  test('In today opens the staff attendance day list where the school keeps it', async ({ page }) => {
+    await mockPeopleApi(page, { staffAttendance: true })
+    await page.goto('/people')
+    const band = page.getByRole('region', { name: 'The staff room today' })
+    await expect(band.getByText('In today')).toBeVisible()
+    await expect(band.getByRole('link', { name: /Take attendance/ })).toHaveAttribute('href', '/people/attendance')
   })
 })
 

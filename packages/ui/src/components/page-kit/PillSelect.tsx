@@ -13,6 +13,8 @@ import type { PulseTone } from './Pulse'
 export interface PillSelectOption {
   value: string
   label: string
+  /** How many rows the option would show, right-aligned in the menu (P-2 "Filters"); never on the pill. */
+  count?: number | string
 }
 
 export interface PillSelectProps {
@@ -44,14 +46,15 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
         <ListboxButton
           aria-label={selected ? `${label}: ${selected.label}` : label}
           className={cn(
-            'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors duration-150',
+            'inline-flex h-10 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors duration-150',
             focusRing,
             active
               ? ACTIVE[hue]
               : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] hover:border-[rgb(var(--border-primary)/0.75)]',
           )}
         >
-          <span>{label}</span>
+          {/* Spaced so its words read apart: the name "Type: Any type" holds them (WCAG 2.5.3). */}
+          <span>{label}</span>{' '}
           <b className={cn('font-semibold', active ? 'text-current' : 'text-[rgb(var(--text-primary))]')}>{selected?.label}</b>
           <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
         </ListboxButton>
@@ -72,7 +75,8 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
                 {({ selected: isSelected }) => (
                   <>
                     <Check className={cn('h-4 w-4', isSelected ? 'text-[rgb(var(--action-primary-bg))]' : 'invisible')} aria-hidden="true" />
-                    {o.label}
+                    <span className="flex-1">{o.label}</span>
+                    {o.count !== undefined && <span className="pl-6 text-xs tabular-nums text-[rgb(var(--text-tertiary))]">{o.count}</span>}
                   </>
                 )}
               </ListboxOption>

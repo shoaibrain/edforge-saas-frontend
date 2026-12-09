@@ -1,6 +1,7 @@
 /**
- * Your profile (SS3): the address follows the archetype, District and Ward
- * wait for BA4, only changed fields are sent, the photo waits for BA5, the
+ * Your profile (SS3, C-02): read-first groups with a panel editor each; the address follows the archetype, Nepal's address fields (R4B-6) and
+ * the photo are left out until R4B-6 (no developer note), only changed fields
+ * are sent, the
  * account ID is copied rather than shown, and two-step comes from Cognito.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +13,6 @@ import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import type { UserResponseDto } from '@/services/users.service'
-import { resetPendingBackendForTest } from '@/lib/settings/pending-backend'
 
 const state = vi.hoisted(() => ({
   user: null as UserIdentity | null,
@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   mfaOn: false,
 }))
 const updateUser = vi.hoisted(() => vi.fn())
+const photo = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('sonner', () => ({ toast }))
@@ -47,7 +48,10 @@ vi.mock('@/lib/shell-context', () => ({
   useShell: () => ({ availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate')] }),
   useTenant: () => ({ archetype: state.archetype }),
 }))
-vi.mock('@/services/users.service', () => ({ usersService: { updateUser } }))
+vi.mock('@/services/users.service', () => ({
+  usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
+}))
+vi.mock('@/hooks/useApiImage', () => ({ useApiImage: () => null }))
 
 import AccountPage from '../account'
 
@@ -87,13 +91,18 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   vi.clearAllMocks()
-  resetPendingBackendForTest()
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   await i18n.changeLanguage('en')
   state.archetype = 'PABSON'
   state.mfaOn = false
   updateUser.mockResolvedValue({})
 })
+
+async function openPanel(name: string) {
+  fireEvent.click(screen.getByRole('button', { name }))
+  return screen.findByRole('dialog')
+}
+const saveIn = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
 describe('Your profile', () => {
   it('says admins can see it too, never "only you"', () => {
@@ -102,89 +111,183 @@ describe('Your profile', () => {
     expect(screen.queryByText(/only you/i)).not.toBeInTheDocument()
   })
 
-  it('PABSON: Province, Municipality and Street or tole; District and Ward wait on the backend', () => {
+  it('reads first: name, contact, address, roles and account as groups, with no form on the page', () => {
     renderPage(PERSONAS.orgAdmin)
-    expect(screen.getByLabelText('Province')).toHaveTextContent('Bagmati Province')
-    expect(screen.getByLabelText('Municipality')).toHaveValue('Kathmandu Metropolitan City')
-    expect(screen.getByLabelText('Street or tole')).toHaveValue('Lazimpat')
-    expect(screen.getByLabelText('District')).toBeDisabled()
-    expect(screen.getByLabelText('Ward')).toBeDisabled()
-    expect(document.querySelectorAll('[data-pending-backend="BA4"]')).toHaveLength(2)
-    expect(screen.queryByLabelText(/Postal code/)).not.toBeInTheDocument()
+    for (const name of ['Name', 'Contact', 'Address', 'Your roles', 'Your account']) expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByText('Lazimpat, Kathmandu Metropolitan City, Bagmati Province')).toBeInTheDocument()
+    expect(screen.getByText('+977 98 0000 0000')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Unsaved changes' })).not.toBeInTheDocument()
   })
 
-  it('PABSON: maps the fields one to one and packs nothing into street2', async () => {
+  it('says Not added for a missing mobile or address, never a made-up value', () => {
+    renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { phone: '', address: undefined }))
+    expect(screen.getAllByText('Not added')).toHaveLength(2)
+  })
+
+  it("PABSON: Nepal's address, started from what was saved before its fields existed (R4B-6)", async () => {
+    renderPage(PERSONAS.orgAdmin)
+    const panel = await openPanel('Edit address')
+    expect(within(panel).getByLabelText('Province')).toHaveTextContent('Bagmati Province')
+    expect(within(panel).getByLabelText('Municipality')).toHaveValue('Kathmandu Metropolitan City')
+    expect(within(panel).getByLabelText('Street or tole')).toHaveValue('Lazimpat')
+    expect(within(panel).getByLabelText('District')).toHaveValue('')
+    expect(within(panel).getByLabelText('Ward')).toHaveValue('')
+    expect(within(panel).getByLabelText('Landmark')).toHaveValue('')
+    expect(screen.queryByText(/backend/i)).not.toBeInTheDocument()
+    expect(within(panel).queryByLabelText(/Postal code/)).not.toBeInTheDocument()
+  })
+
+  it("PABSON: sends Nepal's fields, mirrors province and municipality into state and city, and packs nothing into street2", async () => {
     const user = userEvent.setup()
     renderPage(PERSONAS.orgAdmin)
-    await user.clear(screen.getByLabelText('Street or tole'))
-    await user.type(screen.getByLabelText('Street or tole'), 'Baluwatar')
-    await user.click(screen.getByLabelText('Province'))
+    const panel = await openPanel('Edit address')
+    await user.clear(within(panel).getByLabelText('Street or tole'))
+    await user.type(within(panel).getByLabelText('Street or tole'), 'Baluwatar')
+    await user.click(within(panel).getByLabelText('Province'))
     await user.click(screen.getByRole('option', { name: 'Gandaki Province' }))
-    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    await user.type(within(panel).getByLabelText('District'), 'Kaski')
+    await user.type(within(panel).getByLabelText('Ward'), '4')
+    await user.type(within(panel).getByLabelText('Landmark'), 'Near the old bus park')
+    saveIn(panel)
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1))
     expect(updateUser).toHaveBeenCalledWith(PERSONAS.orgAdmin.id, {
-      address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Gandaki', postalCode: '', country: 'NP' },
+      address: {
+        street: 'Baluwatar',
+        street2: 'Flat 2',
+        city: 'Kathmandu Metropolitan City',
+        state: 'Gandaki',
+        postalCode: '',
+        country: 'NP',
+        province: 'Gandaki',
+        district: 'Kaski',
+        municipality: 'Kathmandu Metropolitan City',
+        wardNumber: '4',
+        landmark: 'Near the old bus park',
+      },
     })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('GENERIC: street, city, state, postal code and country; no ward or district', () => {
+  it('GENERIC: street, city, state, postal code and country; no ward or district', async () => {
     state.archetype = 'GENERIC'
     renderPage(PERSONAS.genericOrgAdmin, profileOf(PERSONAS.genericOrgAdmin, { address: { street: '12 Elm St', city: 'Springfield', state: 'IL', postalCode: '62701', country: 'US' } }))
-    expect(screen.getByLabelText('Street')).toHaveValue('12 Elm St')
-    expect(screen.getByLabelText('State or region')).toHaveValue('IL')
-    expect(screen.getByLabelText('Postal Code')).toHaveValue('62701')
-    expect(screen.getByLabelText('Country')).toHaveTextContent('United States')
-    expect(screen.queryByLabelText('Ward')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('District')).not.toBeInTheDocument()
+    expect(screen.getByText('12 Elm St, Springfield, IL, 62701, United States')).toBeInTheDocument()
+    const panel = await openPanel('Edit address')
+    expect(within(panel).getByLabelText('Street')).toHaveValue('12 Elm St')
+    expect(within(panel).getByLabelText('State or region')).toHaveValue('IL')
+    expect(within(panel).getByLabelText('Postal Code')).toHaveValue('62701')
+    expect(within(panel).getByLabelText('Country')).toHaveTextContent('United States')
+    expect(within(panel).queryByLabelText('Ward')).not.toBeInTheDocument()
+    expect(within(panel).queryByLabelText('District')).not.toBeInTheDocument()
   })
 
   it('when the archetype can’t be read, uses labels true for both layouts on the same fields', async () => {
     state.archetype = undefined as unknown as string
     const user = userEvent.setup()
     renderPage(PERSONAS.principal)
-    expect(screen.getByLabelText('Street')).toHaveValue('Lazimpat')
-    expect(screen.getByLabelText('City or municipality')).toHaveValue('Kathmandu Metropolitan City')
-    expect(screen.getByLabelText('State or province')).toHaveValue('Bagmati')
-    expect(screen.queryByLabelText('Postal Code')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Ward')).not.toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Street'))
-    await user.type(screen.getByLabelText('Street'), 'Baluwatar')
-    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    const panel = await openPanel('Edit address')
+    expect(within(panel).getByLabelText('Street')).toHaveValue('Lazimpat')
+    expect(within(panel).getByLabelText('City or municipality')).toHaveValue('Kathmandu Metropolitan City')
+    expect(within(panel).getByLabelText('State or province')).toHaveValue('Bagmati')
+    expect(within(panel).queryByLabelText('Postal Code')).not.toBeInTheDocument()
+    expect(within(panel).queryByLabelText('Ward')).not.toBeInTheDocument()
+    await user.clear(within(panel).getByLabelText('Street'))
+    await user.type(within(panel).getByLabelText('Street'), 'Baluwatar')
+    saveIn(panel)
     await waitFor(() =>
       expect(updateUser).toHaveBeenCalledWith(PERSONAS.principal.id, {
-        address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Bagmati', postalCode: '', country: 'NP' },
+        address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Bagmati', postalCode: '', country: 'NP', province: '', district: '', municipality: '', wardNumber: '', landmark: '' },
       }),
     )
   })
 
-  it('saves a name written in Nepali', async () => {
+  it('PABSON: an address needs a street, or a ward and a municipality (R4B-6)', async () => {
+    const user = userEvent.setup()
+    renderPage(PERSONAS.orgAdmin)
+    const panel = await openPanel('Edit address')
+    await user.clear(within(panel).getByLabelText('Street or tole'))
+    await user.clear(within(panel).getByLabelText('Municipality'))
+    saveIn(panel)
+    expect(await within(panel).findByText('Add a street, or a ward and a municipality.')).toBeInTheDocument()
+    expect(updateUser).not.toHaveBeenCalled()
+    await user.type(within(panel).getByLabelText('Municipality'), 'Pokhara Metropolitan City')
+    await user.type(within(panel).getByLabelText('Ward'), '9')
+    saveIn(panel)
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1))
+  })
+
+  it('PABSON: reads the address with its ward, district and landmark', () => {
+    renderPage(
+      PERSONAS.orgAdmin,
+      profileOf(PERSONAS.orgAdmin, {
+        address: { street: 'Lakeside', city: '', state: '', postalCode: '', country: 'NP', province: 'Gandaki', district: 'Kaski', municipality: 'Pokhara Metropolitan City', wardNumber: '6', landmark: 'Near Barahi temple' },
+      }),
+    )
+    expect(screen.getByText('Lakeside, Near Barahi temple, Pokhara Metropolitan City Ward 6, Kaski, Gandaki Province')).toBeInTheDocument()
+  })
+
+  it('saves a mobile number for a name written in Nepali', async () => {
     const user = userEvent.setup()
     renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { firstName: 'सीता', lastName: 'गुरुङ' }))
-    await user.clear(screen.getByLabelText(/Phone|Mobile/))
-    await user.type(screen.getByLabelText(/Phone|Mobile/), '+977 98 1111 2222')
-    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    const panel = await openPanel('Edit contact')
+    await user.clear(within(panel).getByLabelText('Mobile'))
+    await user.type(within(panel).getByLabelText('Mobile'), '+977 98 1111 2222')
+    saveIn(panel)
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith(PERSONAS.teacher.id, { phone: '+977 98 1111 2222' }))
   })
 
-  it('sends only what changed', async () => {
+  it('sends only what changed, and says how everyone will see you', async () => {
     const user = userEvent.setup()
     renderPage(PERSONAS.teacher)
-    await user.type(screen.getByLabelText('Display Name'), 'Bikash R.')
-    expect(screen.getByText('Everyone will see you as Bikash R..')).toBeInTheDocument()
-    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    const panel = await openPanel('Edit name')
+    await user.type(within(panel).getByLabelText('Display Name'), 'Bikash R.')
+    expect(within(panel).getByText('Everyone will see you as Bikash R..')).toBeInTheDocument()
+    saveIn(panel)
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith(PERSONAS.teacher.id, { displayName: 'Bikash R.' }))
   })
 
-  it('email is read-only; a standard user is told an admin changes it', () => {
+  it('closes without a request when nothing changed', async () => {
     renderPage(PERSONAS.teacher)
-    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
-    expect(screen.getByText('How you sign in. Ask an organization admin if it needs to change.')).toBeInTheDocument()
+    const panel = await openPanel('Edit name')
+    saveIn(panel)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(updateUser).not.toHaveBeenCalled()
   })
 
-  it('Change photo is disabled and waits on the backend', () => {
+  it('email is read-only; a standard user is told an admin changes it', async () => {
     renderPage(PERSONAS.teacher)
-    expect(screen.getByRole('button', { name: 'Change photo' })).toBeDisabled()
-    expect(document.querySelector('[data-pending-backend="BA5"]')).not.toBeNull()
+    const panel = await openPanel('Edit contact')
+    expect(within(panel).getByLabelText('Email')).toHaveAttribute('readonly')
+    expect(within(panel).getByText('How you sign in. Ask an organization admin if it needs to change.')).toBeInTheDocument()
+  })
+
+  it('adds a photo through a signed upload, and refuses a file the server would (R4B-6)', async () => {
+    const put = vi.fn().mockResolvedValue({ ok: true, status: 200 })
+    vi.stubGlobal('fetch', put)
+    photo.start.mockResolvedValue({ uploadUrl: 'https://uploads.test/p?sig=1', key: 'photos/u/1.png', headers: { 'x-amz-meta-user': 'u' }, expiresIn: 300 })
+    photo.complete.mockResolvedValue({ photoVersion: '2', photoUrl: '/users/u/photo?v=2' })
+    renderPage(PERSONAS.teacher)
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument()
+    const input = screen.getByLabelText('Add photo', { selector: 'input' })
+    fireEvent.change(input, { target: { files: [new File(['x'], 'me.gif', { type: 'image/gif' })] } })
+    expect(toast.error).toHaveBeenCalledWith('Choose a JPEG, PNG or WebP picture.')
+    const png = new File(['x'], 'me.png', { type: 'image/png' })
+    fireEvent.change(input, { target: { files: [png] } })
+    await waitFor(() => expect(photo.complete).toHaveBeenCalledWith(PERSONAS.teacher.id, 'photos/u/1.png'))
+    expect(photo.start).toHaveBeenCalledWith(PERSONAS.teacher.id, { contentType: 'image/png', size: 1 })
+    expect(put).toHaveBeenCalledWith('https://uploads.test/p?sig=1', { method: 'PUT', body: png, headers: { 'Content-Type': 'image/png', 'x-amz-meta-user': 'u' } })
+    expect(toast.success).toHaveBeenCalledWith('Your photo is saved.')
+    expect(document.querySelector('[data-pending-backend]')).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it('offers to change or remove a photo the person has', async () => {
+    photo.remove.mockResolvedValue(undefined)
+    renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { photoUrl: '/users/u/photo?v=1', photoVersion: '1' }))
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
+    await waitFor(() => expect(photo.remove).toHaveBeenCalledWith(PERSONAS.teacher.id))
   })
 
   it('never shows the account ID, and copies it for support', async () => {
@@ -198,14 +301,15 @@ describe('Your profile', () => {
 
   it('reads two-step from Cognito and links to turn it on', () => {
     renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { mfaEnabled: true }))
-    expect(screen.getByRole('link', { name: 'Off · Turn on' })).toHaveAttribute('href', '/settings/security')
+    expect(screen.getByRole('link', { name: /Two-step sign-in/ })).toHaveAttribute('href', '/settings/security')
+    expect(screen.getByText('Off · Turn on')).toBeInTheDocument()
   })
 
   it('lists roles in words with their schools', () => {
     renderPage(PERSONAS.teacherAndParent)
-    const rail = screen.getByRole('complementary', { name: 'How others see you' })
-    expect(within(rail).getByText('Teacher')).toBeInTheDocument()
-    expect(within(rail).getByText(SCHOOLS.scoggins.name)).toBeInTheDocument()
-    expect(within(rail).getByText('Parent')).toBeInTheDocument()
+    const roles = screen.getByRole('region', { name: 'Your roles' })
+    expect(within(roles).getByText('Teacher')).toBeInTheDocument()
+    expect(within(roles).getByText(SCHOOLS.scoggins.name)).toBeInTheDocument()
+    expect(within(roles).getByText('Parent')).toBeInTheDocument()
   })
 })

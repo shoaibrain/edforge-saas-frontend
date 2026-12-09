@@ -4,9 +4,10 @@
 // Phones: the organization admin's Schools tab opens the Schools hub at
 // /schools (a tab root, no back button), never a Settings page. Each school
 // row carries today's figures; a tap makes it the active school and opens its
-// Academics. Desktop keeps Settings › Organization. Runs on the
-// phone-portrait and phone-landscape projects; the desktop check runs where
-// the viewport is wide.
+// Academics. On a tablet and a desktop /schools is the wide hub with two or
+// more schools (e2e/tests/schools.spec.ts) and This school with one, never
+// Settings › Organization (S12-01). Runs on the phone-portrait and
+// phone-landscape projects; the desktop check runs where the viewport is wide.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -54,7 +55,8 @@ test.describe('Schools hub — organization admin', () => {
     const yourSchool = page.getByRole('link', { name: /Running a second branch\?/ })
     test.skip((await page.getByRole('region', { name: 'Schools' }).count()) > 0, 'Multi-school tenant: /schools is the hub')
     await expect(yourSchool).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+    // The page's own way back, not the dock's Today tab.
+    await expect(page.getByLabel('Main content').getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
     await expect(page.getByRole('link', { name: 'School settings' })).toBeVisible()
   })
 })
@@ -62,9 +64,10 @@ test.describe('Schools hub — organization admin', () => {
 test.describe('Schools on desktop', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('/schools goes to Settings › Organization', async ({ page }) => {
+  test('with one school, /schools opens This school, never Settings › Organization', async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) < 768, 'Desktop and tablet only')
     await page.goto('/schools')
-    await expect(page).toHaveURL(/\/settings\/organization$/)
+    await expect(page).toHaveURL(/\/settings\/school$/)
+    await expect(page).not.toHaveURL(/\/settings\/organization/)
   })
 })

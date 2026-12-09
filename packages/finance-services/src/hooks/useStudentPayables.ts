@@ -8,7 +8,7 @@
  */
 
 import { useQueries, useQuery } from '@tanstack/react-query'
-import type { Invoice } from '@edforge/types'
+import type { Invoice, StudentAccount } from '@edforge/types'
 import { getInvoices, getStudentAccounts } from '../services/invoices.service'
 import { drainPages } from '../utils/drain-pages'
 import { paymentKeys } from './usePayments'
@@ -29,6 +29,18 @@ export interface StudentPayables {
    * academic year on the same basis.
    */
   billedFees: BilledFee[]
+  /**
+   * The student's billing account from the same read, or null before one
+   * exists. Its `lastPaymentDate` tells the counter a payment came in today
+   * (S3-11), so the counter reads no payment list.
+   */
+  account: StudentAccount | null
+  /**
+   * Every invoice of the student, whatever its status, from the same read:
+   * Bill students checks one child's drafts, repeats and billed months on
+   * these instead of reading the school's year of invoices (S4-07).
+   */
+  invoices: Invoice[]
 }
 
 export interface BilledFee {
@@ -82,6 +94,8 @@ export async function loadStudentPayables(
     openInvoices,
     previousBalanceRemaining: Math.max(0, account?.openingBalanceRemaining ?? 0),
     billedFees,
+    account: account ?? null,
+    invoices,
   }
 }
 

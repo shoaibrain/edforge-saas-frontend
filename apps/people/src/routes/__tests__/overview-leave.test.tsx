@@ -1,7 +1,7 @@
 /**
  * People overview and Leave board: one roster and one school-leave read feed
- * both; Needs you counts what Staff flags; a waiting request is approved
- * inline; Record leave creates then approves.
+ * both; the staff room band counts what Staff counts (S10-03); a waiting
+ * request is approved inline; Record leave creates then approves.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
@@ -19,6 +19,7 @@ vi.mock('../../lib/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
   useSearch: () => route.search,
+  useRouter: () => ({ buildLocation: (o: { to: string }) => ({ publicHref: `/people${o.to}` }) }),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
@@ -29,6 +30,8 @@ vi.mock('@edforge/date-utils', async (orig) => ({
   useSchoolToday: () => TODAY,
   useSchoolDate: () => ({ today: TODAY, calendar: 'gregorian', format: (v: string) => v, formatRange: (a: string, b: string) => `${a}–${b}`, parts: () => null, rangeParts: () => null }),
 }))
+const screenSize = vi.hoisted(() => ({ phone: false }))
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useIsPhone: () => screenSize.phone }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { Overview } from '../overview'
@@ -54,6 +57,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   route.search = {}
+  screenSize.phone = false
   api.apiGet.mockImplementation(async (url: string) => {
     if (url === '/staff') return { items: [person('anita'), person('prakash', { accessStatus: 'none' }), person('bibhuti', { employmentStatus: 'terminated' })], hasMore: false }
     if (url === `/schools/${SCHOOL}/leave`) return { items: [leave('a', 'anita'), leave('w', 'prakash', { status: 'pending', leaveType: 'personal', startDate: '2026-12-09', endDate: '2026-12-10' })], truncated: false }
@@ -63,16 +67,60 @@ beforeEach(() => {
   })
 })
 
-describe('People overview', () => {
-  it('lists what needs the operator, worst first, linked to the list it counts', async () => {
+describe('People overview (S10-03)', () => {
+  it('draws the staff room: who works today and who is away, who cannot sign in and the leave to decide', async () => {
     renderUi(<Overview />)
-    const needs = await screen.findByRole('region', { name: 'Needs you' })
-    await waitFor(() => expect(within(needs).getAllByRole('listitem')).toHaveLength(3))
-    const items = within(needs).getAllByRole('listitem').map((li) => li.textContent)
-    expect(items[0]).toContain('1 leave request is waiting')
-    expect(items[1]).toContain('bibhuti Rai left but can still sign in')
-    expect(items[2]).toContain('prakash Rai has no login')
-    expect(within(screen.getByRole('region', { name: 'Away today' })).getByText('anita Rai')).toBeInTheDocument()
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(within(band).queryByRole('list', { name: 'Staff on staff today' })).not.toBeInTheDocument()
+    const columns = within(band).getAllByText(/^(Can't sign in|Leave to decide|Working today|Logins)$/).map((el) => el.textContent)
+    expect(columns.indexOf('Leave to decide')).toBeLessThan(columns.indexOf('Working today'))
+    const whoIn = screen.getByRole('region', { name: "Who's in today" })
+    expect(within(whoIn).getByRole('list', { name: 'Staff on staff today' }).children).toHaveLength(2)
+    expect(within(whoIn).getByRole('link', { name: 'anita Rai, away' })).toHaveAttribute('href', '/people/staff')
+    expect(within(band).getByText('anita Rai (sick)')).toBeInTheDocument()
+    expect(within(band).getByText('Leave to decide')).toBeInTheDocument()
+    expect(within(band).getByText('prakash Rai · 2026-12-09–2026-12-10')).toBeInTheDocument()
+    expect(within(band).getByRole('link', { name: /Decide/ })).toHaveAttribute('href', '/people/leave')
+    expect(within(screen.getByRole('region', { name: 'Leave this week' })).getAllByText('anita Rai').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /Users, access and roles are set up in Settings/ })).toHaveAttribute('href', '/settings/organization/access')
+  })
+
+  it("leaves Who's in today off a phone", async () => {
+    screenSize.phone = true
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(screen.queryByRole('region', { name: "Who's in today" })).not.toBeInTheDocument()
+  })
+
+  it('has no In today column and no attendance link while the school has staff attendance off', async () => {
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('Working today')
+    expect(within(band).queryByText('In today')).not.toBeInTheDocument()
+    expect(within(band).queryByRole('link', { name: /attendance/i })).not.toBeInTheDocument()
+  })
+
+  it('shows In today, linked to the staff attendance day list, when the school keeps it', async () => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: true } }
+      if (url === `/schools/${SCHOOL}/staff-attendance`) return { enabled: true, days: [] }
+      return base(url, ...rest)
+    })
+    renderUi(<Overview />)
+    const band = await screen.findByRole('region', { name: 'The staff room today' })
+    await within(band).findByText('In today')
+    expect(within(band).getByText('Not marked')).toBeInTheDocument()
+    expect(within(band).getByRole('link', { name: /Take attendance/ })).toHaveAttribute('href', '/people/attendance')
+    expect(api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/configuration`)).toHaveLength(1)
+  })
+
+  it('has no "Coming soon" or "Not set up yet" marker', async () => {
+    renderUi(<Overview />)
+    await screen.findByText('Working today')
+    expect(screen.queryByText(/Coming soon|Not set up yet/)).not.toBeInTheDocument()
   })
 })
 
@@ -85,11 +133,12 @@ describe('when the school leave cannot be read', () => {
     })
   })
 
-  it('says leave could not be loaded on the overview instead of "everyone is in"', async () => {
+  it('says leave could not be loaded on the overview instead of "no one is on leave"', async () => {
     renderUi(<Overview />)
-    const away = await screen.findByRole('region', { name: 'Away today' })
-    await waitFor(() => expect(within(away).getByText("Couldn't load leave.")).toBeInTheDocument())
-    expect(within(away).queryByText('Everyone is in today.')).not.toBeInTheDocument()
+    const week = await screen.findByRole('region', { name: 'Leave this week' })
+    await waitFor(() => expect(within(week).getByText("Couldn't load leave.")).toBeInTheDocument())
+    expect(within(week).queryByText('No one is on leave this week.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Leave to decide')).not.toBeInTheDocument()
   })
 
   it('shows no zero waiting and no empty-state copy on the Leave board', async () => {
@@ -192,3 +241,66 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick' })))
   })
 })
+
+describe('People › Leave on the list board (S8-08)', () => {
+  const many = Array.from({ length: 30 }, (_, i) => leave(`p${String(i).padStart(2, '0')}`, 'anita', { status: 'pending', staffName: `Asker ${String(i).padStart(2, '0')}`, startDate: `2026-12-${String(i + 1).padStart(2, '0')}`, endDate: `2026-12-${String(i + 1).padStart(2, '0')}` }))
+  const withMany = (extra: unknown[] = []) => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, params?: unknown) => (url === `/schools/${SCHOOL}/leave` ? { items: [...many, ...extra], truncated: false } : base(url, params)))
+  }
+
+  it('shows 25 requests a page with the pager, and the page lives in the URL', async () => {
+    withMany()
+    renderUi(<LeavePage />)
+    expect(await screen.findByRole('link', { name: 'Asker 00' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /^Asker / })).toHaveLength(25)
+    expect(screen.getByText('1–25 of 30')).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(route.navigate.mock.calls.at(-1)![0].search({ q: 'x' })).toMatchObject({ page: 2, q: 'x' })
+  })
+
+  it('opens page 2 from the URL; a new filter goes back to page 1, opening a row keeps the page', async () => {
+    withMany()
+    route.search = { page: 2 }
+    renderUi(<LeavePage />)
+    const link = await screen.findByRole('link', { name: 'Asker 29' })
+    expect(screen.getAllByRole('link', { name: /^Asker / })).toHaveLength(5)
+    expect(link.getAttribute('href')).toContain('sel=p29')
+    const user = userEvent.setup()
+    await user.click(link)
+    expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 })).toMatchObject({ sel: 'p29', page: 2 })
+    await user.click(screen.getByRole('button', { name: /^All/ }))
+    expect(route.navigate.mock.calls.at(-1)![0].search({ page: 2 }).page).toBeUndefined()
+  })
+
+  it('the quick look shows a real staff ID, never the record UUID (HQ QA P2)', async () => {
+    const uuid = '0b6d3c1e-8f2a-4c55-9d1e-2a7b9c4e5f60'
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, params?: unknown) =>
+      url === '/staff'
+        ? { items: [person('anita', { staffId: uuid, staffUniqueId: uuid }), person('prakash', { staffUniqueId: 'ST-042' })], hasMore: false }
+        : url === `/schools/${SCHOOL}/leave`
+          ? { items: [leave('a', uuid, { staffName: 'anita Rai' }), leave('w', 'prakash', { status: 'pending' })], truncated: false }
+          : base(url, params),
+    )
+    route.search = { f: 'all', sel: 'a' }
+    const { unmount } = renderUi(<LeavePage />)
+    expect((await screen.findAllByText('anita Rai', { selector: 'b' })).length).toBeGreaterThan(0)
+    await waitFor(() => expect(document.body.textContent).toContain('anita'))
+    expect(document.body.textContent).not.toContain(uuid)
+    unmount()
+    route.search = { f: 'all', sel: 'w' }
+    renderUi(<LeavePage />)
+    expect(await screen.findByText('ST-042')).toBeInTheDocument()
+  })
+
+  it('puts waiting requests first under All', async () => {
+    route.search = { f: 'all' }
+    renderUi(<LeavePage />)
+    const names = (await screen.findAllByRole('link')).map((a) => a.textContent)
+    expect(names[0]).toContain('prakash Rai')
+    expect(names[1]).toContain('anita Rai')
+  })
+})
+

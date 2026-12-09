@@ -30,7 +30,6 @@
  *     - apps/finance owns `/payments` + `/payments/record` (→ /finance/...)
  *     - apps/finance owns `/payments/$paymentId/receipt` (post-M1.5-FU.2)
  *     - apps/finance owns `/dashboard`
- *     - apps/analytics owns `/dashboard` + `/finance` (sub-page!) + `/reports`
  *     - apps/academics owns `/students` + `/grades` + `/attendance`
  *   So a coarse "block /payments" rule would false-positive on
  *   finance's perfectly-valid routes. The blocklist below targets
@@ -42,7 +41,7 @@
  *
  * NOT blocked (deliberately):
  *   - `/payments/<id>/receipt` — Finance owns this now (M1.5-FU.2)
- *   - `/dashboard` — finance + analytics own this locally
+ *   - `/dashboard` — finance owns this locally
  *   - `/payments` (any depth) — finance-owned
  *   - `/login`, `/onboarding`, `/auth/callback` — MFE code shouldn't
  *     route here, but blocklisting them adds false-positive surface

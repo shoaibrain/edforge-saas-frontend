@@ -36,6 +36,32 @@ function writeUrlTerm(term: string): void {
   window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
 }
 
+/**
+ * One signal that aborts when any of the given ones does: react-query's own
+ * signal and the search's, so a read stops on either.
+ */
+export function anySignal(...signals: (AbortSignal | undefined)[]): AbortSignal {
+  const list = signals.filter((s): s is AbortSignal => !!s)
+  const ctrl = new AbortController()
+  for (const s of list) {
+    if (s.aborted) {
+      ctrl.abort(s.reason)
+      return ctrl.signal
+    }
+  }
+  const onAbort = (event: Event) => {
+    ctrl.abort((event.target as AbortSignal).reason)
+    for (const s of list) s.removeEventListener('abort', onAbort)
+  }
+  for (const s of list) s.addEventListener('abort', onAbort)
+  return ctrl.signal
+}
+
+export interface ServerSearchOptions {
+  /** A parent signal (the page's): aborting it aborts the current search too. */
+  signal?: AbortSignal
+}
+
 export interface ServerSearch {
   /** The search box text, updated on every keystroke. */
   value: string
@@ -43,6 +69,13 @@ export interface ServerSearch {
   clear: () => void
   /** Debounced, normalized term: put it in the query key and send it as `search`. */
   search: string | undefined
+  /**
+   * Aborts when a newer term is sent, when the search is cleared, when the
+   * list unmounts, or when the parent signal aborts. Pass it to the read
+   * (with react-query's own: `anySignal(signal, search.signal)`) so a search
+   * that is out of date stops instead of finishing.
+   */
+  signal: AbortSignal
   /** Spread onto DataTable: `searchValue` + `onSearchChange`. */
   tableProps: { searchValue: string; onSearchChange: (next: string) => void }
 }
@@ -52,10 +85,47 @@ export interface ServerSearch {
  * not in localStorage, and reaches the server after a 300 ms pause once it is
  * at least 2 characters long.
  */
-export function useServerSearch(tableId: string): ServerSearch {
+export function useServerSearch(tableId: string, options: ServerSearchOptions = {}): ServerSearch {
   const [value, setValueState] = useState(readUrlTerm)
-  const [search, setSearch] = useState(() => normalizeServerSearch(value))
+  const [search, setSearchState] = useState(() => normalizeServerSearch(value))
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const parent = options.signal
+  const [controller, setController] = useState(() => new AbortController())
+  const controllerRef = useRef(controller)
+  const searchRef = useRef(search)
+
+  const renew = useCallback(() => {
+    controllerRef.current.abort()
+    const fresh = new AbortController()
+    controllerRef.current = fresh
+    setController(fresh)
+  }, [])
+
+  // A new term: the reads for the old one stop, and the new one gets a fresh signal.
+  const setSearch = useCallback(
+    (next: string | undefined) => {
+      if (searchRef.current === next) return
+      searchRef.current = next
+      renew()
+      setSearchState(next)
+    },
+    [renew],
+  )
+
+  // The parent's abort reaches the current search.
+  useEffect(() => {
+    if (!parent) return
+    const onAbort = () => controllerRef.current.abort(parent.reason)
+    if (parent.aborted) onAbort()
+    parent.addEventListener('abort', onAbort)
+    return () => parent.removeEventListener('abort', onAbort)
+  }, [parent])
+  // Leaving the list aborts its search (a remount, as in StrictMode, starts a fresh one).
+  useEffect(() => {
+    if (controllerRef.current.signal.aborted && !parent?.aborted) renew()
+    return () => controllerRef.current.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // A search saved by the table before it moved to server search would
   // otherwise come back as a hidden client filter.
@@ -67,10 +137,13 @@ export function useServerSearch(tableId: string): ServerSearch {
     writePersistedTableState(tableId, rest)
   }, [tableId])
 
-  const commit = useCallback((next: string) => {
-    setSearch(normalizeServerSearch(next))
-    writeUrlTerm(next.trim())
-  }, [])
+  const commit = useCallback(
+    (next: string) => {
+      setSearch(normalizeServerSearch(next))
+      writeUrlTerm(next.trim())
+    },
+    [setSearch],
+  )
 
   const setValue = useCallback(
     (next: string) => {
@@ -102,7 +175,7 @@ export function useServerSearch(tableId: string): ServerSearch {
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  }, [setSearch])
 
   useEffect(
     () => () => {
@@ -112,5 +185,5 @@ export function useServerSearch(tableId: string): ServerSearch {
   )
 
   const tableProps = useMemo(() => ({ searchValue: value, onSearchChange: setValue }), [value, setValue])
-  return { value, setValue, clear, search, tableProps }
+  return { value, setValue, clear, search, signal: controller.signal, tableProps }
 }

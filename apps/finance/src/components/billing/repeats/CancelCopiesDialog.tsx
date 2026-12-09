@@ -63,7 +63,7 @@ export function CancelCopiesDialog({ schoolId, copies, money, onClose }: CancelC
     k('line', { invoice: c.invoice.invoiceNumber, student: c.invoice.studentName, fees: c.fees.join(', '), period: c.invoice.billingPeriod || '—', total: money(c.invoice.grandTotal) })
 
   return (
-    <Modal open onClose={close} title={k('title', { count: batch.length })} description={k('description')} size="lg" showCloseButton={!progress}>
+    <Modal presentation="auto" open onClose={close} title={k('title', { count: batch.length })} description={k('description')} size="lg" showCloseButton={!progress}>
       {progress ? (
         <div className="flex flex-col gap-3">
           <p role="status" className="text-sm text-[rgb(var(--text-primary))]">{k('progress', { done: progress.done, total: progress.total })}</p>

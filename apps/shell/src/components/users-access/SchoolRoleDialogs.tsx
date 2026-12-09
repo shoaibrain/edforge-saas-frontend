@@ -62,7 +62,7 @@ export function AddSchoolRoleDialog({
   }
 
   return (
-    <Modal open onClose={onClose} title={t('usersAccess.drawer.roles.addTitle')} description={t('usersAccess.drawer.roles.addBody', { name })} size="md">
+    <Modal presentation="auto" open onClose={onClose} title={t('usersAccess.drawer.roles.addTitle')} description={t('usersAccess.drawer.roles.addBody', { name })} size="md">
       <div className="flex flex-col gap-4">
         <Select
           label={t('usersAccess.drawer.roles.school')}
@@ -134,7 +134,7 @@ export function ChangeSchoolRoleDialog({
   }
 
   return (
-    <Modal open onClose={onClose} title={t('usersAccess.drawer.roles.changeTitle', { school })} description={t('usersAccess.drawer.roles.changeBody', { name, role: current })} size="md">
+    <Modal presentation="auto" open onClose={onClose} title={t('usersAccess.drawer.roles.changeTitle', { school })} description={t('usersAccess.drawer.roles.changeBody', { name, role: current })} size="md">
       <div className="flex flex-col gap-4">
         <Select
           label={t('usersAccess.drawer.roles.newRole')}
@@ -200,7 +200,7 @@ export function EndSchoolRoleDialog({
   }
 
   return (
-    <Modal open onClose={onClose} title={t('usersAccess.drawer.roles.endTitle', { roles, school })} description={t('usersAccess.drawer.roles.endBody', { name, school })} size="md">
+    <Modal presentation="auto" open onClose={onClose} title={t('usersAccess.drawer.roles.endTitle', { roles, school })} description={t('usersAccess.drawer.roles.endBody', { name, school })} size="md">
       <div className="flex flex-col gap-4">
         <Field label={t('usersAccess.drawer.roles.reason')} helperText={t('usersAccess.drawer.roles.reasonHelp')} required>
           <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={REASON_MAX} />

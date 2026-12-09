@@ -16,6 +16,12 @@
  *   - strictApi option fixture, default false — when true, the test fails if
  *     any API call was only handled by the catch-all mock (coverage honesty)
  *   - captured  the CapturedTraffic recorder from mockShellApi (assert writes)
+ *   - language option fixture, default 'en' — the device language the page
+ *     starts in. The mocked workspace's default is ne-NP and the mocked
+ *     preferences hold no saved language, so without a device choice the
+ *     sign-in language (apps/shell/src/hooks/useLanguagePreference.ts) follows
+ *     the workspace once its settings load and English specs raced Nepali.
+ *     'en' / 'ne' seed the device choice; 'workspace' leaves it unset.
  *   - every test fails if the page requests a host outside ALLOWED_HOSTS
  *     (privacy: no name or id may reach a third party, e.g. an avatar API),
  *     or loads an avatar image from anywhere but a same-origin, hash-seeded
@@ -42,10 +48,10 @@ const ALLOWED_HOSTS = new Set([
   ...(process.env.E2E_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean),
 ])
 
-function isAllowedRequest(url: string): boolean {
+function isAllowedRequest(url: string, appHost: string): boolean {
   const { protocol, hostname } = new URL(url)
   if (protocol === 'data:' || protocol === 'blob:' || protocol === 'about:') return true
-  return ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
+  return hostname === appHost || ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
 }
 
 const AVATAR_PATH = /^\/avatar\/v1\/(adventurer|lorelei)\/[0-9a-f]{32}\.svg$/
@@ -60,25 +66,40 @@ function isAvatarViolation(url: string, appOrigin: string): boolean {
 interface EdforgeFixtures {
   role: E2ERole
   strictApi: boolean
+  /** The seeded colour theme (the app cookie), for light and dark screenshots. */
+  theme: 'light' | 'dark'
+  /** The device language the page starts in; 'workspace' lets the workspace default (ne-NP) decide. */
+  language: 'en' | 'ne' | 'workspace'
   captured: CapturedTraffic
 }
 
 export const test = base.extend<EdforgeFixtures>({
   role: ['TenantAdmin', { option: true }],
   strictApi: [false, { option: true }],
+  theme: ['light', { option: true }],
+  language: ['en', { option: true }],
 
   // auto:true seeds the session + mocks for every test, even ones that never
   // read `captured` directly.
   captured: [
-    async ({ page, role, strictApi, baseURL }, use) => {
-      const appOrigin = new URL(baseURL ?? 'http://localhost:3000').origin
+    async ({ page, role, strictApi, theme, language, baseURL }, use) => {
+      const appUrl = new URL(baseURL ?? 'http://localhost:3000')
+      const appOrigin = appUrl.origin
       const thirdParty: string[] = []
       const badAvatars: string[] = []
       page.on('request', (req) => {
-        if (!isAllowedRequest(req.url())) thirdParty.push(req.url())
+        if (!isAllowedRequest(req.url(), appUrl.hostname)) thirdParty.push(req.url())
         if (req.resourceType() === 'image' && isAvatarViolation(req.url(), appOrigin)) badAvatars.push(req.url())
       })
-      await seedRoleSession(page, role)
+      await seedRoleSession(page, role, { theme, baseURL: appOrigin })
+      if (language !== 'workspace') {
+        // Seeded once: a choice the test makes in the page (or a later init script) is kept.
+        await page.addInitScript((lang) => {
+          if (window.localStorage.getItem('edforge-language-choice')) return
+          window.localStorage.setItem('edforge-language-choice', lang)
+          window.localStorage.setItem('edforge-language', lang)
+        }, language)
+      }
       const captured = await mockShellApi(page, role)
       await use(captured)
       expect(thirdParty, `Requests to hosts outside the e2e allowlist:\n${thirdParty.join('\n')}`).toEqual([])

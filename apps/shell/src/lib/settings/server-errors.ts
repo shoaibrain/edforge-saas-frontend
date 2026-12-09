@@ -22,6 +22,11 @@ export const SERVER_ERROR_KEYS: Readonly<Record<string, ServerErrorKey>> = {
   VALIDATION_ERROR: 'invalid',
   BAD_REQUEST: 'invalid',
   NOT_FOUND: 'notFound',
+  // #1628 R4B-4/8: writes on an archived school, and deleting one past set-up.
+  SCHOOL_ARCHIVED: 'archived',
+  SCHOOL_PURGE_REQUIRES_SETUP: 'purgeSetup',
+  CONFIG_FIELD_ADMIN_ONLY: 'refused',
+  CONFIG_EDIT_FORBIDDEN: 'refused',
 }
 
 export type ServerErrorKey =
@@ -34,6 +39,8 @@ export type ServerErrorKey =
   | 'accountActive'
   | 'invalid'
   | 'notFound'
+  | 'archived'
+  | 'purgeSetup'
   | 'conflict'
   | 'unreachable'
   | 'failed'

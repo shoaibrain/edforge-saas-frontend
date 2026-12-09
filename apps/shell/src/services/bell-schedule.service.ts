@@ -62,11 +62,13 @@ export async function deleteBellSchedule(
 
 export async function setDefaultBellSchedule(
   schoolId: string,
-  bellScheduleId: string
+  bellScheduleId: string,
+  config?: ExtraConfig
 ): Promise<BellScheduleResponseDto> {
   return apiPost<BellScheduleResponseDto, Record<string, never>>(
     `/schools/${schoolId}/bell-schedules/${bellScheduleId}/set-default`,
-    {}
+    {},
+    config
   )
 }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { FeeStructure } from '@edforge/types'
-import { catalogEntries, usageByFamily } from '../../../../lib/finance'
+import { catalogEntries, usageById, type FeeUsageItem } from '../../../../lib/finance'
 import { buildFeesView, gradeSpan } from '../fees-view'
 
 const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
@@ -20,12 +20,20 @@ const fees = [
   fee('smk', { name: 'New Admission Fee #pe38qm', feeType: 'admission', frequency: 'one_time' }),
   fee('hst', { name: 'Hostel Fee', feeType: 'hostel', isActive: false }),
 ]
-const invoices = [
-  { id: 'i1', studentId: 'a', status: 'paid', grandTotal: 2500, amountPaid: 2500, lineItems: [{ feeStructureId: 'pri0', total: 2500 }] },
-  { id: 'i2', studentId: 'b', status: 'issued', grandTotal: 21500, amountPaid: 0, lineItems: [{ feeStructureId: 'adm', total: 20000 }, { feeStructureId: 'exam', total: 1500 }] },
-  { id: 'i3', studentId: 'c', status: 'issued', grandTotal: 900, amountPaid: 900, lineItems: [{ feeStructureId: 'hst', total: 900 }] },
-]
-const entries = catalogEntries(fees, usageByFamily(invoices, fees))
+// The server's usage summary (`fee-structures/usage`): every fee family of the year, unbilled ones included.
+const item = (familyId: string, ids: string[], billed = 0, paid = 0): FeeUsageItem => ({ familyId, feeStructureIds: ids, invoices: billed ? 1 : 0, students: billed ? 1 : 0, billed, paid, drafts: 0, draftTotal: 0, agreements: 0, neverBilled: billed === 0 })
+const usage = usageById([
+  item('pri0', ['pri0', 'pri'], 2500, 2500),
+  item('adm', ['adm'], 20000),
+  item('exam', ['exam'], 1500),
+  item('hst', ['hst'], 900, 900),
+  item('pp', ['pp']),
+  item('st1', ['st1']),
+  item('st2', ['st2']),
+  item('st3', ['st3']),
+  item('smk', ['smk']),
+])
+const entries = catalogEntries(fees, usage)
 
 describe('buildFeesView', () => {
   it('counts the chips and tidy-up flags from the rows', () => {
@@ -43,6 +51,13 @@ describe('buildFeesView', () => {
     expect(v.band.high).toBe(43600)
     expect(v.band.billed).toBe(24900)
     expect(v.band.changed).toBe(1)
+  })
+
+  it('without the usage summary, no fee is never billed and the billed total is not known', () => {
+    const v = buildFeesView({ entries: catalogEntries(fees, null), grades: GRADES, search: {} })
+    expect(v.chips.never_billed).toBe(0)
+    expect(v.band.known).toBe(false)
+    expect(buildFeesView({ entries, grades: GRADES, search: {} }).band.known).toBe(true)
   })
 
   it('a flag or a search reaches past the chip; type and grade narrow everything', () => {

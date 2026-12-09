@@ -331,6 +331,9 @@ export interface DashboardSummary {
     amount: number
     /** Distinct student accounts in the bucket. Absent on older servers. */
     accountCount?: number
+    /** "Current" bucket only: not yet due, and due today (school day). They add up to the bucket. Absent on older servers. */
+    notDue?: { count: number; amount: number }
+    dueToday?: { count: number; amount: number }
   }>
   /**
    * Open invoices due from today through six days ahead (school timezone)
@@ -350,11 +353,18 @@ export interface DashboardSummary {
    * previous dues are not counted. Absent on older servers.
    */
   overdueAccounts?: { over30: number; asOf: string }
+  /**
+   * By month. A server that counts by school month (R4B-5) sends `month` as
+   * `YYYY-MM` in the school's calendar with the month's first and last AD day
+   * (`startDate`/`endDate`); an older one sends the UTC Gregorian month alone.
+   */
   monthlyCollections: Array<{
     month: string
     collected: number
     invoiced: number
     paymentCount: number
+    startDate?: string
+    endDate?: string
   }>
   byGradeLevel: Array<{
     gradeLevel: string

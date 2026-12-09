@@ -16,6 +16,7 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { perBill } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { optInCatalog, optionalFeeChoices } from './optional-fees'
 
 type Pending = { kind: 'add' } | { kind: 'change'; feeId: string } | { kind: 'end'; feeId: string } | null
 
@@ -38,7 +39,6 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
   const dates = schoolDateOptions(settings, i18n.language)
   const busy = bulk.isPending || end.isPending
 
-  const optIn = fees.filter((f) => f.isActive && f.assignmentMode === 'opt_in')
   const byId = new Map(fees.map((f) => [f.id, f]))
   const assigned = (query.data ?? []).filter((a) => a.status === 'active')
   const assignedIds = new Set(assigned.map((a) => a.feeStructureId))
@@ -72,16 +72,16 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
     }
   }
 
-  const options = (exclude: ReadonlySet<string>, feeType?: string) =>
-    optIn.filter((f) => !exclude.has(f.id) && (!feeType || f.feeType === feeType)).map((f) => ({ value: f.id, label: label(f) }))
+  const options = (fromFeeId?: string) => optionalFeeChoices(fees, assignedIds, today, fromFeeId).map((f) => ({ value: f.id, label: label(f) }))
+  const toAdd = options()
 
-  if (!query.isLoading && assigned.length === 0 && optIn.length === 0) return null
+  if (!query.isLoading && assigned.length === 0 && optInCatalog(fees, today).length === 0) return null
 
   return (
     <section aria-label={k('title')} className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
       <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
         <h2 className="flex-1 text-sm font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h2>
-        {canEdit && optIn.length > assigned.length && !pending && (
+        {canEdit && toAdd.length > 0 && !pending && (
           <button type="button" className="text-xs font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => setPending({ kind: 'add' })}>
             {k('add')}
           </button>
@@ -96,7 +96,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
           {assigned.length === 0 && <li className="px-4 py-3 text-sm text-[rgb(var(--text-tertiary))]">{k('none')}</li>}
           {assigned.map((a) => {
             const fee = byId.get(a.feeStructureId)
-            const others = fee ? options(assignedIds, fee.feeType) : []
+            const others = fee ? options(a.feeStructureId) : []
             return (
               <li key={a.feeStructureId} className="flex flex-col gap-1 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm first:border-t-0">
                 <span className="font-semibold text-[rgb(var(--text-primary))]">{fee ? label(fee) : k('unknownFee')}</span>
@@ -129,7 +129,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
             <Select
               aria-label={k(pending.kind === 'change' ? 'changeTo' : 'addWhich')}
               placeholder={k(pending.kind === 'change' ? 'changeTo' : 'addWhich')}
-              options={pending.kind === 'change' ? options(assignedIds, byId.get(pending.feeId)?.feeType) : options(assignedIds)}
+              options={pending.kind === 'change' ? options(pending.feeId) : toAdd}
               value={choice ?? undefined}
               onChange={(v) => setChoice(v ?? null)}
             />

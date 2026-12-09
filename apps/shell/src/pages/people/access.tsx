@@ -1,7 +1,9 @@
 /**
- * Users & Access (/people/access): a pulse band of account totals, the
- * filters (sent to `GET /users` and kept in the URL), then every person as a
- * list or as cards, with Resend or New invite on rows still waiting
+ * Users & Access (/settings/organization/access): a pulse band of account totals, the
+ * filters (sent to `GET /users` and kept in the URL), then the people as a
+ * list (the Users & access ListSpec) or as cards, one server page at a time:
+ * 25 rows by default (25 / 50 / 100, `size` in the URL), Previous and Next by
+ * the server's cursor (S8-09), with Resend or New invite on rows still waiting
  * to sign in, and "More actions" (Change role, Disable or Enable, Delete for
  * an account that never signed in). A row or card opens the person's drawer
  * (`?person=<id>`); Invite a person creates an account and opens its drawer.
@@ -18,19 +20,21 @@ import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import {
   Avatar,
   Button,
+  CursorPager,
   EmptyState,
   IconButton,
   InlineAlert,
   MobilePageFrame,
   PageHeader,
   PageShell,
+  ListToolbar,
   PillSelect,
-  SearchPill,
   SegmentedControl,
   SelectionContextBar,
   SERVER_SEARCH_DEBOUNCE_MS,
   normalizeServerSearch,
   useIsPhone,
+  usePagerLabels,
   type MobilePageBack,
   type SelectionAction,
 } from '@edforge/ui'
@@ -39,14 +43,17 @@ import type { GlobalRole } from '@edforge/types'
 import { BulkChangeRoleDialog, BulkDisableDialog } from '@/components/users-access/BulkAccessDialogs'
 import { InvitePersonDialog } from '@/components/users-access/InvitePersonDialog'
 import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
+import { accessListSpec } from '@/components/users-access/access-spec'
 import { PersonActions } from '@/components/users-access/PersonParts'
 import { PersonDrawer } from '@/components/users-access/PersonDrawer'
 import { AccessPulse } from '@/components/users-access/AccessPulse'
 import { ChangeRoleModal, DeleteAccountDialog, DisableAccountDialog } from '@/components/users-access/UserAccountDialogs'
 import { useEnableAccount, useRefusalToast } from '@/components/users-access/useAccountWrites'
-import { useAccountCensus, useSendInvitation, useUsers } from '@/hooks/useUsers'
+import { useAccountCensus, useSendInvitation, useUsersPage } from '@/hooks/useUsers'
 import { useShell } from '@/lib/shell-context'
 import {
+  ACCESS_PAGE_SIZE,
+  ACCESS_PAGE_SIZES,
   ACCOUNT_STATUSES,
   GLOBAL_ROLES,
   USER_SEARCH_MAX_LENGTH,
@@ -54,7 +61,7 @@ import {
   isLastActiveAdmin,
   isFilterRefusal,
   knownSchool,
-  listParamsOf,
+  pageParamsOf,
   personName,
   roleChipText,
   roleChips,
@@ -74,16 +81,19 @@ export default function PeopleSettingsPage() {
   const { availableSchools, tenantName } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
-  const { t: tNav } = useTranslation('nav')
-  const back = useSetupBack(tNav('module.people'), '/people')
-  const view = search.view === 'cards' ? 'cards' : 'list'
+  // Settings › Organization (S2-14): the phone's back is "‹ Settings".
+  const back = useSetupBack(t('root.back'), '/settings')
+  // A phone opens on cards; a saved choice on either layout wins (S13-13, #954).
+  const phoneLayout = useIsPhone()
+  const defaultView = phoneLayout ? 'cards' : 'list'
+  const view = search.view ?? defaultView
 
   // GET /users answers only a TenantAdmin
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
 
   const setSearch = useCallback(
     (patch: Partial<AccessSearch>) =>
-      void navigate({ to: '/people/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
+      void navigate({ to: '/settings/organization/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
     [navigate],
   )
 
@@ -110,13 +120,20 @@ export default function PeopleSettingsPage() {
     if (search.school && !school) setSearch({ school: undefined })
   }, [search.school, school, setSearch])
 
+  // One server page at a time (S8-09): the cursors of the pages before this one; a new filter or size starts again.
+  const size = search.size ?? ACCESS_PAGE_SIZE
+  const scope = JSON.stringify([search.q, search.account, search.role, search.schoolRole, school, size])
+  const [paging, setPaging] = useState<{ scope: string; cursors: (string | undefined)[] }>({ scope, cursors: [undefined] })
+  const cursors = paging.scope === scope ? paging.cursors : [undefined]
+  const cursor = cursors[cursors.length - 1]
   const params = useMemo(
-    () => listParamsOf({ q: search.q, account: search.account, role: search.role, schoolRole: search.schoolRole, school }),
-    [search.q, search.account, search.role, search.schoolRole, school],
+    () => pageParamsOf({ q: search.q, account: search.account, role: search.role, schoolRole: search.schoolRole, school }, size, cursor),
+    [search.q, search.account, search.role, search.schoolRole, school, size, cursor],
   )
-  const list = useUsers(params, isTenantAdmin)
+  const list = useUsersPage(params, isTenantAdmin)
   const census = useAccountCensus(isTenantAdmin)
-  const users = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
+  const pagerLabels = usePagerLabels()
+  const users = useMemo(() => list.data?.items ?? [], [list.data])
 
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))
@@ -245,8 +262,13 @@ export default function PeopleSettingsPage() {
   const closePerson = () => setSearch({ person: undefined })
   const focusPerson = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-person-open="${id}"]`)?.focus())
   const viewProps = { users, t, language, schoolName, actions, openId, onOpen: openPerson }
+  const spec = accessListSpec(viewProps)
+  const turnPage = (next: (string | undefined)[]) => {
+    setSelected(new Set())
+    setPaging({ scope, cursors: next })
+  }
 
-  const retry = () => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())
+  const retry = () => void list.refetch()
   const loadFailure = isFilterRefusal(list.error) ? (
     <InlineAlert variant="warning">
       <span className="flex flex-wrap items-center justify-between gap-3">
@@ -306,68 +328,78 @@ export default function PeopleSettingsPage() {
           }
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SearchPill
-            className="w-full sm:w-auto sm:max-w-xs sm:grow sm:basis-48"
-            value={text}
-            onChange={setText}
-            placeholder={t('usersAccess.toolbar.search')}
-            label={t('usersAccess.toolbar.searchLabel')}
-            clearLabel={t('usersAccess.toolbar.clearSearch')}
-            maxLength={USER_SEARCH_MAX_LENGTH}
-          />
-          <PillSelect
-            label={t('usersAccess.toolbar.account')}
-            value={search.account ?? ''}
-            active={!!search.account}
-            hue="teal"
-            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: t(`usersAccess.account.${s}`) }))]}
-            onChange={(v) => setSearch({ account: (v || undefined) as AccountStatus | undefined })}
-          />
-          <PillSelect
-            label={t('usersAccess.toolbar.role')}
-            value={search.role ?? ''}
-            active={!!search.role}
-            hue="teal"
-            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) }))]}
-            onChange={(v) => setSearch({ role: (v || undefined) as GlobalRole | undefined })}
-          />
-          <PillSelect
-            label={t('usersAccess.toolbar.school')}
-            value={school ?? ''}
-            active={!!school}
-            hue="teal"
-            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
-            onChange={(v) => setSearch({ school: v || undefined })}
-          />
-          {search.schoolRole && (
-            // Set by the Roles page's "Held by N" link: shown so it can be seen and cleared.
-            <PillSelect
-              label={t('usersAccess.toolbar.schoolRole')}
-              value={search.schoolRole}
-              active
-              hue="teal"
-              options={[
-                { value: '', label: t('usersAccess.toolbar.all') },
-                ...abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })),
-              ]}
-              onChange={(v) => setSearch({ schoolRole: (v || undefined) as AbacSchoolRole | undefined })}
-            />
-          )}
-          <SegmentedControl
-            aria-label={t('usersAccess.toolbar.view')}
-            value={view}
-            onChange={(v) => {
-              setSelected(new Set())
-              setSearch({ view: v === 'cards' ? 'cards' : undefined })
-            }}
-            tabs={[
-              { id: 'list', label: <span className="inline-flex items-center gap-1.5"><List className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.list')}</span> },
-              { id: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.cards')}</span> },
-            ]}
-          />
-          <IconButton className="ml-auto" variant="outline" icon={Download} label={t('usersAccess.toolbar.export')} onClick={exportCsv} disabled={users.length === 0} />
-        </div>
+        <ListToolbar
+          layout="desktop"
+          listName={t('usersAccess.title')}
+          placeholder={t('usersAccess.toolbar.search')}
+          searchLabel={t('usersAccess.toolbar.searchLabel')}
+          maxLength={USER_SEARCH_MAX_LENGTH}
+          search={text}
+          onSearch={setText}
+          debounceMs={0}
+          minChars={1}
+          chips={[]}
+          onRemoveChip={() => undefined}
+          controls={
+            <>
+              <PillSelect
+                label={t('usersAccess.toolbar.account')}
+                value={search.account ?? ''}
+                active={!!search.account}
+                hue="teal"
+                options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: t(`usersAccess.account.${s}`) }))]}
+                onChange={(v) => setSearch({ account: (v || undefined) as AccountStatus | undefined })}
+              />
+              <PillSelect
+                label={t('usersAccess.toolbar.role')}
+                value={search.role ?? ''}
+                active={!!search.role}
+                hue="teal"
+                options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) }))]}
+                onChange={(v) => setSearch({ role: (v || undefined) as GlobalRole | undefined })}
+              />
+              <PillSelect
+                label={t('usersAccess.toolbar.school')}
+                value={school ?? ''}
+                active={!!school}
+                hue="teal"
+                options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
+                onChange={(v) => setSearch({ school: v || undefined })}
+              />
+              {search.schoolRole && (
+                // Set by the Roles page's "Held by N" link: shown so it can be seen and cleared.
+                <PillSelect
+                  label={t('usersAccess.toolbar.schoolRole')}
+                  value={search.schoolRole}
+                  active
+                  hue="teal"
+                  options={[
+                    { value: '', label: t('usersAccess.toolbar.all') },
+                    ...abacSchoolRoleSchema.options.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) })),
+                  ]}
+                  onChange={(v) => setSearch({ schoolRole: (v || undefined) as AbacSchoolRole | undefined })}
+                />
+              )}
+            </>
+          }
+          end={
+            <>
+              <SegmentedControl
+                aria-label={t('usersAccess.toolbar.view')}
+                value={view}
+                onChange={(v) => {
+                  setSelected(new Set())
+                  setSearch({ view: v === defaultView ? undefined : v === 'cards' ? 'cards' : 'list' })
+                }}
+                tabs={[
+                  { id: 'list', label: <span className="inline-flex items-center gap-1.5"><List className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.list')}</span> },
+                  { id: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.cards')}</span> },
+                ]}
+              />
+              <IconButton variant="outline" icon={Download} label={t('usersAccess.toolbar.export')} onClick={exportCsv} disabled={users.length === 0} />
+            </>
+          }
+        />
       )}
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
@@ -395,22 +427,23 @@ export default function PeopleSettingsPage() {
           ) : view === 'cards' ? (
             <PeopleCards {...viewProps} />
           ) : (
-            <PeopleList {...viewProps} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
+            <PeopleList {...viewProps} spec={spec} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
           )}
 
-          {users.length > 0 &&
-            (list.hasNextPage ? (
-              <p className="rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-                {t('usersAccess.list.partial', { count: users.length })}{' '}
-                <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void list.fetchNextPage()} isLoading={list.isFetchingNextPage}>
-                  {t('usersAccess.list.loadMore')}
-                </Button>
-              </p>
-            ) : (
-              <p className="px-1 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-                {t('usersAccess.list.showing', { count: users.length })}
-              </p>
-            ))}
+          {(users.length > 0 || cursors.length > 1) && (
+            <CursorPager
+              page={cursors.length}
+              hasPrev={cursors.length > 1}
+              hasNext={!!list.next}
+              onPrev={() => turnPage(cursors.slice(0, -1))}
+              onNext={() => list.next && turnPage([...cursors, list.next])}
+              size={size}
+              sizes={ACCESS_PAGE_SIZES}
+              onSize={(n) => setSearch({ size: n === ACCESS_PAGE_SIZE ? undefined : n })}
+              loading={list.isPlaceholderData}
+              labels={{ page: pagerLabels.page }}
+            />
+          )}
         </div>
 
         {openId && (

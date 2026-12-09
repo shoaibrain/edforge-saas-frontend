@@ -52,8 +52,6 @@ const EXAMS = [
 ]
 let items = EXAMS
 vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: { items, complete: true }, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }))
-vi.mock('../../../../hooks/useExamCourses', () => ({ useExamCoursesFor: () => ({ byExam: new Map(), isLoading: false }) }))
-vi.mock('../../../../hooks/useResultCards', () => ({ useDraftCardCounts: () => new Map() }))
 
 const wrote = () => (navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search(search)
 
@@ -136,6 +134,8 @@ describe('Exams on a phone', () => {
     render(<PhoneExams />)
     expect(screen.getByRole('button', { name: /Term/ })).toBeInTheDocument()
     expect(screen.getByText('In progress')).toBeInTheDocument()
+    // One tone per stage on every width (S13-01): the desktop's chip, in progress on the warning tone.
+    expect(screen.getByText('In progress').className).toContain('--state-warning-bg')
   })
 
   it('says so when search and filters leave nothing, and Clear filters clears both', async () => {

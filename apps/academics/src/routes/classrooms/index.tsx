@@ -1,24 +1,26 @@
 /**
  * Classrooms module (/classrooms): the school-wide classroom tabs.
  *
- * - Classrooms: every classroom of a year as cards or a grouped list, under
+ * - Classrooms: every classroom of a year as a table (or cards), under
  *   one hero band (components/school/classrooms).
  * - Gradebook: every classroom's marks for a term, and insights
  *   (components/school/gradebook).
  * - Grading policies: the default policy, others, Try a score and the
  *   full-page editor (components/school/policies).
- * - Attendance: the school's day, classrooms today and patterns
- *   (components/school/attendance).
  *
  * The `?tab=` URL is the source of truth; old `?tab=overview` links land on
- * Classrooms.
+ * Classrooms. `?tab=attendance` is a legacy entry (S10-01): the attendance
+ * board lives on the Academics overview, so it lands there, and only its
+ * monthly report (`&mode=report`) is still a page here.
  */
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
-import { School, BookCheck, Settings, ClipboardCheck, Plus } from 'lucide-react'
-import { Button, Tabs, useIsPhone } from '@edforge/ui'
+import { School, BookCheck, Settings, Plus } from 'lucide-react'
+import { Button, PageHero, Tabs, useIsPhone } from '@edforge/ui'
+import { schoolToday, useSchoolDate } from '@edforge/date-utils'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
@@ -31,13 +33,12 @@ import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useAcademicsI18n } from '../../lib/i18n'
 
-type ClassroomTabId = 'classrooms' | 'gradebook' | 'policies' | 'attendance'
+type ClassroomTabId = 'classrooms' | 'gradebook' | 'policies'
 
 const TABS: { id: ClassroomTabId; labelKey: string; icon: typeof School }[] = [
   { id: 'classrooms', labelKey: 'school.tabs.classrooms', icon: School },
   { id: 'gradebook', labelKey: 'classrooms.tabs.gradebook', icon: BookCheck },
   { id: 'policies', labelKey: 'school.tabs.policies', icon: Settings },
-  { id: 'attendance', labelKey: 'classrooms.tabs.attendance', icon: ClipboardCheck },
 ]
 
 const VALID_TABS = new Set<string>(TABS.map((t) => t.id))
@@ -46,7 +47,6 @@ const VALID_TABS = new Set<string>(TABS.map((t) => t.id))
 const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
   classrooms: 'overview',
   policies: 'settings',
-  attendance: 'attendance',
 }
 
 
@@ -56,13 +56,12 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
 
 export function ClassroomsModule() {
   const isPhone = useIsPhone()
-  const search = useSearch({ strict: false }) as { tab?: string; mode?: string }
+  const search = useSearch({ strict: false }) as { tab?: string }
   const tab = search.tab || 'classrooms'
-  // Phones get the list and the attendance board as their own screens, without the tab strip.
+  // The old Attendance tab: the overview, or its monthly report.
+  if (tab === 'attendance') return <AttendanceTab />
+  // Phones get the list as its own screen, without the tab strip.
   if (isPhone && tab === 'classrooms') return <PhoneClassrooms />
-  if (isPhone && tab === 'attendance') {
-    return search.mode === 'report' ? <AttendanceTab /> : <div className="min-h-full bg-[rgb(var(--background-primary))] px-4 pb-8 pt-3"><AttendanceTab /></div>
-  }
   return <ClassroomsPage />
 }
 
@@ -70,7 +69,9 @@ function ClassroomsPage() {
   const navigate = useNavigate()
   const schedPerms = useResourcePermissions('scheduling')
   const schoolId = useActiveSchoolId() || ''
-  const { t } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
+  const { format } = useSchoolDate()
+  const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
 
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
   // Counted from the list the tab shows: the server's total is a page count for a teacher's own classrooms.
@@ -108,23 +109,33 @@ function ClassroomsPage() {
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
-      <h1 className="sr-only">{t('classrooms.pageTitle')}</h1>
-
-      <div className="flex flex-col-reverse gap-2 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:flex-row sm:items-end sm:gap-3 sm:px-6">
+      <div className="border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-4 sm:px-6">
+        <PageHero
+          variant="page"
+          title={t('classrooms.pageTitle')}
+          // "10 classrooms · Sunday 21 Mangsir" (P-4 board): the count the tab shows, then the school's today.
+          description={
+            activeTab === 'classrooms' && sectionCount !== undefined
+              ? t('school.classrooms.headLine', { count: sectionCount, value: formatNumber(sectionCount), date: format(today, 'weekday') })
+              : undefined
+          }
+          menu={
+            schedPerms.create && (
+              <Button size="sm" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/classrooms/create' })}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('school.classrooms.newClassroom')}
+              </Button>
+            )
+          }
+        />
         <Tabs
-          className="min-w-0 flex-1"
+          className="min-w-0"
           variant="line"
           value={activeTab}
           onChange={(v) => setActiveTab(v as ClassroomTabId)}
           tabs={tabItems}
           aria-label={t('classrooms.aria.tabs')}
         />
-        {schedPerms.create && (
-          <Button size="sm" className="shrink-0 self-end sm:mb-2" onClick={() => navigate({ to: '/classrooms/create' })}>
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('school.classrooms.newClassroom')}
-          </Button>
-        )}
       </div>
 
       <div className="p-6 min-h-128" role="tabpanel" aria-label={activeTabLabel}>
@@ -147,11 +158,6 @@ function ClassroomsPage() {
               </TabErrorBoundary>
             )}
 
-            {activeTab === 'attendance' && (
-              <TabErrorBoundary tabName={t('classrooms.tabs.attendanceBoard')}>
-                <AttendanceTab />
-              </TabErrorBoundary>
-            )}
         </div>
       </div>
     </div>

@@ -91,6 +91,18 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     expect(h.mark).toHaveBeenCalledWith(expect.objectContaining({ entries: expect.arrayContaining([{ staffId: 'rajan', status: 'absent', note: 'Phoned in unwell' }]) }))
   })
 
+  it('on a version conflict says someone else saved the day, reads it again and stays on the register (S3-17)', async () => {
+    h.search = { mode: 'mark', date: '2026-11-30' }
+    const refetch = vi.fn()
+    h.attendance.mockReturnValue({ isPending: false, isError: false, data: { enabled: true, days: [] }, refetch })
+    h.mark.mockRejectedValue({ response: { status: 409, data: { code: 'STAFF_ATTENDANCE_VERSION_CONFLICT', message: 'Version conflict' } } })
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
+    await vi.waitFor(() => expect(refetch).toHaveBeenCalled())
+    expect(h.navigate).not.toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
+  })
+
   it('says so when the school has staff attendance off', () => {
     h.config.mockReturnValue({ isSuccess: true, data: { schoolId: 'school-1', features: {} } })
     render(<AttendancePage />)
@@ -185,11 +197,11 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     const rows = within(day).getAllByRole('link')
     expect(rows[0]).toHaveTextContent('In at 09:41')
     expect(rows[2]).toHaveTextContent('Late · came at 10:20')
-    expect(rows[3]).toHaveTextContent('Not in yet')
-    expect(within(rows[3]).getByText('Not in')).toHaveClass('bg-[rgb(var(--state-danger-bg))]')
+    expect(rows[3]).toHaveTextContent('No check-in yet')
+    expect(within(rows[3]).getByText('Absent')).toHaveClass('bg-[rgb(var(--state-danger-bg))]')
     expect(rows[4]).toHaveTextContent('On leave')
     expect(within(rows[4]).getByText('Leave')).toHaveClass('bg-[rgb(var(--state-warning-bg))]')
-    expect(within(rows[0]).getByText('S0')).toHaveAttribute('aria-hidden', 'true')
+    expect(rows[0]!.querySelector('[data-initials="S0"]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
     expect(h.attendance).toHaveBeenCalledWith('school-1', TODAY, TODAY, true)
@@ -204,8 +216,8 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     h.attendance.mockReturnValue({ isPending: false, isError: false, isSuccess: true, data: { enabled: true, days: [] }, refetch: vi.fn() })
     const user = userEvent.setup()
     render(<AttendancePage />)
-    expect(screen.getByRole('region', { name: 'Today · not taken yet' })).toBeInTheDocument()
-    expect(screen.queryByText(/In at|Not in/)).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Today · not marked yet' })).toBeInTheDocument()
+    expect(screen.queryByText(/In at|Absent|No check-in/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('link').at(-1)).toHaveTextContent('Staff 05')
     expect(screen.getAllByRole('link').at(-1)).toHaveTextContent('On leave')
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Teacher')
@@ -221,8 +233,8 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     const { unmount } = render(<AttendancePage />)
     await user.click(screen.getByRole('button', { name: 'Filters' }))
     const sheet = await screen.findByRole('dialog', { name: 'Filters' })
-    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['In', 'Not in', 'On leave'])
-    await user.click(within(sheet).getByRole('checkbox', { name: 'Not in' }))
+    expect(within(within(sheet).getByRole('group', { name: 'Status' })).getAllByRole('checkbox').map((c) => c.textContent)).toEqual(['In', 'Absent', 'On leave'])
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Absent' }))
     await user.click(within(sheet).getByRole('checkbox', { name: 'On leave' }))
     await user.click(within(sheet).getByRole('button', { name: 'Show 2 results' }))
     expect(h.navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ filters: 'status:notIn,leave' })
@@ -230,7 +242,7 @@ describe('Staff attendance upright: the day list, a People place (D6)', () => {
     h.search = { filters: 'status:notIn' }
     render(<AttendancePage />)
     expect(names()).toEqual(['Staff 04'])
-    expect(screen.getByRole('button', { name: 'Remove filter Not in' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove filter Absent' })).toBeInTheDocument()
   })
 
   it('says when nothing matches, and clears', async () => {

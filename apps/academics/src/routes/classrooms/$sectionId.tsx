@@ -1,8 +1,9 @@
 /**
  * Classroom Detail Page
  *
- * Google Classroom-inspired detail view for a single class section.
- * Tabs: Overview, Classwork, People, Progress (attendance and marks on one page)
+ * One classroom: the page head (grade · class teacher over the classroom's
+ * name, Take attendance, Enter marks), then the tabs: Overview (the band,
+ * P-5 `classroom`, S11-01), Classwork, People, Progress (attendance and marks).
  */
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
@@ -11,27 +12,30 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Users,
-  MapPin,
   AlertCircle,
+  Check,
+  PenLine,
   LayoutDashboard,
   FileText,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 import { z } from 'zod'
-import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
+import { BandAction, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
-import { useCourse } from '../../hooks/useCourses'
+import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { getCapacityPercent } from '../../schemas/section.form'
-import { getCoverForSubjectArea } from '../../lib/classroom-covers'
+import { useClassroomStaffWrite } from '../../hooks/useClassroomStaffWrite'
 import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
-import { classroomTitle } from '../../lib/add-students'
+import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
+import { sortGradeCodes } from '../../schemas/course.form'
+import { gradeName } from '../../components/school/curriculum/labels'
+import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
@@ -101,7 +105,7 @@ export function ClassroomDetailPage() {
   const sectionId = params.sectionId || ''
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
   const isPhone = useIsPhone()
   const portrait = useIsPhonePortrait()
   const queryClient = useQueryClient()
@@ -142,6 +146,9 @@ export function ClassroomDetailPage() {
 
   // ABAC
   const schedPerms = useResourcePermissions('scheduling')
+  const gradePerms = useResourcePermissions('grades')
+  const canTakeAttendance = usePermission('create', 'attendance')
+  const isOnStaff = useClassroomStaffWrite()
   const deleteMutation = useDeleteSection()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -173,6 +180,19 @@ export function ClassroomDetailPage() {
     enabled: !!section && !section.subjectArea && !!schoolId,
   })
 
+  // One title rule (L-16, S3-20): the breadcrumb names the classroom as the page does, and the
+  // subtitle's grade comes only from a course already in hand (that read or the course list).
+  const title = section ? classroomTitle(section) : ''
+  useEffect(() => publishClassroomCrumb(sectionId, title), [sectionId, title])
+  const listedCourse = useMemo(
+    () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
+    [queryClient, section?.courseId],
+  )
+  const gradeCode = sortGradeCodes((course ?? listedCourse)?.gradeLevels ?? [])[0]
+  const subtitle = section
+    ? classroomSubtitle({ grade: gradeCode ? gradeName(gradeCode, t) : null, subject: section.courseName, teacher: section.primaryTeacherName }, t('classrooms.card.noTeacherAssigned'))
+    : ''
+
   // Loading
   if (isLoading) {
     if (ownScreen) return <PushedClassroomLoading />
@@ -202,11 +222,10 @@ export function ClassroomDetailPage() {
     )
   }
 
-  const percent = getCapacityPercent(section.currentEnrollment, section.maxEnrollment)
-  const courseCover = getCoverForSubjectArea(section.subjectArea ?? course?.subjectArea)
   // Read-only here only while the flag is on; the server refuses writes once its own lock enforces.
   const closed = canClose && section.status === 'closed'
   // Closing and reopening need delete on scheduling. A close that stopped part-way is sent again to finish it.
+  const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
   const offerClose = canClose && schedPerms.delete && (!closed || section.currentEnrollment > 0)
   const showClose = closing && offerClose
 
@@ -257,113 +276,81 @@ export function ClassroomDetailPage() {
     )
     return (
       <>
-        <PhoneClassroom section={section} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
+        <PhoneClassroom section={section} subtitle={subtitle} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
         {deleteSheet}
       </>
     )
   }
 
-  return (
-    <div className="min-h-full">
-      {/* Cover Image Banner Header — compact full bleed */}
-      <div className="relative">
-        {/* Cover image */}
-        <img
-          src={courseCover.src}
-          alt={courseCover.alt}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        {/* Enhanced gradient overlay for better text contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[rgb(var(--background-overlay)/0.70)] via-[rgb(var(--background-overlay)/0.40)] to-[rgb(var(--background-overlay)/0.20)]" />
-
-        {/* Content (positioned above overlay) */}
-        <div className="relative px-4 sm:px-8 pt-5 pb-4">
-          {/* Top bar: status + actions */}
-          <div className="flex items-center justify-end mb-3">
-            <div className="flex items-center gap-2">
-              <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                section.isActive && !closed
-                  ? 'bg-[rgb(var(--background-primary)/0.20)] text-[rgb(var(--action-primary-fg))]'
-                  : 'bg-[rgb(var(--background-overlay)/0.20)] text-[rgb(var(--action-primary-fg))]/80'
-              }`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${section.isActive && !closed ? 'bg-[rgb(var(--background-secondary))]' : 'bg-[rgb(var(--background-primary)/0.50)]'}`} />
-                {closed ? t('classrooms.closed.status') : section.isActive ? t('status.active') : t('status.inactive')}
-              </div>
-              {schedPerms.edit && (
-                <ClassroomActionsMenu
-                  onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
-                  onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
-                  onClose={offerClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
-                  onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
-                  canDelete={section.currentEnrollment === 0}
-                />
-              )}
-            </div>
-          </div>
-
-          {/* Title + meta on banner — tighter layout */}
-          <h1 className="text-2xl font-bold text-[rgb(var(--action-primary-fg))] drop-shadow-sm">
-            {classroomTitle(section)}
-          </h1>
-          <p className="text-[rgb(var(--action-primary-fg))]/80 text-sm mt-0.5 drop-shadow-sm">
-            {section.courseName}
-            {section.courseCode && ` (${section.courseCode})`}
-            {' · '}
-            {section.primaryTeacherName || t('classrooms.card.noTeacherAssigned')}
-          </p>
-
-          {/* Compact inline badges: enrollment + room */}
-          <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[rgb(var(--background-primary)/0.15)] text-[rgb(var(--action-primary-fg))]/90">
-              <Users className="w-3 h-3" />
-              {t('classrooms.detail.studentsWithCapacity', {
-                current: formatNumber(section.currentEnrollment),
-                max: formatNumber(section.maxEnrollment),
-                percent: formatNumber(percent),
-              })}
-            </span>
-            {(section.locationRoomNumber || section.roomNumber) && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[rgb(var(--background-primary)/0.15)] text-[rgb(var(--action-primary-fg))]/90">
-                <MapPin className="w-3 h-3" />
-                {section.locationRoomNumber || section.roomNumber}
-              </span>
-            )}
-          </div>
-        </div>
+  // The page head (P-5 `classroom`, S11-01): the system's head in place of the dark cover hero.
+  // Grade · class teacher above the classroom's name (L-16); Take attendance and Enter marks beside it.
+  const markable = !closed && (gradePerms.create || onStaff)
+  const actions = schedPerms.edit ? (
+    <ClassroomActionsMenu
+      onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
+      onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
+      onClose={offerClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
+      onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
+      canDelete={section.currentEnrollment === 0}
+    />
+  ) : undefined
+  // Taking the roll is a task screen of its own (P-5 roll call): no classroom head, no tabs.
+  if (search.mode === 'attendance' && !showClose) {
+    return (
+      <div className="flex min-h-full flex-col p-4 lg:p-5">
+        <TabErrorBoundary tabName={t('classrooms.tabs.progress')}>
+          <ProgressTab section={section} closed={closed} />
+        </TabErrorBoundary>
+        {deleteSheet}
       </div>
+    )
+  }
+  return (
+    <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
+      <PageHero
+        variant="page"
+        eyebrow={subtitle}
+        title={title}
+        description={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
+        primary={
+          canTakeAttendance && !closed
+            ? { label: t('classrooms.pushed.takeAttendance'), icon: <Check className="h-4 w-4" />, onClick: () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) }
+            : undefined
+        }
+        secondary={
+          markable ? (
+            <BandAction tone="neutral" icon={<PenLine className="h-4 w-4" />} onClick={() => navigate({ search: { tab: 'progress', mode: 'marks' } as never })}>
+              {t('classrooms.pushed.enterMarks')}
+            </BandAction>
+          ) : undefined
+        }
+        menu={actions}
+        className="pb-0 md:pb-0"
+      />
 
-      {closed && !showClose && (
-        <div className="px-4 sm:px-8 pt-4">
-          <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />
-        </div>
-      )}
+      {closed && !showClose && <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />}
 
       {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}
       {!showClose && (
-        <div className="bg-surface-secondary/50">
-          <div className="px-4 sm:px-8">
-            <Tabs
-              aria-label={t('classrooms.aria.classroomTabs')}
-              value={activeTab}
-              onChange={(value) => setActiveTab(value as ClassroomDetailTab)}
-              className="overflow-x-auto"
-              tabs={TABS.map((tab): TabItem => ({
-                id: tab.id,
-                label: (
-                  <span className="flex items-center gap-2">
-                    <AnimatedIcon name={TAB_SIGNATURE[tab.id]} icon={tab.icon} size={16} applyAccent={false} />
-                    {t(tab.labelKey)}
-                  </span>
-                ),
-              }))}
-            />
-          </div>
-        </div>
-
+        <Tabs
+          aria-label={t('classrooms.aria.classroomTabs')}
+          value={activeTab}
+          onChange={(value) => setActiveTab(value as ClassroomDetailTab)}
+          className="overflow-x-auto"
+          tabs={TABS.map((tab): TabItem => ({
+            id: tab.id,
+            label: (
+              <span className="flex items-center gap-2">
+                <AnimatedIcon name={TAB_SIGNATURE[tab.id]} icon={tab.icon} size={16} applyAccent={false} />
+                {t(tab.labelKey)}
+              </span>
+            ),
+          }))}
+        />
       )}
 
       {showClose ? (
-        <div className="px-4 sm:px-8 py-6">
+        <div>
           <CloseClassroomPage
             section={section}
             schoolId={schoolId}
@@ -373,11 +360,11 @@ export function ClassroomDetailPage() {
           />
         </div>
       ) : (
-        <div className="px-4 sm:px-8 py-6 min-h-128" role="tabpanel">
+        <div className="min-h-128" role="tabpanel">
           <div key={activeTab}>
               {activeTab === 'overview' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.overview')}>
-                  <OverviewTab section={section} />
+                  <OverviewTab section={section} closed={closed} />
                 </TabErrorBoundary>
               )}
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cantSignIn } from '../list-filters'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import {
   buildRoster,
@@ -7,6 +8,8 @@ import {
   leaveSeries,
   leaveTypeKey,
   offeredLeaveTypes,
+  personLeave,
+  personRow,
   rosterCounts,
   suggestedSignInRole,
   staffCode,
@@ -209,12 +212,14 @@ describe('buildRoster and rosterCounts', () => {
     expect(c.working + c.away + c.suspended).toBe(c.onStaff)
     expect(c.isNew).toBe(1)
     expect(c.cantSignIn).toBe(c.login.none + c.login.invited + c.login.disabled)
+    // The Staff list's Can't sign in chip counts the same people (S3-15).
+    expect(c.cantSignIn).toBe(rows.filter((r) => r.onStaff && cantSignIn(r)).length)
     expect(c.flags).toEqual({ leftlogin: 1, nologin: 1, invited: 1, noroom: 2, nophone: 1 })
     expect(c.load).toEqual([2, 1, 0, 0, 0])
   })
 
   it('leaves 2-step unknown unless an account says whether it is on', () => {
-    const withAccounts = (mfa?: boolean) =>
+    const withAccounts = (mfa?: boolean | null) =>
       rosterCounts(
         buildRoster({
           staff: [{ ...teacher, userId: 'u1' }],
@@ -227,6 +232,8 @@ describe('buildRoster and rosterCounts', () => {
     expect(withAccounts()).toBeNull()
     expect(withAccounts(true)).toBe(1)
     expect(withAccounts(false)).toBe(0)
+    // R4B-6: null is the sign-in service not knowing, not off.
+    expect(withAccounts(null)).toBeNull()
   })
 
   it('filters by chip, flag, search and job, and sorts', () => {
@@ -236,17 +243,20 @@ describe('buildRoster and rosterCounts', () => {
     expect(filterRoster(rows, { text: 'sita' }).length).toBe(2)
     expect(filterRoster(rows, { job: 'teacher' }).length).toBe(3)
     expect(filterRoster(rows, { sort: 'joined' })[0].id).toBe(noLogin.staffId)
-    expect(filterRoster(rows, {}).map((r) => r.id).slice(0, 2)).toEqual([suspended.staffId, noLogin.staffId])
+    // Needs a look first (P-2 Staff): who can't sign in first (no login, then invited), then left-but-signs-in, then suspended.
+    expect(filterRoster(rows, {}).map((r) => r.id).slice(0, 3)).toEqual([noLogin.staffId, invited.staffId, suspended.staffId])
     expect(filterRoster(rows, { login: 'invited' }).map((r) => r.id)).toEqual([invited.staffId])
   })
 })
 
 describe('URL state', () => {
   it('keeps known values and drops the rest', () => {
-    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', login: 'invited', shown: '30', sort: 'ready', view: 'cards', q: 'sita ' })).toEqual({
-      q: 'sita ', chip: 'left', flag: undefined, job: undefined, login: 'invited', sort: 'ready', view: 'cards', sel: undefined, shown: 30,
+    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', login: 'invited', page: '3', size: '50', sort: 'ready', view: 'cards', q: 'sita ' })).toEqual({
+      q: 'sita ', chip: 'left', flag: undefined, job: undefined, login: 'invited', sort: 'ready', view: 'cards', sel: undefined, page: 3, size: 50,
     })
-    expect(validateStaffSearch({ shown: '10', view: 'grid' })).toMatchObject({ shown: undefined, view: undefined })
+    // The older "Show N more" count is gone; page 1 and 25 rows stay out of the URL.
+    expect(validateStaffSearch({ shown: '30', page: '1', size: '25', view: 'grid' })).toEqual(expect.objectContaining({ page: undefined, size: undefined, view: undefined }))
+    expect(validateStaffSearch({ shown: '30' })).not.toHaveProperty('shown')
     expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })
@@ -256,4 +266,33 @@ describe('URL state', () => {
     expect(validateAttendanceSearch({ mode: 'edit', date: 'soon' })).toMatchObject({ mode: undefined, date: undefined })
   })
 
+})
+
+describe('personRow and personLeave (S3-19): one row for a staff record, phone and desktop', () => {
+  it('is the roster row when the person is on the roster', () => {
+    const anita = staff()
+    const rows = buildRoster({ staff: [anita], schoolId: SCHOOL, today: TODAY })
+    expect(personRow(rows, anita, { schoolId: SCHOOL, today: TODAY })).toBe(rows[0])
+  })
+
+  it('builds a row from the record otherwise, with the leave known for them', () => {
+    const away = staff()
+    const sick = leave({ staffId: away.staffId })
+    const someoneElse = leave({ staffId: 'other' })
+    const row = personRow([], away, { schoolId: SCHOOL, today: TODAY, leaves: [sick, someoneElse] })
+    expect(row.id).toBe(away.staffId)
+    expect(row.today.kind).toBe('leave')
+    expect(personRow([], away, { schoolId: SCHOOL, today: TODAY }).today.kind).toBe('working')
+  })
+
+  it('takes their own leave read first, then the school\'s, once each', () => {
+    const own = leave({ staffId: 'p1', status: 'approved' })
+    const sameFromSchool = { ...own, status: 'pending' } as LeaveRequestResponseDto
+    const more = leave({ staffId: 'p1' })
+    const notTheirs = leave({ staffId: 'p2' })
+    const out = personLeave('p1', [own], [sameFromSchool, more, notTheirs])
+    expect(out.map((l) => l.leaveId)).toEqual([own.leaveId, more.leaveId])
+    expect(out[0].status).toBe('approved')
+    expect(personLeave('p1', undefined, undefined)).toEqual([])
+  })
 })

@@ -14,12 +14,11 @@ import { useTenantContext } from '@edforge/forms'
 import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
+import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, staffCode, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { daysAgo } from '../staff-list/quick-action'
 import { useBackLabel } from '../people-ui/back'
 import { Chip } from '../people-ui/parts'
-import { Pending } from '../people-ui/kit'
 
 const H3 = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const OUTLINE = 'inline-flex h-10 items-center rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
@@ -78,13 +77,13 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
       returnFocus={returnFocus}
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar name={l.staffName || '?'} size="xl" />
+          <Avatar decorative name={l.staffName || '?'} size="xl" />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{l.staffName}</b>
             {person && (
               <span className="text-xs text-[rgb(var(--text-secondary))]">
                 {job}
-                {person.staff.staffUniqueId && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{person.staff.staffUniqueId}</b></>}
+                {staffCode(person.staff) && <> · <b className="whitespace-nowrap font-mono font-semibold text-[rgb(var(--text-primary))]">{staffCode(person.staff)}</b></>}
               </span>
             )}
             <span className="flex flex-wrap items-center gap-1.5">
@@ -186,9 +185,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
               </div>
             ))}
           </dl>
-        )}
-        <p className="flex flex-wrap items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.look.policyLeft')} <Pending>{t('profile.needsPolicy')}</Pending></p>
-      </section>
+        )}      </section>
     </QuickLookPanel>
   )
 }

@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { Check, ChevronLeft, MoreHorizontal, type LucideIcon } from 'lucide-react'
-import { IconChip, Sheet, cn } from '@edforge/ui'
+import { IconChip, Monogram, Sheet, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
@@ -169,7 +169,7 @@ function DockTab({ tab, active, condensed, peek, onPress, hold }: {
           ? 'pointer-events-none h-11 max-w-0 flex-none overflow-hidden px-0 opacity-0'
           : active
             ? // The one place that gives way: its name truncates before the dock leaves the screen.
-              cn('min-w-0 max-w-42.5 gap-1.5 bg-[rgb(var(--tint-soft))] px-3 text-[rgb(var(--tint-ink))]', condensed ? 'h-11' : 'h-12.5')
+              cn('min-w-0 max-w-42.5 gap-1 bg-[rgb(var(--tint-soft))] px-2.75 text-[rgb(var(--tint-ink))]', condensed ? 'h-11' : 'h-12.5')
             : 'h-12.5 min-w-11.5 max-w-16 flex-none px-2.75 text-[rgb(var(--text-secondary))]',
       )}
     >
@@ -262,7 +262,6 @@ function Capsule({ label, tabs, activeId, condensed, expand, children }: {
   )
 }
 
-/** The account circle: the person's initials; it opens the account sheet (settings, school, sign out). */
 /** The account circle: it opens the one account sheet the dock keeps mounted (see `PhoneDock`). */
 function AccountCircle({ condensed, account }: { condensed: boolean; account: AccountControl }) {
   const { t } = useTranslation('nav')
@@ -280,9 +279,11 @@ function AccountCircle({ condensed, account }: { condensed: boolean; account: Ac
       onClick={account.onOpen}
       className={cn(CIRCLE, 'ef-dock-account ml-auto')}
     >
-      <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))]">
-        {monogramOf(user.displayName || user.name)}
-      </span>
+      {/* Drawn initials (Monogram), so "Account" names the button alone (WCAG 2.5.3). */}
+      <Monogram
+        text={monogramOf(user.displayName || user.name)}
+        className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-sm font-bold text-[rgb(var(--tint-ink))]"
+      />
     </button>
   )
 }

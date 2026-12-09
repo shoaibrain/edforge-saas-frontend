@@ -102,7 +102,17 @@ describe('PhonePayments', () => {
     expect(h.summaryCalls).toHaveLength(1)
     // Upright there is no month picker (F2): the month is the sheet's (#777 QA 11a), and the line says what it counts (QA 6c).
     expect(screen.queryByRole('button', { name: /Change month/ })).toBeNull()
-    expect(screen.getByText(/15,500 from 3 payments received in 2083 · Cash .*, Bank transfer .*, Cheque /)).toBeTruthy()
+    // The list board's summary line (S8-01, L-19): the server's figure for the period, the split one tap away.
+    const line = screen.getByRole('list', { name: en.paymentsMonth.band })
+    expect(line.textContent).toMatch(/2083: NPR 15,500.*3 payments/)
+    const summary = screen.getByRole('button', { name: /Summary/ })
+    expect(summary.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText(en.paymentsMonth.collected.bar)).toBeNull()
+    fireEvent.click(summary)
+    expect(summary.getAttribute('aria-expanded')).toBe('true')
+    const panel = document.getElementById(summary.getAttribute('aria-controls')!)!
+    expect(panel.textContent).toMatch(/Cash .* · Bank transfer .* · Cheque /)
+    expect(within(panel).getByText(en.paymentsMonth.drawer.label)).toBeTruthy()
   })
 
   it('upright, the month is a single-choice Month group in the sheet; the list and the count span the year until one is chosen (#777 QA 11a)', () => {
@@ -126,7 +136,7 @@ describe('PhonePayments', () => {
     render(<PaymentsPage />)
     expect(screen.getByRole('button', { name: 'Remove filter November 2026' })).toBeTruthy()
     expect(screen.queryByText('R-1101')).toBeNull()
-    expect(screen.getByText(/from 3 payments received in November 2026/)).toBeTruthy()
+    expect(screen.getByRole('list', { name: en.paymentsMonth.band }).textContent).toMatch(/November 2026: NPR 15,500.*3 payments/)
     expect(h.summaryCalls.at(-1)?.[1]).toMatchObject({ from: '2026-11-01' })
   })
 
@@ -147,7 +157,7 @@ describe('PhonePayments', () => {
     expect(within(today).getByRole('heading').textContent).toBe('Today')
     expect(today.textContent).not.toMatch(/NPR 15,500/)
     expect(within(today).getByText('Rohan Shrestha')).toBeTruthy()
-    expect(within(today).getByText('RS').getAttribute('aria-hidden')).toBe('true')
+    expect(today.querySelector('[data-initials="RS"]')?.getAttribute('aria-hidden')).toBe('true')
     const line = receiptPart(today, 'R-1182').parentElement as HTMLElement
     expect(line.textContent).toBe('Grade 6 · R-1182 · Cash')
     // The method always shows whole (#777 QA 4); a long receipt number gives way first, the grade last (A-3).
@@ -209,8 +219,16 @@ describe('PhonePayments', () => {
   it('Show more names the real remainder: 26 payments show 25 and "Show 1 more" (#777 A-4)', () => {
     h.rows = Array.from({ length: 26 }, (_, i) => pay(`q${i}`, `R-${2000 + i}`, `Student ${i}`, `2026-11-${String(1 + (i % 20)).padStart(2, '0')}T05:00:00Z`, 1000))
     render(<PaymentsPage />)
+    expect(screen.getByText('25 of 26')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Show 25 more' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }))
+    // The page is the URL's, as on the desktop pager (S8-01): crossing 768 px keeps it.
+    expect(navigatedSearch()).toEqual({ page: 2 })
+    cleanup()
+    h.search = { page: 2 }
+    render(<PaymentsPage />)
+    expect(screen.getByText('26 of 26')).toBeTruthy()
+    expect(screen.getByText('R-2025')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
   })
 
@@ -257,6 +275,22 @@ describe('PhonePayments', () => {
     const sheet = screen.getByRole('dialog', { name: 'Filters' })
     const check = within(within(sheet).getByRole('group', { name: 'To check' })).getAllByRole('checkbox')
     expect(check.map((c) => [c.textContent, c.getAttribute('aria-checked')])).toEqual([['Maybe recorded twice', 'true'], ['Voided', 'false']])
+  })
+
+  it('search finds a family payment by any invoice it paid, not only its "2 invoices" label', () => {
+    h.rows = [
+      pay('fam', 'RCP-0003', 'Aarav Sharma, Sita Sharma', '2026-11-22T05:55:00Z', 9000, {
+        targets: [
+          { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', studentId: 's1', studentName: 'Aarav Sharma', amount: 5000 },
+          { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2082-0002', studentId: 's2', studentName: 'Sita Sharma', amount: 4000 },
+        ],
+      }),
+      pay('one', 'RCP-0004', 'Ram Thapa', '2026-11-22T06:55:00Z', 500, { invoiceNumber: 'INV-2082-0003' }),
+    ]
+    h.search = { q: 'inv-2082-0002' }
+    render(<PaymentsPage />)
+    expect(receiptPart(document.body, 'RCP-0003')).toBeTruthy()
+    expect(screen.queryByText(/RCP-0004/)).toBeNull()
   })
 
   it('says when nothing matches, and when the payments fail to load', () => {

@@ -18,14 +18,15 @@ import type { School, UserIdentity } from '@edforge/types'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import { useThemeStore } from '../../../stores/theme.store'
 import { currentAcademicYearKey } from '../../../services/home.service'
+import { listenForInstallPrompt, resetInstallPrompt } from '../../../hooks/useInstallPrompt'
 
-const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, logout: vi.fn() }))
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, activeSchoolId: null as string | null, signOut: vi.fn() }))
 const setActiveSchool = vi.hoisted(() => vi.fn())
 const getSchools = vi.hoisted(() => vi.fn())
 const updatePreferences = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, logout: state.logout }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user, signOut: state.signOut }),
 }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: state.activeSchoolId, isSchoolTransitioning: false }),
@@ -60,8 +61,8 @@ const SETUP_PAGES = [
   '/academics/setup/rooms',
   '/finance/configuration/fee-structures',
   '/finance/configuration/discount-rules',
-  '/people/access',
-  '/people/roles',
+  '/settings/organization/access',
+  '/settings/organization/roles',
   '/settings',
   '/settings/account',
   '/settings/security',
@@ -137,8 +138,8 @@ function groupsOf(sheet: HTMLElement): [string, string[]][] {
 }
 
 const SCHOOL_SETUP = ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']
-const FINANCE_SETUP = ['/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
-const PEOPLE_SETUP = ['/people/access', '/people/roles']
+const FINANCE_SETUP = ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
+const PEOPLE_SETUP = ['/settings/organization/access', '/settings/organization/roles']
 const YOU = ['/settings/account', '/settings/security', '/settings/preferences']
 
 beforeAll(async () => {
@@ -175,11 +176,11 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(within(sheet).getByRole('button', { name: 'Switch school' })).toHaveTextContent('Switch')
     expect(groupsOf(sheet)).toEqual([
       ['School setup', SCHOOL_SETUP],
-      ['Finance setup', FINANCE_SETUP],
-      ['People setup', PEOPLE_SETUP],
+      ['Finance', FINANCE_SETUP],
+      ['Organization', PEOPLE_SETUP],
     ])
     expect(within(sheet).getByRole('link', { name: /^School year and terms\s*2083$/ })).toHaveAttribute('href', '/academics/setup/year')
-    expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/people/roles')
+    expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/settings/organization/roles')
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
@@ -189,7 +190,7 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(within(sheet).getByText('Principal')).toBeInTheDocument()
     expect(groupsOf(sheet)).toEqual([
       ['School setup', SCHOOL_SETUP],
-      ['Finance setup', FINANCE_SETUP],
+      ['Finance', FINANCE_SETUP],
     ])
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toBeInTheDocument()
   })
@@ -203,11 +204,11 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
     expect(within(sheet).queryByRole('link', { name: 'All settings' })).not.toBeInTheDocument()
   })
 
-  it('an accountant: Finance setup, then You', async () => {
+  it('an accountant: Finance (Agreements and setup), then You', async () => {
     const sheet = await openSheet(ACCOUNTANT)
     expect(within(sheet).getByText('Accountant')).toBeInTheDocument()
     expect(groupsOf(sheet)).toEqual([
-      ['Finance setup', FINANCE_SETUP],
+      ['Finance', FINANCE_SETUP],
       ['You', YOU],
     ])
     expect(within(sheet).queryByRole('link', { name: 'All settings' })).not.toBeInTheDocument()
@@ -267,7 +268,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
   it.each([
     ['Periods and bells', '/academics/setup/periods'],
     ['Fee structures', '/finance/configuration/fee-structures'],
-    ['Users and access', '/people/access'],
+    ['Users & access', '/settings/organization/access'],
     ['All settings', '/settings'],
   ] as const)('%s opens its page in place of the sheet; "‹ Account" returns to the opener with the sheet', async (name, path) => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
@@ -290,7 +291,7 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
   it('Back from the setup page returns to the opener too, without the sheet', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
     fireEvent.click(within(sheet).getByRole('link', { name: 'Roles' }))
-    await screen.findByText('Page /people/roles')
+    await screen.findByText('Page /settings/organization/roles')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     act(() => window.history.back())
     await screen.findByText('Page /finance/$')
@@ -361,10 +362,10 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     }
   })
 
-  it('signs out', async () => {
+  it('signs out through the unsent-roll-call guard (S1-10)', async () => {
     const sheet = await openSheet(PERSONAS.teacher)
     fireEvent.click(within(sheet).getByRole('button', { name: 'Sign out' }))
-    expect(state.logout).toHaveBeenCalledTimes(1)
+    expect(state.signOut).toHaveBeenCalledTimes(1)
   })
 
   it('reads in Nepali', async () => {
@@ -372,6 +373,72 @@ describe('PhoneAccountSheet: appearance, language, sign out', () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'तपाईंको खाता' })).toBeInTheDocument()
     expect(within(sheet).getByText('तपाईंको संस्थामा ३ विद्यालय')).toBeInTheDocument()
-    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त सेटअप', 'व्यक्ति सेटअप'])
+    expect(groupsOf(sheet).map(([header]) => header)).toEqual(['विद्यालय सेटअप', 'वित्त', 'संस्था'])
+  })
+})
+
+describe('PhoneAccountSheet: Install EdForge (S1-20)', () => {
+  const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+  const standalone = (on: boolean) =>
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: on && q === '(display-mode: standalone)', addEventListener() {}, removeEventListener() {} }))
+  const promptEvent = () => {
+    const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+    event.prompt = vi.fn(async () => undefined)
+    event.userChoice = Promise.resolve({ outcome: 'accepted' })
+    return event
+  }
+
+  beforeEach(() => listenForInstallPrompt())
+  afterEach(() => {
+    resetInstallPrompt()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('Chrome: a quiet row that opens the browser\'s own prompt, then goes away', async () => {
+    standalone(false)
+    const sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).queryByRole('button', { name: 'Install EdForge' })).toBeNull()
+    const event = promptEvent()
+    act(() => {
+      window.dispatchEvent(event)
+    })
+    const row = await within(sheet).findByRole('button', { name: 'Install EdForge' })
+    await act(async () => {
+      fireEvent.click(row)
+    })
+    expect(event.prompt).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(within(sheet).queryByRole('button', { name: 'Install EdForge' })).toBeNull())
+  })
+
+  it('iOS Safari: the row shows how, Share then Add to Home Screen, and Back returns', async () => {
+    standalone(false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_SAFARI)
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Install EdForge' }))
+    expect(await within(sheet).findByRole('heading', { level: 2, name: 'Add EdForge to your Home Screen' })).toBeInTheDocument()
+    const steps = within(within(sheet).getByRole('list', { name: 'Add EdForge to your Home Screen' })).getAllByRole('listitem')
+    expect(steps.map((li) => li.textContent)).toEqual(["Tap Share in Safari's toolbar", 'Choose Add to Home Screen'])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Account' }))
+    expect(await within(sheet).findByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
+  })
+
+  it('from the home screen (standalone): no row, even with a prompt kept', async () => {
+    standalone(true)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_SAFARI)
+    act(() => {
+      window.dispatchEvent(promptEvent())
+    })
+    const sheet = await openSheet(PERSONAS.teacher)
+    expect(within(sheet).queryByRole('button', { name: 'Install EdForge' })).toBeNull()
+  })
+
+  it('reads in Nepali', async () => {
+    standalone(false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE_SAFARI)
+    await i18n.changeLanguage('ne')
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'EdForge इन्स्टल गर्नुहोस्' }))
+    expect(await within(sheet).findByRole('heading', { level: 2, name: 'EdForge लाई होम स्क्रिनमा राख्नुहोस्' })).toBeInTheDocument()
   })
 })

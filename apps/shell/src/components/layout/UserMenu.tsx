@@ -1,6 +1,6 @@
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { Link } from '@tanstack/react-router'
-import { CircleUser, KeyRound, Languages, LayoutGrid, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Avatar, SegmentedControl } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
@@ -14,34 +14,67 @@ import { LanguagePicker } from '../settings/LanguagePicker'
 import { cn } from '../../lib/utils'
 import { roleLineOf } from '../../lib/shell-people'
 import { PhoneAccountSheet } from './PhoneAccountSheet'
+import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
+import { ACCOUNT_MENU_GROUPS, ACCOUNT_MENU_SETUP, SIDEBAR_MODULES, type NavItem, type SidebarModule } from '../../config/sidebar-modules'
 
-function MenuLink({ to, icon, children, onClick }: { to: string; icon: ReactNode; children: ReactNode; onClick: () => void }) {
+function MenuLink({ to, icon, children, detail, onClick }: { to: string; icon: ReactNode; children: ReactNode; detail?: string; onClick: () => void }) {
   return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className="flex min-h-11 w-full items-center gap-3 px-3.5 text-sm text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-primary))] focus-visible:bg-[rgb(var(--background-primary))] focus-visible:outline-none"
-    >
-      <span className="text-[rgb(var(--text-tertiary))]" aria-hidden="true">
-        {icon}
-      </span>
-      {children}
-    </Link>
+    <li>
+      <Link
+        to={to}
+        onClick={onClick}
+        className="flex min-h-11 w-full items-center gap-3 px-3.5 py-1 text-sm text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-primary))] focus-visible:bg-[rgb(var(--background-primary))] focus-visible:outline-none"
+      >
+        <span className="text-[rgb(var(--text-tertiary))]" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate">{children}</span>
+          {detail && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{detail}</span>}
+        </span>
+      </Link>
+    </li>
   )
+}
+
+/** A labelled group of the menu, its heading above a rule. */
+function MenuGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="border-t border-[rgb(var(--border-secondary))] py-1">
+      <h3 className="m-0 px-3.5 pb-0.5 pt-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{label}</h3>
+      <ul className="m-0 list-none p-0">{children}</ul>
+    </section>
+  )
+}
+
+function ModuleIcon({ module }: { module: string }) {
+  const Icon = SIDEBAR_MODULES[module as SidebarModule]?.icon
+  return Icon ? <Icon className="h-4.5 w-4.5" /> : null
 }
 
 const Rule = () => <div className="my-1 border-t border-[rgb(var(--border-secondary))]" />
 
-/** What the avatar opens: identity, appearance, language, your pages, sign out. */
+/**
+ * What the avatar opens (P-4, S7-06): identity, appearance and language, then
+ * You / This school / Organization and "Set up in their module", each filtered
+ * by the sidebar's ABAC rules, then sign out.
+ */
 function AccountPanel({ close }: { close: () => void }) {
   const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
+  const signOut = useAuthStore((s) => s.signOut)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const { activeSchool } = useActiveSchool()
   const { t, i18n } = useTranslation('nav')
   const { theme, setTheme } = useThemeStore()
   const avatarSrc = useCurrentUserAvatar()
   const saveLanguage = useSaveLanguage()
+  const groups = useSecureNavGroups(ACCOUNT_MENU_GROUPS).filter((g) => g.items.length > 0)
+  const setup = useSecureNavGroups(ACCOUNT_MENU_SETUP).filter((g) => g.items.length > 0)
+  // The module's own words for what it sets up: its first two pages, and an ellipsis when there are more.
+  const setupDetail = (items: NavItem[]) => {
+    const words = items.slice(0, 2).map((i) => t(`sidebar.${i.id}`, { defaultValue: i.label }))
+    return items.length > 2 ? t('accountSheet.setupMore', { list: words.join(', ') }) : words.join(', ')
+  }
 
   if (!user) return null
   const name = user.displayName || user.name
@@ -50,7 +83,7 @@ function AccountPanel({ close }: { close: () => void }) {
   return (
     <>
       <div className="flex items-center gap-3 p-3.5">
-        <Avatar name={user.name} src={avatarSrc} size="lg" shape="circle" />
+        <Avatar decorative name={user.name} src={avatarSrc} size="lg" shape="circle" />
         <span className="min-w-0">
           <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</b>
           <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{user.email}</span>
@@ -81,22 +114,30 @@ function AccountPanel({ close }: { close: () => void }) {
         </span>
         <LanguagePicker size="sm" inline label={t('language')} value={normalizePlatformLanguage(i18n.language)} onChange={saveLanguage} />
       </div>
-      <Rule />
-      <MenuLink to="/settings/account" icon={<CircleUser className="h-4.5 w-4.5" />} onClick={close}>
-        {t('sidebar.my-account')}
-      </MenuLink>
-      <MenuLink to="/settings/security" icon={<KeyRound className="h-4.5 w-4.5" />} onClick={close}>
-        {t('sidebar.security')}
-      </MenuLink>
-      <MenuLink to="/settings" icon={<LayoutGrid className="h-4.5 w-4.5" />} onClick={close}>
-        {t('userMenu.allSettings')}
-      </MenuLink>
+      {groups.map((group) => (
+        <MenuGroup key={group.id} label={t(`accountSheet.groups.${group.id}`)}>
+          {group.items.map((item) => (
+            <MenuLink key={item.id} to={item.href!} icon={<item.icon className="h-4.5 w-4.5" />} onClick={close}>
+              {t(`sidebar.${item.id}`, { defaultValue: item.label })}
+            </MenuLink>
+          ))}
+        </MenuGroup>
+      ))}
+      {setup.length > 0 && (
+        <MenuGroup label={t('accountSheet.groups.set-up')}>
+          {setup.map(({ id, items }) => (
+            <MenuLink key={id} to={items[0].href!} icon={<ModuleIcon module={id} />} onClick={close} detail={setupDetail(items)}>
+              {t(`module.${id}`)}
+            </MenuLink>
+          ))}
+        </MenuGroup>
+      )}
       <Rule />
       <button
         type="button"
         onClick={() => {
           close()
-          void logout()
+          void signOut()
         }}
         className={cn(
           'mb-1 flex min-h-11 w-full items-center gap-3 px-3.5 text-left text-sm text-[rgb(var(--text-primary))]',
@@ -124,7 +165,7 @@ export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet
   const label = t('userMenu.label', { name: user.displayName || user.name })
   const avatar = (
     <span className="h-8 w-8 overflow-hidden rounded-full">
-      <Avatar name={user.name} src={avatarSrc} size="sm" shape="circle" />
+      <Avatar decorative name={user.name} src={avatarSrc} size="sm" shape="circle" />
     </span>
   )
 
@@ -158,7 +199,7 @@ export function UserMenu({ variant = 'popover' }: { variant?: 'popover' | 'sheet
         anchor="bottom end"
         role="dialog"
         aria-label={label}
-        className="z-50 w-80 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
+        className="z-50 max-h-(--anchor-max-height) w-80 overflow-y-auto overscroll-contain rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
       >
         {({ close }) => <AccountPanel close={close} />}
       </PopoverPanel>

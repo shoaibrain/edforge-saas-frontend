@@ -82,3 +82,35 @@ describe('MoneyPanel wallets (FIT-6)', () => {
     expect(screen.getByRole('radio', { name: 'gateway.khalti' }).getAttribute('aria-checked')).toBe('true')
   })
 })
+
+describe('MoneyPanel record bar (S13-17)', () => {
+  it('keeps Record in a sticky save bar at the foot of the panel, with the amount in words', () => {
+    const props = panel({ allocation: { ...allocation, applied: 1500 } })
+    const record = screen.getByRole('button', { name: 'takePayment.money.record' })
+    const bar = record.closest('.sticky')
+    expect(bar).not.toBeNull()
+    expect(bar?.className).toContain('bottom-0')
+    // The panel itself no longer clips, so the bar can stick while the page scrolls.
+    expect(screen.getByRole('region', { name: 'takePayment.money.label' }).className).not.toContain('overflow-hidden')
+    expect(bar).toHaveTextContent(/fifteen hundred|one thousand five hundred/i)
+    fireEvent.click(record)
+    expect(props.onRecord).toHaveBeenCalledTimes(1)
+  })
+
+  it('says what is missing on the button until the payment can be recorded', () => {
+    panel({ blocked: 'Pick who to bill' })
+    expect(screen.getByRole('button', { name: 'Pick who to bill' }).closest('.sticky')).not.toBeNull()
+  })
+
+  it('a blocked button is muted and described by the reason; a ready one is neither (R9)', () => {
+    panel({ blocked: 'Pick who to bill' })
+    const blocked = screen.getByRole('button', { name: 'Pick who to bill' })
+    expect(blocked).toHaveAccessibleDescription('Pick who to bill')
+    expect(blocked.className).toContain('bg-[rgb(var(--background-tertiary))]')
+    cleanup()
+    panel()
+    const ready = screen.getByRole('button', { name: 'takePayment.money.record' })
+    expect(ready).not.toHaveAttribute('aria-describedby')
+    expect(ready.className).not.toContain('bg-[rgb(var(--background-tertiary))]')
+  })
+})

@@ -82,6 +82,22 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true },
       grep: /@phone/,
     },
+    // Agent-checkable demos on a built deploy (S0-05): the Vercel preview of the
+    // integration branch when PREVIEW_URL is set (pass VERCEL_AUTOMATION_BYPASS_SECRET
+    // if the preview is protected), else the CI build output on PLAYWRIGHT_BASE_URL.
+    // Mocked session + parity school; never a real login or tenant data.
+    {
+      name: 'preview',
+      testDir: './e2e/preview',
+      use: { ...devices['Desktop Chrome'], baseURL: process.env.PREVIEW_URL ?? baseURL },
+    },
+    // Signed-in screenshots for parity evidence (S0-06): routes in e2e/screens/routes.ts
+    // at 375 / 820 / 1280 in light and dark → e2e/screens/out/*.png (CI artifact).
+    {
+      name: 'screens',
+      testDir: './e2e/screens',
+      use: { ...devices['Desktop Chrome'] },
+    },
     // Nightly / on-demand: everything except the agent seed harness.
     {
       name: 'full',
@@ -99,13 +115,6 @@ export default defineConfig({
         env: {
           ...(process.env as Record<string, string>),
           PUBLIC_FINANCE_CHARGE_ADJUSTMENTS: process.env.PUBLIC_FINANCE_CHARGE_ADJUSTMENTS ?? 'true',
-          // Wave-4 academics pages ship dark behind frontend flags; e2e turns them on
-          // (non-production builds only, packages/config/src/acad-flags.ts).
-          VITE_ACAD_UI_FLAG_OVERRIDES:
-            process.env.VITE_ACAD_UI_FLAG_OVERRIDES ??
-            JSON.stringify({ acadCourseDetail: 'all', acadOverviewToday: 'all' }),
-          // The calendar homes ship behind calendarHomes (packages/config/src/calendar-flags.ts).
-          VITE_CALENDAR_UI_FLAG_OVERRIDES: process.env.VITE_CALENDAR_UI_FLAG_OVERRIDES ?? JSON.stringify({ calendarHomes: 'all' }),
         },
       }
     : undefined,

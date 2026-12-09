@@ -5,9 +5,8 @@
  * Morning (`half_day_am`) or Afternoon (`half_day_pm`), all three accepted by
  * the create-leave contract; BS dates; the school days it takes; a reason.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { toast } from 'sonner'
 import type { LeaveDurationType, LeaveType } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
@@ -17,8 +16,7 @@ import { Avatar, EmptyState, FormSection, GroupedList, ListRow, MobilePageFrame,
 import { Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
-import { useApproveLeave, useCreateLeaveRequest } from '../../hooks/useStaff'
-import { parseApiError } from '../../services/people.service'
+import { useRecordLeave } from '../../hooks/useLeaveDecisions'
 import { daysBetween, jobKey, leaveTypeKey, offeredLeaveTypes, weekdayOf, workingDaysOff, type LeaveSearch } from '../../lib/people'
 import { SchoolDateField } from '../../components/people-ui/SchoolDateField'
 
@@ -35,9 +33,8 @@ export function PhoneRecordLeave() {
   const archetype = useTenantContext().archetype ?? null
   const { today } = useSchoolDate()
   const schoolDays = useSchoolDays(schoolId)
-  const roster = usePeopleRoster(schoolId)
-  const create = useCreateLeaveRequest()
-  const approve = useApproveLeave()
+  const roster = usePeopleRoster(schoolId, { classrooms: true })
+  const recorder = useRecordLeave()
   const offered = offeredLeaveTypes(archetype)
   const [mode, setMode] = useState<Mode>('record')
   const [staffId, setStaffId] = useState<string | null>(search.who ?? null)
@@ -47,9 +44,6 @@ export function PhoneRecordLeave() {
   const [to, setTo] = useState(search.day ?? today)
   const [reason, setReason] = useState('')
   const [picker, setPicker] = useState<null | 'who' | 'type'>(null)
-  const [busy, setBusy] = useState(false)
-  /** The request a Record created whose approval failed: a retry approves it instead of creating a second one. */
-  const created = useRef<{ key: string; leaveId: string; staffName: string } | undefined>(undefined)
   const n = (v: number) => localDigits(v, i18n.language)
 
   const people = useMemo(() => roster.rows.filter((r) => r.onStaff && r.today.kind !== 'suspended'), [roster.rows])
@@ -65,27 +59,8 @@ export function PhoneRecordLeave() {
 
   const save = async () => {
     if (!valid || !person || days <= 0) return
-    setBusy(true)
-    const key = [person.id, from, end, type, when, mode].join('|')
-    if (created.current?.key !== key) created.current = undefined
-    try {
-      if (!created.current) {
-        const made = await create.mutateAsync({
-          staffId: person.id,
-          data: { leaveType: type, startDate: from, endDate: end, durationType: when as LeaveDurationType, ...(reason.trim() && { reason: reason.trim() }) },
-        })
-        created.current = { key, leaveId: made.leaveId, staffName: made.staffName }
-      }
-      const made = created.current
-      if (mode === 'record') await approve.mutateAsync({ staffId: person.id, leaveId: made.leaveId, data: { approvalNotes: t('leaveBoard.record.note') } })
-      created.current = undefined
-      toast.success(mode === 'record' ? t('leaveBoard.done.recorded', { name: made.staffName }) : t('leaveBoard.phone.requested', { name: made.staffName }))
-      close({ sel: made.leaveId, f: mode === 'record' ? 'all' : undefined })
-    } catch (err) {
-      toast.error(parseApiError(err).message)
-    } finally {
-      setBusy(false)
-    }
+    const made = await recorder.submit({ staffId: person.id, leaveType: type, startDate: from, endDate: end, durationType: when as LeaveDurationType, reason }, mode === 'record')
+    if (made) close({ sel: made.leaveId, f: mode === 'record' ? 'all' : undefined })
   }
 
   const frame = (children: React.ReactNode, bottomBar?: React.ReactNode) => (
@@ -110,7 +85,7 @@ export function PhoneRecordLeave() {
           value={
             person ? (
               <span className="inline-flex items-center gap-2 text-base text-[rgb(var(--text-primary))]">
-                <Avatar name={person.name} size="sm" className="ring-0" />
+                <Avatar decorative name={person.name} size="sm" className="ring-0" />
                 {person.name}
               </span>
             ) : (
@@ -166,7 +141,7 @@ export function PhoneRecordLeave() {
         label: mode === 'record' ? t('leaveBoard.phone.recordDays', { count: days, n: n(days) }) : t('leaveBoard.phone.requestDays', { count: days, n: n(days) }),
         onPress: () => void save(),
         disabled: !valid || days <= 0,
-        busy,
+        busy: recorder.busy,
       }}
     />,
   )

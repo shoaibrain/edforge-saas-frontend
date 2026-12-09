@@ -35,10 +35,23 @@ export interface StaffSearch {
   sort?: StaffSort
   view?: 'cards'
   sel?: string
-  /** How many rows show: 15, then "Show N more". */
-  shown?: number
+  /** The list's page, 1-based; absent = 1 (#790 S6-06). */
+  page?: number
+  /** Rows a page: 25 (absent), 50 or 100. */
+  size?: number
   /** The phone list's filters. */
   filters?: string
+}
+
+/** A page number above 1, or undefined (page 1 stays out of the URL). */
+export const pageParam = (v: unknown): number | undefined => {
+  const n = Number(str(v))
+  return Number.isInteger(n) && n > 1 ? n : undefined
+}
+/** 50 or 100 rows a page; 25, the default, stays out of the URL. */
+export const sizeParam = (v: unknown): number | undefined => {
+  const n = Number(str(v))
+  return n === 50 || n === 100 ? n : undefined
 }
 
 export function validateStaffSearch(raw: Raw): StaffSearch {
@@ -51,10 +64,8 @@ export function validateStaffSearch(raw: Raw): StaffSearch {
     sort: oneOf(raw.sort, STAFF_SORTS),
     view: oneOf(raw.view, ['cards'] as const),
     sel: str(raw.sel),
-    shown: (() => {
-      const n = Number(str(raw.shown))
-      return Number.isInteger(n) && n > 15 ? n : undefined
-    })(),
+    page: pageParam(raw.page),
+    size: sizeParam(raw.size),
     filters: filterParam(raw.filters),
   }
 }
@@ -102,6 +113,10 @@ export interface LeaveSearch {
   type?: string
   job?: string
   sort?: 'asked' | 'name'
+  /** The list's page, 1-based; absent = 1. */
+  page?: number
+  /** Rows a page: 25 (absent), 50 or 100. */
+  size?: number
   /** The phone list's filters. */
   filters?: string
 }
@@ -118,6 +133,8 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     type: str(raw.type),
     job: str(raw.job),
     sort: oneOf(raw.sort, ['asked', 'name'] as const),
+    page: pageParam(raw.page),
+    size: sizeParam(raw.size),
     filters: filterParam(raw.filters),
   }
 }

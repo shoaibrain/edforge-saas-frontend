@@ -1,8 +1,7 @@
 // spec: #717 calendar plan SY-01, SY-02a, SY-05, SY-08 (QA-01)
 // seed: e2e/tests/seed.spec.ts
 //
-// The school year planner at /academics/setup/year, behind calendarHomes (the
-// e2e dev server turns it on through VITE_CALENDAR_UI_FLAG_OVERRIDES). Phones:
+// The school year planner at /academics/setup/year. Phones:
 // months grouped by term with a Today pill, exam weeks as rows, no sideways
 // scroll at 390 and 360. Desktop: the old Settings links land on the right
 // panel, and ?step=day lands on Periods and bells (PD-01). Written, not run
@@ -85,16 +84,24 @@ test.describe('School year planner on phones — principal', () => {
       await expect(page.getByText('Term 1 and Term 2')).toBeVisible()
       await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
-      await expectTapTargets(page.getByRole('button', { name: 'More actions' }))
+      await expectTapTargets(page.getByRole('region', { name: 'Year status' }).getByRole('button', { name: 'Close the year' }))
     })
   }
 
-  test('the actions sheet offers the old planner @phone', async ({ page }) => {
+  test('no old planner entry is left (S5-10) @phone', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
-    await page.getByRole('button', { name: 'More actions' }).click()
-    const sheet = page.getByRole('dialog', { name: 'School year' })
-    await expect(sheet.getByText('Open in the old planner')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
+    await expect(page.getByText(/old planner/i)).toHaveCount(0)
+    // One year and a week that only a TenantAdmin changes: the actions sheet has nothing to hold.
+    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0)
+  })
+
+  test('Close the year sits with the year status rows and opens the flow @phone', async ({ page }) => {
+    await mockYear(page)
+    await page.goto('/academics/setup/year')
+    await page.getByRole('region', { name: 'Year status' }).getByRole('button', { name: 'Close the year' }).click()
+    await expect(page.getByRole('dialog', { name: 'Close 2083' })).toBeVisible()
   })
 })
 

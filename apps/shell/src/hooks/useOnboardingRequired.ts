@@ -9,9 +9,9 @@
  * 5. Otherwise, onboarding is required
  */
 
+import { onboardingCompletedKey } from '@edforge/config/user-storage'
 import { useShell } from '../lib/shell-context'
 
-const COMPLETED_KEY_PREFIX = 'edforge-onboarding-completed-'
 
 export function useOnboardingRequired(): {
   onboardingRequired: boolean
@@ -24,7 +24,7 @@ export function useOnboardingRequired(): {
     return { onboardingRequired: false, isLoading: false }
   }
 
-  const localKey = `${COMPLETED_KEY_PREFIX}${user.tenantId}`
+  const localKey = onboardingCompletedKey(user.tenantId)
 
   // Fast path: check localStorage cache (before any loading gate so a
   // completed tenant never waits on the settings fetch)

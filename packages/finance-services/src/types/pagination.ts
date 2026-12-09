@@ -30,4 +30,15 @@ export interface StudentAccountListParams extends FinanceListQueryParams {
   /** Student name or student number; the server searches every account (≥ 2 characters). */
   search?: string
   hasOutstandingBalance?: boolean
+  /** `active`: only the accounts of students the school's roster has as active (list and summary). */
+  enrollment?: 'active'
+  /**
+   * Rank the accounts with overdue invoices, highest first (R4B-5). One page
+   * only (≤100, no cursor); accounts with nothing past due are left out.
+   */
+  sort?: 'daysLate' | 'overdueAmount'
+  /** With `sort`: only accounts at least this many days late. */
+  minDaysLate?: number
+  /** `payerContact`: each row's payer contact. */
+  include?: 'payerContact'
 }

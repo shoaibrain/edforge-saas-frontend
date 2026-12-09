@@ -10,7 +10,7 @@ import { Button, InlineAlert, ConfirmSheet } from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { useReopenSection } from '../../hooks/useSections'
-import { classroomTitle } from '../../lib/add-students'
+import { classroomTitle } from '../../lib/classroom-title'
 import { closeReasonKey, reopenRefusal } from '../../lib/classroom-lifecycle'
 import type { SectionWave1 } from '../../types/wave1'
 

@@ -13,12 +13,18 @@ const ids = (model: DockModel) => ('places' in model ? model.places.map((p) => p
 describe('deriveDock: spec §4.2, one row per persona and route', () => {
   it.each([
     ['admin', '/home'],
-    ['principal', '/home'],
     ['admin', '/'],
   ] as const)('%s at %s: Level 1, Today, Academics, People, Finance, Today active', (persona, path) => {
     const model = dock(path, persona)
     expect(model.level).toBe('root')
     expect(ids(model)).toEqual(['home', 'academics', 'people', 'finance'])
+    expect((model as Level<'root'>).activeId).toBe('home')
+  })
+
+  it('a principal at /home: Level 1, Today, Academics, People, with no Finance place (P-4)', () => {
+    const model = dock('/home', 'principal')
+    expect(model.level).toBe('root')
+    expect(ids(model)).toEqual(['home', 'academics', 'people'])
     expect((model as Level<'root'>).activeId).toBe('home')
   })
 
@@ -115,8 +121,8 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['accountant', '/finance/configuration', '/finance'],
     // Not one of the accountant's places: Today opens it pushed (#777 QA A-2).
     ['accountant', '/finance/invoices', '/home'],
-    ['admin', '/people/access', '/people'],
-    ['admin', '/people/roles', '/people'],
+    ['admin', '/settings/organization/access', '/settings'],
+    ['admin', '/settings/organization/roles', '/settings'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
     expect(dock(path, persona)).toEqual({ level: 'pushed', parent })
   })
@@ -156,10 +162,13 @@ describe('deriveDock rules', () => {
     }
   })
 
-  it('a classroom list sibling (create, report card) is not a pushed record', () => {
-    expect(pushedParent('/academics/classrooms/report-card')).toBeNull()
-    expect(dock('/academics/classrooms/report-card', 'admin').level).toBe('module')
+  it('a classroom list sibling (create) is not a pushed record', () => {
+    expect(pushedParent('/academics/classrooms/create')).toBeNull()
     expect(pushedParent('/academics/classrooms')).toBeNull()
+  })
+
+  it('the old report-card URL (deleted, S2-07) is no longer a list sibling: it redirects before the dock sees it', () => {
+    expect(pushedParent('/academics/classrooms/sec-1')).toBe('/academics/classrooms')
   })
 
   it('a trailing slash changes nothing', () => {
@@ -184,9 +193,10 @@ describe('deriveDock rules', () => {
     expect(dock('/academics/grades', null)).toEqual({ level: 'portal' })
   })
 
-  it('the switcher lists Today and the modules, with no badges', () => {
+  it("the switcher lists the persona's Level 1 places, with no badges", () => {
+    expect((dock('/finance/payments', 'admin') as Level<'module'>).switcher.map((p) => p.id)).toEqual(['home', 'academics', 'people', 'finance'])
     const model = dock('/academics/students', 'principal', {}, { classesNotMarked: 3, staffCantSignIn: 2 }) as Level<'module'>
-    expect(model.switcher.map((p) => p.id)).toEqual(['home', 'academics', 'people', 'finance'])
+    expect(model.switcher.map((p) => p.id)).toEqual(['home', 'academics', 'people'])
     expect(model.switcher.every((p) => p.badge === 0)).toBe(true)
   })
 })
@@ -207,19 +217,26 @@ describe('deriveDock badges', () => {
   })
 
   it('an unknown count draws nothing, and a negative one is never drawn', () => {
-    expect(badges(dock('/home', 'principal'))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
+    expect(badges(dock('/home', 'admin'))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
     expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: -2 }))).toEqual({ home: 0, classes: 0, students: 0 })
   })
 
   it('a teacher sees their own classes not marked on Classes', () => {
     expect(badges(dock('/home', 'teacher', {}, { classesNotMarked: 2 }))).toEqual({ home: 0, classes: 2, students: 0 })
   })
+
+  it('the Schools hub spans every school, so no module carries a badge there (P-6, S12-05)', () => {
+    expect(badges(dock('/schools', 'admin', {}, counts))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
+    expect(badges(dock('/schools/', 'admin', {}, counts))).toEqual({ home: 0, academics: 0, people: 0, finance: 0 })
+    // leaving the hub brings them back
+    expect(badges(dock('/home', 'admin', {}, counts))).toEqual({ home: 0, academics: 4, people: 6, finance: 9 })
+  })
 })
 
 describe('deriveDock badges: one figure per module on both levels (§4.5, #777 QA P-1, P-2)', () => {
   const badges = (model: DockModel) => Object.fromEntries(('places' in model ? model.places : []).map((p) => [p.id, p.badge]))
-  const level1 = (counts: DockCounts) => badges(dock('/home', 'principal', {}, counts))
-  const level2 = (path: string, counts: DockCounts) => badges(dock(path, 'principal', {}, counts))
+  const level1 = (counts: DockCounts) => badges(dock('/home', 'admin', {}, counts))
+  const level2 = (path: string, counts: DockCounts) => badges(dock(path, 'admin', {}, counts))
 
   it('the lead item moves to its place on Level 2, and no other place in the module carries one', () => {
     const counts = { classesNotMarked: 4, examsToPublish: 10 }

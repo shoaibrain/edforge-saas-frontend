@@ -80,6 +80,8 @@ export interface StudentCount {
   enrolled: number
   /** Present among the students marked; null until someone is marked. */
   rate: number | null
+  /** Students marked absent today, when the read counts them. */
+  absent?: number
 }
 
 /** "92%": a whole percentage that never rounds up to 100 or down to 0. */
@@ -194,6 +196,16 @@ export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
   accountant: ['takePayment', 'collected', 'overdue', 'dueWeek'],
 }
 
+/**
+ * The wide band's columns where they differ from the phone's cards (P-1, round 4):
+ * the strip already names the classrooms not marked, so the principal's band
+ * shows today's fees in that place; "Coming up" is a panel, not a column.
+ */
+export const WIDE_ORDER: Partial<Record<PhonePersona, readonly DeckId[]>> = {
+  admin: ['attendance', 'fees', 'signIns', 'exams'],
+  principal: ['attendance', 'fees', 'exams', 'staffAway'],
+}
+
 /** Today's collection as cash and bank (every gateway but cash: bank transfer, cheque, wallets). */
 export interface CashBankSplit {
   cash: number
@@ -288,9 +300,10 @@ function candidate(id: DeckId, input: DeckInput): DeckCard | null {
   }
 }
 
-/** The role's card row: its cards in order, the brand card always first, the rest only with data. */
-export function todayDeck(persona: PhonePersona, input: DeckInput): DeckCard[] {
-  return DECK_ORDER[persona].flatMap((id) => {
+/** The role's card row (or, `wide`, its band columns): its cards in order, the brand card always first, the rest only with data. */
+export function todayDeck(persona: PhonePersona, input: DeckInput, { wide = false }: { wide?: boolean } = {}): DeckCard[] {
+  const order = (wide && WIDE_ORDER[persona]) || DECK_ORDER[persona]
+  return order.flatMap((id) => {
     const card = candidate(id, input)
     return card ? [card] : []
   })
@@ -308,16 +321,20 @@ export type NeedRow =
   | { id: 'signIns'; count: number }
   | { id: 'overdueAccounts'; count: number }
   | { id: 'examResults'; count: number }
+  /** Classrooms with no classwork this term (#1628 R4B-2): the school's, or a teacher's own. */
+  | { id: 'noClasswork'; count: number; mine: boolean }
   | { id: 'marksLeft'; className: string; left: number }
   | { id: 'draftInvoices'; count: number }
+  /** A freshly onboarded school's setup, the getting-started checklist as one row (S9-07): its next step. */
+  | { id: 'setup'; done: number; total: number; href: string }
 
-type NeedKind = 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'marksLeft' | 'draftInvoices'
+type NeedKind = 'setup' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
 export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
-  admin: ['classes', 'signIns', 'overdueAccounts', 'examResults'],
-  principal: ['classes', 'examResults', 'signIns'],
-  teacher: ['classes', 'marksLeft'],
+  admin: ['setup', 'classes', 'signIns', 'overdueAccounts', 'examResults', 'noClasswork'],
+  principal: ['classes', 'examResults', 'signIns', 'noClasswork'],
+  teacher: ['classes', 'noClasswork', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
 }
 
@@ -333,14 +350,20 @@ export interface NeedsInput {
   /** Student accounts more than 30 days overdue (dashboard summary `overdueAccounts.over30`). */
   overdueAccounts?: number | null
   examResults?: number | null
+  /** Classrooms with no classwork this term; null when not known. A teacher's are their own. */
+  noClasswork?: number | null
   /** No source yet. */
   marksLeft?: { className: string; left: number } | null
   draftInvoices?: number | null
+  /** The school's setup while it is unfinished and not dismissed; null when not shown. */
+  setup?: SetupProgress | null
 }
 
 export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[] {
   return NEEDS_ORDER[persona].flatMap((kind): NeedRow[] => {
     switch (kind) {
+      case 'setup':
+        return input.setup && input.setup.done < input.setup.total ? [{ id: 'setup', ...input.setup }] : []
       case 'classes': {
         if (persona !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
         const mine = input.myClassesNotMarked ?? []
@@ -353,12 +376,52 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
         return positive(input.overdueAccounts) ? [{ id: 'overdueAccounts', count: input.overdueAccounts }] : []
       case 'examResults':
         return positive(input.examResults) ? [{ id: 'examResults', count: input.examResults }] : []
+      case 'noClasswork':
+        return positive(input.noClasswork) ? [{ id: 'noClasswork', count: input.noClasswork, mine: persona === 'teacher' }] : []
       case 'marksLeft':
         return input.marksLeft && positive(input.marksLeft.left) ? [{ id: 'marksLeft', ...input.marksLeft }] : []
       case 'draftInvoices':
         return positive(input.draftInvoices) ? [{ id: 'draftInvoices', count: input.draftInvoices }] : []
     }
   })
+}
+
+// ---------------------------------------------------------------------------
+// Setting up a school (the getting-started checklist, S9-07)
+// ---------------------------------------------------------------------------
+
+export interface SetupProgress {
+  done: number
+  total: number
+  /** The first step not done. */
+  href: string
+}
+
+export const SCHOOL_SETUP_HREF = '/settings/organization/schools/new'
+
+/**
+ * The school's setup steps that Today's own reads can check, in order: a
+ * school, its year, its classrooms, students in them. `null` facts are not
+ * known yet, and the row waits. Inviting the team and fee structures were
+ * never checked (always open until dismissed), so they are not counted.
+ */
+export function setupProgress(facts: {
+  hasSchool: boolean
+  /** Null while the year read is answering. */
+  hasYear: boolean | null
+  classrooms: number | null
+  students: number | null
+}): SetupProgress | null {
+  const noYear = facts.hasYear === false
+  const steps: Array<[boolean | null, string]> = [
+    [facts.hasSchool, SCHOOL_SETUP_HREF],
+    [facts.hasYear, '/academics/setup/year'],
+    [noYear ? false : facts.classrooms === null ? null : facts.classrooms > 0, '/academics/classrooms'],
+    [noYear ? false : facts.students === null ? null : facts.students > 0, '/academics/students'],
+  ]
+  if (facts.hasSchool && steps.some(([done]) => done === null)) return null
+  const next = steps.find(([done]) => !done)
+  return { done: steps.filter(([done]) => done === true).length, total: steps.length, href: next ? next[1] : SCHOOL_SETUP_HREF }
 }
 
 // ---------------------------------------------------------------------------
@@ -379,9 +442,4 @@ export function dueWeekOf(
   due: { count: number; accountCount: number; amount: number } | null | undefined,
 ): { amount: number; invoices: number; accounts: number } | null {
   return due ? { amount: due.amount, invoices: due.count, accounts: due.accountCount } : null
-}
-
-/** Overdue invoices, from the year's aging buckets (`minDays` 1 and up). */
-export function overdueInvoices(aging: ReadonlyArray<{ minDays: number; count: number }>): number {
-  return aging.filter((b) => b.minDays >= 1).reduce((n, b) => n + b.count, 0)
 }

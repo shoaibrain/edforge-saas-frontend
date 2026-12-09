@@ -98,7 +98,7 @@ export function PhoneFamilies() {
           {rows.map((f) => (
             <ListRow
               key={f.id}
-              leading={<Avatar name={f.primaryContact.name || f.name} size="md" className="ring-0" />}
+              leading={<Avatar decorative name={f.primaryContact.name || f.name} size="md" className="ring-0" />}
               title={f.name}
               subtitle={
                 <>

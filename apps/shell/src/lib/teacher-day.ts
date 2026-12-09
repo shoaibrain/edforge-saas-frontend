@@ -175,3 +175,38 @@ export function teacherDay(input: {
     lastEnd: classes.reduce((end, c) => (minutesOf(c.end) > minutesOf(end) ? c.end : end), classes[0].end),
   }
 }
+
+/** One period of the dated timetable (#1628 R4B-11), as the day needs it. */
+export interface DatedPeriod {
+  classPeriodId: string
+  sectionId: string
+  periodName: string | null
+  startTime: string | null
+  endTime: string | null
+  cover: { substituteName?: string } | null
+}
+
+/**
+ * The bell schedule with the date's own times: a period the dated timetable
+ * timed keeps those times (a half day, an exam day), and a timed period the
+ * weekly schedule does not list is added as a class period. A period the
+ * timetable could not time keeps the weekly times.
+ */
+export function withDatedTimes(periods: readonly DayPeriod[], dated: readonly DatedPeriod[]): DayPeriod[] {
+  const timed = new Map(dated.filter((d) => d.startTime && d.endTime).map((d) => [d.classPeriodId, d]))
+  const out = periods.map((p) => {
+    const d = timed.get(p.periodId)
+    return d ? { ...p, startTime: d.startTime!, endTime: d.endTime! } : p
+  })
+  const listed = new Set(periods.map((p) => p.periodId))
+  for (const d of timed.values()) {
+    if (!listed.has(d.classPeriodId)) out.push({ periodId: d.classPeriodId, classPeriodName: d.periodName ?? '', startTime: d.startTime!, endTime: d.endTime!, periodType: 'instructional' })
+  }
+  return out
+}
+
+/** Who covers a class today: the substitute's name, '' when unnamed, null when no cover is known. */
+export function coverOf(dated: readonly DatedPeriod[], sectionId: string, periodId: string): string | null {
+  const p = dated.find((d) => d.sectionId === sectionId && d.classPeriodId === periodId)
+  return p?.cover ? (p.cover.substituteName ?? '') : null
+}

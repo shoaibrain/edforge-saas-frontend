@@ -18,10 +18,12 @@
 
 import type { Page } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { schoolDay } from './school-day'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID, academicYearName: AY_NAME } = E2E_TENANT
 
-const today = () => new Date().toISOString().split('T')[0]
+// The school's day, not the UTC day: from 18:15 UTC Kathmandu is on tomorrow.
+const today = () => schoolDay()
 function json(body: unknown) {
   return { status: 200, contentType: 'application/json', body: JSON.stringify(body) }
 }
@@ -29,17 +31,25 @@ function json(body: unknown) {
 /**
  * Deterministic roster shared across students/sections mocks. `fullName` is the
  * field StudentTable actually renders (accessorKey 'fullName') — include it
- * alongside first/last so both consumers resolve.
+ * alongside first/last so both consumers resolve. `currentGradeLevel` is the
+ * StudentResponseDto grade the Students list groups its rows by.
  */
 export const ACADEMICS_ROSTER = [
-  { id: 'stu-aarav', studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', fullName: 'Aarav Sharma', gradeLevel: '9', status: 'active', studentNumber: '001' },
-  { id: 'stu-bhavna', studentId: 'stu-bhavna', firstName: 'Bhavna', lastName: 'Poudel', fullName: 'Bhavna Poudel', gradeLevel: '9', status: 'active', studentNumber: '002' },
-  { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', status: 'active', studentNumber: '003' },
+  { id: 'stu-aarav', studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', fullName: 'Aarav Sharma', gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '001' },
+  { id: 'stu-bhavna', studentId: 'stu-bhavna', firstName: 'Bhavna', lastName: 'Poudel', fullName: 'Bhavna Poudel', gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '002' },
+  { id: 'stu-chandra', studentId: 'stu-chandra', firstName: 'Chandra', lastName: 'Thapa', fullName: 'Chandra Thapa', gradeLevel: '10', currentGradeLevel: '10', status: 'active', studentNumber: '003' },
 ]
 
+/**
+ * The seeded classroom's id. A UUID because the classroom page refuses any other
+ * id as "Classroom not found" before it reads (routes/classrooms/$sectionId.tsx),
+ * as the server's ids always are.
+ */
+export const ACADEMICS_SECTION_ID = '3f6c1a2e-8b4d-4c7a-9e21-5d0b7f3a9c64'
+
 const SECTION = {
-  sectionId: 'sec-grade9-math',
-  id: 'sec-grade9-math',
+  sectionId: ACADEMICS_SECTION_ID,
+  id: ACADEMICS_SECTION_ID,
   schoolId: SCHOOL_ID,
   sectionName: 'Grade 9 Math',
   sectionNumber: 'A',
@@ -94,8 +104,15 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   await page.route('**/api/schools/*/academic-years/current**', (r) =>
     r.fulfill(json({ yearId: AY_ID, schoolId: SCHOOL_ID, name: AY_NAME, startDate: '2025-04-14', endDate: '2026-04-13', isCurrent: true, status: 'active' })),
   )
+  // GradingPeriodResponseDto (shared-types): termId, dates, sequence and isActive are always sent.
   await page.route('**/api/schools/*/academic-years/*/grading-periods**', (r) =>
-    r.fulfill(json({ items: [{ id: 'term-1', gradingPeriodId: 'term-1', name: 'Term 1', schoolId: SCHOOL_ID, academicYearId: AY_ID }] })),
+    r.fulfill(json({
+      items: [{
+        termId: 'term-1', id: 'term-1', gradingPeriodId: 'term-1', yearId: AY_ID, academicYearId: AY_ID, schoolId: SCHOOL_ID,
+        name: 'Term 1', termType: 'year', sequence: 1, startDate: '2025-04-14', endDate: '2026-04-13', isActive: true,
+        createdAt: '2025-04-01T00:00:00.000Z', updatedAt: '2025-04-01T00:00:00.000Z',
+      }],
+    })),
   )
 
   // Overview dashboard + enrollment summary.
@@ -121,15 +138,71 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
     r.fulfill(json({ items: students, hasMore: false, lastEvaluatedKey: undefined, total: students.length })),
   )
   await page.route('**/api/academics/attendance/student-trends**', (r) => r.fulfill(json({ trends: {} })))
+  // The Students page's other reads on open: possible duplicates and the school's families
+  // (DuplicateCandidatesResponse / FamilyListResponse, both `items` lists), none seeded.
+  await page.route('**/api/academics/students/duplicate-candidates**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.route('**/api/academics/schools/*/families?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
+  await page.route('**/api/academics/schools/*/contacts**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
 
   // Sections (classrooms) — some consumers read `items`, the attendance
   // fixture reads `sections`; provide both to be shape-agnostic.
   await page.route('**/api/academics/sections?**', (r) => r.fulfill(json({ items: sections, sections, total: sections.length })))
   await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students, total: students.length })))
+  // The class list's one-read summary (SectionsSummaryResponseDto) and its grade-mismatch report:
+  // every seeded classroom with its roster count, nothing marked today, no gradebook term asked.
+  await page.route('**/api/academics/sections/summary**', (r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json({
+      schoolId: SCHOOL_ID,
+      date: params.get('date') ?? today(),
+      termId: params.get('termId'),
+      items: sections.map((s) => ({
+        sectionId: s.sectionId,
+        sectionName: s.sectionName ?? undefined,
+        sectionNumber: s.sectionNumber ?? undefined,
+        courseName: s.courseName ?? undefined,
+        courseCode: s.courseCode ?? undefined,
+        studentCount: Number(s.currentEnrollment ?? 0),
+        attendance: { recordedCount: 0, byStatus: {}, state: Number(s.currentEnrollment ?? 0) ? 'not_started' : 'empty' },
+        gradebook: params.get('termId')
+          ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null, assessmentCount: 0, totalCells: 0, enteredCells: 0, blankCount: 0, zeroOnEverythingCount: 0, ready: false }
+          : null,
+      })),
+    }))
+  })
+  await page.route('**/api/academics/sections/grade-mismatches**', (r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, sectionsChecked: sections.length, studentsChecked: totalEnrolled, mismatchCount: 0, sections: [] })))
+  // The classroom page reads its classroom by id (GET /academics/sections/:id); the glob's `*`
+  // stops at `/`, so the roster and the other sub-resources above keep their own mocks.
+  await page.route('**/api/academics/sections/*', (r) => {
+    if (r.request().method() !== 'GET') return r.fallback()
+    const id = new URL(r.request().url()).pathname.split('/').pop()
+    const found = sections.find((s) => s.sectionId === id)
+    // Not a seeded classroom: leave it to the rest (/sections/summary, /sections/grade-mismatches, …).
+    return found ? r.fulfill(json(found)) : r.fallback()
+  })
 
   // Courses (curriculum).
   await page.route('**/api/academics/courses?**', (r) =>
     r.fulfill(json({ items: courses, hasMore: false, lastEvaluatedKey: undefined, total: courses.length })),
+  )
+  // The year's use of each course (Courses tab). Without it the shell catch-all
+  // answered with no `items` and the tab fell to its error screen (S14-06).
+  await page.route('**/api/academics/courses/usage?**', (r) =>
+    r.fulfill(
+      json({
+        academicYearId: AY_ID,
+        items: courses.map((c) => {
+          const mine = sections.filter((s) => s.courseId === c.courseId)
+          return {
+            courseId: c.courseId,
+            offeringCount: mine.length,
+            activeSectionCount: mine.filter((s) => s.isActive).length,
+            teacherCount: new Set(mine.map((s) => s.primaryTeacherId)).size,
+            enrolledStudentCount: mine.reduce((n, s) => n + s.currentEnrollment, 0),
+          }
+        }),
+      }),
+    ),
   )
 
   // Grading policies + grades overview (classrooms gradebook/policies tabs).
@@ -151,6 +224,11 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   )
   await page.route('**/api/academics/attendance/alerts**', (r) => r.fulfill(json({ alerts: [], totalAtRiskCount: 0 })))
   await page.route('**/api/academics/attendance/trend**', (r) => r.fulfill(json([])))
+  // A classroom's day (its glance and the roll-call step): nothing marked yet, one register
+  // per classroom, an ordinary school day. attendance-phone.spec.ts layers its own on top.
+  await page.route('**/api/academics/section-attendance?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.route('**/api/academics/attendance/policy**', (r) => r.fulfill(json({ effectiveMode: 'per_section_granular' })))
+  await page.route('**/api/schools/*/calendar-dates/**', (r) => r.fulfill(json({ isInstructionalDay: true, calendarEvents: [] })))
 
   // Staff (overview staff-roster card + teachers page).
   await page.route('**/api/schools/*/staff**', (r) => r.fulfill(json({ items: [], total: 0 })))

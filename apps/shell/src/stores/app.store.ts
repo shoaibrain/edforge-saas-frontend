@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SCHOOL_SESSION_KEY } from '@edforge/config/user-storage'
 import { armSchoolTransitionErrorToast } from '../lib/query-client'
 
 // ============================================================================
@@ -14,7 +15,6 @@ import { armSchoolTransitionErrorToast } from '../lib/query-client'
 // fields). sessionStorage survives same-tab reloads, dies with the tab, and
 // is removed on logout — so fresh logins and new tabs re-resolve the school
 // (server default first), while mid-session reloads keep the working context.
-const SCHOOL_SESSION_KEY = 'edforge-school-session'
 
 export function getSchoolSessionOwner(): string | null {
   try {

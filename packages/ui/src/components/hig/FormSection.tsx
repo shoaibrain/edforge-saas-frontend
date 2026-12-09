@@ -61,13 +61,18 @@ export interface StickySaveBarAction {
   busy?: boolean
   /** E.g. "Saving…", announced while busy. */
   busyLabel?: string
-  tone?: 'primary' | 'danger'
+  /** `secondary`: muted while the action is not ready yet (it says what is missing). */
+  tone?: 'primary' | 'secondary' | 'danger'
+  /** The id of an element that explains the action, e.g. why it cannot run yet. */
+  describedBy?: string
 }
 
 export interface StickySaveBarProps {
   primary: StickySaveBarAction
   /** A text button on the leading side, e.g. Discard. */
   secondary?: { label: string; onPress: () => void }
+  /** A control before the buttons, e.g. an "Add another" switch on a create form. */
+  leading?: ReactNode
   /** One line above the button: "38 present · 2 absent · 1 late". */
   summary?: ReactNode
   /** "Saved", "Unsaved changes", "Not saved: check your connection". */
@@ -77,6 +82,12 @@ export interface StickySaveBarProps {
   /** `always` for task screens (attendance, marks); `dirty` for edit forms. @default 'always' */
   show?: 'always' | 'dirty'
   dirty?: boolean
+  /**
+   * `stacked`: the summary line above the buttons, at every width (task
+   * screens on a phone). `inline`: from 768 px the summary takes the row and
+   * the buttons sit at its end (a desktop form's footer). @default 'stacked'
+   */
+  layout?: 'stacked' | 'inline'
   className?: string
 }
 
@@ -90,13 +101,16 @@ const STATUS_TONE = {
 export function StickySaveBar({
   primary,
   secondary,
+  leading,
   summary,
   status,
   statusTone = 'neutral',
   show = 'always',
   dirty = false,
+  layout = 'stacked',
   className,
 }: StickySaveBarProps) {
+  const inline = layout === 'inline'
   const statusId = useId()
   if (show === 'dirty' && !dirty) return null
 
@@ -106,11 +120,12 @@ export function StickySaveBar({
         'sticky bottom-0 z-20 flex flex-col gap-2 border-t border-[rgb(var(--border-primary)/0.15)]',
         'bg-[rgb(var(--background-secondary)/0.95)] px-4 pt-3 backdrop-blur',
         'pb-[calc(0.75rem+var(--content-safe-bottom))]',
+        inline && 'md:flex-row md:items-center md:justify-between md:gap-4',
         className,
       )}
     >
       {(summary || status) && (
-        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
+        <div className={cn('flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm', inline && 'md:flex-1')}>
           {summary && <span className="font-semibold text-[rgb(var(--text-primary))]">{summary}</span>}
           {status && (
             <span id={statusId} role="status" className={STATUS_TONE[statusTone]}>
@@ -119,7 +134,8 @@ export function StickySaveBar({
           )}
         </div>
       )}
-      <div className="flex items-center gap-2">
+      <div className={cn('flex items-center gap-2', inline && 'md:flex-none')}>
+        {leading}
         {secondary && (
           <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
             {secondary.label}
@@ -129,11 +145,11 @@ export function StickySaveBar({
           type={primary.type ?? 'button'}
           form={primary.form}
           size="lg"
-          variant={primary.tone === 'danger' ? 'danger' : 'primary'}
+          variant={primary.tone ?? 'primary'}
           onClick={primary.onPress}
           disabled={primary.disabled}
           isLoading={primary.busy}
-          aria-describedby={status ? statusId : undefined}
+          aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
           className="min-w-0 flex-1"
         >
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}

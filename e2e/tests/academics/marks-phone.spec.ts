@@ -19,7 +19,9 @@ test.describe('Exam mark entry on a phone', () => {
     await expect(field).toHaveAttribute('inputmode', 'numeric')
     await field.fill('75')
     await expect(page.getByRole('button', { name: 'Next' })).toBeVisible()
-    await page.locator('body').click({ position: { x: 5, y: 5 } })
+    // Tap away on the step's title to put the number pad down. Not a corner of the page: held sideways
+    // the step's Back sits in the top-left corner, and a tap there leaves the step.
+    await page.getByRole('heading', { level: 1, name: 'Mathematics marks' }).click()
     await page.getByRole('button', { name: 'Save 1 mark' }).click()
     await expect.poll(() => state.writes.filter((w) => w.path.endsWith('/scores/bulk')).length).toBe(1)
   })
@@ -36,7 +38,10 @@ test.describe('Exam mark entry on a phone', () => {
   })
 
   test('reads in Nepali without sideways scroll @phone', async ({ page }) => {
-    await page.addInitScript(() => window.localStorage.setItem('edforge-language', 'ne'))
+    await page.addInitScript(() => {
+      window.localStorage.setItem('edforge-language-choice', 'ne')
+      window.localStorage.setItem('edforge-language', 'ne')
+    })
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     await page.goto(URL)

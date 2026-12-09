@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { staffCantSignInFromSummary } from './staff-utils'
+import { CANT_SIGN_IN_STATES, cantSignIn, staffCantSignInFromSummary } from './staff-utils'
 
 describe('staffCantSignInFromSummary (#777 QA 2)', () => {
   it('no login, invited and login off, when everyone on the summary is on staff', () => {
@@ -27,5 +27,22 @@ describe('staffCantSignInFromSummary (#777 QA 2)', () => {
 
   it('an unknown scope keeps the old rule', () => {
     expect(staffCantSignInFromSummary({ byEmploymentStatus: { active: 19, terminated: 6 }, byAccessStatus: { none: 3 }, byAccessStatusScope: 'all' })).toBeUndefined()
+  })
+})
+
+describe('cantSignIn (W2-E1, S3-15)', () => {
+  it('no login, invited and login off cannot sign in', () => {
+    expect(['none', 'invited', 'disabled'].map(cantSignIn)).toEqual([true, true, true])
+    expect([...CANT_SIGN_IN_STATES]).toEqual(['none', 'invited', 'disabled'])
+  })
+
+  it('an active login can, and an unknown one is not counted', () => {
+    expect([cantSignIn('active'), cantSignIn('unknown'), cantSignIn(undefined), cantSignIn(null)]).toEqual([false, false, false, false])
+  })
+
+  it('the summary figure counts the same states', () => {
+    const byAccessStatus = { none: 2, invited: 3, active: 9, disabled: 4 }
+    const expected = Object.entries(byAccessStatus).filter(([k]) => cantSignIn(k)).reduce((n, [, v]) => n + v, 0)
+    expect(staffCantSignInFromSummary({ byAccessStatus, byAccessStatusScope: 'on_staff' })).toBe(expected)
   })
 })

@@ -97,7 +97,7 @@ export function AddToSectionModal({
   }
 
   return (
-    <Modal presentation="auto"
+    <Modal presentation="panel"
       open={open}
       onClose={onClose}
       title={t('actions.addToSection')}

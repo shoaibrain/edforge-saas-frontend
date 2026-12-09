@@ -15,6 +15,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { AttendancePolicy } from '@aibrains/shared-types'
 import { getSchoolAttendancePolicy } from '@/services/attendance-policy.service'
 import { tenantService } from '@/services/tenant.service'
+import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 export function useSchoolAttendancePolicy(schoolId?: string) {
   return useQuery({
@@ -32,14 +33,14 @@ export function useUpdateSchoolAttendancePolicy(schoolId: string) {
     mutationFn: (mode: AttendancePolicy) =>
       // The write reuses the identity school-config PATCH; the column on the
       // backend SchoolConfiguration is `attendancePolicy`. Cast matches the
-      // ConfigurationTab convention (frontend SchoolConfiguration type lacks
+      // School profile convention (frontend SchoolConfiguration type lacks
       // this top-level field).
       tenantService.updateSchoolConfiguration(schoolId, { attendancePolicy: mode } as any),
     onSuccess: () => {
       // Wholesale: covers ['attendance','policy',...] + the academics MFE's
       // ['attendance','presence-locks',...] so a mode flip reflects live.
       queryClient.invalidateQueries({ queryKey: ['attendance'] })
-      queryClient.invalidateQueries({ queryKey: ['schoolConfiguration', schoolId] })
+      queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
       queryClient.invalidateQueries({ queryKey: ['school', schoolId] })
     },
   })

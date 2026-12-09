@@ -6,7 +6,8 @@
  * (the shell cannot import academics MFE internal modules).
  */
 
-import type { AttendancePolicy, ExamListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
+import type { AttendanceListResponseDto, AttendancePolicy, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -37,6 +38,8 @@ export interface DailyAttendanceSummary {
   late: number
   excused: number
   attendanceRate: number
+  /** Today by grade code; `recordedCount` is absent on older servers. */
+  byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number; recordedCount?: number }>
 }
 
 export interface AcademicYearResponse {
@@ -145,13 +148,10 @@ export async function getAttendanceTrend(
   })
 }
 
-/**
- * Ticket 1.6: Only catch 404 (no academic year configured) → return null.
- * Re-throw all other errors so React Query can properly show loading/error states.
- */
-/** One cache entry for the current year, shared by the shell context and Home (#711 PR-6). */
-export const currentAcademicYearKey = (schoolId: string) => ['currentAcademicYear', schoolId] as const
+/** One cache entry for the current year, shared by every module (S4-01; #711 PR-6). 404 → null. */
+export { currentAcademicYearKey }
 
+/** 404 → null (no year is current yet); any other failure throws. Every reader of the shared entry does the same. */
 export async function getCurrentAcademicYear(
   schoolId: string,
 ): Promise<AcademicYearResponse | null> {
@@ -174,6 +174,8 @@ export interface SectionCompletionItem {
   courseName: string
   studentCount: number
   recordedCount: number
+  /** Students recorded as attending (any status but absent or excused). Absent on older servers. */
+  presentCount?: number
   isComplete: boolean
   /** Under the register policy, whether the classroom is due to take attendance today. */
   expected?: boolean
@@ -209,29 +211,68 @@ export async function getAttendanceOverview(
 }
 
 /**
- * Every open classroom of the year, all pages: the set the Classrooms list
- * and the Active classrooms count use. The attendance overview also lists
- * old homeroom rows that have no course, so Home narrows it to this set.
+ * One open classroom of the year, as `GET /academics/sections/summary` gives
+ * it: the fields Home reads from a classroom, and its classwork health
+ * (#1628 R4B-2). `classwork` is null when the school's classwork could not be
+ * read, and absent from a server that does not send it; either way unknown.
+ */
+export type YearClassroom = Pick<TeacherSectionItem, 'sectionId' | 'sectionNumber' | 'sectionName' | 'courseName' | 'courseCode' | 'currentEnrollment' | 'keepsDailyRegister'> & {
+  classwork?: SectionClassworkSummaryDto | null
+}
+
+/**
+ * Every open classroom of the year in one read: the set the Classrooms list
+ * and the Active classrooms count use, with each one's classwork. The
+ * attendance overview also lists old homeroom rows that have no course, so
+ * Home narrows it to this set.
  */
 export async function getYearClassrooms(
   schoolId: string,
   academicYearId: string,
-): Promise<TeacherSectionItem[]> {
-  const items: TeacherSectionItem[] = []
-  let cursor: string | undefined
-  do {
-    const page = await apiGet<{ items: TeacherSectionItem[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', {
-      schoolId,
-      academicYearId,
-      isActive: true,
-      limit: 200,
-      ...(cursor && { cursor }),
-    })
-    items.push(...(page.items ?? []))
-    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
-  } while (cursor)
-  return items
+  signal?: AbortSignal,
+): Promise<YearClassroom[]> {
+  const res = await apiGet<SectionsSummaryResponseDto>(
+    '/academics/sections/summary',
+    { schoolId, academicYearId, include: 'classwork' },
+    signal ? { signal } : undefined,
+  )
+  return (res.items ?? []).map((s) => ({
+    sectionId: s.sectionId,
+    sectionNumber: s.sectionNumber ?? '',
+    sectionName: s.sectionName ?? null,
+    courseName: s.courseName ?? null,
+    courseCode: s.courseCode ?? null,
+    currentEnrollment: s.studentCount,
+    ...(s.classwork !== undefined && { classwork: s.classwork }),
+  }))
 }
+
+/**
+ * Classrooms with no classwork this term, among `ids` when given. Null when
+ * no classroom's classwork is known (an older server, a failed read, or no
+ * term), so the count is never a made-up zero.
+ */
+export function classroomsWithoutClasswork(rooms: readonly YearClassroom[] | undefined, ids?: ReadonlySet<string>): number | null {
+  if (!rooms) return null
+  const known = rooms.filter((r) => (!ids || ids.has(r.sectionId)) && typeof r.classwork?.hasAnyThisTerm === 'boolean')
+  if (known.length === 0) return null
+  return known.filter((r) => r.classwork!.hasAnyThisTerm === false).length
+}
+
+/**
+ * #1628 R4B-3: today's absent and late records with the guardian to call,
+ * first page only (Today names the first hundred and says when there are more).
+ * GET /academics/attendance?schoolId=&date=&status=absent,late&include=guardianContact
+ */
+export async function getFollowUps(schoolId: string, date: string, signal?: AbortSignal): Promise<AttendanceListResponseDto> {
+  return apiGet<AttendanceListResponseDto>(
+    '/academics/attendance',
+    { schoolId, date, status: 'absent,late', include: 'guardianContact', limit: FOLLOW_UPS_PAGE },
+    signal ? { signal } : undefined,
+  )
+}
+
+export const FOLLOW_UPS_PAGE = 100
 
 export async function getTeacherSections(
   schoolId: string,
@@ -244,6 +285,17 @@ export async function getTeacherSections(
   }
   if (academicYearId) params.academicYearId = academicYearId
   return apiGet<{ items: TeacherSectionItem[] }>('/academics/sections', params)
+}
+
+/** The staff record linked to the signed-in user (GET /users/:id, self access), or null when there is none. */
+/**
+ * The signed-in teacher's day at the school (#1628 R4B-11): today's periods in
+ * order, with the date's bell times, cover from approved leave and whether
+ * attendance was taken. One read; the server resolves "me" to the caller's
+ * staff record. A student or parent gets 403 `TIMETABLE_STAFF_ONLY`.
+ */
+export async function getMyTimetable(schoolId: string): Promise<SectionTimetableResponseDto> {
+  return apiGet<SectionTimetableResponseDto>('/academics/sections', { schoolId, view: 'timetable', teacher: 'me' })
 }
 
 export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {

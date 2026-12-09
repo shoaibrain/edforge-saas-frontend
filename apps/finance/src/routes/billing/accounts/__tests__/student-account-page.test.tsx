@@ -2,6 +2,7 @@
  * The student account page: who, what is owed, and the ledger for a period —
  * newest first, with links where the reference is certain.
  */
+import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import type { AccountStatement, Invoice, StudentAccount } from '@edforge/types'
@@ -17,7 +18,8 @@ const h = vi.hoisted(() => ({
   student: {} as { data?: unknown; isLoading?: boolean; isError?: boolean; error?: unknown },
 }))
 
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   PAYABLE_INVOICE_STATUSES: ['issued', 'partially_paid', 'overdue'],
   useStudentAccounts: () => ({ data: h.accounts, isLoading: false, error: null, refetch: vi.fn() }),
   useStudentInvoiceHistory: () => ({ data: h.invoices, isLoading: false, isError: false, isSuccess: true, refetch: vi.fn() }),

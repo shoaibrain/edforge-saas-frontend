@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useAllSchoolSections, useEligibleStudents, useSectionRoster } from '../../../hooks/useSections'
-import { candidatesFrom, classroomTitle, type Candidate } from '../../../lib/add-students'
+import { candidatesFrom, type Candidate } from '../../../lib/add-students'
+import { classroomTitle } from '../../../lib/classroom-title'
 
 export interface AddStudentsData {
   candidates: Candidate[]

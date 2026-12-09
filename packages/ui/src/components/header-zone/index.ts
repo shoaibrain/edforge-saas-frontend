@@ -16,6 +16,7 @@ export {
   SelectionContextBar,
   type SelectionContextBarProps,
   type SelectionContextBarLabels,
+  type SelectionContextBarVariant,
   type SelectionAction,
 } from './SelectionContextBar'
 export { DEFAULT_SELECTION_LABELS } from './labels'

@@ -1,5 +1,5 @@
 /**
- * Users & Access page (/people/access), mocked at the apiGet/apiPost
+ * Users & Access page (/settings/organization/access), mocked at the apiGet/apiPost
  * boundary with the real wire envelope: the pulse band counts a complete
  * list, the URL filters reach GET /users, each account shows its badge and
  * note, and Resend / New invite toast success or the plain-words refusal.
@@ -11,6 +11,7 @@ import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRou
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 
 vi.mock('../../../lib/api', () => ({
   apiGet: vi.fn(),
@@ -76,7 +77,7 @@ function conflict(code: string) {
 
 function renderAt(url: string) {
   const rootRoute = createRootRoute({ component: Outlet })
-  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/people/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
+  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/organization/access', component: UsersAccessPage, validateSearch: validateAccessSearch })
   const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: [url] }) })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -107,14 +108,14 @@ afterEach(() => resetSchoolContext())
 describe('Users & Access page', () => {
   it('is for organization admins only: a school Principal sees why and the list is never read', async () => {
     viewer.user = principal
-    renderAt('/people/access')
-    await screen.findByText("You can't see Users & Access")
+    renderAt('/settings/organization/access')
+    await screen.findByText("You can't see Users & access")
     expect(screen.getByText('Only an organization admin can see who has an account and change their access.')).toBeInTheDocument()
     expect(apiGet).not.toHaveBeenCalled()
   })
 
   it('counts the pulse band from a complete list', async () => {
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     const band = await screen.findByRole('region', { name: 'Accounts at a glance' })
     await within(band).findByText('4 people with an account', { exact: false })
     expect(within(band).getAllByText('1 active · 1 invited · 1 expired · 1 disabled').length).toBeGreaterThan(0)
@@ -122,33 +123,40 @@ describe('Users & Access page', () => {
     // To check: links to the expired and invited filters.
     expect(within(band).getByRole('link', { name: /1\s*invitation expired/ })).toBeInTheDocument()
     expect(within(band).getByRole('link', { name: /1\s*not accepted yet/ })).toBeInTheDocument()
-    expect(apiGet).toHaveBeenCalledTimes(1)
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
-    expect(screen.getByText('Showing 4 people')).toBeInTheDocument()
+    // The band's census (100 a page) and the list's first server page (25 rows, S8-09), side by side.
+    expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
+    expect(apiGet).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Showing 4 people')).not.toBeInTheDocument()
   })
 
-  it('shows no totals while more people are still on the server, and offers Load more', async () => {
+  it('shows no totals while more people are still on the server, and pages the list by cursor', async () => {
     mock(apiGet).mockImplementation((_url: string, params: { cursor?: string }) =>
       Promise.resolve(params.cursor === 'page-5' ? { items: [], hasMore: true, lastEvaluatedKey: 'page-6' } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: params.cursor ? `page-${Number(params.cursor.slice(5)) + 1}` : 'page-2' }),
     )
-    renderAt('/people/access')
-    await screen.findByText('This workspace has more than 500 people. Totals will show once the server can count them.')
-    expect(mock(apiGet).mock.calls).toHaveLength(5)
+    renderAt('/settings/organization/access')
+    await screen.findByText('This workspace has more than 500 people, so the totals are left out.')
+    // Five census pages, and one list page.
+    expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 100)).toHaveLength(5)
+    expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 25)).toEqual([['/users', { limit: 25 }]])
     const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     // No partial totals: "—", named for screen readers.
     expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(2)
     expect(within(band).queryByText(/\d+ people with an account/)).not.toBeInTheDocument()
-    expect(screen.getByText(/The rest are still on the server\./)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, cursor: 'page-2' }))
+    expect(await screen.findByText('Page 2')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled())
   })
 
   it('sends the URL filters to GET /users', async () => {
     mock(apiGet).mockImplementation((_url: string, params: Record<string, unknown>) =>
       Promise.resolve(params.accountStatus ? { items: [ROWS[2]], hasMore: false } : { items: ROWS, hasMore: false }),
     )
-    renderAt('/people/access?q=casey&account=expired&role=StandardUser&school=school-hill')
+    renderAt('/settings/organization/access?q=casey&account=expired&role=StandardUser&school=school-hill')
     await screen.findByText('Casey Example')
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, search: 'casey', accountStatus: 'expired', globalRole: 'TenantUser', schoolId: 'school-hill' })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, search: 'casey', accountStatus: 'expired', globalRole: 'TenantUser', schoolId: 'school-hill' })
     expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
     expect(screen.queryByText('Avery Example')).not.toBeInTheDocument()
   })
@@ -157,7 +165,7 @@ describe('Users & Access page', () => {
     mock(apiGet).mockImplementation((_url: string, params: Record<string, unknown>) =>
       Promise.resolve(params.accountStatus ? { items: [], hasMore: false } : { items: ROWS, hasMore: false }),
     )
-    const router = renderAt('/people/access?account=expired&school=school-hill&view=cards')
+    const router = renderAt('/settings/organization/access?account=expired&school=school-hill&view=cards')
     await screen.findByText('No one matches these filters')
     expect(screen.getByText('Account · Invite expired, School · Hillside School')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
@@ -166,14 +174,14 @@ describe('Users & Access page', () => {
 
   it('shows the load failure and tries again', async () => {
     mock(apiGet).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { response: undefined }))
-    renderAt('/people/access?account=active')
+    renderAt('/settings/organization/access?account=active')
     await screen.findByText("We couldn't load people just now. Nothing was changed.")
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Avery Example')
   })
 
   it('shows each account badge and note, with the last sign-in BS first and AD beneath', async () => {
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     const active = rowOf('Avery Example')
     expect(within(active).getByText('Active')).toBeInTheDocument()
@@ -202,7 +210,7 @@ describe('Users & Access page', () => {
 
   it('keeps the row actions in view at 1280 px: below 2xl the global role sits under the name, not in its own column', async () => {
     mock(apiGet).mockResolvedValue({ items: [row('user-a', 'Avery', 'expired', { globalRole: 'TenantAdmin', lastInvitedAt: '2026-11-10T06:00:00.000Z' })], hasMore: false })
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     expect(screen.getByRole('columnheader', { name: 'Global role' })).toHaveClass('hidden', '2xl:table-cell')
     const [underName, inColumn] = within(rowOf('Avery Example')).getAllByText('Organization admin')
@@ -217,7 +225,7 @@ describe('Users & Access page', () => {
       accountStatus: 'invited',
       invitation: { invitationId: 'inv-test', userId: 'user-b', kind: 'resent', sentAt: '2026-11-24T06:00:00.000Z', sentBy: 'user-admin', expiresAt: '2026-12-01T06:00:00.000Z' },
     })
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     await screen.findByText('Blake Example')
     fireEvent.click(within(rowOf('Blake Example')).getByRole('button', { name: 'Resend' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Blake Example. It lasts until 15 Mangsir 2083.'))
@@ -228,7 +236,7 @@ describe('Users & Access page', () => {
 
   it('maps ACCOUNT_ALREADY_ACTIVE to plain words', async () => {
     mock(apiPost).mockRejectedValue(conflict('ACCOUNT_ALREADY_ACTIVE'))
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     await screen.findByText('Blake Example')
     fireEvent.click(within(rowOf('Blake Example')).getByRole('button', { name: 'Resend' }))
     await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Blake has already signed in, so there is no invite to resend.'))
@@ -237,7 +245,7 @@ describe('Users & Access page', () => {
 
   it('maps ACCOUNT_DISABLED to plain words', async () => {
     mock(apiPost).mockRejectedValue(conflict('ACCOUNT_DISABLED'))
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     await screen.findByText('Casey Example')
     fireEvent.click(within(rowOf('Casey Example')).getByRole('button', { name: 'New invite' }))
     await waitFor(() => expect(toast.warning).toHaveBeenCalledWith("Casey's account is disabled. Enable it before sending a new invite."))
@@ -245,7 +253,7 @@ describe('Users & Access page', () => {
   })
 
   it('puts Invite a person in the page header row above the band, so the toolbar keeps to one row', async () => {
-    renderAt('/people/access')
+    renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     const invite = screen.getByRole('button', { name: 'Invite a person' })
     const band = screen.getByRole('region', { name: 'Accounts at a glance' })
@@ -259,23 +267,24 @@ describe('Users & Access page', () => {
   })
 
   it('shows the school-role filter from the Roles page as a pill that clears it', async () => {
-    renderAt('/people/access?schoolRole=Teacher')
+    renderAt('/settings/organization/access?schoolRole=Teacher')
     await screen.findByText('Avery Example')
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, role: 'Teacher' })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, role: 'Teacher' })
     expect(screen.getByRole('button', { name: /School role/ })).toBeInTheDocument()
   })
 
   it('drops URL values outside the allowed sets before GET /users, and the pills say All', async () => {
-    renderAt('/people/access?account=bogus&role=Owner&view=grid')
+    renderAt('/settings/organization/access?account=bogus&role=Owner&view=grid')
     await screen.findByText('Avery Example')
-    expect(mock(apiGet).mock.calls).toEqual([['/users', { limit: 100 }]])
+    expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
+    expect(apiGet).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: 'Account: All' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Role: All' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
   })
 
   it("drops a school that is not one of the tenant's schools, from the request and the URL", async () => {
-    const router = renderAt('/people/access?school=school-gone&view=cards')
+    const router = renderAt('/settings/organization/access?school=school-gone&view=cards')
     await screen.findByText('Avery Example')
     expect(mock(apiGet).mock.calls.every(([, params]) => !('schoolId' in params))).toBe(true)
     await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards' }))
@@ -283,9 +292,9 @@ describe('Users & Access page', () => {
   })
 
   it('cuts a long search to what the server accepts, and the box takes no more', async () => {
-    renderAt(`/people/access?q=${'a'.repeat(300)}`)
+    renderAt(`/settings/organization/access?q=${'a'.repeat(300)}`)
     await screen.findByText('Avery Example')
-    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, search: 'a'.repeat(100) })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 25, search: 'a'.repeat(100) })
     expect(screen.getByRole('searchbox', { name: 'Search people' })).toHaveAttribute('maxLength', '100')
   })
 
@@ -308,7 +317,7 @@ describe('Users & Access page', () => {
     mock(apiGet).mockImplementation((_url: string, params: Record<string, unknown>) =>
       params.search ? Promise.reject(invalid) : Promise.resolve({ items: ROWS, hasMore: false }),
     )
-    const router = renderAt('/people/access?q=casey')
+    const router = renderAt('/settings/organization/access?q=casey')
     await screen.findByText("Check the filters — one of them isn't valid.")
     expect(screen.queryByText("We couldn't load people just now. Nothing was changed.")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
@@ -317,7 +326,7 @@ describe('Users & Access page', () => {
   })
 
   it('shows the same people as cards, and remembers the view in the URL', async () => {
-    const router = renderAt('/people/access')
+    const router = renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
     await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards' }))
@@ -325,5 +334,29 @@ describe('Users & Access page', () => {
     expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cards).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('opens on cards on a phone, and List is kept in the URL (S13-13, #954)', async () => {
+    setPhone()
+    try {
+      const router = renderAt('/settings/organization/access')
+      const cards = await screen.findByRole('list', { name: 'People' })
+      expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'List' }))
+      await waitFor(() => expect(router.state.location.search).toEqual({ view: 'list' }))
+    } finally {
+      resetViewport()
+    }
+  })
+
+  it('reads 50 or 100 a page from the URL, and a new size starts again at page 1 (S8-09)', async () => {
+    const router = renderAt('/settings/organization/access?size=50')
+    await screen.findByText('Avery Example')
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 50 })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rows per page' }), { target: { value: '100' } })
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ size: 100 }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rows per page' }), { target: { value: '25' } })
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('size'))
   })
 })

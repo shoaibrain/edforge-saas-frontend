@@ -17,7 +17,7 @@ import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useStudent } from '../../../hooks/useStudents'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
-import { ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
+import { LOW_ATTENDANCE_THRESHOLD, ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
 import type { StudentWave1 } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
@@ -65,6 +65,7 @@ export function StudentQuickLook({
   today,
   calendarSystem,
   rate,
+  showRate = true,
   classrooms,
   duplicate,
   siblings,
@@ -83,6 +84,8 @@ export function StudentQuickLook({
   today: string
   calendarSystem: string
   rate: number | undefined
+  /** False for a reader without `attendance:view`: no attendance line. */
+  showRate?: boolean
   classrooms: readonly ClassroomRef[] | undefined
   duplicate: DuplicateMatch | undefined
   siblings: readonly StudentResponseDto[]
@@ -243,10 +246,12 @@ export function StudentQuickLook({
       </Block>
 
       <Block title={t('school.students.ql.thisYear')}>
-        <Line label={t('school.students.col.attendance')}>
-          {rate === undefined ? '—' : `${Math.round(rate)}%`}
-          {band !== 'none' && <span className="ml-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]">{t(`school.students.band.${band}`)}</span>}
-        </Line>
+        {showRate && (
+          <Line label={t('school.students.col.attendance')}>
+            {rate === undefined ? '—' : `${Math.round(rate)}%`}
+            {band !== 'none' && <span className="ml-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]">{t(`school.students.band.${band}`, { pct: LOW_ATTENDANCE_THRESHOLD })}</span>}
+          </Line>
+        )}
         <Line label={t('school.students.col.classrooms')}>
           {classrooms === undefined ? '…' : classrooms.length === 0 ? t('school.students.noClassroom') : classrooms.map((c) => c.title).join(', ')}
         </Line>

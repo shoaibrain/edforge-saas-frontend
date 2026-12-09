@@ -13,12 +13,12 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
+import { HomeTitle } from './HomeTitle'
 import { Link } from '@tanstack/react-router'
 import {
   GraduationCap,
   ClipboardCheck,
   CalendarDays,
-  BookOpen,
   ArrowRight,
 } from 'lucide-react'
 import { WidgetGrid, WidgetCard } from '@edforge/ui'
@@ -54,10 +54,6 @@ const STUDENT_LINKS = [
     icon: CalendarDays,
     href: '/student-portal/schedule',
   },
-  {
-    icon: BookOpen,
-    href: '/student-portal/assignments',
-  },
 ]
 
 export function StudentDashboard({ schoolId }: StudentDashboardProps) {
@@ -70,7 +66,6 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
           { label: t('homeV2.student.grades'), description: t('homeV2.student.gradesDesc') },
           { label: t('homeV2.student.attendanceLink'), description: t('homeV2.student.attendanceDesc') },
           { label: t('homeV2.student.schedule'), description: t('homeV2.student.scheduleDesc') },
-          { label: t('homeV2.student.assignments'), description: t('homeV2.student.assignmentsDesc') },
         ]
         return { ...link, ...labels[index] }
       }),
@@ -94,6 +89,7 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
       initial={prefersReducedMotion ? undefined : 'hidden'}
       animate="visible"
     >
+      <HomeTitle />
       {/* ⑤ WidgetCard — student welcome + quick links */}
       <SectionErrorBoundary fallbackMessage={t('homeV2.errors.unableToLoadDashboard')}>
         <motion.div variants={sectionVariants} transition={{ duration: 0.2 }}>

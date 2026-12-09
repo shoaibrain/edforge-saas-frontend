@@ -1,16 +1,19 @@
 /**
- * Periods and bells on tablet and desktop (N5, PD-02), read only: the period
- * sets down the side with a bar of each day, and the chosen set's day as a
- * timeline and a table. Days show only where a bell schedule names them;
- * grades never (BE-CAL-1). Editing comes with PD-03.
+ * Periods and bells on tablet and desktop (N5, PD-02, P-8 board 7): the period
+ * sets down the side with a bar of each day and Add bell set under them, and
+ * the chosen set's day as a timeline and a table; a bell set is edited from
+ * its heading, a period from its row, and Add period in the header adds one
+ * to the chosen set. Days show only where a bell schedule names them; grades never
+ * (BE-CAL-1).
  */
+import { Pencil, Plus } from 'lucide-react'
 import { Button, InlineAlert, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { usePeriodText, type PeriodsProps } from './view'
 import { DayBar, SetTag } from './parts'
 import { Overlaps } from './Overlaps'
 
-export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOldPlanner, partial }: PeriodsProps) {
+export function DesktopPeriods({ sets, hours, overlaps, selected, select, partial, openBellSet, openPeriod }: PeriodsProps) {
   const text = usePeriodText()
   const { t, n } = text
 
@@ -25,9 +28,10 @@ export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOl
               .join(' · ')}
           </p>
         </div>
-        {openOldPlanner && (
-          <Button variant="outline" className="min-h-11" onClick={openOldPlanner}>
-            {t('periods.oldPlanner')}
+        {selected && (
+          <Button className="h-11 min-h-11 gap-2 rounded-full" onClick={() => openPeriod(selected.key, null)}>
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            {t('periods.addPeriod')}
           </Button>
         )}
       </header>
@@ -58,16 +62,28 @@ export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOl
               )
             })}
           </ul>
+          <Button variant="secondary" className="h-11 min-h-11 gap-2 rounded-2xl text-[rgb(var(--tint-ink))]" onClick={() => openBellSet(null)}>
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            {t('periods.addBellSet')}
+          </Button>
           <Overlaps overlaps={overlaps} />
         </div>
 
         {selected && hours && (
           <section aria-labelledby="periods-set" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--cal-surface))] p-5">
-            <div className="flex flex-col gap-1">
-              <h2 id="periods-set" className="m-0 flex flex-wrap items-center gap-2 text-xl font-semibold text-[rgb(var(--text-primary))]">
-                <SetTag set={selected} />
-              </h2>
-              <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{text.summary(selected)}</p>
+            <div className="flex items-start gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 id="periods-set" className="m-0 flex flex-wrap items-center gap-2 text-xl font-semibold text-[rgb(var(--text-primary))]">
+                  <SetTag set={selected} />
+                </h2>
+                <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{text.summary(selected)}</p>
+              </div>
+              {selected.source === 'bell' && (
+                <Button variant="outline" className="h-11 min-h-11 gap-2" onClick={() => openBellSet(selected.key)}>
+                  <Pencil aria-hidden="true" className="h-4 w-4" />
+                  {t('periods.editBellSet')}
+                </Button>
+              )}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -84,6 +100,9 @@ export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOl
                   <TableHead>{t('periods.table.ends')}</TableHead>
                   <TableHead>{t('periods.table.length')}</TableHead>
                   <TableHead>{t('periods.table.kind')}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{t('periods.period.column')}</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -94,6 +113,16 @@ export function DesktopPeriods({ sets, hours, overlaps, selected, select, openOl
                     <TableCell className="tabular-nums">{text.clock(row.end)}</TableCell>
                     <TableCell className="tabular-nums">{text.minutes(row.minutes)}</TableCell>
                     <TableCell>{t(`periods.kind.${row.kind}`)}</TableCell>
+                    <TableCell className="w-11 py-0 text-end">
+                      <button
+                        type="button"
+                        onClick={() => openPeriod(selected.key, row.id)}
+                        aria-label={t('periods.period.title', { name: text.rowName(selected, row) })}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]"
+                      >
+                        <Pencil aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

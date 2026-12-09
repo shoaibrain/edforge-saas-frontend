@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { apiGet } from '../lib/api'
 import { DAY_IDS, type DayId } from '../lib/classroom-rules'
 
@@ -27,10 +28,11 @@ interface SchoolConfiguration {
  */
 export function useSchoolDays(schoolId: string, enabled = true): { days: DayId[]; hours: SchoolHours | null; isLoading: boolean } {
   const query = useQuery<SchoolConfiguration, Error>({
-    queryKey: ['schools', schoolId, 'configuration', 'schoolDays'],
+    // The shell's own entry for the school's configuration: no second read (S4-01).
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => apiGet<SchoolConfiguration>(`/schools/${schoolId}/configuration`),
     enabled: enabled && !!schoolId,
-    staleTime: 10 * 60 * 1000,
+    staleTime: SCHOOL_READ_STALE_MS,
     refetchOnWindowFocus: false,
   })
   const stored = query.data?.schoolDays?.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)

@@ -11,22 +11,23 @@ import { useTranslation } from '@edforge/i18n'
 import { Switch } from '@edforge/ui/forms'
 import { useAuthStore } from '@/stores/auth.store'
 import { tenantService } from '@/services/tenant.service'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
 export function StaffAttendanceSetting({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
   const isTenantAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
   const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
+    queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
+    staleTime: SCHOOL_READ_STALE_MS,
     enabled: !!schoolId,
   })
   const on = (config.data as { features?: { staffAttendance?: boolean } } | undefined)?.features?.staffAttendance === true
   const update = useMutation({
     mutationFn: (next: boolean) => tenantService.updateSchoolConfiguration(schoolId, { features: { staffAttendance: next } } as never),
     onSuccess: (_, next) => {
-      void queryClient.invalidateQueries({ queryKey: ['schoolConfiguration', schoolId] })
-      void queryClient.invalidateQueries({ queryKey: ['people', 'school-config', schoolId] })
+      void queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
       toast.success(next ? t('staffAttendance.turnedOn') : t('staffAttendance.turnedOff'))
     },
     onError: () => toast.error(t('staffAttendance.failed')),

@@ -135,7 +135,7 @@ export function CreateLeaveModal({
     <Modal
       open={open}
       onClose={() => void handleClose()}
-      presentation="auto"
+      presentation="panel"
       title={t('leave.actions.request')}
       description={t('leave.modal.description', { name: staffName })}
       size="lg"

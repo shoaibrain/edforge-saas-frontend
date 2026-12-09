@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   labCovered: false,
   labNotAssigned: false,
   previewBlockers: [] as unknown[],
+  lastPaid: null as string | null,
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -43,7 +44,6 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       { termId: 't2', name: 'Second Term', periodType: 'term', startDate: '2026-08-17', endDate: '2026-12-15' },
       { termId: 't3', name: 'Third Term', periodType: 'term', startDate: '2026-12-16', endDate: '2027-04-13' },
     ] }),
-    useYearInvoices: () => ({ data: h.invoices, isLoading: false }),
     useFeeStructures: () => ({ data: FEES, isLoading: false }),
     useSchoolFamilies: () => ({ data: [] }),
     useFamiliesMembers: () => [],
@@ -51,7 +51,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useEnrolledStudents: () => ({ data: h.roster, isLoading: false }),
     useSearchStudents: () => ({ data: [] }),
     useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
-    useStudentPayables: () => ({ data: { openInvoices: [], previousBalanceRemaining: 0, billedFees: [] }, isLoading: false }),
+    useStudentPayables: (_s: string, id: string | null) => ({ data: id ? { openInvoices: [], previousBalanceRemaining: 0, billedFees: [], account: h.lastPaid ? { lastPaymentDate: h.lastPaid } : null, invoices: h.invoices.filter((i) => (i as { studentId: string }).studentId === id) } : undefined, isLoading: false }),
     useStudentBillableFees: () => ({
       data: { gradeLevel: '9', fees: [
         { feeStructureId: 'tech', applies: true, autoAppliedAtEnrollment: false },
@@ -78,7 +78,6 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     }),
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoices: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useSchoolPaymentHistory: () => ({ data: [] }),
     useDashboardSummary: (...args: unknown[]) => {
       h.summaryArgs = args
       return { data: { draftTotals: h.draftTotals } }
@@ -119,6 +118,7 @@ beforeEach(() => {
   h.labCovered = false
   h.labNotAssigned = false
   h.previewBlockers = []
+  h.lastPaid = null
   h.draftTotals = { count: 0, amount: 0 }
   h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
 })
@@ -210,7 +210,7 @@ describe('Bill students: one child', () => {
   })
 
   it('a fee already on the child\'s draft for the label is not offered again', async () => {
-    h.invoices = [{ id: 'd1', studentId: 'stu-1', status: 'draft', billingPeriod: 'Second Term 2083', invoiceNumber: 'INV-D1', lineItems: [{ feeStructureId: 'tech' }], amountPaid: 0, grandTotal: 1000 }]
+    h.invoices = [{ id: 'd1', studentId: 'stu-1', status: 'draft', academicYear: '2083', billingPeriod: 'Second Term 2083', invoiceNumber: 'INV-D1', lineItems: [{ feeStructureId: 'tech' }], amountPaid: 0, grandTotal: 1000 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     expect(await screen.findByText(/Already has a Second Term 2083 draft/)).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bill Technology Fee' })).toBeNull())
@@ -218,7 +218,7 @@ describe('Bill students: one child', () => {
   })
 
   it("counts the year's drafts from the server summary, not from the year's invoices", () => {
-    h.invoices = [{ id: 'd1', studentId: 'stu-9', status: 'draft', billingPeriod: 'First Term 2083', invoiceNumber: 'INV-D1', lineItems: [], amountPaid: 0, grandTotal: 1000 }]
+    h.invoices = [{ id: 'd1', studentId: 'stu-9', status: 'draft', academicYear: '2083', billingPeriod: 'First Term 2083', invoiceNumber: 'INV-D1', lineItems: [], amountPaid: 0, grandTotal: 1000 }]
     h.draftTotals = { count: 7, amount: 9000 }
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     expect(h.summaryArgs).toEqual(['s-1', { academicYear: '2083' }, { enabled: true }])
@@ -233,13 +233,39 @@ describe('Bill students: one child', () => {
   })
 
   it('shows no drafts link when the server counts none', () => {
-    h.invoices = [{ id: 'd1', studentId: 'stu-9', status: 'draft', billingPeriod: 'First Term 2083', invoiceNumber: 'INV-D1', lineItems: [], amountPaid: 0, grandTotal: 1000 }]
+    h.invoices = [{ id: 'd1', studentId: 'stu-9', status: 'draft', academicYear: '2083', billingPeriod: 'First Term 2083', invoiceNumber: 'INV-D1', lineItems: [], amountPaid: 0, grandTotal: 1000 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     expect(screen.queryByText('waiting to be issued')).toBeNull()
   })
 
+  it('opens, with no drafts link, when the summary carries no draft totals (#976 QA P1-3)', () => {
+    h.draftTotals = undefined as unknown as typeof h.draftTotals
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Bill students' })).toBeInTheDocument()
+    expect(screen.queryByText('waiting to be issued')).toBeNull()
+  })
+
+  it("says when the child last paid from their account, not from the school's payments (S4-07)", () => {
+    h.lastPaid = '2026-11-12T18:30:00.000Z'
+    const { unmount } = render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    const lastPaid = () => screen.getByText('Last paid').nextElementSibling?.textContent
+    // 18:30 UTC on 12 Nov is past midnight in Kathmandu: the school's day is 13 Nov (Kartik 27, 2083).
+    expect(lastPaid()).toMatch(/27/)
+    unmount()
+    h.lastPaid = null
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(lastPaid()).toBe('—')
+  })
+
+  it("a draft of last year is not this year's draft", async () => {
+    h.invoices = [{ id: 'd0', studentId: 'stu-1', status: 'draft', academicYear: '2082', billingPeriod: 'Second Term 2083', invoiceNumber: 'INV-D0', lineItems: [{ feeStructureId: 'tech' }], amountPaid: 0, grandTotal: 1000 }]
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    expect(screen.queryByText(/Already has a Second Term 2083 draft/)).toBeNull()
+  })
+
   it('a month already billed for the child can not be picked', () => {
-    h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
+    h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', academicYear: '2083', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     expect((screen.getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
   })
@@ -319,3 +345,17 @@ describe('Bill students: whole grades', () => {
     expect(await screen.findByText('4 invoices issued')).toBeTruthy()
   })
 })
+
+describe('Bill students in the page kit (S8-12)', () => {
+  it('has the page title as its one h1, with the drafts link and Cancel beside it', () => {
+    h.draftTotals = { count: 7, amount: 9000 }
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.textContent).toBe('Bill students')
+    const head = h1.closest('header')!
+    expect(head.textContent).toContain('7 drafts')
+    expect(head.textContent).toContain('Cancel')
+    expect(head.className).not.toContain('rounded-2xl')
+  })
+})
+

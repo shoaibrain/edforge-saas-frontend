@@ -2,21 +2,31 @@
  * CalendarSource v1 (#717 CK-05): today's data, read only.
  *
  * - Day statuses and closed days: the academics school-calendar ledger (ADR-04),
- *   `GET /academics/attendance/school-calendar?schoolId&from&to`, one read per
- *   range. It says whether each day is a school day and why not, but carries no
- *   names, so a closed day nobody named shows by its reason ("Holiday").
- * - Named closures, school events and staff days: calendar blocks,
- *   `GET /calendar-blocks?schoolId&from&to`, one read per range.
+ *   `GET /academics/attendance/school-calendar?schoolId&from&to&include=blocks`,
+ *   one read per range. It says whether each day is a school day, why not and
+ *   the name on the day's calendar row, so a closed day shows by its name
+ *   ("Bibah Panchami"), else its reason ("Holiday"). With `include=blocks` it
+ *   also carries the range's calendar blocks.
+ * - Named closures, school events and staff days: calendar blocks. With the
+ *   closures layer they come with the ledger; without it (no `attendance:view`)
+ *   from `GET /calendar-blocks?schoolId&from&to`, one read per range. A ledger
+ *   answer without blocks (an older server) reads them there too.
  * - Terms and exam weeks: the current year's grading periods, one read per
  *   school (`GET /schools/:id/academic-years/current`, then its grading periods).
  *
- * Exams, fee due dates, staff leave and timetables have no read yet and are not
- * layers here.
+ * - Exams, fee due dates and staff leave (R4B-9): the same ledger read with
+ *   `include=exams,fees,leave`. The server leaves out a layer the caller may
+ *   not see and sends `null` for one it could not read: that layer is named
+ *   unavailable, never drawn empty. Exams sit on the terms layer.
+ *
+ * Timetables have no calendar read and are not a layer here.
  */
 import type { CalendarBlockListItemDto, CalendarBlockListResponseDto, SchoolCalendarResponseDto } from '@aibrains/shared-types'
 import type { IsoRange } from '@edforge/date-utils'
 import { rangeKey } from '@edforge/date-utils'
+import type { QueryClient } from '@tanstack/react-query'
 import { readApiError } from '@edforge/api-client'
+import { currentAcademicYearKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { apiGet } from '../api'
 import type { CalendarSource, DayStatus, LayeredEvent, SourceChunk, SourceRead, SourceWords, TermSpan } from './source'
 import type { LayerId } from './search'
@@ -42,25 +52,33 @@ const day = (value: string | undefined) => (value ? value.slice(0, 10) : undefin
 
 export function ledgerChunk(res: Pick<SchoolCalendarResponseDto, 'days' | 'schoolWeek' | 'instructionalDays'>): SourceChunk {
   const days: Record<string, DayStatus> = {}
-  for (const d of res.days) days[d.date.slice(0, 10)] = d.reason ? { instructional: d.isInstructionalDay, reason: d.reason } : { instructional: d.isInstructionalDay }
+  for (const d of res.days) {
+    days[d.date.slice(0, 10)] = { instructional: d.isInstructionalDay, ...(d.reason && { reason: d.reason }), ...(d.name && { name: d.name }) }
+  }
   return { days, schoolWeek: res.schoolWeek, schoolDays: res.instructionalDays }
 }
 
-const CLOSING = new Set(['holiday', 'non_instructional_day', 'break', 'weather_day'])
-const STAFF = new Set(['teacher_only', 'student_holiday', 'in_service'])
-const EXAM = new Set(['exam_window', 'monthly_test'])
+const CLOSING = new Set<string>(['holiday', 'non_instructional_day', 'break', 'weather_day'])
+const STAFF = new Set<string>(['teacher_only', 'student_holiday', 'in_service'])
+const EXAM = new Set<string>(['exam_window', 'monthly_test'])
 
-export function blockEvent(block: Pick<CalendarBlockListItemDto, 'blockId' | 'blockName' | 'blockDescriptor' | 'startDate' | 'endDate' | 'childEventType'>): LayeredEvent {
+/** A block from the blocks list, or from the ledger's `include=blocks` (where the child event type is optional). */
+type BlockFields = Pick<CalendarBlockListItemDto, 'blockId' | 'blockName' | 'blockDescriptor' | 'startDate' | 'endDate'> & {
+  childEventType?: CalendarBlockListItemDto['childEventType']
+}
+
+export function blockEvent(block: BlockFields): LayeredEvent {
   const start = block.startDate.slice(0, 10)
   const end = block.endDate.slice(0, 10)
   const base = { id: `block:${block.blockId}`, title: block.blockName, start, ...(end > start && { end }) }
-  if (block.blockDescriptor === 'exam_block' || EXAM.has(block.childEventType)) return { ...base, layer: 'terms', role: 'exam' }
-  if (STAFF.has(block.childEventType)) return { ...base, layer: 'staff', role: 'staff' }
-  if (CLOSING.has(block.childEventType)) return { ...base, layer: 'closures', role: 'closure' }
+  const type = block.childEventType ?? ''
+  if (block.blockDescriptor === 'exam_block' || EXAM.has(type)) return { ...base, layer: 'terms', role: 'exam' }
+  if (STAFF.has(type)) return { ...base, layer: 'staff', role: 'staff' }
+  if (CLOSING.has(type)) return { ...base, layer: 'closures', role: 'closure' }
   return { ...base, layer: 'events', role: 'event' }
 }
 
-export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<SourceWords, 'marksDue' | 'reportCards'>): SourceChunk {
+export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<SourceWords, 'examWeek' | 'marksDue' | 'reportCards'>): SourceChunk {
   const terms: TermSpan[] = []
   const events: LayeredEvent[] = []
   for (const p of periods) {
@@ -72,7 +90,8 @@ export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<Sou
     const examStart = day(p.examStartDate)
     const examEnd = day(p.examEndDate) ?? examStart
     if (examStart && examEnd) {
-      events.push({ id: `term:${id}:exams`, layer: 'terms', role: 'exam', title: p.name, start: examStart, ...(examEnd > examStart && { end: examEnd }) })
+      // Named as the exam week, never as the term: the term is the band (L-20).
+      events.push({ id: `term:${id}:exams`, layer: 'terms', role: 'exam', title: words.examWeek(p.name), start: examStart, ...(examEnd > examStart && { end: examEnd }) })
     }
     const due = day(p.gradesDueDate)
     if (due) events.push({ id: `term:${id}:marks`, layer: 'terms', role: 'exam', title: words.marksDue(p.name), start: due })
@@ -83,7 +102,32 @@ export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<Sou
   return { terms, events }
 }
 
-async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSignal): Promise<CalendarBlockListItemDto[]> {
+type Merged = Pick<SchoolCalendarResponseDto, 'exams' | 'fees' | 'leave'>
+
+/** The merged calendar's exams, fee due dates and leave days (R4B-9); a `null` layer is unavailable. */
+export function mergedChunk(res: Merged, words: Pick<SourceWords, 'onLeave'>): Pick<SourceChunk, 'events' | 'unavailable'> {
+  const events: LayeredEvent[] = []
+  const unavailable: LayerId[] = []
+  if (res.exams === null) unavailable.push('terms')
+  for (const e of res.exams ?? []) {
+    const start = e.startDate.slice(0, 10)
+    const end = e.endDate.slice(0, 10)
+    events.push({ id: `exam:${e.examId}`, layer: 'terms', role: 'exam', title: e.examName, start, ...(end > start && { end }) })
+  }
+  if (res.fees === null) unavailable.push('fees')
+  for (const f of res.fees ?? []) {
+    events.push({ id: `fee:${f.feeStructureId}:${f.date.slice(0, 10)}`, layer: 'fees', role: 'fee', title: f.name, start: f.date.slice(0, 10) })
+  }
+  if (res.leave === null) unavailable.push('leave')
+  for (const l of res.leave ?? []) {
+    if (l.count <= 0) continue
+    const day = l.date.slice(0, 10)
+    events.push({ id: `leave:${day}`, layer: 'leave', role: 'leave', title: words.onLeave(l.count, (l.staff ?? []).map((s) => s.staffName)), start: day })
+  }
+  return { events, ...(unavailable.length > 0 && { unavailable }) }
+}
+
+async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSignal): Promise<BlockFields[]> {
   const items: CalendarBlockListItemDto[] = []
   let cursor: string | undefined
   for (let page = 0; page < BLOCK_PAGES; page++) {
@@ -99,8 +143,17 @@ async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSigna
   return items
 }
 
-async function readTerms(schoolId: string, signal?: AbortSignal): Promise<GradingPeriodRow[]> {
-  const year = await orEmpty(apiGet<{ yearId?: string; id?: string } | null>(`/schools/${schoolId}/academic-years/current`, undefined, { signal }), null)
+type CurrentYear = { yearId?: string; id?: string } | null
+
+/**
+ * With the app's query client, the current year comes from the one entry the
+ * shell already read at boot (S4-01), so the calendar does not ask again.
+ */
+async function readTerms(schoolId: string, signal?: AbortSignal, client?: QueryClient): Promise<GradingPeriodRow[]> {
+  const read = (s?: AbortSignal) => orEmpty(apiGet<CurrentYear>(`/schools/${schoolId}/academic-years/current`, undefined, { signal: s }), null)
+  const year = client
+    ? await client.fetchQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId), queryFn: ({ signal: s }) => read(s), staleTime: SCHOOL_READ_STALE_MS })
+    : await read(signal)
   const yearId = year?.yearId ?? year?.id
   if (!yearId) return []
   const res = await apiGet<{ items?: GradingPeriodRow[] }>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods`, undefined, { signal })
@@ -120,32 +173,40 @@ async function orEmpty<T>(read: Promise<T>, empty: T): Promise<T> {
 const any = (layers: readonly LayerId[], ...ids: LayerId[]) => ids.some((id) => layers.includes(id))
 
 /** `lang` keys the reads whose items carry words ("Marks due · Term 3"). */
-export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource {
+export function createV1Source(words: SourceWords, lang = 'en', client?: QueryClient): CalendarSource {
   const source: CalendarSource = {
     version: 'v1',
     ledger(schoolId, range) {
       return {
-        key: ['calendar', 'v1', 'ledger', schoolId, rangeKey(schoolId, range)],
-        layers: ['closures'],
+        key: ['calendar', 'v1', 'ledger', schoolId, rangeKey(schoolId, range), lang],
+        layers: ['closures', 'events', 'staff', 'terms', 'fees', 'leave'],
         staleTime: FIVE_MINUTES,
         fetch: async (signal) => {
           const res = await orEmpty(
-            apiGet<SchoolCalendarResponseDto | null>('/academics/attendance/school-calendar', { schoolId, from: range.start, to: range.end }, { signal }),
+            apiGet<SchoolCalendarResponseDto | null>(
+              '/academics/attendance/school-calendar',
+              { schoolId, from: range.start, to: range.end, include: 'blocks,exams,fees,leave' },
+              { signal },
+            ),
             null,
           )
-          return res ? ledgerChunk(res) : {}
+          if (!res) return {}
+          const blocks = res.blocks ?? (await readBlocks(schoolId, range, signal))
+          const merged = mergedChunk(res, words)
+          return { ...ledgerChunk(res), events: [...blocks.map(blockEvent), ...(merged.events ?? [])], ...(merged.unavailable && { unavailable: merged.unavailable }) }
         },
       }
     },
     reads(schoolId, range, layers) {
       const reads: SourceRead[] = []
       const key = rangeKey(schoolId, range)
-      // The ledger also gives the school week and the range's school days for the toolbar.
-      if (layers.includes('closures')) reads.push(source.ledger(schoolId, range))
-      if (any(layers, 'events', 'staff', 'closures', 'terms')) {
+      // The ledger also gives the school week, the range's school days for the toolbar, the range's blocks, and
+      // (R4B-9) its exams, fee due dates and staff leave.
+      if (any(layers, 'closures', 'fees', 'leave')) reads.push(source.ledger(schoolId, range))
+      else if (any(layers, 'events', 'staff', 'terms')) {
         reads.push({
           key: ['calendar', 'v1', 'blocks', schoolId, key],
-          layers: ['events', 'staff', 'closures', 'terms'],
+          layers: ['events', 'staff', 'terms'],
           staleTime: FIVE_MINUTES,
           fetch: async (signal) => ({ events: (await readBlocks(schoolId, range, signal)).map(blockEvent) }),
         })
@@ -155,7 +216,7 @@ export function createV1Source(words: SourceWords, lang = 'en'): CalendarSource 
           key: ['calendar', 'v1', 'terms', schoolId, lang],
           layers: ['terms'],
           staleTime: FIVE_MINUTES,
-          fetch: async (signal) => termsChunk(await readTerms(schoolId, signal), words),
+          fetch: async (signal) => termsChunk(await readTerms(schoolId, signal, client), words),
         })
       }
       return reads

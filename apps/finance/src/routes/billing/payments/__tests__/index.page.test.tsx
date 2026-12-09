@@ -6,8 +6,9 @@
  * "All year" and Collected are the server's payments summary over the year's
  * and the picked month's school days.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { afterAll, describe, it, expect, vi, beforeEach } from 'vitest'
+import { resetViewport, setDesktop, setTablet } from '../../../../../../../test-utils/phone'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import en from '@edforge/i18n/locales/en/payments.json'
@@ -148,13 +149,22 @@ describe('Payments list', () => {
     expect(within(rowOf('RCP-0004')).getByText('INV-2082-0003')).toBeTruthy()
   })
 
-  it('search narrows the loaded year and writes the URL', () => {
+  it('search narrows the loaded year and writes the URL', async () => {
     state.search = { q: 'ram' }
     renderPage()
     expect(screen.getByText('RCP-0004')).toBeTruthy()
     expect(screen.queryByText('RCP-0001')).toBeNull()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Sita' } })
-    expect(lastSearch()).toMatchObject({ q: 'Sita' })
+    // The kit's search box commits after its (zero) debounce.
+    await waitFor(() => expect(lastSearch()).toMatchObject({ q: 'Sita' }))
+  })
+
+  it('search finds a family payment by any invoice it paid, not only its label', () => {
+    state.search = { q: 'INV-2082-0002' }
+    renderPage()
+    expect(screen.getByText('RCP-0003')).toBeTruthy()
+    expect(screen.queryByText('RCP-0004')).toBeNull()
+    expect(screen.queryByText('RCP-0002')).toBeNull()
   })
 })
 
@@ -174,6 +184,20 @@ describe('Payments quick look', () => {
     expect(state.navigate).toHaveBeenLastCalledWith({ to: '/payments/$paymentId/receipt', params: { paymentId: 'pay-mixed' } })
     fireEvent.keyDown(panel, { key: 'Escape' })
     expect(lastSearch()).toEqual({ sel: undefined })
+  })
+
+  it('sits in the page: 400 px beside the list at 1280 and up, above the list below (S6-07)', () => {
+    state.search = { sel: 'pay-mixed' }
+    renderPage()
+    const panel = screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })
+    const frame = panel.closest('[data-quick-look]')!
+    expect(frame.getAttribute('data-quick-look')).toBe('open')
+    expect(frame.className).toContain('xl:grid-cols-[minmax(0,1fr)_25rem]')
+    const slot = panel.closest('[data-quick-look-slot]')!
+    expect(slot.className).toContain('xl:sticky')
+    // First in the flow (above the list below 1280), last in the grid beside it.
+    expect(frame.firstElementChild).toBe(slot)
+    expect(slot.compareDocumentPosition(screen.getByText('RCP-0004')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('offers Void and Refund only on a completed payment', () => {
@@ -224,5 +248,87 @@ describe('Payments totals', () => {
     state.summary = () => ({ data: totals(12950, 4, { truncated: true }), isError: false, refetch: vi.fn() })
     renderPage()
     expect(screen.getByText(en.paymentsMonth.totals.truncated)).toBeTruthy()
+  })
+})
+
+describe('Payments on the list board (S8-01)', () => {
+  afterAll(() => resetViewport())
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...SHAPES[3], id: `m${i}`, receiptNumber: `RCP-${String(1000 + i)}`, paidAt: `2026-06-01T0${i % 9}:00:00Z`, createdAt: `2026-06-01T0${i % 9}:00:00Z` }))
+
+  it("names the period on the title line, the month's by default", () => {
+    renderPage()
+    const title = screen.getByRole('heading', { level: 1, name: 'Payments' })
+    expect(title.parentElement!.textContent).toContain('Jestha 2083')
+  })
+
+  it.each([
+    ['tablet', setTablet],
+    ['desktop', setDesktop],
+  ])('on a %s the columns are the ListSpec\'s, Applied to dropped while Quick look is open', (_w, setWidth) => {
+    setWidth()
+    renderPage()
+    const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(heads()).toEqual(['', 'Receipt', 'Paid for', 'Applied to', 'Amount', 'Status'])
+    cleanup()
+    state.search = { sel: 'pay-plain' }
+    renderPage()
+    expect(heads()).toEqual(['', 'Receipt', 'Paid for', 'Amount', 'Status'])
+  })
+
+  it('pages at 25 by default, and the size is in the URL only when it is not 25', () => {
+    state.rows = many(30)
+    renderPage()
+    expect(screen.getByText('1–25 of 30')).toBeTruthy()
+    expect(screen.getAllByRole('row').filter((r) => r.hasAttribute('data-row-id'))).toHaveLength(25)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } })
+    expect(lastSearch()).toMatchObject({ size: 50 })
+  })
+
+  it('drops the day rows under 25 rows and keeps them from 25', () => {
+    renderPage()
+    expect(screen.queryByRole('rowheader')).toBeNull()
+    expect(screen.queryByText(/payments · .* kept/)).toBeNull()
+    cleanup()
+    state.rows = many(25)
+    renderPage()
+    expect(screen.getByText(/25 payments · .* kept/)).toBeTruthy()
+  })
+
+  it('the sorted column shows the arrow', () => {
+    renderPage()
+    expect(screen.getByRole('columnheader', { name: 'Receipt' }).getAttribute('aria-sort')).toBe('descending')
+    cleanup()
+    state.search = { sort: 'largest' }
+    renderPage()
+    expect(screen.getByRole('columnheader', { name: 'Amount' }).getAttribute('aria-sort')).toBe('descending')
+    expect(screen.getByRole('columnheader', { name: 'Receipt' }).getAttribute('aria-sort')).toBeNull()
+  })
+
+  it('To fix: paid twice, part refunded and voided are flags with counts, each filtering the list', () => {
+    state.rows = [
+      { ...SHAPES[3], id: 'a', receiptNumber: 'RCP-A' },
+      { ...SHAPES[3], id: 'b', receiptNumber: 'RCP-B', paidAt: '2026-06-01T04:05:00Z', createdAt: '2026-06-01T04:05:00Z' },
+      { ...SHAPES[0], id: 'v', receiptNumber: 'RCP-V', status: 'cancelled', metadata: { voidedAt: '2026-06-01T05:00:00Z' } },
+    ]
+    renderPage()
+    const fix = screen.getByRole('group', { name: 'To fix · Jestha' })
+    expect(within(fix).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 Paid twice?', '1 Voided'])
+    fireEvent.click(within(fix).getByRole('button', { name: /Voided/ }))
+    expect(lastSearch()).toMatchObject({ flag: 'voided' })
+    cleanup()
+    state.search = { flag: 'voided' }
+    renderPage()
+    const pressed = within(screen.getByRole('group', { name: 'To fix · Jestha' })).getByRole('button', { name: /Voided/ })
+    expect(pressed.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('RCP-V')).toBeTruthy()
+    expect(screen.queryByText('RCP-A')).toBeNull()
+    fireEvent.click(pressed)
+    expect(lastSearch()).toMatchObject({ flag: undefined })
+  })
+
+  it('says Nothing to fix when every count is known and zero', () => {
+    renderPage()
+    expect(screen.getByText('Nothing to fix')).toBeTruthy()
   })
 })

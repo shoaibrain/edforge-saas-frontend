@@ -15,7 +15,8 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Layers } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { CalendarPlus, Layers } from 'lucide-react'
 import {
   CalendarShell,
   CalendarToolbar,
@@ -40,6 +41,7 @@ import { useAppStore } from '../../stores/app.store'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
 import { phonePersona } from '../../lib/phone-persona'
 import {
+  LAYER_GROUP,
   LAYER_ROLE,
   permittedLayers,
   readStoredLayers,
@@ -47,10 +49,11 @@ import {
   writeStoredLayers,
 } from '../../lib/calendar/layers'
 import { formatBsDay, formatLayers, parseBsDay, parseLayers, type CalendarPageView, type CalendarSearch, type LayerId } from '../../lib/calendar/search'
-import { termFor, type LayeredEvent } from '../../lib/calendar/source'
+import { termFor, termsIn, type LayeredEvent } from '../../lib/calendar/source'
 import { createV1Source } from '../../lib/calendar/v1'
 import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsMonth } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
+import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
 
 const MonthPane = lazy(() => import('./MonthPane'))
@@ -101,6 +104,7 @@ export default function CalendarPage() {
   const check = usePermissionCheck()
   const [query, setQuery] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [subscribeOpen, setSubscribeOpen] = useState(false)
   const [help, setHelp] = useState({ open: false, peek: false })
   const [live, setLive] = useState('')
   const viewRef = useRef<HTMLDivElement>(null)
@@ -126,7 +130,8 @@ export default function CalendarPage() {
   const stored = useMemo(() => (user && schoolId ? readStoredLayers(user.id, schoolId) : null), [user, schoolId])
   const shown = useMemo(() => visibleLayers(parseLayers(search.layers), stored, permitted), [search.layers, stored, permitted])
 
-  const source = useMemo(() => createV1Source(text.words, text.lang), [text])
+  const queryClient = useQueryClient()
+  const source = useMemo(() => createV1Source(text.words, text.lang, queryClient), [text, queryClient])
   const weekKey = `${weekFirst?.year}-${weekFirst?.month}|${weekLast?.year}-${weekLast?.month}`
   const months = useMemo(
     () => {
@@ -147,7 +152,9 @@ export default function CalendarPage() {
   const first = view === 'year' ? yearRead.data : calendar.data[0]
   const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
-  const term = first && span ? termFor(first.terms, view === 'month' || view === 'schedule' ? today : span.start, span) : undefined
+  const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
+  // Month names the terms that cover the month shown (two across a term change, none outside the terms).
+  const termName = view === 'month' ? (first && span ? text.list(termsIn(first.terms, span).map((x) => x.name)) || undefined : undefined) : term?.name
   const loading = calendar.isLoading || yearRead.isLoading
   const failed = calendar.isError || yearRead.isError
 
@@ -183,10 +190,9 @@ export default function CalendarPage() {
     label: t(`layers.${id}`),
     role: LAYER_ROLE[id],
     on: shown.includes(id),
-    group: 'school',
+    group: LAYER_GROUP[id],
   }))
-  const footer = t('layers.footer')
-  const subtitle = [term?.name, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
+  const subtitle = [termName, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
     .filter(Boolean)
     .join(' · ')
 
@@ -201,9 +207,9 @@ export default function CalendarPage() {
           : text.monthYear(month.year, month.month)
   const headingLine =
     view === 'week'
-      ? [text.adSpan(week[0], week[6]), term?.name].filter(Boolean).join(' · ')
+      ? [text.adSpan(week[0], week[6]), termName].filter(Boolean).join(' · ')
       : view === 'day'
-        ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), term?.name].filter(Boolean).join(' · ')
+        ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), termName].filter(Boolean).join(' · ')
         : view === 'year' && yearRange
           ? text.adSpan(yearRange.start, yearRange.end)
           : undefined
@@ -248,6 +254,25 @@ export default function CalendarPage() {
     onPeek: (showing) => setHelp((h) => (showing ? (h.open ? h : { open: true, peek: true }) : h.peek ? { open: false, peek: false } : h)),
   })
 
+  // Subscribe (R4B-9): the feeds are read only when the dialog opens.
+  const subscribeButton = schoolId && permitted.length > 0 && (
+    <button
+      type="button"
+      onClick={() => setSubscribeOpen(true)}
+      className="mt-3 inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--background-tertiary))]"
+    >
+      <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+      {t('subscribe.button')}
+    </button>
+  )
+  const subscribeDialog = subscribeOpen && schoolId && <SubscribeDialog schoolId={schoolId} formatDay={(iso) => text.bsDay(iso)} onClose={() => setSubscribeOpen(false)} />
+  // A layer the server could not read (R4B-9) is named, never drawn as empty.
+  const unavailable = [...new Set((view === 'year' ? [yearRead.data] : calendar.data).flatMap((d) => d?.unavailable ?? []))]
+  const unavailableNote = !failed && unavailable.length > 0 && (
+    <p role="status" className="mx-4 my-2 rounded-xl bg-[rgb(var(--state-warning-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
+      {t('unavailable', { layers: text.list(unavailable.map((id) => t(`layers.${id}`))) })}
+    </p>
+  )
   const errorBanner = failed && (
     <div role="alert" className="mx-4 my-2 flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <span>{t('error.title')}</span>
@@ -361,6 +386,7 @@ export default function CalendarPage() {
         }
       >
         {errorBanner}
+        {unavailableNote}
         {viewBox}
         {overlays}
         <Sheet
@@ -374,8 +400,10 @@ export default function CalendarPage() {
             </button>
           }
         >
-          <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} footer={footer} />
+          <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} />
+          {subscribeButton}
         </Sheet>
+        {subscribeDialog}
         {eventSheet}
       </MobilePageFrame>
     )
@@ -414,7 +442,8 @@ export default function CalendarPage() {
               onSelect={(day: string, _cell: CalendarCell) => goDay(day)}
               onMonthChange={goMonth}
             />
-            {permitted.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} footer={footer} />}
+            {permitted.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
+            {subscribeButton}
           </>
         }
         toolbar={
@@ -422,7 +451,7 @@ export default function CalendarPage() {
             month={view === 'month' ? month : undefined}
             title={view === 'month' ? undefined : heading}
             subtitle={headingLine}
-            term={term?.name}
+            term={termName}
             schoolDays={view === 'month' ? (first?.schoolDays ?? undefined) : undefined}
             onToday={() => go({ date: formatBsDay(todayBs) })}
             onPrevious={() => step(-1)}
@@ -434,9 +463,11 @@ export default function CalendarPage() {
         }
       >
         {errorBanner}
+        {unavailableNote}
         {viewBox}
       </CalendarShell>
       {overlays}
+      {subscribeDialog}
       {eventSheet}
     </div>
   )

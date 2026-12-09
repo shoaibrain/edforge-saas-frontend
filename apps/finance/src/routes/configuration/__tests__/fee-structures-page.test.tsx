@@ -1,13 +1,14 @@
 /**
  * Fee structures: the year's fees grouped by type with every count from the
  * rows; a grade filters; the quick look offers what the fee's standing
- * allows (retire a billed fee, delete one that never billed).
+ * allows (retire a billed fee, delete one the server's usage summary says
+ * never billed; with no or a partial summary, Retire and no billed figure).
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn() }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][] }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -17,13 +18,18 @@ const FEES = [
   fee('adm', { name: 'Admission Fee', feeType: 'admission', frequency: 'one_time', amount: 20000, autoApplyOnEnrollment: true }),
   fee('spt', { name: 'Sports Fee', feeType: 'miscellaneous', frequency: 'annual' }),
 ]
-const INVOICES = [{ id: 'i1', studentId: 'a', status: 'issued', grandTotal: 22800, amountPaid: 0, lineItems: [{ feeStructureId: 'pri', total: 2800 }, { feeStructureId: 'adm', total: 20000 }] }]
+const item = (id: string, over: Record<string, unknown> = {}) => ({ familyId: id, feeStructureIds: [id], currentFeeStructureId: id, invoices: 0, students: 0, billed: 0, paid: 0, drafts: 0, draftTotal: 0, draftsAtOldVersion: 0, agreements: 0, neverBilled: true, ...over })
+const USAGE = () => ({
+  schoolId: 's',
+  academicYear: '2083',
+  truncated: false,
+  items: [item('pri', { invoices: 1, students: 1, billed: 2800, neverBilled: false, agreements: 2 }), item('adm', { invoices: 1, students: 1, billed: 20000, neverBilled: false }), item('spt')],
+})
 
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }] }),
   useFeeStructures: () => ({ data: FEES, isSuccess: true, isError: false }),
-  useYearInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false }),
-  useSchoolAgreements: () => ({ data: { items: [] } }),
+  useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usage, isLoading: false, isError: false }),
   useFeeStructureVersions: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),
@@ -48,6 +54,8 @@ beforeEach(() => {
   h.update.mockReset().mockResolvedValue({})
   h.remove.mockReset().mockResolvedValue({})
   h.search = {}
+  h.usage = USAGE()
+  h.usageArgs = []
 })
 afterEach(cleanup)
 
@@ -59,6 +67,26 @@ describe('Fee structures', () => {
     expect(names()).toEqual(['pri', 'adm'])
     expect(screen.getByRole('button', { name: /feesPage\.chips\.never_billed/ })).toHaveTextContent('1')
     expect(screen.getByRole('button', { name: /feesPage\.chips\.all/ })).toHaveTextContent('3')
+  })
+
+  it("wider than a phone, the head row's label is the page's one h1, visible (page-title)", () => {
+    render(<Page />)
+    const h1s = screen.getAllByRole('heading', { level: 1 })
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]).not.toHaveClass('sr-only')
+  })
+
+  it('on a phone held upright, the head row says only the year; the frame names the screen', () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.startsWith('(max-width: 767px)'), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      render(<Page />)
+      const band = screen.getByRole('region', { name: 'feesPage.band' })
+      expect(within(band).queryByText('feesPage.title')).toBeNull()
+      expect(within(band).getByText(/^feesPage\.year\.for/)).toBeInTheDocument()
+    } finally {
+      window.matchMedia = real
+    }
   })
 
   it('a grade in the band writes the URL', () => {
@@ -85,5 +113,26 @@ describe('Fee structures', () => {
     const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
     expect(within(panel).getByRole('button', { name: 'feesPage.quick.delete' })).toBeInTheDocument()
     expect(within(panel).queryByRole('button', { name: 'feesPage.quick.retire' })).not.toBeInTheDocument()
+  })
+
+  it("reads the year's usage summary and shows what each fee billed, from it (#871)", () => {
+    h.search = { sel: 'pri' }
+    render(<Page />)
+    expect(h.usageArgs[0]).toEqual(['s', '2083'])
+    expect(screen.getByText(/feesPage\.table\.billedLine:\{"billed":"[^"]*2,800","count":1/)).toBeInTheDocument()
+    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
+    expect(within(panel).getByText(/feesPage\.quick\.agreementsCount:\{"count":2\}/)).toBeInTheDocument()
+  })
+
+  it('with a partial summary, no billed figure, no never billed and no Delete', () => {
+    h.usage = { ...USAGE(), truncated: true }
+    h.search = { sel: 'spt', chip: 'all' }
+    render(<Page />)
+    expect(screen.getByRole('button', { name: /feesPage\.chips\.never_billed/ })).toHaveTextContent('0')
+    expect(screen.queryByText(/feesPage\.table\.billedLine/)).toBeNull()
+    const panel = screen.getByRole('complementary', { name: 'feesPage.quick.label' })
+    expect(within(panel).queryByRole('button', { name: 'feesPage.quick.delete' })).not.toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'feesPage.quick.retire' })).toBeInTheDocument()
+    expect(within(panel).queryByText('feesPage.quick.thisYear')).toBeNull()
   })
 })

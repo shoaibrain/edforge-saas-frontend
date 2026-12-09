@@ -41,9 +41,15 @@ describe('"Take attendance" in the dock', () => {
     expect(takenToday(undefined, 0)).toBe(false)
     expect(takenToday(undefined, 12)).toBe(true)
     expect(takenToday(undefined, undefined)).toBeNull()
+    // With the roster size: taken only when every student on it is marked (S3-02).
+    expect(takenToday([{ studentId: 'a' }, { studentId: 'b' }], undefined, 3)).toBe(false)
+    expect(takenToday([{ studentId: 'a' }, { studentId: 'a' }, { studentId: 'b' }], undefined, 3)).toBe(false)
+    expect(takenToday([{ studentId: 'a' }, { studentId: 'b' }, { studentId: 'c' }], undefined, 3)).toBe(true)
+    expect(takenToday(undefined, 29, 30)).toBe(false)
+    expect(takenToday(undefined, 30, 30)).toBe(true)
   })
 
-  it('shows only when the person may take it, the classroom is open, and today is not taken', () => {
+  it('shows only when the person may take it, the classroom is open, and today is not marked', () => {
     expect(offersTakeAttendance({ canTake: true, closed: false, taken: false })).toBe(true)
     expect(offersTakeAttendance({ canTake: false, closed: false, taken: false })).toBe(false)
     expect(offersTakeAttendance({ canTake: true, closed: true, taken: false })).toBe(false)

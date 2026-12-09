@@ -174,6 +174,7 @@ export function ProfileHeader({
       {/* Avatar with status dot */}
       <div className="relative flex-shrink-0">
         <Avatar
+          decorative
           size="xl"
           name={student.fullName}
           shape="circle"

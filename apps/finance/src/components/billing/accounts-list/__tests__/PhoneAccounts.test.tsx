@@ -15,6 +15,7 @@
  * field takes focus after the shell's own route focus, and the parameter is
  * dropped from the URL (#777 QA A-8).
  */
+import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -28,12 +29,15 @@ const h = vi.hoisted(() => ({
   items: [] as unknown[],
   hasMore: false,
   loadMore: vi.fn(),
-  summary: { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false },
+  dashboard: { outstanding: 425000, totalInvoiced: 900000, totalCollected: 475000, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 40, amount: 300000 }, { label: '1-30', minDays: 1, maxDays: 30, count: 12, amount: 125000 }] } as Record<string, unknown>,
+  dashboardArgs: [] as unknown[][],
 }))
 
-vi.mock('@edforge/finance-services', () => ({
+vi.mock('@edforge/finance-services', async () => ({
+  ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: h.hasMore, isFetchingNextPage: false, loadMore: h.loadMore, refetch: vi.fn() }),
-  useStudentAccountSummary: () => ({ data: h.summary }),
+  useCurrentAcademicYear: () => ({ data: { yearId: 'y', name: '2083' } }),
+  useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), { data: h.dashboard }),
 }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US' }),
@@ -68,7 +72,8 @@ beforeEach(() => {
   h.filters = []
   h.hasMore = false
   h.loadMore.mockReset()
-  h.summary = { totalAccounts: 140, accountsWithBalance: 132, accountsFullyPaid: 8, totalOutstanding: 425000, totalPaid: 0, truncated: false }
+  h.dashboard = { outstanding: 425000, totalInvoiced: 900000, totalCollected: 475000, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 40, amount: 300000 }, { label: '1-30', minDays: 1, maxDays: 30, count: 12, amount: 125000 }] }
+  h.dashboardArgs = []
   h.items = [account('1', 'Asha Thakur', 12500, '5'), account('2', 'Bikash Rai', 0, '2'), account('3', 'Chandra Lama', -500), account('4', 'Dipa Shah', 900, '5')]
 })
 
@@ -100,14 +105,15 @@ describe('PhoneAccounts', () => {
 
   it('opens on the students who owe, with the school total, and no table', () => {
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
-    expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })
+    expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
     expect(screen.getByPlaceholderText('Search accounts')).toBeTruthy()
-    // Upright the figure says it spans every year, unlike Invoices' year (#777 QA 6b).
-    expect(screen.getByText('NPR 4,25,000 owed by 132 students, all years included')).toBeTruthy()
+    // The owed model (S3-08, L-1): this year's open invoices and the late part, from the year's summary Finance reads.
+    expect(screen.getByText('NPR 4.3 lakh owed this year · NPR 1.3 lakh late')).toBeTruthy()
+    expect(h.dashboardArgs.at(-1)).toEqual(['s-1', { academicYear: '2083' }, { enabled: true }])
     expect(screen.getByText('NPR 12,500')).toBeTruthy()
     expect(screen.getByText('Paid up')).toBeTruthy()
     expect(screen.getByText('In credit NPR 500')).toBeTruthy()
-    expect(screen.getByText('AT').getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelector('[data-initials="AT"]')?.getAttribute('aria-hidden')).toBe('true')
     expect(document.querySelector('table')).toBeNull()
   })
 
@@ -139,16 +145,16 @@ describe('PhoneAccounts', () => {
     const row = (name: string) => screen.getByText(name).closest('a') as HTMLElement
     // Partly overdue: the balance stays neutral, the overdue part beneath it in danger ink.
     expect(within(row('Student Alpha')).getByText('NPR 12,500').className).not.toMatch(/danger/)
-    expect(within(row('Student Alpha')).getByText('NPR 1,800 overdue').className).toMatch(/danger/)
+    expect(within(row('Student Alpha')).getByText('NPR 1,800 late').className).toMatch(/danger/)
     expect(within(row('Student Alpha')).getByText('Grade 5 · 2 invoices')).toBeTruthy()
     // All overdue: the balance itself in danger ink, as board F3 draws it, and read out as overdue.
     expect(within(row('Student Beta')).getByText('NPR 9,600').className).toMatch(/danger/)
-    expect(row('Student Beta').textContent).toContain('NPR 9,600 overdue')
+    expect(row('Student Beta').textContent).toContain('NPR 9,600 late')
     expect(within(row('Student Beta')).getByText('Grade 8 · 1 invoice')).toBeTruthy()
     // Nothing overdue: neutral, as today.
     expect(within(row('Student Gamma')).getByText('NPR 4,000').className).not.toMatch(/danger/)
-    expect(row('Student Gamma').textContent).not.toContain('overdue')
-    expect(row('Student Delta').textContent).not.toMatch(/invoice|overdue/)
+    expect(row('Student Gamma').textContent).not.toContain(' late')
+    expect(row('Student Delta').textContent).not.toMatch(/invoice|late/)
     unmount()
 
     // On its side a row is as before.
@@ -156,7 +162,7 @@ describe('PhoneAccounts', () => {
     try {
       render(<PhoneAccounts schoolId="s-1" search={{}} />)
       expect(within(row('Student Beta')).getByText('NPR 9,600').className).not.toMatch(/danger/)
-      expect(row('Student Alpha').textContent).not.toMatch(/invoice|overdue/)
+      expect(row('Student Alpha').textContent).not.toMatch(/invoice|late/)
     } finally {
       setPhone()
     }
@@ -168,7 +174,7 @@ describe('PhoneAccounts', () => {
     const row = screen.getByText('Student Alpha').closest('a') as HTMLElement
     expect(within(row).getByText('NPR 12,500').className).not.toMatch(/danger/)
     expect(within(row).getByText('Grade 5')).toBeTruthy()
-    expect(row.textContent).not.toMatch(/invoice|overdue/)
+    expect(row.textContent).not.toMatch(/invoice|late/)
   })
 
   it('searches the server from two letters', () => {
@@ -190,7 +196,12 @@ describe('PhoneAccounts', () => {
 
   it('a link to everyone shows every account', () => {
     render(<PhoneAccounts schoolId="s-1" search={{ chip: 'all' }} />)
-    expect(h.filters.at(-1)).toEqual({})
+    expect(h.filters.at(-1)).toEqual({ enrollment: 'active' })
+  })
+
+  it("Any status (the sheet's, or the desktop's link) drops the enrolled filter (B-5)", () => {
+    render(<PhoneAccounts schoolId="s-1" search={{ status: 'all' }} />)
+    expect(h.filters.at(-1)).toEqual({ hasOutstandingBalance: true })
   })
 
   it('filters by Grade over the loaded accounts, counting the rows it then shows', () => {
@@ -220,7 +231,7 @@ describe('PhoneAccounts', () => {
   it('upright, a grade filter over a partial load says so and loads more accounts, not "more" of the grade (#777 A-9)', () => {
     h.hasMore = true
     render(<PhoneAccounts schoolId="s-1" search={{ filters: 'grade:5' }} />)
-    expect(screen.getByText('Filtered over the 4 accounts loaded so far, of 132. Load more to look further.')).toBeTruthy()
+    expect(screen.getByText('Filtered over the 4 accounts loaded so far. Load more to look further.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Show \d+ more$/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Load 50 more accounts' }))
     expect(h.loadMore).toHaveBeenCalled()
@@ -233,11 +244,10 @@ describe('PhoneAccounts', () => {
     expect(screen.getByRole('button', { name: 'Load 50 more accounts' })).toBeTruthy()
   })
 
-  it('Show more names the real remainder from the server summary (#777 A-4)', () => {
-    h.hasMore = true
-    h.summary = { ...h.summary, accountsWithBalance: 5 }
+  it('names no owed figure when the summary parts disagree, and none summed from the pages (S3-08)', () => {
+    h.dashboard = { ...h.dashboard, outstanding: 999999 }
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
-    expect(screen.getByRole('button', { name: 'Show 1 more' })).toBeTruthy()
+    expect(screen.queryByText(/owed this year/)).toBeNull()
   })
 
   it('on its side, says Apply while more accounts are left to load', () => {

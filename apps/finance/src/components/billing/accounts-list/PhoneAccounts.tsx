@@ -19,12 +19,19 @@
  * adds "N invoices" from `openInvoiceCount`. Without those fields, and on
  * its side, a row is as before: the balance also holds what is not due yet,
  * so it stays in primary ink.
+ *
+ * B-5: with no search, the list covers enrolled students; the sheet's Status
+ * (Any status) drops that, and a row names a status other than active.
+ *
+ * S8-05: rows are the Student accounts ListSpec's card slots, the same
+ * fields the desktop table reads.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
   Button,
+  Figure,
   FilterSheet,
   ListFilterEmpty,
   ListToolbar,
@@ -33,19 +40,22 @@ import {
   MobilePageFrame,
   OfflineBanner,
   RowInitials,
+  cardSlots,
   decodeFilters,
   encodeFilters,
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { withPageReset, type AccountsSearch } from '../../../lib/finance'
-import { accountFilters, accountGroups } from '../../../lib/phone-list-filters'
+import { accountFilters, accountGroups, accountsAnyStatus } from '../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
+import { ContactCell, accountsListSpec, statusLabel } from './accounts-list-spec'
+import { accountListParams, accountRow } from './accounts-view'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -57,7 +67,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const portrait = useIsPhonePortrait()
-  const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const set = (patch: Partial<AccountsSearch>) =>
     void navigate({ to: '/accounts', search: ((prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) })) as never, replace: true })
   // Today's "Find a student" arrives with `focus=search`: honour it once, upright, then drop it from the URL
@@ -71,13 +81,20 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
   const everyone = search.chip === 'all' || search.chip === 'clear'
   const searching = query.length >= MIN_SEARCH
-  const list = useStudentAccountsInfinite(schoolId, searching ? { search: query } : everyone ? {} : { hasOutstandingBalance: true })
-  const summary = useStudentAccountSummary(schoolId).data
-  const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
+  // Late (R4B-5, the overview's Late link): the server's ranking with who to call, kept in its order.
+  const ranked = search.chip === 'late' && !searching
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
+  // Enrolled students unless the sheet says Any status (B-5); a search finds anyone.
+  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null))
+  // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
+  const yearName = useCurrentAcademicYear(schoolId).data?.name
+  const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
+  const owed = yearSummary ? owedSummary(yearSummary) : null
+  const nameOf = (a: StudentAccount) => a.studentFullName || a.studentName
   const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t), value), [t, list.items, value])
-  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, sel: undefined }))
-  const rows = filters.filter(list.items).sort((a, b) => b.balance - a.balance)
+  const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, status: undefined, sel: undefined }))
+  const picked = filters.filter(list.items)
+  const rows = ranked ? picked : picked.sort((a, b) => b.balance - a.balance)
   const listName = t('phoneLists.accounts.list')
 
   const danger = 'text-[rgb(var(--state-danger-fg))]'
@@ -106,25 +123,52 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const metaOf = (a: StudentAccount) => {
     const parts = [
       ...(a.gradeLevel ? [gradeLabelOf(a.gradeLevel, t)] : []),
+      ...[statusLabel(t, { account: a })].filter((s): s is string => !!s),
       ...(portrait && a.openInvoiceCount !== undefined && a.openInvoiceCount > 0 ? [k('openInvoices', { count: a.openInvoiceCount, n: num(a.openInvoiceCount) })] : []),
     ]
     return parts.length ? parts.join(' · ') : undefined
   }
 
-  // Upright it says the figure spans every year (earlier dues included), unlike Invoices' year (#777 QA 6b).
-  const header = searching || filters.on ? undefined : summary && !everyone ? k(portrait ? 'owedByAll' : 'owedBy', { amount: formatWhole(Math.round(summary.totalOutstanding)), count: summary.accountsWithBalance }) : everyone ? k('everyone') : undefined
+  // "NPR 2.00 crore owed this year · NPR 31.4 lakh late": the figure Finance and Today show, never a sum of the pages loaded.
+  const header =
+    searching || filters.on ? undefined : everyone ? k('everyone') : owed?.ok ? (
+      <Figure name="owed" value={owed.owed}>
+        <Figure name="late" value={owed.late.amount > 0 ? owed.late.amount : null}>
+          {k(owed.late.amount > 0 ? 'owedYearLate' : 'owedYear', { amount: formatShort(owed.owed), late: formatShort(owed.late.amount) })}
+        </Figure>
+      </Figure>
+    ) : undefined
+  const spec = accountsListSpec({
+    t,
+    money: formatWhole,
+    calendar: 'ad',
+    lang: 'en',
+    gradeLabel: (g) => gradeLabelOf(g, t),
+    onOpen: () => {},
+    phoneLine: (r) =>
+      ranked ? (
+        <span className="flex flex-col gap-0.5">
+          {metaOf(r.account) && <span>{metaOf(r.account)}</span>}
+          <ContactCell row={r} t={t} />
+        </span>
+      ) : (
+        metaOf(r.account)
+      ),
+    phoneBalance: (r) => balanceOf(r.account),
+    empty: everyone ? k('noAccounts') : ranked ? t('accountsList.empty.noneLate') : k('nobodyOwes'),
+  })
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 
-  // How many accounts the server has left to send, where its summary counts the same accounts (#777 A-4).
-  const total = searching || !summary || summary.truncated ? undefined : everyone ? summary.totalAccounts : summary.accountsWithBalance
-  const left = total === undefined ? undefined : total - list.items.length
-  const nextPage = portrait && left !== undefined && left > 0 ? Math.min(PAGE, left) : PAGE
+  // The year's summary counts invoices, not the accounts this list pages through: no "left to send" count.
+  const nextPage = PAGE
   // The server cannot filter by grade yet (backend #1611), so Grade filters the pages loaded so far. Upright the
   // list says so, and its button loads more accounts rather than promising more rows of the grade (#777 A-9).
-  const partial = portrait && filters.on && list.hasMore
+  // Status is the server's, so only Grade narrows the loaded pages.
+  const gradeOn = [filters.value.grade ?? []].flat().length > 0
+  const partial = portrait && gradeOn && list.hasMore
   const partialNote = partial && (
     <span className="flex flex-col items-start gap-2">
-      <span>{total === undefined ? k('filteredLoadedNoTotal', { loaded: num(list.items.length) }) : k('filteredLoaded', { loaded: num(list.items.length), total: num(total) })}</span>
+      <span>{k('filteredLoadedNoTotal', { loaded: num(list.items.length) })}</span>
       <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => list.loadMore()}>
         {k('loadMore', { count: nextPage, n: num(nextPage) })}
       </Button>
@@ -153,7 +197,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
         }
       >
         {state === 'empty' && (searching || filters.on) ? (
-          <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, sel: undefined })} />
+          <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, status: undefined, sel: undefined })} />
         ) : (
           <MobileCardList
             header={header}
@@ -170,15 +214,12 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             onLoadMore={list.loadMore}
             pageSize={nextPage}
             renderRow={(a) => {
-              const name = nameOf(a)
-              const href = `/finance/accounts/${a.studentId}`
+              const row = accountRow(a)
               return (
                 <MobileCardRow
-                  leading={<RowInitials name={name} />}
-                  title={name}
-                  meta={metaOf(a)}
-                  trailing={balanceOf(a)}
-                  href={href}
+                  leading={<RowInitials name={nameOf(a)} />}
+                  {...cardSlots(spec.fields, row)}
+                  href={spec.rowHref(row)}
                   onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: a.studentId }, search: {} as never })}
                 />
               )

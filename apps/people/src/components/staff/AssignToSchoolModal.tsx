@@ -139,7 +139,7 @@ export function AssignToSchoolModal({
     <Modal
       open={open}
       onClose={() => void handleClose()}
-      presentation="auto"
+      presentation="panel"
       title={t('assignments.assignTitle')}
       description={t('assignments.assignDescription', { name: staffName })}
       size="lg"

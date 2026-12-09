@@ -14,6 +14,8 @@ export interface LedgerDay {
   date: string
   isInstructionalDay: boolean
   reason?: string
+  /** The holiday or closure named on the day's calendar date. */
+  name?: string
 }
 
 export interface Ledger {
@@ -51,6 +53,8 @@ export interface PlanTerm {
   end: string
   examStart?: string
   examEnd?: string
+  sequence?: number
+  termType?: string
 }
 
 export type YearStatus = 'settingUp' | 'open' | 'closing' | 'closed'
@@ -199,17 +203,21 @@ export interface PeriodLike {
   endDate: string
   examStartDate?: string
   examEndDate?: string
+  termType?: string
 }
 
+/** The year's terms in date order (they never overlap), the sequence breaking a tie. */
 export function termsOf(periods: readonly PeriodLike[]): PlanTerm[] {
   return [...periods]
-    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0) || a.startDate.localeCompare(b.startDate))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.sequence ?? 0) - (b.sequence ?? 0))
     .map((p) => ({
       id: p.id,
       name: p.name,
       start: day(p.startDate),
       end: day(p.endDate),
       ...(p.examStartDate && p.examEndDate ? { examStart: day(p.examStartDate), examEnd: day(p.examEndDate) } : {}),
+      ...(p.sequence !== undefined ? { sequence: p.sequence } : {}),
+      ...(p.termType ? { termType: p.termType } : {}),
     }))
 }
 
@@ -229,6 +237,24 @@ export function termColumns(months: readonly PlanMonth[], term: PlanTerm): { fro
   const from = term.start < months[0].start ? 0 : monthIndexOf(months, term.start)
   const to = term.end > months[months.length - 1].end ? months.length - 1 : monthIndexOf(months, term.end)
   return from < 0 || to < 0 ? null : { from, to }
+}
+
+/**
+ * The lane (0-based) each term's band sits in on the timeline, so two terms
+ * that share a month column never cover each other: a short term in the same
+ * month as its neighbours gets a lane of its own, and its band opens it.
+ * Terms in date order (termsOf); a term outside the year gets lane 0.
+ */
+export function termLanes(months: readonly PlanMonth[], terms: readonly PlanTerm[]): number[] {
+  const lastColumn: number[] = []
+  return terms.map((term) => {
+    const span = termColumns(months, term)
+    if (!span) return 0
+    let lane = lastColumn.findIndex((last) => last < span.from)
+    if (lane < 0) lane = lastColumn.length
+    lastColumn[lane] = span.to
+    return lane
+  })
 }
 
 /** The term a month belongs to: the one sharing the most of its days, or -1. */

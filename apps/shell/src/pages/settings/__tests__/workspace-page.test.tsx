@@ -71,10 +71,11 @@ beforeEach(async () => {
 })
 
 describe('Workspace', () => {
-  it('shows the lock line, waits on the backend for the date, and names only holders it can', async () => {
+  it('shows the lock line and names only holders it can; no developer note', async () => {
     const { container } = renderPage()
     expect(await screen.findByText('Locked for every school once a school year opens. Only EdForge support can change them.')).toBeInTheDocument()
-    expect(container.querySelector('[data-pending-backend="BA3"]')).not.toBeNull()
+    expect(container.querySelector('[data-pending-backend]')).toBeNull()
+    expect(screen.queryByText(/backend/i)).not.toBeInTheDocument()
     expect(screen.getByText('Held by: Scoggins Middle School · 2082/83')).toBeInTheDocument()
     expect(screen.queryByText(/3f2a9c4e/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Workspace settings are locked because/)).not.toBeInTheDocument()

@@ -1,4 +1,5 @@
 import { getRoleCategory, type SchoolRole, type UserIdentity } from '@edforge/types'
+import { initialsOf } from '@edforge/ui'
 
 /** How the header names the signed-in person and the schools they reach. */
 
@@ -17,14 +18,9 @@ export function workSchoolIds(user: UserIdentity): string[] {
   return Object.keys(user.assignments ?? {}).filter((id) => rolesAt(user, id).some((role) => !isPortalRole(role)))
 }
 
+/** A person's or school's initials (the shared `initialsOf`). */
 export function monogramOf(name: string | undefined): string {
-  if (!name) return ''
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('')
+  return initialsOf(name)
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string

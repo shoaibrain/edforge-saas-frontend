@@ -11,7 +11,9 @@ import { initSchoolPagesI18n } from './school-pages-i18n'
 const state = vi.hoisted(() => ({ schoolId: 'school-sm', tab: undefined as string | undefined, active: 'school-gg' }))
 const setActiveSchool = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
-  Navigate: ({ to, search }: { to: string; search?: Record<string, string> }) => <p data-testid="to">{search ? `${to}?school=${search.school}` : to}</p>,
+  Navigate: ({ to, search, hash }: { to: string; search?: Record<string, string>; hash?: string }) => (
+    <p data-testid="to">{`${search ? `${to}?school=${search.school}` : to}${hash ? `#${hash}` : ''}`}</p>
+  ),
   useParams: () => ({ schoolId: state.schoolId }),
   useSearch: () => ({ tab: state.tab }),
 }))
@@ -33,14 +35,14 @@ beforeEach(() => {
 })
 
 describe('Old school links', () => {
-  it('maps each old tab to its page', () => {
-    expect(schoolPageFor(undefined)).toBe('/settings/school')
-    expect(schoolPageFor('config')).toBe('/settings/school/about')
-    expect(schoolPageFor('academic-setup')).toBe('/settings/school/year')
-    expect(schoolPageFor('grade-levels')).toBe('/academics/setup/grades')
-    expect(schoolPageFor('structure')).toBe('/academics/setup/rooms')
-    expect(schoolPageFor('attendance')).toBe('/settings/school/attendance')
-    expect(schoolPageFor('nonsense')).toBe('/settings/school')
+  it('maps each old tab to its page, and its School profile section', () => {
+    expect(schoolPageFor(undefined)).toEqual({ to: '/settings/school' })
+    expect(schoolPageFor('config')).toEqual({ to: '/settings/school', hash: 'identity' })
+    expect(schoolPageFor('academic-setup')).toEqual({ to: '/academics/setup/year' })
+    expect(schoolPageFor('grade-levels')).toEqual({ to: '/academics/setup/grades' })
+    expect(schoolPageFor('structure')).toEqual({ to: '/academics/setup/rooms' })
+    expect(schoolPageFor('attendance')).toEqual({ to: '/settings/school', hash: 'attendance' })
+    expect(schoolPageFor('nonsense')).toEqual({ to: '/settings/school' })
   })
 
   it('switches the header to the linked school before going on', () => {
@@ -56,6 +58,13 @@ describe('Old school links', () => {
     render(<SchoolLegacyLink />)
     expect(screen.getByTestId('to')).toHaveTextContent('/academics/setup/grades')
     expect(setActiveSchool).not.toHaveBeenCalled()
+  })
+
+  it("lands an old attendance tab on the School profile's Attendance rules", () => {
+    state.active = 'school-sm'
+    state.tab = 'attendance'
+    render(<SchoolLegacyLink />)
+    expect(screen.getByTestId('to')).toHaveTextContent('/settings/school#attendance')
   })
 
   it('sends the old audit tab to Activity for that school', () => {

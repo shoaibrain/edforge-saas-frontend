@@ -4,12 +4,18 @@
  * toolbar, the standing chips, then the list or the term map with a quick
  * look beside it. Every figure comes from the school's agreements through
  * `lib/finance`; the URL holds the view. Route: /finance/agreements.
+ *
+ * Agreements is a linked page, not a place (P-3 `agreements`, S10-04): it
+ * opens from the Finance overview, its head leads back with "‹ Finance" at
+ * every width and holds New agreement, and the sidebar keeps Overview lit.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef } from 'react'
+import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
+import { usePermission } from '@edforge/abac'
+import { InlineAlert, PageHero, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
 import { useAcademicYears, useSchoolAgreements } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
@@ -32,6 +38,8 @@ export default function AgreementsListPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AgreementsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  // Anyone who views billing reads the agreements; only who manages billing starts one (Round 4, C-08).
+  const managesBilling = usePermission('manage', 'billing', schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -67,10 +75,20 @@ export default function AgreementsListPage() {
   const open = (r: AgreementRow) => set({ sel: r.agreement.id })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
+  const head = (
+    <PageHero
+      variant="page"
+      className="pb-0 md:pb-0"
+      back={{ label: k('back'), href: '/finance', onClick: () => void navigate({ to: '/' }), everyWidth: true }}
+      title={k('band')}
+      primary={managesBilling ? { label: k('newAgreement'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/agreements/create' }) } : undefined}
+    />
+  )
+
   if (query.isError) {
     return (
-      <div className="p-6">
-        <h1 className="sr-only">{k('band')}</h1>
+      <div className="flex flex-col gap-5 p-6">
+        {head}
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
@@ -83,7 +101,7 @@ export default function AgreementsListPage() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('band')}</h1>
+      {head}
       <AgreementsBand
         view={view}
         search={search}
@@ -91,11 +109,10 @@ export default function AgreementsListPage() {
         money={money}
         loading={!ready}
         onFlag={(flag: AgreementFlag) => set({ flag: search.flag === flag ? undefined : flag, q: undefined, sel: undefined })}
-        onNew={() => void navigate({ to: '/agreements/create' })}
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-80" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
+        <SearchPill className="w-full sm:w-80" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
         <PillSelect
           label={k('toolbar.fee')}
           value={search.fee ?? ''}
@@ -133,7 +150,7 @@ export default function AgreementsListPage() {
             const on = !searching && !search.flag && chip === c
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'in_force' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{ready ? view.chips[c] : '—'}</b>
               </button>
             )
           })}

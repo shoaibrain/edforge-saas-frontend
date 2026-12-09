@@ -77,7 +77,33 @@ export interface StudentLike {
 export type StatusGroup = 'active' | 'pending' | 'suspended' | 'left'
 export type StatusFilter = 'active_pending' | StatusGroup | 'all'
 
-export const STATUS_FILTERS: readonly StatusFilter[] = ['active_pending', 'active', 'pending', 'suspended', 'left', 'all']
+export const STATUS_FILTERS: readonly StatusFilter[] = ['active', 'pending', 'suspended', 'left', 'active_pending', 'all']
+
+/**
+ * The Students list's one headline (S3-04, L-15): the active students, as the
+ * phone list, the Academics tile and Bill students count them. Every other
+ * scope (pending, suspended, left, all on file) is a Status pill option.
+ */
+export const DEFAULT_STUDENT_STATUS = 'active' satisfies StatusFilter
+
+export interface StudentsListModel {
+  /** Active students: the figure every surface calls "N active". */
+  active: number
+  /** The scope the list shows. */
+  status: StatusFilter
+  /** Students in that scope, before the grade, check and search narrow it. */
+  inScope: number
+}
+
+export function studentsListModel(students: readonly { status?: string | null }[], status: StatusFilter = DEFAULT_STUDENT_STATUS): StudentsListModel {
+  let active = 0
+  let inScope = 0
+  for (const s of students) {
+    if (matchesStatus(s.status ?? '', 'active')) active++
+    if (matchesStatus(s.status ?? '', status)) inScope++
+  }
+  return { active, status, inScope }
+}
 
 const LEFT = new Set(['inactive', 'withdrawn', 'transferred', 'graduated'])
 
@@ -163,14 +189,12 @@ export function noGuardianPhone(s: StudentLike): boolean | null {
 // Attendance
 // ---------------------------------------------------------------------------
 
-export type AttendanceBand = 'good' | 'low' | 'bad' | 'none'
+export type AttendanceBand = 'good' | 'low' | 'none'
 
-/** 90% and up good, 80–89% low, under 80% bad; no records is none, never 0%. */
+/** At the threshold and up good, below it low (at risk, S3-01); no records is none, never 0%. */
 export function attendanceBand(rate: number | null | undefined): AttendanceBand {
   if (rate === null || rate === undefined || !Number.isFinite(rate)) return 'none'
-  if (rate >= 90) return 'good'
-  if (rate >= 80) return 'low'
-  return 'bad'
+  return rate >= LOW_ATTENDANCE_THRESHOLD ? 'good' : 'low'
 }
 
 // ---------------------------------------------------------------------------
@@ -182,6 +206,15 @@ export interface DuplicateMatch {
   reasons: StudentMatchReason[]
   /** Another of the records has left: likely a returning child, not a second one. */
   readmitted: boolean
+}
+
+/**
+ * The duplicate candidate groups across the pages read, keeping only
+ * well-formed ones: a page without `items`, or a group without `students` and
+ * `pairs`, is skipped instead of crashing the Students tab.
+ */
+export function duplicateGroupsOf(pages: readonly { items?: readonly DuplicateCandidateGroup[] | null }[] | undefined): DuplicateCandidateGroup[] {
+  return (pages ?? []).flatMap((p) => p?.items ?? []).filter((g) => !!g && Array.isArray(g.students) && Array.isArray(g.pairs))
 }
 
 /**
@@ -220,7 +253,7 @@ export function looksLikeTest(s: StudentLike): boolean {
 // ---------------------------------------------------------------------------
 
 // The app's one definition of low attendance, passed on to the Students tabs.
-export { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+export { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
@@ -230,7 +263,7 @@ export interface CheckContext {
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
   duplicates: ReadonlyMap<string, DuplicateMatch>
-  /** Below this rate over the last LOW_ATTENDANCE_WINDOW_DAYS a student counts as low attendance. */
+  /** Below this rate this term so far (the list's term rate) a student counts as low attendance. */
   threshold?: number
 }
 
@@ -277,7 +310,7 @@ export function filterStudents<S extends StudentLike>(
   checksOf: (s: S) => readonly StudentCheck[],
   skip?: keyof StudentFilter,
 ): S[] {
-  const status = skip === 'status' ? 'all' : f.status ?? 'active_pending'
+  const status = skip === 'status' ? 'all' : f.status ?? DEFAULT_STUDENT_STATUS
   return students.filter((s) => {
     if (!matchesStatus(s.status, status)) return false
     if (skip !== 'query' && f.query && !matchesQuery(s, f.query) && !f.queryMatches?.has(s.studentId)) return false
@@ -305,8 +338,27 @@ export interface StudentGroup<S extends StudentLike> {
   students: S[]
 }
 
-/** NET-4 / A11Y-1 (#752): the desktop list shows this many rows a page, so the page stays small. */
-export const STUDENTS_PAGE_SIZE = 50
+/** The desktop list's rows a page by default (25 / 50 / 100, the list board); NET-4 / A11Y-1 keep the page small. */
+export const STUDENTS_PAGE_SIZE = 25
+
+/** The rows a page the Rows per page menu offers. */
+export const STUDENTS_PAGE_SIZES = [25, 50, 100] as const
+
+/**
+ * Group rows only from a full page up: a list shorter than a page reads as
+ * one list, without a heading per grade (P-2 "group rows dropped under 25").
+ * Families stay grouped, since the family is the point of that view.
+ */
+export function showGroupRows(kind: StudentGroup<StudentLike>['kind'], shown: number): boolean {
+  return kind === 'family' || shown >= STUDENTS_PAGE_SIZE
+}
+
+/** How many students each Status choice would show, every other filter left as it is. */
+export function statusCounts(students: readonly { status?: string | null }[]): Record<StatusFilter, number> {
+  const out = Object.fromEntries(STATUS_FILTERS.map((f) => [f, 0])) as Record<StatusFilter, number>
+  for (const s of students) for (const f of STATUS_FILTERS) if (matchesStatus(s.status ?? '', f)) out[f]++
+  return out
+}
 
 export interface GroupPage<S extends StudentLike> {
   /** The page, from 1, clamped to the pages there are. */
@@ -316,8 +368,8 @@ export interface GroupPage<S extends StudentLike> {
   from: number
   to: number
   total: number
-  /** Each group with rows on the page, with its whole count for the heading. */
-  groups: (StudentGroup<S> & { count: number })[]
+  /** Each group with rows on the page, with its whole count for the heading, and the page it goes on to (null when it ends here). */
+  groups: (StudentGroup<S> & { count: number; continuesOn: number | null })[]
 }
 
 /** One page of the grouped list: the groups keep their order and their full counts. */
@@ -334,7 +386,7 @@ export function pageOfGroups<S extends StudentLike>(groups: readonly StudentGrou
     at += g.students.length
     const lo = Math.max(start, first)
     const hi = Math.min(end, at)
-    if (lo < hi) out.push({ ...g, students: g.students.slice(lo - first, hi - first), count: g.students.length })
+    if (lo < hi) out.push({ ...g, students: g.students.slice(lo - first, hi - first), count: g.students.length, continuesOn: at > end ? current + 1 : null })
   }
   return { page: current, pages, from: total ? start + 1 : 0, to: Math.min(end, total), total, groups: out }
 }

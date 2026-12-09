@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { Invoice } from '@edforge/types'
 import { yearMonths } from '../../../../lib/finance'
-import { buildInvoicesView, draftAges, groupByStudent, invoiceSignals, sortInvoices } from '../invoice-view'
+import { buildInvoicesView, draftAges, groupByStudent, invoiceSignals, onceFeeIds, sortInvoices } from '../invoice-view'
 
 const inv = (o: Partial<Invoice> & { gradeLevel?: string }): Invoice =>
   ({
@@ -145,5 +145,38 @@ describe('draft ages', () => {
 
   it('has no oldest age without drafts', () => {
     expect(draftAges(year.filter((i) => i.status !== 'draft'), today, 'Asia/Kathmandu')).toEqual({ oldestDays: null, atLeast: { 7: 0, 30: 0, 90: 0 } })
+  })
+})
+
+describe('onceFeeIds (S3-12, W2-D3): the once-a-year fees every list reads', () => {
+  const fee = (id: string, frequency: string, over: Record<string, unknown> = {}) => ({ id, schoolId: 's', name: 'Admission', feeType: 'admission', frequency, amount: 5000, currency: 'NPR', isActive: true, academicYearId: 'y', academicYear: '2083', gradeLevels: ['5'], taxRate: 0, taxType: 'none', effectiveFrom: '2026-04-14', createdAt: '', updatedAt: '', ...over })
+
+  it('keeps one-time and annual fees, every copy of each, and leaves out monthly and inactive ones', () => {
+    const ids = onceFeeIds(
+      [
+        fee('adm', 'annual'),
+        fee('adm-v2', 'annual', { versionParentId: 'adm', effectiveFrom: '2026-10-01' }),
+        fee('uni', 'one_time', { name: 'Uniform', feeType: 'uniform' }),
+        fee('tui', 'monthly', { name: 'Tuition', feeType: 'tuition' }),
+        fee('old', 'annual', { name: 'Old', isActive: false }),
+      ] as never,
+      '2026-11-22',
+    )
+    expect([...ids].sort()).toEqual(['adm', 'adm-v2', 'uni'])
+  })
+
+  it('reads nothing from a catalog that is not loaded yet', () => {
+    expect(onceFeeIds(undefined, '2026-11-22').size).toBe(0)
+  })
+
+  it('the same once-a-year fee in two periods is a repeat; a monthly fee is not', () => {
+    const line = (feeStructureId: string) => [{ id: feeStructureId, feeStructureId, description: feeStructureId, amount: 1, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: 1 }]
+    const invoices = [
+      inv({ id: 'a', billingPeriod: 'Baisakh', issuedDate: '2026-04-20', amountPaid: 0, lineItems: [...line('adm'), ...line('tui')] as never }),
+      inv({ id: 'b', billingPeriod: 'Kartik', issuedDate: '2026-10-20', amountPaid: 0, lineItems: [...line('adm'), ...line('tui')] as never }),
+    ]
+    const signals = invoiceSignals(invoices as never, onceFeeIds([fee('adm', 'annual'), fee('tui', 'monthly', { name: 'Tuition', feeType: 'tuition' })] as never, '2026-11-22'))
+    expect([...signals.extraCopies]).toEqual(['b'])
+    expect(invoiceSignals(invoices as never, new Set()).extraCopies.size).toBe(0)
   })
 })

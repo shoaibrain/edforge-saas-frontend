@@ -1,22 +1,25 @@
 /**
- * CalendarShell — the calendar app's frame (#717 CK-03a, plan §4.1).
- * Desktop and iPad landscape: a collapsible sidebar (Create, mini month,
- * Calendars), the toolbar, then the view. iPad portrait: the sidebar opens as
- * a popover from the toolbar. Phone: a large title, then a segmented control
+ * CalendarShell — the calendar app's frame (#717 CK-03a, plan §4.1; Round 4
+ * C-09). iPad and desktop: the toolbar, then the view across the whole width;
+ * the mini month and the calendars list open in a popover from a "Calendars"
+ * button that leads the toolbar (no fixed sidebar, so the month never loses
+ * its columns to it). Phone: a large title, then a segmented control
  * (Schedule | Day | Month) above the view; Calendars opens in a sheet from
  * `phoneActions`.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { PanelLeft } from 'lucide-react'
+import { isValidElement, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { CalendarDays } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { SegmentedControl } from '../Tabs'
 import { useCalendarKitText } from './kit'
+import { CalendarToolbar } from './CalendarToolbar'
+import { CalendarPanelTriggerContext } from './panel-context'
 
 export type CalendarPhoneView = 'schedule' | 'day' | 'month'
 
 export interface CalendarShellProps {
-  /** Sidebar contents: Create, `MiniMonth`, `LayerList`. */
+  /** The panel's contents: `MiniMonth`, `LayerList`. */
   sidebar?: ReactNode
   /** `CalendarToolbar`, shown on iPad and desktop. */
   toolbar?: ReactNode
@@ -30,9 +33,6 @@ export interface CalendarShellProps {
   onPhoneViewChange: (view: CalendarPhoneView) => void
   /** Phone bar buttons: Calendars, search, "+". */
   phoneActions?: ReactNode
-  /** Desktop sidebar shown; uncontrolled when left out. */
-  sidebarOpen?: boolean
-  onSidebarOpenChange?: (open: boolean) => void
   className?: string
 }
 
@@ -47,23 +47,17 @@ export function CalendarShell({
   phoneView,
   onPhoneViewChange,
   phoneActions,
-  sidebarOpen,
-  onSidebarOpenChange,
   className,
 }: CalendarShellProps) {
   const text = useCalendarKitText()
   const breakpoint = useBreakpoint()
-  const [ownOpen, setOwnOpen] = useState(true)
   const [popover, setPopover] = useState(false)
+  // The panel opens under its button, wherever the toolbar wrapped it.
+  const [panelTop, setPanelTop] = useState(64)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
-  const open = sidebarOpen ?? ownOpen
-  const setOpen = (next: boolean) => {
-    if (sidebarOpen === undefined) setOwnOpen(next)
-    onSidebarOpenChange?.(next)
-  }
-  const tablet = breakpoint === 'tablet'
+  const phone = breakpoint === 'phone'
 
   useEffect(() => {
     if (!popover) return
@@ -85,8 +79,8 @@ export function CalendarShell({
   }, [popover])
 
   useEffect(() => {
-    if (!tablet) setPopover(false)
-  }, [tablet])
+    if (phone) setPopover(false)
+  }, [phone])
 
   if (breakpoint === 'phone') {
     return (
@@ -110,52 +104,50 @@ export function CalendarShell({
     )
   }
 
-  const sidebarShown = !tablet && open && !!sidebar
-  const toggleLabel = tablet
-    ? text.t('sidebar.show', 'Show sidebar')
-    : open
-      ? text.t('sidebar.hide', 'Hide sidebar')
-      : text.t('sidebar.show', 'Show sidebar')
+  const panelLabel = text.t('panel.label', 'Month and calendars')
+  const trigger = sidebar ? (
+    <button
+      ref={toggleRef}
+      type="button"
+      aria-expanded={popover}
+      aria-controls={popover ? panelId : undefined}
+      aria-haspopup="dialog"
+      onClick={() => {
+        const b = toggleRef.current
+        if (b) setPanelTop(b.offsetTop + b.offsetHeight + 8)
+        setPopover((p) => !p)
+      }}
+      data-calendar-panel-trigger=""
+      className={cn(
+        'flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] px-3 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+        popover && 'bg-[rgb(var(--background-tertiary))]',
+        focusRingInset,
+      )}
+    >
+      <CalendarDays aria-hidden="true" className="h-5 w-5 text-[rgb(var(--text-secondary))]" />
+      {text.t('panel.button', 'Calendars')}
+    </button>
+  ) : null
 
   return (
-    <div data-layout={tablet ? 'tablet' : 'desktop'} className={cn('relative flex min-h-0 w-full', className)}>
-      {sidebarShown && (
-        <aside
-          aria-label={text.t('sidebar.label', 'Calendar sidebar')}
-          className="flex w-80 shrink-0 flex-col gap-6 overflow-y-auto border-e border-[rgb(var(--cal-separator))] p-5"
-        >
-          {sidebar}
-        </aside>
-      )}
+    <div data-layout={breakpoint === 'tablet' ? 'tablet' : 'desktop'} className={cn('relative flex min-h-0 w-full', className)}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-2 px-5 py-4">
-          {sidebar && (
-            <button
-              ref={toggleRef}
-              type="button"
-              aria-label={toggleLabel}
-              aria-expanded={tablet ? popover : open}
-              aria-controls={tablet && popover ? panelId : undefined}
-              onClick={() => (tablet ? setPopover((p) => !p) : setOpen(!open))}
-              className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
-                focusRingInset,
-              )}
-            >
-              <PanelLeft aria-hidden="true" className="h-5 w-5 rtl:-scale-x-100" />
-            </button>
-          )}
-          <div className="min-w-0 flex-1">{toolbar}</div>
+        <div className="px-5 py-4">
+          {/* CalendarToolbar draws the button among its controls; any other toolbar gets it above. */}
+          {!(isValidElement(toolbar) && toolbar.type === CalendarToolbar) && trigger && <div className="mb-3">{trigger}</div>}
+          <CalendarPanelTriggerContext.Provider value={trigger}>{toolbar}</CalendarPanelTriggerContext.Provider>
         </div>
         <main className="min-h-0 flex-1 overflow-auto">{children}</main>
       </div>
-      {tablet && popover && sidebar && (
+      {popover && sidebar && (
         <div
           ref={panelRef}
           id={panelId}
           role="dialog"
-          aria-label={text.t('sidebar.label', 'Calendar sidebar')}
-          className="absolute start-4 top-16 z-30 flex max-h-[80vh] w-80 flex-col gap-6 overflow-y-auto rounded-2xl border border-[rgb(var(--cal-separator))] bg-[rgb(var(--background-secondary))] p-5 shadow-popover"
+          aria-label={panelLabel}
+          // allow-presentation-style: measured under the Calendars button
+          style={{ top: panelTop }}
+          className="absolute start-4 z-30 flex max-h-[80vh] w-80 flex-col gap-6 overflow-y-auto rounded-2xl border border-[rgb(var(--cal-separator))] bg-[rgb(var(--background-secondary))] p-5 shadow-popover"
         >
           {sidebar}
         </div>

@@ -6,7 +6,7 @@
  * line under it, and a pill or an amount; a row whose time has passed is
  * struck through.
  */
-import { CircleAlert, ClipboardCheck, FileText, KeyRound, Presentation, type LucideIcon } from 'lucide-react'
+import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, type LucideIcon } from 'lucide-react'
 import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
@@ -16,7 +16,7 @@ import { useGo, useNum } from './hooks'
 
 const heading = 'm-0 px-4 pb-2 text-xl font-bold leading-tight tracking-[-0.01em] text-[rgb(var(--text-primary))]'
 
-interface NeedView {
+export interface NeedView {
   key: string
   text: string
   icon: LucideIcon
@@ -24,11 +24,19 @@ interface NeedView {
   href: string
 }
 
-function useNeedView(): (row: NeedRow) => NeedView | null {
+export function useNeedView(): (row: NeedRow) => NeedView | null {
   const { t } = useTranslation('dashboard')
   const num = useNum()
   return (row) => {
     switch (row.id) {
+      case 'setup':
+        return {
+          key: 'setup',
+          text: t('phoneToday.needs.setup', { done: num(row.done), total: num(row.total) }),
+          icon: ListChecks,
+          tone: 'teal',
+          href: row.href,
+        }
       case 'classes':
         return {
           key: 'classes',
@@ -43,7 +51,15 @@ function useNeedView(): (row: NeedRow) => NeedView | null {
       case 'signIns':
         return { key: 'signIns', text: t('phoneToday.needs.signIns', { count: row.count, n: num(row.count) }), icon: KeyRound, tone: 'orange', href: '/people' }
       case 'examResults':
-        return { key: 'examResults', text: t('phoneToday.needs.examResults', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
+        return { key: 'examResults', text: t('phoneToday.needs.examsReady', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
+      case 'noClasswork':
+        return {
+          key: 'noClasswork',
+          text: t(row.mine ? 'phoneToday.needs.noClassworkMine' : 'phoneToday.needs.noClasswork', { count: row.count, n: num(row.count) }),
+          icon: BookOpen,
+          tone: 'blue',
+          href: '/academics/classrooms',
+        }
       case 'draftInvoices':
         return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: DRAFT_INVOICES_HREF }
       case 'overdueAccounts':
@@ -100,6 +116,8 @@ export interface DayItem {
   amount?: string
   /** Its time has passed: struck through. */
   done?: boolean
+  /** Where the wide Today's row opens (the phone's day list is not a link). */
+  href?: string
 }
 
 /** The list under Needs you: a teacher's day, an accountant's latest payments. */

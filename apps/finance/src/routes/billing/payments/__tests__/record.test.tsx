@@ -24,7 +24,7 @@ const h = vi.hoisted(() => ({
   record: vi.fn(),
   navigate: vi.fn(),
   refetch: vi.fn(),
-  payables: {} as Record<string, { openInvoices: unknown[]; previousBalanceRemaining: number }>,
+  payables: {} as Record<string, { openInvoices: unknown[]; previousBalanceRemaining: number; account?: unknown }>,
   family: null as null | { family: { id: string; name: string; primaryContact: { name: string } }; siblings: Array<{ studentId: string; studentName: string }> },
   invoice: undefined as unknown,
   search: {} as Record<string, string>,
@@ -248,17 +248,16 @@ describe('today, in the header', () => {
     expect(h.today.refetch).toHaveBeenCalled()
   })
 
-  it('reads every payment only once someone is picked, to warn that they already paid today', () => {
-    h.history = [{ id: 'p-1', amount: 2500, gateway: 'cash', status: 'completed', paidAt: '2026-11-20', createdAt: '2026-11-20T04:00:00Z', receiptNumber: 'RCP-9', refunds: [], targets: [{ kind: 'invoice', invoiceId: 'inv-x', invoiceNumber: 'INV-X', studentId: ELDER, studentName: 'Asha Thakur', amount: 2500 }] }]
-    h.payables[ELDER] = { openInvoices: [inv('inv-a', ELDER, '2026-09-01', 4000, 'tui')], previousBalanceRemaining: 0 }
+  it("warns that they already paid today from the payer's account, and reads no payment list (S3-11)", () => {
+    h.payables[ELDER] = { openInvoices: [inv('inv-a', ELDER, '2026-09-01', 4000, 'tui')], previousBalanceRemaining: 0, account: { studentId: ELDER, studentName: 'Asha Thakur', lastPaymentDate: '2026-11-20T04:15:00Z' } }
     render(<RecordPaymentPage />)
-    expect(h.historyArgs.at(-1)).toEqual(['school-1', { enabled: true }])
-    expect(screen.getByText(/RCP-9/)).toBeTruthy()
+    expect(screen.getByText(/A payment was already recorded for .* today\./)).toBeTruthy()
+    expect(h.historyArgs).toEqual([])
   })
 
-  it('does not read every payment before anyone is picked', () => {
+  it('reads no payment list before or after anyone is picked', () => {
     h.search = {}
     render(<RecordPaymentPage />)
-    expect(h.historyArgs.at(-1)).toEqual(['school-1', { enabled: false }])
+    expect(h.historyArgs).toEqual([])
   })
 })

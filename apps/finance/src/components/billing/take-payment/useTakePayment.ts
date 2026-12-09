@@ -6,27 +6,24 @@
  */
 import { useCarriedName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
-  getStudentAccounts,
-  paymentKeys,
   useFamiliesMembers,
   useFeeStructures,
   useInvoice,
+  usePayerPayments,
   usePaymentsSummary,
   useRecordManualPayment,
   useSchoolFamilies,
-  useSchoolPaymentHistory,
   useStudentFamily,
   useStudentsPayables,
 } from '@edforge/finance-services'
-import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
+import { type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { isReceived, manualMethodsFor, manualMethodWord, paymentDay, paymentMethod, receivedOf, referenceRequired, type ManualMethod, type WhoToken } from '../../../lib/finance'
+import { manualMethodsFor, manualMethodWord, paymentMethod, receivedOf, referenceRequired, type ManualMethod, type WhoToken } from '../../../lib/finance'
 import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
@@ -53,8 +50,9 @@ export interface PayResult {
 
 /**
  * `phone` keeps the counter inside the phone budget (spec §5.2, P6): no
- * school-wide family or payment drains and no day summary; "already paid
- * today" reads the payer's account instead.
+ * school-wide family drain, no day summary and no payment history. On both,
+ * "already paid today" reads the payer's account; the desktop shows the
+ * payer's last 10 payments from one filtered read, never the school's list.
  */
 export function useTakePayment(schoolId: string, search: PaySearch, { phone = false }: { phone?: boolean } = {}) {
   const carried = useCarriedName()
@@ -161,21 +159,14 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const plan = receiptPlan(lines, allocation.paying)
 
   const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: !phone })
-  // The payment list has no student or date filter, so "already paid today" still reads every payment, once someone is picked.
-  const history = useSchoolPaymentHistory(schoolId, { enabled: !phone && people.length > 0 })
-  const ids = new Set(people.map((p) => p.studentId))
-  const paidToday = (history.data ?? []).find(
-    (p) => isReceived(p) && paymentDay(p, timeZone) === today && (readPaymentTargets(p) ?? []).some((target) => target.studentId && ids.has(target.studentId)),
-  )
-  // On a phone: one key lookup of the payer's account, which carries the day of its last payment.
-  const account = useQuery({
-    queryKey: [...paymentKeys.studentAccounts(schoolId), 'counter', firstStudent],
-    queryFn: () => getStudentAccounts(schoolId, { studentId: firstStudent!, limit: 1 }),
-    enabled: phone && !!firstStudent,
-    staleTime: 30_000,
-  })
-  const payerAccount = account.data?.items.find((a) => a.studentId === firstStudent)
+  // "Already paid today", on both counters (S3-11, W2-D1): the payer's account, from the read that
+  // brings what they owe, carries the day of its last payment; no payment list is read.
+  const payerAccount = payables[people.findIndex((p) => p.studentId === firstStudent)]?.data?.account ?? undefined
   const paidTodayOnAccount = !!payerAccount?.lastPaymentDate && schoolDayOf(payerAccount.lastPaymentDate, timeZone) === today
+  // The desktop counter's last 10 payments of the payer (Q9): the family's when there is one, else the
+  // child's, in one read once the family lookup has answered. The phone keeps its budget and reads none.
+  const historyBy = !payer || (payer.kind === 'student' && family.isLoading) ? null : familyId ? { familyId } : firstStudent ? { studentId: firstStudent } : null
+  const history = usePayerPayments(schoolId, historyBy, { enabled: !phone })
 
   const record = useRecordManualPayment(schoolId)
   const keys = useRef(new Map<string, string>())
@@ -307,9 +298,15 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
       failed: todaySummary.isError,
       retry: () => void todaySummary.refetch(),
     },
-    paidToday,
     paidTodayOnAccount,
     payerAccount,
+    history: {
+      payments: history.data,
+      loading: !phone && !!historyBy && history.isLoading,
+      failed: history.isError,
+      retry: () => void history.refetch(),
+      family: !!historyBy && 'familyId' in historyBy,
+    },
     blocked,
     busy,
     submit,

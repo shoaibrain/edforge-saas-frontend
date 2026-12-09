@@ -11,12 +11,17 @@
  * any classroom, so a classroom nobody has marked showed as in progress
  * (edforge#1247).
  *
- * With `summary` (the Classrooms list, NET-1 #752) the per-classroom roster,
- * gradebook and day reads are replaced by one `GET /academics/sections/summary`:
- * the same roster count and recorded count per classroom (roster students
- * only), and the term's average, graded and passing counts. `rosters`,
- * `dayRecords` and `books` stay empty then; the Attendance and Gradebook tabs,
- * which need them, do not ask for the summary.
+ * With `summary` (the Classrooms list and the Gradebook table, NET-1 #752)
+ * the per-classroom roster, gradebook and day reads are replaced by one
+ * `GET /academics/sections/summary`: the same roster count and recorded count
+ * per classroom (roster students only), the term's marks (average, graded,
+ * passing, assessments, entered and blank cells, zero on everything, ready),
+ * the teacher's name and whether the day is a school day. The one-day
+ * calendar read is then made only when the summary cannot say, and the staff
+ * list only when a classroom has a teacher the summary does not name (a
+ * co-teacher). `rosters`, `dayRecords` and `books` stay empty then; the
+ * Gradebook's Insights view, which needs every book, does not ask for the
+ * summary.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -38,6 +43,7 @@ import type { SectionWave1 } from '../../../types/wave1'
 import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { schoolToday } from '@edforge/date-utils'
+import type { SectionSummaryItemDto } from '@aibrains/shared-types'
 
 export type TodayKind = 'school' | 'no_school' | 'past_year'
 
@@ -79,6 +85,8 @@ export interface ClassroomsData {
   day: string
   /** Each open classroom's roster and term grades, once loaded. */
   books: Map<string, ClassroomBook>
+  /** With `summary`: every open classroom's figures for `day` from the one sections summary, once loaded. */
+  summaryItems: readonly SectionSummaryItemDto[] | null
   periods: ProgressPeriod[]
   policy: PolicyInfo | null
   years: YearInfo[]
@@ -92,6 +100,9 @@ export interface ClassroomsData {
   courses: { courseId: string; name: string }[]
   staffName: (staffId: string) => string
   isLoading: boolean
+  /** The year's classrooms could not be read (S13-09): the list says so and offers Try again. */
+  isError: boolean
+  retry: () => void
 }
 
 function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }>(query: T): T {
@@ -138,23 +149,8 @@ export function useClassroomsData(
 
   const sectionsQuery = useAllPages(useSections({ schoolId, filters: { academicYearId: yearId }, limit: 200, enabled: !!yearId }))
   const sections = useMemo(() => flattenSectionPages(sectionsQuery.data), [sectionsQuery.data])
-  const coursesQuery = useAllPages(useCourses({ schoolId, limit: 100 }))
+  const coursesQuery = useAllPages(useCourses({ schoolId, limit: 200 }))
   const courseById = useMemo(() => new Map(flattenCoursePages(coursesQuery.data).map((c) => [c.courseId, c])), [coursesQuery.data])
-  const staffQuery = useSchoolStaff(schoolId)
-  const staffById = useMemo(() => new Map(flattenStaffData(staffQuery.data).map((s) => [s.staffId, getStaffDisplayName(s)])), [staffQuery.data])
-
-  const calendar = useQuery({
-    queryKey: ['calendar-dates', schoolId, 'range', day, day],
-    queryFn: () => getCalendarDays(schoolId, day, day),
-    enabled: !!schoolId && isCurrentYear,
-    staleTime: 10 * 60 * 1000,
-    retry: false,
-  })
-  const calendarDay = calendar.data?.find((d) => d.date.slice(0, 10) === day)
-  const isSchoolDay = calendarDay
-    ? calendarDay.isInstructionalDay
-    : !fallbackWeekend(calendarSystem).includes(new Date(`${day}T00:00:00Z`).getUTCDay())
-  const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
 
   const policies = useGradingPolicies(schoolId)
   const policy = defaultPolicy(policies.data)
@@ -180,6 +176,42 @@ export function useClassroomsData(
   const detailIds = useMemo(() => (summary ? [] : openIds), [summary, openIds])
   const rosters = useBulkSectionRosters(detailIds, schoolId)
   const grades = useBulkSectionGrades(detailIds, { schoolId, termId: termId ?? undefined }, !!termId)
+  const summaryQuery = useSectionsSummary(
+    { schoolId, academicYearId: yearId, date: day, ...(termId ? { termId } : {}) },
+    summary && !!yearId && termId !== null,
+  )
+  const summaryById = useMemo(() => new Map((summaryQuery.data?.items ?? []).map((item) => [item.sectionId, item])), [summaryQuery.data])
+  const windowOpen = finalizeWindowOpen(term, today)
+
+  // Teacher names: the section's, else the summary's; the staff list only for the rest.
+  const unnamedTeacher = useMemo(
+    () =>
+      sections.some(
+        (s) => !!s.primaryTeacherId && !s.primaryTeacherName && !summaryById.get(s.sectionId)?.primaryTeacherName,
+      ) || sections.some((s) => (s.coTeacherIds ?? []).length > 0),
+    [sections, summaryById],
+  )
+  const needStaff = !summary || (!sectionsQuery.isLoading && !sectionsQuery.hasNextPage && summaryQuery.isFetched && unnamedTeacher)
+  const staffQuery = useSchoolStaff(schoolId, needStaff)
+  const staffById = useMemo(() => new Map(flattenStaffData(staffQuery.data).map((s) => [s.staffId, getStaffDisplayName(s)])), [staffQuery.data])
+
+  // Whether the day is a school day: the summary's flag, else the school's calendar for the day.
+  const summaryDay = summary ? summaryQuery.data?.isSchoolDay : undefined
+  const calendar = useQuery({
+    queryKey: ['calendar-dates', schoolId, 'range', day, day],
+    queryFn: () => getCalendarDays(schoolId, day, day),
+    enabled: !!schoolId && isCurrentYear && (!summary || (summaryQuery.isFetched && typeof summaryDay !== 'boolean')),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  })
+  const calendarDay = calendar.data?.find((d) => d.date.slice(0, 10) === day)
+  const isSchoolDay =
+    typeof summaryDay === 'boolean'
+      ? summaryDay
+      : calendarDay
+        ? calendarDay.isInstructionalDay
+        : !fallbackWeekend(calendarSystem).includes(new Date(`${day}T00:00:00Z`).getUTCDay())
+  const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
   const todayRecords = useQueries({
     queries: detailIds.map((sectionId) => ({
       queryKey: sectionAttendanceKeys.records(sectionId, schoolId, day),
@@ -189,12 +221,6 @@ export function useClassroomsData(
       staleTime: 30 * 1000,
     })),
   })
-  const summaryQuery = useSectionsSummary(
-    { schoolId, academicYearId: yearId, date: day, ...(termId ? { termId } : {}) },
-    summary && !!yearId && termId !== null,
-  )
-  const summaryById = useMemo(() => new Map((summaryQuery.data?.items ?? []).map((item) => [item.sectionId, item])), [summaryQuery.data])
-  const windowOpen = finalizeWindowOpen(term, today)
 
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
   const rows = useMemo<ClassroomRow[]>(() => {
@@ -211,7 +237,7 @@ export function useClassroomsData(
         ? null
         : summary
           ? item
-            ? summaryMarks(item.gradebook ?? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null }, { studentCount: item.studentCount, prePrimary })
+            ? summaryMarks(item.gradebook ?? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null }, { studentCount: item.studentCount, prePrimary, windowOpen })
             : null
           : roster && book
             ? classroomMarks({ roster: roster.students ?? [], grades: book.grades ?? [], passMark: pass, prePrimary, weightedCategoryIds, windowOpen })
@@ -235,7 +261,7 @@ export function useClassroomsData(
         subjectArea: s.subjectArea ?? course?.subjectArea,
         grades: gradeLevels,
         teacherId: s.primaryTeacherId,
-        teacherName: s.primaryTeacherName || staffById.get(s.primaryTeacherId) || '—',
+        teacherName: s.primaryTeacherName || item?.primaryTeacherName || staffById.get(s.primaryTeacherId) || '—',
         coTeacherIds: s.coTeacherIds ?? [],
         enrolled: s.currentEnrollment,
         max: s.maxEnrollment,
@@ -295,6 +321,7 @@ export function useClassroomsData(
     dayRecords,
     day,
     books,
+    summaryItems: summary ? (summaryQuery.data?.items ?? null) : null,
     periods,
     policy: policy as PolicyInfo | null,
     years,
@@ -308,5 +335,7 @@ export function useClassroomsData(
     courses,
     staffName: (staffId) => staffById.get(staffId) ?? '—',
     isLoading: yearsQuery.isLoading || (!!yearId && (sectionsQuery.isLoading || !!sectionsQuery.hasNextPage)),
+    isError: yearsQuery.isError || sectionsQuery.isError,
+    retry: () => void (yearsQuery.isError ? yearsQuery.refetch() : sectionsQuery.refetch()),
   }
 }

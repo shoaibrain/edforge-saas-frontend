@@ -7,6 +7,7 @@
 
 import type { CSSProperties } from 'react'
 import { cn } from '../utils'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 // ============================================================================
 // TYPES
@@ -34,9 +35,9 @@ export interface AttendanceDonutRingProps {
 // ============================================================================
 
 // Crayons draw the arc; inks carry the label so it stays readable on white.
+// One line (S3-01): below the at-risk threshold is danger, at or above it good.
 function getAttendanceTone(rate: number): { mark: string; ink: string } {
-  if (rate < 80) return { mark: 'rgb(var(--crayon-red))', ink: 'rgb(var(--state-danger-fg))' }
-  if (rate < 90) return { mark: 'rgb(var(--crayon-gold))', ink: 'rgb(var(--state-warning-fg))' }
+  if (rate < LOW_ATTENDANCE_THRESHOLD) return { mark: 'rgb(var(--crayon-red))', ink: 'rgb(var(--state-danger-fg))' }
   return { mark: 'rgb(var(--crayon-teal))', ink: 'rgb(var(--state-success-fg))' }
 }
 

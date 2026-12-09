@@ -22,12 +22,27 @@
 
 import type { Page, Route } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
+import { bsOf, bsRange } from '@edforge/date-utils'
 
 export const SCHOOL_ID = E2E_TENANT.schoolId
 const AY_NAME = E2E_TENANT.academicYearName
 const AY_ID = E2E_TENANT.academicYearId
 
 const NOW = '2026-06-01T00:00:00.000Z'
+
+/**
+ * A school day inside the e2e academic year (2025-04-14 … 2026-04-13, the
+ * year the fixtures serve). Finance pages read "today" for the year in
+ * force, an agreement's standing, the ledger window and what is late; a spec
+ * that leans on any of these pins the clock here, so the calendar moving on
+ * never ends the year under it.
+ */
+export const SCHOOL_DAY = '2026-01-15'
+
+/** Freeze the page's clock on SCHOOL_DAY, mid-morning in Kathmandu. Call before page.goto. */
+export async function pinSchoolDay(page: Page, day: string = SCHOOL_DAY): Promise<void> {
+  await page.clock.setFixedTime(new Date(`${day}T05:15:00Z`))
+}
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
@@ -351,6 +366,20 @@ export function studentFamily(overrides: Dict = {}): Dict {
   }
 }
 
+/** GET /finance/schools/:sid/families/:fid/summary — every member's balance (FamilySummaryResponse). */
+export function familySummary(overrides: Dict = {}): Dict {
+  return {
+    familyId: 'fam-sharma-1',
+    familyName: 'Sharma Family',
+    members: [
+      { studentId: 'stu-aarav', studentName: 'Aarav Sharma', balance: 5000, totalPaid: 1500, lastPaymentDate: '2026-06-01', openInvoiceCount: 1, openAmountDue: 5000 },
+      { studentId: 'stu-bhavna', studentName: 'Bhavna Poudel', balance: 0, totalPaid: 0, lastPaymentDate: null, openInvoiceCount: 0, openAmountDue: 0 },
+    ],
+    totals: { balance: 5000, openAmountDue: 5000 },
+    ...overrides,
+  }
+}
+
 /** GET /finance/schools/:sid/payments/summary (FIN-8.9). */
 export function paymentsSummary(overrides: Dict = {}): Dict {
   return {
@@ -376,15 +405,21 @@ export function dashboardSummary(overrides: Dict = {}): Dict {
     totalInvoiced: 500000,
     totalCollected: 320000,
     outstanding: 180000,
-    overdue: 45000,
+    overdue: 90000,
     collectionRate: 64,
     invoicesByStatus: { draft: 2, issued: 5, paid: 4, overdue: 1 },
+    // Required by the summary contract (packages/types DashboardSummary): the
+    // overlap of past-due and partly paid, and the drafts among the invoices.
+    pastDuePartiallyPaid: { count: 0, amount: 0 },
+    draftTotals: { count: 2, amount: 10000 },
     paymentsByGateway: { cash: 6, bank_transfer: 2 },
     byFeeType: [
       { feeType: 'tuition', invoiceCount: 8, totalAmount: 400000, collectedAmount: 260000 },
     ],
     agingReport: [
-      { label: '0-30', minDays: 0, maxDays: 30, count: 3, amount: 90000 },
+      // Not due + late = outstanding, as owedSummary reads them (S3-08).
+      { label: 'Current', minDays: 0, maxDays: 0, count: 3, amount: 90000 },
+      { label: '1-30', minDays: 1, maxDays: 30, count: 1, amount: 45000 },
       { label: '31-60', minDays: 31, maxDays: 60, count: 1, amount: 45000 },
     ],
     monthlyCollections: [
@@ -452,6 +487,8 @@ export interface FinanceMockOptions {
   /** GET /student-accounts/summary (dashboard "Account balances"). */
   studentAccountsSummary?: Dict
   studentFamilyBody?: Dict
+  /** GET /families/:fid/summary (the student account's family card). */
+  familySummaryBody?: Dict
   familyOpenInvoicesBody?: Dict
   feeStructures?: Dict[]
   students?: Dict[]
@@ -640,7 +677,10 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
 
   // ── Finance: fee structures (wrapped list) ─────────────────────────────────
   await page.route('**/api/finance/schools/*/fee-structures**', (route) =>
-    route.fulfill(json({ items: feeStructures, hasMore: false })),
+    // The year's usage summary (#871): partial here, so the fee pages show no billed figure and offer Retire.
+    new URL(route.request().url()).pathname.endsWith('/fee-structures/usage')
+      ? route.fulfill(json({ schoolId: 'school-1', academicYear: '2082', items: [], truncated: true }))
+      : route.fulfill(json({ items: feeStructures, hasMore: false })),
   )
 
   // ── Finance: dashboard summary ─────────────────────────────────────────────
@@ -666,6 +706,9 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // ── Finance: family open invoices ──────────────────────────────────────────
   await page.route('**/api/finance/schools/*/families/*/open-invoices**', (route) =>
     route.fulfill(json(opts.familyOpenInvoicesBody ?? familyOpenInvoices())),
+  )
+  await page.route('**/api/finance/schools/*/families/*/summary**', (route) =>
+    route.fulfill(json(opts.familySummaryBody ?? familySummary())),
   )
 
   // ── Finance: payments (manual record + list) ───────────────────────────────
@@ -863,6 +906,47 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     const path = url.pathname
     record(route)
 
+    // GET /invoices/totals (#872): the fixture's invoices summed, by status, open, late and BS month.
+    if (path.endsWith('/invoices/totals')) {
+      const status = url.searchParams.get('status')
+      const monthBy = url.searchParams.get('monthBy') === 'issued' ? 'issued' : 'due'
+      const rows = status ? invoices.filter((i) => status.split(',').includes(String(i.status))) : invoices
+      const num = (v: unknown) => (typeof v === 'number' ? v : 0)
+      const isOpen = (i: Dict) => i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
+      const sum = (list: Dict[]) => ({
+        count: list.length,
+        billed: list.reduce((n, i) => n + num(i.grandTotal ?? i.totalAmount), 0),
+        collected: list.reduce((n, i) => n + num(i.amountPaid), 0),
+        owed: list.filter(isOpen).reduce((n, i) => n + num(i.amountDue), 0),
+      })
+      const asOf = new Date().toISOString().slice(0, 10)
+      const months = new Map<string, Dict[]>()
+      for (const i of rows) {
+        const bs = bsOf(String((monthBy === 'due' ? i.dueDate : i.issuedDate) ?? ''))
+        if (!bs) continue
+        const key = `${bs.year}-${String(bs.month).padStart(2, '0')}`
+        months.set(key, [...(months.get(key) ?? []), i])
+      }
+      const byMonth = [...months.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([month, list]) => {
+        const range = bsRange(Number(month.slice(0, 4)), Number(month.slice(5, 7)))
+        return { month, startDate: range?.start ?? '', endDate: range?.end ?? '', ...sum(list) }
+      })
+      const statuses = ['draft', 'issued', 'partially_paid', 'overdue', 'paid', 'cancelled', 'written_off']
+      return route.fulfill(json({
+        schoolId: 'school-e2e',
+        asOf,
+        calendarSystem: 'bikram_sambat',
+        monthBy,
+        ...sum(rows),
+        byStatus: statuses.map((st) => ({ status: st, ...sum(rows.filter((i) => i.status === st)) })),
+        open: sum(rows.filter(isOpen)),
+        late: sum(rows.filter((i) => isOpen(i) && String(i.dueDate ?? '') < asOf)),
+        byMonth,
+        byPeriod: [],
+        truncated: false,
+      }))
+    }
+
     const sub = path.match(/\/invoices\/([^/]+)(?:\/(provenance|payments|issue|pdf))?$/)
 
     // POST /invoices — single generate (FB-3.10 AGREEMENT_ACTIVE guard)
@@ -889,7 +973,7 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       // Take a payment reads each child's own invoices.
       const studentId = url.searchParams.get('studentId')
       if (studentId) items = items.filter((i) => i.studentId === studentId)
-      if (status) items = items.filter((i) => i.status === status)
+      if (status) items = items.filter((i) => status.split(',').includes(String(i.status)))
       if (billingSource === 'agreement') items = items.filter((i) => i.feeOverrideMode === 'agreement')
       if (billingSource === 'standard') items = items.filter((i) => i.feeOverrideMode !== 'agreement')
       return route.fulfill(json({ items, hasMore: false }))

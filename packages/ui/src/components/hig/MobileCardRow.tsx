@@ -194,8 +194,9 @@ export function MobileCardList<T>({
           ))
         : items.map((item) => <Fragment key={getKey(item)}>{renderRow(item)}</Fragment>)}
       {state === 'loading' && (
-        <li className="sr-only" role="status">
-          {labels.loading}
+        // A list holds only list items: the live region sits inside the item (axe `list`, S14-02).
+        <li className="sr-only">
+          <span role="status">{labels.loading}</span>
         </li>
       )}
       {state === 'ready' && hasMore && (

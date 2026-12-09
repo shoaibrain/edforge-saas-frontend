@@ -164,7 +164,7 @@ export function PersonDevices({ userId, name, status, t, language }: { userId: s
       )}
 
       {confirming && (
-        <Modal open onClose={() => setConfirming(false)} title={t('usersAccess.drawer.devices.confirmTitle', { name })} description={t('usersAccess.drawer.devices.confirmBody')} size="md">
+        <Modal presentation="auto" open onClose={() => setConfirming(false)} title={t('usersAccess.drawer.devices.confirmTitle', { name })} description={t('usersAccess.drawer.devices.confirmBody')} size="md">
           {failure && <InlineAlert variant="danger">{failure}</InlineAlert>}
           <ModalFooter>
             <Button variant="outline" onClick={() => setConfirming(false)}>{t('usersAccess.dialog.cancel')}</Button>

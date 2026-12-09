@@ -44,16 +44,17 @@ export function groupSchools(
   const walk = (node: HierarchyNode) => {
     if (node.type === 'localEducationAgency') {
       districts.set(node.id, { name: node.name, active: !RETIRED.has(node.status) })
-      for (const c of node.children) if (c.type === 'school') parentOf.set(c.id, node.id)
+      for (const c of node.children ?? []) if (c.type === 'school') parentOf.set(c.id, node.id)
     }
-    for (const c of node.children) {
+    for (const c of node.children ?? []) {
       if (c.type === 'school') fromTree.push({ id: c.id, name: c.name })
       else walk(c)
     }
   }
   if (hierarchy?.sea) walk(hierarchy.sea)
-  hierarchy?.educationServiceCenters.forEach(walk)
-  hierarchy?.unassigned.forEach((s) => fromTree.push({ id: s.id, name: s.name }))
+  // A reply without its lists (empty ones left out) groups what it has instead of crashing the page.
+  ;(hierarchy?.educationServiceCenters ?? []).forEach(walk)
+  ;(hierarchy?.unassigned ?? []).forEach((s) => fromTree.push({ id: s.id, name: s.name }))
 
   const all = new Map<string, OrgSchool & { localEducationAgencyId?: string | null }>()
   for (const s of fromTree) all.set(s.id, s)

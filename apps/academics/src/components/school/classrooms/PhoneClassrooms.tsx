@@ -1,5 +1,5 @@
 /**
- * Classes on a phone (/classrooms, #717 spec §5.3, #756 §6.2), tapping
+ * Classrooms on a phone (/classrooms, #717 spec §5.3, #756 §6.2), tapping
  * through to the classroom. No per-classroom reads (P6): today's counts come
  * from the one attendance overview read the attendance board uses
  * (`usePhoneClasses`). The tiles, the list grid and the quick look stay on
@@ -7,7 +7,7 @@
  *
  * Upright, by persona (§2 principle 6):
  * - Admin and principal (board A2): grade sections, not subject classrooms
- *   (C-2), "Not marked yet" first, then "Marked today · N classes"; each row
+ *   (C-2), "Not marked yet" first, then "Marked today · N classrooms"; each row
  *   with its class teacher, its students and "Not taken" or "N present"
  *   ("Taken" when the overview does not count who attended).
  * - Teacher (board A5): their own classes. "Today" in timetable order, each
@@ -134,6 +134,10 @@ export function PhoneClassrooms() {
       body =
         data.dayKnown && data.schoolDay ? (
           <>
+            {/* "10 classrooms · 4 marked today · 6 not yet" (P-4 board): the rows below, counted. */}
+            <p className="px-4 pb-1 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]" data-testid="classes-day-summary">
+              {t('classrooms.phone.daySummary', { count: shown.length, total: n(shown.length), marked: n(day.marked.length), notYet: n(day.notMarked.length) })}
+            </p>
             {day.notMarked.length > 0 && <GroupedList header={t('phoneLists.classes.notMarkedYet')}>{day.notMarked.map(row)}</GroupedList>}
             {day.marked.length > 0 && <GroupedList header={t('phoneLists.classes.markedToday', { count: day.marked.length, value: n(day.marked.length) })}>{day.marked.map(row)}</GroupedList>}
             {day.other.length > 0 && <GroupedList header={t('phoneLists.classes.notToday')}>{day.other.map(row)}</GroupedList>}
@@ -233,8 +237,8 @@ export function PhoneClassrooms() {
 
   return (
     <MobilePageFrame
-      // Upright it is "Classes", as the dock and board A2 name it; on its side it keeps "Classrooms".
-      title={portrait ? t('phoneLists.classes.title') : t('classrooms.phone.listTitle')}
+      // "Classrooms" upright and on its side, as the dock names it (P-4: one name for every role, S7-10).
+      title={t('classrooms.phone.listTitle')}
       chrome={portrait ? 'root' : undefined}
       titleDisplay="hidden"
       accessory={

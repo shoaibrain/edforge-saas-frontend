@@ -40,7 +40,6 @@ export interface ClassroomRow {
 export type StatusFilter = 'active' | 'closed' | 'all'
 export type SeatFocus = 'full' | 'low'
 export type ClassroomSort = 'grade' | 'attention' | 'fullest' | 'emptiest' | 'teacher'
-export type ClassroomGroup = 'teacher' | 'grade' | 'course' | 'none'
 
 export interface ClassroomFilter {
   query?: string
@@ -107,7 +106,7 @@ export function attentionScore(row: ClassroomRow): number {
   if (seats === 'full') score += 2
   else if (seats === 'low') score += 1
   const m = row.marks
-  if (m && (m.blanks > 0 || m.zeroOnEverything.length > 0 || (m.fromSummary && hasMarks(m) && (m.unmarked ?? 0) > 0))) score += 1
+  if (m && (m.blanks > 0 || m.zeroCount > 0 || (m.fromSummary && hasMarks(m) && (m.unmarked ?? 0) > 0))) score += 1
   return score
 }
 
@@ -127,44 +126,6 @@ export function sortClassrooms(rows: readonly ClassroomRow[], sort: ClassroomSor
     teacher: (a, b) => a.teacherName.localeCompare(b.teacherName) || byGrade(a, b),
   }
   return [...rows].sort(compare[sort])
-}
-
-export interface ClassroomGroupOf {
-  key: string
-  label: string
-  /** The teacher's id when grouped by teacher. */
-  staffId?: string
-  rows: ClassroomRow[]
-  enrolled: number
-}
-
-/** Groups for the list. By grade, a two-grade classroom sits in both groups. */
-export function groupClassrooms(
-  rows: readonly ClassroomRow[],
-  group: ClassroomGroup,
-  noCourse: string,
-  gradeName: (grade: string) => string,
-): ClassroomGroupOf[] {
-  if (group === 'none') return [{ key: 'all', label: '', rows: [...rows], enrolled: rows.reduce((n, r) => n + r.enrolled, 0) }]
-  const groups = new Map<string, ClassroomGroupOf>()
-  const add = (key: string, label: string, row: ClassroomRow, staffId?: string) => {
-    const g = groups.get(key) ?? { key, label, staffId, rows: [], enrolled: 0 }
-    g.rows.push(row)
-    g.enrolled += row.enrolled
-    groups.set(key, g)
-  }
-  for (const r of rows) {
-    if (group === 'teacher') add(`t:${r.teacherId}`, r.teacherName, r, r.teacherId)
-    else if (group === 'course') add(`c:${r.courseId ?? ''}`, r.courseName || noCourse, r)
-    else if (r.grades.length === 0) add('g:', '—', r)
-    else for (const g of r.grades) add(`g:${g}`, gradeName(g), r)
-  }
-  const list = [...groups.values()]
-  if (group === 'grade') {
-    const order = sortGradeCodes(list.map((g) => g.key.slice(2)))
-    return list.sort((a, b) => order.indexOf(a.key.slice(2)) - order.indexOf(b.key.slice(2)))
-  }
-  return list.sort((a, b) => a.label.localeCompare(b.label))
 }
 
 export interface SeatsSummary {
@@ -198,11 +159,33 @@ export interface TodaySummary {
   off: number
 }
 
+/** One classroom count (S3-02, L-22): a classroom with nobody on its roster has nothing to take and is not counted. */
 export function todaySummary(rows: readonly ClassroomRow[]): TodaySummary {
-  const live = rows.filter((r) => r.isActive)
+  const live = rows.filter((r) => r.isActive && r.today.total > 0)
   const count = (state: ClassroomToday['state']) => live.filter((r) => r.today.state === state).length
   const off = count('off')
   return { expected: live.length - off, taken: count('taken'), inProgress: count('in_progress'), notTaken: count('not_taken'), off }
+}
+
+/** Today's preset on the list (P-4 board): "Not marked" and "Marked today" count only open classrooms due today. */
+export type TodayPreset = 'not_marked' | 'marked'
+
+export function matchesTodayPreset(row: ClassroomRow, preset: TodayPreset | null | undefined): boolean {
+  if (!preset) return true
+  if (!row.isActive || row.today.total <= 0) return false
+  return preset === 'marked' ? row.today.state === 'taken' : row.today.state === 'not_taken' || row.today.state === 'in_progress'
+}
+
+/** Students marked today and students on the rosters of the classrooms due today, each capped at its roster. */
+export function studentsMarkedToday(rows: readonly ClassroomRow[]): { marked: number; enrolled: number } {
+  let marked = 0
+  let enrolled = 0
+  for (const r of rows) {
+    if (!r.isActive || r.today.total <= 0 || r.today.state === 'off') continue
+    enrolled += r.today.total
+    marked += Math.min(r.today.recorded, r.today.total)
+  }
+  return { marked, enrolled }
 }
 
 export interface MarksTotals {

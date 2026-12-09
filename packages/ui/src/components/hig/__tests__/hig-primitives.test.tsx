@@ -223,7 +223,7 @@ describe('AvatarStack + TodayCard', () => {
     render(<AvatarStack people={[{ name: 'Ann Bee' }, { name: 'Cal Dee' }, { name: 'Eve Fox' }]} max={2} total={41} label="41 students" />)
     const stack = screen.getByRole('img', { name: '41 students' })
     expect(stack).toHaveTextContent('+39')
-    expect(stack).toHaveTextContent('AB')
+    expect(stack.querySelector('[data-initials="AB"]')).not.toBeNull()
   })
 
   it('draws crayon faces in order on the page, ringed in the page colour', () => {
@@ -325,7 +325,7 @@ describe('MobilePageFrame', () => {
 
   it('upright, marks its bottom bar for the toaster to clear (SH-6); on its side it does not', () => {
     const { unmount } = render(
-      <MobilePageFrame title="Roll call" bottomBar={<div>Save bar</div>}>
+      <MobilePageFrame title="Attendance" bottomBar={<div>Save bar</div>}>
         <p>content</p>
       </MobilePageFrame>,
     )
@@ -333,7 +333,7 @@ describe('MobilePageFrame', () => {
     unmount()
     setLandscapePhone()
     render(
-      <MobilePageFrame title="Roll call" bottomBar={<div>Save bar</div>}>
+      <MobilePageFrame title="Attendance" bottomBar={<div>Save bar</div>}>
         <p>content</p>
       </MobilePageFrame>,
     )
@@ -624,6 +624,17 @@ describe('FormSection + StickySaveBar', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     rerender(<StickySaveBar show="dirty" dirty primary={{ label: 'Save' }} />)
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  it('layout="inline" puts the summary and the buttons on one row from md, stacked by default (R4)', () => {
+    const { container, rerender } = render(<StickySaveBar summary="3 changes" primary={{ label: 'Save' }} />)
+    const bar = () => container.firstElementChild as HTMLElement
+    expect(bar().className).not.toContain('md:flex-row')
+    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
+    expect(bar().className).toContain('md:flex-row')
+    const [summary, actions] = Array.from(bar().children) as HTMLElement[]
+    expect(summary.className).toContain('md:flex-1')
+    expect(actions.className).toContain('md:flex-none')
   })
 })
 

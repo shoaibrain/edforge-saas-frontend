@@ -113,7 +113,7 @@ export function AdmitSheet({ student, schoolId, yearId, onClose }: Props) {
         {student && (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
-              <Avatar name={name} size="lg" className="ring-0" />
+              <Avatar decorative name={name} size="lg" className="ring-0" />
               <span className="flex min-w-0 flex-col">
                 <b className="text-xl font-bold text-[rgb(var(--text-primary))]">{name}</b>
                 {student.createdAt && <span className="text-base text-[rgb(var(--text-secondary))]">{k('applied', { date: format(student.createdAt, 'monthDay') })}</span>}

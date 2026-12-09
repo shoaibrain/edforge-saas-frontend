@@ -9,6 +9,7 @@
  *
  * This module has no side effects, so apps that keep their own axios instance can import it.
  */
+import { isApiBusyError } from './rate-limit'
 
 export interface ApiErrorInfo {
   /** HTTP status, or undefined for a network error. */
@@ -66,9 +67,12 @@ export function isTransientError(err: unknown): boolean {
   return status === undefined || status >= 500 || status === 408 || status === 429
 }
 
-/** A React Query `retry` that tries a transient failure up to `times` more times and never retries a refusal. */
+/**
+ * A React Query `retry` that tries a transient failure up to `times` more times and never retries a refusal,
+ * nor a 429 the client already backed off on twice (S1-12): that would only add to the throttling.
+ */
 export function retryTransient(times: number): (failureCount: number, err: unknown) => boolean {
-  return (failureCount, err) => failureCount < times && isTransientError(err)
+  return (failureCount, err) => failureCount < times && isTransientError(err) && !isApiBusyError(err)
 }
 
 /**

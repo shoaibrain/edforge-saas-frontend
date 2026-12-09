@@ -7,9 +7,13 @@
  *   - 403: Toast notification on write operations
  */
 
+import { purgeUserScopedStorage } from '@edforge/config/user-storage'
 import { toast } from 'sonner'
+import { i18n } from '@edforge/i18n'
 import { clearPersistedAuth, isSessionRevokedError, isSigningOut, SESSION_REVOKED_REASON } from '@edforge/auth'
 import {
+  API_BUSY_EVENT,
+  BUSY_MESSAGE_KEY,
   api,
   apiGet,
   apiPost,
@@ -71,6 +75,9 @@ api.interceptors.response.use(
       })
 
       clearPersistedAuth()
+      // A revoked session (this device was signed out elsewhere) takes its drafts with it;
+      // an expired one keeps them for the same person signing back in (S1-10).
+      purgeUserScopedStorage({ keepDrafts: !revoked })
 
       // Sign out from Cognito (local only)
       try {
@@ -107,6 +114,14 @@ api.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+// A throttled read the client gave up on, or a throttled write: say so, once
+// at a time, wherever the request came from (S1-12).
+if (typeof window !== 'undefined') {
+  window.addEventListener(API_BUSY_EVENT, () => {
+    toast.error(String(i18n.t(`common:${BUSY_MESSAGE_KEY}`)), { id: API_BUSY_EVENT })
+  })
+}
 
 // ============================================================================
 // RE-EXPORTS — existing shell imports continue to work unchanged

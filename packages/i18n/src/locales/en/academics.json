@@ -40,7 +40,7 @@
   "error": {
     "failedToLoad": "Failed to Load Profile",
     "failedToLoadDescription": "We couldn't load this student's profile. Please try again.",
-    "retry": "Retry",
+    "retry": "Try again",
     "noPermission": "You don't have permission to view this student's profile. This student may not be in your assigned sections."
   },
   "status": {
@@ -70,12 +70,6 @@
     "saving": "Saving...",
     "adding": "Adding...",
     "add": "Add"
-  },
-  "stats": {
-    "attendance": "Attendance",
-    "classes": "Classes",
-    "termGpa": "Term GPA",
-    "cumGpa": "Cum. GPA"
   },
   "sections": {
     "attendanceTrend": "Attendance Trend",
@@ -108,12 +102,6 @@
     "noEmergencyContacts": "No emergency contacts on file",
     "noSectionsAvailable": "No {{label}} available for your assigned sections"
   },
-  "performance": {
-    "excellent": "Excellent",
-    "good": "Good",
-    "atRisk": "At Risk",
-    "critical": "Critical"
-  },
   "alerts": {
     "lowAttendance": "Attendance below 90% may affect academic performance. Consider follow-up.",
     "highAttendance": "Outstanding attendance record!"
@@ -128,7 +116,6 @@
   "tableHeaders": {
     "number": "#",
     "class": "Class",
-    "student": "Student",
     "subject": "Subject",
     "teacher": "Teacher",
     "grade": "Grade",
@@ -209,7 +196,7 @@
     },
     "linkFailure": {
       "NO_EMAIL": "Add the guardian's email, then try again.",
-      "ACCOUNT_DISABLED": "Their account is turned off. Turn it back on in Users & Access, then try again.",
+      "ACCOUNT_DISABLED": "Their account is turned off. Turn it back on in Users & access, then try again.",
       "other": "The account couldn't be set up ({{code}})."
     },
     "repair": {
@@ -231,15 +218,13 @@
       "attendanceTrendAria": "Student attendance trend",
       "categoryBreakdown": "Category Breakdown",
       "notJudged": "Not judged",
-      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail.",
-      "noAttendanceYet": "No attendance yet"
+      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail."
     },
     "guardian": {
       "addTitle": "Add Guardian",
       "addDescription": "Add a parent or guardian to {{student}}'s profile",
       "editTitle": "Edit Guardian",
       "editDescription": "Update {{guardian}}'s contact details",
-      "unsavedChangesConfirm": "You have unsaved changes. Are you sure you want to close?",
       "unsavedChanges": "You have unsaved changes",
       "saved": "Guardian saved",
       "added": "Guardian added",
@@ -336,6 +321,30 @@
       "enrollSectionsHint": "Classes and attendance data will appear here once the student is enrolled in sections.",
       "attendanceHistory": "Attendance History",
       "viewGrades": "View Grades"
+    },
+    "glance": {
+      "today": "Today",
+      "thisTerm": "This term",
+      "attendance": "Attendance",
+      "notMarked": "Not marked yet",
+      "classTeacher": "Class teacher",
+      "feesDue": "Fees due",
+      "noAttendance": "No attendance yet",
+      "atMark": "Last {{days}} days · at or above {{target}}%",
+      "belowMark": "Last {{days}} days · below {{target}}%",
+      "reportCard": "Report card",
+      "published": "Published",
+      "notPublished": "Not published yet",
+      "absentRun": "Absent {{days}}+ days in a row",
+      "no": "No",
+      "yesDays_one": "Yes · {{value}} day",
+      "yesDays_other": "Yes · {{value}} days",
+      "lastDays": "Last {{days}} days",
+      "classroom": "Classroom",
+      "teacherLine": "Class teacher {{name}}",
+      "family": "Family",
+      "call": "Call {{name}}",
+      "noGuardians": "No guardians added yet"
     }
   },
   "studentsModule": {
@@ -415,12 +424,12 @@
         "agreementFor_other": "For all {{value}} children",
         "owed_one": "{{amount}} owed for 1 child",
         "owed_other": "{{amount}} owed for {{value}} children",
-        "nothingOwed": "Nothing owed",
+        "nothingOwed": "Paid up",
         "lateInvoices_one": "{{value}} invoice late",
         "lateInvoices_other": "{{value}} invoices late",
         "lateDays_one": "the oldest by {{value}} day",
         "lateDays_other": "the oldest by {{value}} days",
-        "takePayment": "Take payment"
+        "takePayment": "Take a payment"
       },
       "enrollments": {
         "title": "Enrollments",
@@ -482,23 +491,17 @@
         "actions": "Quick actions",
         "call": "Call {{who}}",
         "family": "Family",
-        "takePayment": "Take payment",
+        "takePayment": "Take a payment",
         "thisTerm": "This term",
         "attendance": "Attendance",
         "attendanceLine_one": "{{rate}}% present · {{absent}} day absent in the last {{days}} days",
         "attendanceLine_other": "{{rate}}% present · {{absent}} days absent in the last {{days}} days",
         "attendanceTrend": "Attendance over the last weeks, now {{rate}}%",
         "noAttendance": "No attendance marked lately",
-        "results": "Latest results",
-        "gpa": "GPA {{value}}",
-        "pct": "{{value}}%",
-        "upFrom": "up from {{value}}",
-        "downFrom": "down from {{value}}",
-        "fees": "Fees",
         "owed": "{{amount}} owed",
         "late_one": "{{value}} day late",
         "late_other": "{{value}} days late",
-        "nothingOwed": "Nothing owed",
+        "nothingOwed": "Paid up",
         "noAccount": "No fee account yet",
         "records": "Records",
         "classes": "Classes",
@@ -579,7 +582,15 @@
       "reviseTitle": "Revise previous dues?",
       "reviseMessage": "Revise previous dues from {{from}} to {{to}}? This adds an audit-trailed adjustment to the ledger; the original entry stays.",
       "revise": "Revise",
-      "profileSavedBalanceNot": "The profile was saved, but the previous dues were not changed. See the message in the form."
+      "profileSavedBalanceNot": "The profile was saved, but the previous dues were not changed. See the message in the form.",
+      "refused": {
+        "failed": "The previous dues could not be saved. Try again.",
+        "hasHistory": "Add a note: this account already has invoices or payments.",
+        "noteRequired": "A note is required for an account that already has invoices or payments.",
+        "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
+        "approverRequired": "Only a Principal or a tenant administrator can lower previous dues.",
+        "asofFuture": "The as-of date can't be after the school's today."
+      }
     },
     "editStudent": {
       "unsavedTitle": "Discard changes?",
@@ -607,7 +618,7 @@
   "dataTable": {
     "errorTitle": "Failed to load data",
     "errorDescription": "An unexpected error occurred.",
-    "retry": "Retry",
+    "retry": "Try again",
     "clearSearch": "Clear search",
     "clearFilters": "Clear filters",
     "clearActiveFilters": "Clear ({{count}})",
@@ -648,7 +659,6 @@
     "phone": {
       "roll": "Roll {{roll}}",
       "listLabel": "Students",
-      "search": "Search by name or roll number",
       "day": {
         "today": "{{date}} · Today",
         "change": "Change the day. Now showing {{date}}",
@@ -713,14 +723,15 @@
       "leaveBody": "Attendance for {{date}} is not saved yet.",
       "savedToast": "Attendance saved",
       "board": {
-        "back": "Attendance",
+        "back": "Academics",
         "listLabel": "Classrooms",
-        "summary": "{{taken}} of {{total}} classrooms taken",
-        "marked": "{{recorded}} of {{total}} marked",
-        "notTaken": "Not taken",
+        "summary": "{{marked}} of {{enrolled}} marked · {{taken}} of {{total}} classrooms taken",
+        "marked": "{{recorded}} of {{total}} rostered",
+        "notTaken": "Not marked",
         "noSchool": "The school calendar marks this day off.",
         "noGrade": "No grade",
-        "monthly": "Monthly report"
+        "monthly": "Monthly report",
+        "classroomsTaken": "{{taken}} of {{total}} classrooms taken"
       },
       "report": {
         "change": "Change the month. Now showing {{month}}",
@@ -832,10 +843,7 @@
         "code": "Code",
         "courseName": "Course Name",
         "subject": "Subject",
-        "grades": "Grades",
-        "credits": "Credits",
         "type": "Type",
-        "duration": "Duration",
         "status": "Status",
         "level": "Level"
       },
@@ -882,20 +890,9 @@
       }
     },
     "teachers": {
-      "columns": {
-        "name": "Name",
-        "email": "Email",
-        "role": "Role",
-        "status": "Status"
-      },
       "actions": {
         "changeRole": "Change role",
         "updateStatus": "Update status"
-      },
-      "search": "Search by name or email...",
-      "empty": {
-        "title": "No staff found",
-        "description": "Try adjusting your search or filters."
       }
     },
     "exams": {
@@ -966,9 +963,7 @@
     "filters": {
       "all": "All",
       "search": "Search by course code or name...",
-      "subjectArea": "Subject area",
       "allSubjects": "All Subjects",
-      "courseType": "Course type",
       "allTypes": "All Types",
       "creditType": "Credit type",
       "allCreditTypes": "All Credit Types",
@@ -982,14 +977,12 @@
       "incompleteDescription": "This course has no granular Academic Subject. Set it below so report cards and the Ed-Fi subject rollup label correctly, then Save.",
       "identityTitle": "Course Identity",
       "identityDescription": "The course code is auto-generated from the subject and grade levels. It's a unique identifier and cannot be changed after creation.",
-      "courseCode": "Course Code",
       "courseCodePlaceholder": "e.g., MATH-101",
       "courseCodeCustom": "Custom code - won't auto-update.",
       "courseCodeAutoGenerated": "Auto-generated from subject + grades - edit to override.",
       "duplicateCourseCode": "That course code is already in use - Regenerate or edit it.",
       "regenerate": "Regenerate",
       "courseNamePlaceholder": "e.g., Algebra I",
-      "classificationTitle": "Classification",
       "classificationDescription": "Categorize this course by subject, type, and credit level. The broad Ed-Fi subject area is derived automatically from the academic subject.",
       "academicSubject": "Academic Subject",
       "academicSubjectMissingTooltip": "Missing — required for report-card labels and the Ed-Fi subject rollup.",
@@ -1044,39 +1037,8 @@
       }
     },
     "courseDetail": {
-      "actions": {
-        "editCourse": "Edit Course",
-        "printDetails": "Print Details",
-        "activate": "Activate",
-        "deactivate": "Deactivate"
-      },
-      "tabs": {
-        "overview": "Overview",
-        "sections": "Sections",
-        "standards": "Standards"
-      },
-      "periodsPerWeekShort": "Periods/Week",
-      "description": "Description",
-      "learningObjectives": "Learning Objectives",
-      "byAuthor": "by {{author}}",
-      "metadata": "Metadata",
-      "created": "Created",
-      "lastUpdated": "Last Updated",
-      "noSectionsTitle": "No Sections Yet",
-      "noSectionsDescription": "No class sections have been created for this course.",
-      "goToScheduling": "Go to Scheduling",
-      "sectionCount": "{{value}} section",
-      "sectionCount_other": "{{value}} sections",
-      "sectionTitle": "Section {{section}}",
-      "loadMoreSections": "Load More Sections",
-      "standardsTitle": "Learning Standards",
-      "standardsDescription": "Standards alignment for this course will be available in a future release. Link Common Core, NGSS, or state-specific standards to track competency-based outcomes.",
       "notFoundTitle": "Course Not Found",
-      "notFoundDescription": "This course may have been removed or you don't have access.",
-      "backToCurriculum": "Back to Curriculum",
-      "credits": "{{value}} credit",
-      "credits_other": "{{value}} credits",
-      "courseTabs": "Course tabs"
+      "notFoundDescription": "This course may have been removed or you don't have access."
     },
     "coursePage": {
       "backToCurriculum": "Back to curriculum",
@@ -1360,35 +1322,18 @@
         "error": "Coverage could not be loaded.",
         "retry": "Try again"
       }
-    }
+    },
+    "back": "Academics",
+    "count_one": "{{n}} course",
+    "count_other": "{{n}} courses"
   },
   "teachersModule": {
-    "description": "Teachers at this school and their teaching assignments",
-    "stats": {
-      "totalStaff": "Total Staff",
-      "teachers": "Teachers",
-      "active": "Active",
-      "roles": "Roles"
-    },
     "roles": {
-      "staff": "Staff",
       "teacher": "Teacher",
       "principal": "Principal",
       "vice_principal": "Vice Principal",
       "counselor": "Counselor",
       "admin": "Admin"
-    },
-    "drawer": {
-      "title": "Staff Profile",
-      "close": "Close staff profile",
-      "contactInformation": "Contact Information",
-      "hiredOn": "Hired {{date}}",
-      "assignedSections": "Assigned Sections",
-      "sectionCount": "{{value}} section",
-      "sectionCount_other": "{{value}} sections",
-      "noSections": "No sections assigned",
-      "sectionFallback": "Section",
-      "sectionTitle": "Section {{section}}"
     }
   },
   "moduleOverview": {
@@ -1451,15 +1396,13 @@
       "riskBreakdown": "{{critical}} critical · {{warning}} warning",
       "below90Threshold": "below 90% threshold",
       "region": "Key metrics",
-      "notTakenYet": "Not taken yet"
+      "notTakenYet": "Not marked yet"
     },
     "needsAttention": {
       "title": "Needs Attention"
     },
     "errors": {
-      "attendanceTrend": "Unable to load attendance trend",
       "enrollmentChart": "Unable to load enrollment chart",
-      "atRiskStudents": "Unable to load at-risk students",
       "staffRoster": "Unable to load staff roster"
     },
     "attendanceTrend": {
@@ -1483,15 +1426,6 @@
       "tooltip_other": "{{count}} students · {{percentage}}%",
       "empty": "No enrollment data",
       "viewEnrollment": "View Enrollment"
-    },
-    "atRisk": {
-      "title": "At-risk student detail",
-      "total": "{{count}} at risk",
-      "empty": "No at-risk students",
-      "absent": "{{count}} absent",
-      "gradeAbsent": "{{grade}} · {{absent}}",
-      "progressLabel": "{{student}}: {{rate}}% attendance",
-      "viewAll": "View all {{count}} at-risk students"
     },
     "alerts": {
       "criticalTitle": "{{count}} student below 80% attendance — immediate intervention needed",
@@ -1561,192 +1495,106 @@
       }
     },
     "today": {
-      "greeting": {
-        "morning": "Good morning, {{name}}",
-        "afternoon": "Good afternoon, {{name}}",
-        "evening": "Good evening, {{name}}"
-      },
       "greetingPlain": {
         "morning": "Good morning",
         "afternoon": "Good afternoon",
         "evening": "Good evening"
-      },
-      "termWeek": "{{term}}, week {{week}}",
-      "enrol": "Enrol student",
-      "takeAttendance": "Take attendance",
-      "todoTitle": "To do today",
-      "todoHelp": "Most urgent first · clears as you act",
-      "todoNone": "Nothing needs you right now.",
-      "loading": "Looking at today…",
-      "todo": {
-        "endsTitle": "{{name}} ends today",
-        "endedTitle": "{{name}} has ended",
-        "endsBody": "Marks are still open. Close it once every paper is marked.",
-        "endsCta": "See who is behind",
-        "failedTitle": "{{name}}: results failed",
-        "failedBody": "Result cards could not be built. Marks are kept.",
-        "failedCta": "Open results",
-        "publishTitle": "Publish {{name}} results",
-        "publishBody_one": "{{count}}{{plus}} result card is ready to review.",
-        "publishBody_other": "{{count}}{{plus}} result cards are ready to review.",
-        "publishBodyUncounted": "Result cards are ready to review.",
-        "publishCta": "Review and publish",
-        "attendanceTitle": "Attendance is still coming in",
-        "attendanceBody": "{{recorded}} of {{total}} students marked so far today.",
-        "attendanceCta": "Take attendance",
-        "atRiskTitle_one": "{{count}} student is missing school",
-        "atRiskTitle_other": "{{count}} students are missing school",
-        "atRiskBody": "{{names}} attend less than 80% of days.",
-        "atRiskBodyMore_one": "{{names}} and {{count}} more attend less than 80% of days.",
-        "atRiskBodyMore_other": "{{names}} and {{count}} more attend less than 80% of days.",
-        "atRiskCta": "See students"
-      },
-      "facts": "School facts",
-      "factStudents": "students enrolled",
-      "factGrades": "grades",
-      "factSections": "active sections",
-      "factAttendance": "attendance, last 30 days",
-      "factExams": "exams this term",
-      "pipeline": {
-        "title": "Exams · where each one is",
-        "all": "All exams",
-        "none": "None",
-        "grades": "Grade {{grades}}",
-        "noSubjects": "no subjects yet",
-        "starts": "starts {{date}}",
-        "ends": "Ends {{date}}",
-        "endsToday": "Ends today",
-        "failed": "Results failed to build",
-        "ready": "Results ready to publish",
-        "building": "Building results…",
-        "published": "Published {{date}}",
-        "more_one": "and {{count}} more",
-        "more_other": "and {{count}} more"
       }
     },
-    "phone": {
+    "band": {
+      "label": "Academics today",
       "title": "Academics",
-      "noYear": "No current academic year.",
-      "edit": "Edit",
-      "yearLabel": "The school year",
-      "termWeek": "{{term}} · week {{week}} of {{weeks}}",
-      "phase": {
-        "newSession": "New session",
-        "teaching": "Teaching",
-        "exams": "Exams",
-        "yearEnd": "Year end"
-      },
-      "inDays_one": "{{name}} in {{value}} day",
-      "inDays_other": "{{name}} in {{value}} days",
-      "sections": "Sections",
-      "students": "Students",
-      "classrooms": "Classrooms",
-      "exams": "Exams",
+      "curriculum": "Curriculum",
+      "today": "Today",
+      "loading": "Reading today…",
+      "failed": "The overview did not load",
+      "failedBody": "Check your connection and try again.",
+      "retry": "Try again",
       "attendance": {
-        "title": "Attendance today",
-        "lowest": "{{grade}} is lowest today at {{rate}}%",
-        "none": "No grade has attendance taken yet today.",
-        "noGrades": "No grades with students yet.",
-        "meter": "{{grade}}: {{rate}}% present",
-        "notYetFor": "{{grade}}: not taken yet",
-        "notYet": "Not yet",
-        "open": "Open attendance"
+        "label": "Attendance",
+        "unit": "of {{n}} marked",
+        "bar": "{{marked}} of {{enrolled}} students marked",
+        "classrooms": "{{taken}} of {{total}} classrooms taken",
+        "absent_one": "{{n}} absent",
+        "absent_other": "{{n}} absent",
+        "noSchool": "No school today",
+        "report": "Monthly report"
       },
-      "marks": {
-        "title": "Marks",
-        "entered": "{{name}} · {{pct}}% entered",
-        "papers_one": "{{done}} of {{total}} paper",
-        "papers_other": "{{done}} of {{total}} papers",
-        "daysLeft_one": "{{value}} day left",
-        "daysLeft_other": "{{value}} days left",
-        "today": "Marks close today",
-        "ended": "Ended",
-        "meter": "{{name}}: {{pct}}% of marks entered",
-        "none": "No exam is in its window"
+      "atRisk": {
+        "label": "At risk",
+        "unit_one": "student",
+        "unit_other": "students",
+        "term": "below {{pct}}% this term",
+        "year": "below {{pct}}% this year",
+        "go": "See them"
       },
-      "admissions": {
-        "title": "Admissions and classes",
-        "waiting": "Waiting to be admitted",
-        "noTeacher": "Classrooms without a teacher",
-        "enrolled": "Students enrolled"
+      "exams": {
+        "label": "Exams",
+        "unit": "ready to publish",
+        "cards_one": "{{n}}{{plus}} result card",
+        "cards_other": "{{n}}{{plus}} result cards",
+        "go": "Review"
       },
-      "closing": {
-        "title": "Closing the year",
-        "noFinal": "The year has no final exam yet.",
-        "marks": "Final exam marks",
-        "publish": "Publish results",
-        "promote": "Promote students",
-        "done": "Done",
-        "promoteWhere": "In school settings"
+      "students": {
+        "label": "Students",
+        "unit": "active",
+        "go": "Open"
       },
-      "also": {
-        "attendanceNotTaken": "Attendance today · not taken yet",
-        "title": "Also this time of year",
-        "footer": "Cards follow the school year. Tap Edit to pin the ones you always want.",
-        "attendance": "Attendance today · {{rate}}% present",
-        "exams": "This term's exams",
-        "waiting_one": "{{value}} student waiting",
-        "waiting_other": "{{value}} students waiting"
+      "comingUp": {
+        "title": "Coming up",
+        "note": "from the calendar",
+        "more": "Calendar",
+        "until": "to {{date}}",
+        "none": "Nothing on the calendar in the next {{n}} days."
       },
-      "needs": {
-        "title": "Needs attention",
-        "atRiskLabel_one": "{{value}} student",
-        "atRiskLabel_other": "{{value}} students",
-        "atRisk_one": "{{value}} student below {{pct}}% attendance",
-        "atRisk_other": "{{value}} students below {{pct}}% attendance",
-        "noTeacher_one": "{{value}} classroom without a teacher",
-        "noTeacher_other": "{{value}} classrooms without a teacher"
+      "setup": {
+        "label": "Set up",
+        "year": "School year",
+        "periods": "Periods and bells",
+        "grades": "Grades and classes",
+        "rooms": "Rooms"
       },
-      "card": {
-        "admissions": "Admissions",
-        "attendance": "Attendance today",
-        "marks": "Marks",
-        "closing": "Results and promotion"
+      "classroomsCount_one": "{{n}} classroom",
+      "classroomsCount_other": "{{n}} classrooms",
+      "term": {
+        "day": "Day {{day}} of {{days}}",
+        "ends": "ends {{date}}"
       },
-      "arrange": {
-        "title": "Arrange Academics",
-        "cancel": "Cancel",
-        "done": "Done",
-        "follow": "Follow the school year",
-        "followSub": "The card that matters most comes first",
-        "followBody": "Admissions lead at the start of the year, marks while an exam is on, results and promotion at the end, attendance the rest of the year. Your pinned cards stay on top.",
-        "pinned": "Pinned",
-        "unpin": "Unpin {{card}}",
-        "moveUp": "Move {{card}} up",
-        "shownYear": "Shown, in school-year order",
-        "shown": "Shown",
-        "leadsNow": "First now",
-        "hide": "Hide",
-        "pin": "Pin",
-        "hidden": "Hidden",
-        "show": "Show {{card}}",
-        "comesBackIn": "Comes back by itself in {{month}}",
-        "comesBack": "Comes back by itself when its time comes",
-        "yours": "This layout is yours. Other staff keep their own, and Reset puts the school-year order back.",
-        "reset": "Reset"
+      "grades": {
+        "title": "By grade",
+        "note": "enrolled this year and today",
+        "noteYear": "enrolled this year",
+        "more": "Students",
+        "grade": "Grade",
+        "enrolled": "Enrolled",
+        "present": "Present",
+        "absent": "Absent",
+        "marked": "Marked",
+        "rowEnrolled": "{{n}} enrolled",
+        "rowToday": "{{present}} present, {{absent}} absent today",
+        "rowNotMarked": "not marked yet today"
       },
-      "portrait": {
-        "title": "Academics",
-        "students": "Students",
-        "enrolledThisYear": "enrolled this year",
-        "classes": "Classes",
-        "exams": "Exams",
-        "curriculum": "Curriculum",
-        "notMarked": "{{value}} not marked today",
-        "allMarked": "All marked today",
-        "resultsReady_one": "result ready to publish",
-        "resultsReady_other": "results ready to publish",
-        "courses_one": "course",
-        "courses_other": "courses",
-        "coursesToCheck_one": "course · {{value}} to check",
-        "coursesToCheck_other": "courses · {{value}} to check",
-        "byGrade": "Attendance by grade",
-        "notTaken": "Not taken",
-        "rate": "{{value}}%",
-        "gradeRate": "{{grade}}: {{rate}}% present",
-        "gradeNotTaken": "{{grade}}: attendance not taken",
-        "setup": "School year, periods, grades and rooms are set up in Settings",
-        "unavailable": "Not available"
+      "pipeline": {
+        "title": "Exams this year",
+        "none": "no exams yet",
+        "ready_one": "{{n}} ready to publish",
+        "ready_other": "{{n}} ready to publish",
+        "total_one": "{{n}} exam",
+        "total_other": "{{n}} exams",
+        "more": "Exams",
+        "draft": "Draft",
+        "underWay": "Under way",
+        "built": "Results built",
+        "published": "Published"
+      },
+      "backlog": {
+        "title": "Past days not marked",
+        "note_one": "{{n}} classroom over the last {{days}} school days",
+        "note_other": "{{n}} classrooms over the last {{days}} school days",
+        "more_one": "and {{n}} more",
+        "more_other": "and {{n}} more",
+        "teacher": "Class teacher: {{name}}",
+        "unavailable": "Past days can't be checked right now. Try again later."
       }
     }
   },
@@ -2115,14 +1963,13 @@
       "saved_one": "{{count}} mark saved",
       "saved_other": "{{count}} marks saved",
       "savePartial": "{{saved}} saved, {{failed}} not saved. The sheet was read again: check the marks and save again.",
+      "refusal": {
+        "EXAM_NOT_SCHEDULED": "Marks open once the exam is scheduled.",
+        "EXAM_LOCKED": "Marks can't change once the exam is closed.",
+        "COMPONENT_SUM_MISMATCH": "Theory and practical must add up to the total."
+      },
       "loadingSaved": "Loading saved marks… You can type once every saved mark has loaded.",
       "loadFailed": "Saved marks could not be loaded, so the sheet stays read only. Refresh to try again.",
-      "blockedEdits_one": "{{value}} saved mark can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. It is left as saved.",
-      "blockedEdits_other": "{{value}} saved marks can't be changed here yet: clearing a mark, or changing a saved Theory/Practical mark, is waiting on EdForge. They are left as saved.",
-      "notTakingClear_one": "{{value}} student is saved as Not taking. To undo it, enter their mark; clearing it to blank is waiting on EdForge.",
-      "notTakingClear_other": "{{value}} students are saved as Not taking. To undo it, enter their marks; clearing them to blank is waiting on EdForge.",
-      "notTakingNote_one": "Once saved, Not taking can be replaced with a mark, but not cleared to blank.",
-      "notTakingNote_other": "Once saved, Not taking can be replaced with marks, but not cleared to blank.",
       "alreadySaved": "These marks were already saved.",
       "noPapers": "Add papers to the exam before entering marks.",
       "search": "Student name",
@@ -2170,6 +2017,7 @@
       "notInSectionRow": "Not in a section of this course",
       "changedByOther": "Changed by someone else",
       "cellAria": "{{part}} mark for {{name}}, out of {{full}}",
+      "cellAriaWhole": "Mark for {{name}}, out of {{full}}",
       "max": "Max {{full}}",
       "state": {
         "notMarked": "Not marked",
@@ -2243,9 +2091,7 @@
       "features": {
         "rebuildResults": "Rebuilding results",
         "publishFinal": "Publishing a Final exam",
-        "markLedger": "Mark ledger for more than 500 students",
-        "editSplitMark": "Changing a saved Theory/Practical mark",
-        "clearMark": "Clearing a saved mark"
+        "markLedger": "Mark ledger for more than 500 students"
       }
     },
     "confirm": {
@@ -2390,8 +2236,14 @@
         "exams_one": "{{count}} exam",
         "exams_other": "{{count}} exams",
         "grades": "Grades {{grades}}",
-        "line": "{{scheduled}} scheduled · {{live}} in progress · {{closed}} closed",
-        "bar": "{{scheduled}} scheduled, {{live}} in progress, {{closed}} closed"
+        "parts": {
+          "draft_one": "{{n}} draft",
+          "draft_other": "{{n}} drafts",
+          "scheduled": "{{n}} scheduled",
+          "in_progress": "{{n}} in progress",
+          "closed": "{{n}} closed",
+          "published": "{{n}} published"
+        }
       },
       "marks": {
         "label": "Marks coming in",
@@ -2411,9 +2263,11 @@
         "liveOverdue_one": "still open after its end date",
         "liveOverdue_other": "still open after their end date",
         "failed": "results failed",
-        "ready_one": "card to publish",
-        "ready_other": "cards to publish",
-        "readyCapped": "or more cards to publish",
+        "ready_one": "exam ready to publish",
+        "ready_other": "exams ready to publish",
+        "readyCards_one": "{{n}} result card",
+        "readyCards_other": "{{n}} result cards",
+        "readyCardsCapped": "{{n}}+ result cards",
         "empty_one": "draft with no subjects",
         "empty_other": "drafts with no subjects"
       },
@@ -2431,7 +2285,8 @@
         "sortName": "Name",
         "group": "Group by",
         "exams": "Exams",
-        "byGrade": "By grade"
+        "byGrade": "By grade",
+        "byStage": "By stage"
       },
       "chips": {
         "label": "Status",
@@ -2443,14 +2298,15 @@
         "term": "Showing {{term}}",
         "live": "Showing exams at or past their end date with marks still open",
         "failed": "Showing exams whose results failed to build",
-        "ready": "Showing exams with cards to publish",
+        "ready": "Showing exams ready to publish",
         "empty": "Showing drafts with no subjects",
         "action": "Showing exams that need action"
       },
       "key": {
         "late": "Late",
         "lateText": "last exam day and marks still open",
-        "datesBs": "Dates in BS, AD beneath"
+        "datesBs": "Dates in BS, AD beneath",
+        "lateSample": "ends today or has ended"
       },
       "table": {
         "exam": "Exam",
@@ -2564,7 +2420,8 @@
         "happened": "What happened",
         "created": "Created",
         "changed": "Last changed",
-        "someone": "a staff member"
+        "someone": "a staff member",
+        "ended": "ended {{date}}"
       }
     },
     "form": {
@@ -2996,12 +2853,11 @@
     },
     "phone": {
       "back": "Classrooms",
-      "subtitle": "{{teacher}} · {{students}} students",
       "todayGroup": "Today",
       "classGroup": "Class",
       "progressGroup": "Progress",
       "progressSub": "Attendance this month and marks this term",
-      "notTaken": "Not taken yet today",
+      "notTaken": "Not marked yet today",
       "taken": "Taken · {{present}} of {{total}} present",
       "search": "Search by name or student number",
       "studentsCount": "{{value}} students",
@@ -3016,9 +2872,11 @@
       "listSearch": "Search by class or teacher",
       "noMatch": "No classroom matches. Clear the search or the filter.",
       "ofMarked": "{{recorded}} of {{total}}",
-      "notTakenShort": "Not taken",
+      "notTakenShort": "Not marked",
       "gradeFilter": "Grade",
-      "allGrades": "All grades"
+      "allGrades": "All grades",
+      "daySummary_one": "{{total}} classroom · {{marked}} marked today · {{notYet}} not yet",
+      "daySummary_other": "{{total}} classrooms · {{marked}} marked today · {{notYet}} not yet"
     },
     "roster": {
       "notEnrolledForYear": "Enroll this student at the school for this year first.",
@@ -3040,7 +2898,6 @@
       "overview": "Overview",
       "gradebook": "Gradebook",
       "attendance": "Attendance",
-      "attendanceBoard": "Attendance Board",
       "classwork": "Classwork",
       "people": "People",
       "progress": "Progress"
@@ -3059,7 +2916,7 @@
       "viewRoster": "View Roster",
       "loadMore": "Load More",
       "loading": "Loading...",
-      "retry": "Retry",
+      "retry": "Try again",
       "cancel": "Cancel",
       "create": "Create",
       "saveChanges": "Save Changes",
@@ -3447,7 +3304,7 @@
       "presentOf": "{{present}} of {{total}} here",
       "missingToday": "Absent, late or part day today: {{count}}",
       "showMissing": "Show who is missing",
-      "notTakenYet": "Not taken yet",
+      "notTakenYet": "Not marked yet",
       "todayNotTaken": "Today's attendance for this classroom",
       "takeAttendance": "Take attendance",
       "lowAttendance": "Under the school's {{pct}}% attendance line, last 30 days",
@@ -3500,7 +3357,7 @@
         "late": "Late",
         "partial": "Part day",
         "excused": "Excused",
-        "none": "Not taken"
+        "none": "Not marked"
       },
       "aria": {
         "attendance": "attendance {{rate}} percent",
@@ -3553,8 +3410,7 @@
         "whatStays": "{{name}}'s attendance and marks stay on the record. The place here ends today, {{date}}, and the seat frees up.",
         "keep": "Keep {{name}}",
         "removed": "{{name}} left this classroom",
-        "removeFailed": "Couldn't remove {{name}}: {{reason}}",
-        "reportCard": "Report card"
+        "removeFailed": "Couldn't remove {{name}}: {{reason}}"
       },
       "add": {
         "back": "Back to people",
@@ -3763,7 +3619,7 @@
       "title": "Progress",
       "termLabel": "Term",
       "current": "· current",
-      "recordMarks": "Record marks",
+      "recordMarks": "Enter marks",
       "takeAttendance": "Take attendance",
       "backToProgress": "Back to progress",
       "notJudged": "Not judged",
@@ -3772,7 +3628,7 @@
       "noAssessmentsTitle": "No assessments this term yet",
       "noAssessmentsBody": "Add an assessment to start recording marks. Marked classwork adds its own column.",
       "ribbon": {
-        "notTaken": "Not taken yet",
+        "notTaken": "Not marked yet",
         "todayLabel": "Today's attendance for this classroom",
         "absentToday": "Absent, tardy or part day today",
         "blanks": "{{count}} blank mark",
@@ -3796,10 +3652,10 @@
         "under_other": "{{count}} under the {{pct}}% line",
         "tenDays": "This classroom, last ten school days",
         "takenOf": "Taken on {{taken}} of {{total}}",
-        "notTaken": "not taken",
+        "notTaken": "not marked",
         "today": "today",
         "stripNote": "Each day shows who attended this classroom. Gold is under the {{pct}}% line. Select a day to take or correct it.",
-        "noCalendar": "The school calendar has no days set yet, so weekends are left out and holidays may show as not taken.",
+        "noCalendar": "The school calendar has no days set yet, so weekends are left out and holidays may show as not marked.",
         "atSchool30": "At school, 30 days",
         "underLineSr": "under the attendance line",
         "openDay": "Take attendance for {{date}}"
@@ -3860,7 +3716,7 @@
         "excused": "Excused",
         "remote": "Remote",
         "halfDay": "Half day",
-        "notTaken": "Not taken"
+        "notTaken": "Not marked"
       },
       "roll": {
         "correctTitle": "Correct attendance · {{date}}",
@@ -3887,8 +3743,10 @@
           "note": "With a note"
         },
         "sortLabel": "Sort students",
+        "search": "Search by name, roll or student ID",
         "sort": {
           "name": "Name",
+          "roll": "Roll number",
           "number": "Student ID",
           "unmarked": "Not marked first"
         },
@@ -3940,7 +3798,8 @@
         "cleared": "Cleared {{count}} mark",
         "cleared_other": "Cleared {{count}} marks",
         "clearFailed": "Couldn't clear {{count}}: {{names}}",
-        "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change."
+        "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change.",
+        "titleOf": "{{name}} attendance"
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
@@ -3975,7 +3834,7 @@
         "outOf": "Out of",
         "nameRequired": "Give the assessment a name",
         "pointsRequired": "Enter the points it is out of",
-        "fixedLinked": "Name and points come from the classwork item. Changing them after marks are saved waits on the backend.",
+        "fixedLinked": "Name and points come from the classwork item, and stay fixed once marks are saved.",
         "fixedExisting": "To rename it or change its points, use ⋯ on its column in the Marks table.",
         "category": "Category",
         "categoryWeight": "{{name}} · {{weight}}% of the term",
@@ -4196,7 +4055,7 @@
         "instructionsPlaceholder": "What students should do, and how it will be marked",
         "newTopicOption": "New topic…",
         "pointsError": "Enter points from 0 to 10,000",
-        "recordMarks": "Record marks for this",
+        "recordMarks": "Enter marks for this",
         "recordMarksHelp": "Adds an empty column to {{term}} in Progress, linked to this item.",
         "recordMarksOff": "Needs points, a current term and a teacher of record.",
         "term": "Term",
@@ -4241,7 +4100,7 @@
       "notSchoolDay": "Not a school day by the school calendar.",
       "allClear": "Nothing needs doing here today.",
       "todo": {
-        "attendance": "Attendance not taken today",
+        "attendance": "Attendance not marked today",
         "attendanceDetail": "{{count}} student in this classroom",
         "attendanceDetail_other": "{{count}} students in this classroom",
         "blanks": "{{count}} blank mark to fill in",
@@ -4284,15 +4143,14 @@
       }
     },
     "pushed": {
-      "back": "Classes",
-      "youTeach": "you teach {{subject}}",
+      "back": "Classrooms",
       "studentCount_one": "{{value}} student",
       "studentCount_other": "{{value}} students",
       "today": "Today",
       "class": "Class",
       "progress": "Progress",
       "attendance": "Attendance",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "present": "{{present}} of {{total}} present",
       "period": "{{subject}} period",
       "periodPlain": "Period",
@@ -4318,83 +4176,7 @@
       "enterMarks": "Enter marks"
     }
   },
-  "calendarModule": {
-    "description": "Manage academic years, terms, and grading periods",
-    "current": "Current",
-    "noneSet": "None set",
-    "archiveCurrentHint": "Set another year as current before archiving",
-    "status": {
-      "planning": "Planning",
-      "active": "Active",
-      "completed": "Completed",
-      "archived": "Archived"
-    },
-    "actions": {
-      "planning": "Activate",
-      "active": "Complete",
-      "completed": "Archive",
-      "archived": "Archived",
-      "setCurrent": "Set as Current",
-      "cancel": "Cancel",
-      "confirm": "Confirm"
-    },
-    "stats": {
-      "currentYear": "Current Year",
-      "totalYears": "Total Years",
-      "active": "Active",
-      "planning": "Planning"
-    },
-    "noSchool": {
-      "title": "No School Selected",
-      "description": "Please select a school from the sidebar to manage academic years."
-    },
-    "error": {
-      "title": "Failed to Load Academic Years",
-      "description": "Something went wrong. Please try again.",
-      "retry": "Retry"
-    },
-    "empty": {
-      "title": "No Academic Years",
-      "description": "No academic years have been created yet. Create your first academic year to get started with term and grading period management."
-    },
-    "confirm": {
-      "setCurrentTitle": "Set as Current Academic Year",
-      "replaceCurrentDescription": "This will replace \"{{currentName}}\" as the current academic year with \"{{nextName}}\". All modules that depend on the current year (attendance, grades, scheduling) will switch to the new selection.",
-      "setCurrentDescription": "Set \"{{yearName}}\" as the current academic year? This determines which year is active across all modules.",
-      "advanceTitle": "{{action}} Academic Year",
-      "updateStatusTitle": "Update Status",
-      "advanceDescription": "Are you sure you want to change \"{{yearName}}\" from {{fromStatus}} to {{toStatus}}? This action cannot be reversed."
-    }
-  },
   "gradesModule": {
-    "reportCard": {
-      "noStudentTitle": "No Student Selected",
-      "noStudentDescription": "Navigate to a student profile and click \"View Report Card\" to see their grades.",
-      "goToStudents": "Go to Students",
-      "setAcademicYear": "Set up an academic year before generating report cards.",
-      "title": "Report Card",
-      "printTitle": "Student Report Card",
-      "student": "Student:",
-      "date": "Date:",
-      "academicYearFallback": "Academic Year",
-      "termFallback": "Term",
-      "allTerms": "All Terms",
-      "print": "Print",
-      "noGradesTitle": "No grades recorded",
-      "noGradesDescription": "Grades will appear here once they are recorded by teachers.",
-      "termGpa": "Term GPA",
-      "cumulativeGpa": "Cumulative GPA",
-      "weightedGpa": "Weighted GPA",
-      "course": "Course",
-      "assignments": "Assignments",
-      "numeric": "Numeric",
-      "letter": "Letter",
-      "gpaPoints": "GPA Points",
-      "status": "Status",
-      "final": "Final",
-      "inProgress": "In Progress",
-      "generated": "Generated on {{dateTime}} - EdForge Student Information System"
-    },
     "gradebook": {
       "scoreForStudent": "Score for {{studentName}}"
     },
@@ -4611,7 +4393,8 @@
       "you": "This student",
       "alreadyInFamily": "This student already belongs to another family.",
       "createdButLinkConflict": "The family was created, but this student already belongs to another family and couldn't be linked."
-    }
+    },
+    "contactRequired": "Add a primary contact or the person who pays before saving the family."
   },
   "school": {
     "year": {
@@ -4625,7 +4408,7 @@
       "taken": "Taken",
       "inProgress": "{{recorded}} of {{total}} marked",
       "off": "No class today",
-      "notTaken": "Not taken"
+      "notTaken": "Not marked"
     },
     "seats": {
       "aria": "{{n}} of {{max}} seats filled",
@@ -4652,7 +4435,7 @@
       "today": "Today",
       "taken": "Taken",
       "inProgressKey": "In progress",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "off": "No class today",
       "seats": "Seats",
       "filling": "Filling",
@@ -4670,13 +4453,15 @@
         "seats": "Seats",
         "today": "Today",
         "classroom": "Classroom",
-        "grade": "Grade",
-        "open": "Open"
+        "open": "Open",
+        "teacher": "Class teacher",
+        "students": "Students",
+        "marks": "Marks"
       },
       "take": "Take attendance",
       "takeFor": "Take attendance for {{name}}",
-      "record": "Record marks",
-      "recordFor": "Record marks for {{name}}",
+      "record": "Enter marks",
+      "recordFor": "Enter marks for {{name}}",
       "open": "Open",
       "openFor": "Open {{name}}",
       "listLabel": "Classrooms",
@@ -4684,9 +4469,6 @@
       "select": "Select {{name}}",
       "quickLookAt": "Quick look at {{name}}",
       "closeQuickLook": "Close quick look",
-      "groupHead": "{{name}} · {{count}}",
-      "groupSeats": "· {{count}} seat filled",
-      "groupSeats_other": "· {{count}} seats filled",
       "ql": {
         "teachers": "Teachers",
         "lead": "Teacher of record",
@@ -4732,16 +4514,14 @@
       "termDue": "{{term}} · grades due {{date}}",
       "hero": {
         "attendance": "Attendance · today",
-        "ofExpected": "{{taken}} of {{expected}}",
-        "attendanceUnit": "classrooms expected today have taken it",
-        "notTaken": "{{count}} not taken",
-        "notTaken_other": "{{count}} not taken",
+        "notTaken": "{{count}} not marked",
+        "notTaken_other": "{{count}} not marked",
         "inProgress": "{{count}} in progress",
         "inProgress_other": "{{count}} in progress",
         "off": "{{count}} doesn't meet today",
         "off_other": "{{count}} don't meet today",
-        "openAttendance": "Open Attendance →",
-        "attendanceBar": "{{taken}} taken, {{part}} in progress, {{none}} not taken",
+        "openAttendance": "Attendance",
+        "attendanceBar": "{{taken}} marked, {{part}} in progress, {{none}} not marked",
         "noSchool": "No school today",
         "noSchoolCaption": "A weekend or holiday on the school calendar.",
         "classrooms": "Classrooms",
@@ -4753,17 +4533,20 @@
         "dueIn": "Grades due {{date}} · {{count}} day left",
         "dueIn_other": "Grades due {{date}} · {{count}} days left",
         "duePassed": "Grades were due {{date}}",
-        "openGradebook": "Open Gradebook →",
+        "openGradebook": "Gradebook",
         "marksBar": "{{marking}} with marks, {{none}} not started",
         "seats": "Seats",
         "seatsUnit": "of {{count}} seat filled",
         "seatsUnit_other": "of {{count}} seats filled",
         "noLimits": "No seat limits set",
-        "pickFlag": "Pick one to show those classrooms below",
         "noFlags": "No classroom is full or under 40%",
         "seatFlags": "Show classrooms by seats",
         "full": "full",
-        "low": "under 40%"
+        "low": "under 40%",
+        "takenOf": "of {{expected}} classrooms taken · {{marked}} of {{enrolled}} marked",
+        "stillToMark_one": "{{value}} still to mark",
+        "stillToMark_other": "{{value}} still to mark",
+        "marksOf": "of {{total}} classrooms have marks"
       },
       "searchPlaceholder": "Search classroom, course or teacher",
       "searchLabel": "Search classrooms",
@@ -4777,7 +4560,6 @@
         "closed": "Closed",
         "all": "All"
       },
-      "sortLabel": "Sort classrooms",
       "sort": {
         "grade": "Grade, then name",
         "attention": "Needs a look first",
@@ -4785,31 +4567,18 @@
         "emptiest": "Emptiest first",
         "teacher": "Teacher"
       },
-      "groupLabel": "Group classrooms",
-      "group": {
-        "teacher": "Group by teacher",
-        "grade": "Group by grade",
-        "course": "Group by course",
-        "none": "No groups"
-      },
       "export": "Export",
       "viewLabel": "View",
-      "classView": "Class",
+      "classView": "By classroom",
       "listView": "List",
-      "gradeFilter": "Grade",
       "allGrades": "All",
       "showingSome": "Showing {{shown}} of {{total}} classrooms",
       "showingAll": "Showing {{count}} classroom",
       "showingAll_other": "Showing all {{count}} classrooms",
       "showAll": "Show all",
-      "selectedCount": "{{count}} selected",
-      "selectedCount_other": "{{count}} selected",
       "rosterPdfs": "Roster PDFs",
-      "exportThese": "Export these",
       "messageTeachers": "Message their teachers",
-      "clear": "Clear",
       "emptyTitle": "No classrooms in {{year}} yet",
-      "emptyBody": "Create a classroom for a course, pick its teacher and seats, then add students.",
       "newClassroom": "New classroom",
       "noMatch": "No classroom matches these filters.",
       "notes": {
@@ -4827,7 +4596,23 @@
         "list": "Classrooms to review",
         "classroom": "{{name}} · {{count}}",
         "more": "and {{count}} more"
-      }
+      },
+      "anyTeacher": "Any",
+      "sortPill": "Sort",
+      "todayFilter": "Today",
+      "preset": {
+        "not_marked": "Not marked",
+        "marked": "Marked today"
+      },
+      "cause": {
+        "not_marked": "not marked today",
+        "marked": "marked today"
+      },
+      "selectionLabel": "Selected classrooms",
+      "pagerRange": "{{from}}–{{to}} of {{total}} classrooms",
+      "pagerNav": "Classroom list pages",
+      "headLine_one": "{{value}} classroom · {{date}}",
+      "headLine_other": "{{value}} classrooms · {{date}}"
     },
     "gradebook": {
       "exam": {
@@ -4992,7 +4777,7 @@
       "blanksSub_other": "{{count}} in {{classrooms}} classrooms · left out until filled",
       "noBlanks": "No blank marks.",
       "blankItem": "{{name}} · {{count}} blank",
-      "recordFor": "Record marks for {{name}}",
+      "recordFor": "Enter marks for {{name}}",
       "scope": "Every number is for {{term}}, the classrooms you can see, and each student once in the totals.",
       "checkFor": "Check {{name}}'s marks",
       "check": "Check",
@@ -5183,94 +4968,15 @@
       "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
       "notUsedDivision": "Not grading any classroom · division by aggregate percent"
     },
-    "attendance": {
-      "weekday": {
-        "Sunday": "Sunday",
-        "Monday": "Monday",
-        "Tuesday": "Tuesday",
-        "Wednesday": "Wednesday",
-        "Thursday": "Thursday",
-        "Friday": "Friday",
-        "Saturday": "Saturday"
-      },
-      "csv": {
-        "classroom": "Classroom",
-        "grades": "Grades",
-        "teacher": "Teacher",
-        "recorded": "Students marked",
-        "students": "Students",
-        "status": "Today"
-      },
-      "prevDay": "Previous school day",
-      "nextDay": "Next school day",
-      "today": "today",
-      "dailyPresence": "Daily presence: present in any classroom counts the day",
-      "backToToday": "Back to today",
-      "markClosed": "Mark a day closed",
-      "exportDay": "This day's classrooms (CSV)",
-      "exportMonth": "Monthly attendance report",
-      "heroLabel": "Where the school's attendance stands",
-      "policyExcusedPresent": "Counts follow the attendance policy: tardy is present, excused is present",
-      "policyExcusedAbsent": "Counts follow the attendance policy: tardy is present, excused is absent",
-      "taken": "Taken today",
-      "expected": "classrooms expected today",
-      "notTakenFirst": "Not taken first ↓",
-      "atSchool": "At school so far",
-      "marked": "{{marked}} of {{total}} students marked",
-      "absentNoReason": "{{count}} absent, no reason yet",
-      "absentNoReason_other": "{{count}} absent, no reason yet",
-      "tardyPresent": "{{count}} tardy, counted present",
-      "tardyPresent_other": "{{count}} tardy, counted present",
-      "seeWho": "See who →",
-      "thisYear": "This school year",
-      "sinceJoined": "Since each student joined · {{count}} too new to judge",
-      "sinceJoined_other": "Since each student joined · {{count}} too new to judge",
-      "missing": "missing {{pct}}% or more",
-      "absentList": "Absent today, no reason yet",
-      "classroomsToday": "Classrooms today",
-      "groupLabel": "Group classrooms",
-      "by": {
-        "status": "By status",
-        "grade": "By grade",
-        "teacher": "By teacher"
-      },
-      "status": {
-        "not_taken": "Not taken",
-        "in_progress": "In progress",
-        "taken": "Taken",
-        "off": "No class"
-      },
-      "tileAria": "{{name}}: {{state}}. Open Take attendance",
-      "tilesNote": "A tile opens that classroom's Take attendance step for this date. Until meeting days are set, every open classroom is expected each school day.",
-      "recent": "Recent: last {{count}} school days",
-      "recentSub": "Share of students at school each day.",
-      "noRecent": "No school days recorded yet this year.",
-      "recentAria": "Share at school over the last {{count}} school days",
-      "line90": "90% line",
-      "watchSub": "This school year, since each student joined · worst first",
-      "noneMissing": "No student has missed that much so far.",
-      "watchLine": "{{classroom}} · missed {{missed}} of {{days}} days",
-      "tooNew": "{{count}} student with fewer than {{days}} school days since joining is not judged yet.",
-      "tooNew_other": "{{count}} students with fewer than {{days}} school days since joining are not judged yet.",
-      "textGuardians": "Text guardians of today's absentees",
-      "byWeekday": "By weekday",
-      "byWeekdaySub": "This school year · the school's week, {{first}} to {{last}}",
-      "byGrade": "By grade, this school year",
-      "byGradeSub": "Share of school days at school, each student's own grade",
-      "watchFailed": "Couldn't load who is chronically absent.",
-      "retry": "Try again",
-      "watchMore": "Showing the {{shown}} with the lowest attendance, of {{total}}.",
-      "watchPartial": "Some days couldn't be read, so this list may be short."
-    },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",
       "retry": "Try again",
       "through": "Counted through",
       "toCheck": "To check before you send it",
-      "missingClassroomDays": "School days with a classroom register not taken: {{count}}",
+      "missingClassroomDays": "School days with a classroom register not marked: {{count}}",
       "reportingIdMissing": "No reporting ID: {{count}} students",
       "reportingGradeUnmapped": "Grades with no reporting grade: {{count}} students",
-      "back": "Back to attendance",
+      "back": "Back to Academics",
       "title": "Monthly attendance report",
       "intro": "Each student's present, absent and excused days for one month, by grade. EdForge prepares it in the format your school reports in.",
       "monthPicker": "Year and month",
@@ -5898,7 +5604,7 @@
         "all": "All"
       },
       "check": {
-        "low_attendance": "below {{pct}}% attendance · last {{days}} days",
+        "low_attendance": "below {{pct}}% attendance · this term",
         "no_classroom": "in no classroom",
         "duplicate": "may be duplicates or re-admissions",
         "no_phone": "no guardian phone",
@@ -5913,9 +5619,8 @@
         "test": "Looks like a test record"
       },
       "band": {
-        "good": "90% and up",
-        "low": "80–89%",
-        "bad": "Below 80%",
+        "good": "{{pct}}% and up",
+        "low": "Below {{pct}}%",
         "none": "No records"
       },
       "relationship": {
@@ -5936,15 +5641,15 @@
         "status": "Status",
         "guardian": "Primary guardian",
         "relationship": "Relationship",
-        "attendance": "Attendance, 30 days"
+        "attendance": "Attendance, this term"
       },
       "title": "Students",
       "tab": "Students",
       "importStudents": "Import students",
       "reports": "Reports",
-      "addStudent": "Add student",
+      "addStudent": "Admit student",
       "heroLabel": "Where your students stand",
-      "year": "Academic year {{year}}",
+      "year": "Year {{year}}",
       "gradeCount": "{{count}} grade",
       "gradeCount_other": "{{count}} grades",
       "hero": {
@@ -5955,16 +5660,16 @@
         "noYear": "Set the current academic year to count enrollments.",
         "notAllowed": "Enrollment counts aren't shown for your role.",
         "bands": "Pre-primary and Grades 1–5 {{primary}} · 6–8 {{lower}} · 9–12 {{upper}}",
-        "today": "Here today",
-        "todayUnit": "present · {{absent}} absent · {{late}} late",
+        "today": "Today",
         "noMarks": "no attendance marked yet today",
         "notMarked": "{{n}} of {{total}} not marked yet",
         "todayBar": "{{marked}} of {{total}} students marked today",
-        "openAttendance": "Open attendance",
+        "openAttendance": "Attendance",
         "toCheck": "To check",
         "checkFlags": "Show students to check",
-        "pickFlag": "Pick one to show those students",
-        "nothingToCheck": "Nothing to check"
+        "nothingToCheck": "Nothing to check",
+        "ofMarked": "of {{total}} marked",
+        "presentAbsent": "{{present}} present · {{absent}} absent"
       },
       "searchPlaceholder": "Name, student ID or guardian name",
       "searchLabel": "Search students",
@@ -5982,14 +5687,14 @@
         "left": "left",
         "all": "on file"
       },
-      "showingAll": "Showing the {{count}} record on file",
-      "showingAll_other": "Showing all {{count}} records on file",
-      "showingSome": "Showing {{shown}} of {{total}} records on file",
+      "showingScopeAll": "{{total}} {{scope}}",
+      "showingScope": "Showing {{shown}} of {{total}} {{scope}}",
       "loadingSome": "Loading {{loaded}} of {{total}} records on file…",
-      "recordsNote": "Filters count student records, not this year's enrollments",
       "showAll": "Show all",
       "emptyTitle": "No students yet",
       "emptyBody": "Add students one at a time, or import a list.",
+      "listFailed": "The student list didn't load.",
+      "retry": "Try again",
       "noMatch": "No student matches these filters.",
       "listLabel": "Students",
       "col": {
@@ -5997,7 +5702,7 @@
         "classrooms": "Classrooms",
         "guardian": "Primary guardian",
         "family": "Family",
-        "attendance": "Attendance, 30 days",
+        "attendance": "Attendance, this term",
         "status": "Status",
         "open": "Open"
       },
@@ -6012,8 +5717,7 @@
       "selectedCount": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",
       "messageGuardians": "Message guardians",
-      "putInClassroom": "Put in a classroom",
-      "exportThese": "Export these",
+      "putInClassroom": "Add to a classroom",
       "clear": "Clear",
       "selectAllShown": "Select all shown",
       "select": "Select {{name}}",
@@ -6166,7 +5870,7 @@
         "certificateNoDate": "Transfer certificate {{number}}"
       },
       "add": {
-        "title": "Add student",
+        "title": "Admit student",
         "back": "Students",
         "sections": "Sections",
         "live": "Checks run as you type",
@@ -6427,7 +6131,7 @@
         "offTitle": "Families are off for this school.",
         "offBody": "Brothers and sisters still show in the suggestions above; turning families on groups them for fees.",
         "loading": "Loading families…",
-        "none": "No families yet. Link brothers and sisters from a suggestion or from Add student.",
+        "none": "No families yet. Link brothers and sisters from a suggestion or from Admit student.",
         "noMatch": "No family matches.",
         "list": "Families",
         "children": "{{count}} child",
@@ -6459,7 +6163,9 @@
           "family_name": "family name"
         },
         "partial": "Showing {{count}} of {{total}} households.",
-        "loadMore": "Show more"
+        "loadMore": "Show more",
+        "households": "Households",
+        "views": "Show families as"
       },
       "import": {
         "subtitle": "Bring in many students from a spreadsheet. Every row is checked before anything is saved.",
@@ -6842,10 +6548,12 @@
         "contactTooMany": "A shared guardian can be linked to at most 20 children.",
         "contactRepeated": "Each child can bring only one guardian to a shared guardian.",
         "testRecordsOff": "Marking test records is not turned on for this school yet.",
-        "testRecordSchoolOnly": "Only school-wide staff can mark test records."
+        "testRecordSchoolOnly": "Only school-wide staff can mark test records.",
+        "contactOnStudent": "That person is already a guardian of the same student. Pick a different student or person.",
+        "familyContact": "A family needs a primary contact or a payer. Add one, then save."
       },
       "guardians": {
-        "tab": "Guardians",
+        "tab": "Parents & guardians",
         "heroLabel": "Guardians at a glance",
         "hero": {
           "guardians": "Guardians",
@@ -6853,17 +6561,9 @@
           "how": "Grouped by contact, so the same person can show twice if their details differ between children",
           "pick": "Pick one to show those guardians"
         },
-        "check": {
-          "missing": "not linked",
-          "missing_other": "not linked",
-          "failed": "link failed",
-          "failed_other": "links failed"
-        },
         "search": "Name, phone, email or child",
         "searchLabel": "Search guardians",
         "clearSearch": "Clear search",
-        "portal": "Portal",
-        "all": "All",
         "loadFailed": "Guardians couldn't be loaded.",
         "retry": "Try again",
         "staffOnly": "The guardian directory is for school staff",
@@ -6883,7 +6583,17 @@
         "partial": "Showing {{count}} of {{total}}.",
         "loadMore": "Show more",
         "showing": "Showing {{count}} guardian",
-        "showing_other": "Showing all {{count}} guardians"
+        "showing_other": "Showing all {{count}} guardians",
+        "toFix": "To fix",
+        "fix": {
+          "noPhone_one": "with no phone",
+          "noPhone_other": "with no phone",
+          "unlinked_one": "not on the portal",
+          "unlinked_other": "not on the portal",
+          "duplicates_one": "possible duplicate",
+          "duplicates_other": "possible duplicates"
+        },
+        "projection": "Not yet a contact: edit it from the child’s Family tab"
       },
       "documents": {
         "heading": "Documents",
@@ -6942,7 +6652,6 @@
         "unmarked": "{{name}} counts again."
       },
       "emptyTitleOwn": "You have no students in your classrooms yet",
-      "emptyBodyOwn": "Students show here once they join a classroom you teach.",
       "move": {
         "action": {
           "transfer": "Move to another school",
@@ -7021,7 +6730,29 @@
         "next": "Next page",
         "page": "Page {{page}}",
         "nav": "Student list pages"
-      }
+      },
+      "fix": {
+        "low_attendance": "Below {{pct}}%",
+        "no_classroom": "Not in a classroom",
+        "no_phone": "No guardian phone",
+        "duplicate": "Possible duplicates",
+        "test": "Look like test records"
+      },
+      "cause": {
+        "low_attendance": "those below {{pct}}% this term",
+        "no_classroom": "those not in a classroom",
+        "no_phone": "those with no guardian phone",
+        "duplicate": "possible duplicates",
+        "test": "possible test records"
+      },
+      "clearSearch": "Clear search",
+      "allGrades": "All",
+      "showingRange": "Showing {{from}}–{{to}} of {{total}} {{scope}}",
+      "keyAttendance": "Attendance",
+      "listNoun": "students",
+      "continuesOn": "continues on page {{page}}",
+      "selectionLabel": "Selected students",
+      "activeToday": "{{count}} active · {{date}}"
     },
     "promotionRules": {
       "title": "Promotion rules",
@@ -7134,10 +6865,9 @@
       "noneYours": "No students in your classes yet."
     },
     "classes": {
-      "list": "classes",
-      "title": "Classes",
+      "list": "classrooms",
       "attendance": "Attendance",
-      "notTaken": "Not taken",
+      "notTaken": "Not marked",
       "taken": "Taken",
       "present": "{{value}} present",
       "grade": "Grade",
@@ -7145,18 +6875,18 @@
       "today": "Today",
       "restOfWeek": "Rest of the week",
       "needs": "Needs",
-      "attendanceNotTaken": "Attendance not taken",
+      "attendanceNotTaken": "Attendance not marked",
       "notMarkedYet": "Not marked yet",
-      "markedToday_one": "Marked today · {{value}} class",
-      "markedToday_other": "Marked today · {{value}} classes",
-      "all": "Classes",
+      "markedToday_one": "Marked today · {{value}} classroom",
+      "markedToday_other": "Marked today · {{value}} classrooms",
+      "all": "Classrooms",
       "classTeacher": "Class teacher {{name}}",
       "section": "{{grade}} {{letter}}",
       "classOf": "Class {{name}}",
       "withSubject": "{{name}} · {{subject}}",
       "room": "Room {{room}}",
       "youClassTeacher": "class teacher",
-      "noneYours": "You have no classes this year.",
+      "noneYours": "You have no classrooms this year.",
       "notToday": "Not meeting today"
     },
     "exams": {
@@ -7187,6 +6917,91 @@
         "duplicate": "Possible duplicate",
         "test": "Looks like a test"
       }
+    }
+  },
+  "p5": {
+    "classroom": {
+      "band": "{{name}} today",
+      "head": {
+        "today": "Today",
+        "at": "{{subject}} {{time}}",
+        "notToday": "No period today"
+      },
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "room": "Room {{room}}",
+      "attendance": {
+        "label": "Attendance today",
+        "notMarked": "Not marked",
+        "take": "Take attendance",
+        "of": "of {{total}} present",
+        "register": "See the register"
+      },
+      "month": {
+        "label": "This month",
+        "unit": "present",
+        "go": "See them"
+      },
+      "marks": {
+        "label": "Term marks",
+        "labelTerm": "{{term}} marks",
+        "of": "of {{total}} entered",
+        "enter": "Enter marks",
+        "see": "See marks"
+      },
+      "absent3": {
+        "label": "Absent 3+ days",
+        "unit_one": "student",
+        "unit_other": "students",
+        "go": "See who"
+      },
+      "students": {
+        "title": "Students",
+        "note_one": "first {{value}} by roll",
+        "note_other": "first {{value}} by roll",
+        "all": "All {{value}}",
+        "roll": "Roll {{roll}}"
+      }
+    },
+    "roll": {
+      "more": {
+        "label": "More marks for {{name}}",
+        "labelWith": "More marks for {{name}}: {{status}}",
+        "title": "{{name}} · Roll {{roll}}",
+        "excused": "Absent with permission; counted apart",
+        "remote": "Joined from home; counts as present",
+        "note": "Add a note",
+        "noteEdit": "Note",
+        "noteHint": "Seen by the class teacher and the office",
+        "noteLabel": "Note for {{name}}",
+        "done": "Done"
+      },
+      "count": {
+        "presentRemote": "{{value}} present ({{remote}} remote)",
+        "excused": "{{value}} excused"
+      },
+      "keys": "P, A, L mark the student · E, R and a note are behind ⋯ · ↑↓ next student · ←→ change mark",
+      "hint": {
+        "lead": "Everyone starts present.",
+        "rest": "Tap A or L for anyone who isn't; ⋯ has Excused and Remote."
+      },
+      "state": {
+        "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device."
+      },
+      "change": "Change",
+      "changeLabel": "Change this day's attendance",
+      "search": "Search {{value}} students",
+      "unmarked": "Not marked",
+      "noMatch": "No student matches the search."
+    },
+    "marks": {
+      "title": "{{subject}} marks",
+      "subtitle": "{{exam}} · {{class}} · out of {{full}}",
+      "entered": "{{entered}} of {{total}} entered · {{left}} left",
+      "savedAt": "Saved at {{time}}",
+      "average_one": "average {{avg}} from {{value}} total",
+      "average_other": "average {{avg}} from {{value}} totals",
+      "done": "Done"
     }
   }
 }

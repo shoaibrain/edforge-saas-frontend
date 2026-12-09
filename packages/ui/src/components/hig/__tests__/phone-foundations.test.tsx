@@ -251,6 +251,33 @@ describe('ListToolbar (#756 §6.5)', () => {
     expect(onOpenFilters).toHaveBeenCalledTimes(1)
   })
 
+  it('desktop (S8-13): the 40-high search pill at up to 320 px, its own accessible name and length cap, then controls and end', () => {
+    render(
+      <ListToolbar
+        layout="desktop"
+        listName="classes"
+        placeholder="Class or room"
+        searchLabel="Search classes"
+        maxLength={100}
+        search=""
+        onSearch={vi.fn()}
+        chips={[]}
+        onRemoveChip={vi.fn()}
+        controls={<button type="button">Teacher</button>}
+        end={<button type="button">Export</button>}
+      />,
+    )
+    const search = screen.getByRole('searchbox', { name: 'Search classes' })
+    expect(search).toHaveAttribute('placeholder', 'Class or room')
+    expect(search).toHaveAttribute('maxLength', '100')
+    expect(search).toHaveClass('h-10', 'text-sm')
+    expect(search.parentElement).toHaveClass('h-10', 'rounded-full', 'border')
+    expect(search.closest('[role="search"]')).toHaveClass('max-w-80')
+    expect(screen.getByRole('button', { name: 'Teacher' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument()
+  })
+
   it('with filters on: the button turns tint-soft with a count badge in the tint, and each chip removes its filter', () => {
     const onRemoveChip = vi.fn()
     render(

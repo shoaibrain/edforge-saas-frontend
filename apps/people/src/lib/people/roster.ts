@@ -7,6 +7,7 @@
  * read these rows, so they always agree.
  */
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
 import { familyOf, teaches, type JobFamily } from './jobs'
 import type { SectionLite } from './types'
@@ -76,7 +77,8 @@ export interface PersonRow {
 export interface AccountInfo {
   lastInvitedAt?: string
   lastLoginAt?: string
-  mfaEnabled?: boolean
+  /** R4B-6: null when the sign-in service could not say. */
+  mfaEnabled?: boolean | null
   roles: string[]
 }
 
@@ -146,6 +148,29 @@ export interface RosterInput {
   yearStart?: string
   /** User accounts by userId (GET /users?schoolId). */
   accounts?: ReadonlyMap<string, AccountInfo>
+}
+
+/**
+ * One person's roster row (W2-E3 part 2, S3-19): the roster's own row when
+ * the person is on it, else a row built from their record, with the leave
+ * known for them (their own leave read, when the screen has it, and the
+ * roster's), so a person off the roster still shows today's leave.
+ */
+export function personRow(
+  rows: readonly PersonRow[],
+  staff: StaffResponseDto,
+  ctx: { schoolId: string | null | undefined; today: string; leaves?: readonly LeaveRequestResponseDto[]; ownLeave?: readonly LeaveRequestResponseDto[] },
+): PersonRow {
+  const onRoster = rows.find((r) => r.id === staff.staffId)
+  if (onRoster) return onRoster
+  return buildRoster({ staff: [staff], schoolId: ctx.schoolId ?? staff.primarySchoolId, leaves: personLeave(staff.staffId, ctx.ownLeave, ctx.leaves), today: ctx.today })[0]
+}
+
+/** A person's leave: their own leave read first, then any of theirs the school's read holds, once each. */
+export function personLeave(staffId: string, own: readonly LeaveRequestResponseDto[] | undefined, school: readonly LeaveRequestResponseDto[] | undefined): LeaveRequestResponseDto[] {
+  const byId = new Map((own ?? []).map((l) => [l.leaveId, l]))
+  for (const l of school ?? []) if (l.staffId === staffId && !byId.has(l.leaveId)) byId.set(l.leaveId, l)
+  return [...byId.values()]
 }
 
 export function buildRoster(input: RosterInput): PersonRow[] {
@@ -258,7 +283,7 @@ export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): Roster
     left: chips.left,
     isNew: chips.new,
     setUp: on.filter((r) => r.ready === r.readyOf).length,
-    cantSignIn: login.none + login.invited + login.disabled,
+    cantSignIn: CANT_SIGN_IN_STATES.reduce((sum, s) => sum + login[s], 0),
     login,
     flags,
     chips,
@@ -281,7 +306,18 @@ export function filterRoster(
   })
   if (q.job) rows = rows.filter((r) => r.staff.role === q.job)
   if (q.login) rows = rows.filter((r) => r.login === q.login)
-  const lookRank = (r: PersonRow) => (r.flag ? FLAGS.indexOf(r.flag) : r.today.kind === 'suspended' ? -1 : FLAGS.length + (r.today.kind === 'working' ? 1 : 0))
+  const lookRank = (r: PersonRow) => {
+    // "Needs a look first" (P-2 Staff board): who can't sign in comes first (no login, invited, sign-in off), then the other flags in order.
+    if (r.onStaff && r.today.kind !== 'suspended') {
+      const cant = (CANT_SIGN_IN_STATES as readonly string[]).indexOf(r.login)
+      if (cant >= 0) return cant
+    }
+    const base = CANT_SIGN_IN_STATES.length
+    if (r.flag === 'leftlogin') return base
+    if (r.today.kind === 'suspended') return base + 1
+    if (r.flag) return base + 2 + FLAGS.indexOf(r.flag)
+    return base + 2 + FLAGS.length + (r.today.kind === 'working' ? 1 : 0)
+  }
   const byName = (a: PersonRow, b: PersonRow) => a.name.localeCompare(b.name)
   const sorters: Record<StaffSort, (a: PersonRow, b: PersonRow) => number> = {
     look: (a, b) => lookRank(a) - lookRank(b) || a.ready / a.readyOf - b.ready / b.readyOf || byName(a, b),

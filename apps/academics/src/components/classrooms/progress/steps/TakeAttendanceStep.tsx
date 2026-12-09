@@ -1,31 +1,40 @@
 /**
- * Take attendance — a Progress page step (?mode=attendance&date=). One row
- * per student with Present, Absent, Late, Excused and Remote as a real radio
- * group. Today takes the roll; a past day corrects it; a day the school
- * calendar marks as not a school day reads only. Rows another classroom has
- * already marked as attending (daily presence) take only Late or Excused.
- * Unmarking a saved row clears its mark on the server, after a confirm. A
- * closed classroom's register reads only.
+ * Take attendance — a Progress page step (?mode=attendance&date=), its own
+ * task screen on every width (P-5 boards 2–5): "{day} · N students" above
+ * "{classroom} attendance", everyone starts present, and one row per student
+ * with Present, Absent and Late as a real radio group; Excused, Remote and a
+ * note sit behind the row's ⋯ (R4-1). A saved day reads as status pills
+ * until Change. Search shows only above 30 students. A past day corrects
+ * the roll; a day the school calendar marks as not a school day reads only.
+ * Rows another classroom has already marked as attending (daily presence)
+ * take only Late or Excused. Unmarking a saved row clears its mark on the
+ * server, after a confirm. A closed classroom's register reads only.
  *
- * Phones get their own screen (steps/attendance/PhoneRollCall): everyone
- * starts present, one tap per exception, one reasons sheet at save.
+ * Phones get their own screen (steps/attendance/PhoneRollCall) with the
+ * same marks and states.
  */
-import { addIsoDays } from '@edforge/date-utils'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, LayoutGrid, List, Lock, Search, WifiOff } from 'lucide-react'
-import { Button, ConfirmSheet, DateInput, FilterTabs, Input, SegmentedControl, Select, cn, useIsPhone } from '@edforge/ui'
+import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Lock, PenLine } from 'lucide-react'
+import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useAcademicsI18n } from '../../../../lib/i18n'
+import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
-import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollChip, type RollEntry, type RollSort, type RollStatus, type RollStudent } from '../../../../lib/progress-steps'
-import { useRollCall, type RollCall, type RollLock } from './attendance/useRollCall'
+import { classroomTitle } from '../../../../lib/classroom-title'
+import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollEntry, type RollStatus } from '../../../../lib/progress-steps'
+import { useRollCall, type RollCall, type RollCallStudent, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
 import { ClearSheet } from './attendance/ClearSheet'
+import { RollMoreMenu, RollPill } from './attendance/RollMore'
+import { ROLL_SEARCH_ABOVE, rollSummary } from './attendance/roll-more'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-const ENTRY: RollStatus[] = ['present', 'absent', 'late', 'excused', 'remote']
+/** On the row; Excused and Remote are behind ⋯ but keep their keys (E, R). */
+const ENTRY: RollStatus[] = [...ROLL_VISIBLE]
 const KEY: Record<string, RollStatus> = { p: 'present', a: 'absent', l: 'late', t: 'late', e: 'excused', r: 'remote' }
 const ON: Record<RollStatus, string> = {
   present: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
@@ -54,30 +63,43 @@ export interface TakeAttendanceStepProps {
 export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
   const { section, schoolId, day, today, canTake, closed = false, t } = props
   const isPhone = useIsPhone()
-  const roll = useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent: isPhone, t })
+  // Everyone starts present on every width (P-5): one tap per exception.
+  const roll = useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent: true, t })
   return isPhone ? <PhoneRollCall {...props} closed={closed} roll={roll} /> : <DesktopRollCall {...props} closed={closed} roll={roll} />
 }
 
-function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
+function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
   const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline, nameOf } = roll
+  const { formatNumber, i18n } = useAcademicsI18n()
+  const language = i18n.language
+  const toast = useHigToast()
   const [query, setQuery] = useState('')
-  const [chip, setChip] = useState<RollChip>('all')
-  const [sort, setSort] = useState<RollSort>('name')
-  const [layout, setLayout] = useState<'list' | 'class'>('list')
+  const [changing, setChanging] = useState(false)
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
-  const shown = useMemo(() => sortRoll(filterRoll(students, entries, { search: query, chip }), entries, sort), [students, entries, query, chip, sort])
-  const chipCounts = useMemo(
-    () => ({
-      all: students.length,
-      unmarked: filterRoll(students, entries, { chip: 'unmarked' }).length,
-      absentTardy: filterRoll(students, entries, { chip: 'absentTardy' }).length,
-      note: filterRoll(students, entries, { chip: 'note' }).length,
-    }),
-    [students, entries],
-  )
+  // The roll's own order (roll, then name), as on the phone.
+  const sorted = useMemo(() => sortRoll(students, entries, 'roll'), [students, entries])
+  const searchable = students.length > ROLL_SEARCH_ABOVE
+  const shown = useMemo(() => (searchable ? filterRoll(sorted, entries, { search: query }) : sorted), [searchable, sorted, entries, query])
+  // The large group board (P-5 board 5, S11-04): two balanced columns filled top-down by roll
+  // (1…⌈n/2⌉ on the left), so the eye runs down one column, then the next. Search narrows both;
+  // the counts stay whole-class and a hidden row keeps its mark.
+  const columns = useMemo(() => {
+    const half = Math.ceil(shown.length / 2)
+    return shown.length > 1 ? [shown.slice(0, half), shown.slice(half)] : [shown]
+  }, [shown])
   const firstNeedsReason = roll.needReasonIds[0]
+  const n = (value: number) => formatNumber(value)
+  const summary = rollSummary(counts, t, n)
+
+  // Saved (P-5 board 4): the day is on file and nothing changed; rows read as pills until Change.
+  const saved = !readOnly && !roll.loading && roll.server.size > 0 && !dirty && !changing
+  const lastStatus = useRef(offline.saveStatus)
+  useEffect(() => {
+    if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') setChanging(false)
+    lastStatus.current = offline.saveStatus
+  }, [offline.saveStatus])
 
   const focusRow = (index: number) => {
     const rows = listRef.current?.querySelectorAll<HTMLElement>('[data-roll-row]')
@@ -124,38 +146,84 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
     else onDay(target.day)
   }
 
-  const title = correcting ? t('classrooms.progress.roll.correctTitle', { date: longDate(day, calendar) }) : t('classrooms.progress.takeAttendance')
+  const markAll = (statusTo: RollStatus | null, message: string) => {
+    const before = roll.bulkSet(roll.ids, statusTo)
+    setChanging(true)
+    toast({ message, onUndo: () => roll.restore(before) })
+  }
+
+  const name = classroomTitle(section)
+  const title = correcting ? t('classrooms.progress.roll.correctTitle', { date: longDate(day, calendar) }) : t('classrooms.progress.roll.titleOf', { name })
+  const eyebrow = [formatSchoolDate(day, 'weekday', { calendar, language }), ...(students.length > 0 ? [t('p5.classroom.students', { count: students.length, value: n(students.length) })] : [])].join(' · ')
   // A past day already on file is corrected; a day never taken is simply taken.
   const saveLabel = correcting && roll.server.size > 0 && changedIds.length > 0
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
     : t('classrooms.progress.roll.save')
   const lockedShown = shown.filter((s) => locked.has(s.studentId))
+  const saveState = saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
+  const savedAt = offline.savedAt ? t('attendance.phone.state.savedAt', { time: formatSchoolTime(new Date(offline.savedAt), { language }) }) : t('attendance.phone.state.saved')
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div>
-        <button type="button" onClick={() => go({ to: 'back' })} className="inline-flex items-center gap-1 text-sm font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline">
+        <button type="button" onClick={() => go({ to: 'back' })} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('classrooms.progress.backToProgress')}
+          {name}
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
-        <span className="flex-1" />
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="m-0 text-sm font-medium text-[rgb(var(--text-secondary))]">{eyebrow}</p>
+          <h1 className="m-0 text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+        </div>
         <div className="flex items-center gap-1.5" role="group" aria-label={t('classrooms.progress.roll.dayLabel')}>
           <Button variant="ghost" size="sm" aria-label={t('classrooms.progress.roll.previousDay')} onClick={() => go({ to: 'day', day: addIsoDays(day, -1) })}>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
-          <DateInput compact label={t('classrooms.progress.roll.day')} value={day} max={today} today={today} calendarSystem={calendar} onChange={(d) => d && d <= today && go({ to: 'day', day: d })} className="w-64" />
+          <DateInput compact label={t('classrooms.progress.roll.day')} value={day} max={today} today={today} calendarSystem={calendar} onChange={(d) => d && d <= today && go({ to: 'day', day: d })} className="w-56" />
           <Button variant="ghost" size="sm" aria-label={t('classrooms.progress.roll.nextDay')} disabled={day >= today} onClick={() => go({ to: 'day', day: addIsoDays(day, 1) })}>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
           {day !== today && (
             <Button variant="outline" size="sm" onClick={() => go({ to: 'day', day: today })}>{t('classrooms.progress.roll.today')}</Button>
           )}
+          {!readOnly && !saved && (
+            <MoreMenu
+              label={t('attendance.phone.more.label')}
+              items={[
+                { label: t('attendance.phone.more.allPresent'), onSelect: () => markAll('present', t('attendance.phone.more.allPresentDone')) },
+                { label: t('attendance.phone.more.clearAll'), danger: true, onSelect: () => markAll(null, t('attendance.phone.more.clearedAll')) },
+              ]}
+            />
+          )}
         </div>
       </div>
+
+      {saved ? (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span role="status" className="font-semibold text-[rgb(var(--text-primary))]">{savedAt}</span>
+          <span className="tabular-nums text-[rgb(var(--text-secondary))]">· {summary}</span>
+          <span className="flex-1" />
+          <Button variant="ghost" size="sm" aria-label={t('p5.roll.changeLabel')} onClick={() => setChanging(true)}>
+            <PenLine className="h-4 w-4" aria-hidden="true" />
+            {t('p5.roll.change')}
+          </Button>
+        </div>
+      ) : (
+        !readOnly && students.length > 0 && (
+          <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
+            {roll.server.size > 0 ? (
+              t('attendance.phone.hint.saved')
+            ) : (
+              <>
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{t('p5.roll.hint.lead')}</b> {t('p5.roll.hint.rest')}
+              </>
+            )}
+            <span className="ms-2 hidden text-xs text-[rgb(var(--text-tertiary))] lg:inline">{t('p5.roll.keys')}</span>
+          </p>
+        )
+      )}
 
       {holiday && (
         <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-3 text-sm text-[rgb(var(--tint-ink))]">
@@ -168,7 +236,7 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
           {closed ? t('classrooms.progress.roll.closedReadOnly') : t('classrooms.progress.roll.readOnly')}
         </p>
       )}
-      {lockedShown.length > 0 && !readOnly && (
+      {lockedShown.length > 0 && !readOnly && !saved && (
         <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--state-info-bg))] px-4 py-3 text-sm text-[rgb(var(--state-info-fg))]">
           <Lock className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
           <span>
@@ -186,58 +254,8 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('classrooms.people.searchPlaceholder')}
-          aria-label={t('classrooms.people.searchLabel')}
-          prefix={<Search className="h-4 w-4" aria-hidden="true" />}
-          className="w-64"
-        />
-        <FilterTabs
-          aria-label={t('classrooms.progress.roll.filterLabel')}
-          activeTab={chip}
-          onTabChange={(key) => setChip(key as RollChip)}
-          tabs={(['all', 'unmarked', 'absentTardy', 'note'] as RollChip[]).map((c) => ({ key: c, label: t(`classrooms.progress.roll.chip.${c}`), count: chipCounts[c] }))}
-        />
-        <span className="flex-1" />
-        <Select
-          value={sort}
-          onChange={(v) => v && setSort(v as RollSort)}
-          options={(['name', 'number', 'unmarked'] as RollSort[]).map((value) => ({ value, label: t(`classrooms.progress.roll.sort.${value}`) }))}
-          aria-label={t('classrooms.progress.roll.sortLabel')}
-          className="w-52"
-        />
-        <SegmentedControl
-          aria-label={t('classrooms.people.viewLabel')}
-          value={layout}
-          onChange={(v) => setLayout(v === 'class' ? 'class' : 'list')}
-          tabs={[
-            { id: 'class', label: <><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.people.classView')}</> },
-            { id: 'list', label: <><List className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.people.listView')}</> },
-          ]}
-        />
-      </div>
-
-      {!readOnly && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('classrooms.progress.roll.markShown', { count: shown.length })}</span>
-          <div className="inline-flex overflow-hidden rounded-lg border border-[rgb(var(--border-primary))]">
-            {([['present', 'bulkPresent'], ['absent', 'bulkAbsent'], [null, 'bulkClear']] as Array<[RollStatus | null, string]>).map(([s, key], i) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => roll.bulkSet(shown.map((x) => x.studentId), s)}
-                className={cn('h-9 px-3 font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]', i > 0 && 'border-l border-[rgb(var(--border-primary))]')}
-              >
-                {t(`classrooms.progress.roll.${key}`)}
-              </button>
-            ))}
-          </div>
-          <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.roll.keys')}</span>
-        </div>
+      {searchable && (
+        <SearchBar value={query} onChange={setQuery} placeholder={t('p5.roll.search', { value: n(students.length) })} debounceMs={0} minChars={1} className="max-w-sm" />
       )}
 
       {roll.loading ? (
@@ -247,45 +265,53 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
       ) : students.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noStudents')}</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
+        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('p5.roll.noMatch')}</p>
       ) : (
-        <div ref={listRef} className={layout === 'class' ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'overflow-hidden rounded-xl border border-[rgb(var(--border-primary)/0.3)]'}>
-          {shown.map((s, index) => (
-            <RollRow
-              key={s.studentId}
-              student={s}
-              entry={entries[s.studentId]}
-              lock={locked.get(s.studentId) ?? null}
-              locked={lockedIds.has(s.studentId)}
-              changed={correcting && changedIds.includes(s.studentId)}
-              layout={layout}
-              readOnly={readOnly}
-              onChoose={(status) => roll.choose(s.studentId, status)}
-              onReason={(reason) => roll.update(s.studentId, (e) => ({ ...e, reason }))}
-              onNote={(note) => roll.update(s.studentId, (e) => ({ ...e, note }))}
-              onKeyDown={(e) => onRowKey(e, index, s.studentId)}
-              t={t}
-            />
+        <div ref={listRef} className={cn('grid items-start gap-3', columns.length > 1 && 'grid-cols-2')}>
+          {columns.map((column, c) => (
+            <div key={c} data-roll-column className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+              {column.map((s) => {
+                const index = c === 0 ? column.indexOf(s) : columns[0].length + column.indexOf(s)
+                return (
+                  <RollRow
+                    key={s.studentId}
+                    student={s}
+                    entry={entries[s.studentId]}
+                    lock={locked.get(s.studentId) ?? null}
+                    locked={lockedIds.has(s.studentId)}
+                    changed={correcting && changedIds.includes(s.studentId)}
+                    saved={saved}
+                    readOnly={readOnly}
+                    onChoose={(status) => roll.choose(s.studentId, status)}
+                    onReason={(reason) => roll.update(s.studentId, (e) => ({ ...e, reason }))}
+                    onNote={(note) => roll.update(s.studentId, (e) => ({ ...e, note }))}
+                    onKeyDown={(e) => onRowKey(e, index, s.studentId)}
+                    t={t}
+                  />
+                )
+              })}
+            </div>
           ))}
         </div>
       )}
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-3 shadow-lg">
-        <span className="text-sm tabular-nums text-[rgb(var(--text-primary))]">
-          {t('classrooms.progress.roll.counts', { present: counts.present, absent: counts.absent, tardy: counts.tardy, excused: counts.excused, unmarked: counts.unmarked })}
-        </span>
-        <span className="flex-1" />
-        <SaveState status={offline.saveStatus} online={offline.isOnline} dirty={dirty} t={t} />
-        {firstNeedsReason && !readOnly && (
-          <button type="button" onClick={() => focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason))} className="text-sm font-semibold text-[rgb(var(--state-danger-fg))] hover:underline">
-            {t('classrooms.progress.roll.needReasonCount', { count: counts.needReason })}
-          </button>
-        )}
-        <Button variant="ghost" onClick={() => go({ to: 'back' })}>{t('classrooms.actions.cancel')}</Button>
-        <Button onClick={save} disabled={readOnly || !dirty || !roll.rulesReady || offline.saveStatus === 'saving'} isLoading={offline.saveStatus === 'saving'}>
-          {saveLabel}
-        </Button>
-      </div>
+      {!saved && (
+        // The system's save bar (W3-H, S11-05), laid out as one row on wide screens: counts and state, then Save.
+        <StickySaveBar
+          className="mt-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] pb-3 shadow-lg md:flex-row md:items-center md:justify-between md:gap-4 md:px-5 [&>div:first-child]:flex-col [&>div:first-child]:items-start [&>div:last-child]:flex-none"
+          summary={<span className="tabular-nums">{summary}</span>}
+          status={saveState?.text}
+          statusTone={saveState?.tone}
+          secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason)) } : undefined}
+          primary={{
+            label: saveLabel,
+            onPress: save,
+            disabled: readOnly || !dirty || !roll.rulesReady || offline.saveStatus === 'saving',
+            busy: offline.saveStatus === 'saving',
+            busyLabel: t('classrooms.progress.roll.state.saving'),
+          }}
+        />
+      )}
 
       <ConfirmSheet
         open={!!leaving}
@@ -307,17 +333,14 @@ function DesktopRollCall({ day, today, calendar, canTake, closed, onBack, onDay,
   )
 }
 
-function SaveState({ status, online, dirty, t }: { status: string; online: boolean; dirty: boolean; t: Translate }) {
-  if (!online || status === 'offline') {
-    return <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--state-warning-fg))]"><WifiOff className="h-4 w-4" aria-hidden="true" />{t('classrooms.progress.roll.offline')}</span>
-  }
-  const key = status === 'saving' ? 'saving' : status === 'error' ? 'failed' : dirty ? 'unsaved' : status === 'saved' ? 'saved' : null
-  if (!key) return null
-  return (
-    <span role="status" className={cn('text-sm font-semibold', key === 'failed' ? 'text-[rgb(var(--state-danger-fg))]' : key === 'unsaved' ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--state-success-fg))]')}>
-      {t(`classrooms.progress.roll.state.${key}`)}
-    </span>
-  )
+/** What the save bar says: offline, saving, failed, not saved yet (kept on this device), or saved. */
+function saveStateOf(status: string, online: boolean, dirty: boolean, t: Translate): { text: string; tone: 'neutral' | 'warning' | 'success' | 'danger' } | null {
+  if (!online || status === 'offline') return { text: t('classrooms.progress.roll.offline'), tone: 'warning' }
+  if (status === 'saving') return { text: t('classrooms.progress.roll.state.saving'), tone: 'neutral' }
+  if (status === 'error') return { text: t('classrooms.progress.roll.state.failed'), tone: 'danger' }
+  if (dirty) return { text: t('p5.roll.state.notSaved'), tone: 'neutral' }
+  if (status === 'saved') return { text: t('classrooms.progress.roll.state.saved'), tone: 'success' }
+  return null
 }
 
 function RollRow({
@@ -326,7 +349,7 @@ function RollRow({
   lock,
   locked,
   changed,
-  layout,
+  saved,
   readOnly,
   onChoose,
   onReason,
@@ -334,12 +357,12 @@ function RollRow({
   onKeyDown,
   t,
 }: {
-  student: RollStudent
+  student: RollCallStudent
   entry: RollEntry
   lock: RollLock | null
   locked: boolean
   changed: boolean
-  layout: 'list' | 'class'
+  saved: boolean
   readOnly: boolean
   onChoose: (s: RollStatus | null) => void
   onReason: (r: string) => void
@@ -347,24 +370,37 @@ function RollRow({
   onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void
   t: Translate
 }) {
-  const [noteOpen, setNoteOpen] = useState(!!entry.note)
-  const showReason = entry.status === 'absent' || entry.status === 'excused'
+  const asksReason = entry.status === 'absent' || entry.status === 'excused'
   const missingReason = needsReason(entry)
-  const statuses = entry.status && !ENTRY.includes(entry.status) ? [...ENTRY, entry.status] : ENTRY
+  const who = student.roll ? t('attendance.phone.roll', { roll: student.roll }) : student.number
+  const reasonText = entry.reason ? t(`classrooms.progress.roll.reason.${entry.reason}`) : ''
   return (
     <div
       data-roll-row
-      onKeyDown={onKeyDown}
-      className={cn(
-        'flex flex-wrap items-center gap-3 px-4 py-3',
-        layout === 'list' ? 'border-t border-[rgb(var(--border-secondary))] first:border-t-0' : 'rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]',
-      )}
+      onKeyDown={saved ? undefined : onKeyDown}
+      className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-3 py-2 first:border-t-0 lg:gap-3"
     >
-      <span className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+      <span className="flex min-w-0 flex-1 items-center gap-2.5">
         <UserAvatar userName={student.name} size="sm" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
-          <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{student.number}</span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
+            <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
+            {asksReason && !saved && (
+              <span data-roll-detail className="inline-flex">
+                <Select
+                  size="sm"
+                  value={entry.reason || null}
+                  onChange={(v) => onReason(v ?? '')}
+                  options={EXCUSE_TYPES.map((o) => ({ value: o.value, label: t(`classrooms.progress.roll.reason.${o.value}`) }))}
+                  placeholder={t('classrooms.progress.roll.chooseReason')}
+                  aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
+                  disabled={readOnly}
+                  className="w-full max-w-44"
+                />
+              </span>
+            )}
+          </span>
         </span>
         {lock && (
           <span className="inline-flex h-6 flex-none items-center gap-1 rounded-full bg-[rgb(var(--state-info-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-info-fg))]" title={t('classrooms.progress.roll.lockTitle', { where: lock.where })}>
@@ -372,64 +408,38 @@ function RollRow({
           </span>
         )}
         {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
-        {missingReason && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
+        {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
       </span>
-      <div role="radiogroup" aria-label={t('classrooms.progress.roll.rowLabel', { name: student.name })} className="flex gap-1">
-        {statuses.map((s) => {
-          const on = entry.status === s
-          const blocked = readOnly || (locked && !LOCK_ALLOWED.includes(s))
-          return (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={t(`attendance.status.${s}.label`)}
-              tabIndex={on || (!entry.status && s === 'present') ? 0 : -1}
-              disabled={blocked && !on}
-              onClick={() => onChoose(on ? null : s)}
-              className={cn(
-                'grid h-9 w-9 place-items-center rounded-lg text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-not-allowed disabled:opacity-35',
-                on ? ON[s] : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
-              )}
-            >
-              {t(`attendance.status.${s}.short`)}
-            </button>
-          )
-        })}
-      </div>
-      {(showReason || noteOpen || !readOnly) && (
-        <div data-roll-detail className={cn('flex flex-wrap items-center gap-2', layout === 'class' && 'basis-full')}>
-          {showReason && (
-            <Select
-              value={entry.reason || null}
-              onChange={(v) => onReason(v ?? '')}
-              options={EXCUSE_TYPES.map((o) => ({ value: o.value, label: t(`classrooms.progress.roll.reason.${o.value}`) }))}
-              placeholder={t('classrooms.progress.roll.chooseReason')}
-              aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
-              disabled={readOnly}
-              className="w-48"
-            />
-          )}
-          {noteOpen ? (
-            <Input
-              value={entry.note}
-              onChange={(e) => onNote(e.target.value)}
-              placeholder={t('classrooms.progress.roll.notePlaceholder')}
-              aria-label={t('classrooms.progress.roll.noteFor', { name: student.name })}
-              disabled={readOnly}
-              size="sm"
-              className="w-56"
-              maxLength={500}
-            />
-          ) : (
-            !readOnly && (
-              <button type="button" onClick={() => setNoteOpen(true)} className="text-xs font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline">
-                {t('classrooms.progress.roll.addNote')}
-              </button>
-            )
-          )}
-        </div>
+      {saved ? (
+        <RollPill status={entry.status} t={t} />
+      ) : (
+        <>
+          <div role="radiogroup" aria-label={t('classrooms.progress.roll.rowLabel', { name: student.name })} className="flex gap-1">
+            {ENTRY.map((s) => {
+              const on = entry.status === s
+              const blocked = readOnly || (locked && !LOCK_ALLOWED.includes(s))
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={t(`attendance.status.${s}.label`)}
+                  tabIndex={on || (!entry.status && s === 'present') ? 0 : -1}
+                  disabled={blocked && !on}
+                  onClick={() => onChoose(on ? null : s)}
+                  className={cn(
+                    'grid h-11 w-11 place-items-center rounded-lg text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-not-allowed disabled:opacity-35',
+                    on ? ON[s] : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
+                  )}
+                >
+                  {t(`attendance.status.${s}.short`)}
+                </button>
+              )
+            })}
+          </div>
+          <RollMoreMenu name={student.name} roll={student.roll} entry={entry} locked={locked} readOnly={readOnly} onChoose={onChoose} onNote={onNote} t={t} />
+        </>
       )}
     </div>
   )

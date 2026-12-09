@@ -10,8 +10,11 @@
  * - Animated backdrop and panel with smooth transitions
  * - Multiple size variants (sm, md, lg, xl, 2xl, full)
  * - Composable with ModalFooter for action buttons
- * - Phone (useIsPhone): renders as a bottom Sheet when opted in (`presentation="auto"`);
- *   ModalFooter becomes a sticky footer so the primary action stays reachable
+ * - Phone (useIsPhone): renders as a bottom Sheet when opted in (`presentation="auto"`
+ *   or `"panel"`); ModalFooter becomes a sticky footer so the primary action stays reachable
+ * - Edit flows (`presentation="panel"`, S7-04): the phone's sheet becomes a side
+ *   panel from 768 px (P-4: "edits open as side panels"), the Drawer's surface,
+ *   with ModalFooter pinned to the panel's foot. Confirmations keep `auto`.
  *
  * @example Basic usage
  * ```tsx
@@ -55,7 +58,7 @@
  * ```
  */
 
-import { Fragment, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, type ReactNode } from 'react'
 import {
   Dialog,
   DialogPanel,
@@ -67,6 +70,7 @@ import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
 import { useIsPhone } from '../hooks/useBreakpoint'
 import { Sheet, useInSheet, type SheetHeight } from './Sheet'
+import { Drawer, type DrawerProps } from './Drawer'
 
 // ============================================================================
 // TYPES
@@ -113,6 +117,8 @@ export interface ModalProps {
    * - `auto`: centred dialog off phones, bottom sheet on phones
    * - `dialog`: always the centred dialog
    * - `sheet`: always the bottom sheet
+   * - `panel`: an edit flow: the bottom sheet on phones, a right-side panel
+   *   from 768 px (tablet and desktop)
    * @default 'dialog' — sheet mode is opt-in per call site
    */
   presentation?: ModalPresentation
@@ -123,7 +129,7 @@ export interface ModalProps {
   sheetHeight?: SheetHeight
 }
 
-export type ModalPresentation = 'auto' | 'dialog' | 'sheet'
+export type ModalPresentation = 'auto' | 'dialog' | 'sheet' | 'panel'
 
 export interface ModalFooterProps {
   /** Footer content (typically buttons) */
@@ -147,6 +153,19 @@ const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
 
 const FULL_HEIGHT_SIZES: ReadonlySet<NonNullable<ModalProps['size']>> = new Set(['xl', '2xl', 'full'])
 
+/** The side panel's width for a dialog size: a panel is never narrower than 28 rem. */
+const PANEL_SIZE: Record<NonNullable<ModalProps['size']>, NonNullable<DrawerProps['size']>> = {
+  sm: 'md',
+  md: 'md',
+  lg: 'lg',
+  xl: 'xl',
+  '2xl': '2xl',
+  full: '2xl',
+}
+
+/** True inside a Modal shown as a side panel: ModalFooter pins itself to the panel's foot. */
+const InModalPanel = createContext(false)
+
 // ============================================================================
 // MODAL COMPONENT
 // ============================================================================
@@ -168,7 +187,7 @@ export function Modal({
 }: ModalProps) {
   const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
-  const asSheet = presentation === 'sheet' || (presentation === 'auto' && isPhone)
+  const asSheet = presentation === 'sheet' || ((presentation === 'auto' || presentation === 'panel') && isPhone)
 
   if (asSheet) {
     return (
@@ -186,6 +205,30 @@ export function Modal({
       >
         {children}
       </Sheet>
+    )
+  }
+
+  if (presentation === 'panel') {
+    return (
+      <Drawer
+        open={open}
+        onClose={onClose}
+        title={title}
+        description={description}
+        icon={icon}
+        footer={footer}
+        closeDisabled={closeDisabled}
+        size={PANEL_SIZE[size]}
+        showCloseButton={showCloseButton}
+        className={className}
+        presentation="drawer"
+        closeLabel="Close modal"
+      >
+        <InModalPanel.Provider value>
+          {/* The body fills the panel (a form inside it too), so ModalFooter sits at the panel's foot. */}
+          <div className="flex min-h-full flex-col [&>form]:flex [&>form]:flex-1 [&>form]:flex-col">{children}</div>
+        </InModalPanel.Provider>
+      </Drawer>
     )
   }
 
@@ -305,6 +348,25 @@ export function Modal({
  */
 export function ModalFooter({ children, className }: ModalFooterProps) {
   const inSheet = useInSheet()
+  const inPanel = useContext(InModalPanel)
+  if (inPanel) {
+    // The panel body pads 24 / 20 px and scrolls: the footer sits flush at its foot and stays there.
+    // Sticky offsets count from inside that padding, so -bottom-5 lets no content show below the footer.
+    return (
+      <div
+        data-modal-footer="panel"
+        className={cn(
+          'sticky -bottom-5 z-10 flex items-center justify-end gap-3 max-lg:[&_button]:min-h-11',
+          'px-6 py-4 -mx-6 -mb-5 mt-auto',
+          'border-t border-[rgb(var(--border-secondary)/0.4)]',
+          'bg-surface-primary',
+          className
+        )}
+      >
+        {children}
+      </div>
+    )
+  }
   if (inSheet) {
     return (
       <div

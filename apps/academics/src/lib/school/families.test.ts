@@ -109,6 +109,19 @@ describe('householdGuardians', () => {
     expect(out).toHaveLength(1)
     expect(out[0]).toMatchObject({ masked: true, billed: false, phone: null })
   })
+
+  it('marks the paying contact by contact id when the family has one, not by name', () => {
+    const mother = { guardianId: 'g2', contactId: 'c2', firstName: 'Maya', lastName: 'Tamang', relationship: 'mother' }
+    const father = { guardianId: 'g1', contactId: 'c1', firstName: 'Prakash', lastName: 'Tamang', relationship: 'father' }
+    const out = householdGuardians([child('s1', '5', [father, mother])], { name: 'Prakash Tamang' }, 'c2')
+    expect(out.find((g) => g.name === 'Maya Tamang')?.billed).toBe(true)
+    expect(out.find((g) => g.name === 'Prakash Tamang')?.billed).toBe(false)
+  })
+
+  it('bills no one when there is no payer and no primary contact', () => {
+    const g = { guardianId: 'g1', contactId: 'c1', firstName: 'Hari', lastName: 'Rai', relationship: 'father' }
+    expect(householdGuardians([child('s1', '3', [g])], null, null).every((x) => !x.billed)).toBe(true)
+  })
 })
 
 describe('lateInvoices', () => {

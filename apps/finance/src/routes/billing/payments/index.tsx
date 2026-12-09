@@ -13,7 +13,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, LIST_DEFAULT_PAGE_SIZE, ListToolbar, PageHero, PillSelect, QuickLookFrame, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -24,12 +24,13 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
-import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
+import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
 import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
-import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
+import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
+import { paymentColumns, paymentsListSpec } from '../../../components/billing/payments-month/payments-list-spec'
 import { usePaymentActions } from '../../../components/billing/payments-month/usePaymentActions'
 import { buildPaymentsView, paymentTwins } from '../../../components/billing/payments-month/payment-view'
 import { PhonePayments } from './phone/PhonePayments'
@@ -105,9 +106,10 @@ function DesktopPayments() {
         timeZone,
         schoolToday,
         twins,
-        matches: (p, q) => `${p.receiptNumber ?? ''} ${who(p)} ${applied(p)}`.toLowerCase().includes(q),
+        // Every invoice a payment paid, not only the row's label ("2 invoices" on a family payment).
+        matches: (p, q) => `${p.receiptNumber ?? ''} ${paymentSearchText(p, t, settings)}`.toLowerCase().includes(q),
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- who/applied only read settings and t, which `all`/`effective` re-render with
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the matcher only reads settings and t, which `all`/`effective` re-render with
     [all, months, effective, calendar, timeZone, schoolToday, twins],
   )
 
@@ -171,6 +173,9 @@ function DesktopPayments() {
   const filtered = !!(search.q || search.method || search.flag)
   const later = !!view.picked && view.picked.key > currentMonthKey
   const emptyText = filtered ? k('empty.filters') : later ? k('empty.later', { month: pickedName }) : k('empty.month', { month: pickedName || (year?.name ?? '') })
+  // One declaration of the list (S8-01): the table's columns here, the card slots on a phone.
+  const spec = paymentsListSpec({ t, money, timeZone, who, applied, twinReceipt, phoneLine: () => null, empty: emptyText })
+  const period = view.picked ? `${pickedName} ${view.picked.month.year}` : k('period.allYear', { year: yearLabel })
   const methodChips: Array<{ id: PaymentMethod | 'all'; label: string }> = [
     { id: 'all', label: k('methods.all') },
     { id: 'cash', label: k('methods.cash') },
@@ -182,7 +187,7 @@ function DesktopPayments() {
   if (yearsQuery.isError) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('paymentsList.title')}</h1>
+        <PageHero variant="page" title={t('paymentsList.title')} />
         <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
       </div>
     )
@@ -191,7 +196,7 @@ function DesktopPayments() {
   if (!yearsQuery.isLoading && years.length === 0) {
     return (
       <div className="p-6">
-        <h1 className="sr-only">{t('paymentsList.title')}</h1>
+        <PageHero variant="page" title={t('paymentsList.title')} />
         <InlineAlert variant="info">{t('invoicesMonth.noYear')}</InlineAlert>
       </div>
     )
@@ -199,7 +204,19 @@ function DesktopPayments() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{t('paymentsList.title')}</h1>
+      <PageHero
+        variant="page"
+        title={t('paymentsList.title')}
+        description={period}
+        menu={
+          <PaymentsActions
+            onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
+            exporting={exportCsv.isPending}
+            onBill={() => void navigate({ to: '/invoices/generate' })}
+            onTakePayment={() => void navigate({ to: '/payments/record' })}
+          />
+        }
+      />
       {actions.dialogs}
       {paymentsQuery.isError ? (
         <div role="alert" className="rounded-2xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-5 py-4 text-sm">
@@ -230,13 +247,9 @@ function DesktopPayments() {
             currentMonthKey={currentMonthKey}
             search={effective}
             onMonth={(key) => set({ month: key ?? 'all', sel: undefined })}
-            onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, sel: undefined })}
+            onFlag={(flag) => set({ flag, sel: undefined })}
             money={money}
             short={short}
-            onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
-            exporting={exportCsv.isPending}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
             loading={!ready}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
             onCloseDay={() => backendPending(k('pending.closeDay'), ['POST /finance/schools/:s/payments/day-close · count and close the day'], { everyClick: true })}
@@ -248,88 +261,102 @@ function DesktopPayments() {
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={k('toolbar.search')} />
-                <PillSelect
-                  label={k('toolbar.month')}
-                  value={effective.month ?? 'all'}
-                  active={!view.searching && !!effective.month && effective.month !== 'all'}
-                  options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
-                  onChange={(v) => set({ month: v, sel: undefined })}
-                />
-                <span className="flex-1" />
-                <PillSelect
-                  label={k('toolbar.sort')}
-                  value={search.sort ?? 'newest'}
-                  options={[
-                    { value: 'newest', label: k('toolbar.newest') },
-                    { value: 'largest', label: k('toolbar.largest') },
-                  ]}
-                  onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
-                />
-              </div>
+              <ListToolbar
+                layout="desktop"
+                listName={t('paymentsList.title')}
+                placeholder={k('toolbar.search')}
+                search={search.q ?? ''}
+                onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+                debounceMs={0}
+                minChars={1}
+                chips={[]}
+                onRemoveChip={() => undefined}
+                controls={
+                  <PillSelect
+                    label={k('toolbar.month')}
+                    value={effective.month ?? 'all'}
+                    active={!view.searching && !!effective.month && effective.month !== 'all'}
+                    options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
+                    onChange={(v) => set({ month: v, sel: undefined })}
+                  />
+                }
+                end={
+                  <PillSelect
+                    label={k('toolbar.sort')}
+                    value={search.sort ?? 'newest'}
+                    options={[
+                      { value: 'newest', label: k('toolbar.newest') },
+                      { value: 'largest', label: k('toolbar.largest') },
+                    ]}
+                    onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
+                  />
+                }
+              />
               <div className="flex flex-wrap items-center gap-2">
                 <div role="group" aria-label={k('methods.label')} className="flex flex-wrap gap-2">
                   {methodChips.map((c) => {
                     const on = (search.method ?? 'all') === c.id
                     return (
                       <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
-                        {c.label} <b className="font-semibold tabular-nums opacity-80">{view.methods[c.id]}</b>
+                        {c.label} <b className="font-semibold tabular-nums">{view.methods[c.id]}</b>
                       </button>
                     )
                   })}
                 </div>
                 <span className="flex-1" />
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: yearLabel })}
+                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: period }) : k('showing.year', { year: yearLabel })}
                 </span>
               </div>
-              <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>
-                <PaymentsList
-                  days={view.days}
-                  page={search.page}
-                  size={search.size ?? 50}
-                  onPage={goPage}
-                  onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
-                  schoolToday={schoolToday}
-                  yesterday={addIsoDays(schoolToday, -1)}
-                  calendar={calendar}
-                  lang={lang}
-                  timeZone={timeZone}
-                  money={money}
-                  who={who}
-                  applied={applied}
-                  twinReceipt={twinReceipt}
-                  onOpen={(p) => set({ sel: p.id })}
-                  selectedId={search.sel}
-                  selected={picked}
-                  onToggle={toggle}
-                  onToggleAll={toggleAll}
-                  compact={!!quick}
-                  emptyText={emptyText}
-                  onClear={filtered ? () => set({ q: undefined, method: undefined, flag: undefined }) : undefined}
-                />
-                {quick && (
-                  <div className="xl:sticky xl:top-4">
-                    <PaymentQuickLook
-                      key={quick.id}
-                      payment={quick}
-                      schoolId={schoolId}
-                      calendar={calendar}
-                      lang={lang}
-                      timeZone={timeZone}
-                      money={money}
-                      who={who(quick)}
-                      twinReceipt={twinReceipt(quick)}
-                      onClose={() => set({ sel: undefined })}
-                      returnFocus={() => focusRow(quick.id)}
-                      onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
-                      onSend={sendPending}
-                      onRefund={() => actions.refund(quick)}
-                      onVoid={() => actions.void(quick)}
-                    />
-                  </div>
-                )}
+              {/* Quick look in the page (S6-07): 400 px beside the list at 1280 and up, above it below. */}
+              <div ref={listTop} className="scroll-mt-4">
+                <QuickLookFrame
+                  width={400}
+                  panel={
+                    quick && (
+                      <PaymentQuickLook
+                        key={quick.id}
+                        payment={quick}
+                        schoolId={schoolId}
+                        calendar={calendar}
+                        lang={lang}
+                        timeZone={timeZone}
+                        money={money}
+                        who={who(quick)}
+                        twinReceipt={twinReceipt(quick)}
+                        onClose={() => set({ sel: undefined })}
+                        returnFocus={() => focusRow(quick.id)}
+                        onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
+                        onSend={sendPending}
+                        onRefund={() => actions.refund(quick)}
+                        onVoid={() => actions.void(quick)}
+                      />
+                    )
+                  }
+                >
+                  <PaymentsList
+                    days={view.days}
+                    fields={paymentColumns(spec, !!quick)}
+                    sort={search.sort ?? 'newest'}
+                    page={search.page}
+                    size={search.size ?? LIST_DEFAULT_PAGE_SIZE}
+                    onPage={goPage}
+                    onSize={(size) => set({ size: size === LIST_DEFAULT_PAGE_SIZE ? undefined : (size as PageSize) })}
+                    schoolToday={schoolToday}
+                    yesterday={addIsoDays(schoolToday, -1)}
+                    calendar={calendar}
+                    lang={lang}
+                    money={money}
+                    who={who}
+                    onOpen={(p) => set({ sel: p.id })}
+                    selectedId={search.sel}
+                    selected={picked}
+                    onToggle={toggle}
+                    onToggleAll={toggleAll}
+                    emptyText={emptyText}
+                    onClear={filtered ? () => set({ q: undefined, method: undefined, flag: undefined }) : undefined}
+                  />
+                </QuickLookFrame>
               </div>
               {pickedRows.length > 0 && (
                 <div className="sticky bottom-4 z-10 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-elevated))] p-1 shadow-lg">

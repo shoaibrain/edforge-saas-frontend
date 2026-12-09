@@ -1,44 +1,45 @@
 /**
- * School overview (`/settings/school`, SS16): the header's school at a glance.
- * - Identity: logo tile, name, status, code · type · place, and counts of
- *   students, staff and classes from the hierarchy ("—" when not served).
- * - An open school: for organization admins, the next steps (first course,
- *   staff, classroom, student and fee) until each exists; then the year as a YearStrip with Term N of M, Today and school
- *   days to go, then four facts (school days, holidays, exam weeks, school day
- *   hours). A school setting up: "Get it ready", the activation checklist with
- *   one Next button, in place of the year.
- * - Six area cards, each with a coloured icon tile, a one-line summary, a state
- *   chip in words and a chevron.
+ * School profile (`/settings/school`; SS16, C-04, C-12, D-3): one page for the
+ * school picked in the header. Who the school is (monogram, name, status,
+ * type · place, code) with a Receipt preview, then its settings as read-first
+ * groups, each edited in a side panel (`SchoolProfileGroups`): Identity,
+ * Address and contact, Contact on documents, Principal signature, School day
+ * and Attendance rules. Old links to About the school, Attendance and
+ * Branding land on their section (`#identity`, `#attendance`).
+ * - "Set up in Academics" links the school year, grades and rooms.
+ * - A school setting up: "Get it ready", the activation checklist with one
+ *   Next button.
  * - "Pause or close this school" at the bottom; Delete only while setting up.
+ * No student, staff or class counts and no school-year strip (S2-13).
  *
- * Phones get the grouped school page in `phone/PhoneSchoolOverview` (G3).
+ * Phones get the same groups in `phone/PhoneSchoolOverview` (G3).
  */
-import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CheckCircle2, ChevronRight, Circle, ClipboardCheck, History, Info, Palette, type LucideIcon } from 'lucide-react'
+import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, Circle, History, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { academicYearLabel, formatSchoolDate, formatSchoolTime, localDigits, schoolToday, useSchoolSettings } from '@edforge/date-utils'
+import { localDigits } from '@edforge/date-utils'
 import { Button, StatusBadge } from '@edforge/ui'
-import type { HierarchyNode } from '@aibrains/shared-types'
 import type { SchoolStatus } from '@edforge/types'
-import { YearStrip, type CalendarSystem } from '@/components/calendar'
 import { SettingsCard } from '@/components/settings/SettingsShared'
 import { SchoolStatusActions, StatusDialog, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
-import { NextSteps } from '@/components/settings/school/NextSteps'
 import { inSetupOrder } from '@/lib/settings/activation-order'
-import { useOrganizationHierarchy } from '@/hooks/useEducationOrgs'
-import { examWeeks, termNumberOn, useSchoolYearData } from '@/lib/settings/school-year'
 import { monogramOf } from '@/lib/shell-people'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import { cn } from '@/lib/utils'
 import { useShellLayout } from '@/hooks/useShellLayout'
 import { PhoneSchoolOverview } from '../phone/PhoneSchoolOverview'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
+import { yearSetupLink } from '@/pages/academics-setup/year/search'
+import { useCachedYearLabel } from '@/lib/settings/cached-year'
 import { SchoolPageFrame, useSchoolPage } from './useSchoolPage'
+import { SchoolProfileGroups } from '@/components/settings/school/profile/SchoolProfileGroups'
+import { useScrollToSection } from '@/components/settings/school/profile/profile-hooks'
+import { ReceiptPreviewButton } from '@/components/settings/school/profile/ReceiptPreviewButton'
 
-/** Where each activation requirement is met on the School year page. */
+/** The old-planner step that meets each activation requirement (`yearSetupLink` maps it into Academics). */
 const REQUIREMENT_STEP: Record<string, string> = {
   current_academic_year: 'dates',
   academic_year_active: 'dates',
@@ -58,30 +59,10 @@ function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'md' |
   )
 }
 
-/** The school's node in the hierarchy, for its counts. */
-function findNode(nodes: readonly HierarchyNode[], id: string): HierarchyNode | null {
-  for (const n of nodes) {
-    if (n.id === id) return n
-    const inner = findNode(n.children ?? [], id)
-    if (inner) return inner
-  }
-  return null
-}
-
-function Identity({ school, isAdmin, language }: { school: SchoolRecord; isAdmin: boolean; language: string }) {
+function Identity({ school, schoolId }: { school: SchoolRecord; schoolId: string }) {
   const { t } = useTranslation('settings')
-  // The hierarchy answers organization admins only; everyone else sees "—".
-  const hierarchy = useOrganizationHierarchy(isAdmin)
-  const tree = hierarchy.data
-  const node = tree ? findNode([...(tree.sea ? [tree.sea] : []), ...tree.educationServiceCenters, ...tree.unassigned], school.id) : null
-  const count = (n: number | undefined) => (typeof n === 'number' ? localDigits(String(n), language) : null)
   const a = school.address
   const place = [a?.municipality || a?.city, a?.district || a?.state].filter(Boolean).join(', ')
-  const counts: [string, string | null][] = [
-    ['students', count(node?.studentCount)],
-    ['staff', count(node?.staffCount)],
-    ['classes', null],
-  ]
   return (
     <SettingsCard>
       <div className="flex flex-wrap items-center gap-4">
@@ -97,114 +78,16 @@ function Identity({ school, isAdmin, language }: { school: SchoolRecord; isAdmin
             {[school.code, school.type ? t(`schoolProfile.types.${school.type}`, { defaultValue: '' }) : '', place].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <dl className="m-0 flex flex-wrap gap-5">
-          {counts.map(([key, value]) => (
-            <div key={key} className="flex flex-col">
-              <dt className="text-xs text-[rgb(var(--text-tertiary))]">{t(`schoolPages.overview.counts.${key}`)}</dt>
-              <dd className="m-0 text-lg font-semibold tabular-nums text-[rgb(var(--text-primary))]">
-                {value ?? <span aria-label={t('schoolPages.overview.notServed')}>—</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <ReceiptPreviewButton school={school} schoolId={schoolId} />
       </div>
     </SettingsCard>
   )
 }
-
-function Fact({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-4 py-3">
-      <span className="text-xs text-[rgb(var(--text-tertiary))]">{label}</span>
-      <span className="text-lg font-semibold tabular-nums text-[rgb(var(--text-primary))]">{value}</span>
-    </div>
-  )
-}
-
-const TERM_CHIP: Record<string, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-}
-
-function ThisYear({ school, schoolId, language }: { school: SchoolRecord; schoolId: string; language: string }) {
-  const { t } = useTranslation('settings')
-  const settings = useSchoolSettings()
-  const navigate = useNavigate()
-  const calendar: CalendarSystem = school.calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'
-  const year = useSchoolYearData(schoolId, calendar, { holiday: t('calendar.unnamedHoliday'), event: t('calendar.unnamedEvent') })
-  const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
-    queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: 5 * 60 * 1000,
-  })
-  const today = schoolToday(settings?.timezone)
-  const n = (v: number | undefined) => (typeof v === 'number' ? localDigits(String(v), language) : <span aria-label={t('schoolPages.overview.notServed')}>—</span>)
-  const clock = (hhmm?: string) => (hhmm ? formatSchoolTime(`1970-01-01T${hhmm}:00Z`, { timeZone: 'UTC', language }) : '')
-  const c = (config.data ?? {}) as { startTime?: string; endTime?: string }
-
-  if (!year.year?.startDate || !year.year?.endDate) {
-    return (
-      <SettingsCard title={t('schoolPages.overview.year.title')} description={t('schoolPages.overview.year.none')}>
-        <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
-          {t('schoolPages.overview.year.open')}
-        </Link>
-      </SettingsCard>
-    )
-  }
-  const termNo = termNumberOn(year.terms, today)
-  const term = termNo ? year.terms[termNo - 1] : null
-  return (
-    <SettingsCard label={t('schoolPages.overview.year.title')} bodyClassName="gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 mr-auto text-base font-semibold text-[rgb(var(--text-primary))]">
-          {t('schoolYearPage.yearTitle', { year: localDigits(yearLabel(year.year, calendar), language) })}
-        </h2>
-        {term && (
-          <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', TERM_CHIP[term.color])}>
-            {t('schoolPages.overview.year.term', { n: localDigits(String(termNo), language), of: localDigits(String(year.terms.length), language), name: term.name })}
-          </span>
-        )}
-        <span className="rounded-full bg-[rgb(var(--tint-soft))] px-2.5 py-1 text-xs font-semibold text-[rgb(var(--tint-ink))]">
-          {t('schoolPages.overview.year.today', { date: formatSchoolDate(today, 'medium', { calendar, language }) })}
-        </span>
-        {typeof year.stats?.instructionalDaysRemaining === 'number' && (
-          <span className="rounded-full bg-[rgb(var(--background-tertiary))] px-2.5 py-1 text-xs font-semibold text-[rgb(var(--text-secondary))]">
-            {t('schoolPages.overview.year.toGo', { count: year.stats.instructionalDaysRemaining, n: localDigits(String(year.stats.instructionalDaysRemaining), language) })}
-          </span>
-        )}
-      </div>
-      <YearStrip
-        start={year.year.startDate}
-        end={year.year.endDate}
-        calendar={calendar}
-        terms={year.terms}
-        marks={year.marks}
-        today={today}
-        language={language}
-        label={t('schoolPages.overview.year.title')}
-        onSelectMonth={() => void navigate({ to: '/settings/school/year' as never, search: { step: 'holidays' } as never })}
-      />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Fact label={t('schoolPages.overview.facts.schoolDays')} value={n(year.stats?.instructionalDays)} />
-        <Fact label={t('schoolPages.overview.facts.holidays')} value={n(year.stats?.holidays)} />
-        <Fact label={t('schoolPages.overview.facts.examWeeks')} value={n(year.terms.length ? examWeeks(year.terms) : undefined)} />
-        <Fact label={t('schoolPages.overview.facts.hours')} value={c.startTime && c.endTime ? `${clock(c.startTime)} – ${clock(c.endTime)}` : n(undefined)} />
-      </div>
-      <Link to={'/settings/school/year' as never} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))]">
-        {t('schoolPages.overview.year.open')}
-      </Link>
-    </SettingsCard>
-  )
-}
-
-/** "2083", never a generated slug. */
-const yearLabel = (year: { name?: string; startDate?: string; endDate?: string }, calendar: CalendarSystem) => academicYearLabel(year, calendar) || year.name || ''
 
 function GetItReady({ schoolId, name, isAdmin, language }: { schoolId: string; name: string; isAdmin: boolean; language: string }) {
   const { t } = useTranslation('settings')
   const [confirming, setConfirming] = useState(false)
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
   const requirements = useQuery({
     queryKey: ['activationRequirements', schoolId],
     queryFn: () => tenantService.getActivationRequirements(schoolId),
@@ -234,13 +117,14 @@ function GetItReady({ schoolId, name, isAdmin, language }: { schoolId: string; n
         ))}
       </ol>
       {next ? (
-        <Link
-          to={'/settings/school/year' as never}
-          search={{ step: REQUIREMENT_STEP[next.key] ?? 'dates' } as never}
-          className="inline-flex h-10 items-center self-start rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
-        >
-          {t('schoolPages.overview.ready.next', { step: label(next.key) })}
-        </Link>
+        canSetUp && (
+          <Link
+            {...yearSetupLink(REQUIREMENT_STEP[next.key])}
+            className="inline-flex h-10 items-center self-start rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
+          >
+            {t('schoolPages.overview.ready.next', { step: label(next.key) })}
+          </Link>
+        )
       ) : isAdmin ? (
         <Button className="self-start" disabled={!requirements.data?.canActivate} onClick={() => setConfirming(true)}>
           {t('schoolProfile.setup.activate')}
@@ -261,7 +145,24 @@ function GetItReady({ schoolId, name, isAdmin, language }: { schoolId: string; n
   )
 }
 
-function AreaCard({ to, search, icon, title, summary, chip }: { to: string; search?: Record<string, string>; icon: LucideIcon; title: string; summary: string; chip?: { text: string; tone: 'done' | 'todo' } }) {
+function AreaCard({
+  to,
+  search,
+  icon,
+  title,
+  summary,
+  chip,
+  where,
+}: {
+  to: string
+  search?: object
+  icon: LucideIcon
+  title: string
+  summary: string
+  chip?: { text: string; tone: 'done' | 'todo' }
+  /** The module the row opens, shown before the chevron ("Academics"). */
+  where?: string
+}) {
   return (
     <Link
       to={to as never}
@@ -283,56 +184,60 @@ function AreaCard({ to, search, icon, title, summary, chip }: { to: string; sear
           {chip.text}
         </span>
       )}
+      {where && <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{where}</span>}
       <ChevronRight className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
     </Link>
   )
 }
 
-function Areas({ school, schoolId, isAdmin, language }: { school: SchoolRecord; schoolId: string; isAdmin: boolean; language: string }) {
+const SECTION = 'flex flex-col gap-3'
+const SECTION_HEADING = 'm-0 px-1 text-sm font-semibold text-[rgb(var(--text-secondary))]'
+
+function ChangeHistory({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('settings')
-  const config = useQuery({
-    queryKey: ['schoolConfiguration', schoolId],
-    queryFn: () => tenantService.getSchoolConfiguration(schoolId),
-    staleTime: 5 * 60 * 1000,
-  })
-  const aboutComplete = !!(school.email && school.phone && (school.address?.street1 || school.address?.city || school.address?.municipality))
-  const grades = school.enabledGradeLevels?.length ?? 0
-  const policy = (config.data as { attendancePolicy?: string } | undefined)?.attendancePolicy
-  const canSeeBranding = usePermission('view', 'branding', schoolId)
   return (
-    <section aria-label={t('schoolPages.overview.areas.label')} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <AreaCard
-        to="/settings/school/about"
-        icon={Info}
-        title={t('schoolPages.overview.areas.about')}
-        summary={t('schoolPages.overview.areas.aboutSub')}
-        chip={aboutComplete ? { text: t('schoolPages.overview.chip.complete'), tone: 'done' } : { text: t('schoolPages.overview.chip.missing'), tone: 'todo' }}
-      />
-      <AreaCard
-        to="/academics/setup/grades"
-        icon={BookOpen}
-        title={t('schoolPages.overview.areas.grades')}
-        summary={t('schoolPages.overview.areas.gradesSub')}
-        chip={grades ? { text: t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }), tone: 'done' } : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
-      />
-      <AreaCard to="/academics/setup/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} />
-      <AreaCard
-        to="/settings/school/attendance"
-        icon={ClipboardCheck}
-        title={t('schoolPages.overview.areas.attendance')}
-        summary={t('schoolPages.overview.areas.attendanceSub')}
-        chip={policy ? { text: t(`schoolPages.overview.policy.${policy}`, { defaultValue: t('schoolPages.overview.chip.set') }), tone: 'done' } : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
-      />
-      {canSeeBranding && <AreaCard to="/settings/branding" icon={Palette} title={t('schoolPages.overview.areas.branding')} summary={t('schoolPages.overview.areas.brandingSub')} />}
-      {isAdmin && (
+    <AreaCard
+      to="/settings/audit"
+      search={{ school: schoolId }}
+      icon={History}
+      title={t('schoolPages.overview.areas.history')}
+      summary={t('schoolPages.overview.areas.historySub')}
+    />
+  )
+}
+
+/** The school's setup that lives in Academics (D1): linked, never repeated here. */
+function SetUpInAcademics({ school, schoolId, language }: { school: SchoolRecord; schoolId: string; language: string }) {
+  const { t } = useTranslation('settings')
+  const { t: tNav } = useTranslation('nav')
+  const canSetUp = usePermission('edit', 'scheduling', schoolId)
+  const year = useCachedYearLabel(school, schoolId, language)
+  const grades = school.enabledGradeLevels?.length ?? 0
+  const academics = tNav('academics')
+  const setUp = yearSetupLink()
+  return (
+    <section aria-label={t('schoolPages.overview.setUp.title')} className={SECTION}>
+      <h2 className={SECTION_HEADING}>{t('schoolPages.overview.setUp.title')}</h2>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {canSetUp && (
+          <AreaCard
+            {...setUp}
+            icon={CalendarDays}
+            title={t('schoolPages.overview.setUp.year')}
+            summary={year ? t('schoolPages.overview.setUp.yearOpen', { year }) : t('schoolPages.overview.setUp.yearSub')}
+            where={academics}
+          />
+        )}
         <AreaCard
-          to="/settings/audit"
-          search={{ school: schoolId }}
-          icon={History}
-          title={t('schoolPages.overview.areas.history')}
-          summary={t('schoolPages.overview.areas.historySub')}
+          to="/academics/setup/grades"
+          icon={BookOpen}
+          title={t('schoolPages.overview.areas.grades')}
+          summary={grades ? t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }) : t('schoolPages.overview.areas.gradesSub')}
+          chip={grades ? undefined : { text: t('schoolPages.overview.chip.notSet'), tone: 'todo' }}
+          where={academics}
         />
-      )}
+        <AreaCard to="/academics/setup/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} where={academics} />
+      </div>
     </section>
   )
 }
@@ -346,20 +251,16 @@ function DesktopSchoolOverview() {
   const { t, i18n } = useTranslation('settings')
   const page = useSchoolPage()
   const language = i18n.language === 'ne' ? 'ne' : 'en'
+  useScrollToSection(!!page.school)
   return (
-    <SchoolPageFrame page={page} title={t('schoolPages.overview.title')}>
+    <SchoolPageFrame page={page} title={t('schoolPages.overview.title')} lead={t('schoolPages.profile.lead')}>
       {(school, schoolId) => (
         <>
-          <Identity school={school} isAdmin={page.isAdmin} language={language} />
-          {school.status === 'setup' ? (
-            <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} language={language} />
-          ) : (
-            <>
-              {page.isAdmin && school.status === 'active' && <NextSteps schoolId={schoolId} language={language} />}
-              <ThisYear school={school} schoolId={schoolId} language={language} />
-            </>
-          )}
-          <Areas school={school} schoolId={schoolId} isAdmin={page.isAdmin} language={language} />
+          <Identity school={school} schoolId={schoolId} />
+          {school.status === 'setup' && <GetItReady schoolId={schoolId} name={school.name} isAdmin={page.isAdmin} language={language} />}
+          <SchoolProfileGroups school={school} schoolId={schoolId} isAdmin={page.isAdmin} />
+          <SetUpInAcademics school={school} schoolId={schoolId} language={language} />
+          {page.isAdmin && <ChangeHistory schoolId={schoolId} />}
           {page.isAdmin && <SchoolStatusActions schoolId={schoolId} name={school.name} status={school.status as SchoolStatus} />}
         </>
       )}

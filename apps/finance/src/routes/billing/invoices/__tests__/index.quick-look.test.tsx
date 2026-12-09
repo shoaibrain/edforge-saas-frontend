@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
-import { state, reset, invoice, navigate } from './invoices-page-harness'
+import { state, reset, invoice, navigate, serverList } from './invoices-page-harness'
 
 const { issueMock, cancelMock, bulkIssueMock, toastError } = vi.hoisted(() => ({ issueMock: vi.fn(), cancelMock: vi.fn(), bulkIssueMock: vi.fn(), toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
@@ -19,11 +19,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
   return {
     ...actual,
     useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
-    useYearInvoices: () => ({ data: state.yearError ? undefined : state.invoices, isLoading: false, isError: state.yearError, refetch: vi.fn() }),
-    useInvoicesInfinite: (_s: string, filters: unknown) => {
-      state.agreementFilters = filters
-      return { items: state.agreementItems, isLoading: false, hasMore: false, loadMore: vi.fn() }
-    },
+    useInvoicesInfinite: (...a: Parameters<typeof serverList>) => serverList(...a),
+    useDashboardSummary: () => ({ data: state.summary, isLoading: false }),
     useGradingPeriods: () => ({ data: [] }),
     useFeeStructures: () => ({ data: [] }),
     useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),
@@ -71,13 +68,21 @@ const lastSearch = () => {
 }
 
 describe('Invoices quick look', () => {
-  it('opens a row in the quick look by click and by Enter', () => {
+  it('makes each row a real link to its quick look, and a click opens it (S6-05)', () => {
+    window.history.replaceState(null, '', '/finance/invoices?status=open')
     state.invoices = [invoice({ id: 'a', invoiceNumber: 'INV-A' })]
     renderPage()
+    const link = screen.getByText('INV-A').closest('a')!
+    expect(link).toHaveAttribute('href', '/finance/invoices?status=open&sel=a')
+    expect(link).toHaveAttribute('data-row-id', 'a')
+    expect(link.closest('tr')).not.toHaveAttribute('tabindex')
     fireEvent.click(screen.getByText('INV-A'))
     expect(lastSearch()).toEqual({ sel: 'a' })
-    fireEvent.keyDown(screen.getByText('INV-A').closest('tr')!, { key: 'Enter' })
-    expect(lastSearch()).toEqual({ sel: 'a' })
+    // A new-tab click is the browser's: no in-app navigation.
+    navigate.mockClear()
+    fireEvent.click(link, { ctrlKey: true })
+    expect(navigate).not.toHaveBeenCalled()
+    window.history.replaceState(null, '', '/')
   })
 
   it('shows the invoice with Take a payment and View account, and closes on Esc', () => {

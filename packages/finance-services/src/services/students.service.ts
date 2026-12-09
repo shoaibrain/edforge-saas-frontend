@@ -32,21 +32,23 @@ export async function searchStudents(
   schoolId: string,
   search?: string,
   limit: number = 20,
+  /** Cancels the read when a newer search replaces it (S13-14). */
+  signal?: AbortSignal,
 ): Promise<StudentSearchResult[]> {
-  const response = await apiGet<StudentSearchResponse | StudentSearchResult[]>(
-    '/academics/students',
-    {
-      schoolId,
-      ...(search ? { search } : {}),
-      status: 'active',
-      limit,
-    },
-  )
+  const params = {
+    schoolId,
+    ...(search ? { search } : {}),
+    status: 'active',
+    limit,
+  }
+  const response = signal
+    ? await apiGet<StudentSearchResponse | StudentSearchResult[]>('/academics/students', params, { signal })
+    : await apiGet<StudentSearchResponse | StudentSearchResult[]>('/academics/students', params)
   if (Array.isArray(response)) return response
   return response?.items ?? []
 }
 
-const ROSTER_PAGE_SIZE = 250
+const ROSTER_PAGE_SIZE = 500
 const ROSTER_MAX_PAGES = 40
 
 /** Every student at the school with the given status, across all pages. */

@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect, useRef } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -16,15 +16,17 @@ import {
   redirect,
   useNavigate,
   useRouterState,
+  type AnyRoute,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
+import { legacyPaths, legacyTarget } from './router/legacy-redirects'
 import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, endAppStart, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
-import { RouteError } from './components/layout/RouteError'
+import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
@@ -39,7 +41,8 @@ import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
-import { useToastOffset } from './hooks/useToastOffset'
+import { toasterPlacement } from './lib/toaster'
+import { useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
@@ -49,7 +52,6 @@ import { validateYearSearch } from './pages/academics-setup/year/search'
 import { validatePeriodsSearch } from './pages/academics-setup/periods/search'
 import { validateCalendarSearch } from './lib/calendar/search'
 import { CalendarRoute } from './pages/calendar/CalendarRoute'
-import { useCalendarFlag } from '@edforge/abac'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
 import { loadAppModule, type AppModuleName } from './lib/app-modules'
@@ -76,17 +78,12 @@ const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/prefer
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
-const SchoolAboutPage = lazyRouteComponent(() => import('./pages/settings/school/about'))
-// Behind calendarHomes the old year URLs land on the planner (FL-01); off, this is the old planner.
-const SchoolYearPage = lazyRouteComponent(() => import('./pages/academics-setup/year/legacy-redirect'))
 const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
 const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
 const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
-const SchoolAttendancePage = lazyRouteComponent(() => import('./pages/settings/school/attendance'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
-const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
 const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
@@ -104,7 +101,9 @@ const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-porta
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
-const DesignSystemDevPage = lazyRouteComponent(() => import('./pages/dev/design-system'))
+// Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
+// so the page and its chunk never reach the bundle and no route is registered.
+const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -138,24 +137,6 @@ const PeopleModule = React.lazy(() =>
   Promise.all([loadModuleWithRetry('people'), loadNamespaces('people')]).then(([module]) => module),
 )
 
-// Analytics is PARKED (adoption dashboard fails with a backend 403). The route
-// renders this placeholder instead of loading the module.
-// See docs/deferred/parked-mfes.md for the un-park checklist.
-function AnalyticsParked() {
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <div className="max-w-sm rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] p-8 text-center">
-        <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-          Analytics is coming soon
-        </h2>
-        <p className="mt-2 text-sm text-[rgb(var(--text-secondary))]">
-          The analytics dashboard is being finalized and is temporarily unavailable.
-        </p>
-      </div>
-    </div>
-  )
-}
-
 // ============================================================================
 // THEME SYNC COMPONENT
 // ============================================================================
@@ -176,24 +157,13 @@ function ThemeSync() {
 // ============================================================================
 
 /**
- * The app's one toaster. On a phone held upright its toasts sit above the
- * dock or the screen's bottom bar, never over them (#756 SH-6).
+ * The app's one toaster, at the top so a toast never covers a Save button or
+ * a drawer's footer: top right on a tablet or desktop, top centre on a phone
+ * (`toasterPlacement`, #976 QA P2).
  */
 function ShellToaster() {
-  const box = useRef<HTMLDivElement>(null)
-  const offset = useToastOffset(box)
-  return (
-    <div ref={box} className="contents">
-      <Toaster
-        position="bottom-right"
-        richColors
-        closeButton
-        toastOptions={{ duration: 4000, className: 'font-sans' }}
-        offset={offset}
-        mobileOffset={offset}
-      />
-    </div>
-  )
+  const placement = toasterPlacement(useBreakpoint())
+  return <Toaster {...placement} richColors closeButton toastOptions={{ duration: 4000, className: 'font-sans' }} />
 }
 
 // ============================================================================
@@ -556,45 +526,22 @@ const schoolsRoute = createRoute({
   component: SchoolsPage,
 })
 
-const devDesignSystemRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/dev/design-system',
-  component: DesignSystemDevPage,
-})
+const devRoutes = DesignSystemDevPage
+  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })]
+  : []
 
 // ============================================================================
 // SETTINGS ROUTES
 // ============================================================================
-
-/** Old `/settings?tab=<name>` links (the menu used `?tab=account`) go to the page that replaced the tab. */
-const SETTINGS_TAB_PAGES: Record<string, string> = {
-  account: '/settings/account',
-  profile: '/settings/account',
-  preferences: '/settings/preferences',
-  notifications: '/settings/preferences',
-  security: '/settings/security',
-  workspace: '/settings/workspace',
-  organization: '/settings/organization',
-  branding: '/settings/branding',
-  access: '/people/access',
-  users: '/people/access',
-  people: '/people/access',
-  roles: '/people/roles',
-  rbac: '/people/roles',
-  audit: '/settings/audit',
-  activity: '/settings/audit',
-}
 
 const settingsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/settings',
   component: SettingsPage,
   beforeLoad: ({ location }) => {
-    const { tab, ...rest } = (location.search ?? {}) as Record<string, unknown>
-    if (location.pathname.replace(/\/$/, '') === '/settings' && typeof tab === 'string' && Object.hasOwn(SETTINGS_TAB_PAGES, tab)) {
-      // Other params (a school, a person) go along; the target page drops what it doesn't read.
-      throw redirect({ to: SETTINGS_TAB_PAGES[tab] as never, search: rest as never, replace: true })
-    }
+    // Old `/settings?tab=` links (legacy table, S2-01); a child page's own path never matches.
+    const hit = legacyTarget(location.pathname, (location.search ?? {}) as Record<string, unknown>)
+    if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, hash: hit.hash, replace: true })
   },
 })
 
@@ -624,63 +571,17 @@ const settingsSecurityRoute = createRoute({
   component: SecurityPage,
 })
 
-const settingsNotificationsRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/notifications',
-  beforeLoad: () => {
-    throw redirect({ to: '/settings/preferences' })
-  },
-})
-
-const settingsGeneralRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/general',
-  beforeLoad: () => {
-    throw redirect({ to: '/settings/preferences' })
-  },
-})
-
 const settingsWorkspaceRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/workspace',
   component: WorkspaceSettingsPage,
 })
 
-// Pages that moved out of Settings into their modules (#711 PR-5). The old
-// URLs redirect for one release, keeping the query (a filter, an open person);
-// remove these after the next release.
-const MOVED_FROM_SETTINGS = {
-  '/access': '/people/access',
-  '/roles': '/people/roles',
-  '/school/grades': '/academics/setup/grades',
-  '/school/rooms': '/academics/setup/rooms',
-} as const
-
-const settingsMovedRoutes = Object.entries(MOVED_FROM_SETTINGS).map(([path, to]) =>
-  createRoute({
-    getParentRoute: () => settingsRoute,
-    path,
-    beforeLoad: ({ search }) => {
-      throw redirect({ to: to as never, search: search as never, replace: true })
-    },
-  }),
-)
-
 const settingsAuditRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/audit',
   component: AuditTrailPage,
   validateSearch: validateAuditSearch,
-})
-
-// The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.
-const settingsSecurityPoliciesRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/security-policies',
-  beforeLoad: ({ search }) => {
-    if ((search as Record<string, unknown>).tab === 'assignments') throw redirect({ to: '/people/access', replace: true })
-    throw redirect({ to: '/people/roles', replace: true })
-  },
 })
 
 const AuthDebugPage = import.meta.env.DEV ? lazy(() => import('./pages/settings/auth-debug')) : null
@@ -701,22 +602,20 @@ const settingsAuthDebugRoute = createRoute({
     ) : null,
 })
 
-// Sprint M2 — Branding read. M3 will extend the same route into a
-// read-or-edit toggle UI (no new route, no new page-shell breadcrumb
-// breakage). Permission gate lives inside the page (mirrors
-// settings/security-policies pattern, not the route `beforeLoad`
-// short-circuit pattern used by /notifications).
-const settingsBrandingRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/branding',
-  component: BrandingSettingsPage,
-})
-
 const settingsOrganizationRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/organization',
   component: OrganizationSettingsPage,
 })
+
+// Organization-wide access (S2-14, R4-2): moved here from People; /people/access and /people/roles are legacy entries.
+const settingsOrgAccessRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/organization/access',
+  component: UsersAccessPage,
+  validateSearch: validateAccessSearch,
+})
+const settingsOrgRolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/organization/roles', component: RolesPage })
 
 const settingsEdOrgDetailRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -724,18 +623,8 @@ const settingsEdOrgDetailRoute = createRoute({
   component: EducationOrgDetailPage,
 })
 
-// "This school" (SS14): one page per area, each on the school picked in the header.
+// "This school": one School profile (C-04) on the school picked in the header; its old area pages are legacy entries.
 const settingsSchoolRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school', component: SchoolOverviewPage })
-const settingsSchoolAboutRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/about', component: SchoolAboutPage })
-const settingsSchoolYearRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/school/year',
-  component: SchoolYearPage,
-  validateSearch: (search: Record<string, unknown>) => ({
-    step: typeof search.step === 'string' ? search.step : undefined,
-  }),
-})
-const settingsSchoolAttendanceRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school/attendance', component: SchoolAttendancePage })
 
 // Old school links: switch the header to $schoolId, then the page that replaced the tab.
 const settingsOrgSchoolDetailRoute = createRoute({
@@ -745,15 +634,6 @@ const settingsOrgSchoolDetailRoute = createRoute({
   validateSearch: (search: Record<string, unknown>) => ({
     tab: (search.tab as string | undefined),
   }),
-})
-
-// The old "School profile" link: the header's school overview.
-const settingsOrgSchoolsRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: '/organization/schools',
-  beforeLoad: () => {
-    throw redirect({ to: '/settings/school', replace: true })
-  },
 })
 
 // New: School creation under organization hierarchy
@@ -828,7 +708,7 @@ function RemoteModuleError({ error, reset }: ErrorComponentProps) {
 
 // Shell pages inside the module areas (#711 PR-5). Static paths outrank the
 // remotes' splats (as /people/new already does); each page gates itself
-// (settings:school for Setup, organization admins for Access).
+// (settings:school for Setup).
 const academicsGradesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/grades', component: SchoolGradesPage })
 const academicsRoomsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/rooms', component: SchoolRoomsPage })
 const academicsYearRoute = createRoute({
@@ -843,13 +723,6 @@ const academicsPeriodsRoute = createRoute({
   component: PeriodsAndBellsPage,
   validateSearch: validatePeriodsSearch,
 })
-const peopleAccessRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/people/access',
-  component: UsersAccessPage,
-  validateSearch: validateAccessSearch,
-})
-const peopleRolesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/people/roles', component: RolesPage })
 
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
@@ -869,18 +742,6 @@ const academicsRoute = createRoute({
   path: '/academics/$', // Splat route
   errorComponent: RemoteModuleError,
   component: AcademicsRemote,
-})
-
-/** `/academics/calendar` moves to `/calendar` behind FL-01 (plan §3.5); flag off, the remote keeps it. */
-function AcademicsCalendar() {
-  return useCalendarFlag('calendarHomes') ? <Navigate to="/calendar" replace /> : <AcademicsRemote />
-}
-
-const academicsCalendarRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/academics/calendar',
-  errorComponent: RemoteModuleError,
-  component: AcademicsCalendar,
 })
 
 // The school calendar (#717 CA-01): a shell page every module links to.
@@ -921,14 +782,6 @@ const financeRoute = createRoute({
 // PEOPLE ROUTES
 // ============================================================================
 
-const peopleNewRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/people/new',
-  beforeLoad: () => {
-    throw redirect({ to: '/academics/$', params: { _splat: 'students/new' } })
-  },
-})
-
 // People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
 // permission so Parent and Student roles cannot load /people/* by URL.
 const peopleRoute = createRoute({
@@ -942,12 +795,6 @@ const peopleRoute = createRoute({
       </Suspense>
     </RequirePermission>
   ),
-})
-
-const analyticsRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/analytics/$',
-  component: AnalyticsParked,
 })
 
 
@@ -1108,6 +955,31 @@ const paymentCallbackRoute = createRoute({
 // ROUTE TREE
 // ============================================================================
 
+// ============================================================================
+// LEGACY URLS (S2-01): one route per old path in router/legacy-redirects.ts.
+// Settings paths sit under /settings (as the pages they replaced did); the
+// rest are static shell routes, which outrank the modules' splats.
+// ============================================================================
+
+function legacyRoute(getParentRoute: () => AnyRoute, path: string) {
+  return createRoute({
+    getParentRoute,
+    path,
+    beforeLoad: ({ location, search }) => {
+      const hit = legacyTarget(location.pathname, search as Record<string, unknown>)
+      if (hit) throw redirect({ to: hit.to as never, search: hit.search as never, hash: hit.hash, replace: true })
+    },
+  })
+}
+
+const settingsLegacyRoutes = legacyPaths()
+  .filter((from) => from.startsWith('/settings/'))
+  .map((from) => legacyRoute(() => settingsRoute, from.slice('/settings'.length)))
+
+const shellLegacyRoutes = legacyPaths()
+  .filter((from) => from !== '/settings' && !from.startsWith('/settings/'))
+  .map((from) => legacyRoute(() => protectedRoute, from))
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
@@ -1125,43 +997,33 @@ const routeTree = rootRoute.addChildren([
   protectedRoute.addChildren([
     homeRoute,
     schoolsRoute,
-    devDesignSystemRoute,
+    ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
       settingsAccountRoute,
       settingsPreferencesRoute,
       settingsSecurityRoute,
-      settingsNotificationsRoute,
-      settingsGeneralRoute,
       settingsWorkspaceRoute,
       settingsOrganizationRoute,
-      settingsOrgSchoolsRoute,
       settingsOrgSchoolDetailRoute,
       settingsSchoolRoute,
-      settingsSchoolAboutRoute,
-      settingsSchoolYearRoute,
-      settingsSchoolAttendanceRoute,
       settingsOrgSchoolCreateRoute,
+      settingsOrgAccessRoute,
+      settingsOrgRolesRoute,
       settingsEdOrgDetailRoute,
       settingsAuditRoute,
-      ...settingsMovedRoutes,
-      settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
-      settingsBrandingRoute,
+      ...settingsLegacyRoutes,
     ]),
     academicsGradesRoute,
     academicsRoomsRoute,
     academicsYearRoute,
     academicsPeriodsRoute,
-    academicsCalendarRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,
-    peopleNewRoute,
-    peopleAccessRoute,
-    peopleRolesRoute,
+    ...shellLegacyRoutes,
     peopleRoute,
-    analyticsRoute,
     paymentCallbackRoute,
     studentPortalRoute.addChildren([
       studentPortalIndexRoute,
@@ -1188,7 +1050,7 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultNotFoundComponent: NotFound,
   // W1: a stale chunk reloads once; anything else gets a real page in both languages.
-  defaultErrorComponent: RouteError,
+  defaultErrorComponent: RouteErrorBoundary,
 })
 
 // A signed-in cold load keeps the index.html loader up until a route renders

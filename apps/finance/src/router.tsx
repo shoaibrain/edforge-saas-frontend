@@ -2,13 +2,13 @@
  * Finance Router Configuration
  *
  * Defines the internal routing for the Finance micro-frontend.
- * Routes are flat (no /billing/ prefix) with legacy redirects for old paths.
+ * Routes are flat (no /billing/ prefix). Old paths are redirected by the
+ * shell's legacy table before this router sees them (S2-03).
  */
 
 import {
     createRoute,
     createRootRoute,
-    redirect,
     Outlet,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
@@ -106,13 +106,6 @@ const repeatsRoute = createRoute({
     path: '/invoices/repeats',
     component: RepeatsPage,
     validateSearch: validateRepeatsSearch,
-})
-
-// The old Bulk Generate page is now the Batch tab of Generate invoices.
-const bulkGenerateRedirect = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/invoices/bulk-generate',
-    beforeLoad: () => { throw redirect({ to: '/invoices/generate', search: { mode: 'batch' } }) },
 })
 
 // Payments List
@@ -284,44 +277,8 @@ const paymentGatewaysRoute = createRoute({
     component: PaymentGatewaysPage,
 })
 
-// ============================================================================
-// LEGACY REDIRECTS
-// ============================================================================
-
-// /dashboard → / (merged into Overview)
-const dashboardRedirect = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/dashboard',
-    beforeLoad: () => { throw redirect({ to: '/' }) },
-})
-
-// /billing → /invoices (landing page removed, prefix flattened)
-const billingRedirect = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/billing',
-    beforeLoad: () => { throw redirect({ to: '/invoices' }) },
-})
-
-// /billing/invoices → /invoices
-const billingInvoicesRedirect = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/billing/invoices',
-    beforeLoad: () => { throw redirect({ to: '/invoices' }) },
-})
-
-// /billing/payments → /payments
-const billingPaymentsRedirect = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/billing/payments',
-    beforeLoad: () => { throw redirect({ to: '/payments' }) },
-})
-
-// /billing/accounts → /accounts
-const billingAccountsRedirect = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/billing/accounts',
-    beforeLoad: () => { throw redirect({ to: '/accounts' }) },
-})
+// Old finance URLs (/billing/…, /dashboard, /invoices/bulk-generate) are
+// answered by the shell's legacy table (apps/shell/src/router/legacy-redirects.ts, S2-03).
 
 // ============================================================================
 // ROUTE TREE
@@ -331,7 +288,6 @@ const routeTree = rootRoute.addChildren([
     indexRoute,
     // These must be before invoiceDetailRoute so they match before /$invoiceId.
     generateInvoicesRoute,
-    bulkGenerateRedirect,
     repeatsRoute,
     invoicesRoute,
     invoiceDetailRoute,
@@ -354,12 +310,6 @@ const routeTree = rootRoute.addChildren([
     newDiscountRuleRoute,
     editDiscountRuleRoute,
     paymentGatewaysRoute,
-    // Legacy redirects
-    dashboardRedirect,
-    billingRedirect,
-    billingInvoicesRedirect,
-    billingPaymentsRedirect,
-    billingAccountsRedirect,
 ])
 
 export const router = createRemoteRouter({

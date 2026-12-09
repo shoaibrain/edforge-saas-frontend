@@ -17,6 +17,8 @@ const STUDENT = 'stu-1'
 const inv = (id: string, due: string, owed: number) => ({
   id, invoiceNumber: id.toUpperCase(), studentId: STUDENT, studentName: 'Asha Thakur', status: 'issued',
   dueDate: due, issuedDate: due, amountDue: owed, amountPaid: 0, grandTotal: owed, lineItems: [{ feeStructureId: 'tui', description: 'Tuition', total: owed }],
+  // Each month's tuition is its own bill; without a period the counter reads them as one fee billed twice (S1-11).
+  billingPeriod: due.slice(0, 7),
 })
 
 const h = vi.hoisted(() => ({
@@ -41,7 +43,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     getStudentAccounts: vi.fn(async () => ({ items: h.account ? [h.account] : [], hasMore: false })),
     useRecordManualPayment: () => ({ mutateAsync: h.record }),
-    useStudentsPayables: (_s: string, ids: string[]) => ids.map((id) => ({ data: h.payables[id] ?? { openInvoices: [], previousBalanceRemaining: 0 }, isLoading: false, isError: false, dataUpdatedAt: 1, refetch: vi.fn() })),
+    // The payer's account comes with what they owe (S3-11): no separate account read.
+    useStudentsPayables: (_s: string, ids: string[]) => ids.map((id) => ({ data: { ...(h.payables[id] ?? { openInvoices: [], previousBalanceRemaining: 0 }), account: h.account?.studentId === id ? h.account : null }, isLoading: false, isError: false, dataUpdatedAt: 1, refetch: vi.fn() })),
     useStudentFamily: (_s: string, id: string | null) => ({ data: id ? { family: null, siblings: [] } : undefined, isLoading: false }),
     useFamiliesMembers: () => [],
     useSchoolFamilies: (...args: unknown[]) => (h.familiesArgs.push(args), { data: [] }),
@@ -108,7 +111,9 @@ describe('the phone counter', () => {
     render(<RecordPaymentPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Take a payment' })).toBeTruthy()
     expect(screen.getByText('Asha Thakur')).toBeTruthy()
-    expect(screen.getByText('NPR 10,000')).toBeTruthy()
+    // What they owe, and both months ticked to pay ("All ticked").
+    expect(screen.getAllByText('NPR 10,000')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: /^All ticked\s*NPR 10,000$/ })).toBeTruthy()
     expect(screen.getByText(/NPR 4,000 late · 80 days/)).toBeTruthy()
     expect(h.historyArgs.every((args) => (args[1] as { enabled: boolean }).enabled === false)).toBe(true)
     expect(h.todayArgs.every((args) => (args[2] as { enabled: boolean }).enabled === false)).toBe(true)
@@ -140,7 +145,7 @@ describe('the phone counter', () => {
     render(<RecordPaymentPage />)
     type('4000')
     fireEvent.click(screen.getByRole('button', { name: 'Bank transfer' }))
-    const record = screen.getByRole('button', { name: 'Record payment' }) as HTMLButtonElement
+    const record = screen.getByRole('button', { name: 'Take a payment' }) as HTMLButtonElement
     expect(record.disabled).toBe(true)
     expect(screen.getByText('Type the bank reference')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Bank reference'), { target: { value: 'TXN-77' } })

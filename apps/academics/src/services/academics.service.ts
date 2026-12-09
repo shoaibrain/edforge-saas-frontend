@@ -6,8 +6,10 @@
  */
 
 import { readApiError } from '@edforge/api-client/errors'
+import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
+import type { AttendanceBacklogResponseDto, ContactListPageDto } from '@aibrains/shared-types'
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -29,6 +31,8 @@ import type {
   GuardianDirectoryQueryDto,
   GuardianLinkResultDto,
   AttendancePolicy,
+  CalendarBlockListItemDto,
+  CalendarBlockListResponseDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -96,6 +100,7 @@ import type {
   PresenceLockResponseDto,
   StudentResponseDto,
   StudentListResponseDto,
+  StudentListInclude,
   StudentProfileResponseDto,
   StudentFilterDto,
   CreateStudentDto,
@@ -132,7 +137,6 @@ import type {
   BulkUnfinalizeResult,
   CheckSectionRequest,
   CheckSectionResponse,
-  ChronicAbsencePage,
   CloseSectionBody,
   CloseSectionResponse,
   CourseListFilter,
@@ -463,12 +467,19 @@ export async function getDashboardOverview(
 // STUDENT CRUD OPERATIONS
 // ============================================================================
 
+/** What the students list asks the server to add to each row (`?include=`), and the window its rate covers. */
+export interface StudentListView {
+  include?: StudentListInclude[]
+  academicYearId?: string
+  termId?: string
+}
+
 /**
  * List students with optional filters and pagination
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & { total?: boolean; sort?: StudentListSort },
+  params: StudentFilterDto & PaginationQuery & StudentListView & { total?: boolean; sort?: StudentListSort },
   signal?: AbortSignal,
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
@@ -489,6 +500,11 @@ export async function getStudents(
   if (params.cursor) queryParams.cursor = params.cursor
   if (params.total) queryParams.total = true
   if (params.sort) queryParams.sort = params.sort
+  // A1 (edforge#1615): the rows carry their classrooms and attendance rate, so the
+  // list needs no roster or trend reads; `termId` makes the rate term-to-date.
+  if (params.include?.length) queryParams.include = params.include.join(',')
+  if (params.academicYearId) queryParams.academicYearId = params.academicYearId
+  if (params.termId) queryParams.termId = params.termId
 
   // NET-5 (#752): React Query's signal, so leaving the page cancels the read.
   if (signal) return apiGet<StudentListResponseDto>('/academics/students', queryParams, { signal })
@@ -856,7 +872,7 @@ export async function getAllCourses(
   const all: CourseResponseDto[] = []
   let cursor: string | undefined
   for (let i = 0; i < 50; i++) {
-    const page = await getCourses({ ...params, limit: 100, cursor })
+    const page = await getCourses({ ...params, limit: 200, cursor })
     all.push(...page.items)
     cursor = page.hasMore ? page.lastEvaluatedKey : undefined
     if (!cursor) break
@@ -1291,6 +1307,16 @@ export interface DailyAttendanceSummary {
 
 /** `attendanceRate` is null when no day in the range has a mark. */
 export type StudentAttendanceSummary = StudentAttendanceSummaryDto
+
+/**
+ * #1628 R4B-4: the past school days (the school's `attendanceBacklogDays`)
+ * with the classrooms that owed attendance and have none.
+ * GET /academics/attendance/summary?schoolId=&view=backlog
+ * A 503 ATTENDANCE_BACKLOG_UNAVAILABLE means the window could not be read.
+ */
+export async function getAttendanceBacklog(schoolId: string, signal?: AbortSignal): Promise<AttendanceBacklogResponseDto> {
+  return apiGet<AttendanceBacklogResponseDto>('/academics/attendance/summary', { schoolId, view: 'backlog' }, { signal })
+}
 
 /**
  * Get daily attendance summary for a school
@@ -2200,6 +2226,21 @@ export async function getCalendarDays(
   return result.items ?? []
 }
 
+/**
+ * The school calendar's named blocks (events, closures, exam weeks) that touch
+ * a range, first page only: the Academics overview lists the next few.
+ * GET /calendar-blocks?schoolId&from&to
+ */
+export async function getCalendarBlocks(
+  schoolId: string,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+): Promise<CalendarBlockListItemDto[]> {
+  const res = await apiGet<CalendarBlockListResponseDto>('/calendar-blocks', { schoolId, from, to, limit: 50 }, { signal })
+  return res.items ?? []
+}
+
 // ============================================================================
 // ATTENDANCE TREND (Sprint 5)
 // ============================================================================
@@ -2280,6 +2321,8 @@ export interface AttendanceOverviewResponse {
     remote: number
   }
   dayOfWeekPattern: Record<string, { avgRate: number; avgAbsent: number }>
+  /** ACAD-7.B07: attendance by each student's own grade and by weekday, when the server sends it. */
+  breakdowns?: AttendanceBreakdownsDto
 }
 
 /**
@@ -2300,27 +2343,6 @@ export async function getAttendanceAlerts(
   )
   // Backend returns { alerts, totalAtRiskCount } — unwrap to array
   return Array.isArray(res) ? res : res.alerts
-}
-
-/**
- * The alerts read with its total. The alert list is capped server-side (top 20),
- * so counts use `totalAtRiskCount` (shoaibrain/edforge#1257).
- */
-export async function getAttendanceAlertSummary(
-  schoolId: string,
-  academicYearId: string,
-  threshold: number,
-  startDate: string,
-  endDate: string,
-  signal?: AbortSignal,
-): Promise<{ alerts: AttendanceAlert[]; total: number }> {
-  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount: number } | AttendanceAlert[]>(
-    '/academics/attendance/alerts',
-    { schoolId, academicYearId, threshold, startDate, endDate },
-    ...(signal ? ([{ signal }] as const) : ([] as const)),
-  )
-  if (Array.isArray(res)) return { alerts: res, total: res.length }
-  return { alerts: res.alerts ?? [], total: res.totalAtRiskCount ?? res.alerts?.length ?? 0 }
 }
 
 export interface StudentAttendanceTrend {
@@ -2383,17 +2405,6 @@ export async function getSectionsSummary(
   return apiGet<SectionsSummaryResponseDto>('/academics/sections/summary', params, { signal })
 }
 
-/**
- * Students chronically absent between two dates, worst first, paged
- * GET /academics/attendance/chronic?schoolId=&academicYearId=&startDate=&endDate=&limit=&cursor=
- */
-export async function getChronicAbsence(
-  params: { schoolId: string; academicYearId: string; startDate: string; endDate: string; limit?: number; cursor?: string },
-  signal?: AbortSignal,
-): Promise<ChronicAbsencePage> {
-  return apiGet<ChronicAbsencePage>('/academics/attendance/chronic', params, { signal })
-}
-
 // ============================================================================
 // PARENT PORTAL ACCESS
 // ============================================================================
@@ -2421,6 +2432,29 @@ export async function createStudentAccount(studentId: string, schoolId: string, 
  */
 export async function getGuardianDirectory(schoolId: string, query: GuardianDirectoryQueryDto = {}): Promise<GuardianDirectoryPageDto> {
   return apiGet<GuardianDirectoryPageDto>(`/academics/schools/${schoolId}/guardians`, query)
+}
+
+/**
+ * The school's contacts, one adult per row (Ed-Fi Contact, #1625/#1626).
+ * `source: 'projection'` rows are guardians not yet back-filled into a
+ * Contact: listed so no one disappears, read-only until they are.
+ * GET /academics/schools/:schoolId/contacts
+ */
+export async function getContacts(schoolId: string, query: ContactListQuery = {}): Promise<ContactListPageDto> {
+  return apiGet<ContactListPageDto>(`/academics/schools/${schoolId}/contacts`, {
+    ...query,
+    ...(query.missingPhone !== undefined && { missingPhone: String(query.missingPhone) }),
+  })
+}
+
+export interface ContactListQuery {
+  search?: string
+  familyId?: string
+  missingPhone?: boolean
+  portalLink?: 'linked' | 'unlinked'
+  mode?: 'list' | 'candidateMatches'
+  limit?: number
+  cursor?: string
 }
 
 /** Every guardian of the school's current students, every page; for lists built in the browser. */
@@ -2586,10 +2620,14 @@ export async function getExams(params: ExamListParams): Promise<ExamListResponse
 
 /**
  * Read the tenant archetype's allowed exam types.
- * GET /academics/exams/exam-pattern
+ * GET /academics/exams/exam-pattern?schoolId=
+ *
+ * The academics permission guard answers 400 to every role but TenantAdmin
+ * when `schoolId` is missing (Round 3 P1-2), so a principal or teacher got no
+ * exam types. The handler ignores it once R4B-12 lands.
  */
-export async function getExamPattern(): Promise<{ archetype: string | null; examPattern: string[] }> {
-  return apiGet<{ archetype: string | null; examPattern: string[] }>('/academics/exams/exam-pattern')
+export async function getExamPattern(schoolId: string): Promise<{ archetype: string | null; examPattern: string[] }> {
+  return apiGet<{ archetype: string | null; examPattern: string[] }>('/academics/exams/exam-pattern', { schoolId })
 }
 
 /**
@@ -2782,7 +2820,11 @@ export async function createBulkExamScores(
 }
 
 /**
- * Update a single score (while status === 'entered').
+ * Correct a saved score (B10, live): a new `rawScore`, its Theory/Practical
+ * `componentScores`, or `notTaking`. Writable while the exam is scheduled or
+ * in progress (else 409 `EXAM_NOT_SCHEDULED` / `EXAM_LOCKED`, see
+ * `scoreErrorKey`). Σ `componentScores` must equal `rawScore`: a mismatch is
+ * refused here, before anything is sent.
  * PATCH /academics/exams/{examId}/scores/{scoreId}?schoolId=…
  */
 export async function updateExamScore(
@@ -2791,10 +2833,20 @@ export async function updateExamScore(
   scoreId: string,
   data: UpdateExamScoreDto,
 ): Promise<ExamScoreResponseDto> {
+  assertComponentSum(data)
   return apiPatch<ExamScoreResponseDto>(
     `/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}`,
     data,
   )
+}
+
+/**
+ * Clear a saved score (B10, live): a wrong mark or a wrong "Not taking" goes
+ * back to blank. 204 on success; the same 409s as the PATCH.
+ * DELETE /academics/exams/{examId}/scores/{scoreId}?schoolId=…
+ */
+export async function deleteExamScore(examId: string, scoreId: string, schoolId: string): Promise<void> {
+  await apiDelete<void>(`/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}`)
 }
 
 // ============================================================================
@@ -2951,11 +3003,9 @@ export async function listFamilies(
 export async function getFamilyMembers(
   schoolId: string,
   familyId: string,
-  signal?: AbortSignal,
 ): Promise<FamilyMembersResponse> {
   return apiGet<FamilyMembersResponse>(
     `/academics/schools/${schoolId}/families/${familyId}/members`,
-    ...(signal ? ([undefined, { signal }] as const) : ([] as const)),
   )
 }
 
@@ -3064,6 +3114,7 @@ export const academicsService = {
   createExamScore,
   createBulkExamScores,
   updateExamScore,
+  deleteExamScore,
   getResultCards,
   updateResultCardConduct,
   updateResultCardRemark,
@@ -3163,7 +3214,7 @@ export const academicsService = {
 // ============================================================================
 
 import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
-import type { SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
+import type { AttendanceBreakdownsDto, SectionsSummaryQueryDto, SectionsSummaryResponseDto } from '@aibrains/shared-types'
 
 export type PromotionRule = PromotionRuleResponseDto
 

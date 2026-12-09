@@ -1,5 +1,5 @@
 /**
- * Roles & permissions (/people/roles): what each school role can do by
+ * Roles & permissions (/settings/organization/roles): what each school role can do by
  * default, one coloured card per role. The server is the source: each role's
  * defaults (`GET /roles/defaults`) read against the permission catalog. It only
  * explains roles; who holds one is chosen in Users & access.
@@ -42,8 +42,8 @@ function Lead({ isAdmin }: { isAdmin: boolean }) {
       components={
         isAdmin
           ? {
-              access: <Link to="/people/access" className={goLink} />,
-              admins: <Link to="/people/access" search={{ role: 'TenantAdmin' }} className={goLink} />,
+              access: <Link to="/settings/organization/access" className={goLink} />,
+              admins: <Link to="/settings/organization/access" search={{ role: 'TenantAdmin' }} className={goLink} />,
             }
           : { access: <b className="font-semibold text-[rgb(var(--text-primary))]" />, admins: <span /> }
       }
@@ -100,8 +100,8 @@ function Roles({ isAdmin }: { isAdmin: boolean }) {
 
 export default function RolesPage() {
   const { t } = useTranslation('settings')
-  const { t: tNav } = useTranslation('nav')
-  const back = useSetupBack(tNav('module.people'), '/people')
+  // Settings › Organization (S2-14): the phone's back is "‹ Settings".
+  const back = useSetupBack(t('root.back'), '/settings')
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()

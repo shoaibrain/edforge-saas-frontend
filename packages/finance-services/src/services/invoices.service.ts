@@ -17,6 +17,7 @@ import type {
   StudentLedgerEntry,
   InvoiceProvenance,
   AccountStatement,
+  InvoiceStatus,
 } from '@edforge/types'
 import type {
   FinanceListQueryParams,
@@ -33,15 +34,81 @@ export type InvoiceListParams = InvoiceFilterDto & FinanceListQueryParams
 // INVOICE QUERIES
 // ============================================================================
 
+/** A status list goes to the server as one comma list (`issued,partially_paid,overdue`). */
+function statusParam(status: InvoiceStatus | InvoiceStatus[] | undefined): string | undefined {
+  if (!status) return undefined
+  return Array.isArray(status) ? (status.length > 0 ? status.join(',') : undefined) : status
+}
+
 export async function getInvoices(
   schoolId: string,
   filters?: InvoiceListParams,
 ): Promise<FinancePaginatedResponse<Invoice>> {
+  const params = filters && Array.isArray(filters.status) ? { ...filters, status: statusParam(filters.status) } : filters
   const response = await apiGet<FinancePaginatedResponse<Invoice> | Invoice[]>(
     `/finance/schools/${schoolId}/invoices`,
-    filters as Record<string, unknown>,
+    params as Record<string, unknown>,
   )
   return normalizeFinanceListResponse(response)
+}
+
+/** Filters of `GET …/invoices/totals`: the list's, plus date bounds and the month axis. */
+export interface InvoiceTotalsParams {
+  status?: InvoiceStatus[]
+  studentId?: string
+  academicYear?: string
+  gradeLevel?: string
+  search?: string
+  agreementChainId?: string
+  /** Inclusive AD dates on `dueDate`. */
+  dueFrom?: string
+  dueTo?: string
+  /** Inclusive AD dates on `issuedDate`. */
+  issuedFrom?: string
+  issuedTo?: string
+  /** `byMonth` by due month (default) or issue month. */
+  monthBy?: 'due' | 'issued'
+}
+
+export interface InvoiceTotalsFigure {
+  count: number
+  /** Σ grandTotal, whatever the status. */
+  billed: number
+  /** Σ amountPaid. */
+  collected: number
+  /** Σ amountDue of open invoices only. */
+  owed: number
+}
+
+/** Totals of every invoice the list returns for the same filters (shared-types `invoiceTotalsResponseSchema`). */
+export interface InvoiceTotals extends InvoiceTotalsFigure {
+  schoolId: string
+  /** The school's today. */
+  asOf: string
+  calendarSystem: 'bikram_sambat' | 'gregorian'
+  monthBy: 'due' | 'issued'
+  /** One row per stored status; rows never overlap. */
+  byStatus: Array<InvoiceTotalsFigure & { status: InvoiceStatus }>
+  /** Issued + partially paid + overdue. */
+  open: InvoiceTotalsFigure
+  /** Open invoices due before `asOf`. */
+  late: InvoiceTotalsFigure
+  /** `month` is YYYY-MM in the school's calendar; `startDate`/`endDate` its first and last AD days. */
+  byMonth: Array<InvoiceTotalsFigure & { month: string; startDate: string; endDate: string }>
+  byPeriod: Array<{ billingPeriodKey: string; gradeLevel?: string; invoices: number; students: number; drafts: number }>
+  /** The read stopped at its budget: every figure is partial. */
+  truncated: boolean
+}
+
+export async function getInvoiceTotals(schoolId: string, params: InvoiceTotalsParams): Promise<InvoiceTotals> {
+  const query: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(params)) {
+    if (key === 'status') continue
+    if (value !== undefined && value !== '') query[key] = value
+  }
+  const status = statusParam(params.status)
+  if (status) query.status = status
+  return apiGet<InvoiceTotals>(`/finance/schools/${schoolId}/invoices/totals`, query)
 }
 
 export async function getInvoice(
@@ -215,9 +282,11 @@ export async function getStudentAccounts(
  */
 export async function getStudentAccountSummary(
   schoolId: string,
+  params?: Pick<StudentAccountListParams, 'enrollment'>,
 ): Promise<StudentAccountSummary> {
   return apiGet<StudentAccountSummary>(
     `/finance/schools/${schoolId}/student-accounts/summary`,
+    params?.enrollment ? { enrollment: params.enrollment } : undefined,
   )
 }
 
@@ -410,7 +479,8 @@ export interface BulkPreviewResponse {
     status?: 'billable' | 'duplicate' | 'agreement_blocked' | 'no_applicable_fees' | 'zero_total' | 'unavailable'
     /** With status `unavailable`: why the server could not check this student. Not in `totals`. */
     error?: string
-    duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
+    /** The invoice that already bills the student; `status` is that invoice's (a draft or issued and later). */
+    duplicateInvoice?: { invoiceId: string; invoiceNumber: string; status?: InvoiceStatus }
     lines?: InvoicePreviewLine[]
     total?: number
     /** With `detail=lines`: what the one-student preview would say, e.g. ALREADY_PRICED_BY_AGREEMENT. */
@@ -425,9 +495,10 @@ export interface BulkPreviewResponse {
   /**
    * Who is already billed for the period, and on which invoice
    * (shoaibrain/edforge#537); `duplicateCount` is its length. Absent from an
-   * older backend.
+   * older backend. `status` is that invoice's status, so a draft can be told
+   * from an issued invoice; absent from a backend before it.
    */
-  duplicates?: Array<{ studentId: string; invoiceId: string; invoiceNumber: string }>
+  duplicates?: Array<{ studentId: string; invoiceId: string; invoiceNumber: string; status?: InvoiceStatus }>
   /**
    * shoaibrain/edforge#477 — how many students no requested fee structure
    * applies to, because their grade is excluded from every one of them.

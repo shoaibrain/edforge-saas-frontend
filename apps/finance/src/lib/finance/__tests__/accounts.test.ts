@@ -15,7 +15,7 @@ describe('ageBuckets', () => {
       '2026-11-21',
       9000,
     )
-    expect(b).toEqual({ notDue: 500, d1_30: 1500, d31_60: 13200, d60plus: 20000, late: 34700, oldestDaysLate: 190, previousDues: 9000, total: 44200 })
+    expect(b).toEqual({ notDue: 500, d1_30: 1500, d31_60: 13200, d60plus: 20000, late: 34700, lateForNeedsYou: 33200, oldestDaysLate: 190, previousDues: 9000, total: 44200 })
   })
 })
 

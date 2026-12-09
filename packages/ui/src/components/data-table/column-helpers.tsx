@@ -6,14 +6,24 @@ import { cn, focusRingInset } from '../../utils'
 // SELECT (CHECKBOX) COLUMN
 // ============================================================================
 
-export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
+export interface SelectColumnLabels<TData> {
+  /** The header checkbox, which selects the rows on this page. */
+  page?: string
+  /** A row's checkbox, named after the row (see `useSelectionLabels`). */
+  row?: (row: TData) => string
+}
+
+export function createSelectColumn<TData>(
+  labels: SelectColumnLabels<TData> = {},
+): ColumnDef<TData, unknown> {
   return {
     id: 'select',
     size: 48,
     enableSorting: false,
     enableHiding: false,
     header: ({ table }) => (
-      <div className="flex items-center justify-center">
+      // A 44 × 44 hit area on touch (HQ QA P1-8): the label takes the tap for its box.
+      <label className="flex items-center justify-center touch:min-h-11 touch:min-w-11">
         <input
           type="checkbox"
           checked={table.getIsAllPageRowsSelected()}
@@ -26,13 +36,13 @@ export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
           }}
           onChange={table.getToggleAllPageRowsSelectedHandler()}
           className={`w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] ${focusRingInset}`}
-          aria-label="Select all rows"
+          aria-label={labels.page ?? 'Select all rows'}
         />
-      </div>
+      </label>
     ),
     cell: ({ row }) => (
-      <div
-        className="flex items-center justify-center"
+      <label
+        className="flex items-center justify-center touch:min-h-11 touch:min-w-11"
         onClick={(e) => e.stopPropagation()}
       >
         <input
@@ -41,9 +51,9 @@ export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
           disabled={!row.getCanSelect()}
           onChange={row.getToggleSelectedHandler()}
           className={`w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] disabled:opacity-50 ${focusRingInset}`}
-          aria-label="Select row"
+          aria-label={labels.row ? labels.row(row.original) : 'Select row'}
         />
-      </div>
+      </label>
     ),
     meta: { align: 'center' as const },
   }
@@ -108,6 +118,6 @@ export function createActionsColumn<TData>(
         {config.cell({ row })}
       </div>
     ),
-    meta: { align: 'right' as const },
+    meta: { align: 'right' as const, interactive: true },
   }
 }

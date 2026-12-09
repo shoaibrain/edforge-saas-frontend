@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { isTaskScreen, personaTabGroup, phonePersona, uprightPhoneRedirect, type PhonePersona } from '../phone-persona'
+import { LEVEL_1 } from '../persona-places'
 
 const at = (role: SchoolRole | undefined, globalRole: UserIdentity['globalRole'] = 'StandardUser') => ({
   globalRole,
@@ -39,7 +40,7 @@ describe('personaTabGroup', () => {
 
   it('gives each role 3–4 tabs, Today first, and never a Settings tab', () => {
     expect(tabs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students'])
-    expect(tabs('principal')).toEqual(['/home', '/academics', '/people', '/finance'])
+    expect(tabs('principal')).toEqual(['/home', '/academics', '/people'])
     expect(tabs('accountant')).toEqual(['/home', '/finance/payments', '/finance/accounts'])
     for (const persona of ['teacher', 'principal', 'admin', 'accountant'] as const) {
       expect(tabs(persona).some((href) => href.startsWith('/settings'))).toBe(false)
@@ -52,8 +53,15 @@ describe('personaTabGroup', () => {
   })
 
   it('gates module tabs with the sidebar permissions', () => {
-    const finance = personaTabGroup('principal').items.find((item) => item.id === 'finance')
+    const finance = personaTabGroup('admin').items.find((item) => item.id === 'finance')
     expect(finance?.permission).toEqual({ action: 'view', resource: 'billing' })
+  })
+
+  it('are the dock places of lib/persona-places, one stable group per persona', () => {
+    expect(personaTabGroup('accountant')).toBe(personaTabGroup('accountant'))
+    for (const persona of ['teacher', 'principal', 'admin', 'accountant'] as const) {
+      expect(personaTabGroup(persona).items.map((item) => item.id)).toEqual(LEVEL_1[persona].map((place) => place.id))
+    }
   })
 })
 

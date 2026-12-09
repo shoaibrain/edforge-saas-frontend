@@ -29,7 +29,8 @@ const GEOMETRY = {
   capsulePadding: { px: 4 + 4, cls: 'rounded-[30px] p-1' },
   tabGap: { px: 2, cls: 'items-center gap-0.5 rounded-[30px]' },
   inactiveTab: { px: 11 + 24 + 11, cls: 'min-w-11.5 max-w-16 flex-none px-2.75' },
-  activeChrome: { px: 12 + 24 + 6 + 12, cls: 'gap-1.5 bg-[rgb(var(--tint-soft))] px-3' },
+  // The active pill's sides match an inactive tab's (11 px), and its icon sits 4 px from the name, so "Classrooms" fits (S7-10).
+  activeChrome: { px: 11 + 24 + 4 + 11, cls: 'gap-1 bg-[rgb(var(--tint-soft))] px-2.75' },
   icon: { px: 24, cls: 'className="h-6 w-6" strokeWidth={active' },
   labelSize: { px: 15, cls: "'overflow-hidden whitespace-nowrap text-phone-subhead'" },
 } as const
@@ -41,6 +42,7 @@ const MEASURED: Record<string, number> = {
   People: 49.7,
   Finance: 57.3,
   Classes: 57.2,
+  Classrooms: 85.7,
   Students: 65.1,
   Payments: 71.7,
   Accounts: 69.1,
@@ -55,6 +57,8 @@ const MEASURED: Record<string, number> = {
   व्यक्तिहरू: 56.6,
   वित्त: 23.8,
   कक्षाहरू: 48.4,
+  // Scaled to this table's Devanagari basis from a side-by-side reading against कक्षाहरू (42 → 48.4).
+  कक्षाकोठा: 57.4,
   विद्यार्थी: 41.9,
   भुक्तानी: 46.1,
   खाताहरू: 50.8,

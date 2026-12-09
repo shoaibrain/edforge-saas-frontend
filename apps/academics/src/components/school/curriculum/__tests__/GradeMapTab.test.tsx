@@ -68,14 +68,14 @@ describe('GradeMapTab hero', () => {
     expect(within(hero).getByText('4 of 5')).toBeInTheDocument()
     expect(within(hero).getByText('49 students · 3 grades have a course')).toBeInTheDocument()
     expect(within(hero).getByText('0 of 3')).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '1students, no course' })).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '2missing a subject' })).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '1no students' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '1 students, no course' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '2 missing a subject' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '1 no students' })).toBeInTheDocument()
   })
 
   it('a flag filters the map through the URL', async () => {
     const view = render(<GradeMapTab />)
-    await userEvent.click(screen.getByRole('button', { name: '1students, no course' }))
+    await userEvent.click(screen.getByRole('button', { name: '1 students, no course' }))
     expect(search.gfocus).toBe('nocourse')
     view.rerender(<GradeMapTab />)
     expect(rowNames()).toEqual(['Grade 11'])

@@ -37,6 +37,7 @@ import {
 } from '@edforge/ui'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
+import { markSavedLine } from './saved-line'
 import type { MarkSheet, MarkChip } from './useMarkSheet'
 import { MarkPartsSheet } from './MarkPartsSheet'
 import { MarkSaveNotes } from './MarkSaveNotes'
@@ -55,7 +56,7 @@ export interface PhoneMarkEntryProps {
 }
 
 export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntryProps) {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t, formatNumber, i18n } = useAcademicsI18n()
   const { k, paper, mp, parts, papers, sections, rows, evals, edits, counts, guarded, set, inSection, othersChanged, canType, diff, dirty, saving, cursors, setCursors, roster } = sheet
   const n = formatNumber
   const p = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.${key}`, o)
@@ -124,7 +125,9 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
         ? { text: p('notSaved'), tone: 'warning' as const }
         : saving
           ? { text: k('saving'), tone: 'neutral' as const }
-          : { text: k('allSaved'), tone: 'neutral' as const }
+          : sheet.savedAt
+            ? { text: markSavedLine(sheet.savedAt, sheet.average, t, i18n.language, n), tone: 'success' as const }
+            : { text: k('allSaved'), tone: 'neutral' as const }
 
   const toolbar = (
     <div className="sticky bottom-0 z-20 flex items-center gap-2 border-t border-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary)/0.95)] px-4 pb-[calc(0.75rem+var(--content-safe-bottom))] pt-3 backdrop-blur">
@@ -167,8 +170,9 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
 
   return (
     <MobilePageFrame
-      title={`${paper.courseName ?? paper.courseCode ?? ''} · ${classLabel}`}
-      subtitle={parts ? p('subtitleParts', { exam: exam.examName, full: paper.maxMarks }) : p('subtitle', { exam: exam.examName, full: paper.maxMarks, pass: paper.passingMarks })}
+      // One heading per section (L-18): "{subject} marks", the exam, class and full marks below it.
+      title={t('p5.marks.title', { subject: paper.courseName ?? paper.courseCode ?? '' })}
+      subtitle={t('p5.marks.subtitle', { exam: exam.examName, class: classLabel, full: n(paper.maxMarks) })}
       back={onBack ? { label: exam.examName, onPress: onBack } : undefined}
       accessory={
         <SegmentedControl
@@ -191,7 +195,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
       {!sheet.canRoster && <InlineAlert variant="info" title={k('noRosterTitle')}>{k('noRosterBody')}</InlineAlert>}
       {sheet.guard && dirty.length > 0 && <InlineAlert variant="warning" role="alert">{k('switchGuard', { count: dirty.length, subject: paper.courseName ?? '' })}</InlineAlert>}
       {othersChanged.length > 0 && <InlineAlert variant="warning" role="alert">{k('othersChanged', { count: othersChanged.length })}</InlineAlert>}
-      <MarkSaveNotes diff={diff} saveFailed={sheet.saveFailed} />
+      <MarkSaveNotes saveFailed={sheet.saveFailed} />
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {counts.all > SEARCH_FROM && (
@@ -255,7 +259,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                           data-mark-for={e.enrollmentId}
                           value={edit.text ?? ''}
                           readOnly={!canType}
-                          aria-label={k('cellAria', { part: k('mark'), name, full: paper.maxMarks })}
+                          aria-label={k('cellAriaWhole', { name, full: n(paper.maxMarks) })}
                           aria-invalid={bad || undefined}
                           onFocus={() => setFocused(e.enrollmentId)}
                           onBlur={() => setFocused((cur) => (cur === e.enrollmentId ? null : cur))}
@@ -298,7 +302,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                   <MobileCardRow
                     key={e.enrollmentId}
                     className={cn(focused === e.enrollmentId && 'bg-[rgb(var(--tint-soft)/0.4)]')}
-                    leading={<Avatar name={name} size="md" className="ring-0" />}
+                    leading={<Avatar decorative name={name} size="md" className="ring-0" />}
                     title={name}
                     meta={meta}
                     control={field}

@@ -47,7 +47,13 @@ describe('leave board', () => {
 
   it('filters by chip, day and name', () => {
     expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'ok' }).rows.map((r) => r.leave.leaveId)).toEqual(['e', 'a'])
-    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all', day: '2026-11-26' }).rows.map((r) => r.leave.leaveId)).toEqual(['a', 'b'])
+    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all', day: '2026-11-26' }).rows.map((r) => r.leave.leaveId)).toEqual(['b', 'a'])
     expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, q: 'hari' }).rows.map((r) => r.leave.leaveId)).toEqual(['e'])
+  })
+
+  it('puts waiting first under All, then the soonest (S8-08)', () => {
+    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all' }).rows.map((r) => r.leave.leaveId)).toEqual(['b', 'c', 'f', 'e', 'd', 'a'])
+    // An asked-for order is the reader's own.
+    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all', sort: 'name' }).rows[0].leave.leaveId).toBe('a')
   })
 })

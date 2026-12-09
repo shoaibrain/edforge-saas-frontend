@@ -40,7 +40,7 @@ vi.mock('../../../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => (locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
 }))
 vi.mock('../../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
 }))
 
 function setPhone(phone: boolean) {
@@ -82,10 +82,13 @@ describe('Take attendance on a phone', () => {
 
   it('starts everyone present, in roll order, with no desktop toolbar', () => {
     render(<Harness />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Attendance' })).toBeInTheDocument()
+    // One title rule (L-16, S3-20): the roll call says which class, and the back link names it too.
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 5 A attendance' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Class 5 A' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Class 5 A/ })).toBeInTheDocument()
     expect(saveBar()).toHaveTextContent('Save 4 marks')
-    expect(screen.getByText('Everyone starts present. Tap A for absent, L for late.')).toBeInTheDocument()
+    expect(screen.getByText('Everyone starts present.')).toBeInTheDocument()
+    expect(screen.getByText("Tap A or L for anyone who isn't; ⋯ has Excused and Remote.", { exact: false })).toBeInTheDocument()
     const names = screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))
     expect(names).toEqual(['Attendance for Aafrin Khatun', 'Attendance for Bikash Gurung', 'Attendance for Chandan Gurung', 'Attendance for Dipa Rai'])
     for (const g of screen.getAllByRole('radiogroup')) expect(within(g).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
@@ -156,6 +159,24 @@ describe('Take attendance on a phone', () => {
     ]
     render(<Harness />)
     expect(screen.getByText('Roll 2 · Absent · Medical')).toBeInTheDocument()
+    // Saved (P-5 board 4): pills, the counts and Change; nothing to send, so no save bar.
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    expect(screen.getAllByText('3 present · 1 absent · 0 late').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save / })).not.toBeInTheDocument()
+  })
+
+  it('Change turns the saved pills back into marks', async () => {
+    records = [
+      { studentId: 's1', status: 'present' },
+      { studentId: 's2', status: 'absent', excuseReason: 'medical' },
+      { studentId: 's3', status: 'present' },
+      { studentId: 's4', status: 'present' },
+    ]
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
+    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('This day is saved. Change a mark, then save again.')).toBeInTheDocument()
     expect(saveBar()).toBeDisabled()
   })

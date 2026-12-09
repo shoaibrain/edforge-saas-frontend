@@ -9,6 +9,7 @@
 import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
+import { Monogram, initialsOf } from '../Monogram'
 import { StatusBadge, type StatusTone } from '../StatusBadge'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
@@ -150,16 +151,6 @@ export function Pressable({ href, onPress, disabled, className, children, ...ari
 // RowInitials
 // ---------------------------------------------------------------------------
 
-/** "Bibek Thapa" → "BT": the first letter of the first two words. */
-function initialsOf(name: string): string {
-  const letters = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => Array.from(word)[0] ?? '')
-    .join('')
-  return Array.from(letters).slice(0, 2).join('').toUpperCase() || '?'
-}
-
 /**
  * A person in a list row: initials only, never a photo. Upright on a phone it
  * is the 36px `--background-tertiary` circle with 13 / 700 initials (#756
@@ -167,16 +158,14 @@ function initialsOf(name: string): string {
  */
 export function RowInitials({ name, className }: { name: string; className?: string }) {
   return (
-    <span
-      aria-hidden="true"
+    <Monogram
+      text={initialsOf(name) || '?'}
       className={cn(
-        'grid h-10 w-10 flex-none select-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
+        'grid h-10 w-10 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
         'phone-portrait:h-9 phone-portrait:w-9 phone-portrait:text-phone-footnote phone-portrait:font-bold',
         className,
       )}
-    >
-      {initialsOf(name)}
-    </span>
+    />
   )
 }
 
@@ -201,6 +190,8 @@ export interface ListRowProps {
   value?: ReactNode
   /** Semantic status chip. Never colour without a word. */
   status?: { tone: StatusTone; label: string }
+  /** A module's own status chip, in place of `status`, when its tones are the module's (exam stages). */
+  badge?: ReactNode
   /** Defaults to `chevron` when href/onPress is set, otherwise `none`. */
   accessory?: 'chevron' | 'check' | 'none'
   href?: string
@@ -231,6 +222,7 @@ export function ListRow({
   initials,
   value,
   status,
+  badge,
   accessory,
   href,
   onPress,
@@ -291,6 +283,7 @@ export function ListRow({
         {value !== undefined && value !== null && (
           <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
         )}
+        {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
           <StatusBadge tone={status.tone} size="sm" className="flex-none phone-portrait:rounded-full phone-portrait:px-2.25 phone-portrait:py-1 phone-portrait:font-semibold">
             {status.label}

@@ -125,7 +125,7 @@ export function InvoiceDetailAside({
       {/* Student */}
       <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
         <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-          <Avatar name={invoice.studentName} size="sm" />
+          <Avatar decorative name={invoice.studentName} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
               {invoice.studentName}

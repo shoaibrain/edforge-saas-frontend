@@ -79,6 +79,9 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const resolvedChecked = Boolean(checked ?? defaultChecked)
     const describedBy = [ariaDescribedBy, field?.describedBy, descriptionId].filter(Boolean).join(' ') || undefined
     const iconSize = size === 'sm' ? 'h-3 w-3' : size === 'lg' ? 'h-4 w-4' : 'h-3.5 w-3.5'
+    // A checkbox with no label of its own (a list row's, a list's "select all") has only its box to hit,
+    // so on touch (HQ QA P1-8) the transparent input grows to 44 × 44 around it; the box looks the same.
+    const standalone = !label && !description
 
     // `indeterminate` is a DOM property, not an HTML attribute — React won't set
     // it from JSX. Mirror it onto the underlying input so native + AT semantics
@@ -105,7 +108,10 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             disabled={resolvedDisabled}
             aria-invalid={ariaInvalid ?? (resolvedInvalid ? true : undefined)}
             aria-describedby={describedBy}
-            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            className={cn(
+              'peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed',
+              standalone && 'touch:inset-auto touch:left-1/2 touch:top-1/2 touch:h-11 touch:w-11 touch:-translate-x-1/2 touch:-translate-y-1/2',
+            )}
             {...props}
           />
           {/* The box is positioned, so it paints over the transparent input; it

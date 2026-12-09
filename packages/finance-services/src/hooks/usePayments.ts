@@ -38,6 +38,7 @@ import {
   getBulkPreview,
   getBulkPreviewByGrade,
   getStudentAccountSummary,
+  getInvoiceTotals,
   getAccountStatement,
   downloadStatementPdf,
   StatementTooLongError,
@@ -53,6 +54,7 @@ import type {
   BulkPreviewResponse,
   GradePreview,
   GradePreviewRequest,
+  InvoiceTotalsParams,
 } from '../services/invoices.service'
 import {
   initiatePayment,
@@ -95,6 +97,9 @@ export const paymentKeys = {
     [...paymentKeys.invoices(schoolId), 'list', filters] as const,
   invoice: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId] as const,
+  // Under `invoices`, so issuing, cancelling or generating an invoice refreshes the totals.
+  invoiceTotals: (schoolId: string, params: InvoiceTotalsParams) =>
+    [...paymentKeys.invoices(schoolId), 'totals', params] as const,
   // Family-billing (FB) — per-invoice provenance (agreement/catalog/custom).
   provenance: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId, 'provenance'] as const,
@@ -330,6 +335,30 @@ export function usePaymentsOfStudents(schoolId: string, terms: readonly string[]
 }
 
 /**
+ * A payer's last payments, newest first, in one read: a family's
+ * (`familyId=`) or one student's (`studentId=`), `limit` at most (10 by
+ * default). The counter shows them; it never reads the school's list.
+ */
+export function usePayerPayments(
+  schoolId: string,
+  payer: { familyId: string } | { studentId: string } | null,
+  options: { enabled?: boolean; limit?: number } = {},
+) {
+  const limit = options.limit ?? 10
+  const by = payer && 'familyId' in payer ? { familyId: payer.familyId } : payer ? { studentId: payer.studentId } : null
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'payer', schoolId, by, limit] as const,
+    queryFn: async () => {
+      const page = await getSchoolPayments(schoolId, { ...by!, limit })
+      const at = (p: Payment) => p.paidAt ?? p.createdAt ?? ''
+      return [...page.items].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0)).slice(0, limit)
+    },
+    enabled: (options.enabled ?? true) && !!schoolId && !!by,
+    staleTime: 30 * 1000,
+  })
+}
+
+/**
  * Reads an invoice and its payments fresh from the server (bypassing the
  * cache) and stores the results in the cache. Used after a payment request
  * whose outcome is unknown, to see whether it was recorded.
@@ -454,7 +483,7 @@ export function usePayment(paymentId: string | null, schoolId: string | null) {
 
 export function useStudentAccounts(
   schoolId: string,
-  filters?: { studentId?: string; search?: string; hasOutstandingBalance?: boolean },
+  filters?: { studentId?: string; search?: string; hasOutstandingBalance?: boolean; enrollment?: 'active' },
 ) {
   const paginated = useStudentAccountsInfinite(schoolId, filters)
   return {
@@ -477,11 +506,26 @@ export function useStudentAccounts(
  * cursor-paginated, so totals computed from its rows describe only the
  * pages loaded so far and climb as the operator pages through.
  */
-export function useStudentAccountSummary(schoolId: string) {
+export function useStudentAccountSummary(schoolId: string, filters?: { enrollment?: 'active' }) {
+  const enrollment = filters?.enrollment
   return useQuery({
-    queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary'] as const,
-    queryFn: () => getStudentAccountSummary(schoolId),
+    queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary', enrollment ?? 'any'] as const,
+    queryFn: () => getStudentAccountSummary(schoolId, enrollment ? { enrollment } : undefined),
     enabled: !!schoolId,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * The server's totals for an invoice filter (`GET …/invoices/totals`, one
+ * read): count, billed, collected and owed, by status, open, late and by
+ * month in the school's calendar. `truncated` means every figure is partial.
+ */
+export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: paymentKeys.invoiceTotals(schoolId, params),
+    queryFn: () => getInvoiceTotals(schoolId, params),
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60_000,
   })
 }
@@ -952,7 +996,8 @@ export const studentKeys = {
 export function useSearchStudents(schoolId: string, search: string) {
   return useQuery({
     queryKey: studentKeys.search(schoolId, search),
-    queryFn: () => searchStudents(schoolId, search),
+    // A newer search cancels the read it replaces (S13-14).
+    queryFn: ({ signal }) => searchStudents(schoolId, search, undefined, signal),
     enabled: !!schoolId && search.length >= 2,
     staleTime: 60 * 1000,
   })
