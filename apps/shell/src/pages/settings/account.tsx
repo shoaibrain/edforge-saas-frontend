@@ -4,11 +4,12 @@
  * and Address each edit in a side panel (a sheet on a phone); only the
  * fields that changed are sent.
  *
- * The address follows the archetype. PABSON maps Province → state,
- * Municipality → city and Street or tole → street; District, Ward and the
- * photo are left out until the server keeps them (R4B-6), and nothing is
- * packed into street2. GENERIC keeps street, city, state, postal code and
- * country.
+ * The address follows the archetype. PABSON writes Nepal's fields
+ * (province, district, municipality, ward, street or tole, landmark; #1628
+ * R4B-6) and mirrors province and municipality into state and city for
+ * older readers; nothing is packed into street2. GENERIC keeps street,
+ * city, state, postal code and country, plus a landmark. An address needs a
+ * street, or a ward and a municipality.
  */
 
 import { useMemo, useState } from 'react'
@@ -19,7 +20,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, GroupedList, ListRow, Modal, ModalFooter, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
-import { formatSchoolTime, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
+import { formatSchoolTime, localDigits, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCurrentUserProfile, userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
@@ -28,7 +29,7 @@ import { useShell } from '@/lib/shell-context'
 import { useArchetype } from '@/lib/settings/archetype'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import type { UserProfileFormValues } from '@/schemas/person.schema'
-import { COUNTRIES, PROVINCES, displayNameOf, formValuesOf, profileFormSchema, profilePatch } from '@/lib/settings/profile'
+import { COUNTRIES, PROVINCES, displayNameOf, formValuesOf, profileFormSchema, profilePatch, withGeneralFields } from '@/lib/settings/profile'
 import { rolesAt } from '@/lib/shell-people'
 import { SettingsCard, SettingsFrame, SettingsFrameSkeleton } from '@/components/settings/SettingsShared'
 import { useSetupBack } from './phone/shared'
@@ -39,20 +40,23 @@ type Group = 'name' | 'contact' | 'address'
 function AddressFields() {
   const { t } = useTranslation('settings')
   const archetype = useArchetype()
-  const state = useWatch<UserProfileFormValues, 'address.state'>({ name: 'address.state' })
+  const province = useWatch<UserProfileFormValues, 'address.province'>({ name: 'address.province' })
 
   if (archetype === 'PABSON') {
     const provinceOptions = [
       { value: '', label: t('account.page.chooseProvince') },
       ...PROVINCES.map((p) => ({ value: p, label: t(`account.page.provinces.${p}`) })),
       // A value saved before this list existed stays selectable, so it is never lost.
-      ...(state && !(PROVINCES as readonly string[]).includes(state) ? [{ value: state, label: state }] : []),
+      ...(province && !(PROVINCES as readonly string[]).includes(province) ? [{ value: province, label: province }] : []),
     ]
     return (
       <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 2xl:grid-cols-2">
-        <SelectField name="address.state" label={t('account.page.province')} options={provinceOptions} />
-        <TextField name="address.city" label={t('account.page.municipality')} />
+        <SelectField name="address.province" label={t('account.page.province')} options={provinceOptions} />
+        <TextField name="address.district" label={t('account.page.district')} />
+        <TextField name="address.municipality" label={t('account.page.municipality')} />
+        <TextField name="address.wardNumber" label={t('account.page.ward')} />
         <TextField name="address.street" label={t('account.page.streetOrTole')} className="2xl:col-span-2" />
+        <TextField name="address.landmark" label={t('account.page.landmark')} helperText={t('account.page.landmarkHelp')} className="2xl:col-span-2" />
       </div>
     )
   }
@@ -69,6 +73,7 @@ function AddressFields() {
         <TextField name="address.state" label={t('account.page.stateOrRegion')} />
         <TextField name="address.postalCode" label={t('account.postalCode')} />
         <SelectField name="address.country" label={t('account.country')} options={countryOptions} />
+        <TextField name="address.landmark" label={t('account.page.landmark')} helperText={t('account.page.landmarkHelp')} className="2xl:col-span-2" />
       </div>
     )
   }
@@ -81,21 +86,25 @@ function AddressFields() {
       <TextField name="address.street" label={t('account.page.street')} className="2xl:col-span-2" />
       <TextField name="address.city" label={t('account.page.cityOrMunicipality')} />
       <TextField name="address.state" label={t('account.page.stateOrProvince')} />
+      <TextField name="address.landmark" label={t('account.page.landmark')} helperText={t('account.page.landmarkHelp')} className="2xl:col-span-2" />
     </div>
   )
 }
 
 /** The saved address as one line, in the archetype's own order; empty parts are left out. */
 function useAddressLine(values: UserProfileFormValues): string {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const archetype = useArchetype()
   const a = values.address ?? {}
-  const province = a.state && (PROVINCES as readonly string[]).includes(a.state) ? t(`account.page.provinces.${a.state}`) : a.state
+  const provinceOf = (v?: string) => (v && (PROVINCES as readonly string[]).includes(v) ? t(`account.page.provinces.${v}`) : v)
+  const province = provinceOf(a.province || a.state)
+  const ward = a.wardNumber ? t('account.page.wardOf', { n: localDigits(a.wardNumber, i18n.language === 'ne' ? 'ne' : 'en') }) : ''
+  const municipality = [a.municipality || a.city, ward].filter(Boolean).join(' ')
   const country = a.country && (COUNTRIES as readonly string[]).includes(a.country) ? t(`account.page.countries.${a.country}`) : a.country
   const parts =
-    archetype === 'PABSON' ? [a.street, a.city, province]
-    : archetype === 'GENERIC' ? [a.street, a.city, a.state, a.postalCode, country]
-    : [a.street, a.city, a.state]
+    archetype === 'PABSON' ? [a.street, a.landmark, municipality, a.district, province]
+    : archetype === 'GENERIC' ? [a.street, a.landmark, a.city, a.state, a.postalCode, country]
+    : [a.street, a.landmark, a.city, a.state]
   return parts.filter((part): part is string => !!part && part.trim() !== '').join(', ')
 }
 
@@ -104,6 +113,7 @@ function EditPanel({ group, loaded, onClose }: { group: Group; loaded: UserProfi
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
   const isAdmin = user?.globalRole === 'TenantAdmin'
+  const nepal = useArchetype() === 'PABSON'
   const schema = useMemo(() => profileFormSchema(t), [t])
   const methods = useForm<UserProfileFormValues>({ resolver: zodResolver(schema), defaultValues: loaded })
   const watched = useWatch({ control: methods.control })
@@ -127,7 +137,7 @@ function EditPanel({ group, loaded, onClose }: { group: Group; loaded: UserProfi
   })
 
   const onSubmit = (values: UserProfileFormValues) => {
-    const patch = profilePatch(loaded, values)
+    const patch = profilePatch(loaded, nepal ? withGeneralFields(values) : values)
     if (Object.keys(patch).length === 0) return onClose()
     save.mutate(patch)
   }
@@ -269,7 +279,8 @@ export default function AccountPage() {
   const { t } = useTranslation('settings')
   const back = useSetupBack(t('root.back'), '/settings')
   const { data: profile, isLoading, isError, refetch } = useCurrentUserProfile()
-  const loaded = useMemo(() => formValuesOf(profile), [profile])
+  const nepal = useArchetype() === 'PABSON'
+  const loaded = useMemo(() => formValuesOf(profile, { nepal }), [profile, nepal])
   const [editing, setEditing] = useState<Group | null>(null)
 
   if (isLoading) return <SettingsFrameSkeleton title={t('account.page.title')} back={back} />

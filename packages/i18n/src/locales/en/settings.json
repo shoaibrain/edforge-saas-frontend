@@ -136,7 +136,12 @@
       "editAddress": "Edit address",
       "fullName": "Full name",
       "notAdded": "Not added",
-      "sameAsName": "Same as your name"
+      "sameAsName": "Same as your name",
+      "landmark": "Landmark",
+      "landmarkHelp": "A nearby place that helps find the address. Optional.",
+      "landmarkTooLong": "Keep the landmark to 120 characters.",
+      "addressAnchor": "Add a street, or a ward and a municipality.",
+      "wardOf": "Ward {{n}}"
     }
   },
   "security": {

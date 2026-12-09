@@ -1,5 +1,5 @@
 /**
- * Your profile (SS3, C-02): read-first groups with a panel editor each; the address follows the archetype, District, Ward and
+ * Your profile (SS3, C-02): read-first groups with a panel editor each; the address follows the archetype, Nepal's address fields (R4B-6) and
  * the photo are left out until R4B-6 (no developer note), only changed fields
  * are sent, the
  * account ID is copied rather than shown, and two-step comes from Cognito.
@@ -121,19 +121,20 @@ describe('Your profile', () => {
     expect(screen.getAllByText('Not added')).toHaveLength(2)
   })
 
-  it('PABSON: Province, Municipality and Street or tole; District and Ward are left out until the server keeps them', async () => {
+  it("PABSON: Nepal's address, started from what was saved before its fields existed (R4B-6)", async () => {
     renderPage(PERSONAS.orgAdmin)
     const panel = await openPanel('Edit address')
     expect(within(panel).getByLabelText('Province')).toHaveTextContent('Bagmati Province')
     expect(within(panel).getByLabelText('Municipality')).toHaveValue('Kathmandu Metropolitan City')
     expect(within(panel).getByLabelText('Street or tole')).toHaveValue('Lazimpat')
-    expect(within(panel).queryByLabelText('District')).not.toBeInTheDocument()
-    expect(within(panel).queryByLabelText('Ward')).not.toBeInTheDocument()
+    expect(within(panel).getByLabelText('District')).toHaveValue('')
+    expect(within(panel).getByLabelText('Ward')).toHaveValue('')
+    expect(within(panel).getByLabelText('Landmark')).toHaveValue('')
     expect(screen.queryByText(/backend/i)).not.toBeInTheDocument()
     expect(within(panel).queryByLabelText(/Postal code/)).not.toBeInTheDocument()
   })
 
-  it('PABSON: maps the fields one to one and packs nothing into street2', async () => {
+  it("PABSON: sends Nepal's fields, mirrors province and municipality into state and city, and packs nothing into street2", async () => {
     const user = userEvent.setup()
     renderPage(PERSONAS.orgAdmin)
     const panel = await openPanel('Edit address')
@@ -141,10 +142,25 @@ describe('Your profile', () => {
     await user.type(within(panel).getByLabelText('Street or tole'), 'Baluwatar')
     await user.click(within(panel).getByLabelText('Province'))
     await user.click(screen.getByRole('option', { name: 'Gandaki Province' }))
+    await user.type(within(panel).getByLabelText('District'), 'Kaski')
+    await user.type(within(panel).getByLabelText('Ward'), '4')
+    await user.type(within(panel).getByLabelText('Landmark'), 'Near the old bus park')
     saveIn(panel)
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1))
     expect(updateUser).toHaveBeenCalledWith(PERSONAS.orgAdmin.id, {
-      address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Gandaki', postalCode: '', country: 'NP' },
+      address: {
+        street: 'Baluwatar',
+        street2: 'Flat 2',
+        city: 'Kathmandu Metropolitan City',
+        state: 'Gandaki',
+        postalCode: '',
+        country: 'NP',
+        province: 'Gandaki',
+        district: 'Kaski',
+        municipality: 'Kathmandu Metropolitan City',
+        wardNumber: '4',
+        landmark: 'Near the old bus park',
+      },
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -177,9 +193,34 @@ describe('Your profile', () => {
     saveIn(panel)
     await waitFor(() =>
       expect(updateUser).toHaveBeenCalledWith(PERSONAS.principal.id, {
-        address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Bagmati', postalCode: '', country: 'NP' },
+        address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Bagmati', postalCode: '', country: 'NP', province: '', district: '', municipality: '', wardNumber: '', landmark: '' },
       }),
     )
+  })
+
+  it('PABSON: an address needs a street, or a ward and a municipality (R4B-6)', async () => {
+    const user = userEvent.setup()
+    renderPage(PERSONAS.orgAdmin)
+    const panel = await openPanel('Edit address')
+    await user.clear(within(panel).getByLabelText('Street or tole'))
+    await user.clear(within(panel).getByLabelText('Municipality'))
+    saveIn(panel)
+    expect(await within(panel).findByText('Add a street, or a ward and a municipality.')).toBeInTheDocument()
+    expect(updateUser).not.toHaveBeenCalled()
+    await user.type(within(panel).getByLabelText('Municipality'), 'Pokhara Metropolitan City')
+    await user.type(within(panel).getByLabelText('Ward'), '9')
+    saveIn(panel)
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1))
+  })
+
+  it('PABSON: reads the address with its ward, district and landmark', () => {
+    renderPage(
+      PERSONAS.orgAdmin,
+      profileOf(PERSONAS.orgAdmin, {
+        address: { street: 'Lakeside', city: '', state: '', postalCode: '', country: 'NP', province: 'Gandaki', district: 'Kaski', municipality: 'Pokhara Metropolitan City', wardNumber: '6', landmark: 'Near Barahi temple' },
+      }),
+    )
+    expect(screen.getByText('Lakeside, Near Barahi temple, Pokhara Metropolitan City Ward 6, Kaski, Gandaki Province')).toBeInTheDocument()
   })
 
   it('saves a mobile number for a name written in Nepali', async () => {

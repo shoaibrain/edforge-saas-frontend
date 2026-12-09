@@ -34,6 +34,13 @@ export interface UserAddress {
   state: string
   postalCode: string
   country: string
+  /** Nepal's address (#1628 R4B-6, edforge#498): kept alongside the general fields. */
+  province?: string
+  district?: string
+  municipality?: string
+  wardNumber?: string
+  /** A nearby place that helps find the address, up to 120 characters. */
+  landmark?: string
 }
 
 // ============================================================================
