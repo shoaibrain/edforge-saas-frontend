@@ -38,6 +38,8 @@ const data = vi.hoisted(() => ({
   attendanceItems: [] as unknown[],
   today: { status: 'ready', taken: 0, total: 0, rate: null } as Record<string, unknown>,
   periods: null as { items: unknown[] } | null,
+  noClasswork: null as number | null | undefined,
+  noClassworkMine: null as number | null | undefined,
 }))
 
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: data.user }) }))
@@ -71,6 +73,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useShortMoney: () => (amount: number) => `NPR ${amount / 100000} lakh`,
   useHomeAcademicYear: () => data.year,
   useTodayAttendanceDetail: () => data.detail,
+  useClassroomsWithoutClasswork: (_school: string, _year: string, own?: readonly string[]) => (own ? data.noClassworkMine : data.noClasswork),
   useStaffOnStaff: () => undefined,
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
   useExamResultsReady: (_school: string, _year: string, enabled: boolean) =>
@@ -135,6 +138,8 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  data.noClasswork = null
+  data.noClassworkMine = null
   setPhone()
   vi.clearAllMocks()
   data.policy = undefined
@@ -383,6 +388,19 @@ describe('the principal (T2)', () => {
     expect(within(left).getByRole('link', { name: 'See who' })).toBeInTheDocument()
     expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in'])
   })
+
+  it('names the classrooms with no classwork this term last (R4B-2), and says nothing while that is unknown or none', () => {
+    data.noClasswork = 3
+    show('principal')
+    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in', '3 classrooms have no classwork this term'])
+    expect(needs().at(-1)).toHaveAttribute('href', '/academics/classrooms')
+  })
+
+  it.each([null, undefined, 0])('leaves the classwork row out when the count is %s', (count) => {
+    data.noClasswork = count
+    show('principal')
+    expect(needs().map((a) => a.textContent).join('|')).not.toContain('classwork')
+  })
 })
 
 describe('an empty school', () => {
@@ -495,6 +513,13 @@ describe('the teacher (T3)', () => {
     data.detail = { ...data.detail, sections: [grade('8a', false), subject('7b', false), subject('7a', false)], effectiveMode: 'daily_presence' }
     show('teacher')
     expect(within(card('Up next')).getByRole('link', { name: 'Open class' })).toHaveAttribute('href', '/academics/classrooms/7b')
+  })
+
+  it("names how many of the teacher's own classes have no classwork this term (R4B-2)", () => {
+    data.noClassworkMine = 1
+    data.noClasswork = 9
+    show('teacher')
+    expect(needs().map((a) => a.textContent)).toEqual(['Class 7 B attendance not taken', '1 of your classes has no classwork this term'])
   })
 
   it('a teacher with no classes yet is told so', () => {

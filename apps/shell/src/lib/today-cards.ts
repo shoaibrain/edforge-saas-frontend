@@ -321,18 +321,20 @@ export type NeedRow =
   | { id: 'signIns'; count: number }
   | { id: 'overdueAccounts'; count: number }
   | { id: 'examResults'; count: number }
+  /** Classrooms with no classwork this term (#1628 R4B-2): the school's, or a teacher's own. */
+  | { id: 'noClasswork'; count: number; mine: boolean }
   | { id: 'marksLeft'; className: string; left: number }
   | { id: 'draftInvoices'; count: number }
   /** A freshly onboarded school's setup, the getting-started checklist as one row (S9-07): its next step. */
   | { id: 'setup'; done: number; total: number; href: string }
 
-type NeedKind = 'setup' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'marksLeft' | 'draftInvoices'
+type NeedKind = 'setup' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
 export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
-  admin: ['setup', 'classes', 'signIns', 'overdueAccounts', 'examResults'],
-  principal: ['classes', 'examResults', 'signIns'],
-  teacher: ['classes', 'marksLeft'],
+  admin: ['setup', 'classes', 'signIns', 'overdueAccounts', 'examResults', 'noClasswork'],
+  principal: ['classes', 'examResults', 'signIns', 'noClasswork'],
+  teacher: ['classes', 'noClasswork', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
 }
 
@@ -348,6 +350,8 @@ export interface NeedsInput {
   /** Student accounts more than 30 days overdue (dashboard summary `overdueAccounts.over30`). */
   overdueAccounts?: number | null
   examResults?: number | null
+  /** Classrooms with no classwork this term; null when not known. A teacher's are their own. */
+  noClasswork?: number | null
   /** No source yet. */
   marksLeft?: { className: string; left: number } | null
   draftInvoices?: number | null
@@ -372,6 +376,8 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
         return positive(input.overdueAccounts) ? [{ id: 'overdueAccounts', count: input.overdueAccounts }] : []
       case 'examResults':
         return positive(input.examResults) ? [{ id: 'examResults', count: input.examResults }] : []
+      case 'noClasswork':
+        return positive(input.noClasswork) ? [{ id: 'noClasswork', count: input.noClasswork, mine: persona === 'teacher' }] : []
       case 'marksLeft':
         return input.marksLeft && positive(input.marksLeft.left) ? [{ id: 'marksLeft', ...input.marksLeft }] : []
       case 'draftInvoices':

@@ -40,6 +40,8 @@ import {
   type DailyAttendanceSummary,
   type SectionCompletionItem,
   type TeacherSectionItem,
+  type YearClassroom,
+  classroomsWithoutClasswork,
   classroomName,
 } from '../services/home.service'
 import { classesToday, effectiveAttendanceMode, examResultsReady } from '../lib/today-cards'
@@ -475,9 +477,9 @@ const attendanceOverviewQuery = (schoolId: string | null, academicYearId: string
   })
 
 const yearClassroomsQuery = (schoolId: string | null, academicYearId: string | undefined) =>
-  queryOptions<TeacherSectionItem[], Error>({
+  queryOptions<YearClassroom[], Error>({
     queryKey: homeKeys.classrooms(schoolId!, academicYearId!),
-    queryFn: () => getYearClassrooms(schoolId!, academicYearId!),
+    queryFn: ({ signal }) => getYearClassrooms(schoolId!, academicYearId!, signal),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: retryTransient(2),
@@ -511,6 +513,27 @@ function useYearClassrooms(
 }
 
 /**
+ * Classrooms with no classwork this term (#1628 R4B-2), from the same year
+ * classroom read attendance uses: no request of its own. `own` narrows it to
+ * the person's classrooms. Undefined while the read is pending, null when no
+ * classroom's classwork is known.
+ */
+export function useClassroomsWithoutClasswork(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+  own?: readonly string[],
+): number | null | undefined {
+  const { data, isError } = useYearClassrooms(schoolId, academicYearId)
+  const key = own?.join(',')
+  return useMemo(() => {
+    if (isError) return null
+    if (!data) return undefined
+    return classroomsWithoutClasswork(data, own ? new Set(own) : undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `own` by value
+  }, [data, isError, key])
+}
+
+/**
  * The attendance overview with its classrooms narrowed to the year's open
  * classrooms that are expected today, the set Classrooms › Attendance counts.
  * `sections` is undefined while either read is pending; when the classroom
@@ -536,7 +559,7 @@ function useClassroomsToday(
  */
 export function classroomsDueToday(
   overview: AttendanceOverviewResponse | undefined,
-  classrooms: TeacherSectionItem[] | undefined,
+  classrooms: YearClassroom[] | undefined,
   classroomsFailed: boolean,
 ): SectionCompletionItem[] | undefined {
   const all = overview?.sectionCompletion?.sections

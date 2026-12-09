@@ -265,6 +265,21 @@ export async function mockTwoSchools(page: Page): Promise<void> {
     return s && route.request().method() === 'GET' ? route.fulfill(json({ items: classrooms(s), hasMore: false })) : route.fallback()
   })
 
+  // Home's year classrooms: the one-read summary (SectionsSummaryResponseDto), registered after the list so it wins.
+  await page.route('**/api/academics/sections/summary**', (route) => {
+    const s = fromQuery(route)
+    if (!s || route.request().method() !== 'GET') return route.fallback()
+    const items = classrooms(s).map((c) => ({
+      sectionId: c.sectionId,
+      sectionNumber: c.sectionNumber,
+      courseName: c.courseName,
+      studentCount: c.currentEnrollment,
+      attendance: { recordedCount: 0, byStatus: {}, state: c.currentEnrollment ? 'not_started' : 'empty' },
+      gradebook: null,
+    }))
+    return route.fulfill(json({ schoolId: s.schoolId, date: today, termId: null, items }))
+  })
+
   await page.route('**/api/academics/attendance/trend**', (route) => {
     const s = fromQuery(route)
     return s ? route.fulfill(json(trend(s, today))) : route.fallback()

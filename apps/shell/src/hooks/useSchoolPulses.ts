@@ -27,7 +27,7 @@ import {
   type AcademicYearResponse,
   type AttendanceOverviewResponse,
   type DailyAttendanceSummary,
-  type TeacherSectionItem,
+  type YearClassroom,
 } from '../services/home.service'
 import { classroomsDueToday, homeKeys, readTodayAttendance, type TodayAttendance } from './useHomeData'
 
@@ -96,7 +96,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       ...base,
       staleTime: 5 * 60 * 1000,
     })),
-  }) as Array<{ data?: TeacherSectionItem[]; isError: boolean }>
+  }) as Array<{ data?: YearClassroom[]; isError: boolean }>
 
   const trends = useQueries({
     queries: schoolIds.map((id) => ({

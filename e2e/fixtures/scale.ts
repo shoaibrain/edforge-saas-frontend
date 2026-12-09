@@ -386,6 +386,7 @@ export async function mockSchoolAtScale(
     const params = new URL(r.request().url()).searchParams
     const date = params.get('date') ?? today()
     const termId = params.get('termId')
+    const classwork = (params.get('include') ?? '').split(',').includes('classwork')
     const items = data.sections.map((sec, i) => {
       const { students: n, present: p } = data.rooms[i]
       const marked = date === today() && p !== null
@@ -393,7 +394,9 @@ export async function mockSchoolAtScale(
       return {
         sectionId: sec.sectionId,
         sectionName: sec.sectionName,
+        sectionNumber: sec.sectionNumber,
         courseId: sec.courseId,
+        courseName: sec.courseName,
         primaryTeacherId: sec.primaryTeacherId,
         ...(teacher ? { primaryTeacherName: teacher.displayName } : {}),
         studentCount: n,
@@ -401,6 +404,8 @@ export async function mockSchoolAtScale(
         gradebook: termId
           ? { gradedStudentCount: 0, finalizedCount: 0, passingCount: 0, averagePercentage: null, assessmentCount: 0, totalCells: 0, enteredCells: 0, blankCount: 0, zeroOnEverythingCount: 0, ready: false }
           : null,
+        // #1628 R4B-2: every classroom has classwork this term, so Today raises no row for it.
+        ...(classwork && { classwork: { byStatus: { published: 4 }, byType: { assignment: 3, material: 1 }, dueNext7Days: 1, topicsCount: 2, lastPublishedAt: `${today()}T03:00:00.000Z`, hasAnyThisTerm: true } }),
       }
     })
     // Sunday to Friday are school days; Saturday is the weekly holiday (as the school calendar below).

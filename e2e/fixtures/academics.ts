@@ -158,6 +158,10 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
       termId: params.get('termId'),
       items: sections.map((s) => ({
         sectionId: s.sectionId,
+        sectionName: s.sectionName ?? undefined,
+        sectionNumber: s.sectionNumber ?? undefined,
+        courseName: s.courseName ?? undefined,
+        courseCode: s.courseCode ?? undefined,
         studentCount: Number(s.currentEnrollment ?? 0),
         attendance: { recordedCount: 0, byStatus: {}, state: Number(s.currentEnrollment ?? 0) ? 'not_started' : 'empty' },
         gradebook: params.get('termId')

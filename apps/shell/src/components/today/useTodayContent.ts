@@ -27,6 +27,7 @@ import {
   useStaffCantSignIn,
   useTodayAttendance,
   useTodayAttendanceDetail,
+  useClassroomsWithoutClasswork,
 } from '../../hooks/useHomeData'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
@@ -132,6 +133,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const staff = useStaffCantSignIn(schoolId, canStaff)
   const staffLoading = useIsFetching({ queryKey: staffSummaryKey(schoolId) }) > 0
   const exams = useExamResultsReady(schoolId, yearId, canExams)
+  // Teaching coverage (#1628 R4B-2): the same year classroom read attendance uses.
+  const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId)
   const setup = useSchoolSetup(persona, {
     hasYear: year.isSuccess ? !!year.data : year.isError ? true : null,
     classrooms: detail.classroomsInYear,
@@ -164,6 +167,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
         staffCantSignIn: staff,
         overdueAccounts: canMoney ? finance.data?.accountsOver30 : null,
         examResults: exams.data?.count,
+        noClasswork,
         setup,
       })
     : null
@@ -256,6 +260,8 @@ export function useTeacherToday(
   const today = useTodayAttendance(schoolId, yearId)
   // The bell schedule with the first wave, not after the sections: one small read, cached.
   const periods = useClassPeriods(schoolId)
+  // The teacher's own classrooms with no classwork this term (#1628 R4B-2), from the same classroom read.
+  const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId, mine.sections.map((s) => s.sectionId))
 
   return useMemo((): TeacherContent => {
     const loading = mine.isLoading || (mine.sections.length > 0 && (attendance.isLoading || periods.isLoading))
@@ -304,7 +310,7 @@ export function useTeacherToday(
       upNext,
       yourDay: day && day.classes > 0 && today.status !== 'no_school' ? { classes: day.classes, nextFree: day.nextFree, lastEnd: day.lastEnd } : null,
     })
-    const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })) })
+    const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })), noClasswork })
     const pill = { taken: { tone: 'success', label: t('phoneToday.day.taken') }, next: { tone: 'info', label: t('phoneToday.day.next') }, notTaken: { tone: 'warning', label: t('phoneToday.day.notTaken') } } as const
     const showDay = !!day && today.status !== 'no_school'
     // Cover from approved leave; with `coverUnavailable` nothing is said either way.
@@ -336,7 +342,7 @@ export function useTeacherToday(
       classes: showDay && day.classes > 0 ? day.classes : null,
       needsComplete: needs !== null && (today.status === 'ready' || today.status === 'no_school'),
     }
-  }, [own?.timetable, mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, t, num])
+  }, [own?.timetable, mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, t, num])
 }
 
 /** The accountant (T4). */

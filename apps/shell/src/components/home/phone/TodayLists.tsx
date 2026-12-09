@@ -6,7 +6,7 @@
  * line under it, and a pill or an amount; a row whose time has passed is
  * struck through.
  */
-import { CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, type LucideIcon } from 'lucide-react'
+import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, type LucideIcon } from 'lucide-react'
 import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
@@ -52,6 +52,14 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
         return { key: 'signIns', text: t('phoneToday.needs.signIns', { count: row.count, n: num(row.count) }), icon: KeyRound, tone: 'orange', href: '/people' }
       case 'examResults':
         return { key: 'examResults', text: t('phoneToday.needs.examsReady', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
+      case 'noClasswork':
+        return {
+          key: 'noClasswork',
+          text: t(row.mine ? 'phoneToday.needs.noClassworkMine' : 'phoneToday.needs.noClasswork', { count: row.count, n: num(row.count) }),
+          icon: BookOpen,
+          tone: 'blue',
+          href: '/academics/classrooms',
+        }
       case 'draftInvoices':
         return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: DRAFT_INVOICES_HREF }
       case 'overdueAccounts':

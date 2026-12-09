@@ -7,7 +7,7 @@
  */
 
 import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
-import type { AttendancePolicy, ExamListResponseDto, SectionTimetableResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import type { AttendancePolicy, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -211,28 +211,52 @@ export async function getAttendanceOverview(
 }
 
 /**
- * Every open classroom of the year, all pages: the set the Classrooms list
- * and the Active classrooms count use. The attendance overview also lists
- * old homeroom rows that have no course, so Home narrows it to this set.
+ * One open classroom of the year, as `GET /academics/sections/summary` gives
+ * it: the fields Home reads from a classroom, and its classwork health
+ * (#1628 R4B-2). `classwork` is null when the school's classwork could not be
+ * read, and absent from a server that does not send it; either way unknown.
+ */
+export type YearClassroom = Pick<TeacherSectionItem, 'sectionId' | 'sectionNumber' | 'sectionName' | 'courseName' | 'courseCode' | 'currentEnrollment' | 'keepsDailyRegister'> & {
+  classwork?: SectionClassworkSummaryDto | null
+}
+
+/**
+ * Every open classroom of the year in one read: the set the Classrooms list
+ * and the Active classrooms count use, with each one's classwork. The
+ * attendance overview also lists old homeroom rows that have no course, so
+ * Home narrows it to this set.
  */
 export async function getYearClassrooms(
   schoolId: string,
   academicYearId: string,
-): Promise<TeacherSectionItem[]> {
-  const items: TeacherSectionItem[] = []
-  let cursor: string | undefined
-  do {
-    const page = await apiGet<{ items: TeacherSectionItem[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', {
-      schoolId,
-      academicYearId,
-      isActive: true,
-      limit: 200,
-      ...(cursor && { cursor }),
-    })
-    items.push(...(page.items ?? []))
-    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
-  } while (cursor)
-  return items
+  signal?: AbortSignal,
+): Promise<YearClassroom[]> {
+  const res = await apiGet<SectionsSummaryResponseDto>(
+    '/academics/sections/summary',
+    { schoolId, academicYearId, include: 'classwork' },
+    signal ? { signal } : undefined,
+  )
+  return (res.items ?? []).map((s) => ({
+    sectionId: s.sectionId,
+    sectionNumber: s.sectionNumber ?? '',
+    sectionName: s.sectionName ?? null,
+    courseName: s.courseName ?? null,
+    courseCode: s.courseCode ?? null,
+    currentEnrollment: s.studentCount,
+    ...(s.classwork !== undefined && { classwork: s.classwork }),
+  }))
+}
+
+/**
+ * Classrooms with no classwork this term, among `ids` when given. Null when
+ * no classroom's classwork is known (an older server, a failed read, or no
+ * term), so the count is never a made-up zero.
+ */
+export function classroomsWithoutClasswork(rooms: readonly YearClassroom[] | undefined, ids?: ReadonlySet<string>): number | null {
+  if (!rooms) return null
+  const known = rooms.filter((r) => (!ids || ids.has(r.sectionId)) && typeof r.classwork?.hasAnyThisTerm === 'boolean')
+  if (known.length === 0) return null
+  return known.filter((r) => r.classwork!.hasAnyThisTerm === false).length
 }
 
 export async function getTeacherSections(

@@ -34,6 +34,8 @@ const data = vi.hoisted(() => ({
   today: { status: 'ready', taken: 0, total: 0, rate: null } as Record<string, unknown>,
   periods: null as { items: unknown[] } | null,
   shell: null as { user: { tenantId: string }; onboardingCompletedAt: string | null } | null,
+  noClasswork: null as number | null | undefined,
+  noClassworkMine: null as number | null | undefined,
 }))
 
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: data.user }) }))
@@ -67,6 +69,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useShortMoney: () => (amount: number) => `NPR ${amount / 100000} lakh`,
   useHomeAcademicYear: () => data.year,
   useTodayAttendanceDetail: () => data.detail,
+  useClassroomsWithoutClasswork: (_school: string, _year: string, own?: readonly string[]) => (own ? data.noClassworkMine : data.noClasswork),
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
   useStaffOnStaff: (_school: string, enabled: boolean) => (enabled ? data.onStaff : undefined),
   useExamResultsReady: (_school: string, _year: string, enabled: boolean) => ({ data: enabled ? data.exams : undefined, isLoading: false }),
@@ -120,6 +123,8 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  data.noClasswork = null
+  data.noClassworkMine = null
   vi.clearAllMocks()
   data.denied = new Set()
   data.user = null
