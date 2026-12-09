@@ -41,6 +41,7 @@ import { useAppStore } from '../../stores/app.store'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
 import { phonePersona } from '../../lib/phone-persona'
 import {
+  LAYER_GROUP,
   LAYER_ROLE,
   permittedLayers,
   readStoredLayers,
@@ -187,7 +188,7 @@ export default function CalendarPage() {
     label: t(`layers.${id}`),
     role: LAYER_ROLE[id],
     on: shown.includes(id),
-    group: 'school',
+    group: LAYER_GROUP[id],
   }))
   const subtitle = [termName, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
     .filter(Boolean)
@@ -251,6 +252,13 @@ export default function CalendarPage() {
     onPeek: (showing) => setHelp((h) => (showing ? (h.open ? h : { open: true, peek: true }) : h.peek ? { open: false, peek: false } : h)),
   })
 
+  // A layer the server could not read (R4B-9) is named, never drawn as empty.
+  const unavailable = [...new Set((view === 'year' ? [yearRead.data] : calendar.data).flatMap((d) => d?.unavailable ?? []))]
+  const unavailableNote = !failed && unavailable.length > 0 && (
+    <p role="status" className="mx-4 my-2 rounded-xl bg-[rgb(var(--state-warning-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
+      {t('unavailable', { layers: text.list(unavailable.map((id) => t(`layers.${id}`))) })}
+    </p>
+  )
   const errorBanner = failed && (
     <div role="alert" className="mx-4 my-2 flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <span>{t('error.title')}</span>
@@ -364,6 +372,7 @@ export default function CalendarPage() {
         }
       >
         {errorBanner}
+        {unavailableNote}
         {viewBox}
         {overlays}
         <Sheet
@@ -437,6 +446,7 @@ export default function CalendarPage() {
         }
       >
         {errorBanner}
+        {unavailableNote}
         {viewBox}
       </CalendarShell>
       {overlays}

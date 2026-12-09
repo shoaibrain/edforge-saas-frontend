@@ -15,7 +15,7 @@ import {
   writeStoredLayers,
 } from '../layers'
 import { closureRuns, mergeRange, termFor, termsIn, type DayStatus } from '../source'
-import { blockEvent, createV1Source, ledgerChunk, termsChunk } from '../v1'
+import { blockEvent, createV1Source, ledgerChunk, mergedChunk, termsChunk } from '../v1'
 import { shiftMonth } from '../useCalendarRanges'
 
 const apiGet = vi.hoisted(() => vi.fn())
@@ -27,6 +27,7 @@ const words = {
   examWeek: (term: string) => `Exam week · ${term}`,
   marksDue: (term: string) => `Marks due · ${term}`,
   reportCards: (term: string) => `Report cards · ${term}`,
+  onLeave: (count: number, names: readonly string[]) => (names.length ? `On leave: ${names.join(', ')}` : `${count} on leave`),
 }
 
 function person(role: SchoolRole | null, globalRole: UserIdentity['globalRole'] = 'StandardUser'): UserIdentity {
@@ -71,7 +72,7 @@ describe('URL state', () => {
       layers: 'events,terms',
       event: 'block:1',
     })
-    expect(validateCalendarSearch({ view: 'quarter', date: '2083-08-31', layers: 'fees' })).toEqual({
+    expect(validateCalendarSearch({ view: 'quarter', date: '2083-08-31', layers: 'timetable' })).toEqual({
       school: undefined,
       view: undefined,
       date: undefined,
@@ -114,9 +115,9 @@ describe('layer permissions (six roles)', () => {
     permittedLayers((action, resource) => can(user, { action, resource, schoolId: SCHOOL }), !!portalCalendarPath(user, SCHOOL))
 
   it.each([
-    ['TenantAdmin', ['events', 'closures', 'terms', 'staff']],
-    ['Principal', ['events', 'closures', 'terms', 'staff']],
-    ['Teacher', ['events', 'closures', 'terms', 'staff']],
+    ['TenantAdmin', ['events', 'closures', 'terms', 'staff', 'fees', 'leave']],
+    ['Principal', ['events', 'closures', 'terms', 'staff', 'fees', 'leave']],
+    ['Teacher', ['events', 'closures', 'terms', 'staff', 'leave']],
     // The ledger is served under attendance:view, which accountants don't hold.
     ['Accountant', ['events', 'terms', 'staff']],
     // Parents and students are sent to the portal; terms are staff only.
@@ -249,7 +250,7 @@ describe('v1 adapter', () => {
     apiGet.mockResolvedValueOnce({ days: [], schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: 0, blocks: [block] })
     const chunk = await all[0].fetch()
     expect(apiGet).toHaveBeenCalledTimes(1)
-    expect(apiGet).toHaveBeenLastCalledWith('/academics/attendance/school-calendar', { schoolId: SCHOOL, from: ASHADH.start, to: ASHADH.end, include: 'blocks' }, { signal: undefined })
+    expect(apiGet).toHaveBeenLastCalledWith('/academics/attendance/school-calendar', { schoolId: SCHOOL, from: ASHADH.start, to: ASHADH.end, include: 'blocks,exams,fees,leave' }, { signal: undefined })
     expect(chunk.events?.map((e) => [e.title, e.layer])).toEqual([['Staff training', 'staff']])
 
     // An older server answers without blocks: they are read on their own.
@@ -275,5 +276,31 @@ describe('v1 adapter', () => {
   it('moves across the BS year end', () => {
     expect(shiftMonth({ year: 2083, month: 12 }, 1)).toEqual({ year: 2084, month: 1 })
     expect(shiftMonth({ year: 2083, month: 1 }, -1)).toEqual({ year: 2082, month: 12 })
+  })
+})
+
+describe('merged calendar layers (R4B-9)', () => {
+  it('reads exams onto terms, fee due dates and leave days; a null layer is unavailable, an absent one is not shown', () => {
+    const chunk = mergedChunk(
+      {
+        exams: [{ examId: 'x1', examName: 'First terminal', examType: 'terminal', status: 'scheduled', termId: 't1', startDate: '2026-07-01', endDate: '2026-07-05' }],
+        fees: [{ date: '2026-07-10', feeStructureId: 'f1', name: 'Tuition', feeType: 'tuition', frequency: 'monthly' }],
+        leave: [{ date: '2026-07-02', count: 2, staff: [{ staffId: 's1', staffName: 'Asha' }, { staffId: 's2', staffName: 'Bikash' }] }, { date: '2026-07-03', count: 1 }, { date: '2026-07-04', count: 0 }],
+      },
+      words,
+    )
+    expect(chunk.events).toEqual([
+      { id: 'exam:x1', layer: 'terms', role: 'exam', title: 'First terminal', start: '2026-07-01', end: '2026-07-05' },
+      { id: 'fee:f1:2026-07-10', layer: 'fees', role: 'fee', title: 'Tuition', start: '2026-07-10' },
+      { id: 'leave:2026-07-02', layer: 'leave', role: 'leave', title: 'On leave: Asha, Bikash', start: '2026-07-02' },
+      { id: 'leave:2026-07-03', layer: 'leave', role: 'leave', title: '1 on leave', start: '2026-07-03' },
+    ])
+    expect(chunk.unavailable).toBeUndefined()
+    expect(mergedChunk({ fees: null, leave: [] }, words)).toEqual({ events: [], unavailable: ['fees'] })
+  })
+
+  it('names a shown layer the server could not read, and drops one not shown', () => {
+    const range = { start: '2026-07-01', end: '2026-07-31' }
+    expect(mergeRange([{ unavailable: ['fees', 'leave'] }], range, ['events', 'fees'], words).unavailable).toEqual(['fees'])
   })
 })

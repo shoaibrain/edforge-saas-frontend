@@ -17,6 +17,8 @@ export function usePageText() {
       examWeek: (term: string) => t('terms.examWeek', { term }),
       marksDue: (term: string) => t('terms.marksDue', { term }),
       reportCards: (term: string) => t('terms.reportCards', { term }),
+      onLeave: (count: number, names: readonly string[]) =>
+        names.length > 0 ? t('leave.named', { names: names.join(', ') }) : t('leave.count', { count, n: localDigits(count, lang) }),
     }
     /** "16 Mangsir 2083", or without the year. */
     const bsDay = (iso: string, withYear = true) => {

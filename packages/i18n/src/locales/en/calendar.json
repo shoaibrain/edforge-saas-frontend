@@ -30,7 +30,9 @@
     "events": "School events",
     "closures": "Closures and holidays",
     "terms": "Terms and exam weeks",
-    "staff": "Staff days"
+    "staff": "Staff days",
+    "fees": "Fee due dates",
+    "leave": "Staff leave"
   },
   "roles": {
     "event": "School event",
@@ -476,5 +478,11 @@
     "close": "Close",
     "closePanel": "Close shortcuts",
     "footer": "Hold ⌘ to see this. Letter keys do nothing while you type in a field."
-  }
+  },
+  "leave": {
+    "count_one": "{{n}} on leave",
+    "count_other": "{{n}} on leave",
+    "named": "On leave: {{names}}"
+  },
+  "unavailable": "Some of this month could not load: {{layers}}. Try again later."
 }

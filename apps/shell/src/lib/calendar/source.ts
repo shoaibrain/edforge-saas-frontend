@@ -41,6 +41,8 @@ export interface SourceChunk {
   /** School days in the range, from the ledger. */
   schoolDays?: number
   terms?: TermSpan[]
+  /** Layers whose read failed on the server (`null` in the merged calendar): unknown, never empty. */
+  unavailable?: LayerId[]
 }
 
 export interface SourceRead {
@@ -67,6 +69,8 @@ export interface SourceWords {
   examWeek: (term: string) => string
   marksDue: (term: string) => string
   reportCards: (term: string) => string
+  /** A day's approved staff leave: "3 on leave", or the names for a leader. */
+  onLeave: (count: number, names: readonly string[]) => string
 }
 
 export interface RangeView {
@@ -75,6 +79,8 @@ export interface RangeView {
   schoolWeek: number[] | null
   schoolDays: number | null
   terms: TermSpan[]
+  /** Shown layers the server could not read for this range. */
+  unavailable: LayerId[]
 }
 
 const CLOSED_REASONS: readonly NonInstructionalReason[] = ['holiday', 'vacation', 'break', 'non_instructional']
@@ -129,7 +135,9 @@ export function mergeRange(
   let schoolDays: number | null = null
   const terms: TermSpan[] = []
   const named: LayeredEvent[] = []
+  const unavailable = new Set<LayerId>()
   for (const chunk of chunks) {
+    for (const id of chunk.unavailable ?? []) if (layers.includes(id)) unavailable.add(id)
     Object.assign(days, chunk.days)
     if (chunk.schoolWeek) schoolWeek = chunk.schoolWeek
     if (chunk.schoolDays !== undefined) schoolDays = chunk.schoolDays
@@ -158,7 +166,7 @@ export function mergeRange(
   }
 
   events.sort((a, b) => a.start.localeCompare(b.start) || (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title))
-  return { events, days, schoolWeek, schoolDays, terms }
+  return { events, days, schoolWeek, schoolDays, terms, unavailable: [...unavailable] }
 }
 
 /**

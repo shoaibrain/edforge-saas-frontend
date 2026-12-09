@@ -65,7 +65,7 @@ function respond(url: string, params?: Record<string, string>) {
     }
     const ledger = { days, schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: days.filter((d) => d.isInstructionalDay).length }
     // With include=blocks the ledger carries the range's blocks (#873).
-    return params!.include === 'blocks' ? { ...ledger, blocks: (respond('/calendar-blocks', params) as { items: unknown[] }).items } : ledger
+    return String(params!.include).split(',').includes('blocks') ? { ...ledger, blocks: (respond('/calendar-blocks', params) as { items: unknown[] }).items } : ledger
   }
   if (url === '/calendar-blocks') {
     const all = [
@@ -182,10 +182,12 @@ describe('on a phone at 360', () => {
       'Closures and holidays',
       'Terms and exam weeks',
       'Staff days',
+      'Fee due dates',
+      'Staff leave',
     ])
     fireEvent.click(within(sheet).getByRole('switch', { name: 'Terms and exam weeks' }))
-    expect(lastSearch()).toMatchObject({ search: { layers: 'events,closures,staff' }, replace: true })
-    expect(JSON.parse(window.localStorage.getItem(`edforge.calendar.layers.u-Principal.${SCHOOL}`)!)).toEqual(['events', 'closures', 'staff'])
+    expect(lastSearch()).toMatchObject({ search: { layers: 'events,closures,staff,fees,leave' }, replace: true })
+    expect(JSON.parse(window.localStorage.getItem(`edforge.calendar.layers.u-Principal.${SCHOOL}`)!)).toEqual(['events', 'closures', 'staff', 'fees', 'leave'])
   })
 
   it('hides the closures layer from an accountant and never reads the ledger for them', async () => {
@@ -240,6 +242,8 @@ describe('on desktop', () => {
       'Closures and holidays',
       'Terms and exam weeks',
       'Staff days',
+      'Fee due dates',
+      'Staff leave',
     ])
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(lastSearch().search).toMatchObject({ date: '2083-09-15' })
@@ -270,7 +274,7 @@ describe('on desktop', () => {
 
 describe('the permission matrix reaches the page', () => {
   it.each([
-    ['Teacher', 4],
+    ['Teacher', 5],
     ['Accountant', 3],
   ] as const)('%s gets %i layers', async (role, count) => {
     setDesktop({ width: 1440 })

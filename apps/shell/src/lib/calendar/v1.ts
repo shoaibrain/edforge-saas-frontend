@@ -14,8 +14,12 @@
  * - Terms and exam weeks: the current year's grading periods, one read per
  *   school (`GET /schools/:id/academic-years/current`, then its grading periods).
  *
- * Exams, fee due dates, staff leave and timetables have no read yet and are not
- * layers here.
+ * - Exams, fee due dates and staff leave (R4B-9): the same ledger read with
+ *   `include=exams,fees,leave`. The server leaves out a layer the caller may
+ *   not see and sends `null` for one it could not read: that layer is named
+ *   unavailable, never drawn empty. Exams sit on the terms layer.
+ *
+ * Timetables have no calendar read and are not a layer here.
  */
 import type { CalendarBlockListItemDto, CalendarBlockListResponseDto, SchoolCalendarResponseDto } from '@aibrains/shared-types'
 import type { IsoRange } from '@edforge/date-utils'
@@ -98,6 +102,31 @@ export function termsChunk(periods: readonly GradingPeriodRow[], words: Pick<Sou
   return { terms, events }
 }
 
+type Merged = Pick<SchoolCalendarResponseDto, 'exams' | 'fees' | 'leave'>
+
+/** The merged calendar's exams, fee due dates and leave days (R4B-9); a `null` layer is unavailable. */
+export function mergedChunk(res: Merged, words: Pick<SourceWords, 'onLeave'>): Pick<SourceChunk, 'events' | 'unavailable'> {
+  const events: LayeredEvent[] = []
+  const unavailable: LayerId[] = []
+  if (res.exams === null) unavailable.push('terms')
+  for (const e of res.exams ?? []) {
+    const start = e.startDate.slice(0, 10)
+    const end = e.endDate.slice(0, 10)
+    events.push({ id: `exam:${e.examId}`, layer: 'terms', role: 'exam', title: e.examName, start, ...(end > start && { end }) })
+  }
+  if (res.fees === null) unavailable.push('fees')
+  for (const f of res.fees ?? []) {
+    events.push({ id: `fee:${f.feeStructureId}:${f.date.slice(0, 10)}`, layer: 'fees', role: 'fee', title: f.name, start: f.date.slice(0, 10) })
+  }
+  if (res.leave === null) unavailable.push('leave')
+  for (const l of res.leave ?? []) {
+    if (l.count <= 0) continue
+    const day = l.date.slice(0, 10)
+    events.push({ id: `leave:${day}`, layer: 'leave', role: 'leave', title: words.onLeave(l.count, (l.staff ?? []).map((s) => s.staffName)), start: day })
+  }
+  return { events, ...(unavailable.length > 0 && { unavailable }) }
+}
+
 async function readBlocks(schoolId: string, range: IsoRange, signal?: AbortSignal): Promise<BlockFields[]> {
   const items: CalendarBlockListItemDto[] = []
   let cursor: string | undefined
@@ -149,29 +178,31 @@ export function createV1Source(words: SourceWords, lang = 'en', client?: QueryCl
     version: 'v1',
     ledger(schoolId, range) {
       return {
-        key: ['calendar', 'v1', 'ledger', schoolId, rangeKey(schoolId, range)],
-        layers: ['closures', 'events', 'staff', 'terms'],
+        key: ['calendar', 'v1', 'ledger', schoolId, rangeKey(schoolId, range), lang],
+        layers: ['closures', 'events', 'staff', 'terms', 'fees', 'leave'],
         staleTime: FIVE_MINUTES,
         fetch: async (signal) => {
           const res = await orEmpty(
             apiGet<SchoolCalendarResponseDto | null>(
               '/academics/attendance/school-calendar',
-              { schoolId, from: range.start, to: range.end, include: 'blocks' },
+              { schoolId, from: range.start, to: range.end, include: 'blocks,exams,fees,leave' },
               { signal },
             ),
             null,
           )
           if (!res) return {}
           const blocks = res.blocks ?? (await readBlocks(schoolId, range, signal))
-          return { ...ledgerChunk(res), events: blocks.map(blockEvent) }
+          const merged = mergedChunk(res, words)
+          return { ...ledgerChunk(res), events: [...blocks.map(blockEvent), ...(merged.events ?? [])], ...(merged.unavailable && { unavailable: merged.unavailable }) }
         },
       }
     },
     reads(schoolId, range, layers) {
       const reads: SourceRead[] = []
       const key = rangeKey(schoolId, range)
-      // The ledger also gives the school week, the range's school days for the toolbar, and the range's blocks.
-      if (layers.includes('closures')) reads.push(source.ledger(schoolId, range))
+      // The ledger also gives the school week, the range's school days for the toolbar, the range's blocks, and
+      // (R4B-9) its exams, fee due dates and staff leave.
+      if (any(layers, 'closures', 'fees', 'leave')) reads.push(source.ledger(schoolId, range))
       else if (any(layers, 'events', 'staff', 'terms')) {
         reads.push({
           key: ['calendar', 'v1', 'blocks', schoolId, key],
