@@ -18,6 +18,7 @@ import type {
 import type { SchoolAssignment } from '@edforge/auth'
 import type {
   CreateSchoolDto,
+  SchoolPurgeResponseDto,
   UpdateSchoolDto,
   UpdateSchoolGradeLevelsDto,
   CreateDepartmentDto,
@@ -303,6 +304,26 @@ export async function getActivationRequirements(
  */
 export async function deleteSchool(schoolId: string): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}`)
+}
+
+/**
+ * What deleting a school still setting up would remove (#1628 R4B-8): a dry
+ * run, so the counts are shown before anything is removed. 409
+ * `SCHOOL_PURGE_REQUIRES_SETUP` for a school past set-up.
+ */
+export async function previewSchoolDelete(schoolId: string): Promise<SchoolPurgeResponseDto> {
+  return apiDelete<SchoolPurgeResponseDto>(`/schools/${schoolId}?dryRun=true`)
+}
+
+/** Remove a school still setting up, after its dry-run counts were shown. */
+export async function purgeSchool(schoolId: string): Promise<SchoolPurgeResponseDto> {
+  return apiDelete<SchoolPurgeResponseDto>(`/schools/${schoolId}?dryRun=false`)
+}
+
+/** The organization's archived schools (#1628 R4B-8); `GET /schools` leaves them out by default. */
+export async function getArchivedSchools(tenantId: string): Promise<SchoolRecord[]> {
+  const response = await apiGet<SchoolResponse>(`/schools`, { tenantId, status: 'archived' })
+  return (response.items || []).map((item) => mapApiSchool(item, tenantId)).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 // ============================================================================
@@ -998,6 +1019,9 @@ export const tenantService = {
   // School Configuration
   getSchoolConfiguration,
   updateSchoolConfiguration,
+  previewSchoolDelete,
+  purgeSchool,
+  getArchivedSchools,
 
   // Departments
   getDepartments,

@@ -959,7 +959,8 @@
         "active": "Active",
         "suspended": "Suspended",
         "inactive": "Inactive",
-        "closed": "Closed"
+        "closed": "Closed",
+        "archived": "Archived"
       },
       "deleteTitle": "Delete {{name}}?",
       "deleteLinked_one": "It's marked inactive, and its {{count}} school stays linked to it. Move the school first if it belongs to another {{local}}.",
@@ -988,7 +989,13 @@
       },
       "districtNotReturned_one": "{{count}} school is linked to a {{local}} that couldn't be read, so it's listed under \"{{none}}\" for now.",
       "districtNotReturned_other": "{{count}} schools are linked to a {{local}} that couldn't be read, so they're listed under \"{{none}}\" for now.",
-      "districtsUnavailable": "Every school is listed, but the {{local}} names couldn't be read, so schools show under \"{{none}}\" for now. {{reason}}"
+      "districtsUnavailable": "Every school is listed, but the {{local}} names couldn't be read, so schools show under \"{{none}}\" for now. {{reason}}",
+      "archived": {
+        "title": "Archived schools",
+        "sub": "Out of every list and switcher. Restore one to use it again.",
+        "open": "Open",
+        "none": "No archived schools."
+      }
     }
   },
   "rbac": {
@@ -1991,6 +1998,20 @@
         "body": "A closed school can't be opened again. It needs no school year open.",
         "confirm": "Close for good",
         "done": "The school is closed."
+      },
+      "archived": {
+        "menu": "Archive",
+        "title": "Archive {{name}}?",
+        "body": "It leaves the school switcher and every list. Its records are kept and can't be changed. An organization admin can restore it.",
+        "confirm": "Archive",
+        "done": "The school is archived."
+      },
+      "restore": {
+        "menu": "Restore",
+        "title": "Restore {{name}}?",
+        "body": "It comes back to the school switcher and its records can be changed again.",
+        "confirm": "Restore",
+        "done": "The school is restored."
       }
     },
     "delete": {
@@ -2001,7 +2022,17 @@
       "type": "Type {{name}} to confirm.",
       "confirm_removed": "Remove for good",
       "confirm_inactive": "Make inactive",
-      "done": "Done."
+      "done": "Done.",
+      "counts": {
+        "title": "What is removed",
+        "checking": "Checking what this school has…",
+        "failed": "Couldn't check what this school has, so it can't be deleted now. Try again.",
+        "identity": "School set-up records",
+        "roleAssignments": "Role assignments",
+        "academics": "Academic records",
+        "finance": "Finance records",
+        "s3Objects": "Files"
+      }
     },
     "setup": {
       "activate": "Activate school",
@@ -2429,7 +2460,8 @@
         "setup": "Setting up",
         "suspended": "Paused",
         "inactive": "Inactive",
-        "closed": "Closed"
+        "closed": "Closed",
+        "archived": "Archived"
       },
       "ready": {
         "title": "Get it ready",

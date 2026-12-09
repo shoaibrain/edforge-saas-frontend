@@ -32,6 +32,7 @@ import { LEAForm } from '@/components/settings/LEAForm'
 import { OrgGroupsList } from '@/components/settings/OrgGroupsList'
 import { DeleteDistrictDialog } from '@/components/settings/DeleteDistrictDialog'
 import { SchoolMonogram, useSettingsBack } from './shared'
+import { ArchivedSchools } from '@/components/settings/ArchivedSchools'
 
 function District({
   group,
@@ -202,6 +203,7 @@ export function PhoneOrganization() {
         </>
       )}
 
+      <ArchivedSchools tenantId={user?.tenantId} enabled={isAdmin} phone />
       <SEASetupForm
         open={seaOpen}
         onClose={() => setSeaOpen(false)}

@@ -84,7 +84,8 @@ export interface TenantIntegrations {
 /**
  * Represents a school within a tenant
  */
-export type SchoolStatus = 'active' | 'inactive' | 'setup' | 'suspended' | 'closed'
+/** `archived` (#1628 R4B-8): out of every list and switcher, records kept read-only, restorable by an organization admin. */
+export type SchoolStatus = 'active' | 'inactive' | 'setup' | 'suspended' | 'closed' | 'archived'
 
 export interface School {
   id: string

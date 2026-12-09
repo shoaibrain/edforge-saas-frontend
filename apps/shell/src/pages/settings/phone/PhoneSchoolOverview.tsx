@@ -24,7 +24,7 @@ import type { SchoolStatus } from '@edforge/types'
 import { DeleteDialog, StatusDialog, statusChoices, useDeleteSchool, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
 import { inSetupOrder } from '@/lib/settings/activation-order'
 import { useCachedYearLabel } from '@/lib/settings/cached-year'
-import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
+import { SCHOOL_STATUS_TONE, moveCopyKey } from '@/lib/settings/school-status'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupHref, yearSetupLink } from '@/pages/academics-setup/year/search'
 import { useSchoolPage } from '../school/useSchoolPage'
@@ -181,7 +181,7 @@ function PauseOrClose({ school, schoolId }: { school: SchoolRecord; schoolId: st
   const [open, setOpen] = useState(false)
   const [move, setMove] = useState<SchoolStatus | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const moveMutation = useSchoolStatusMove(schoolId)
+  const moveMutation = useSchoolStatusMove(schoolId, school.status as SchoolStatus)
   const deleteMutation = useDeleteSchool(schoolId)
   const { moves, canDelete } = statusChoices(school.status as SchoolStatus)
   if (moves.length === 0 && !canDelete) return null
@@ -197,7 +197,7 @@ function PauseOrClose({ school, schoolId }: { school: SchoolRecord; schoolId: st
       <Sheet open={open} onClose={() => setOpen(false)} title={t('schoolPages.overview.careful.title')} description={t('schoolPages.overview.careful.sub')} padded={false} closeOnBack>
         <GroupedList variant="plain" aria-label={t('schoolPages.overview.careful.title')} className="pb-2">
           {moves.map((m) => (
-            <ListRow key={m} title={t(`schoolProfile.moves.${m}.menu`)} subtitle={t(`schoolProfile.moves.${m}.body`)} destructive={m !== 'active'} onPress={pick(() => setMove(m))} />
+            <ListRow key={m} title={t(`schoolProfile.moves.${moveCopyKey(school.status as SchoolStatus, m)}.menu`)} subtitle={t(`schoolProfile.moves.${moveCopyKey(school.status as SchoolStatus, m)}.body`)} destructive={m !== 'active'} onPress={pick(() => setMove(m))} />
           ))}
           {canDelete && <ListRow title={t('schoolPages.overview.careful.delete')} subtitle={t('schoolProfile.delete.removed')} destructive onPress={pick(() => setDeleting(true))} />}
         </GroupedList>
@@ -205,13 +205,14 @@ function PauseOrClose({ school, schoolId }: { school: SchoolRecord; schoolId: st
       {move && (
         <StatusDialog
           move={move}
+          from={school.status as SchoolStatus}
           name={school.name}
           busy={moveMutation.isPending}
           onClose={() => setMove(null)}
           onConfirm={() => moveMutation.mutate(move, { onSuccess: () => setMove(null) })}
         />
       )}
-      {deleting && <DeleteDialog effect="removed" name={school.name} busy={deleteMutation.isPending} onClose={() => setDeleting(false)} onConfirm={() => deleteMutation.mutate()} />}
+      {deleting && <DeleteDialog schoolId={schoolId} effect="removed" name={school.name} busy={deleteMutation.isPending} onClose={() => setDeleting(false)} onConfirm={() => deleteMutation.mutate()} />}
     </>
   )
 }

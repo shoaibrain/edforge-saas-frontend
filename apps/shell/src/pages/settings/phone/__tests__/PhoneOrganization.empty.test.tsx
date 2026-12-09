@@ -15,6 +15,7 @@ vi.mock('@/hooks/useEducationOrgs', () => ({
 vi.mock('@/components/settings/SEASetupForm', () => ({ SEASetupForm: () => null }))
 vi.mock('@/components/settings/LEAForm', () => ({ LEAForm: () => null }))
 vi.mock('@/components/settings/OrgGroupsList', () => ({ OrgGroupsList: () => null }))
+vi.mock('@/components/settings/ArchivedSchools', () => ({ ArchivedSchools: () => null }))
 vi.mock('@/components/settings/DeleteDistrictDialog', () => ({ DeleteDistrictDialog: () => null }))
 vi.mock('../shared', async (orig) => ({ ...(await orig<object>()), useSettingsBack: () => undefined }))
 

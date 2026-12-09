@@ -31,6 +31,7 @@ import type { SchoolRecord } from '@/services/tenant.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
 import { LEAForm } from '@/components/settings/LEAForm'
 import { OrgGroupsList } from '@/components/settings/OrgGroupsList'
+import { ArchivedSchools } from '@/components/settings/ArchivedSchools'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
 import { DeleteDistrictDialog } from '@/components/settings/DeleteDistrictDialog'
 import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSplit } from '@/components/settings/SettingsShared'
@@ -137,6 +138,7 @@ function DesktopOrganization() {
             <SettingsCard as="aside" title={t(labels.groupPlural)} description={t('organization.page.groupsSub')}>
               <OrgGroupsList labels={labels} enabled={isAdmin} />
             </SettingsCard>
+            <ArchivedSchools tenantId={user?.tenantId} enabled={isAdmin} />
           </>
         }
       >

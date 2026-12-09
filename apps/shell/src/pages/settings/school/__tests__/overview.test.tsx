@@ -79,6 +79,8 @@ const svc = vi.hoisted(() => ({
   updateSchoolConfiguration: vi.fn(),
   transitionSchoolStatus: vi.fn(),
   deleteSchool: vi.fn(),
+  previewSchoolDelete: vi.fn(),
+  purgeSchool: vi.fn(),
 }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
 
@@ -277,7 +279,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     const careful = await screen.findByRole('region', { name: 'Pause or close this school' })
     const buttons = within(careful).getAllByRole('button').map((b) => b.textContent)
-    expect(buttons).toEqual(['Suspend', 'Make inactive', 'Close for good'])
+    expect(buttons).toEqual(['Suspend', 'Make inactive', 'Close for good', 'Archive'])
     fireEvent.click(within(careful).getByRole('button', { name: 'Suspend' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
@@ -293,6 +295,42 @@ describe('School overview', () => {
     expect(screen.getByText('Setting up')).toBeInTheDocument()
     const careful = screen.getByRole('region', { name: 'Pause or close this school' })
     expect(within(careful).getAllByRole('button').map((b) => b.textContent)).toEqual(['Delete this school'])
+  })
+
+  it('deletes a school still setting up only after showing what the dry run would remove (R4B-8)', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    svc.previewSchoolDelete.mockResolvedValue({ dryRun: true, counts: { identity: 4, roleAssignments: 2, academics: 37, finance: 0, s3Objects: 1 } })
+    svc.purgeSchool.mockResolvedValue({ dryRun: false, deleted: true, counts: { identity: 4, roleAssignments: 2, academics: 37, finance: 0, s3Objects: 1 } })
+    renderPage(PERSONAS.orgAdmin)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this school' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Academic records')).toBeInTheDocument()
+    expect(within(dialog).getByText('37')).toBeInTheDocument()
+    expect(svc.previewSchoolDelete).toHaveBeenCalledWith('school-sm')
+    expect(svc.purgeSchool).not.toHaveBeenCalled()
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Scoggins Middle School' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove for good' }))
+    await vi.waitFor(() => expect(svc.purgeSchool).toHaveBeenCalledWith('school-sm'))
+    expect(svc.deleteSchool).not.toHaveBeenCalled()
+  })
+
+  it('offers no delete when the dry run fails', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('setup'))
+    svc.previewSchoolDelete.mockRejectedValue(Object.assign(new Error('409'), { status: 409, code: 'SCHOOL_PURGE_REQUIRES_SETUP' }))
+    renderPage(PERSONAS.orgAdmin)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this school' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText(/can't be deleted now/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Remove for good' })).toBeDisabled()
+  })
+
+  it('offers an archived school Restore, in words for it', async () => {
+    svc.getSchool.mockResolvedValue(SCHOOL('archived'))
+    renderPage(PERSONAS.orgAdmin)
+    const careful = await screen.findByRole('region', { name: 'Pause or close this school' })
+    expect(within(careful).getAllByRole('button').map((b) => b.textContent)).toEqual(['Restore'])
+    fireEvent.click(within(careful).getByRole('button', { name: 'Restore' }))
+    expect(await screen.findByRole('dialog', { name: 'Restore Scoggins Middle School?' })).toBeInTheDocument()
   })
 
   it('lists only the steps the server asks for, and offers Activate once they are met (GENERIC)', async () => {
