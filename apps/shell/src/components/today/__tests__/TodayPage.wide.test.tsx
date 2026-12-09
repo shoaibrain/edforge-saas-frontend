@@ -17,7 +17,7 @@ const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
 const data = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
-  mine: { state: 'unknown', sections: [] } as { state: string; sections: unknown[] },
+  mine: { state: 'unknown', sections: [] } as { state: string; sections: unknown[]; timetable?: unknown },
   byGrade: null as Record<string, unknown> | null,
   denied: new Set<string>(),
   year: { data: { yearId: 'year-1', name: '2083-84' } as unknown, isSuccess: true, isError: false, isLoading: false },
@@ -346,6 +346,35 @@ describe('the teacher', () => {
     expect(screen.queryByRole('list', { name: 'Your periods today' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Your classes today' })).getAllByRole('listitem').length).toBeGreaterThan(0)
     expect(needs()).toContain('Class 7 B attendance not taken')
+  })
+
+  it("a leader's classes take the date's bell times and say who covers them (R4B-11)", () => {
+    const tt = (over: Record<string, unknown>) => ({ order: 1, sectionName: '', periodName: null, room: null, courseName: null, staff: [], cover: null, attendanceTaken: null, ...over })
+    data.mine = {
+      state: 'ready',
+      sections: data.teacherSections,
+      timetable: {
+        date: '2026-12-07',
+        schoolId: SCHOOL,
+        isSchoolDay: true,
+        bell: null,
+        periods: [
+          tt({ classPeriodId: 'p1', sectionId: '6a', startTime: '09:30', endTime: '10:15', cover: { substituteStaffId: 'st-2', substituteName: 'Sita Rai' } }),
+          tt({ classPeriodId: 'p2', sectionId: '7b', startTime: null, endTime: null }),
+        ],
+      },
+    } as never
+    data.user = { id: 'u-pt', globalRole: 'User', assignments: { [SCHOOL]: 'Principal' }, schoolRoles: { [SCHOOL]: ['Principal', 'Teacher'] } }
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <TodayPage schoolId={SCHOOL} />
+      </QueryClientProvider>,
+    )
+    const rows = within(screen.getByRole('region', { name: 'Your classes today' })).getAllByRole('listitem').map((li) => li.textContent)
+    expect(rows[0]).toContain('9:30')
+    expect(rows[0]).toContain('Covered by Sita Rai')
+    expect(rows.some((r) => r?.includes('11:00') && r.includes('Class 7 B'))).toBe(true)
   })
 
   it('a leader who teaches nothing has no teach job', () => {

@@ -353,7 +353,15 @@ export async function mockSchoolAtScale(
   }))
   await page.route(api('/academics/sections'), get((r) => {
     // `teacherId` is the staff id of the classroom's teacher of record (the server filters on primaryTeacherId).
-    const teacherId = new URL(r.request().url()).searchParams.get('teacherId')
+    const params = new URL(r.request().url()).searchParams
+    // The dated timetable (#1628 R4B-11): "me" is the signed-in user's staff record; one period each, around lunch.
+    if (params.get('view') === 'timetable') {
+      const slots: Array<[string, string, string]> = [['period-1', '10:00', '10:45'], ['period-2', '10:45', '11:30'], ['period-3', '11:30', '12:15'], ['period-5', '13:00', '13:45'], ['period-6', '13:45', '14:30'], ['period-7', '14:30', '15:15']]
+      const own = user.staffId ? data.sections.filter((s) => s.primaryTeacherId === user.staffId).slice(0, slots.length) : []
+      const periods = own.map((s, i) => ({ classPeriodId: slots[i][0], order: i + 1, startTime: slots[i][1], endTime: slots[i][2], sectionId: s.sectionId, sectionName: s.sectionName, periodName: `Period ${slots[i][0].slice(7)}`, room: null, courseName: null, staff: [{ staffId: user.staffId!, role: 'primary' }], cover: null, attendanceTaken: null }))
+      return r.fulfill(json({ date: today(), schoolId: SCHOOL_ID, periods, bell: { name: null, source: 'class_periods', bellScheduleId: null, dayType: null }, isSchoolDay: true }))
+    }
+    const teacherId = params.get('teacherId')
     return paged(r, teacherId ? data.sections.filter((s) => s.primaryTeacherId === teacherId) : data.sections, 200)
   }))
   // A classroom's register for the day, read only on "See who": a marked classroom has a record for every student (present, then absent).

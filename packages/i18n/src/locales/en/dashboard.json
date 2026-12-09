@@ -418,6 +418,8 @@
         "KG": "Kindergarten"
       }
     },
-    "yourClasses": "Your classes today"
+    "yourClasses": "Your classes today",
+    "coveredBy": "Covered by {{name}}",
+    "covered": "Covered"
   }
 }

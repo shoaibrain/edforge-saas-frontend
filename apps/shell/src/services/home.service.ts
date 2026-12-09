@@ -7,7 +7,7 @@
  */
 
 import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
-import type { AttendancePolicy, ExamListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import type { AttendancePolicy, ExamListResponseDto, SectionTimetableResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -249,24 +249,14 @@ export async function getTeacherSections(
 }
 
 /** The staff record linked to the signed-in user (GET /users/:id, self access), or null when there is none. */
-export async function getOwnStaffId(userId: string): Promise<string | null> {
-  const user = await apiGet<{ staffId?: string | null }>(`/users/${encodeURIComponent(userId)}`)
-  return user?.staffId || null
-}
-
 /**
- * The classrooms the user is teacher of record for this year: one page, filtered
- * by their staff id on the server (`teacherId` is the classroom's primaryTeacherId).
+ * The signed-in teacher's day at the school (#1628 R4B-11): today's periods in
+ * order, with the date's bell times, cover from approved leave and whether
+ * attendance was taken. One read; the server resolves "me" to the caller's
+ * staff record. A student or parent gets 403 `TIMETABLE_STAFF_ONLY`.
  */
-export async function getMySections(schoolId: string, academicYearId: string, staffId: string): Promise<TeacherSectionItem[]> {
-  const page = await apiGet<{ items?: TeacherSectionItem[] }>('/academics/sections', {
-    schoolId,
-    academicYearId,
-    teacherId: staffId,
-    isActive: true,
-    limit: 50,
-  })
-  return page.items ?? []
+export async function getMyTimetable(schoolId: string): Promise<SectionTimetableResponseDto> {
+  return apiGet<SectionTimetableResponseDto>('/academics/sections', { schoolId, view: 'timetable', teacher: 'me' })
 }
 
 export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {

@@ -1,46 +1,66 @@
 /**
- * The classrooms the signed-in user teaches at the active school, for Today's
- * teach job (Round 4 C-01). Asked only of someone who holds Teacher there, so a
- * leader or an accountant pays no request for it. Until #1628 R4B-1 ships
- * `sections/mine`, it is two reads: the user's staff record, then the year's
- * classrooms filtered by that staff id.
+ * The classrooms the signed-in user teaches at the active school today, for
+ * Today's teach job (Round 4 C-01). Asked only of someone who holds Teacher
+ * there, so a leader or an accountant pays no request for it. One read: the
+ * dated timetable (#1628 R4B-11), which also carries the day's bell times and
+ * cover.
  */
 import { useQuery } from '@tanstack/react-query'
+import type { SectionTimetableResponseDto } from '@aibrains/shared-types'
 import { useAuthStore } from '../stores/auth.store'
-import { getMySections, getOwnStaffId, type TeacherSectionItem } from '../services/home.service'
+import { getMyTimetable, type TeacherSectionItem } from '../services/home.service'
 import { mayTeach } from '../lib/today-jobs'
+import { weekdayOf } from '../lib/teacher-day'
 
 export type MySections =
-  /** Not a teacher here, no staff record, or a read failed: the teach job is left out. */
-  | { state: 'unknown'; sections: [] }
-  | { state: 'loading'; sections: [] }
-  | { state: 'ready'; sections: TeacherSectionItem[] }
+  /** Not a teacher here, or the read failed: the teach job is left out. */
+  | { state: 'unknown'; sections: []; timetable?: undefined }
+  | { state: 'loading'; sections: []; timetable?: undefined }
+  | { state: 'ready'; sections: TeacherSectionItem[]; timetable: SectionTimetableResponseDto }
 
 export const mySectionsKeys = {
-  ownStaff: (userId: string) => ['own-staff-id', userId] as const,
-  sections: (schoolId: string, yearId: string, staffId: string) => ['home', 'my-sections', schoolId, yearId, staffId] as const,
+  timetable: (schoolId: string) => ['home', 'my-timetable', schoolId] as const,
 }
 
-export function useMySections(schoolId: string | null, academicYearId: string | undefined, { enabled = true }: { enabled?: boolean } = {}): MySections {
+/** Today's classrooms from the timetable, once each, meeting in the periods it lists. */
+export function timetableSections(tt: SectionTimetableResponseDto): TeacherSectionItem[] {
+  const weekday = weekdayOf(tt.date)
+  const out = new Map<string, TeacherSectionItem>()
+  for (const p of tt.periods) {
+    const meeting = { dayOfWeek: weekday, classPeriodId: p.classPeriodId }
+    const seen = out.get(p.sectionId)
+    if (seen) {
+      seen.meetings!.push(meeting)
+      continue
+    }
+    out.set(p.sectionId, {
+      sectionId: p.sectionId,
+      sectionNumber: '',
+      sectionName: p.sectionName,
+      courseName: p.courseName,
+      courseCode: null,
+      currentEnrollment: 0,
+      maxEnrollment: 0,
+      locationRoomNumber: p.room,
+      isActive: true,
+      meetings: [meeting],
+    })
+  }
+  return [...out.values()]
+}
+
+export function useMySections(schoolId: string | null, { enabled = true }: { enabled?: boolean } = {}): MySections {
   const user = useAuthStore((s) => s.user)
-  const asks = enabled && !!user && mayTeach(user, schoolId)
-  const own = useQuery({
-    queryKey: mySectionsKeys.ownStaff(user?.id ?? ''),
-    queryFn: () => getOwnStaffId(user!.id),
+  const asks = enabled && !!user && !!schoolId && mayTeach(user, schoolId)
+  const read = useQuery({
+    queryKey: mySectionsKeys.timetable(schoolId ?? ''),
+    queryFn: () => getMyTimetable(schoolId!),
     enabled: asks,
-    staleTime: Infinity,
-    retry: false,
-  })
-  const staffId = own.data ?? null
-  const mine = useQuery({
-    queryKey: mySectionsKeys.sections(schoolId ?? '', academicYearId ?? '', staffId ?? ''),
-    queryFn: () => getMySections(schoolId!, academicYearId!, staffId!),
-    enabled: asks && !!schoolId && !!academicYearId && !!staffId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: false,
   })
-  if (!asks || own.isError || (own.isSuccess && !staffId) || mine.isError) return { state: 'unknown', sections: [] }
-  if (!mine.isSuccess) return { state: 'loading', sections: [] }
-  return { state: 'ready', sections: mine.data }
+  if (!asks || read.isError) return { state: 'unknown', sections: [] }
+  if (!read.isSuccess) return { state: 'loading', sections: [] }
+  return { state: 'ready', sections: timetableSections(read.data), timetable: read.data }
 }

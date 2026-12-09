@@ -226,9 +226,8 @@ export function TodayPage({ schoolId }: { schoolId: string }) {
   const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
   const check = usePermissionCheck()
   const lead = !!user && isSchoolLead(user as UserIdentity, schoolId)
-  const year = useHomeAcademicYear(schoolId)
   // A leader who also holds Teacher: which classrooms are theirs (a plain teacher's list is already their own).
-  const mine = useMySections(schoolId, year.data?.yearId, { enabled: lead })
+  const mine = useMySections(schoolId, { enabled: lead })
   const persona = phonePersona(user, schoolId)
   const teaches = lead ? mine.state === 'ready' && mine.sections.length > 0 : mayTeach(user, schoolId)
   const found = todayJobs(user, schoolId, {
@@ -237,7 +236,7 @@ export function TodayPage({ schoolId }: { schoolId: string }) {
   })
   // A role with none of Today's jobs (office staff, a counsellor) keeps its persona's Today.
   const jobs: TodayJob[] = found.some((j) => j !== 'staff') ? found : [...(persona ? [PERSONA_JOB[persona]] : []), ...found]
-  const own = lead ? { sections: mine.sections, isLoading: mine.state === 'loading' } : undefined
+  const own = lead ? { sections: mine.sections, isLoading: mine.state === 'loading', timetable: mine.timetable } : undefined
   const leadPersona = persona === 'admin' ? 'admin' : 'principal'
   return (
     <WithLead on={jobs.includes('lead')} persona={leadPersona} schoolId={schoolId} wide={!phone}>

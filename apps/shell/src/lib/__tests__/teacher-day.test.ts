@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockIn, shortClock, teacherDay, weekdayOf, type DayPeriod, type DaySection, type RollState } from '../teacher-day'
+import { clockIn, shortClock, teacherDay, weekdayOf, type DayPeriod, type DaySection, type RollState, coverOf, withDatedTimes, type DatedPeriod } from '../teacher-day'
 
 const period = (periodId: string, startTime: string, endTime: string, periodType = 'instructional', classPeriodName = periodId): DayPeriod => ({
   periodId,
@@ -80,5 +80,29 @@ describe('clock times', () => {
   it("an instant's time in the school's zone, and the weekday of a school day", () => {
     expect(clockIn('Asia/Kathmandu', new Date('2026-12-04T04:30:00Z'))).toBe('10:15')
     expect(weekdayOf('2026-12-06')).toBe(0)
+  })
+})
+
+describe('withDatedTimes', () => {
+  const weekly = [
+    { periodId: 'p1', classPeriodName: 'Period 1', startTime: '10:00', endTime: '10:45', periodType: 'instructional' },
+    { periodId: 'p2', classPeriodName: 'Period 2', startTime: '10:45', endTime: '11:30', periodType: 'instructional' },
+  ]
+  const dated = (over: Partial<DatedPeriod>): DatedPeriod => ({ classPeriodId: 'p1', sectionId: 's1', periodName: 'Period 1', startTime: '09:30', endTime: '10:00', cover: null, ...over })
+
+  it("takes the date's own times, keeps the weekly ones it could not time, and adds a period the week does not list", () => {
+    const out = withDatedTimes(weekly, [dated({}), dated({ classPeriodId: 'p2', startTime: null, endTime: null }), dated({ classPeriodId: 'x', periodName: 'Exam', startTime: '12:00', endTime: '13:00' })])
+    expect(out.map((p) => [p.periodId, p.startTime, p.endTime])).toEqual([
+      ['p1', '09:30', '10:00'],
+      ['p2', '10:45', '11:30'],
+      ['x', '12:00', '13:00'],
+    ])
+  })
+
+  it('says who covers a class, an unnamed cover as empty, and null when none is known', () => {
+    const list = [dated({ cover: { substituteName: 'Sita Rai' } }), dated({ sectionId: 's2', cover: {} }), dated({ sectionId: 's3' })]
+    expect(coverOf(list, 's1', 'p1')).toBe('Sita Rai')
+    expect(coverOf(list, 's2', 'p1')).toBe('')
+    expect(coverOf(list, 's3', 'p1')).toBeNull()
   })
 })

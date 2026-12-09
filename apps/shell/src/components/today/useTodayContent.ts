@@ -46,7 +46,8 @@ import {
   type NeedRow,
   type UpNextCard,
 } from '../../lib/today-cards'
-import { clockIn, minutesOf, shortClock, teacherDay, weekdayOf, type DayRow, type DaySection, type RollState } from '../../lib/teacher-day'
+import { clockIn, coverOf, minutesOf, shortClock, teacherDay, weekdayOf, withDatedTimes, type DayRow, type DaySection, type RollState } from '../../lib/teacher-day'
+import type { SectionTimetableResponseDto } from '@aibrains/shared-types'
 import type { DayItem } from '../home/phone/TodayLists'
 import type { DeckAbilities } from '../home/phone/TodayDeck'
 import { useNum, useWholeMoney } from '../home/phone/hooks'
@@ -233,7 +234,10 @@ const rank = (order: readonly string[], id: string) => {
  * server scopes a plain teacher's section list to their own classrooms, not a
  * leader's, so a leader's teach job passes its own list instead.
  */
-export function useTeacherToday(schoolId: string, own?: { sections: TeacherSectionItem[]; isLoading: boolean }): TeacherContent {
+export function useTeacherToday(
+  schoolId: string,
+  own?: { sections: TeacherSectionItem[]; isLoading: boolean; timetable?: SectionTimetableResponseDto },
+): TeacherContent {
   const { t } = useTranslation('dashboard')
   const num = useNum()
   const settings = useSettings()
@@ -270,7 +274,10 @@ export function useTeacherToday(schoolId: string, own?: { sections: TeacherSecti
       classPeriodId: s.classPeriodId,
     }))
     // A bell schedule answered without its list is no timetable, not an empty day.
-    const day = periods.data?.items ? teacherDay({ periods: periods.data.items, sections, weekday, now, roll }) : null
+    // The date's own bell times win over the weekly schedule (#1628 R4B-11).
+    const dated = own?.timetable?.periods ?? []
+    const bell = periods.data?.items ? withDatedTimes(periods.data.items, dated) : dated.length > 0 ? withDatedTimes([], dated) : null
+    const day = bell ? teacherDay({ periods: bell, sections, weekday, now, roll }) : null
     const started = (id: string) => {
       const row = day?.rows.find((r) => r.kind === 'class' && r.sectionId === id)
       return !day || !row || minutesOf(row.start) <= minutesOf(now)
@@ -300,6 +307,12 @@ export function useTeacherToday(schoolId: string, own?: { sections: TeacherSecti
     const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })) })
     const pill = { taken: { tone: 'success', label: t('phoneToday.day.taken') }, next: { tone: 'info', label: t('phoneToday.day.next') }, notTaken: { tone: 'warning', label: t('phoneToday.day.notTaken') } } as const
     const showDay = !!day && today.status !== 'no_school'
+    // Cover from approved leave; with `coverUnavailable` nothing is said either way.
+    const subOf = (sectionId: string, periodId: string, room: string | null) => {
+      const cover = coverOf(dated, sectionId, periodId)
+      if (cover !== null) return cover ? t('todayPage.coveredBy', { name: cover }) : t('todayPage.covered')
+      return room ? t('phoneToday.deck.upNext.room', { room }) : undefined
+    }
     const items: DayItem[] = showDay
       ? day.rows.map((r) =>
           r.kind === 'class'
@@ -307,7 +320,7 @@ export function useTeacherToday(schoolId: string, own?: { sections: TeacherSecti
                 key: r.key,
                 when: num(shortClock(r.start)),
                 title: r.subject && !r.name.includes(r.subject) ? t('phoneToday.day.classTitle', { name: r.name, subject: r.subject }) : r.name,
-                sub: r.room ? t('phoneToday.deck.upNext.room', { room: r.room }) : undefined,
+                sub: subOf(r.sectionId, r.key.slice(r.sectionId.length + 1), r.room),
                 pill: r.pill ? pill[r.pill] : undefined,
                 done: r.done,
               }
@@ -323,7 +336,7 @@ export function useTeacherToday(schoolId: string, own?: { sections: TeacherSecti
       classes: showDay && day.classes > 0 ? day.classes : null,
       needsComplete: needs !== null && (today.status === 'ready' || today.status === 'no_school'),
     }
-  }, [mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, t, num])
+  }, [own?.timetable, mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, t, num])
 }
 
 /** The accountant (T4). */
