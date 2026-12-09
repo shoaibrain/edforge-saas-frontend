@@ -15,6 +15,12 @@ describe('parseStudentsSearch', () => {
     expect(parseStudentsSearch({ status: 'all' }).status).toBe('all')
     expect(parseStudentsSearch({ status: 'active' }).status).toBeUndefined()
   })
+  it('opens the old guardians tab as the people view of families, and keeps a view only on families', () => {
+    expect(parseStudentsSearch({ tab: 'guardians' })).toMatchObject({ tab: 'families', view: 'people' })
+    expect(parseStudentsSearch({ tab: 'families', view: 'people' }).view).toBe('people')
+    expect(parseStudentsSearch({ tab: 'enrollments', view: 'people' }).view).toBeUndefined()
+    expect(parseStudentsSearch({ tab: 'families', view: 'x' }).view).toBeUndefined()
+  })
   it('keeps the family a phone opens', () => {
     expect(parseStudentsSearch({ tab: 'families', family: 'fam-1' })).toMatchObject({ tab: 'families', family: 'fam-1' })
     expect(parseStudentsSearch({ family: '' }).family).toBeUndefined()

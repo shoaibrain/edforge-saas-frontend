@@ -4384,7 +4384,8 @@
       "you": "This student",
       "alreadyInFamily": "This student already belongs to another family.",
       "createdButLinkConflict": "The family was created, but this student already belongs to another family and couldn't be linked."
-    }
+    },
+    "contactRequired": "Add a primary contact or the person who pays before saving the family."
   },
   "school": {
     "year": {
@@ -6153,7 +6154,9 @@
           "family_name": "family name"
         },
         "partial": "Showing {{count}} of {{total}} households.",
-        "loadMore": "Show more"
+        "loadMore": "Show more",
+        "households": "Households",
+        "views": "Show families as"
       },
       "import": {
         "subtitle": "Bring in many students from a spreadsheet. Every row is checked before anything is saved.",
@@ -6539,7 +6542,7 @@
         "testRecordSchoolOnly": "Only school-wide staff can mark test records."
       },
       "guardians": {
-        "tab": "Guardians",
+        "tab": "Parents & guardians",
         "heroLabel": "Guardians at a glance",
         "hero": {
           "guardians": "Guardians",
@@ -6547,17 +6550,9 @@
           "how": "Grouped by contact, so the same person can show twice if their details differ between children",
           "pick": "Pick one to show those guardians"
         },
-        "check": {
-          "missing": "not linked",
-          "missing_other": "not linked",
-          "failed": "link failed",
-          "failed_other": "links failed"
-        },
         "search": "Name, phone, email or child",
         "searchLabel": "Search guardians",
         "clearSearch": "Clear search",
-        "portal": "Portal",
-        "all": "All",
         "loadFailed": "Guardians couldn't be loaded.",
         "retry": "Try again",
         "staffOnly": "The guardian directory is for school staff",
@@ -6577,7 +6572,17 @@
         "partial": "Showing {{count}} of {{total}}.",
         "loadMore": "Show more",
         "showing": "Showing {{count}} guardian",
-        "showing_other": "Showing all {{count}} guardians"
+        "showing_other": "Showing all {{count}} guardians",
+        "toFix": "To fix",
+        "fix": {
+          "noPhone_one": "with no phone",
+          "noPhone_other": "with no phone",
+          "unlinked_one": "not on the portal",
+          "unlinked_other": "not on the portal",
+          "duplicates_one": "possible duplicate",
+          "duplicates_other": "possible duplicates"
+        },
+        "projection": "Not yet a contact: edit it from the child’s Family tab"
       },
       "documents": {
         "heading": "Documents",

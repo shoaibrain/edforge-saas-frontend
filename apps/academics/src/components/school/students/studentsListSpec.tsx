@@ -6,9 +6,10 @@
  * - `student` is the card's title and the table's first column; `sub`
  *   ("Grade 1 A · DPPSW-267", a flag after it) is the card's meta and the
  *   second line of that cell, never a column of its own.
- * - Classrooms and Family are priority 3: a tablet drops them, and so does
+ * - Classrooms is priority 3: a tablet drops it, and so does
  *   Quick look. Attendance is priority 2: Quick look drops it. Student,
- *   Guardian and Status stay beside Quick look.
+ *   Guardian (with the siblings at school under it) and Status stay
+ *   beside Quick look.
  *
  * The phone reads one server-paged list without rates, classrooms or
  * families, so it passes none: the card then reads the grade and the number.
@@ -110,21 +111,18 @@ export function studentsListSpec(ctx: StudentsSpecContext): ListSpec<StudentResp
     {
       id: 'guardian',
       label: t('school.students.col.guardian'),
-      value: (s) => <GuardianCell guardians={s.guardians} />,
-      card: 'none',
-      priority: 1,
-    },
-    {
-      id: 'family',
-      label: t('school.students.col.family'),
+      // The siblings at school as the guardian's second line (Round 4, Anchor 4): no family column of its own.
       value: (s) => {
         const n = ctx.siblingsOf?.(s) ?? 0
-        return n > 0 ? (
-          <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint-soft))] px-2.5 text-xs font-bold text-[rgb(var(--tint-ink))]">{t('school.students.siblingCount', { count: n })}</span>
-        ) : null
+        return (
+          <span className="flex flex-col items-start gap-0.5">
+            <GuardianCell guardians={s.guardians} />
+            {n > 0 && <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.siblingCount', { count: n })}</span>}
+          </span>
+        )
       },
       card: 'none',
-      priority: 3,
+      priority: 1,
     },
     ...(ctx.showRate
       ? [

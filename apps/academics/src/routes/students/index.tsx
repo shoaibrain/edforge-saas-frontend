@@ -1,6 +1,7 @@
 /**
  * Students module (/students): the school's students (the default tab), its
- * families (?tab=families), the guardian directory (?tab=guardians) and every
+ * families (?tab=families: households, or &view=people for the parents and
+ * guardians; the old ?tab=guardians opens the people view) and every
  * movement in and out this year (?tab=enrollments), in
  * components/school/students.
  */
@@ -10,7 +11,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { FileText, Plus, School, Upload } from 'lucide-react'
-import { Card, PageActions, PageHero, Tabs, cn, useIsPhone } from '@edforge/ui'
+import { Card, PageActions, PageHero, SegmentedControl, Tabs, cn, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
@@ -54,8 +55,8 @@ export function StudentsModule() {
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   if (!schoolId) return <NoSchoolGuard />
   if (isPhone) {
-    // Guardians live inside a family on a phone, so the guardian directory opens Families.
-    if (search.tab === 'families' || search.tab === 'guardians') return search.family ? <PhoneFamily familyId={search.family} /> : <PhoneFamilies />
+    // Guardians live inside a family on a phone, so the people view opens Families.
+    if (search.tab === 'families') return search.family ? <PhoneFamily familyId={search.family} /> : <PhoneFamilies />
     if (search.tab === 'enrollments') return <PhoneEnrollments />
     return <PhoneStudents />
   }
@@ -76,11 +77,11 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const { format } = useSchoolDate()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
+  const setView = useCallback((view: string) => navigate({ search: { tab: 'families', view: view === 'people' ? 'people' : undefined } as never, replace: true }), [navigate])
 
   const tabs = [
     { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
     { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items?.length || undefined },
-    { id: 'guardians', label: <span className="inline-flex items-center gap-1.5">{t('school.students.guardians.tab')}</span> },
     { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending.data || undefined },
   ]
 
@@ -139,11 +140,19 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
               </TabErrorBoundary>
             ) : active === 'families' ? (
               <TabErrorBoundary tabName={t('school.students.families.tab')}>
-                <FamiliesTab />
-              </TabErrorBoundary>
-            ) : active === 'guardians' ? (
-              <TabErrorBoundary tabName={t('school.students.guardians.tab')}>
-                <GuardiansTab />
+                <div className="flex flex-col gap-4">
+                  <SegmentedControl
+                    className="w-fit"
+                    value={search.view ?? 'households'}
+                    onChange={setView}
+                    aria-label={t('school.students.families.views')}
+                    tabs={[
+                      { id: 'households', label: t('school.students.families.households') },
+                      { id: 'people', label: t('school.students.guardians.tab') },
+                    ]}
+                  />
+                  {search.view === 'people' ? <GuardiansTab /> : <FamiliesTab />}
+                </div>
               </TabErrorBoundary>
             ) : (
               <TabErrorBoundary tabName={t('school.students.tab')}>

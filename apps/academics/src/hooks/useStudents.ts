@@ -19,6 +19,8 @@ import { toast } from 'sonner'
 import { duplicateGroupsOf } from '../lib/school/students'
 import {
   getStudents,
+  getContacts,
+  type ContactListQuery,
   type StudentListView,
   getStudent,
   getStudentProfile,
@@ -83,7 +85,7 @@ import type {
   SharedContact,
   SharedContactMember,
 } from '../types/wave1'
-import type { GuardianDirectoryPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
+import type { ContactListPageDto, GuardianDirectoryPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
 import { overviewKeys } from './useAcademicsOverview'
 import { familyKeys } from './useFamily'
@@ -105,6 +107,7 @@ export const studentKeys = {
   search: (schoolId: string, term: string) => [...studentKeys.lists(), schoolId, 'search', term] as const,
   guardians: (schoolId: string) => [...studentKeys.all, 'guardians', schoolId] as const,
   guardianDirectory: (schoolId: string, query: Omit<GuardianDirectoryQueryDto, 'cursor'>) => [...studentKeys.guardians(schoolId), query] as const,
+  contacts: (schoolId: string, query: Omit<ContactListQuery, 'cursor'>) => [...studentKeys.guardians(schoolId), 'contacts', query] as const,
   importJobs: (schoolId: string) => [...studentKeys.all, 'import-jobs', schoolId] as const,
   importJob: (schoolId: string, jobId: string) => [...studentKeys.importJobs(schoolId), jobId] as const,
   importMappings: (schoolId: string) => [...studentKeys.all, 'import-mappings', schoolId] as const,
@@ -719,6 +722,30 @@ export function useGuardianTotal(schoolId: string, query: Pick<GuardianDirectory
   return useQuery({
     queryKey: [...studentKeys.guardianDirectory(schoolId, query), 'total'],
     queryFn: () => getGuardianDirectory(schoolId, { ...query, limit: 1 }).then((p) => p.total),
+    enabled: enabled && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/** The school's contacts (Ed-Fi Contact), 50 a page; projection rows included. */
+export function useContacts(schoolId: string, query: Omit<ContactListQuery, 'cursor' | 'limit'>, enabled = true) {
+  return useInfiniteQuery<ContactListPageDto, Error>({
+    queryKey: studentKeys.contacts(schoolId, query),
+    queryFn: ({ pageParam }) => getContacts(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
+    enabled: enabled && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/** How many contacts match, from the server's total. */
+export function useContactTotal(schoolId: string, query: Pick<ContactListQuery, 'missingPhone' | 'portalLink'>, enabled = true) {
+  return useQuery({
+    queryKey: [...studentKeys.contacts(schoolId, query), 'total'],
+    queryFn: () => getContacts(schoolId, { ...query, limit: 1 }).then((p) => p.total),
     enabled: enabled && !!schoolId,
     staleTime: 60 * 1000,
     retry: false,

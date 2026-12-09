@@ -9,6 +9,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
+import type { ContactListPageDto } from '@aibrains/shared-types'
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -2421,6 +2422,29 @@ export async function createStudentAccount(studentId: string, schoolId: string, 
  */
 export async function getGuardianDirectory(schoolId: string, query: GuardianDirectoryQueryDto = {}): Promise<GuardianDirectoryPageDto> {
   return apiGet<GuardianDirectoryPageDto>(`/academics/schools/${schoolId}/guardians`, query)
+}
+
+/**
+ * The school's contacts, one adult per row (Ed-Fi Contact, #1625/#1626).
+ * `source: 'projection'` rows are guardians not yet back-filled into a
+ * Contact: listed so no one disappears, read-only until they are.
+ * GET /academics/schools/:schoolId/contacts
+ */
+export async function getContacts(schoolId: string, query: ContactListQuery = {}): Promise<ContactListPageDto> {
+  return apiGet<ContactListPageDto>(`/academics/schools/${schoolId}/contacts`, {
+    ...query,
+    ...(query.missingPhone !== undefined && { missingPhone: String(query.missingPhone) }),
+  })
+}
+
+export interface ContactListQuery {
+  search?: string
+  familyId?: string
+  missingPhone?: boolean
+  portalLink?: 'linked' | 'unlinked'
+  mode?: 'list' | 'candidateMatches'
+  limit?: number
+  cursor?: string
 }
 
 /** Every guardian of the school's current students, every page; for lists built in the browser. */

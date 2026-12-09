@@ -72,7 +72,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
     [ids, stamp, members.data],
   )
   const guardians = useMemo(
-    () => householdGuardians(children.flatMap((c) => (c.record ? [c.record] : [])), family?.primaryContact ?? null),
+    () => householdGuardians(children.flatMap((c) => (c.record ? [c.record] : [])), family?.primaryContact ?? null, (family as { payerContactId?: string | null } | undefined)?.payerContactId),
     [children, family],
   )
 

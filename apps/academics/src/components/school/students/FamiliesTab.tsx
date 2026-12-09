@@ -77,6 +77,7 @@ function familyRefusal(err: unknown, t: (k: string) => string): string {
   if (code === 'SIBLING_DISMISSAL_NEEDS_TWO') return t('school.students.families.refusal.needsTwo')
   if (code === 'STUDENT_NOT_FOUND') return t('school.students.families.refusal.studentGone')
   if (code === 'FAMILIES_STAFF_ONLY' || code === 'FAMILY_SEARCH_STAFF_ONLY') return t('school.students.families.refusal.staffOnly')
+  if (code === 'FAMILY_CONTACT_REQUIRED') return t('family.contactRequired')
   return message
 }
 

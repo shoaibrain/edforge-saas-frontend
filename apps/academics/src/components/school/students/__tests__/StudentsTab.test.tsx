@@ -658,11 +658,10 @@ describe('StudentsTab unrecorded attendance (S1-04)', () => {
 describe('StudentsTab on the list board (S8-02)', () => {
   const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent).filter(Boolean)
 
-  it('desktop shows every column; a tablet drops Classrooms and Family by CSS (priority 3)', () => {
+  it('desktop shows every column, no Family column (siblings sit under the guardian); a tablet drops Classrooms by CSS (priority 3)', () => {
     render(<StudentsTab />)
-    expect(heads()).toEqual(['Student', 'Classrooms', 'Primary guardian', 'Family', 'Attendance, this term', 'Status', 'Open'])
+    expect(heads()).toEqual(['Student', 'Classrooms', 'Primary guardian', 'Attendance, this term', 'Status', 'Open'])
     expect(screen.getByRole('columnheader', { name: 'Classrooms' })).toHaveClass('md:max-lg:hidden')
-    expect(screen.getByRole('columnheader', { name: 'Family' })).toHaveClass('md:max-lg:hidden')
     expect(screen.getByRole('columnheader', { name: 'Primary guardian' })).not.toHaveClass('md:max-lg:hidden')
   })
 

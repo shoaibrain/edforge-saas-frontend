@@ -8,7 +8,10 @@ import { STATUS_FILTERS, STUDENT_CHECKS, type StatusFilter, type StudentCheck } 
  * does not parse is dropped.
  */
 export interface StudentsModuleSearch {
-  tab?: 'families' | 'guardians' | 'enrollments'
+  /** The old Guardians tab (`?tab=guardians`) reads as Families' people view (Round 4, Anchor 4). */
+  tab?: 'families' | 'enrollments'
+  /** Families' view: households (the default, left out) or the parents and guardians. */
+  view?: 'people'
   /** One family on a phone (`?tab=families&family=<id>`). */
   family?: string
   /** The Students tab's search, trimmed. */
@@ -34,8 +37,10 @@ const SEARCH_MAX = 100
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
 
 export function parseStudentsSearch(search: Record<string, unknown>): StudentsModuleSearch {
+  const tab = opt(z.enum(['families', 'guardians', 'enrollments']), search.tab)
   return {
-    tab: opt(z.enum(['families', 'guardians', 'enrollments']), search.tab),
+    tab: tab === 'guardians' ? 'families' : tab,
+    view: tab === 'guardians' ? 'people' : tab === 'families' ? opt(z.enum(['people']), search.view) : undefined,
     family: opt(z.string().min(1).max(64), search.family),
     q: opt(z.coerce.string().trim().min(1).max(SEARCH_MAX), search.q),
     grade: opt(z.coerce.string().min(1).max(20), search.grade),

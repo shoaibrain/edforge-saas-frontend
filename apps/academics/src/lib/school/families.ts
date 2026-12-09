@@ -183,6 +183,8 @@ export interface HouseholdGuardian {
 export function householdGuardians(
   children: readonly (StudentLike & { guardians?: readonly (GuardianLike & { contactMasked?: boolean })[] })[],
   primaryContact: { name: string; phone?: string } | null,
+  /** The family's paying contact (#1625), when it has one: it marks that guardian, by contact id. */
+  payerContactId?: string | null,
 ): HouseholdGuardian[] {
   const contact = primaryContact ? normalizeName(primaryContact.name) : ''
   const out = new Map<string, HouseholdGuardian>()
@@ -193,6 +195,7 @@ export function householdGuardians(
       const seen = out.get(key)
       if (seen) {
         if (!seen.phone && g.phone) seen.phone = g.phone
+        if (payerContactId && (g as { contactId?: string }).contactId === payerContactId) seen.billed = true
         seen.hasPortalAccess ||= !!g.hasPortalAccess
         continue
       }
@@ -203,7 +206,7 @@ export function householdGuardians(
         phone: g.phone || null,
         masked: !!g.contactMasked,
         hasPortalAccess: !!g.hasPortalAccess,
-        billed: !!contact && normalizeName(name) === contact,
+        billed: payerContactId ? (g as { contactId?: string }).contactId === payerContactId : !!contact && normalizeName(name) === contact,
         studentId: child.studentId,
       })
     }
