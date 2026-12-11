@@ -75,8 +75,13 @@ export function usePeriodText() {
       const saved = row.name?.trim() ?? ''
       return !saved || isSlotName(saved, row.number, [t('periods.nameNoSet', { n: row.number }), t('periods.nameNoSet', { n: n(row.number) })]) ? slotName(set, row) : saved
     }
-    if (row.periodType === 'recess') return t('periods.recess')
-    if (row.periodType === 'lunch') return t('periods.lunch')
+    if (row.periodType === 'recess' || row.periodType === 'lunch') {
+      // A break the school named ("Tiffin") shows as saved; only the stock
+      // "Recess"/"Lunch" name reads as the type, in the person's language.
+      const label = t(row.periodType === 'recess' ? 'periods.recess' : 'periods.lunch')
+      const saved = row.name?.trim() ?? ''
+      return !saved || saved.toLowerCase() === row.periodType || saved === label ? label : saved
+    }
     return row.name
   }
   const range = (start: number, end: number) => t('periods.range', { from: clock(start), to: clock(end) })

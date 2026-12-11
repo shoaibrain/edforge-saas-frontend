@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { startAccountTrip } from '@edforge/config/account-sheet'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
-import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS, FRI } from './fixtures'
+import { BELL_ACADEMIC, BELL_EXAM, CLASS_PERIODS, FRI, UPPER } from './fixtures'
 
 const perms = vi.hoisted(() => ({ edit: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
@@ -123,6 +123,16 @@ describe('desktop (N5)', () => {
     const table = await screen.findByRole('table', { name: 'Fri periods' })
     const names = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent)
     expect(names).toEqual(['Fri P1', 'Computer lab', 'Period 8'])
+  })
+
+  it('shows a break by the name the school saved ("Tiffin"), and the stock name as its type', async () => {
+    serve({ periods: UPPER.map((p) => (p.classPeriodName === 'Recess' ? { ...p, classPeriodName: 'Tiffin' } : p)) })
+    nav.search = { set: 'set:Upper' }
+    renderPage()
+    const table = await screen.findByRole('table', { name: 'Upper periods' })
+    const names = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent)
+    expect(names[2]).toBe('Tiffin')
+    expect(names[5]).toBe('Lunch')
   })
 
   it('picks a set through the URL', async () => {

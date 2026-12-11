@@ -27,6 +27,7 @@ import { tenantService, type HolidaySource } from '@/services/tenant.service'
 import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCalendarBlock } from '@/services/calendar.service'
 import { calendarKeys } from '@/hooks/useCalendar'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
+import { useTenant } from '@/lib/shell-context'
 import type { PlanYear } from './plan'
 
 export const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
@@ -207,11 +208,15 @@ export function seedHolidays(seed: Seed): HolidayBody[] {
   ].sort((a, b) => a.date.localeCompare(b.date))
 }
 
-/** The seed list for a BS year, read only while its panel is open. */
+/**
+ * The seed list for a BS year, read only while its panel is open. The server
+ * finds an archetype's list only with the tenant's country as `region`.
+ */
 export function useHolidaySeedList(archetype: string, bsYear: number | null, open: boolean) {
+  const region = useTenant().country ?? undefined
   return useQuery({
-    queryKey: ['holiday-seeds', archetype, '', bsYear ?? 0],
-    queryFn: () => tenantService.getHolidaySeeds({ archetype, year: bsYear! }),
+    queryKey: ['holiday-seeds', archetype, region ?? '', bsYear ?? 0],
+    queryFn: () => tenantService.getHolidaySeeds({ archetype, region, year: bsYear! }),
     enabled: open && !!bsYear,
     staleTime: 60 * 60 * 1000,
   })
