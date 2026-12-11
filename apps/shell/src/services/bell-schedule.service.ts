@@ -7,20 +7,21 @@
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type { ExtraConfig } from '@edforge/api-client'
-import type {
-  ApplyBellSchedulePresetDto,
-  BellScheduleResponseDto,
-  BellScheduleListResponseDto,
-  CreateBellScheduleDto,
-  UpdateBellScheduleDto,
-} from '@aibrains/shared-types'
+import type { ApplyBellSchedulePresetDto, BellScheduleListResponseDto as PublishedBellScheduleListResponseDto } from '@aibrains/shared-types'
+import type { BellScheduleResponseDto, CreateBellScheduleDto, UpdateBellScheduleDto } from '@edforge/types/scheduling'
+
+export type BellScheduleListResponseDto = Omit<PublishedBellScheduleListResponseDto, 'items'> & {
+  items: BellScheduleResponseDto[]
+}
 
 // ============================================================================
 // BELL SCHEDULE CRUD
 // ============================================================================
 
-export async function getBellSchedules(schoolId: string): Promise<BellScheduleListResponseDto> {
-  return apiGet<BellScheduleListResponseDto>(`/schools/${schoolId}/bell-schedules`)
+/** Every bell set, or with `effectiveOn` only those in effect on that date. */
+export async function getBellSchedules(schoolId: string, effectiveOn?: string): Promise<BellScheduleListResponseDto> {
+  const path = `/schools/${schoolId}/bell-schedules`
+  return effectiveOn ? apiGet<BellScheduleListResponseDto>(path, { effectiveOn }) : apiGet<BellScheduleListResponseDto>(path)
 }
 
 export async function getBellSchedule(schoolId: string, bellScheduleId: string): Promise<BellScheduleResponseDto> {

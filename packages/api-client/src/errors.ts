@@ -51,6 +51,18 @@ export function readApiError(err: unknown): ApiErrorInfo {
   return { status, code, message, payload }
 }
 
+/** The few `errorCode` values that are domain codes rather than the HTTP status name. */
+export const DOMAIN_ERROR_CODES: readonly string[] = ['BLOCK_CONFLICTS_OPERATOR_DATES', 'NO_CURRENT_AY', 'SCHOOL_ID_MISMATCH']
+
+/** The domain code: `code`, else an allow-listed `errorCode`, else null. */
+export function readDomainCode(err: unknown): string | null {
+  const code = readApiError(err).code
+  if (code !== undefined) return code
+  const data = (err as ErrorLike | null | undefined)?.response?.data
+  const errorCode = data && typeof data === 'object' ? (data as Record<string, unknown>).errorCode : undefined
+  return typeof errorCode === 'string' && DOMAIN_ERROR_CODES.includes(errorCode) ? errorCode : null
+}
+
 export function isCode(err: unknown, ...codes: string[]): boolean {
   const code = readApiError(err).code
   return code !== undefined && codes.includes(code)
