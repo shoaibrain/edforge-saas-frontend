@@ -20,7 +20,6 @@
  * keeps it. A section header counts the whole section.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -83,7 +82,6 @@ function RowPill({ label, name, tone, busy, onPress }: { label: string; name: st
 export function PhoneStaff() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const push = usePush()
   const search = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
@@ -139,7 +137,7 @@ export function PhoneStaff() {
   const sendAgain = (row: PersonRow, userId: string) =>
     remind.mutate(userId, {
       onSuccess: () => void toast.success(t('staffLook.sent', { name: row.name })),
-      onError: (err) => resendFailed(err, { t, queryClient, openAccess: () => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: { tab: 'access' } }) }),
+      onError: (err) => resendFailed(err, { t, openAccess: () => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: { tab: 'access' } }) }),
     })
   /** Invite (no sign-in, and the server would give one) or Remind (invited, not signed in); admins only. */
   const pillOf = (r: PersonRow) => {

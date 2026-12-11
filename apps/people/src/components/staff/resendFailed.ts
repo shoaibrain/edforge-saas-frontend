@@ -3,7 +3,8 @@
  * from. A login whose email is a placeholder can never accept an invite: the
  * way out is Change login email, offered right here when the caller knows the
  * login is eligible, otherwise on the Access tab. A login that moved or no
- * longer exists means the list was stale: it reloads.
+ * longer exists means the list was stale: it reloads (here, or by the
+ * caller's mutation when it passes no query client).
  */
 import { toast } from 'sonner'
 import type { QueryClient } from '@tanstack/react-query'
@@ -12,7 +13,7 @@ import { resendInvitationError, type Translate } from '../../lib/staff-lifecycle
 
 export function resendFailed(
   err: unknown,
-  { t, queryClient, changeEmail, openAccess }: { t: Translate; queryClient: QueryClient; changeEmail?: () => void; openAccess?: () => void },
+  { t, queryClient, changeEmail, openAccess }: { t: Translate; queryClient?: QueryClient; changeEmail?: () => void; openAccess?: () => void },
 ): void {
   const kind = resendInvitationError(err)
   if (kind === 'notDeliverable') {
@@ -26,7 +27,7 @@ export function resendFailed(
   }
   if (kind === 'gone') {
     toast.info(t('resend.gone'))
-    invalidatePeople(queryClient)
+    if (queryClient) invalidatePeople(queryClient)
     return
   }
   toast.error(t('staffLook.sendFailed'))
