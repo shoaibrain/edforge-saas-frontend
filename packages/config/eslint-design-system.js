@@ -308,7 +308,7 @@ export default [
   },
   {
     // UI/UX final sprint exit gate — the inline-style → token/className sweep
-    // is complete across operator surfaces AND the marketing landing, so
+    // is complete across operator surfaces, so
     // no-presentation-style-objects is a hard error on apps/** (above). These
     // paths are intentionally NOT yet migrated and stay warnings so the gate can
     // hold without churning code we are deferring on purpose:

@@ -6,7 +6,7 @@ export default function PrivacyPage() {
   }, [])
 
   return (
-    <div className="pt-20 min-h-screen">
+    <div>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-2 tracking-tight">Privacy Policy</h1>
         <p className="text-sm text-muted-foreground mb-12">Last updated: July 2026</p>

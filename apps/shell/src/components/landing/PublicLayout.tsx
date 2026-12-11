@@ -1,35 +1,29 @@
-import { Outlet, useLocation } from '@tanstack/react-router'
+import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { Navbar } from './Navbar'
-import { Footer } from './Footer'
-import './landing.css'
 
 export function PublicLayout() {
   const location = useLocation()
 
-  // Scroll to top on route change
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [location.pathname])
 
   return (
-    <div className="landing-page relative min-h-screen bg-background text-foreground">
-      {/* Skip to content link for accessibility */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg"
-      >
-        Skip to content
-      </a>
-
-      <Navbar />
-
-      {/* Main content */}
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-border">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+          <Link to="/login" className="flex items-center gap-2 font-semibold text-foreground">
+            <img src="/logo.svg" alt="" className="h-7 w-7" />
+            EdForge
+          </Link>
+          <Link to="/login" className="text-sm font-medium text-primary hover:underline">
+            Sign in
+          </Link>
+        </div>
+      </header>
       <main id="main-content">
         <Outlet />
       </main>
-
-      <Footer />
     </div>
   )
 }

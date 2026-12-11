@@ -61,14 +61,10 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
-const LandingPageV2 = lazy(() => import('./components/landing-v2/LandingPageV2').then((m) => ({ default: m.LandingPageV2 })))
 const PublicLayout = lazyRouteComponent(() => import('./components/landing/PublicLayout'), 'PublicLayout')
-const AboutPage = lazyRouteComponent(() => import('./components/landing/pages/AboutPage'))
-const ContactPage = lazyRouteComponent(() => import('./components/landing/pages/ContactPage'))
 const PrivacyPage = lazyRouteComponent(() => import('./components/landing/pages/PrivacyPage'))
 const TermsPage = lazyRouteComponent(() => import('./components/landing/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/landing/pages/SecurityPage'))
-const AccessibilityPage = lazyRouteComponent(() => import('./components/landing/pages/AccessibilityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
@@ -346,24 +342,15 @@ function IndexPage() {
       return
     }
 
-    // If authenticated, redirect to home. Otherwise show landing page.
     if (isAuthenticatedState && user) {
       navigate({ to: '/home', replace: true })
+    } else if (!isAuthenticatedState) {
+      navigate({ to: '/login', replace: true })
     }
-    // Unauthenticated users see the landing page (no redirect to /login)
   }, [isAuthenticatedState, isLoading, user, navigate, isOAuthCallback])
 
   if (isOAuthCallback) {
     return <OAuthCallbackHandler />
-  }
-
-  // Unauthenticated visitors land on the V2 marketing page.
-  if (!isLoading && !isAuthenticatedState) {
-    return (
-      <Suspense fallback={<LoadingScreen message="Loading..." />}>
-        <LandingPageV2 />
-      </Suspense>
-    )
   }
 
   return isAuthenticatedState ? <AppStartLoader /> : <LoadingScreen />
@@ -376,7 +363,7 @@ const indexRoute = createRoute({
 })
 
 // ============================================================================
-// PUBLIC ROUTES - Landing page sub-pages (about, contact, etc.)
+// PUBLIC ROUTES - legal pages linked from the sign-in footer
 // ============================================================================
 
 const publicRoute = createRoute({
@@ -384,18 +371,6 @@ const publicRoute = createRoute({
   id: '_public',
   component: PublicLayout,
   errorComponent: PublicErrorBoundary,
-})
-
-const aboutRoute = createRoute({
-  getParentRoute: () => publicRoute,
-  path: '/about',
-  component: AboutPage,
-})
-
-const contactRoute = createRoute({
-  getParentRoute: () => publicRoute,
-  path: '/contact',
-  component: ContactPage,
 })
 
 const privacyRoute = createRoute({
@@ -414,15 +389,6 @@ const securityLandingRoute = createRoute({
   getParentRoute: () => publicRoute,
   path: '/security',
   component: SecurityLandingPage,
-})
-
-// /legal/accessibility — stub linked from the landing-v2 footer.
-// Real copy is a marketing/legal follow-up; the stub exists so the footer
-// link resolves without a 404.
-const legalAccessibilityRoute = createRoute({
-  getParentRoute: () => publicRoute,
-  path: '/legal/accessibility',
-  component: AccessibilityPage,
 })
 
 // Keep the /auth/callback route as a fallback
@@ -987,12 +953,9 @@ const routeTree = rootRoute.addChildren([
   authCallbackRoute,
   onboardingRoute,
   publicRoute.addChildren([
-    aboutRoute,
-    contactRoute,
     privacyRoute,
     termsRoute,
     securityLandingRoute,
-    legalAccessibilityRoute,
   ]),
   protectedRoute.addChildren([
     homeRoute,

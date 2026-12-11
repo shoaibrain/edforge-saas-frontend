@@ -24,33 +24,6 @@ const PABSON_AUTH_VISUALS_ENABLED = process.env.PABSON_VISUAL_AUTH === '1'
 test.describe('Design system visual baselines — public surfaces', () => {
   test.skip(!VISUAL_REGRESSION_ENABLED, 'Set VISUAL_REGRESSION=1 to capture/review screenshots.')
 
-  test('landing preview hero — light', async ({ page }) => {
-    const consoleErrors = await collectConsoleErrors(page)
-    await page.goto('/_landing-preview')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page).toHaveScreenshot('landing-preview-hero-light.png', {
-      fullPage: true,
-      animations: 'disabled',
-    })
-    await expectNoConsoleErrors(consoleErrors)
-  })
-
-  test('landing preview hero — dark preference', async ({ page }) => {
-    const consoleErrors = await collectConsoleErrors(page)
-    await page.addInitScript(() => {
-      window.localStorage.setItem('edforge-theme', JSON.stringify({ state: { theme: 'dark' }, version: 0 }))
-      document.documentElement.classList.add('dark')
-      document.documentElement.style.colorScheme = 'dark'
-    })
-    await page.goto('/_landing-preview')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page).toHaveScreenshot('landing-preview-hero-dark.png', {
-      fullPage: true,
-      animations: 'disabled',
-    })
-    await expectNoConsoleErrors(consoleErrors)
-  })
-
   test('design-system form primitives — light', async ({ page }) => {
     const consoleErrors = await collectConsoleErrors(page)
     await page.goto('/dev/design-system')

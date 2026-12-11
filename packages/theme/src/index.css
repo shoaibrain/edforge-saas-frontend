@@ -55,6 +55,4 @@
 /* Signature animated-icon engine (tokens + keyframes + triggers) */
 @import './icon-motion.css';
 
-/* Landing V2 tokens — scoped to html[data-surface="landing"], safe to load globally */
-@import './landing-tokens.css';
 

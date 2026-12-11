@@ -1,5 +1,4 @@
 import {
-  Accordion,
   Button,
   Card,
   CardContent,
@@ -35,7 +34,6 @@ import {
   DataTableMoreFilters,
   TableBulkBar,
   TablePresetTabs,
-  Tag,
   Tabs,
   Text,
   Textarea,
@@ -340,7 +338,7 @@ export default function DesignSystemDevPage() {
           </Stack>
         </SectionCard>
 
-        <SectionCard title="Cards, tags, and typography">
+        <SectionCard title="Cards and typography">
           <div className="grid gap-4 md:grid-cols-2">
             <Card role="button" onClick={() => undefined}>
               <CardHeader>
@@ -349,34 +347,12 @@ export default function DesignSystemDevPage() {
                 </Heading>
               </CardHeader>
               <CardContent>
-                <Stack space="sm">
-                  <Text>
-                    Use Tab, Enter, and Space to verify semantic focus and activation.
-                  </Text>
-                  <Inline gap="sm">
-                    <Tag>Static tag</Tag>
-                    <Tag role="button" onClick={() => undefined} variant="teal">
-                      Clickable tag
-                    </Tag>
-                  </Inline>
-                </Stack>
+                <Text>
+                  Use Tab, Enter, and Space to verify semantic focus and activation.
+                </Text>
               </CardContent>
             </Card>
 
-            <Accordion
-              items={[
-                {
-                  id: 'states',
-                  trigger: 'Component states',
-                  panel: 'Default, hover, active, focus-visible, disabled, and loading are required for interactive primitives.',
-                },
-                {
-                  id: 'motion',
-                  trigger: 'Motion',
-                  panel: 'Durations and easings use semantic motion tokens and should remain restrained.',
-                },
-              ]}
-            />
           </div>
         </SectionCard>
 
