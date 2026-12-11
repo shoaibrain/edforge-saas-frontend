@@ -63,5 +63,22 @@
     "shorter": "{{n}} मिनेट छोटो",
     "longer": "{{n}} मिनेट लामो",
     "remove": "हटाउनुहोस्"
+  },
+  "term": {
+    "dragHint": "सत्र कहाँ सकिन्छ भनेर सार्न ह्यान्डल तान्नुहोस्",
+    "yearSpan": "{{from}} → {{to}} {{year}}",
+    "monthsLabel": "महिना अनुसार सत्र, {{year}}",
+    "monthTerm": "{{month}}, {{term}}",
+    "monthNone": "{{month}}, कुनै सत्र छैन",
+    "fallbackName": "सत्र {{n}}",
+    "boundary": "{{a}} र {{b}} बीचको सीमा",
+    "after": "{{month}} पछि",
+    "keyHint": "बायाँ र दायाँ एरोले यो सीमा एक महिना सार्छ।",
+    "cardsLabel": "सत्रहरू",
+    "nameLabel": "सत्र {{n}} को नाम",
+    "dayMonth": "{{day}} {{month}}",
+    "range": "{{from}} – {{to}}",
+    "daysUnit_one": "विद्यालय दिन",
+    "daysUnit_other": "विद्यालय दिन"
   }
 }

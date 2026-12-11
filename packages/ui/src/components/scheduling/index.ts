@@ -12,3 +12,5 @@ export {
   type FitCheck,
   type FitIssue,
 } from './bellMath'
+export { MonthRibbon, TermBars, type MonthRibbonProps } from './MonthRibbon'
+export { MAX_TERMS, moveTermBoundary, splitYear, termOfMonth, termRange, type TermRange, type TermSpan } from './termMath'

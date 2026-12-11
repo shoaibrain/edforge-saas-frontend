@@ -63,5 +63,22 @@
     "shorter": "{{n}} minutes shorter",
     "longer": "{{n}} minutes longer",
     "remove": "Remove"
+  },
+  "term": {
+    "dragHint": "Drag a handle to move where a term ends",
+    "yearSpan": "{{from}} → {{to}} {{year}}",
+    "monthsLabel": "Terms by month, {{year}}",
+    "monthTerm": "{{month}}, {{term}}",
+    "monthNone": "{{month}}, no term",
+    "fallbackName": "Term {{n}}",
+    "boundary": "Boundary between {{a}} and {{b}}",
+    "after": "after {{month}}",
+    "keyHint": "Arrow left and right move this boundary by one month.",
+    "cardsLabel": "Terms",
+    "nameLabel": "Name of term {{n}}",
+    "dayMonth": "{{day}} {{month}}",
+    "range": "{{from}} – {{to}}",
+    "daysUnit_one": "school day",
+    "daysUnit_other": "school days"
   }
 }
