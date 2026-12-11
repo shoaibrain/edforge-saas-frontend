@@ -243,7 +243,7 @@ export type LoginEmailChangeError =
 /** A failed login email change, branching on the server's code and reason only. `name` is the first name. */
 export function loginEmailChangeError(err: unknown, t: Translate, name: string): LoginEmailChangeError {
   const { status, code, payload } = readApiError(err)
-  const shown = (key: string, tone: RefusalTone = 'warning', reload = false): LoginEmailChangeError =>
+  const shown = (key: string, tone: RefusalTone = 'warning', reload = false): Extract<LoginEmailChangeError, { kind: 'shown' }> =>
     ({ kind: 'shown', text: t(`changeEmail.error.${key}`, { name }), tone, ...(reload && { reload }) })
   switch (code) {
     case 'IDEMPOTENCY_KEY_FAILED': return { kind: 'retry' }

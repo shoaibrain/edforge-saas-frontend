@@ -279,7 +279,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     const dialog = await fillAndConfirm(user)
     await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
     const emailField = await within(dialog).findByLabelText(/New login email/)
-    expect(emailField).toHaveValue(' Asha@School.Example ')
+    expect(emailField).toHaveValue('Asha@School.Example')
     expect(emailField).toHaveAccessibleDescription(expect.stringContaining(words))
     await waitFor(() => expect(emailField).toHaveFocus())
     await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
