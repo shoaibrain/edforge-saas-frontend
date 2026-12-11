@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { mountCrayonLogo, type CrayonLogo as CrayonLogoEngine, type CrayonMode } from './crayonLogoEngine'
 import { svgGeometrySupported, type MarkPart } from './svg'
 
-export interface CrayonLogoProps {
+interface CrayonLogoProps {
   /** Which strokes are colored in */
   parts: Record<MarkPart, boolean>
   mode: CrayonMode
@@ -11,6 +11,11 @@ export interface CrayonLogoProps {
   reducedMotion: boolean
   /** Short handwritten line under the logo; decorative, the form carries the real status */
   caption: string
+  /**
+   * `compact` draws the mark 58px wide with the caption beside it. Phones are
+   * always compact (sign-in.css); pass it to compact a card on larger screens.
+   */
+  size?: 'regular' | 'compact'
 }
 
 /**
@@ -18,7 +23,7 @@ export interface CrayonLogoProps {
  * from assistive tech, and every state it shows is also expressed by the form
  * (field errors, button label, headings).
  */
-export function CrayonLogo({ parts, mode, shakeSignal, reducedMotion, caption }: CrayonLogoProps) {
+export function CrayonLogo({ parts, mode, shakeSignal, reducedMotion, caption, size = 'regular' }: CrayonLogoProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const confettiRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<CrayonLogoEngine | null>(null)
@@ -50,7 +55,7 @@ export function CrayonLogo({ parts, mode, shakeSignal, reducedMotion, caption }:
   }, [shakeSignal])
 
   return (
-    <div className="si-logo">
+    <div className="si-logo" data-size={size}>
       <div className="si-confetti" ref={confettiRef} aria-hidden="true" />
       <svg ref={svgRef} viewBox="-14 -18 228 196" aria-hidden="true" focusable="false" />
       <p className="si-logo-caption" aria-hidden="true">{caption}</p>

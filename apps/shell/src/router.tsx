@@ -45,7 +45,7 @@ import { toasterPlacement } from './lib/toaster'
 import { useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
-import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
+import { PublicErrorBoundary } from './components/public/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
 import { validateAuditSearch } from './lib/audit-trail'
 import { validateYearSearch } from './pages/academics-setup/year/search'
@@ -61,10 +61,10 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
-const PublicLayout = lazyRouteComponent(() => import('./components/landing/PublicLayout'), 'PublicLayout')
-const PrivacyPage = lazyRouteComponent(() => import('./components/landing/pages/PrivacyPage'))
-const TermsPage = lazyRouteComponent(() => import('./components/landing/pages/TermsPage'))
-const SecurityLandingPage = lazyRouteComponent(() => import('./components/landing/pages/SecurityPage'))
+const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
+const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
+const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
+const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))

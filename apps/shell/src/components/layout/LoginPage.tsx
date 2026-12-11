@@ -1,10 +1,13 @@
 /**
  * Login Page
  *
- * Embedded Cognito sign-in (no hosted-UI redirect) on the "school town" scene.
- * The card's logo is a crayon drawing that colors itself in as the form is
- * completed: a valid email colors the base bar, a password the middle bar,
- * and signing in the stem. See docs/design-system/prototypes/sign-in.html.
+ * Embedded Cognito sign-in (no hosted-UI redirect) in the card of the
+ * signed-out scene (AuthLayout). The card's logo is a crayon drawing that
+ * colors itself in as the form is completed: a valid email colors the base
+ * bar, a password the middle bar, and signing in the stem.
+ *
+ * Accounts are created by schools, so there is no way to sign up here: a
+ * hint under the button sends people to their school office.
  *
  * Flows: sign in → /home; NEW_PASSWORD_REQUIRED → set a new password (Cognito
  * policy shown as rule chips) → /home; a TOTP second step asks for the
@@ -60,8 +63,6 @@ interface NewPasswordValues {
   newPassword: string
   confirmPassword: string
 }
-
-const ACCESS_REQUEST_HREF = 'mailto:shoaib@edforge.app?subject=EdForge%20Access%20Request'
 
 export function LoginPage() {
   const isStoreAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -291,7 +292,7 @@ export function LoginPage() {
   ) : null
 
   return (
-    <AuthLayout>
+    <AuthLayout busy={submitting}>
       <CrayonLogo
         parts={parts}
         mode={logoMode}
@@ -302,8 +303,10 @@ export function LoginPage() {
 
       {view === 'signin' && (
         <>
-          <h1 className="si-heading">{t('signInHeading', 'Sign in')}</h1>
-          <p className="si-lede">{t('signInSubheading', 'to continue to EdForge')}</p>
+          <div className="si-head">
+            <h1 className="si-heading">{t('signInHeading', 'Sign in')}</h1>
+            <p className="si-lede">{t('signInSubheading', 'to continue to EdForge')}</p>
+          </div>
           {errorAlert}
           <FormProvider {...signInForm}>
             <form className="si-form" onSubmit={handleSignIn} noValidate>
@@ -313,20 +316,21 @@ export function LoginPage() {
                 label={t('email', 'Email')}
                 placeholder="you@school.edu"
                 autoComplete="username"
-                inputClassName="min-h-12 rounded-xl"
+                inputClassName="si-input"
                 disabled={submitting}
               />
-              <AuthTextField
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                label={t('password', 'Password')}
-                autoComplete="current-password"
-                inputClassName="min-h-12 rounded-xl"
-                disabled={submitting}
-                suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
-              />
-              <div className="si-row-end">
-                <Link to="/forgot-password" className="si-link">
+              {/* The reset link sits on the Password label's row; after the field in tab order. */}
+              <div className="si-field-aside">
+                <AuthTextField
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  label={t('password', 'Password')}
+                  autoComplete="current-password"
+                  inputClassName="si-input"
+                  disabled={submitting}
+                  suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
+                />
+                <Link to="/forgot-password" className="si-link si-aside-link">
                   {t('forgotPassword', 'Forgot your password?')}
                 </Link>
               </div>
@@ -335,18 +339,20 @@ export function LoginPage() {
               </Button>
             </form>
           </FormProvider>
-          <a href={ACCESS_REQUEST_HREF} className="si-secondary">
-            {t('requestAccess', 'Request access')}
-          </a>
+          <p className="si-hint">
+            {t('schoolAccountsHint', "Accounts are created by your school. Can't sign in? Ask your school office.")}
+          </p>
         </>
       )}
 
       {view === 'new-password' && (
         <>
-          <h1 className="si-heading">{t('setNewPasswordHeading', 'Set a new password')}</h1>
-          <p className="si-lede">
-            {t('setNewPasswordSubheading', 'Your administrator created your account with a temporary password. Please choose a new password to continue.')}
-          </p>
+          <div className="si-head">
+            <h1 className="si-heading">{t('setNewPasswordHeading', 'Set a new password')}</h1>
+            <p className="si-lede">
+              {t('setNewPasswordSubheading', 'Your administrator created your account with a temporary password. Please choose a new password to continue.')}
+            </p>
+          </div>
           {errorAlert}
           <FormProvider {...newPasswordForm}>
             <form className="si-form" onSubmit={handleSetNewPassword} noValidate>
@@ -356,7 +362,7 @@ export function LoginPage() {
                 label={t('newPassword', 'New password')}
                 autoComplete="new-password"
                 autoFocus
-                inputClassName="min-h-12 rounded-xl"
+                inputClassName="si-input"
                 disabled={submitting}
                 suffix={<PasswordToggle shown={showNewPassword} onToggle={() => setShowNewPassword((s) => !s)} />}
               />
@@ -365,7 +371,7 @@ export function LoginPage() {
                 type={showNewPassword ? 'text' : 'password'}
                 label={t('confirmPassword', 'Confirm password')}
                 autoComplete="new-password"
-                inputClassName="min-h-12 rounded-xl"
+                inputClassName="si-input"
                 disabled={submitting}
               />
               <ul className="si-rules" aria-label={t('passwordRules.listLabel', 'Password requirements')}>
@@ -394,8 +400,10 @@ export function LoginPage() {
 
       {view === 'totp' && (
         <>
-          <h1 className="si-heading">{t('twoStep.heading')}</h1>
-          <p className="si-lede">{t('twoStep.subheading')}</p>
+          <div className="si-head">
+            <h1 className="si-heading">{t('twoStep.heading')}</h1>
+            <p className="si-lede">{t('twoStep.subheading')}</p>
+          </div>
           {errorAlert}
           <form className="si-form" onSubmit={handleTotpCode} noValidate>
             <Field label={t('twoStep.code')} controlId="totpCode" helperText={t('twoStep.hint')} optionalText={null}>
@@ -411,7 +419,7 @@ export function LoginPage() {
                 onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 autoFocus
                 disabled={submitting}
-                className="si-code min-h-12 rounded-xl"
+                className="si-input si-code"
               />
             </Field>
             <Button

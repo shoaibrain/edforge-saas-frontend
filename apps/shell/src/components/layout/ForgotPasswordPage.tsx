@@ -2,7 +2,7 @@
  * Forgot Password Page
  *
  * Two-step Cognito password reset (Amplify v6 resetPassword /
- * confirmResetPassword) on the same scene and crayon logo as sign-in: a valid
+ * confirmResetPassword) in the same card, scene and crayon logo as sign-in: a valid
  * email colors the base bar, a sent code the middle bar, and a new password
  * that meets the policy the stem. Coexists with the NEW_PASSWORD_REQUIRED
  * first-login flow on LoginPage.
@@ -44,7 +44,6 @@ interface ResetValues {
 
 export const RESEND_COOLDOWN_SECONDS = 30
 const DONE_HOLD_MS = 1400
-
 function useCountdown(): [number, () => void] {
   const [remaining, setRemaining] = useState(0)
   useEffect(() => {
@@ -246,21 +245,24 @@ export function ForgotPasswordPage() {
   ) : null
 
   return (
-    <AuthLayout>
+    <AuthLayout busy={submitting} step={step}>
       <CrayonLogo
         parts={parts}
         mode={logoMode}
         shakeSignal={shakeSignal}
         reducedMotion={reducedMotion}
         caption={t(`resetCaption.${captionKey}`, captionFallback[captionKey])}
+        size={step === 'confirm-reset' ? 'compact' : 'regular'}
       />
 
       {step === 'request-code' && (
         <>
-          <h1 className="si-heading">{t('forgotPasswordHeading', 'Reset your password')}</h1>
-          <p className="si-lede">
-            {t('forgotPasswordSubheading', "Enter the email address on your account and we'll send you a verification code.")}
-          </p>
+          <div className="si-head">
+            <h1 className="si-heading">{t('forgotPasswordHeading', 'Reset your password')}</h1>
+            <p className="si-lede">
+              {t('forgotPasswordSubheading', "Enter the email address on your account and we'll send you a verification code.")}
+            </p>
+          </div>
           {errorAlert}
           <FormProvider {...emailForm}>
             <form className="si-form" onSubmit={handleRequestCode} noValidate>
@@ -270,7 +272,7 @@ export function ForgotPasswordPage() {
                 label={t('email', 'Email')}
                 placeholder="you@school.edu"
                 autoComplete="username"
-                inputClassName="min-h-12 rounded-xl"
+                inputClassName="si-input"
                 disabled={submitting}
               />
               <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
@@ -288,13 +290,15 @@ export function ForgotPasswordPage() {
 
       {step === 'confirm-reset' && (
         <>
-          <h1 className="si-heading">{t('verificationCodeHeading', 'Enter verification code')}</h1>
-          <p className="si-lede">
-            {t('verificationCodeSubheading', {
-              defaultValue: "If an account exists for {{email}}, we've sent a 6-digit code. Enter it below along with your new password.",
-              email: sentTo,
-            })}
-          </p>
+          <div className="si-head">
+            <h1 className="si-heading">{t('verificationCodeHeading', 'Enter verification code')}</h1>
+            <p className="si-lede">
+              {t('verificationCodeSubheading', {
+                defaultValue: "If an account exists for {{email}}, we've sent a 6-digit code. Enter it below along with your new password.",
+                email: sentTo,
+              })}
+            </p>
+          </div>
           {errorAlert}
           {infoNote}
           <FormProvider {...resetForm}>
@@ -305,7 +309,7 @@ export function ForgotPasswordPage() {
                 autoComplete="one-time-code"
                 autoFocus
                 maxLength={12}
-                inputClassName="min-h-12 rounded-xl tracking-widest"
+                inputClassName="si-input si-code"
                 disabled={submitting}
               />
               <AuthTextField
@@ -313,7 +317,7 @@ export function ForgotPasswordPage() {
                 type={showPassword ? 'text' : 'password'}
                 label={t('newPassword', 'New password')}
                 autoComplete="new-password"
-                inputClassName="min-h-12 rounded-xl"
+                inputClassName="si-input"
                 disabled={submitting}
                 suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
               />
@@ -322,7 +326,7 @@ export function ForgotPasswordPage() {
                 type={showPassword ? 'text' : 'password'}
                 label={t('confirmPassword', 'Confirm password')}
                 autoComplete="new-password"
-                inputClassName="min-h-12 rounded-xl"
+                inputClassName="si-input"
                 disabled={submitting}
               />
               <ul className="si-rules" aria-label={t('passwordRules.listLabel', 'Password requirements')}>
