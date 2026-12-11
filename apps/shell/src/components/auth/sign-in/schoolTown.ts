@@ -19,7 +19,7 @@
 import type { TimeOfDay } from '../../../lib/greeting'
 import { clamp, createSvg, lerp, now, setTransform } from './svg'
 
-export interface SchoolTownOptions {
+interface SchoolTownOptions {
   reducedMotion: boolean
   /** Play the arrival: the grass line draws, then the pieces drop in one at a time. */
   arrival: boolean

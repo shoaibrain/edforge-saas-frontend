@@ -9,18 +9,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslation } from '@edforge/i18n'
-import { getTimeOfDay, type TimeOfDay } from '../../lib/greeting'
 import { SchoolTownScene } from './sign-in/SchoolTownScene'
+import { DEVANAGARI_LETTERS, LATIN_LETTERS, useTimeOfDay } from './sign-in/scene'
 import { BrandMark } from './BrandMark'
 import { AuthFooter } from './AuthFooter'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
 import './sign-in/sign-in.css'
 
-export const LATIN_LETTERS = ['A', 'B', 'C'] as const
-export const DEVANAGARI_LETTERS = ['क', 'ख', 'ग'] as const
-
 /** The arrival plays once per browser session (sessionStorage), and never with reduced motion. */
-export const ARRIVAL_KEY = 'edforge-town-arrived'
+const ARRIVAL_KEY = 'edforge-town-arrived'
 
 function useArrivalOnce(): boolean {
   const [arrive] = useState(() => {
@@ -39,15 +36,6 @@ function useArrivalOnce(): boolean {
     }
   }, [])
   return arrive
-}
-
-export function useTimeOfDay(): TimeOfDay {
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(getTimeOfDay)
-  useEffect(() => {
-    const id = window.setInterval(() => setTimeOfDay(getTimeOfDay()), 60_000)
-    return () => window.clearInterval(id)
-  }, [])
-  return timeOfDay
 }
 
 interface AuthLayoutProps {

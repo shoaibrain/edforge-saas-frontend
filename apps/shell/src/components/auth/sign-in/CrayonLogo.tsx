@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { mountCrayonLogo, type CrayonLogo as CrayonLogoEngine, type CrayonMode } from './crayonLogoEngine'
 import { svgGeometrySupported, type MarkPart } from './svg'
 
-export interface CrayonLogoProps {
+interface CrayonLogoProps {
   /** Which strokes are colored in */
   parts: Record<MarkPart, boolean>
   mode: CrayonMode

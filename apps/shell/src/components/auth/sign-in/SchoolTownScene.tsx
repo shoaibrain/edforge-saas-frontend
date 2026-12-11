@@ -3,7 +3,7 @@ import type { TimeOfDay } from '../../../lib/greeting'
 import { mountSchoolTown, TOWN_VIEWBOX, type SchoolTown } from './schoolTown'
 import { svgGeometrySupported } from './svg'
 
-export interface SchoolTownSceneProps {
+interface SchoolTownSceneProps {
   timeOfDay: TimeOfDay
   letters: readonly [string, string, string]
   devanagari: boolean

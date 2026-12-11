@@ -15,7 +15,6 @@ export function createSvg<K extends keyof SVGElementTagNameMap>(
 
 export const clamp = (x: number, min = 0, max = 1) => Math.min(max, Math.max(min, x))
 export const lerp = (a: number, b: number, u: number) => a + (b - a) * u
-export const bump = (u: number) => Math.sin(Math.PI * clamp(u))
 export const easeInOut = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2)
 export const now = () => performance.now() / 1000
 export const setTransform = (node: Element, value: string) => node.setAttribute('transform', value)
