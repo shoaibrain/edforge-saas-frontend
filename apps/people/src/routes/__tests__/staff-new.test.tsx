@@ -23,7 +23,7 @@ const rosterRows = vi.hoisted(() => [
 ])
 vi.mock('../../hooks/usePeopleData', () => ({ usePeopleRoster: () => ({ rows: rosterRows, counts: { onStaff: 12 } }) }))
 vi.mock('../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-hill', 'Hill School']]) }) }))
-vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Rehire ${staff.firstName}`} /> }))
+vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Rehire ${staff.firstName}`} />, resendFailed: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 const tenant = vi.hoisted(() => ({ archetype: null as string | null }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: tenant.archetype }) }))
@@ -98,6 +98,23 @@ describe('Add staff', () => {
     await user.click(screen.getByRole('button', { name: 'Add and send login' }))
     expect(staffService.createStaffWithUser).toHaveBeenCalledWith(expect.objectContaining({ createUserAccount: true, globalRole: 'TenantUser' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'new-2' }, search: {} })
+  })
+
+  it('adds a placeholder email without a login, and never promises the invite', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(screen.getByLabelText(/First name/), 'Sunita')
+    await user.type(screen.getByLabelText(/Last name/), 'Rai')
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    await user.type(screen.getByLabelText(/^Email/), 'sunita@pending.edforge.invalid')
+    await user.click(screen.getByRole('radio', { name: 'Send now' }))
+    expect(screen.getByText(/This email is a placeholder, so no invite can be sent/)).toBeInTheDocument()
+    expect(screen.queryByText(/The invite goes to/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add and send login' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Sunita' }))
+    expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('createUserAccount')
   })
 
   it('warns when the email already belongs to someone', async () => {

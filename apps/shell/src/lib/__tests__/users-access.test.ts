@@ -293,6 +293,19 @@ describe('refusals in plain words (wire envelope)', () => {
     }
   })
 
+  it('tells a placeholder address on create (400) from a placeholder login on resend (409)', () => {
+    expect(accessRefusal(wire(400, 'EMAIL_NOT_DELIVERABLE'), t, 'Kiran')).toEqual({
+      code: 'EMAIL_NOT_DELIVERABLE',
+      tone: 'warning',
+      text: "This address can't receive mail. Enter the person's real email address.",
+    })
+    expect(accessRefusal(wire(409, 'EMAIL_NOT_DELIVERABLE', { use: 'PATCH /staff/:staffId/account' }), t, 'Kiran')).toEqual({
+      code: 'EMAIL_NOT_DELIVERABLE',
+      tone: 'warning',
+      text: "Kiran's login email is a placeholder, so no invite can reach them. Change it from People › Staff › their profile › Access.",
+    })
+  })
+
   it('says why a delegation was refused when the server gives a known reason', () => {
     expect(accessRefusal(wire(403, 'DELEGATION_DENIED', { reason: 'TARGET_NOT_JUNIOR' }), t)?.text).toBe(
       'They hold a role at or above yours at this school, so only an organization admin can change it.',

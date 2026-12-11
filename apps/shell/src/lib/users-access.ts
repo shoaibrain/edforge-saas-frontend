@@ -320,6 +320,11 @@ const REFUSALS: Record<string, { key: string; tone: RefusalTone }> = {
 export function accessRefusal(err: unknown, t: Translate, name = ''): Refusal | null {
   const { code, payload } = readApiError(err)
   if (code && REFUSALS[code]) return { code, text: t(`usersAccess.refusal.${REFUSALS[code].key}`, { name }), tone: REFUSALS[code].tone }
+  if (code === 'EMAIL_NOT_DELIVERABLE') {
+    // 400: creating a login for a placeholder address. 409: an existing login's address is a placeholder; Change login email fixes it.
+    const key = readApiError(err).status === 409 ? 'notDeliverableLogin' : 'notDeliverable'
+    return { code, text: t(`usersAccess.refusal.${key}`, { name }), tone: 'warning' }
+  }
   if (code === 'DELEGATION_DENIED') {
     const reason = typeof payload.reason === 'string' && DELEGATION_REASONS.includes(payload.reason) ? payload.reason : 'other'
     return { code, text: t(`usersAccess.refusal.delegation.${reason}`), tone: 'warning' }

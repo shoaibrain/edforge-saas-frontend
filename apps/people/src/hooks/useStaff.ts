@@ -38,10 +38,14 @@ import type {
   StaffAccountResultDto,
   AssignRoleDto,
   UserRolesResponseDto,
+  ChangeLoginEmailDto,
+  LoginEmailChangeResultDto,
 } from '@aibrains/shared-types'
+import { readApiError } from '@edforge/api-client/errors'
 import type { QueryClient } from '@tanstack/react-query'
 import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
 import { peopleService } from '../services/people.service'
+import { isLoginMovePending, rememberMovedLogin, withMovedLogin } from '../lib/moved-logins'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -97,9 +101,11 @@ export function useStaffDetail(
 ) {
   return useQuery({
     queryKey: staffKeys.detail(staffId!),
-    queryFn: () => staffService.getStaff(staffId!),
+    queryFn: async () => withMovedLogin(await staffService.getStaff(staffId!)),
     enabled: !!staffId,
     staleTime: 30_000,
+    // Until the read names the moved login itself (see moved-logins).
+    refetchInterval: () => (staffId && isLoginMovePending(staffId) ? 5_000 : false),
     ...options,
   })
 }
@@ -137,7 +143,8 @@ export function useUserRoles(userId: string | undefined, enabled = true) {
     queryFn: () => peopleService.getUserRoles(userId!),
     enabled: enabled && !!userId,
     staleTime: 30_000,
-    retry: false,
+    retry: retryNewLogin,
+    retryDelay: 3_000,
   })
 }
 
@@ -207,6 +214,36 @@ export function useGiveLogin() {
     mutationFn: (staffId) => staffService.giveLogin(staffId),
     onSettled: () => invalidatePeople(queryClient),
   })
+}
+
+/**
+ * Change the sign-in email of a login nobody has used yet. The login gets a
+ * new user id: the staff record is rewritten with it at once, every read
+ * keyed by the old id is dropped (it would only 404), and the People reads
+ * refresh. Reads that still name the old id are corrected (moved-logins).
+ */
+export function useChangeLoginEmail(staffId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation<LoginEmailChangeResultDto, Error, { data: ChangeLoginEmailDto; idempotencyKey: string }>({
+    mutationFn: ({ data, idempotencyKey }) => staffService.changeLoginEmail(staffId, data, { idempotencyKey }),
+    onSuccess: (result) => applyLoginEmailChange(queryClient, staffId, result),
+  })
+}
+
+export function applyLoginEmailChange(queryClient: QueryClient, staffId: string, result: LoginEmailChangeResultDto): void {
+  rememberMovedLogin(staffId, result)
+  queryClient.setQueryData<StaffResponseDto>(staffKeys.detail(staffId), (old) => (old ? withMovedLogin(old) : old))
+  const former = result.previousUserId
+  for (const queryKey of [['user', former], staffKeys.roles(former), ['users', 'detail', former]]) {
+    queryClient.removeQueries({ queryKey })
+  }
+  invalidatePeople(queryClient)
+}
+
+/** A just-moved login's reads can 404 for a moment (eventually consistent): one retry after a pause. */
+export function retryNewLogin(failureCount: number, error: unknown): boolean {
+  return failureCount < 1 && readApiError(error).status === 404
 }
 
 /**

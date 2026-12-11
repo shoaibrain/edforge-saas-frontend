@@ -1,7 +1,7 @@
 import type { PeopleAuditEventDto } from '@aibrains/shared-types'
 import type { PersonRow } from '../../lib/people'
 
-const KNOWN_EVENTS = new Set(['USER_INVITATION_SENT', 'USER_CREATED', 'USER_DISABLED', 'ROLE_ASSIGNED', 'ROLE_ADDED', 'ROLE_DEACTIVATED', 'ROLE_ENDED_WITH_STAFF', 'STAFF_ARCHIVED', 'STAFF_EMPLOYMENT_SCHEDULED', 'STAFF_LIFECYCLE_REPAIRED', 'ACCESS_REVOKED'])
+const KNOWN_EVENTS = new Set(['USER_INVITATION_SENT', 'USER_CREATED', 'USER_DISABLED', 'ROLE_ASSIGNED', 'ROLE_ADDED', 'ROLE_DEACTIVATED', 'ROLE_ENDED_WITH_STAFF', 'STAFF_ARCHIVED', 'STAFF_EMPLOYMENT_SCHEDULED', 'STAFF_LIFECYCLE_REPAIRED', 'ACCESS_REVOKED', 'LOGIN_REISSUED'])
 
 /** "Kishor KC sent Prakash Adhikari a login": names from the roster, the system named as such. */
 export function eventText(e: PeopleAuditEventDto, rows: readonly PersonRow[], t: (k: string, o?: Record<string, unknown>) => string): string {

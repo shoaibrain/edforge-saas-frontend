@@ -49,6 +49,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSendInvitation } from '../../hooks/useStaff'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { resendFailed } from '../../components/staff/resendFailed'
 import { JOB_FAMILIES, familyOf, jobKey, type PersonRow, type StaffSearch } from '../../lib/people'
 import { STAFF_LEGACY_CLEARED, cantSignIn, staffFilters, staffGroups, staffScope } from '../../lib/people/list-filters'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
@@ -136,7 +137,7 @@ export function PhoneStaff() {
   const sendAgain = (row: PersonRow, userId: string) =>
     remind.mutate(userId, {
       onSuccess: () => void toast.success(t('staffLook.sent', { name: row.name })),
-      onError: () => void toast.error(t('staffLook.sendFailed')),
+      onError: (err) => resendFailed(err, { t, openAccess: () => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: { tab: 'access' } }) }),
     })
   /** Invite (no sign-in, and the server would give one) or Remind (invited, not signed in); admins only. */
   const pillOf = (r: PersonRow) => {

@@ -4,6 +4,7 @@
  */
 
 import { formatSchoolDate } from '@edforge/date-utils'
+import { shownEmail } from '@edforge/types'
 import type { ActivityItem, ActivityTone } from '@edforge/ui'
 import type { AbacSchoolRole, AccountStatus, PeopleAuditEventDto, SessionResponseDto, UserTimelineEntryDto } from '@aibrains/shared-types'
 import type { UserResponseDto } from '../services/users.service'
@@ -91,6 +92,16 @@ export function auditLine(event: PeopleAuditEventDto, ctx: TimelineContext): { t
   if (action === 'USER_UPDATED') return { tone: 'muted', what: t('usersAccess.drawer.timeline.updated') }
   if (action === 'ACCESS_REVOKED') return { tone: 'gold', what: t('usersAccess.drawer.timeline.accessRevoked') }
   if (action === 'USER_EMAIL_CHANGED') return { tone: 'muted', what: t('usersAccess.drawer.timeline.emailChanged') }
+  if (action === 'LOGIN_REISSUED') {
+    const to = shownEmail(typeof after?.email === 'string' ? after.email : undefined)
+    const from = shownEmail(typeof before?.email === 'string' ? before.email : undefined)
+    const what = !to
+      ? t('usersAccess.drawer.timeline.loginReissued')
+      : from
+        ? t('usersAccess.drawer.timeline.loginReissuedFromTo', { from, to })
+        : t('usersAccess.drawer.timeline.loginReissuedTo', { to })
+    return { tone: 'violet', what, detail: because }
+  }
   if (action === 'USER_INVITATION_SENT') return { tone: 'teal', what: t('usersAccess.drawer.timeline.invitationSent') }
   if (action === 'GUARDIAN_PORTAL_PROVISIONED') return { tone: 'teal', what: t('usersAccess.drawer.timeline.portalProvisioned') }
   if (action === 'STAFF_EMPLOYMENT_CHANGED' || action === 'STAFF_LIFECYCLE_REPAIRED') {

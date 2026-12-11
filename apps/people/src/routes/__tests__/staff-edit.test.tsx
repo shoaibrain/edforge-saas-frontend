@@ -33,6 +33,7 @@ vi.mock('../../hooks/useDepartments', () => ({ useDepartments: () => ({ data: [{
 vi.mock('../../components/staff', () => ({
   EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Change status of ${staff.firstName}`} />,
   GiveLoginDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Give ${staff.firstName} a login`} />,
+  resendFailed: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
@@ -139,7 +140,7 @@ describe('Edit staff', () => {
     renderPage({ accessStatus: 'active', userId: 'user-1' })
     const email = await screen.findByLabelText(/^Email/)
     expect(email).toHaveAttribute('readonly')
-    expect(screen.getByText(/Use Change email on the Access tab/)).toBeInTheDocument()
+    expect(screen.getByText("This is their login's email. They've signed in with it, so it can't be changed yet.")).toBeInTheDocument()
     const login = screen.getByRole('region', { name: 'Login' })
     expect(within(login).getByText('Signs in')).toBeInTheDocument()
     expect(within(login).getByRole('button', { name: 'Manage on the Access tab' })).toBeInTheDocument()
@@ -162,6 +163,14 @@ describe('Edit staff', () => {
     renderPage({ accessStatus: 'invited', userId: 'user-1' })
     await user.click(await screen.findByRole('button', { name: 'Send again' }))
     expect(staffService.sendInvitation).toHaveBeenCalledWith('user-1')
+  })
+
+  it('links an unused login to Change login email on the Access tab', async () => {
+    const user = userEvent.setup()
+    renderPage({ accessStatus: 'invited', userId: 'user-1' })
+    expect(await screen.findByText(/so it can't be edited here\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change it on the Access tab' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'staff-1' }, search: { tab: 'access' } })
   })
 
   it('sends only what changed, says Saved, and goes back to the tab it came from', async () => {

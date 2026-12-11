@@ -11,14 +11,14 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Button, GroupedList, ListRow, MobilePageFrame } from '@edforge/ui'
-import { useUserRoles, invalidatePeople } from '../../hooks'
+import { useUserRoles, invalidatePeople, retryNewLogin } from '../../hooks'
 import { useSchools } from '../../hooks/useSchools'
 import { peopleService } from '../../services/people.service'
 import { staffService } from '../../services/staff.service'
 import { jobKey, rolesAt } from '../../lib/people'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { daysAgo } from '../../components/staff-list/quick-action'
-import { GiveLoginDialog } from '../../components/staff'
+import { GiveLoginDialog, resendFailed, useChangeLoginEmailAction } from '../../components/staff'
 import { AddRoleDialog } from '../../components/profile/SchoolRolesCard'
 import { usePerson } from './person'
 import { usePush } from './push'
@@ -32,8 +32,9 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   const isLead = useIsSchoolLead(schoolId)
   const { schoolMap } = useSchools()
   const userId = staff?.userId
-  const security = useQuery({ queryKey: ['user', userId, 'security'], queryFn: () => peopleService.getUserSecurity(userId!), enabled: !!userId && isLead })
+  const security = useQuery({ queryKey: ['user', userId, 'security'], queryFn: () => peopleService.getUserSecurity(userId!), enabled: !!userId && isLead, retry: retryNewLogin, retryDelay: 3_000 })
   const roles = useUserRoles(userId, isLead)
+  const changeEmail = useChangeLoginEmailAction(staff)
   const [dialog, setDialog] = useState<null | 'login' | 'role'>(null)
   const [sending, setSending] = useState(false)
 
@@ -54,8 +55,8 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
       await staffService.sendInvitation(userId)
       toast.success(t('staffLook.sent', { name: row.name }))
       invalidatePeople(qc)
-    } catch {
-      toast.error(t('staffLook.sendFailed'))
+    } catch (err) {
+      resendFailed(err, { t, queryClient: qc, changeEmail: changeEmail.open })
     } finally {
       setSending(false)
     }
@@ -92,6 +93,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
             ) : undefined
           }
         />
+        {changeEmail.open && <ListRow title={t('changeEmail.action')} subtitle={t('changeEmail.rowHint')} onPress={changeEmail.open} />}
         {userId && security.isSuccess && typeof security.data.mfaEnabled === 'boolean' && <ListRow title={t('profile.phone.signIn.twoStep')} value={security.data.mfaEnabled ? t('profile.phone.on') : t('profile.phone.off')} />}
       </GroupedList>
 
@@ -136,6 +138,7 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
         </GroupedList>
       )}
 
+      {changeEmail.dialog}
       {dialog === 'login' && <GiveLoginDialog staff={staff} row={row} onClose={() => setDialog(null)} />}
       {dialog === 'role' && userId && <AddRoleDialog staff={staff} userId={userId} schoolId={here} schoolName={schoolName} held={heldNames} onClose={() => setDialog(null)} />}
     </MobilePageFrame>

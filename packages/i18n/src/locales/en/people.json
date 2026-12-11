@@ -886,7 +886,9 @@
     "getNow": "They'll get, now",
     "subjectAt": "Set up your EdForge login for {{school}}",
     "subject": "Set up your EdForge login",
-    "linkNote": "The link works for 7 days. Their profile shows when they sign in."
+    "linkNote": "The link works for 7 days. Their profile shows when they sign in.",
+    "placeholder": "{{name}}'s email is a placeholder, so the invite would reach nobody.",
+    "placeholderEdit": "Add their real email first"
   },
   "archive": {
     "title": "Archive {{name}}",
@@ -921,7 +923,8 @@
     "notActive": "Only staff who are employed can get a login. Bring {{name}} back to active first.",
     "emailInUse": "{{name}}'s email is already used by another account, so it can't be linked here.",
     "notEnded": "{{name}}'s employment hasn't ended. End it first, then archive.",
-    "archived": "{{name}} is already archived. The list has been reloaded."
+    "archived": "{{name}} is already archived. The list has been reloaded.",
+    "notDeliverable": "{{name}}'s email is a placeholder and can't receive the invite. Enter their real email address first."
   },
   "ready": {
     "label": "Set up {{ready}} of {{of}}. Missing: {{missing}}",
@@ -1504,7 +1507,8 @@
       "jobLocked": "The job belongs to their school assignment, so it is changed on the Work tab.",
       "jobOpenWork": "Open the Work tab",
       "status": "Employment status: {{status}}. It isn't edited here, because a change runs its own steps.",
-      "emailLocked": "This is their login's email, so it can't be edited here. Use Change email on the Access tab.",
+      "emailLocked": "This is their login's email, so it can't be edited here.",
+      "emailOpenAccess": "Change it on the Access tab",
       "openAccess": "Open the Access tab",
       "manageLogin": "Manage on the Access tab",
       "login": {
@@ -1526,7 +1530,8 @@
         "hireDate": "Hire date: set when the staff member was added. A rehire is a status change in Employment history.",
         "email": "Email: it is their sign-in, so it isn't changed from the staff record.",
         "userId": "Login: use Give login on their profile."
-      }
+      },
+      "emailLockedUsed": "This is their login's email. They've signed in with it, so it can't be changed yet."
     },
     "register": {
       "title": "Government register",
@@ -1703,7 +1708,8 @@
         "he": "He goes on the staff list without a login. Send one from his profile a few days before he starts.",
         "they": "They go on the staff list without a login. Send one from their profile a few days before they start."
       },
-      "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days."
+      "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days.",
+      "placeholder": "This email is a placeholder, so no invite can be sent. They'll be added without a login until you enter their real email."
     },
     "link": {
       "found": "{{name}} already has a login with this email.",
@@ -1896,7 +1902,8 @@
         "STAFF_EMPLOYMENT_SCHEDULED": "{{actor}} scheduled a status change for {{who}}",
         "STAFF_LIFECYCLE_REPAIRED": "{{actor}} fixed {{who}}'s access after a status change",
         "ACCESS_REVOKED": "{{actor}} took away {{who}}'s access",
-        "OTHER": "{{actor}} changed {{who}}'s access"
+        "OTHER": "{{actor}} changed {{who}}'s access",
+        "LOGIN_REISSUED": "{{actor}} changed {{who}}'s login email"
       }
     },
     "room": {
@@ -2306,5 +2313,73 @@
       "notIn": "Absent",
       "leave": "On leave"
     }
+  },
+  "changeEmail": {
+    "action": "Change login email",
+    "rowHint": "Fix the address the invite went to",
+    "title": "Change {{name}}'s login email",
+    "description": "Nobody has signed in with this login yet, so its email can still be changed. A new invite goes to the new address.",
+    "placeholderAddress": "A placeholder address (no email)",
+    "card": {
+      "title": "Login email",
+      "body": "{{name}}'s invite went to {{email}}. If that's wrong, change it before they sign in.",
+      "placeholder": "{{name}}'s login has a placeholder address, so the invite reached nobody. Change it to their real email."
+    },
+    "form": {
+      "current": "Current login email",
+      "email": "New login email",
+      "emailHint": "They sign in with this address and get the invite there.",
+      "emailRequired": "Enter the new email address.",
+      "emailInvalid": "That doesn't look like an email address.",
+      "emailSame": "This is already the login email.",
+      "reason": "Reason",
+      "reasonHint": "Kept in the access history, for example \"Typo in the address\".",
+      "reasonRequired": "Say why the email is being changed.",
+      "reasonTooLong": "Keep the reason under {{max}} characters.",
+      "continue": "Continue"
+    },
+    "confirm": {
+      "heading": "Check the new address",
+      "from": "From: {{email}}",
+      "fromPlaceholder": "From: a placeholder address",
+      "to": "To: {{email}}",
+      "note": "The old invite stops working. {{name}} gets a new invite at the new address and signs in with it.",
+      "back": "Back",
+      "submit": "Change login email"
+    },
+    "done": {
+      "title": "{{name}}'s login email was changed",
+      "invite": "A new invite went to {{email}} on {{sent}}. It lasts until {{expires}}.",
+      "inviteSoon": "A new invite is on its way to {{email}}."
+    },
+    "error": {
+      "inUse": "This email already belongs to someone else. Use an address only {{name}} uses.",
+      "notDeliverable": "This address can't receive mail. Enter {{name}}'s real email address.",
+      "notActive": "{{name}} isn't currently employed. Bring them back to active first.",
+      "noLogin": "{{name}} has no login any more. Their record has been reloaded: correct the email with Edit details.",
+      "conflict": "{{name}}'s account changed while this was open. It has been reloaded; try again.",
+      "inProgress": "A change to this login's email is still finishing. Try again in a few minutes.",
+      "gone": "This staff record no longer exists.",
+      "unreachable": "Couldn't reach the server. Check the connection and try again.",
+      "generic": "The email couldn't be changed. Try again.",
+      "refusal": {
+        "self": "You cannot change your own login email. Ask another admin.",
+        "admin_target": "An admin's login email can't be changed here yet.",
+        "signed_in": "{{name}} has already signed in, so their login email can't be changed here yet.",
+        "disabled": "{{name}}'s login is turned off. Turn it back on first.",
+        "portal_link": "This login is also a family or student portal login, so its email can't be changed here yet.",
+        "other_records": "This login has records that can't be moved, so its email can't be changed here.",
+        "other_staff": "This login belongs to another staff member.",
+        "login_missing": "{{name}}'s login no longer exists. Reload the page; if it stays, contact support.",
+        "unknown": "This login's email can't be changed here."
+      }
+    }
+  },
+  "resend": {
+    "notDeliverable": "The invite can't be sent: the login email is a placeholder.",
+    "notDeliverableFix": "Change the login email to their real address first.",
+    "notDeliverableNote": "Change the login email on their Access tab first.",
+    "openAccess": "Open Access",
+    "gone": "This login changed. The list has been reloaded."
   }
 }

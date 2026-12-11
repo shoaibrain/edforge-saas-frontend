@@ -156,4 +156,27 @@ describe('access timeline lines', () => {
       ['Sign-in email changed', undefined],
     ])
   })
+
+  it('names a login email change, never showing a placeholder address, and the email_changed invite', () => {
+    const moved = (before: string, after: string) =>
+      audit('LOGIN_REISSUED', { subject: { userId: 'user-new' }, before: { userId: 'user-old', email: before }, after: { userId: 'user-new', email: after }, reason: 'Placeholder from the import' })
+    const items = timelineItems(
+      [
+        moved('asha.rai@pending.edforge.invalid', 'asha@school.example'),
+        moved('asha@typo.example', 'asha@school.example'),
+        {
+          kind: 'invitation',
+          entryId: 'inv-1',
+          occurredAt: '2026-11-24T06:00:00.000Z',
+          invitation: { invitationId: 'inv-1', userId: 'user-new', kind: 'email_changed', sentAt: '2026-11-24T06:00:00.000Z', sentBy: 'user-admin', expiresAt: '2026-12-01T06:00:00.000Z' },
+        },
+      ],
+      ctx,
+    )
+    const titled = (title: string) => items.find((i) => i.title === title)
+    expect(titled('Login email changed to asha@school.example')).toMatchObject({ detail: 'Reason: Placeholder from the import' })
+    expect(titled('Login email changed from asha@typo.example to asha@school.example')).toBeDefined()
+    expect(items.some((i) => String(i.title).startsWith('Login email changed, new invite sent'))).toBe(true)
+    expect(items.map((i) => i.title).join(' ')).not.toContain('.invalid')
+  })
 })

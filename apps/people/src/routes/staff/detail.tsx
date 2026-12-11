@@ -60,6 +60,8 @@ import {
     ArchiveStaffDialog,
     EmploymentStatusDialog,
     GiveLoginDialog,
+    resendFailed,
+    useChangeLoginEmailAction,
     LeaveManagement,
     SchoolDate,
 } from '../../components/staff'
@@ -68,7 +70,7 @@ import { staffAccessOf } from '../../lib/staff-access'
 import { canGiveLogin, primaryRepair } from '../../lib/staff-lifecycle'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
-import { invalidatePeople, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
+import { invalidatePeople, retryNewLogin, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
@@ -1049,6 +1051,7 @@ function DesktopStaffDetail() {
     const schoolId = useActiveSchoolId()
     const { data: staff, isLoading: isLoadingStaff } = useStaffDetail(staffId)
     const isTenantAdmin = useIsTenantAdmin()
+    const changeEmail = useChangeLoginEmailAction(staff)
     const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
     const { calendar } = useSchoolDate()
@@ -1082,6 +1085,8 @@ function DesktopStaffDetail() {
         queryKey: ['user', staff?.userId, 'security'],
         queryFn: () => peopleService.getUserSecurity(staff!.userId!),
         enabled: !!staff?.userId && (tab === 'access' || tab === 'records'),
+        retry: retryNewLogin,
+        retryDelay: 3_000,
     })
     const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
         queryKey: ['user', staff?.userId, 'sessions'],
@@ -1142,8 +1147,8 @@ function DesktopStaffDetail() {
             await staffService.sendInvitation(staff.userId)
             toast.success(t('staffLook.sent', { name: row.name }))
             invalidatePeople(queryClient)
-        } catch {
-            toast.error(t('staffLook.sendFailed'))
+        } catch (err) {
+            resendFailed(err, { t, queryClient, changeEmail: changeEmail.open })
         }
     }
     const loginAction = !isTenantAdmin ? undefined : row.login === 'invited' && staff.userId ? () => void sendAgain() : openGiveLogin
@@ -1159,6 +1164,7 @@ function DesktopStaffDetail() {
         : [
               { label: t('profile.edit'), onClick: openEdit },
               ...(openGiveLogin ? [{ label: t('staffLook.do.giveLogin'), onClick: openGiveLogin }] : []),
+              ...(changeEmail.open ? [{ label: t('changeEmail.action'), onClick: changeEmail.open }] : []),
               ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
               ...(row.today.kind === 'suspended' ? [{ label: t('staffLook.do.backToWorking'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
               ...(row.today.kind === 'left'
@@ -1233,6 +1239,17 @@ function DesktopStaffDetail() {
                                 canAdd={isTenantAdmin && row.onStaff}
                             />
                         )}
+                        {changeEmail.open && (
+                            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))] px-5 py-4">
+                                <div className="min-w-0">
+                                    <p className="font-semibold text-[rgb(var(--text-primary))]">{t('changeEmail.card.title')}</p>
+                                    <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">
+                                        {shownEmail(staff.email) ? t('changeEmail.card.body', { email: shownEmail(staff.email), name: staff.firstName }) : t('changeEmail.card.placeholder', { name: staff.firstName })}
+                                    </p>
+                                </div>
+                                <Button size="sm" variant="outline" onClick={changeEmail.open}>{t('changeEmail.action')}</Button>
+                            </section>
+                        )}
                         {staff.userId ? (
                             <SecurityTab
                                 security={security}
@@ -1266,6 +1283,7 @@ function DesktopStaffDetail() {
                 onCancel={() => setIsTerminateModalOpen(false)}
             />
 
+            {changeEmail.dialog}
             {isGiveLoginOpen && <GiveLoginDialog staff={staff} row={row} onClose={() => setIsGiveLoginOpen(false)} />}
             {statusOpen && <EmploymentStatusDialog staff={staff} initialStatus={statusOpen.initial} onClose={() => setStatusOpen(null)} />}
             {isArchiveOpen && (
