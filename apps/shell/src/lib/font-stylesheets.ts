@@ -3,7 +3,8 @@ import { useEffect } from 'react'
 // Google Fonts stylesheets that only some pages use; appended when their pages
 // mount. Inter, the app font, is self-hosted (bootstrap.tsx).
 export const FONT_STYLESHEETS = {
-  // Sign-in: Outfit (display), Caveat (handwritten captions), Mukta (Devanagari).
+  // Signed-out pages (sign in, password reset, legal pages): Outfit (display),
+  // Caveat (handwritten captions), Mukta (Devanagari).
   signIn:
     'https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Caveat:wght@600;700&family=Mukta:wght@500;600;700&display=swap',
   fraunces:

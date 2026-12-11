@@ -1,0 +1,230 @@
+/*
+ * Public legal pages (/privacy, /terms, /security): the signed-out canvas, a
+ * sky band with a strip of the school town, and a reading sheet that overlaps
+ * the band by 28px. Town colours come from sign-in.css (.si-town).
+ */
+
+.pl-root {
+  --pl-band: 300px;
+  --pl-town: 116px;
+  --pl-overlap: 28px;
+  --pl-pad: 40px;
+  --pl-ink: #1d3533;
+  --pl-ink-2: #4e6663;
+  --pl-ink-3: #5b6f6c;
+  --pl-link: #245a6e;
+  --pl-canvas: #f3faef;
+  --pl-sheet: #fff;
+  --pl-line: #e3eee5;
+  --pl-ground: #a2cf96;
+  --si-sky-top: #fde3c8;
+  --si-sky-bottom: #f3faef;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--pl-canvas);
+  color: var(--pl-ink);
+  padding-bottom: 56px;
+}
+.pl-root[data-tod='morning'] { --si-sky-top: #fde3c8; --si-sky-bottom: #f3faef; }
+.pl-root[data-tod='afternoon'] { --si-sky-top: #cfdcfb; --si-sky-bottom: #eef5fb; }
+.pl-root[data-tod='evening'] { --si-sky-top: #f8cfcf; --si-sky-bottom: #ece1fb; }
+.pl-root[data-tod='night'] { --si-sky-top: #c9bdf0; --si-sky-bottom: #e6ddfb; }
+html.dark .pl-root {
+  --pl-ink: #e4ede8;
+  --pl-ink-2: #b8c7c0;
+  --pl-ink-3: #93a69e;
+  --pl-link: #a6d8d0;
+  --pl-canvas: #141d1b;
+  --pl-sheet: #1a2522;
+  --pl-line: #2c3b37;
+  --pl-ground: #1a2d26;
+  --si-sky-top: #2a2446;
+  --si-sky-bottom: #1d2836;
+  color-scheme: dark;
+}
+
+/* ---------- sky band ---------- */
+.pl-band {
+  position: relative;
+  height: var(--pl-band);
+  background: linear-gradient(180deg, var(--si-sky-top) 0%, var(--si-sky-bottom) 100%);
+  overflow: hidden;
+}
+/* the ground continues under the town; the sheet stands on it */
+.pl-band::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--pl-overlap);
+  background: var(--pl-ground);
+}
+.pl-band-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(var(--pl-pad), env(safe-area-inset-right, 0px)) 0
+    max(var(--pl-pad), env(safe-area-inset-left, 0px));
+}
+.pl-top { display: flex; align-items: center; justify-content: space-between; min-height: 64px; }
+.pl-root .si-brand { color: var(--pl-ink); }
+.pl-signin {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid #74897f;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--pl-ink);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.pl-signin:hover { background: #fff; }
+html.dark .pl-signin { border-color: #6a7f78; background: rgba(20, 29, 27, 0.6); }
+html.dark .pl-signin:hover { background: #1a2522; }
+.pl-title {
+  margin: 14px 0 0;
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 46px;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.pl-town {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: var(--pl-overlap);
+  /* At least the strip height, else the drawing's own ratio so the schoolhouse is never cropped */
+  height: clamp(var(--pl-town), calc(100vw * 260 / 1680), 230px);
+  pointer-events: none;
+}
+/* the band clips the sky above the strip, so the strip draws no clouds */
+.pl-town .t-cloud { display: none; }
+
+/* ---------- reading sheet ---------- */
+.pl-sheet {
+  position: relative;
+  z-index: 3;
+  max-width: 1080px;
+  margin: calc(-1 * var(--pl-overlap)) auto 0;
+  padding: 48px 56px;
+  border-radius: 28px;
+  background: var(--pl-sheet);
+  border: 1px solid var(--pl-line);
+  box-shadow: 0 30px 60px -36px rgba(29, 53, 51, 0.35);
+}
+html.dark .pl-sheet { box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.7); }
+
+.pl-layout { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: 56px; }
+
+.pl-toc { align-self: start; position: sticky; top: 24px; }
+.pl-toc-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pl-ink-3);
+}
+.pl-toc-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.pl-toc-link {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--pl-ink-2);
+  text-decoration: none;
+}
+.pl-toc-link:hover { color: var(--pl-ink); background: rgba(29, 53, 51, 0.05); }
+.pl-toc-link[aria-current='location'] { background: rgb(var(--crayon-teal-soft)); color: rgb(var(--crayon-teal-ink)); font-weight: 600; }
+html.dark .pl-toc-link:hover { background: rgba(228, 237, 232, 0.06); }
+
+.pl-article { max-width: 680px; font-size: 16px; line-height: 1.65; color: var(--pl-ink-2); }
+.pl-intro { margin: 0 0 32px; font-size: 17px; color: var(--pl-ink); }
+.pl-section { scroll-margin-top: 24px; }
+.pl-section + .pl-section { margin-top: 36px; }
+.pl-section h2 {
+  margin: 0 0 10px;
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--pl-ink);
+}
+.pl-section h2:focus { outline: none; }
+.pl-section p { margin: 0; }
+.pl-section p + p, .pl-section p + ul { margin-top: 12px; }
+.pl-section ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; list-style: disc; }
+.pl-section li::marker { color: rgb(var(--crayon-teal)); }
+.pl-section strong { color: var(--pl-ink); font-weight: 600; }
+.pl-article a { color: var(--pl-link); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+/* security: a row per section with a crayon icon tile */
+.pl-section--icon { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 18px; align-items: start; }
+.pl-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.pl-icon svg { width: 22px; height: 22px; }
+.pl-icon[data-tone='teal'] { background: rgb(var(--crayon-teal-soft)); color: rgb(var(--crayon-teal-ink)); }
+.pl-icon[data-tone='violet'] { background: rgb(var(--crayon-violet-soft)); color: rgb(var(--crayon-violet-ink)); }
+.pl-icon[data-tone='gold'] { background: rgb(var(--crayon-gold-soft)); color: rgb(var(--crayon-gold-ink)); }
+.pl-icon[data-tone='blue'] { background: rgb(var(--crayon-blue-soft)); color: rgb(var(--crayon-blue-ink)); }
+.pl-icon[data-tone='red'] { background: rgb(var(--crayon-red-soft)); color: rgb(var(--crayon-red-ink)); }
+.pl-section--icon h2 { margin-top: 8px; }
+
+.pl-root a:focus-visible,
+.pl-root summary:focus-visible {
+  outline: 3px solid rgba(69, 149, 154, 0.6);
+  outline-offset: 2px;
+}
+
+/* ---------- tablet ---------- */
+@media (max-width: 999px) {
+  .pl-sheet { margin-left: 24px; margin-right: 24px; padding: 36px 40px; }
+  .pl-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .pl-toc { position: static; }
+  .pl-toc-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pl-toc-link { padding: 6px 12px; border: 1px solid var(--pl-line); border-radius: 999px; font-size: 13.5px; }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 599px) {
+  .pl-root { --pl-band: 236px; --pl-town: 70px; --pl-pad: 16px; }
+  .pl-top { min-height: 44px; }
+  .pl-root .si-brand { gap: 8px; font-size: 19px; }
+  .pl-root .si-brand-mark { width: 26px; height: 26px; }
+  .pl-signin { height: 40px; padding: 0 14px; }
+  .pl-title { margin-top: 10px; font-size: 32px; }
+  .pl-sheet { margin-left: 12px; margin-right: 12px; padding: 24px 20px; border-radius: 24px; }
+  .pl-layout { gap: 20px; }
+  .pl-toc-details { border: 1px solid var(--pl-line); border-radius: 14px; }
+  .pl-toc-details summary {
+    padding: 12px 14px;
+    min-height: 44px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--pl-ink);
+    cursor: pointer;
+    list-style-position: inside;
+  }
+  .pl-toc-details .pl-toc-list { display: grid; gap: 2px; padding: 0 8px 10px; }
+  .pl-toc-details .pl-toc-link { border: 0; border-radius: 10px; padding: 9px 10px; }
+  /* icon tile beside the heading, the text full width below */
+  .pl-section--icon { grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; align-items: center; }
+  .pl-section--icon .pl-section-body { display: contents; }
+  .pl-section--icon h2 { margin: 0; }
+  .pl-section--icon .pl-section-body > :not(h2) { grid-column: 1 / -1; margin-top: 10px; }
+}
+
+/* ---------- wide ---------- */
+@media (min-width: 1500px) {
+  .pl-root { --pl-band: 330px; --pl-town: 120px; --pl-pad: 48px; }
+  .pl-title { font-size: 52px; }
+  .pl-sheet { max-width: 1160px; }
+}
