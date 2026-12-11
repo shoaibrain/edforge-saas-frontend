@@ -7,15 +7,11 @@
  * the API keeps days on each period and has no grades (BE-CAL-1).
  */
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { retrySingleHolder } from '@edforge/api-client'
 import { minutesOf, schoolToday } from '@edforge/date-utils'
 import { Button, Field, Input } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@aibrains/shared-types'
-import { bellScheduleKeys, useApplyBellSchedulePreset, useCreateBellSchedule, useDeleteBellSchedule, useUpdateBellSchedule } from '@/hooks/useBellSchedules'
-import { setDefaultBellSchedule } from '@/services/bell-schedule.service'
-import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
+import { useApplyBellSchedulePreset, useCreateBellSchedule, useDeleteBellSchedule, useSetDefaultBellSchedule, useUpdateBellSchedule } from '@/hooks/useBellSchedules'
 import { EditorPanel } from './EditorPanel'
 import { Choice, ToggleRow } from './fields'
 import { usePeriodText, useWriteError } from './view'
@@ -39,7 +35,6 @@ const INPUT = 'min-h-11'
 export function BellSetPanel({ phone, schoolId, schedule, hasDefault, onClose, onCreated }: BellSetPanelProps) {
   const { t, n } = usePeriodText()
   const writeError = useWriteError()
-  const queryClient = useQueryClient()
   const [start, setStart] = useState<BellStart>('academic')
   const [name, setName] = useState(schedule?.bellScheduleName ?? '')
   const [from, setFrom] = useState('')
@@ -52,10 +47,7 @@ export function BellSetPanel({ phone, schoolId, schedule, hasDefault, onClose, o
   const preset = useApplyBellSchedulePreset(schoolId)
   const update = useUpdateBellSchedule(schoolId)
   const remove = useDeleteBellSchedule(schoolId)
-  const setDefault = useMutation({
-    mutationFn: (id: string) => retrySingleHolder(() => setDefaultBellSchedule(schoolId, id, REFUSAL_SHOWN)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) }),
-  })
+  const setDefault = useSetDefaultBellSchedule(schoolId)
 
   const conflict = t('periods.bellSet.conflict')
   const fail = (err: unknown) => setError(writeError(err, conflict))

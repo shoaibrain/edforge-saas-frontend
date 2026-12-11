@@ -15,8 +15,6 @@ import type {
   CalendarDateResponseDto,
   CalendarDateListResponseDto,
   CreateCalendarDateDto,
-  UpdateCalendarDateDto,
-  BulkUpdateCalendarDatesDto,
   CalendarSummaryDto,
   GenerateCalendarDto,
   AcademicSessionResponseDto,
@@ -29,6 +27,12 @@ import type {
   CreateCalendarBlockDto,
   UpdateCalendarBlockDto,
 } from '@aibrains/shared-types'
+import type {
+  BulkUpdateCalendarDatesDto,
+  BulkUpdateCalendarDatesResponse,
+  CalendarBlockDeleteResponse,
+  UpdateCalendarDateDto,
+} from '@edforge/types/scheduling'
 
 // ============================================================================
 // CALENDAR ENTITY
@@ -97,13 +101,30 @@ export async function updateCalendarDate(
   )
 }
 
+/** Sets the date's own bell, or with `null` clears it so the default bell applies again. */
+export async function patchCalendarDateBell(
+  schoolId: string,
+  date: string,
+  bellScheduleId: string | null,
+  config?: ExtraConfig
+): Promise<CalendarDateResponseDto> {
+  return apiPatch<CalendarDateResponseDto, Pick<UpdateCalendarDateDto, 'bellScheduleId'>>(
+    `/schools/${schoolId}/calendar-dates/${date}`,
+    { bellScheduleId },
+    config
+  )
+}
+
+/** One change over listed `dates` or a `from`–`to` range; days without a calendar row are skipped. */
 export async function bulkUpdateCalendarDates(
   schoolId: string,
-  data: BulkUpdateCalendarDatesDto
-): Promise<{ updated: number }> {
-  return apiPost<{ updated: number }, BulkUpdateCalendarDatesDto>(
+  body: BulkUpdateCalendarDatesDto,
+  config?: ExtraConfig
+): Promise<BulkUpdateCalendarDatesResponse> {
+  return apiPost<BulkUpdateCalendarDatesResponse, BulkUpdateCalendarDatesDto>(
     `/schools/${schoolId}/calendar-dates/bulk-update`,
-    data
+    body,
+    config
   )
 }
 
@@ -204,8 +225,8 @@ export async function updateCalendarBlock(schoolId: string, blockId: string, dat
 }
 
 /** DELETE /calendar-blocks/:id?schoolId: the block and every day it wrote. */
-export async function deleteCalendarBlock(schoolId: string, blockId: string, config?: ExtraConfig): Promise<void> {
-  await apiDelete(`/calendar-blocks/${blockId}?schoolId=${encodeURIComponent(schoolId)}`, config)
+export async function deleteCalendarBlock(schoolId: string, blockId: string, config?: ExtraConfig): Promise<CalendarBlockDeleteResponse> {
+  return apiDelete<CalendarBlockDeleteResponse>(`/calendar-blocks/${blockId}?schoolId=${encodeURIComponent(schoolId)}`, config)
 }
 
 // ============================================================================
@@ -258,7 +279,7 @@ export async function deleteAcademicSession(schoolId: string, sessionId: string,
 
 export const calendarService = {
   getCalendars, getCalendar, createCalendar, updateCalendar,
-  getCalendarDates, getCalendarDate, createCalendarDate, updateCalendarDate,
+  getCalendarDates, getCalendarDate, createCalendarDate, updateCalendarDate, patchCalendarDateBell,
   bulkUpdateCalendarDates, getCalendarStats,
   generateCalendar, getLocaleHolidays,
   listCalendarBlocks, createCalendarBlock, updateCalendarBlock, deleteCalendarBlock,
