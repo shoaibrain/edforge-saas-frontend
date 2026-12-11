@@ -195,7 +195,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const staffId = editing ? staffCode(staff) ?? '' : staffIdFor(form.firstName, form.lastSurname, digits)
   const signIn = form.job ? suggestedSignInRole(form.job) : undefined
   const linking = !editing && !!foundLogin && linkLogin
-  const sending = !editing && !foundLogin && form.sendLogin
+  // A placeholder address can never receive the invite, so the login waits for a real one.
+  const placeholderEmail = isPlaceholderEmail(form.email)
+  const sending = !editing && !foundLogin && form.sendLogin && !placeholderEmail
   const loginName = foundLogin ? [foundLogin.firstName, foundLogin.lastName].filter(Boolean).join(' ') || foundLogin.email : ''
   const isTeacher = !!form.job && teaches(form.job)
   const jobName = form.job ? t(jobKey(form.job), { defaultValue: form.job }) : ''
@@ -563,7 +565,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 </span>
               </Field>
               {emailLocked ? (
-                <Field label={t('addStaff.contact.email')} optionalText={null} readOnly helperText={t(login === 'invited' ? 'addStaff.edit.emailLocked' : 'addStaff.edit.emailLockedUsed')} controlId="add-email">
+                <Field label={t('addStaff.contact.email')} optionalText={null} readOnly helperText={login === 'invited' ? <>{t('addStaff.edit.emailLocked')} <button type="button" className={LINK} onClick={toTab('access')}>{t('addStaff.edit.emailOpenAccess')}</button></> : t('addStaff.edit.emailLockedUsed')} controlId="add-email">
                   <Input id="add-email" type="email" value={shownEmail(form.email) ?? t('changeEmail.placeholderAddress')} readOnly />
                 </Field>
               ) : (
@@ -704,7 +706,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               </>
             ) : (
               <>
-                <RuleHead n={next()} id="add-login" done={form.sendLogin} title={t('addStaff.login.title')} hint={t('addStaff.login.hint')} />
+                <RuleHead n={next()} id="add-login" done={sending} title={t('addStaff.login.title')} hint={t('addStaff.login.hint')} />
                 <Label id="add-send">{t('addStaff.login.send')}</Label>
                 <Segmented
                   labelId="add-send"
@@ -712,9 +714,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   options={[{ value: 'now', label: t('addStaff.login.now') }, { value: 'later', label: t('addStaff.login.later') }]}
                   onChange={(v) => set({ sendLogin: v === 'now' })}
                 />
-                {form.sendLogin && isPlaceholderEmail(form.email) && <InlineAlert variant="warning">{t('addStaff.login.placeholder')}</InlineAlert>}
+                {form.sendLogin && placeholderEmail && <InlineAlert variant="warning">{t('addStaff.login.placeholder')}</InlineAlert>}
                 <p className="text-xs text-[rgb(var(--text-secondary))]">
-                  {form.sendLogin ? t('addStaff.login.goes', { email: form.email.trim() || t('addStaff.rail.theirEmail') }) : t(`addStaff.login.notNow.${pron}`)}
+                  {sending ? t('addStaff.login.goes', { email: form.email.trim() || t('addStaff.rail.theirEmail') }) : t(`addStaff.login.notNow.${pron}`)}
                   {signIn && <> {t('addStaff.login.signsInAs', { role: t(`lifecycle.schoolRole.${signIn}`) })}</>}
                 </p>
               </>

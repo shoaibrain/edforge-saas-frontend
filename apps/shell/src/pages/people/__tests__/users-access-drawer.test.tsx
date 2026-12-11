@@ -509,6 +509,9 @@ describe('Users & Access person drawer', () => {
       throw refused(404, 'NOT_FOUND', '/users/user-gone')
     }
     renderAt('/settings/organization/access?person=user-gone')
-    expect(await within(await panel()).findByText("We couldn't find this person. They may have been deleted.")).toBeInTheDocument()
+    const open = await panel()
+    expect(await within(open).findByText("We couldn't find this person. They may have been deleted.")).toBeInTheDocument()
+    expect(within(open).getByText('Person details')).toBeInTheDocument()
+    expect(within(open).queryByText('…')).not.toBeInTheDocument()
   })
 })

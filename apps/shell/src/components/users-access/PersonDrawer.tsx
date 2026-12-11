@@ -67,7 +67,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
   if (!person) {
     return (
       <div id={PERSON_DRAWER_ID} ref={anchor} className="scroll-mt-4">
-        <QuickLookPanel {...panel} title="…">
+        <QuickLookPanel {...panel} title={detail.isError ? t('usersAccess.drawer.label') : '…'}>
           {detail.isError ? (
             <InlineAlert variant="danger">
               <span className="flex flex-wrap items-center justify-between gap-3">

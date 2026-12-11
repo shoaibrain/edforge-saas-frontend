@@ -100,6 +100,23 @@ describe('Add staff', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'new-2' }, search: {} })
   })
 
+  it('adds a placeholder email without a login, and never promises the invite', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(screen.getByLabelText(/First name/), 'Sunita')
+    await user.type(screen.getByLabelText(/Last name/), 'Rai')
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    await user.type(screen.getByLabelText(/^Email/), 'sunita@pending.edforge.invalid')
+    await user.click(screen.getByRole('radio', { name: 'Send now' }))
+    expect(screen.getByText(/This email is a placeholder, so no invite can be sent/)).toBeInTheDocument()
+    expect(screen.queryByText(/The invite goes to/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add and send login' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Sunita' }))
+    expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('createUserAccount')
+  })
+
   it('warns when the email already belongs to someone', async () => {
     const user = userEvent.setup()
     staffService.getStaffByEmail.mockResolvedValue({ staffId: 'old', firstName: 'Sunita', lastSurname: 'Rai' })

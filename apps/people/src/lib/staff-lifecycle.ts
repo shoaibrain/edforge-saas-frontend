@@ -233,11 +233,12 @@ const LOGIN_EMAIL_REFUSALS: ReadonlySet<string> = new Set<LoginEmailChangeRefusa
  * - `keepKey`: the first request with this key is still running; the next try reuses the key.
  * - `unchanged`: EMAIL_UNCHANGED; the caller checks whether the change already happened.
  * - `silent`: 403, already toasted by the API client.
- * - `shown`: words for the dialog; `reload` means the record changed and the dialog's choices are stale.
+ * - `shown`: words for the dialog; `reload` means the record changed and the dialog's choices are stale;
+ *   `field: 'email'` means the new address itself was refused, so the words belong on that field.
  */
 export type LoginEmailChangeError =
   | { kind: 'retry' | 'keepKey' | 'unchanged' | 'silent' }
-  | { kind: 'shown'; text: string; tone: RefusalTone; reload?: boolean }
+  | { kind: 'shown'; text: string; tone: RefusalTone; reload?: boolean; field?: 'email' }
 
 /** A failed login email change, branching on the server's code and reason only. `name` is the first name. */
 export function loginEmailChangeError(err: unknown, t: Translate, name: string): LoginEmailChangeError {
@@ -248,8 +249,8 @@ export function loginEmailChangeError(err: unknown, t: Translate, name: string):
     case 'IDEMPOTENCY_KEY_FAILED': return { kind: 'retry' }
     case 'IDEMPOTENCY_KEY_IN_PROGRESS': return { kind: 'keepKey' }
     case 'EMAIL_UNCHANGED': return { kind: 'unchanged' }
-    case 'EMAIL_IN_USE': return shown('inUse')
-    case 'EMAIL_NOT_DELIVERABLE': return shown('notDeliverable')
+    case 'EMAIL_IN_USE': return { ...shown('inUse'), field: 'email' }
+    case 'EMAIL_NOT_DELIVERABLE': return { ...shown('notDeliverable'), field: 'email' }
     case 'STAFF_NOT_ACTIVE': return shown('notActive')
     case 'STAFF_HAS_NO_LOGIN': return shown('noLogin', 'info', true)
     case 'LOGIN_EMAIL_CHANGE_CONFLICT': return shown('conflict', 'info', true)

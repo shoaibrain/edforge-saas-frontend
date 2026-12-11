@@ -165,9 +165,12 @@ describe('Edit staff', () => {
     expect(staffService.sendInvitation).toHaveBeenCalledWith('user-1')
   })
 
-  it('points an unused login to Change login email on the Access tab', async () => {
+  it('links an unused login to Change login email on the Access tab', async () => {
+    const user = userEvent.setup()
     renderPage({ accessStatus: 'invited', userId: 'user-1' })
-    expect(await screen.findByText(/Use Change login email on the Access tab/)).toBeInTheDocument()
+    expect(await screen.findByText(/so it can't be edited here\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change it on the Access tab' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: 'staff-1' }, search: { tab: 'access' } })
   })
 
   it('sends only what changed, says Saved, and goes back to the tab it came from', async () => {

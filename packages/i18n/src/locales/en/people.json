@@ -1507,7 +1507,8 @@
       "jobLocked": "The job belongs to their school assignment, so it is changed on the Work tab.",
       "jobOpenWork": "Open the Work tab",
       "status": "Employment status: {{status}}. It isn't edited here, because a change runs its own steps.",
-      "emailLocked": "This is their login's email, so it can't be edited here. Use Change login email on the Access tab.",
+      "emailLocked": "This is their login's email, so it can't be edited here.",
+      "emailOpenAccess": "Change it on the Access tab",
       "openAccess": "Open the Access tab",
       "manageLogin": "Manage on the Access tab",
       "login": {
@@ -1708,7 +1709,7 @@
         "they": "They go on the staff list without a login. Send one from their profile a few days before they start."
       },
       "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days.",
-      "placeholder": "This email is a placeholder, so no invite can be sent. Enter their real email, or send the login later."
+      "placeholder": "This email is a placeholder, so no invite can be sent. They'll be added without a login until you enter their real email."
     },
     "link": {
       "found": "{{name}} already has a login with this email.",
@@ -2338,13 +2339,13 @@
       "continue": "Continue"
     },
     "confirm": {
-      "heading": "Change {{name}}'s login email?",
+      "heading": "Check the new address",
       "from": "From: {{email}}",
       "fromPlaceholder": "From: a placeholder address",
       "to": "To: {{email}}",
       "note": "The old invite stops working. {{name}} gets a new invite at the new address and signs in with it.",
       "back": "Back",
-      "submit": "Change email"
+      "submit": "Change login email"
     },
     "done": {
       "title": "{{name}}'s login email was changed",

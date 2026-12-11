@@ -24,6 +24,8 @@ import { toast } from 'sonner'
 import { apiGet, apiPatch, apiPost } from '../../../lib/api'
 import { forgetMovedLogins } from '../../../lib/moved-logins'
 import { ChangeLoginEmailDialog } from '../ChangeLoginEmailDialog'
+import { loginEmailDrafts } from '../changeLoginEmailDraft'
+import { useChangeLoginEmailAction } from '../useChangeLoginEmailAction'
 import { GiveLoginDialog } from '../GiveLoginDialog'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
@@ -85,6 +87,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   forgetMovedLogins()
+  loginEmailDrafts.clear()
   mock(apiGet).mockResolvedValue({})
 })
 
@@ -129,6 +132,78 @@ describe('ChangeLoginEmailDialog form', () => {
   })
 })
 
+describe('ChangeLoginEmailDialog keyboard and focus', () => {
+  it('starts in the new email field; Return moves to the reason, then on to the check', async () => {
+    const user = userEvent.setup()
+    wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's login email" })
+    const emailField = within(dialog).getByLabelText(/New login email/)
+    await waitFor(() => expect(emailField).toHaveFocus())
+    expect(emailField).toHaveAttribute('enterkeyhint', 'next')
+    await user.type(emailField, 'asha@school.example{Enter}')
+    expect(within(dialog).getByLabelText(/Reason/)).toHaveFocus()
+    await user.type(within(dialog).getByLabelText(/Reason/), 'Placeholder from the import')
+    await user.click(emailField)
+    await user.keyboard('{Enter}')
+    expect(within(dialog).getByText('To: asha@school.example')).toBeInTheDocument()
+  })
+
+  it('Return on a bad address shows why and keeps focus there', async () => {
+    const user = userEvent.setup()
+    wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's login email" })
+    await user.type(within(dialog).getByLabelText(/New login email/), 'asha@other.invalid{Enter}')
+    expect(within(dialog).getByText("This address can't receive mail. Enter Asha's real email address.")).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(/New login email/)).toHaveFocus()
+  })
+
+  it('Cmd or Ctrl+Return in the reason moves on; a plain Return is a new line', async () => {
+    const user = userEvent.setup()
+    wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's login email" })
+    await user.type(within(dialog).getByLabelText(/New login email/), 'asha@school.example')
+    await user.type(within(dialog).getByLabelText(/Reason/), 'Typo{Enter}at invite')
+    expect(within(dialog).getByLabelText(/Reason/)).toHaveValue('Typo\nat invite')
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    expect(within(dialog).getByText('To: asha@school.example')).toBeInTheDocument()
+  })
+})
+
+describe('ChangeLoginEmailDialog across a layout change', () => {
+  function Host({ staff }: { staff: typeof STAFF }) {
+    const action = useChangeLoginEmailAction(staff)
+    return <>{action.dialog}</>
+  }
+
+  it('reopens with what was typed when the page swaps layouts', async () => {
+    const user = userEvent.setup()
+    const staff = { ...STAFF, accessStatus: 'invited', employmentStatus: 'active' } as typeof STAFF
+    loginEmailDrafts.open('staff-1')
+    const first = wrap(<Host staff={staff} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's login email" })
+    await user.type(within(dialog).getByLabelText(/New login email/), 'asha@school.example')
+    await user.type(within(dialog).getByLabelText(/Reason/), 'Typo at invite')
+    first.unmount()
+
+    wrap(<Host staff={staff} />)
+    const again = await screen.findByRole('dialog', { name: "Change Asha Rai's login email" })
+    expect(within(again).getByLabelText(/New login email/)).toHaveValue('asha@school.example')
+    expect(within(again).getByLabelText(/Reason/)).toHaveValue('Typo at invite')
+  })
+
+  it('forgets the draft once closed', async () => {
+    const user = userEvent.setup()
+    const staff = { ...STAFF, accessStatus: 'invited', employmentStatus: 'active' } as typeof STAFF
+    loginEmailDrafts.open('staff-1')
+    wrap(<Host staff={staff} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's login email" })
+    await user.type(within(dialog).getByLabelText(/New login email/), 'asha@school.example')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(loginEmailDrafts.isOpen('staff-1')).toBe(false)
+  })
+})
+
 describe('ChangeLoginEmailDialog submit', () => {
   it('sends the normalised body with a UUID key, then moves the page to the new user id', async () => {
     const user = userEvent.setup()
@@ -137,7 +212,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     const { client } = wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={onClose} />)
     const dialog = await fillAndConfirm(user)
     expect(within(dialog).getByText('From: a placeholder address')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Change email' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     const call = mock(apiPatch).mock.calls[0]
@@ -157,7 +232,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     const user = userEvent.setup()
     mock(apiPatch).mockResolvedValue(RESULT)
     const { client } = wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
-    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change email' }))
+    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change login email' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
 
     const { useStaffDetail } = await import('../../../hooks')
@@ -177,12 +252,15 @@ describe('ChangeLoginEmailDialog submit', () => {
     mock(apiPatch).mockRejectedValueOnce(noAnswer()).mockRejectedValueOnce(refused(409, 'EMAIL_IN_USE')).mockResolvedValueOnce(RESULT)
     wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
     const dialog = await fillAndConfirm(user)
-    const submit = () => user.click(within(dialog).getByRole('button', { name: 'Change email' }))
+    const submit = () => user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
 
     await submit()
     expect(await within(dialog).findByText("Couldn't reach the server. Check the connection and try again.")).toBeInTheDocument()
     await submit()
     expect(await within(dialog).findByText('This email already belongs to someone else. Use an address only Asha uses.')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText(/New login email/), '{Backspace}')
+    await user.type(within(dialog).getByLabelText(/New login email/), 'e')
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
     await submit()
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
 
@@ -191,11 +269,30 @@ describe('ChangeLoginEmailDialog submit', () => {
     expect(keys[2]).not.toBe(keys[1])
   })
 
+  it.each([
+    [409, 'EMAIL_IN_USE', 'This email already belongs to someone else. Use an address only Asha uses.'],
+    [400, 'EMAIL_NOT_DELIVERABLE', "This address can't receive mail. Enter Asha's real email address."],
+  ])('a %s %s refusal goes back to the form, on the email field', async (status, code, words) => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockRejectedValue(refused(status, code))
+    wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await fillAndConfirm(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
+    const emailField = await within(dialog).findByLabelText(/New login email/)
+    expect(emailField).toHaveValue(' Asha@School.Example ')
+    expect(emailField).toHaveAccessibleDescription(expect.stringContaining(words))
+    await waitFor(() => expect(emailField).toHaveFocus())
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    expect(within(dialog).queryByText('To: asha@school.example')).not.toBeInTheDocument()
+    await user.type(emailField, 'x')
+    expect(within(dialog).queryByText(words)).not.toBeInTheDocument()
+  })
+
   it('retries once with a fresh key when the earlier attempt under its key failed', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockRejectedValueOnce(refused(409, 'IDEMPOTENCY_KEY_FAILED')).mockResolvedValueOnce(RESULT)
     wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
-    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change email' }))
+    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change login email' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     const keys = mock(apiPatch).mock.calls.map(keyOf)
     expect(keys).toHaveLength(2)
@@ -207,9 +304,9 @@ describe('ChangeLoginEmailDialog submit', () => {
     mock(apiPatch).mockRejectedValueOnce(refused(409, 'IDEMPOTENCY_KEY_IN_PROGRESS')).mockResolvedValueOnce(RESULT)
     wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={vi.fn()} />)
     const dialog = await fillAndConfirm(user)
-    await user.click(within(dialog).getByRole('button', { name: 'Change email' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
     expect(await within(dialog).findByText("A change to this login's email is still finishing. Try again in a few minutes.")).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Change email' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     const keys = mock(apiPatch).mock.calls.map(keyOf)
     expect(keys[1]).toBe(keys[0])
@@ -227,7 +324,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     mock(apiPatch).mockRejectedValue(refused(409, 'LOGIN_EMAIL_CHANGE_NOT_AVAILABLE', { reason }))
     wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={onClose} />)
     const dialog = await fillAndConfirm(user)
-    await user.click(within(dialog).getByRole('button', { name: 'Change email' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
     expect(await within(dialog).findByText(words)).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
   })
@@ -237,7 +334,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     const onClose = vi.fn()
     mock(apiPatch).mockRejectedValue(refused(409, 'LOGIN_EMAIL_CHANGE_CONFLICT'))
     wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={onClose} />)
-    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change email' }))
+    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change login email' }))
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith("Asha's account changed while this was open. It has been reloaded; try again.", { id: 'version-conflict' }))
     expect(onClose).toHaveBeenCalled()
   })
@@ -248,7 +345,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     mock(apiPatch).mockRejectedValue(refused(400, 'EMAIL_UNCHANGED'))
     mock(apiGet).mockResolvedValueOnce({ ...STAFF, userId: 'new-sub', email: 'asha@school.example' })
     const { unmount } = wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={onClose} />)
-    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change email' }))
+    await user.click(within(await fillAndConfirm(user)).getByRole('button', { name: 'Change login email' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(toast.success).toHaveBeenCalledWith("Asha Rai's login email was changed", { description: 'A new invite is on its way to asha@school.example.' })
     unmount()
@@ -258,7 +355,7 @@ describe('ChangeLoginEmailDialog submit', () => {
     mock(apiGet).mockResolvedValueOnce(STAFF)
     wrap(<ChangeLoginEmailDialog staff={STAFF} onClose={onClose} />)
     const dialog = await fillAndConfirm(user)
-    await user.click(within(dialog).getByRole('button', { name: 'Change email' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Change login email' }))
     expect(await within(dialog).findByText('This is already the login email.')).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
   })
@@ -272,6 +369,8 @@ describe('GiveLoginDialog with a placeholder email', () => {
     expect(dialog).toHaveTextContent("Asha's email is a placeholder, so the invite would reach nobody.")
     expect(within(dialog).getByText('Add their real email first')).toBeInTheDocument()
     expect(within(dialog).queryByDisplayValue('asha.rai@pending.edforge.invalid')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText("They'll get, now")).not.toBeInTheDocument()
+    expect(within(dialog).queryByText("They'll be able to")).not.toBeInTheDocument()
     const send = within(dialog).getByRole('button', { name: 'Send login' })
     expect(send).toBeDisabled()
     await user.click(send)

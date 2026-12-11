@@ -19,7 +19,7 @@ import { jobKey, suggestedSignInRole, teaches, type PersonRow } from '../../lib/
 import { SOFT } from '../people-ui/tones'
 import { useStaffRefusal } from './useStaffRefusal'
 
-const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const BTN = 'inline-flex h-11 items-center justify-center rounded-xl md:h-10 px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 
 export interface GiveLoginDialogProps {
   staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'email'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'primarySchoolId'>>
@@ -91,7 +91,7 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
       <Field label={t('giveLogin.emailLabel')} optionalText="" helperText={placeholder ? undefined : t('giveLogin.emailHint')} controlId="give-email">
         <Input id="give-email" value={shownEmail(staff.email) ?? t('changeEmail.placeholderAddress')} readOnly />
       </Field>
-      {able.length > 0 && (
+      {!placeholder && able.length > 0 && (
         <div className={cn('flex flex-col gap-2 rounded-xl px-3.5 py-3', 'bg-[rgb(var(--tint-soft)/0.45)]')}>
           <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('giveLogin.ableTo')}</span>
           <ul className="flex flex-col gap-2">
@@ -104,11 +104,13 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
           </ul>
         </div>
       )}
-      <div className="flex flex-col gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.6)] px-3.5 py-3 text-sm">
-        <b className="font-semibold text-[rgb(var(--text-primary))]">{t('giveLogin.getNow')}</b>
-        <span className="font-medium text-[rgb(var(--text-primary))]">{school ? t('giveLogin.subjectAt', { school }) : t('giveLogin.subject')}</span>
-        <span className="text-[rgb(var(--text-secondary))]">{t('giveLogin.linkNote')}</span>
-      </div>
+      {!placeholder && (
+        <div className="flex flex-col gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.6)] px-3.5 py-3 text-sm">
+          <b className="font-semibold text-[rgb(var(--text-primary))]">{t('giveLogin.getNow')}</b>
+          <span className="font-medium text-[rgb(var(--text-primary))]">{school ? t('giveLogin.subjectAt', { school }) : t('giveLogin.subject')}</span>
+          <span className="text-[rgb(var(--text-secondary))]">{t('giveLogin.linkNote')}</span>
+        </div>
+      )}
       </div>
     </Modal>
   )
