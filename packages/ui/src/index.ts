@@ -361,6 +361,9 @@ export {
   type CalendarKeyboardHandlers,
 } from './components/calendar'
 
+// Scheduling: the bell ribbon (SET-A6)
+export * from './components/scheduling'
+
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'

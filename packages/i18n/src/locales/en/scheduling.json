@@ -26,5 +26,42 @@
     "forbidden": "You do not have permission to do this.",
     "network": "Could not reach the server. Check your connection and try again.",
     "generic": "Something went wrong. Try again."
+  },
+  "bell": {
+    "listLabel": "Bell times",
+    "blockLabel": "{{name}}, {{from}} to {{to}}, {{length}}",
+    "minutes_one": "{{n}} minute",
+    "minutes_other": "{{n}} minutes",
+    "min": "{{n}} min",
+    "short": "P{{n}}",
+    "breakLength": "{{name}} · {{n}} min",
+    "now": "Now {{time}}",
+    "startFrom": "Start from",
+    "keyHint": "Arrow left and right move the end of this block by {{n}} minutes.",
+    "keyHintVertical": "Arrow up and down move the end of this block by {{n}} minutes.",
+    "periods_one": "{{n}} period",
+    "periods_other": "{{n}} periods",
+    "breaks_one": "{{n}} break",
+    "breaks_other": "{{n}} breaks",
+    "fit": {
+      "exact": "{{periods}} and {{breaks}} fill {{from}} to {{to}} exactly",
+      "exactNoBreaks": "{{periods}} fill {{from}} to {{to}} exactly",
+      "overlap": "{{a}} and {{b}} overlap by {{n}} min",
+      "gap": "{{n}} min gap between {{a}} and {{b}}",
+      "startsEarly": "Starts {{n}} min before {{dayStart}}",
+      "startsLate": "Starts {{n}} min after {{dayStart}}",
+      "endsLate": "Ends at {{end}}, {{n}} min after {{dayEnd}}",
+      "endsEarly": "Ends at {{end}}, {{n}} min before {{dayEnd}}"
+    },
+    "addPeriod": "Add a period",
+    "addBreak": "Add a break",
+    "period": "Period",
+    "break": "Break",
+    "editorTitle": "{{name}} · {{from}} – {{to}}",
+    "editorHint": "Drag its edges on the ribbon, or set the length",
+    "lengthOf": "Length of {{name}}",
+    "shorter": "{{n}} minutes shorter",
+    "longer": "{{n}} minutes longer",
+    "remove": "Remove"
   }
 }
