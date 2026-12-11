@@ -1,13 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ShiftProfileResponseDto } from '@edforge/types/scheduling'
 import { getShiftProfile } from '../services/shift-profile.service'
+import { shiftProfileKeys } from '../lib/scheduling/keys'
 
-export const shiftProfileKeys = {
-  all: ['shift-profile'] as const,
-  school: (schoolId: string) => [...shiftProfileKeys.all, schoolId] as const,
-  day: (schoolId: string, date: string, gradeLevel?: string) =>
-    [...shiftProfileKeys.school(schoolId), date, gradeLevel ?? 'all'] as const,
-}
 
 /** `data` is null when the date has no calendar row. */
 export function useShiftProfile(schoolId: string, date: string, gradeLevel?: string, enabled = true) {

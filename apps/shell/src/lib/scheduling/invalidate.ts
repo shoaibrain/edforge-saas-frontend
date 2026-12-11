@@ -1,8 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { bellScheduleKeys } from '@/hooks/useBellSchedules'
 import { calendarKeys } from '@/hooks/useCalendar'
 import { resetSchoolTimetable } from '@/hooks/useSchoolTimetable'
-import { shiftProfileKeys } from '@/hooks/useShiftProfile'
+import { bellScheduleKeys, shiftProfileKeys } from './keys'
 
 export function invalidateAfterBellWrite(queryClient: QueryClient, schoolId: string) {
   return Promise.all([
@@ -20,11 +19,12 @@ export function invalidateAfterCalendarDateBellWrite(queryClient: QueryClient, s
   ])
 }
 
-/** A holiday or break block: the ledger and calendar reads it always refreshed, plus the day's bell. */
+/** A holiday or break block: the ledger and calendar reads it always refreshed, the day's bell, and the timetable from page 1. */
 export function invalidateAfterBlockWrite(queryClient: QueryClient, schoolId: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['school-calendar-ledger'] }),
     queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
     queryClient.invalidateQueries({ queryKey: shiftProfileKeys.school(schoolId) }),
+    resetSchoolTimetable(queryClient, schoolId),
   ])
 }

@@ -18,20 +18,9 @@ import {
   type BellScheduleListResponseDto,
 } from '../services/bell-schedule.service'
 import { invalidateAfterBellWrite } from '../lib/scheduling/invalidate'
+import { bellScheduleKeys } from '../lib/scheduling/keys'
 import type { ApplyBellSchedulePresetDto } from '@aibrains/shared-types'
 import type { BellScheduleResponseDto, CreateBellScheduleDto, UpdateBellScheduleDto } from '@edforge/types/scheduling'
-
-// ============================================================================
-// QUERY KEY FACTORY
-// ============================================================================
-
-export const bellScheduleKeys = {
-  all: ['bell-schedules'] as const,
-  list: (schoolId: string) => [...bellScheduleKeys.all, 'list', schoolId] as const,
-  effectiveOn: (schoolId: string, date: string) => [...bellScheduleKeys.list(schoolId), 'effective-on', date] as const,
-  detail: (schoolId: string, bellScheduleId: string) =>
-    [...bellScheduleKeys.list(schoolId), bellScheduleId] as const,
-}
 
 // ============================================================================
 // QUERY HOOKS
@@ -68,9 +57,7 @@ export function useCreateBellSchedule(schoolId: string) {
   return useMutation({
     mutationFn: (data: CreateBellScheduleDto) =>
       data.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, data, REFUSAL_SHOWN)) : createBellSchedule(schoolId, data, REFUSAL_SHOWN),
-    onSuccess: () => {
-      void invalidateAfterBellWrite(queryClient, schoolId)
-    },
+    onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
   })
 }
 
@@ -80,9 +67,7 @@ export function useUpdateBellSchedule(schoolId: string) {
   return useMutation({
     mutationFn: ({ bellScheduleId, data }: { bellScheduleId: string; data: UpdateBellScheduleDto }) =>
       updateBellSchedule(schoolId, bellScheduleId, data, REFUSAL_SHOWN),
-    onSuccess: () => {
-      void invalidateAfterBellWrite(queryClient, schoolId)
-    },
+    onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
   })
 }
 
@@ -91,9 +76,7 @@ export function useDeleteBellSchedule(schoolId: string) {
 
   return useMutation({
     mutationFn: (bellScheduleId: string) => deleteBellSchedule(schoolId, bellScheduleId, REFUSAL_SHOWN),
-    onSuccess: () => {
-      void invalidateAfterBellWrite(queryClient, schoolId)
-    },
+    onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
   })
 }
 
@@ -103,9 +86,7 @@ export function useApplyBellSchedulePreset(schoolId: string) {
   return useMutation({
     mutationFn: (data: ApplyBellSchedulePresetDto) =>
       data.isDefault ? retrySingleHolder(() => applyBellSchedulePreset(schoolId, data, REFUSAL_SHOWN)) : applyBellSchedulePreset(schoolId, data, REFUSAL_SHOWN),
-    onSuccess: () => {
-      void invalidateAfterBellWrite(queryClient, schoolId)
-    },
+    onSuccess: () => invalidateAfterBellWrite(queryClient, schoolId),
   })
 }
 
@@ -116,8 +97,6 @@ export function useSetDefaultBellSchedule(schoolId: string) {
   return useMutation({
     mutationFn: (bellScheduleId: string) =>
       retrySingleHolder(() => setDefaultBellSchedule(schoolId, bellScheduleId, REFUSAL_SHOWN)),
-    onSettled: () => {
-      void invalidateAfterBellWrite(queryClient, schoolId)
-    },
+    onSettled: () => invalidateAfterBellWrite(queryClient, schoolId),
   })
 }

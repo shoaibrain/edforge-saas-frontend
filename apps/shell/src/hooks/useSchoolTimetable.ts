@@ -1,12 +1,8 @@
 import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query'
 import type { SectionTimetableResponseDto, TeacherLoadDto } from '@edforge/types/scheduling'
 import { getSchoolTimetablePage } from '../services/timetable.service'
+import { timetableKeys } from '../lib/scheduling/keys'
 
-export const timetableKeys = {
-  all: ['timetable'] as const,
-  school: (schoolId: string) => [...timetableKeys.all, schoolId] as const,
-  schoolDay: (schoolId: string, date: string) => [...timetableKeys.school(schoolId), date, 'school'] as const,
-}
 
 export function useSchoolTimetable(schoolId: string, date: string, enabled = true) {
   const query = useInfiniteQuery<SectionTimetableResponseDto, Error>({

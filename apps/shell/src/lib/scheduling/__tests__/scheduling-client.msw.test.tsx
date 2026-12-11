@@ -12,9 +12,10 @@ import { server } from '../../../../../../test-utils/mocks/server'
 import { getShiftProfile } from '@/services/shift-profile.service'
 import { bulkUpdateCalendarDates, deleteCalendarBlock, patchCalendarDateBell } from '@/services/calendar.service'
 import { getBellSchedules } from '@/services/bell-schedule.service'
-import { useShiftProfile, shiftProfileKeys } from '@/hooks/useShiftProfile'
-import { resetSchoolTimetable, timetableKeys, useSchoolTimetable } from '@/hooks/useSchoolTimetable'
-import { bellScheduleKeys, useSetDefaultBellSchedule, useUpdateBellSchedule } from '@/hooks/useBellSchedules'
+import { useShiftProfile } from '@/hooks/useShiftProfile'
+import { resetSchoolTimetable, useSchoolTimetable } from '@/hooks/useSchoolTimetable'
+import { useSetDefaultBellSchedule, useUpdateBellSchedule } from '@/hooks/useBellSchedules'
+import { bellScheduleKeys, shiftProfileKeys, timetableKeys } from '../keys'
 import { calendarKeys } from '@/hooks/useCalendar'
 import { invalidateAfterBellWrite, invalidateAfterBlockWrite, invalidateAfterCalendarDateBellWrite } from '../invalidate'
 
@@ -240,12 +241,12 @@ describe('write invalidation', () => {
     expect(t.reset()).toEqual([['timetable', SCHOOL]])
   })
 
-  it('a block: the ledger and calendar reads as before, plus the day’s bell', async () => {
+  it('a block: the ledger and calendar reads as before, the day’s bell, and the timetable from page 1', async () => {
     const qc = client()
     const t = touched(qc)
     await invalidateAfterBlockWrite(qc, SCHOOL)
     expect(t.invalidated()).toEqual([['school-calendar-ledger'], calendarKeys.all, ['shift-profile', SCHOOL]])
-    expect(t.reset()).toEqual([])
+    expect(t.reset()).toEqual([['timetable', SCHOOL]])
   })
 
   it('reset without a school covers every school', async () => {
