@@ -177,18 +177,27 @@ A segmented control switches views of the same content (Month | Agenda). Day pil
 
 | Thing | Colour | Why |
 | --- | --- | --- |
-| Today | Dark circle (`--text-primary`, inverted in dark) | A position, not an action, so it isn't teal |
+| Today | `--cal-today` (`--tint`) circle, `--on-tint` number, a halo ring (SET-A5) | The one place to look first; the halo keeps it apart from the filled marks |
 | Now (the current period) | The same inverted colour as Today. In grids (C9, C10), the cell itself inverts and a thin bar along its bottom fills as the period passes. In lists (C4, C6), the period number becomes a ring that fills with the elapsed time, and the row ends with "25 min left". In the resource view (C12), the period's column header carries it, since every teacher is in that period. C7 puts the same bar in its Now card. Never a coloured stripe down one edge | Tells you where you are and how long is left in one glance, in the same visual language as Today, and works in dark |
 | Selected day or cell, drop target | `--tint` ring, `--tint-soft` fill | A control state |
-| Exam days and papers | `--area-academics-*` (violet band, tag) | Academics' own data |
-| Staff days | `--area-people-*` (plum dot, chip) | People's own data |
-| School events | `--state-neutral-mark` dot | Neutral information |
-| Holidays and closed days | `--background-tertiary` fill, `--text-tertiary` number, the word "Closed" | Absence, said in words |
+| Exam days and papers | `--area-academics-*` (violet fill or band, tag); a monthly test is the soft violet with a violet ring | Academics' own data |
+| Staff days | `--area-people-*` (plum soft fill, dot, chip) | People's own data |
+| School events | `--cal-event` green dot under the number | Adds to any mark without replacing it |
+| Holidays and closed days | `--cal-holiday-bg/fg` coral fill and ink; the words "school closed" | Warm, not error red (amends K-11), said in words |
+| Vacations | `--cal-vacation-bg/fg` sky fill and ink | A school break reads apart from a festival |
+| Short days | `--cal-short` amber lower half, `--cal-short-fg` number | Early release or late start |
 | Saturday (weekly day off) | `--text-tertiary` number, no fill | Different from a holiday |
 | Clash | `--state-danger-*` with the reason in words | An error that blocks saving (server `SECTION_TEACHER_CLASH`) |
 | Under-placed course, near the load limit | `--state-warning-*` | A warning |
 | Term band, year bar | Level ramp `--level-2` on `--track` | Structure, not status |
 | Subjects | Neutral cells; the name is the label | No colour-per-subject rainbow: with 8 to 12 subjects, colours stop meaning anything |
+
+**Day marks (SET-A5, owner decision O-3).** `markOf` in `packages/ui/src/components/calendar/marks.ts` turns a date's
+`eventType`, `blockDescriptor`, `isHoliday`, `isInstructionalDay` and weekend into one mark, by priority: vacation ›
+holiday › exam › staff only › monthly test › short day › weekly off. A closed day beats the exam week around it, and an
+event only adds the dot. Each mark's words are in the day's accessible name ("Holiday, school closed: Dashain"), and
+`CalendarKey` shows the shared key in 11 px words with 10 px swatches. Every ink holds 4.5:1 on its fill, and the
+event dot 3:1 on the cell (`packages/theme` contrast test). Finance colours are unchanged.
 
 ### 4.3 Sheets and popovers (HIG Sheets)
 

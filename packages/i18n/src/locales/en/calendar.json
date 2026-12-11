@@ -509,5 +509,28 @@
     "done": "Done",
     "failed": "That did not work. Try again.",
     "badLink": "The link that came back could not be used. Try again."
+  },
+  "marks": {
+    "vacation": "Vacation, school closed",
+    "holiday": "Holiday, school closed",
+    "exam": "Exam day",
+    "staff": "Staff only",
+    "test": "Monthly test",
+    "short": "Short day",
+    "off": "No school",
+    "event": "School event",
+    "named": "{{mark}}: {{name}}"
+  },
+  "key": {
+    "title": "Calendar key",
+    "today": "Today",
+    "exam": "Exam day",
+    "test": "Monthly test",
+    "holiday": "Holiday",
+    "vacation": "Vacation",
+    "staff": "Staff only",
+    "short": "Short day",
+    "event": "School event",
+    "off": "Weekly off"
   }
 }

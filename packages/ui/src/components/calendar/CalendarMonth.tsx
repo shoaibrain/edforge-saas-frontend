@@ -10,7 +10,9 @@
  * - `today`, `selected`: AD days (YYYY-MM-DD). Today is an inverted circle;
  *   selected is a tint ring on a tint-soft fill.
  * - `marks`: by AD day — `exam` (a violet band under the day), `staff` (a plum
- *   dot), `event` (a neutral dot), `closed` (grey fill and the word "Closed").
+ *   dot), `event` (a dot), `closed` (holiday fill and the word "Closed"); or
+ *   the shared key (SET-A5): `mark` from `markOf`, `dot`, and `label`, the
+ *   mark's words for the day's accessible name.
  * - `onSelect(day, cell)`: a day in the month was pressed or chosen with Enter.
  * - `onMonthChange({ year, month })`: PageUp/PageDown, or arrows past the
  *   month's edge. Without it the keyboard stays inside the month.
@@ -27,12 +29,16 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { bsMonthMatrix, getDaysInBSMonth, type BSDate, type CalendarCell } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../../utils'
 import { useCalendarText } from './shared'
+import { EVENT_DOT_CLASSES, MARK_CLASSES, TODAY_CLASSES, type CalendarMark } from './marks'
 
 export interface CalendarDayMarks {
   exam?: boolean
   staff?: boolean
   event?: boolean
   closed?: boolean
+  mark?: CalendarMark | null
+  dot?: boolean
+  label?: string
 }
 
 export interface CalendarTermBand {
@@ -180,6 +186,7 @@ export function CalendarMonth({
       m?.exam && text.t('exam', 'Exam'),
       m?.staff && text.t('staffDay', 'Staff day'),
       m?.event && text.t('event', 'Event'),
+      m?.label,
     ]
       .filter(Boolean)
       .join(', ')
@@ -242,13 +249,15 @@ export function CalendarMonth({
                     <span
                       data-bs-day=""
                       className={cn(
-                        'flex items-center justify-center rounded-full font-semibold tabular-nums',
+                        'relative flex items-center justify-center rounded-full font-semibold tabular-nums',
                         full ? 'h-8 min-w-8 px-1 text-lg' : 'h-7 min-w-7 px-0.5 text-base',
                         isToday
-                          ? 'bg-[rgb(var(--cal-today))] text-[rgb(var(--cal-on-today))]'
+                          ? TODAY_CLASSES
                           : !c.inMonth
                             ? 'text-[rgb(var(--cal-outside-text))]'
-                            : m?.closed
+                            : m?.mark
+                              ? MARK_CLASSES[m.mark]
+                              : m?.closed
                               ? 'text-[rgb(var(--cal-closed-text))]'
                               : off
                                 ? 'text-[rgb(var(--cal-day-off-text))]'
@@ -256,6 +265,7 @@ export function CalendarMonth({
                       )}
                     >
                       {text.n(c.bs.day)}
+                      {m?.dot && <span aria-hidden="true" data-mark="dot" className={EVENT_DOT_CLASSES} />}
                     </span>
                     {full && (
                       <span

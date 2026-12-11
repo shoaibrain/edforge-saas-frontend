@@ -98,6 +98,15 @@ const PAIRS: [fg: string, bg: string][] = [
   ['crayon-gold-ink', 'crayon-gold-soft'],
   ['crayon-blue-ink', 'crayon-blue-soft'],
   ['crayon-red-ink', 'crayon-red-soft'],
+  // Calendar marks (SET-A5): the day number on each mark's fill; a short day's
+  // number also sits on the cell, above the amber half.
+  ['cal-exam-fg', 'cal-exam-bg'],
+  ['cal-test-fg', 'cal-test-bg'],
+  ['cal-holiday-fg', 'cal-holiday-bg'],
+  ['cal-vacation-fg', 'cal-vacation-bg'],
+  ['cal-staff-fg', 'cal-staff-bg'],
+  ['cal-short-fg', 'cal-short'],
+  ['cal-short-fg', 'background-secondary'],
 ]
 
 /** Marks (dots, bars, rings, lines) sit on cells: WCAG 1.4.11 non-text contrast there. */
@@ -115,6 +124,7 @@ const MARKS = [
   'chart-cat-4',
   'chart-cat-5',
   'chart-cat-6',
+  'cal-event',
 ]
 
 describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme) => {
@@ -169,6 +179,17 @@ describe('approved area values (#717 decision 12)', () => {
       expect(rgb(theme, 'area-finance')).toEqual([0x3f, 0x80, 0xd8])
       expect(rgb(theme, 'area-people')).toEqual([0xab, 0x4b, 0x90])
     }
+  })
+})
+
+describe('approved calendar marks (SET-A5)', () => {
+  it('holiday coral, vacation sky, short-day amber and event green in the light theme', () => {
+    expect(rgb(THEMES.light, 'cal-holiday-bg')).toEqual([0xfd, 0xdd, 0xd3])
+    expect(rgb(THEMES.light, 'cal-holiday-fg')).toEqual([0xa0, 0x36, 0x1a])
+    expect(rgb(THEMES.light, 'cal-vacation-bg')).toEqual([0xd8, 0xe9, 0xfa])
+    expect(rgb(THEMES.light, 'cal-vacation-fg')).toEqual([0x1f, 0x4e, 0x7a])
+    expect(rgb(THEMES.light, 'cal-short')).toEqual([0xfb, 0xd5, 0x8a])
+    expect(rgb(THEMES.light, 'cal-event')).toEqual([0x1f, 0x8a, 0x4c])
   })
 })
 
