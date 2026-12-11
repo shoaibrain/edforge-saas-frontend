@@ -30,9 +30,13 @@ export function useTimeOfDay(): TimeOfDay {
 
 interface AuthLayoutProps {
   children: ReactNode
+  /** While a request is in flight the school's windows light up one by one. */
+  busy?: boolean
+  /** The page's current step, for step-specific card layout (e.g. the reset code step). */
+  step?: string
 }
 
-export function AuthLayout({ children }: AuthLayoutProps) {
+export function AuthLayout({ children, busy = false, step }: AuthLayoutProps) {
   useFontStylesheets('signIn')
   const { t, i18n } = useTranslation('auth')
   const reducedMotion = Boolean(useReducedMotion())
@@ -55,7 +59,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <main className="si-main">
           <div className="si-card-wrap">
             <div className="si-card-shadow" aria-hidden="true" />
-            <div className="si-card">{children}</div>
+            <div className="si-card" data-step={step}>
+              {children}
+            </div>
           </div>
         </main>
       </div>
@@ -66,6 +72,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           letters={devanagari ? DEVANAGARI_LETTERS : LATIN_LETTERS}
           devanagari={devanagari}
           reducedMotion={reducedMotion}
+          busy={busy}
           parallax
         />
       </div>

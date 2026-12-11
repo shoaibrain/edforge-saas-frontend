@@ -476,6 +476,8 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   .si-logo { display: flex; align-items: center; justify-content: center; gap: 10px; }
   .si-logo svg { --si-logo-size: 58px; }
   .si-logo-caption { margin: 0; min-height: 0; text-align: left; }
+  /* the reset code step has four rows of fields: no logo on phones */
+  .si-card[data-step='confirm-reset'] .si-logo { display: none; }
   .si-foot { justify-content: center; gap: 14px; }
   .si-foot-links { gap: 14px; }
   .si-foot-links a { font-size: 12.5px; }
@@ -511,6 +513,9 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
 @media (min-width: 600px) and (max-height: 899px) {
   .si-card { --si-logo-size: 96px; gap: 14px; padding: 28px 40px; }
   .si-form { gap: 14px; }
+  /* compact card for the reset code step */
+  .si-card[data-step='confirm-reset'] { gap: 12px; padding: 24px 36px; }
+  .si-card[data-step='confirm-reset'] .si-form { gap: 12px; }
 }
 @media (min-width: 1500px) {
   .si-root { --si-band: 270px; --si-pad: 48px; }
