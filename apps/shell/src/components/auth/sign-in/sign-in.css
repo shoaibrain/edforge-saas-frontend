@@ -83,7 +83,7 @@ html[lang='ne'] .si-root { font-family: var(--si-font-deva); }
   line-height: 1;
   color: var(--si-greet);
 }
-html[lang='ne'] .si-greet { font-family: var(--si-font-deva); font-weight: 600; font-size: 0.8em; }
+html[lang='ne'] .si-greet { font-family: var(--si-font-deva); font-weight: 600; font-size: 28px; }
 .si-tagline {
   margin: 0;
   max-width: 13em;
@@ -492,6 +492,7 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   .si-root { --si-band: 230px; }
   .si-hello { margin-top: auto; padding-top: 24px; justify-items: center; text-align: center; }
   .si-greet { font-size: 32px; }
+  html[lang='ne'] .si-greet { font-size: 26px; }
   .si-tagline { font-size: 38px; max-width: 12em; }
   .si-main { align-items: center; margin-top: 36px; }
   .si-card-wrap { width: 460px; max-width: 100%; }
