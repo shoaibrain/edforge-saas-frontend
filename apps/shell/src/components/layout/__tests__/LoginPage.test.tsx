@@ -48,7 +48,7 @@ vi.mock('../../../stores/auth.store', () => {
   return { useAuthStore }
 })
 
-// The footer (legal links, language switch) has its own tests.
+// The footer (legal links) has its own tests.
 vi.mock('../../auth/AuthFooter', () => ({ AuthFooter: () => null }))
 // The animated scene and crayon logo need SVG geometry jsdom lacks; stub them
 // and expose the logo's inputs so the form → drawing wiring can be asserted.

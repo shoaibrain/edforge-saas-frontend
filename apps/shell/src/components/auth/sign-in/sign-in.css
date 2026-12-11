@@ -408,8 +408,7 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
   margin: 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: flex-start;
   padding: 0 max(var(--si-pad), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(var(--si-pad), env(safe-area-inset-left, 0px));
 }
 .si-foot-links { display: flex; align-items: center; gap: 18px; }
@@ -422,32 +421,6 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
   text-decoration: none;
 }
 .si-foot-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
-
-.si-lang {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(29, 53, 51, 0.12);
-}
-.si-lang-option {
-  position: relative;
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  font: 500 12.5px/1 'Inter', system-ui, sans-serif;
-  color: #4e6663;
-  cursor: pointer;
-}
-.si-lang-option[lang='ne'] { font-family: var(--si-font-deva); font-size: 13.5px; }
-/* 44px tap area around the 28px pill */
-.si-lang-option::after { content: ''; position: absolute; inset: -8px -2px; }
-.si-lang-option[aria-pressed='true'] { background: #fff; color: #1d3533; font-weight: 600; box-shadow: 0 1px 2px rgba(29, 53, 51, 0.12); }
-html.dark .si-lang { background: rgba(20, 29, 27, 0.72); border-color: #2c3b37; }
-html.dark .si-lang-option { color: #b8c7c0; }
-html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4ede8; box-shadow: none; }
 
 .si-root a:focus-visible,
 .si-root button:focus-visible {
@@ -478,10 +451,9 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   .si-logo-caption { margin: 0; min-height: 0; text-align: left; }
   /* the reset code step has four rows of fields: no logo on phones */
   .si-card[data-step='confirm-reset'] .si-logo { display: none; }
-  .si-foot { justify-content: center; gap: 14px; }
+  .si-foot { justify-content: center; }
   .si-foot-links { gap: 14px; }
   .si-foot-links a { font-size: 12.5px; }
-  .si-lang-option { padding: 0 10px; }
 }
 @media (max-width: 599px) and (max-height: 699px) {
   .si-root { --si-band: 84px; }
@@ -534,11 +506,11 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
 @keyframes si-card-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes si-foot-in { from { opacity: 0; transform: translateY(6px); } }
 
-.si-link, .si-foot-links a, .si-lang-option, .si-eye { transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1); }
+.si-link, .si-foot-links a, .si-eye { transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   .si-root[data-arrive] .si-card-wrap, .si-root[data-arrive] .si-foot { animation: none; }
-  .si-link, .si-foot-links a, .si-lang-option, .si-eye { transition: none; }
+  .si-link, .si-foot-links a, .si-eye { transition: none; }
   .si-alert, .si-note, .si-rule[data-met='true'] i, .si-dashes i { animation: none; }
   .si-rule, .si-rule i, .si-town .t-window { transition: none; }
 }

@@ -345,7 +345,7 @@ export function mountSchoolTown(svg: SVGSVGElement, options: SchoolTownOptions):
       w.classList.toggle('is-lit', lit)
     })
 
-    // language switch: the letters flip on the blocks
+    // when the page language changes, the letters flip on the blocks
     const flipAge = t - flipAt
     letters.forEach((letter, i) => {
       const want = wantLetters[i] ?? ''

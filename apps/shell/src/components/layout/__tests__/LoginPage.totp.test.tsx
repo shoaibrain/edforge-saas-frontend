@@ -15,7 +15,7 @@ vi.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }))
 vi.mock('sonner', () => ({ toast: { info: vi.fn() } }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }))
 vi.mock('framer-motion', () => ({ useReducedMotion: () => true }))
-// The footer (legal links, language switch) has its own tests.
+// The footer (legal links) has its own tests.
 vi.mock('../../auth/AuthFooter', () => ({ AuthFooter: () => null }))
 // The scene and crayon logo need SVG geometry jsdom lacks.
 vi.mock('../../auth/sign-in/SchoolTownScene', () => ({
