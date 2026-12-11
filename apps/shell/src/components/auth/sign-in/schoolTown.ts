@@ -129,7 +129,8 @@ export function mountSchoolTown(svg: SVGSVGElement, options: SchoolTownOptions):
   el('rect', { class: 't-ground', x: -60, y: GROUND, width: WIDTH + 120, height: 40 }, groundLayer)
   const grassLine = el('path', { class: 't-groundline', d: `M-60 ${GROUND + 1} H${WIDTH + 60}`, fill: 'none', 'stroke-width': 3, pathLength: 1 }, groundLayer)
 
-  const shadow = (cx: number, rx: number) => el('ellipse', { class: 't-shadow', cx, cy: GROUND + 3, rx, ry: 4 }, groundLayer)
+  const shadow = (cx: number, rx: number, extra = '') =>
+    el('ellipse', { class: `t-shadow${extra}`, cx, cy: GROUND + 3, rx, ry: 4 }, groundLayer)
   function piece(cx: number, by: number, className: string, draw: (g: SVGGElement) => void) {
     const g = el('g', { class: className }, town)
     draw(g)
@@ -247,7 +248,7 @@ export function mountSchoolTown(svg: SVGSVGElement, options: SchoolTownOptions):
   tree(1180, 0.95)
 
   // school bus (wide screens only, see .t-bus in sign-in.css)
-  shadow(1520, 84)
+  shadow(1520, 84, ' t-bus')
   piece(1520, GROUND, 'si-piece t-toy t-bus', (g) => {
     el('rect', { x: 1440, y: 178, width: 160, height: 46, rx: 10, fill: '#b9802a', transform: 'translate(0 4)' }, g)
     el('rect', { x: 1440, y: 178, width: 160, height: 46, rx: 10, fill: '#e3ad57' }, g)

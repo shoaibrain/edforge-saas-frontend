@@ -218,19 +218,66 @@ html.dark .si-town .t-toy { filter: brightness(0.72) saturate(0.85); }
 html.dark .si-town .t-night { display: inline; }
 html.dark .si-town .t-day { display: none; }
 
-/* ================= card (carried over; restyled in the card step) ================= */
+/* ================= card: shared by sign in and password reset ================= */
 
+/* The shared @edforge/ui fields and button read these tokens, so the card
+   declares the approved values for both themes; the brand teal is the button. */
 .si-card {
+  --background-primary: 255 255 255;
+  --background-secondary: 243 250 239;
+  --background-tertiary: 233 243 230;
+  --text-primary: 29 53 51;
+  --text-secondary: 78 102 99;
+  --text-tertiary: 91 111 108;
+  --border-primary: 116 137 127;
+  --border-focus: 43 111 122;
+  --action-primary-bg: 43 111 122;
+  --action-primary-bg-hover: 36 90 110;
+  --action-primary-bg-active: 29 76 92;
+  --action-primary-fg: 255 255 255;
+  --si-link: #245a6e;
+  --si-card-ink: #1d3533;
+  --si-card-ink-2: #4e6663;
+  --si-card-ink-3: #5b6f6c;
+  --si-logo-size: 150px;
+
   position: relative;
   width: 100%;
-  background: #fff;
-  color: var(--si-ink);
-  border-radius: 30px;
+  display: grid;
+  gap: 16px;
   padding: 36px 40px;
+  border-radius: 30px;
+  background: #fff;
+  border: 1px solid #e3eee5;
+  box-shadow: 0 30px 60px -28px rgba(29, 53, 51, 0.45);
+  color: var(--si-card-ink);
+}
+html.dark .si-card {
+  --background-primary: 26 37 34;
+  --background-secondary: 20 29 27;
+  --background-tertiary: 30 43 39;
+  --text-primary: 228 237 232;
+  --text-secondary: 184 199 192;
+  --text-tertiary: 147 166 158;
+  --border-primary: 106 127 120;
+  --border-focus: 166 216 208;
+  --action-primary-bg: 43 111 122;
+  --action-primary-bg-hover: 49 125 137;
+  --action-primary-bg-active: 36 92 101;
+  --si-link: #a6d8d0;
+  --si-card-ink: #e4ede8;
+  --si-card-ink-2: #b8c7c0;
+  --si-card-ink-3: #93a69e;
+  background: #1a2522;
+  border-color: #2c3b37;
+  box-shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.7);
 }
 
-.si-logo { position: relative; display: grid; justify-items: center; margin-bottom: 18px; }
-.si-logo svg { width: var(--si-logo, 150px); height: auto; aspect-ratio: 228 / 196; overflow: visible; display: block; }
+/* crayon logo and its handwritten caption */
+.si-logo { position: relative; display: grid; justify-items: center; }
+.si-logo svg { width: var(--si-logo-size); height: auto; aspect-ratio: 228 / 196; overflow: visible; display: block; }
+.si-logo[data-size='compact'] { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.si-logo[data-size='compact'] svg { --si-logo-size: 58px; }
 .si-logo-caption {
   margin: -2px 0 0;
   min-height: 25px;
@@ -239,37 +286,118 @@ html.dark .si-town .t-day { display: none; }
   font-weight: 700;
   font-size: 22px;
   line-height: 1.1;
-  color: #245a6e;
+  color: var(--si-link);
 }
+.si-logo[data-size='compact'] .si-logo-caption { margin: 0; min-height: 0; text-align: left; }
 html[lang='ne'] .si-logo-caption { font-family: var(--si-font-deva); font-size: 17px; font-weight: 600; }
+html.dark .si-logo .si-logo-inner { stroke: #1a2522; }
 .si-confetti { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
 .si-confetti i { position: absolute; left: 0; top: 0; height: 5px; border-radius: 3px; }
 
-.si-heading { margin: 0; text-align: center; font-family: var(--si-font-display); font-size: 26px; font-weight: 600; }
-.si-lede { margin: 4px 0 20px; color: var(--si-ink-3); font-size: 14.5px; text-align: center; text-wrap: balance; }
-.si-form { display: grid; gap: 14px; }
-.si-form input { font-size: 16px; }
-.si-row-end { display: flex; justify-content: flex-end; margin-top: -6px; }
-.si-link { border: 0; background: transparent; padding: 4px 0; color: #245a6e; font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: none; }
-.si-row-split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 14px; }
-.si-eye { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.si-head { display: grid; gap: 4px; text-align: center; }
+.si-heading {
+  margin: 0;
+  font-family: var(--si-font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--si-card-ink);
+}
+html[lang='ne'] .si-heading { font-family: var(--si-font-deva); font-weight: 700; }
+.si-lede { margin: 0; color: var(--si-card-ink-2); font-size: 14.5px; line-height: 1.45; text-wrap: balance; }
+
+.si-alert,
+.si-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  animation: si-alert-in 0.32s cubic-bezier(0.2, 0, 0, 1);
+}
+.si-alert { background: rgb(var(--state-danger-bg)); color: rgb(var(--state-danger-fg)); }
+.si-note { background: rgb(var(--state-success-bg)); color: rgb(var(--state-success-fg)); }
+.si-alert svg, .si-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+@keyframes si-alert-in { from { transform: translateY(-6px); opacity: 0; } }
+
+.si-form { display: grid; gap: 16px; }
+.si-card .si-input { min-height: 48px; border-radius: 12px; border-width: 1.5px; }
+.si-card .si-input input { font-size: 16px; } /* 16px stops iOS Safari zooming into the field */
+.si-code input { text-align: center; letter-spacing: 0.4em; font-variant-numeric: tabular-nums; }
+
+/* "Forgot your password?" on the Password label's row */
+.si-field-aside { position: relative; }
+.si-aside-link { position: absolute; top: -2px; right: 0; }
+
+.si-link {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  border-radius: 6px;
+  color: var(--si-link);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 20px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.si-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.si-link:disabled { color: var(--si-card-ink-3); cursor: default; text-decoration: none; font-variant-numeric: tabular-nums; }
+.si-row-split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.si-back { margin: 0; text-align: center; }
+.si-hint { margin: 0; text-align: center; font-size: 13.5px; line-height: 1.45; color: var(--si-card-ink-3); text-wrap: balance; }
+
+.si-eye {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgb(var(--text-tertiary));
+  cursor: pointer;
+}
+.si-eye:hover { background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); }
 .si-eye svg { width: 18px; height: 18px; }
 .si-submit { width: 100%; }
-.si-secondary { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 10px; border-radius: 12px; border: 1.5px solid #d6e6da; color: var(--si-ink-2); font-weight: 600; text-decoration: none; }
+
+/* busy indicator inside buttons: three crayon dashes */
 .si-dashes { display: inline-flex; gap: 3px; align-items: center; height: 14px; }
 .si-dashes i { width: 14px; height: 4px; border-radius: 3px; transform-origin: left center; animation: si-dash 1s ease-in-out infinite; }
 .si-dashes i:nth-child(1) { background: #bfe3e0; }
 .si-dashes i:nth-child(2) { background: #f5a77a; animation-delay: 0.15s; }
 .si-dashes i:nth-child(3) { background: #c9b4f2; animation-delay: 0.3s; }
 @keyframes si-dash { 0%, 100% { transform: scaleX(0.25); } 45% { transform: scaleX(1); } }
-.si-rules { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.si-rule { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 7px; border-radius: 999px; font-size: 12.5px; }
-.si-rule i { width: 14px; height: 6px; border-radius: 3px; background: #d3e2d8; }
-.si-back { margin: 14px 0 0; text-align: center; }
-.si-done { display: grid; gap: 6px; text-align: center; }
-.si-done p { margin: 0; color: var(--si-ink-3); }
 
-html.dark .si-card { background: #1a2522; }
+/* password rules: each chip fills teal as it is met */
+.si-rules { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 0; padding: 0; list-style: none; }
+.si-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: #f3faef;
+  color: var(--si-card-ink-3);
+  transition: background-color 0.22s cubic-bezier(0.2, 0, 0, 1), color 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+.si-rule i { width: 14px; height: 6px; border-radius: 3px; background: #d3e2d8; transform-origin: left center; transition: background-color 0.22s; }
+.si-rule[data-met='true'] { background: #d9ece6; color: #214946; }
+.si-rule[data-met='true'] i { background: #2f7d84; animation: si-rule-draw 0.32s cubic-bezier(0.2, 0, 0, 1); }
+html.dark .si-rule { background: #141d1b; }
+html.dark .si-rule i { background: #2c3b37; }
+html.dark .si-rule[data-met='true'] { background: #1d3936; color: #a6d8d0; }
+html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
+@keyframes si-rule-draw { from { transform: scaleX(0); } }
+
+.si-done { display: grid; gap: 6px; text-align: center; }
+.si-done p { margin: 0; color: var(--si-card-ink-2); }
 
 /* ================= footer: on the ground strip ================= */
 
@@ -340,7 +468,14 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   html[lang='ne'] .si-greet { font-size: 17px; }
   .si-tagline { display: none; }
   .si-main { flex: 1 0 auto; padding-top: 12px; }
-  .si-card { border-radius: 24px; padding: 22px 20px; }
+  .si-card { border-radius: 24px; padding: 22px 20px; gap: 16px; }
+  .si-form { gap: 12px; }
+  .si-heading { font-size: 23px; }
+  .si-lede { font-size: 14px; }
+  /* phones always use the compact logo */
+  .si-logo { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .si-logo svg { --si-logo-size: 58px; }
+  .si-logo-caption { margin: 0; min-height: 0; text-align: left; }
   .si-foot { justify-content: center; gap: 14px; }
   .si-foot-links { gap: 14px; }
   .si-foot-links a { font-size: 12.5px; }
@@ -358,6 +493,7 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   .si-tagline { font-size: 38px; max-width: 12em; }
   .si-main { align-items: center; margin-top: 36px; }
   .si-card-wrap { width: 460px; max-width: 100%; }
+  .si-card { --si-logo-size: 130px; }
 }
 
 /* desktop and wide: greeting at the left, card in the right column */
@@ -372,9 +508,18 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   .si-hello { grid-column: 1; grid-row: 2; align-self: start; margin-top: max(16px, calc(22vh - 70px)); }
   .si-main { grid-column: 2; grid-row: 1 / -1; padding-top: 20px; }
 }
+@media (min-width: 600px) and (max-height: 899px) {
+  .si-card { --si-logo-size: 96px; gap: 14px; padding: 28px 40px; }
+  .si-form { gap: 14px; }
+}
 @media (min-width: 1500px) {
   .si-root { --si-band: 270px; --si-pad: 48px; }
   .si-frame { grid-template-columns: minmax(0, 1fr) 440px; }
   .si-hello { margin-top: max(16px, calc(27vh - 70px)); }
   .si-tagline { font-size: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .si-alert, .si-note, .si-rule[data-met='true'] i, .si-dashes i { animation: none; }
+  .si-rule, .si-rule i, .si-town .t-window { transition: none; }
 }

@@ -102,7 +102,7 @@ function setup() {
 }
 
 describe('LoginPage — rendering', () => {
-  it('shows the sign-in form with named fields and the access link', () => {
+  it('shows the sign-in form with named fields and the reset link', () => {
     const { email, password } = setup()
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(email()).toHaveAttribute('name', 'email')
@@ -110,8 +110,14 @@ describe('LoginPage — rendering', () => {
     expect(email()).toHaveAttribute('autocomplete', 'username')
     expect(password()).toHaveAttribute('name', 'password')
     expect(password()).toHaveAttribute('type', 'password')
-    expect(screen.getByRole('link', { name: 'Request access' })).toHaveAttribute('href', expect.stringContaining('mailto:'))
     expect(screen.getByRole('link', { name: 'Forgot your password?' })).toHaveAttribute('href', '/forgot-password')
+  })
+
+  it('offers no sign-up or access request, and says schools create accounts', () => {
+    setup()
+    expect(screen.queryByRole('link', { name: /request access|sign up|create account/i })).not.toBeInTheDocument()
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
+    expect(screen.getByText("Accounts are created by your school. Can't sign in? Ask your school office.")).toBeInTheDocument()
   })
 
   it('toggles password visibility', async () => {

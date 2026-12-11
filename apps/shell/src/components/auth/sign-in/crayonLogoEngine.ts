@@ -126,7 +126,8 @@ export function mountCrayonLogo(svg: SVGSVGElement, confettiLayer: HTMLElement, 
     addGuide(`h_${part}`, scribble)
     layers[part] = {
       outer: drawable(MARK_PATHS[part], { stroke: PART_COLOR[part], 'stroke-width': 21 }),
-      inner: drawable(MARK_PATHS[part], { stroke: '#ffffff', 'stroke-width': 10 }),
+      // The card colour shows through the outline; sign-in.css darkens it in dark mode.
+      inner: drawable(MARK_PATHS[part], { class: 'si-logo-inner', stroke: '#ffffff', 'stroke-width': 10 }),
       wash: drawable(MARK_PATHS[part], { stroke: PART_COLOR[part], 'stroke-width': 11, opacity: 0.3 }),
       fill: drawable(scribble, { stroke: PART_COLOR[part], 'stroke-width': 4.2 }),
     }
