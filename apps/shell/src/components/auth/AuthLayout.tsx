@@ -12,6 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { getTimeOfDay, type TimeOfDay } from '../../lib/greeting'
 import { SchoolTownScene } from './sign-in/SchoolTownScene'
 import { BrandMark } from './BrandMark'
+import { AuthFooter } from './AuthFooter'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
 import './sign-in/sign-in.css'
 
@@ -69,13 +70,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         />
       </div>
       <div className="si-ground">
-        <footer className="si-foot">
-          <nav>
-            <Link to="/privacy">{t('legal.privacy', 'Privacy')}</Link>
-            <Link to="/terms">{t('legal.terms', 'Terms')}</Link>
-            <Link to="/security">{t('legal.security', 'Security')}</Link>
-          </nav>
-        </footer>
+        <AuthFooter />
       </div>
     </div>
   )

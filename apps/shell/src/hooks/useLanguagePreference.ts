@@ -71,3 +71,19 @@ export function useSaveLanguage(): (language: SupportedLanguage, onSaved?: () =>
     [i18n, userId, mutate],
   )
 }
+
+/**
+ * Switches the language on a signed-out page (sign in, password reset): this
+ * device only. Nobody is signed in, so it never saves to an account; the
+ * device choice is what useSignInLanguage starts from after sign-in.
+ */
+export function useSignedOutLanguage(): (language: SupportedLanguage) => void {
+  const { i18n } = useTranslation()
+  return useCallback(
+    (language: SupportedLanguage) => {
+      setDeviceLanguage(language)
+      if (normalizePlatformLanguage(i18n.language) !== language) void i18n.changeLanguage(language)
+    },
+    [i18n],
+  )
+}

@@ -41,6 +41,8 @@ vi.mock('@edforge/i18n', () => ({
 vi.mock('framer-motion', () => ({ useReducedMotion: () => true }))
 vi.mock('sonner', () => ({ toast: { success: (...args: unknown[]) => toastSuccess(...args) } }))
 
+// The footer (legal links, language switch) has its own tests.
+vi.mock('../../auth/AuthFooter', () => ({ AuthFooter: () => null }))
 vi.mock('../../auth/sign-in/SchoolTownScene', () => ({
   SchoolTownScene: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }))

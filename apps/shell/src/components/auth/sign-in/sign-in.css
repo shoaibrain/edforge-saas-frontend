@@ -269,11 +269,63 @@ html[lang='ne'] .si-logo-caption { font-family: var(--si-font-deva); font-size: 
 .si-done { display: grid; gap: 6px; text-align: center; }
 .si-done p { margin: 0; color: var(--si-ink-3); }
 
-.si-foot { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-.si-foot nav { display: flex; gap: 16px; }
-.si-foot a { color: var(--si-ink); text-decoration: none; }
-
 html.dark .si-card { background: #1a2522; }
+
+/* ================= footer: on the ground strip ================= */
+
+.si-foot {
+  height: 100%;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 max(var(--si-pad), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(var(--si-pad), env(safe-area-inset-left, 0px));
+}
+.si-foot-links { display: flex; align-items: center; gap: 18px; }
+.si-foot-links a {
+  padding: 6px 0;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--si-ink);
+  text-decoration: none;
+}
+.si-foot-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.si-lang {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(29, 53, 51, 0.12);
+}
+.si-lang-option {
+  position: relative;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 500 12.5px/1 'Inter', system-ui, sans-serif;
+  color: #4e6663;
+  cursor: pointer;
+}
+.si-lang-option[lang='ne'] { font-family: var(--si-font-deva); font-size: 13.5px; }
+/* 44px tap area around the 28px pill */
+.si-lang-option::after { content: ''; position: absolute; inset: -8px -2px; }
+.si-lang-option[aria-pressed='true'] { background: #fff; color: #1d3533; font-weight: 600; box-shadow: 0 1px 2px rgba(29, 53, 51, 0.12); }
+html.dark .si-lang { background: rgba(20, 29, 27, 0.72); border-color: #2c3b37; }
+html.dark .si-lang-option { color: #b8c7c0; }
+html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4ede8; box-shadow: none; }
+
+.si-root a:focus-visible,
+.si-root button:focus-visible {
+  outline: 3px solid rgba(69, 149, 154, 0.6);
+  outline-offset: 2px;
+}
 
 /* ================= breakpoints ================= */
 
@@ -289,6 +341,10 @@ html.dark .si-card { background: #1a2522; }
   .si-tagline { display: none; }
   .si-main { flex: 1 0 auto; padding-top: 12px; }
   .si-card { border-radius: 24px; padding: 22px 20px; }
+  .si-foot { justify-content: center; gap: 14px; }
+  .si-foot-links { gap: 14px; }
+  .si-foot-links a { font-size: 12.5px; }
+  .si-lang-option { padding: 0 10px; }
 }
 @media (max-width: 599px) and (max-height: 699px) {
   .si-root { --si-band: 84px; }
