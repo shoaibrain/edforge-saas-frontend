@@ -36,7 +36,7 @@ vi.mock('@edforge/abac', () => ({
 }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
-vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: ['ECD', '3', '6', '7', '8'].map((value) => ({ value, label: value })) }) }))
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: ['ECD', '3', '6', '7', '8'].map((value) => ({ value, label: value })) }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudent: ({ studentId }: { studentId: string }) => ({
     isLoading: false,

@@ -27,7 +27,7 @@ import { downloadCsv } from '../../../lib/school/classrooms'
 import { longDate } from '../../../lib/school-date'
 import { useCurrentAcademicYear, useSchoolProfile } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
-import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import {
   useIemisImportJob,
   useImportMappings,

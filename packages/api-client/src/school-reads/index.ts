@@ -14,3 +14,5 @@ export const currentAcademicYearKey = (schoolId: string | null | undefined) => [
 
 /** GET /schools/:schoolId/configuration */
 export const schoolConfigurationKey = (schoolId: string | null | undefined) => ['schoolConfiguration', schoolId] as const
+
+export { schoolProfileKey, useSchoolEnabledGradeOptions, type SchoolGradeOption, type SchoolGradeOptions } from './grade-options'

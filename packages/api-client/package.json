@@ -11,7 +11,7 @@
     "./idempotency": "./src/idempotency.ts",
     "./request-gate": "./src/request-gate.ts",
     "./rate-limit": "./src/rate-limit.ts",
-    "./school-reads": "./src/school-reads.ts"
+    "./school-reads": "./src/school-reads/index.ts"
   },
   "files": ["src"],
   "scripts": {
@@ -21,10 +21,16 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@aibrains/shared-types": "^0.114.3",
     "@edforge/auth": "workspace:*",
+    "@tanstack/react-query": "^5.60.0",
     "axios": "^1.7.0"
   },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
   "devDependencies": {
+    "@types/react": "^19.0.0",
     "typescript": "^5.6.0"
   }
 }

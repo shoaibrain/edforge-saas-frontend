@@ -44,7 +44,7 @@ vi.mock('../../../../lib/backend-pending', () => ({ backendPending: vi.fn() }))
 vi.mock('../../../../hooks/useSchool', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083', startDate: '2026-04-14', endDate: '2027-04-13' } }),
 }))
-vi.mock('../../../../hooks/useGradeOptions', () => ({
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()),
   useSchoolEnabledGradeOptions: () => ({ options: ['1', '2', '3', '4'].map((value) => ({ value, label: value })) }),
 }))
 const sibling = {

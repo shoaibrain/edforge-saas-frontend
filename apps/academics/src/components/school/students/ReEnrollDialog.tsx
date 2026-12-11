@@ -12,7 +12,7 @@ import { Button, DateInput, Field, InlineAlert, Input, Modal, ModalFooter, Selec
 import { useSchoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useReEnrollStudent } from '../../../hooks/useEnrollments'
-import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAcademicsI18n } from '../../../lib/i18n'

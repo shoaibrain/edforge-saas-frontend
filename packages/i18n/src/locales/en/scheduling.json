@@ -80,5 +80,16 @@
     "range": "{{from}} – {{to}}",
     "daysUnit_one": "school day",
     "daysUnit_other": "school days"
+  },
+  "grades": {
+    "label": "Grades",
+    "none": "This school has no grades yet. Choose them in Grades first."
+  },
+  "periods": {
+    "label": "Periods",
+    "loading": "Loading periods…",
+    "failed": "Could not load the periods. Try again.",
+    "none": "No periods yet.",
+    "new": "New period"
   }
 }

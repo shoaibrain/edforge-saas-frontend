@@ -26,7 +26,7 @@ import {
   RESIDENCY_STATUS_OPTIONS,
 } from '../../schemas/edfi-descriptors'
 import { parseApiError } from '../../services/academics.service'
-import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useYearLabel } from '../../hooks/useYearLabel'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'

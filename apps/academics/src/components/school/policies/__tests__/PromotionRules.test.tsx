@@ -11,7 +11,7 @@ const perms = { view: true, create: true, edit: true, delete: true }
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => perms }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
-vi.mock('../../../../hooks/useGradeOptions', () => ({
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()),
   useSchoolEnabledGradeOptions: () => ({ options: ['5', '6'].map((g) => ({ value: g, label: g })), isLoading: false, source: 'enabledGradeLevels' }),
 }))
 
