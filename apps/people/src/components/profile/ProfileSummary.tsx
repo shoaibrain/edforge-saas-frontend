@@ -5,6 +5,7 @@
  * Login and roles, Recent. Figures the server doesn't keep yet carry a
  * "needs backend" / "needs policy" marker instead of a made-up number.
  */
+import { shownEmail } from '@edforge/types'
 import type { ReactNode } from 'react'
 import type { LeaveRequestResponseDto, PeopleAuditEventDto } from '@aibrains/shared-types'
 import { KeyRound } from 'lucide-react'
@@ -225,7 +226,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                   {typeof row.account?.mfaEnabled === 'boolean' && <Quiet>{row.account.mfaEnabled ? t('profile.loginCard.twoStepOn') : t('profile.loginCard.twoStepOff')}</Quiet>}
                 </Line>
               )}
-              {s.email && <Line label={t('profile.loginCard.email')}><span className="break-all">{s.email}</span></Line>}
+              {shownEmail(s.email) && <Line label={t('profile.loginCard.email')}><span className="break-all">{shownEmail(s.email)}</span></Line>}
               {!!row.account?.roles.length && (
                 <Line label={t('profile.loginCard.at', { school: schoolName ?? '' })}>
                   <span className="flex flex-wrap gap-1.5">{row.account.roles.map((r) => <Chip key={r} tone="neutral">{t(`lifecycle.schoolRole.${r}`, { defaultValue: r })}</Chip>)}</span>

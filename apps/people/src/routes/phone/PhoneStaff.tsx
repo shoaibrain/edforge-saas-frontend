@@ -20,6 +20,7 @@
  * keeps it. A section header counts the whole section.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -49,6 +50,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSendInvitation } from '../../hooks/useStaff'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
+import { resendFailed } from '../../components/staff/resendFailed'
 import { JOB_FAMILIES, familyOf, jobKey, type PersonRow, type StaffSearch } from '../../lib/people'
 import { STAFF_LEGACY_CLEARED, cantSignIn, staffFilters, staffGroups, staffScope } from '../../lib/people/list-filters'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
@@ -81,6 +83,7 @@ function RowPill({ label, name, tone, busy, onPress }: { label: string; name: st
 export function PhoneStaff() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const push = usePush()
   const search = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
@@ -136,7 +139,7 @@ export function PhoneStaff() {
   const sendAgain = (row: PersonRow, userId: string) =>
     remind.mutate(userId, {
       onSuccess: () => void toast.success(t('staffLook.sent', { name: row.name })),
-      onError: () => void toast.error(t('staffLook.sendFailed')),
+      onError: (err) => resendFailed(err, { t, queryClient, openAccess: () => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: { tab: 'access' } }) }),
     })
   /** Invite (no sign-in, and the server would give one) or Remind (invited, not signed in); admins only. */
   const pillOf = (r: PersonRow) => {

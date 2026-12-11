@@ -33,6 +33,7 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
+import { isPlaceholderEmail, shownEmail } from '@edforge/types'
 import { InlineAlert, StickySaveBar, cn, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { Field, Input, Select, Switch } from '@edforge/ui/forms'
 import { NEPAL_PROVINCES, type StaffResponseDto, type UserResponseDto } from '@aibrains/shared-types'
@@ -74,7 +75,7 @@ import { ChoiceChip, Segmented } from '../people-ui/choices'
 import { SchoolDateField } from '../people-ui/SchoolDateField'
 import { Chip } from '../people-ui/parts'
 import { SOFT, tonal } from '../people-ui/tones'
-import { EmploymentStatusDialog, GiveLoginDialog } from '../staff'
+import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../staff'
 
 const GENDERS: Gender[] = ['female', 'male', 'non_binary', 'prefer_not_to_say']
 /** CAL-10: a staff date of birth opens about this many years back, not on this month. */
@@ -256,8 +257,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       await staffService.sendInvitation(staff.userId)
       toast.success(t('staffLook.sent', { name: savedName }))
       invalidatePeople(qc)
-    } catch {
-      toast.error(t('staffLook.sendFailed'))
+    } catch (err) {
+      resendFailed(err, { t, queryClient: qc, openAccess: editing ? toTab('access') : undefined })
     }
   }
 
@@ -272,6 +273,10 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       lookup.current = null
       setFoundLogin(null)
       setServerError(t('addStaff.link.gone'))
+      return
+    }
+    if (code === 'EMAIL_NOT_DELIVERABLE') {
+      setServerError(t('refusal.notDeliverable', { name: form.firstName.trim() || savedName }))
       return
     }
     if (code === 'STAFF_FIELD_NOT_EDITABLE') {
@@ -558,8 +563,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 </span>
               </Field>
               {emailLocked ? (
-                <Field label={t('addStaff.contact.email')} optionalText={null} readOnly helperText={t('addStaff.edit.emailLocked')} controlId="add-email">
-                  <Input id="add-email" type="email" value={form.email} readOnly />
+                <Field label={t('addStaff.contact.email')} optionalText={null} readOnly helperText={t(login === 'invited' ? 'addStaff.edit.emailLocked' : 'addStaff.edit.emailLockedUsed')} controlId="add-email">
+                  <Input id="add-email" type="email" value={shownEmail(form.email) ?? t('changeEmail.placeholderAddress')} readOnly />
                 </Field>
               ) : (
                 <Field label={t('addStaff.contact.email')} optionalText={t('addStaff.contact.emailNeeded')} required error={show('email')} controlId="add-email">
@@ -707,6 +712,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   options={[{ value: 'now', label: t('addStaff.login.now') }, { value: 'later', label: t('addStaff.login.later') }]}
                   onChange={(v) => set({ sendLogin: v === 'now' })}
                 />
+                {form.sendLogin && isPlaceholderEmail(form.email) && <InlineAlert variant="warning">{t('addStaff.login.placeholder')}</InlineAlert>}
                 <p className="text-xs text-[rgb(var(--text-secondary))]">
                   {form.sendLogin ? t('addStaff.login.goes', { email: form.email.trim() || t('addStaff.rail.theirEmail') }) : t(`addStaff.login.notNow.${pron}`)}
                   {signIn && <> {t('addStaff.login.signsInAs', { role: t(`lifecycle.schoolRole.${signIn}`) })}</>}

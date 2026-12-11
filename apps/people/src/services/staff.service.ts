@@ -6,8 +6,11 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
+import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type {
+  ChangeLoginEmailDto,
+  LoginEmailChangeResultDto,
   CreateStaffDto,
   CreateStaffWithUserDto,
   UpdateStaffDto,
@@ -125,6 +128,22 @@ export async function archiveStaff(staffId: string, options: { terminate?: boole
  */
 export async function giveLogin(staffId: string): Promise<StaffAccountResultDto> {
   return apiPost<StaffAccountResultDto>(`/staff/${staffId}/account`, {})
+}
+
+/**
+ * Move a staff member's login, if nobody has signed in with it yet, to a new
+ * sign-in email. The login is reissued under a new user id, which the
+ * response names; the staff id stays. TenantAdmin only.
+ * PATCH /staff/:staffId/account (Idempotency-Key required)
+ */
+export async function changeLoginEmail(
+  staffId: string,
+  data: ChangeLoginEmailDto,
+  options: { idempotencyKey: string },
+): Promise<LoginEmailChangeResultDto> {
+  return apiPatch<LoginEmailChangeResultDto>(`/staff/${staffId}/account`, data, {
+    headers: { [IDEMPOTENCY_HEADER]: options.idempotencyKey },
+  })
 }
 
 /**
@@ -465,6 +484,7 @@ export const staffService = {
   updateStaff,
   archiveStaff,
   giveLogin,
+  changeLoginEmail,
   findLoginByEmail,
   sendInvitation,
   listStaff,

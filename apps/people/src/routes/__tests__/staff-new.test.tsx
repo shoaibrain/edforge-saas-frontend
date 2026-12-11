@@ -23,7 +23,7 @@ const rosterRows = vi.hoisted(() => [
 ])
 vi.mock('../../hooks/usePeopleData', () => ({ usePeopleRoster: () => ({ rows: rosterRows, counts: { onStaff: 12 } }) }))
 vi.mock('../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-hill', 'Hill School']]) }) }))
-vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Rehire ${staff.firstName}`} /> }))
+vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: ({ staff }: { staff: { firstName: string } }) => <div role="dialog" aria-label={`Rehire ${staff.firstName}`} />, resendFailed: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 const tenant = vi.hoisted(() => ({ archetype: null as string | null }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: tenant.archetype }) }))

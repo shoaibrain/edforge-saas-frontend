@@ -1267,7 +1267,9 @@
         "OVERRIDES_ADMIN_ONLY": "Only an organization admin can change permission overrides.",
         "other": "A principal can give only junior roles, and only at their own school."
       },
-      "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again."
+      "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again.",
+      "notDeliverable": "This address can't receive mail. Enter the person's real email address.",
+      "notDeliverableLogin": "{{name}}'s login email is a placeholder, so no invite can reach them. Change it from People › Staff › their profile › Access."
     },
     "selection": {
       "changeRole": "Change role",
@@ -1357,7 +1359,8 @@
         "kind": {
           "created": "Invite sent",
           "resent": "Invite resent",
-          "reissued": "New invite sent"
+          "reissued": "New invite sent",
+          "email_changed": "Login email changed, new invite sent"
         }
       },
       "devices": {
@@ -1421,7 +1424,10 @@
         "signedOut_other": "Signed out of {{count}} devices",
         "afterDisabled": "After the account was disabled",
         "afterDeleted": "After the account was deleted",
-        "afterRoleChange": "After a global role change"
+        "afterRoleChange": "After a global role change",
+        "loginReissued": "Login email changed",
+        "loginReissuedTo": "Login email changed to {{to}}",
+        "loginReissuedFromTo": "Login email changed from {{from}} to {{to}}"
       },
       "account": {
         "disableNote": "Disabling stops the sign-in and ends every session. Records stay.",

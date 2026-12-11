@@ -9,7 +9,9 @@ import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Avatar, Modal, cn } from '@edforge/ui'
+import { isPlaceholderEmail, shownEmail } from '@edforge/types'
+import { Link } from '@tanstack/react-router'
+import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useGiveLogin, useSchools } from '../../hooks'
@@ -38,6 +40,8 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
   const rooms = row?.teaching.classrooms.length ?? 0
   const students = row?.teaching.students ?? 0
   const role = staff.role ? suggestedSignInRole(staff.role) : undefined
+  // A placeholder can't receive the invite; the server refuses it (400 EMAIL_NOT_DELIVERABLE).
+  const placeholder = isPlaceholderEmail(staff.email)
   const able = [
     ...(rooms > 0 ? [t('giveLogin.able.rooms', { count: rooms, n: n(rooms) })] : []),
     ...(students > 0 ? [t('giveLogin.able.guardians', { n: n(students) })] : []),
@@ -49,7 +53,7 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
     mutation.mutate(staff.staffId, {
       onSuccess: ({ outcome, accessStatus }) => {
         if (outcome === 'created') {
-          toast.success(t('giveLogin.done.created', { name }), { description: t('giveLogin.done.createdNote', { email: staff.email }) })
+          toast.success(t('giveLogin.done.created', { name }), { description: t('giveLogin.done.createdNote', { email: shownEmail(staff.email) ?? '' }) })
         } else if (accessStatus === 'disabled') {
           toast.warning(t('giveLogin.done.linked', { name }), { description: t('giveLogin.done.linkedDisabled') })
         } else {
@@ -73,13 +77,19 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
       icon={<Avatar decorative name={name || '?'} size="lg" />}
       footer={<>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
-          <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={mutation.isPending}>{t('giveLogin.submit')}</button>
+          <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={mutation.isPending || placeholder}>{t('giveLogin.submit')}</button>
         </>}
     >
       <div className="flex flex-col gap-3.5">
       {alert}
-      <Field label={t('giveLogin.emailLabel')} optionalText="" helperText={t('giveLogin.emailHint')} controlId="give-email">
-        <Input id="give-email" value={staff.email} readOnly />
+      {placeholder && (
+        <InlineAlert variant="warning">
+          {t('giveLogin.placeholder', { name: staff.firstName })}{' '}
+          <Link to="/staff/$staffId/edit" params={{ staffId: staff.staffId }} search={{}} className="font-semibold underline" onClick={onClose}>{t('giveLogin.placeholderEdit')}</Link>
+        </InlineAlert>
+      )}
+      <Field label={t('giveLogin.emailLabel')} optionalText="" helperText={placeholder ? undefined : t('giveLogin.emailHint')} controlId="give-email">
+        <Input id="give-email" value={shownEmail(staff.email) ?? t('changeEmail.placeholderAddress')} readOnly />
       </Field>
       {able.length > 0 && (
         <div className={cn('flex flex-col gap-2 rounded-xl px-3.5 py-3', 'bg-[rgb(var(--tint-soft)/0.45)]')}>

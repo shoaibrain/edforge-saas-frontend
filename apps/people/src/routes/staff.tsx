@@ -38,7 +38,7 @@ import { Segmented } from '../components/people-ui/choices'
 import { Chip } from '../components/people-ui/parts'
 import { SelectionDock, TileButton } from '../components/people-ui/kit'
 import { tonal } from '../components/people-ui/tones'
-import { EmploymentStatusDialog, GiveLoginDialog } from '../components/staff'
+import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../components/staff'
 import { useIsPhone } from '@edforge/ui'
 import { PhoneStaff } from './phone/PhoneStaff'
 
@@ -100,8 +100,8 @@ function DesktopStaff() {
       await staffService.sendInvitation(row.staff.userId)
       toast.success(t('staffLook.sent', { name: row.name }))
       invalidatePeople(qc)
-    } catch {
-      toast.error(t('staffLook.sendFailed'))
+    } catch (err) {
+      resendFailed(err, { t, queryClient: qc, openAccess: () => openProfile(row, 'access') })
     }
   }
 

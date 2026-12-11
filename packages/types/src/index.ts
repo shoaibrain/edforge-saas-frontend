@@ -47,4 +47,4 @@ export {
 } from '@aibrains/shared-types'
 
 
-export { shownEmail } from './email'
+export { isPlaceholderEmail, normalizedEmail, shownEmail } from './email'
