@@ -1,0 +1,30 @@
+{
+  "errors": {
+    "defaultHasGrades": "The default bell is for the whole school. Remove its grades first.",
+    "bellInUse": {
+      "default": "Make another bell the default first.",
+      "calendarDates": "Some days still use this bell. Clear it from those days first."
+    },
+    "unknownGrade": "This school does not have these grades: {{grades}}.",
+    "gradeConflict": "Another bell already covers {{grades}} on these days.",
+    "hoursInvalid": "The start time must be before the end time.",
+    "periodDuplicate": "Two blocks use the same period. Pick a different period for one of them.",
+    "periodUnknown": "A block uses a period this school does not have.",
+    "periodInUse_one": "{{count, number}} classroom still meets in this period.",
+    "periodInUse_other": "{{count, number}} classrooms still meet in this period.",
+    "periodInUseUnchecked": "Could not check which classrooms meet in this period. Nothing was deleted. Try again.",
+    "bellNotFound": "This bell no longer exists. Refresh the page.",
+    "operatorDates": "Some days in this range were changed by hand: {{dates}}.",
+    "operatorDatesMore": "Some days in this range were changed by hand: {{dates}} and {{count, number}} more.",
+    "operatorDatesRaced": "Someone changed a day in this range just now. Try again.",
+    "timetableScope": "Only school-wide staff can see this timetable.",
+    "timetableStaffOnly": "Timetables are for school staff.",
+    "timetableQuery": "Check these fields: {{fields}}.",
+    "schoolMismatch": "This request names two different schools. Refresh the page and try again.",
+    "noCurrentYear": "No school year is set as current. Set one first.",
+    "notFound": "We could not find this item. Refresh the page.",
+    "forbidden": "You do not have permission to do this.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "generic": "Something went wrong. Try again."
+  }
+}

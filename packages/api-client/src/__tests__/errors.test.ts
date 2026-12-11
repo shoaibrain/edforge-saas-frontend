@@ -76,3 +76,24 @@ describe('isRefusal', () => {
     expect(isRefusal(new Error('Network Error'))).toBe(false)
   })
 })
+
+import { readDomainCode, DOMAIN_ERROR_CODES } from '../errors'
+
+describe('readDomainCode', () => {
+  it('returns code first, even when errorCode is a domain code', () => {
+    expect(readDomainCode(wire(409, { code: 'BELL_GRADE_CONFLICT', errorCode: 'NO_CURRENT_AY' }))).toBe('BELL_GRADE_CONFLICT')
+  })
+
+  it.each(DOMAIN_ERROR_CODES)('returns the allow-listed errorCode %s', (errorCode) => {
+    expect(readDomainCode(wire(409, { errorCode, message: 'x' }))).toBe(errorCode)
+  })
+
+  it.each(['Conflict', 'BAD_REQUEST', 'CONFLICT', 'NOT_FOUND'])('never returns the HTTP status name %s', (errorCode) => {
+    expect(readDomainCode(wire(409, { errorCode, message: 'x' }))).toBeNull()
+  })
+
+  it('returns null for a network error', () => {
+    expect(readDomainCode(new Error('Network Error'))).toBeNull()
+    expect(readDomainCode(undefined)).toBeNull()
+  })
+})

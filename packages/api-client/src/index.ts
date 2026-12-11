@@ -223,7 +223,7 @@ export async function apiGetImage(path: string): Promise<Blob> {
 
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
 export { installRateLimitBackoff, isApiBusyError, retryAfterMs, API_BUSY_EVENT, BUSY_MESSAGE_KEY, RATE_LIMIT_MAX_RETRIES } from './rate-limit'
-export { readApiError, isCode, isRefusal, isTransientError, retryTransient, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
+export { readApiError, readDomainCode, DOMAIN_ERROR_CODES, isCode, isRefusal, isTransientError, retryTransient, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
 
 const unauthorizedHandlerInstalled = new WeakSet<AxiosInstance>()
 
