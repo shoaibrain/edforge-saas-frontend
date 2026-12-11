@@ -79,7 +79,7 @@ html[lang='ne'] .si-root { font-family: var(--si-font-deva); }
   margin: 0;
   font-family: var(--si-font-hand);
   font-weight: 700;
-  font-size: 34px;
+  font-size: 36px;
   line-height: 1;
   color: var(--si-greet);
 }
@@ -93,6 +93,7 @@ html[lang='ne'] .si-greet { font-family: var(--si-font-deva); font-weight: 600; 
   line-height: 1.08;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  color: var(--si-ink);
 }
 html[lang='ne'] .si-tagline { font-family: var(--si-font-deva); font-weight: 700; line-height: 1.25; }
 
@@ -298,14 +299,16 @@ html.dark .si-logo .si-logo-inner { stroke: #1a2522; }
 .si-heading {
   margin: 0;
   font-family: var(--si-font-display);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--si-card-ink);
 }
 html[lang='ne'] .si-heading { font-family: var(--si-font-deva); font-weight: 700; }
-.si-lede { margin: 0; color: var(--si-card-ink-2); font-size: 14.5px; line-height: 1.45; text-wrap: balance; }
+.si-lede { margin: 0; color: var(--si-card-ink-2); font-size: 15px; line-height: 1.45; text-wrap: balance; }
+/* the reset code step's note (code sent to …): a quiet, compact line under the title */
+.si-card[data-step='confirm-reset'] .si-lede { color: var(--si-card-ink-3); font-size: 13px; line-height: 1.4; text-wrap: pretty; }
 
 .si-alert,
 .si-note {
@@ -364,7 +367,7 @@ html[lang='ne'] .si-heading { font-family: var(--si-font-deva); font-weight: 700
 }
 .si-eye:hover { background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); }
 .si-eye svg { width: 18px; height: 18px; }
-.si-submit { width: 100%; }
+.si-card .si-submit { width: 100%; font-weight: 600; }
 
 /* busy indicator inside buttons: three crayon dashes */
 .si-dashes { display: inline-flex; gap: 3px; align-items: center; height: 14px; }
@@ -430,9 +433,13 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
 
 /* ================= breakpoints ================= */
 
-/* phone */
+/* phone: logo row, then the card right under it. The card is never pushed
+   toward the town: the frame's bottom padding keeps it clear of the school, so
+   it may stand over the sky above the flag (the drawing's top 16 of 260 units)
+   and nothing lower. */
 @media (max-width: 599px) {
-  .si-root { --si-band: 116px; --si-strip: 48px; --si-pad: 14px; }
+  .si-root { --si-band: 116px; --si-strip: 48px; --si-pad: 16px; --si-gap: 14px; }
+  .si-frame { padding-bottom: calc(var(--si-strip) + var(--si-band) * 244 / 260); }
   .si-top { min-height: 44px; }
   .si-brand { gap: 8px; font-size: 19px; }
   .si-brand-mark { width: 26px; height: 26px; }
@@ -440,15 +447,16 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
   .si-greet { font-size: 22px; color: var(--si-greet); }
   html[lang='ne'] .si-greet { font-size: 17px; }
   .si-tagline { display: none; }
-  .si-main { flex: 1 0 auto; padding-top: 12px; }
+  .si-main { flex: none; justify-content: flex-start; padding-top: var(--si-gap); }
   .si-card { border-radius: 24px; padding: 22px 20px; gap: 16px; }
   .si-form { gap: 12px; }
-  .si-heading { font-size: 23px; }
+  .si-heading { font-size: 24px; }
   .si-lede { font-size: 14px; }
-  /* phones always use the compact logo */
-  .si-logo { display: flex; align-items: center; justify-content: center; gap: 10px; }
-  .si-logo svg { --si-logo-size: 58px; }
-  .si-logo-caption { margin: 0; min-height: 0; text-align: left; }
+  /* phones always use the small logo: the mark 58px wide, its caption centred under it */
+  .si-logo, .si-logo[data-size='compact'] { display: grid; justify-items: center; gap: 2px; }
+  .si-logo svg, .si-logo[data-size='compact'] svg { --si-logo-size: 58px; }
+  .si-logo-caption, .si-logo[data-size='compact'] .si-logo-caption { margin: 0; min-height: 0; text-align: center; font-size: 19px; }
+  html[lang='ne'] .si-logo-caption { font-size: 16px; }
   /* the reset code step has four rows of fields: no logo on phones */
   .si-card[data-step='confirm-reset'] .si-logo { display: none; }
   .si-foot { justify-content: center; }
@@ -456,17 +464,26 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
   .si-foot-links a { font-size: 12.5px; }
 }
 @media (max-width: 599px) and (max-height: 699px) {
-  .si-root { --si-band: 84px; }
+  .si-root { --si-band: 84px; --si-gap: 6px; }
+  /* short phones: tighten the card before it could reach the school */
+  .si-card { gap: 12px; }
+  .si-form { gap: 10px; }
 }
 
-/* tablet */
+/* tablet: logo row, greeting, then the card, all from the top; the frame's
+   bottom padding keeps the card clear of the school, as on phones */
 @media (min-width: 600px) and (max-width: 999px) {
   .si-root { --si-band: 230px; }
-  .si-hello { margin-top: auto; padding-top: 24px; justify-items: center; text-align: center; }
+  .si-frame {
+    padding-top: max(28px, env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--si-strip) + var(--si-band) * 244 / 260);
+  }
+  .si-top { min-height: 48px; }
+  .si-hello { margin-top: 40px; gap: 6px; justify-items: center; text-align: center; }
   .si-greet { font-size: 32px; }
   html[lang='ne'] .si-greet { font-size: 26px; }
-  .si-tagline { font-size: 38px; max-width: 12em; }
-  .si-main { align-items: center; margin-top: 36px; }
+  .si-tagline { font-size: 38px; line-height: 1.12; max-width: 12em; }
+  .si-main { flex: none; justify-content: flex-start; align-items: center; margin-top: 36px; }
   .si-card-wrap { width: 460px; max-width: 100%; }
   .si-card { --si-logo-size: 130px; }
 }
@@ -479,21 +496,71 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
     grid-template-rows: auto 1fr;
     column-gap: 48px;
   }
-  .si-top { grid-column: 1; grid-row: 1; padding-top: 14px; }
-  .si-hello { grid-column: 1; grid-row: 2; align-self: start; margin-top: max(16px, calc(22vh - 70px)); }
+  /* a 48px logo row from y 21, so the 34px mark's top is at 28px */
+  .si-top { grid-column: 1; grid-row: 1; padding-top: 9px; min-height: 57px; }
+  .si-brand-mark { width: 34px; height: 34px; }
+  /* the greeting's top at 22% of the viewport height (69px = the logo row's bottom) */
+  .si-hello { grid-column: 1; grid-row: 2; align-self: start; margin-top: max(16px, calc(22vh - 69px)); }
   .si-main { grid-column: 2; grid-row: 1 / -1; padding-top: 20px; }
 }
 @media (min-width: 600px) and (max-height: 899px) {
-  .si-card { --si-logo-size: 96px; gap: 14px; padding: 28px 40px; }
+  .si-card { --si-logo-size: 96px; gap: 14px; }
   .si-form { gap: 14px; }
-  /* compact card for the reset code step */
+}
+
+/* The reset code step holds three fields and the password rules: wherever
+   height is short (phones, tablets, desktops under 1000px tall) it uses a
+   tighter card so it fits without reaching the school. */
+@media (max-width: 999px), (max-height: 999px) {
   .si-card[data-step='confirm-reset'] { gap: 12px; padding: 24px 36px; }
-  .si-card[data-step='confirm-reset'] .si-form { gap: 12px; }
+  .si-card[data-step='confirm-reset'] .si-form { gap: 10px; }
+  .si-card[data-step='confirm-reset'] .si-input { min-height: 44px; }
+  .si-card[data-step='confirm-reset'] .si-input input { padding-top: 8px; padding-bottom: 8px; }
+  .si-card[data-step='confirm-reset'] .si-rules { gap: 4px; margin-top: -2px; }
+  .si-card[data-step='confirm-reset'] .si-rule { gap: 6px; padding: 2px 9px 2px 6px; font-size: 12px; }
+}
+@media (max-width: 599px) {
+  .si-card[data-step='confirm-reset'] { gap: 10px; padding: 18px 20px; }
+  .si-card[data-step='confirm-reset'] .si-heading { font-size: 22px; }
+  .si-card[data-step='confirm-reset'] .si-form { gap: 8px; }
+}
+/* shorter desktops: the card's column only meets the hills and the right-hand
+   tree, whose top is about 114px into the town, so the reset code step may
+   stand up to 100px into it; under 800px tall it also drops the logo, as on phones */
+@media (min-width: 1000px) and (max-height: 999px) {
+  .si-root:has(.si-card[data-step='confirm-reset']) { --si-overlap: 100px; }
+  .si-root:has(.si-card[data-step='confirm-reset']) .si-main { padding-top: 12px; }
+  .si-card[data-step='confirm-reset'] { gap: 10px; padding: 20px 36px; }
+  .si-card[data-step='confirm-reset'] .si-form { gap: 8px; }
+}
+@media (min-width: 1000px) and (max-height: 799px) {
+  .si-card[data-step='confirm-reset'] .si-logo { display: none; }
+}
+/* short phones: tighter still */
+@media (max-width: 599px) and (max-height: 699px) {
+  .si-card[data-step='confirm-reset'] { gap: 6px; padding: 14px 18px; }
+  .si-card[data-step='confirm-reset'] .si-heading { font-size: 21px; line-height: 1.1; }
+  .si-card[data-step='confirm-reset'] .si-form { gap: 6px; }
+  .si-card[data-step='confirm-reset'] .si-form label { margin-bottom: -2px; font-size: 13px; line-height: 16px; }
+  .si-card[data-step='confirm-reset'] .si-submit { min-height: 44px; height: 44px; }
+  .si-card[data-step='confirm-reset'] .si-rules { gap: 3px; margin-top: -3px; }
+  .si-card[data-step='confirm-reset'] .si-lede { line-height: 1.35; }
+  .si-card[data-step='confirm-reset'] .si-rule { gap: 4px; padding: 1px 7px 1px 5px; font-size: 11.5px; }
+  .si-card[data-step='confirm-reset'] .si-rule i { width: 10px; }
+}
+/* shorter desktops: the card stands a little further into the hills (the
+   school is in the left half, so the card's column only ever meets the hills) */
+@media (min-width: 1000px) and (max-height: 899px) {
+  .si-root { --si-overlap: 60px; }
+}
+@media (min-width: 1000px) and (max-height: 799px) {
+  .si-root { --si-overlap: 68px; }
+  .si-card { padding: 28px 40px; }
 }
 @media (min-width: 1500px) {
   .si-root { --si-band: 270px; --si-pad: 48px; }
   .si-frame { grid-template-columns: minmax(0, 1fr) 440px; }
-  .si-hello { margin-top: max(16px, calc(27vh - 70px)); }
+  .si-hello { margin-top: max(16px, calc(27vh - 69px)); }
   .si-tagline { font-size: 56px; }
 }
 
