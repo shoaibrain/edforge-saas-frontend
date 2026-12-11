@@ -171,12 +171,60 @@ html[lang='ne'] .si-tagline { font-family: var(--si-font-deva); font-weight: 700
   .si-town .t-bus { display: inline; }
 }
 
+/* ================= dark: the night town ================= */
+
+/* Signed-out pages follow the shared theme store (default: the device setting).
+   boot-gate.js sets html.dark before first paint, so a dark cold load never flashes light. */
+html.dark .si-root {
+  --si-ink: #e4ede8;
+  --si-ink-2: #b8c7c0;
+  --si-ink-3: #93a69e;
+  --si-greet: #e08f62;
+  --si-ground: #1a2d26;
+  --si-sky-top: #2a2446;
+  --si-sky-mid: #1d2836;
+  --si-sky-bottom: #141d1b;
+  color-scheme: dark;
+}
+html.dark .si-brand-mark stop:first-child { stop-color: #4f9ea3; }
+html.dark .si-brand-mark stop:last-child { stop-color: #a6d8d0; }
+html.dark .si-card-shadow { background: rgba(0, 0, 0, 0.55); }
+
+html.dark .si-town .t-hill-far { fill: #1b2f29; }
+html.dark .si-town .t-hill-near { fill: #20382f; }
+html.dark .si-town .t-ground { fill: #1a2d26; }
+html.dark .si-town .t-groundline { stroke: #284238; }
+html.dark .si-town .t-shadow { fill: #000; opacity: 0.3; }
+html.dark .si-town .t-house { fill: #5a4438; }
+html.dark .si-town .t-house-side { fill: #46342b; }
+html.dark .si-town .t-roof { fill: #8e3f3b; }
+html.dark .si-town .t-roof-side { fill: #6e2f2c; }
+html.dark .si-town .t-window { fill: #ecca82; }
+html.dark .si-town .t-window.is-lit { fill: #ffe2a6; }
+html.dark .si-town .t-window-bar { stroke: #8a6a3a; }
+html.dark .si-town .t-sill { fill: #8a5634; }
+html.dark .si-town .t-door { fill: #3b2219; }
+html.dark .si-town .t-clock { fill: #ecdcae; stroke: #3b2219; }
+html.dark .si-town .t-hand { stroke: #3b2219; }
+html.dark .si-town .t-pole { stroke: #8f7650; }
+html.dark .si-town .t-flag { fill: #3c8c8f; }
+html.dark .si-town .t-trunk { fill: #5e4130; }
+html.dark .si-town .t-leaf { fill: #3c6e4a; }
+html.dark .si-town .t-leaf2 { fill: #477e55; }
+html.dark .si-town .t-moon, html.dark .si-town .t-star { fill: #ecdcae; }
+html.dark .si-town .t-cloud { fill: #2c3b37; opacity: 1; }
+html.dark .si-town .t-toy { filter: brightness(0.72) saturate(0.85); }
+/* dark always shows the night town */
+html.dark .si-town .t-night { display: inline; }
+html.dark .si-town .t-day { display: none; }
+
 /* ================= card (carried over; restyled in the card step) ================= */
 
 .si-card {
   position: relative;
   width: 100%;
   background: #fff;
+  color: var(--si-ink);
   border-radius: 30px;
   padding: 36px 40px;
 }
@@ -224,6 +272,8 @@ html[lang='ne'] .si-logo-caption { font-family: var(--si-font-deva); font-size: 
 .si-foot { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
 .si-foot nav { display: flex; gap: 16px; }
 .si-foot a { color: var(--si-ink); text-decoration: none; }
+
+html.dark .si-card { background: #1a2522; }
 
 /* ================= breakpoints ================= */
 
