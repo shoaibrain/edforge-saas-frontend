@@ -19,6 +19,28 @@ import './sign-in/sign-in.css'
 export const LATIN_LETTERS = ['A', 'B', 'C'] as const
 export const DEVANAGARI_LETTERS = ['क', 'ख', 'ग'] as const
 
+/** The arrival plays once per browser session (sessionStorage), and never with reduced motion. */
+export const ARRIVAL_KEY = 'edforge-town-arrived'
+
+function useArrivalOnce(): boolean {
+  const [arrive] = useState(() => {
+    try {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
+      return window.sessionStorage.getItem(ARRIVAL_KEY) === null
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(ARRIVAL_KEY, '1')
+    } catch {
+      // storage unavailable: the arrival simply plays on each visit
+    }
+  }, [])
+  return arrive
+}
+
 export function useTimeOfDay(): TimeOfDay {
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(getTimeOfDay)
   useEffect(() => {
@@ -42,9 +64,10 @@ export function AuthLayout({ children, busy = false, step }: AuthLayoutProps) {
   const reducedMotion = Boolean(useReducedMotion())
   const timeOfDay = useTimeOfDay()
   const devanagari = (i18n.language ?? '').startsWith('ne')
+  const arrival = useArrivalOnce() && !reducedMotion
 
   return (
-    <div className="si-root" data-tod={timeOfDay}>
+    <div className="si-root" data-tod={timeOfDay} data-arrive={arrival || undefined}>
       <div className="si-frame">
         <header className="si-top">
           <Link to="/" className="si-brand" aria-label="EdForge home">
@@ -73,6 +96,7 @@ export function AuthLayout({ children, busy = false, step }: AuthLayoutProps) {
           devanagari={devanagari}
           reducedMotion={reducedMotion}
           busy={busy}
+          arrival={arrival}
           parallax
         />
       </div>

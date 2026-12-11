@@ -122,7 +122,7 @@ html[lang='ne'] .si-tagline { font-family: var(--si-font-deva); font-weight: 700
   height: var(--si-band);
   pointer-events: none;
 }
-.si-town { display: block; width: 100%; height: 100%; overflow: hidden; }
+.si-town { display: block; width: 100%; height: 100%; overflow: visible; }
 .si-ground {
   position: absolute;
   z-index: 3;
@@ -524,7 +524,20 @@ html.dark .si-lang-option[aria-pressed='true'] { background: #22302c; color: #e4
   .si-tagline { font-size: 56px; }
 }
 
+/* ================= motion ================= */
+
+/* Arrival (once per browser session): the town draws in (schoolTown.ts, ~1.2s),
+   then the card rises 12px and fades in, and the footer fades up last. */
+.si-root[data-arrive] .si-card-wrap { animation: si-card-in 320ms cubic-bezier(0.2, 0, 0, 1) 0.85s both; }
+.si-root[data-arrive] .si-foot { animation: si-foot-in 220ms cubic-bezier(0.2, 0, 0, 1) 1.18s both; }
+@keyframes si-card-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes si-foot-in { from { opacity: 0; transform: translateY(6px); } }
+
+.si-link, .si-foot-links a, .si-lang-option, .si-eye { transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1); }
+
 @media (prefers-reduced-motion: reduce) {
+  .si-root[data-arrive] .si-card-wrap, .si-root[data-arrive] .si-foot { animation: none; }
+  .si-link, .si-foot-links a, .si-lang-option, .si-eye { transition: none; }
   .si-alert, .si-note, .si-rule[data-met='true'] i, .si-dashes i { animation: none; }
   .si-rule, .si-rule i, .si-town .t-window { transition: none; }
 }

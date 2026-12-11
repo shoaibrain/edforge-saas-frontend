@@ -292,7 +292,7 @@ export function LoginPage() {
   ) : null
 
   return (
-    <AuthLayout>
+    <AuthLayout busy={submitting}>
       <CrayonLogo
         parts={parts}
         mode={logoMode}

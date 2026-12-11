@@ -333,7 +333,7 @@ export function mountSchoolTown(svg: SVGSVGElement, options: SchoolTownOptions):
       grassLine.style.strokeDasharray = '1 1'
       grassLine.style.strokeDashoffset = String(1 - clamp(age / GRASS_SECONDS))
       for (const p of pieces) {
-        const f = dropFx(age - FIRST_DROP - p.order * DROP_STEP, 260)
+        const f = dropFx(age - FIRST_DROP - p.order * DROP_STEP, 180)
         setTransform(p.g, `translate(0 ${f.dy.toFixed(1)}) translate(${p.cx} ${p.by}) scale(1 ${f.sy.toFixed(3)}) translate(${-p.cx} ${-p.by})`)
         p.g.setAttribute('opacity', f.op.toFixed(2))
       }
