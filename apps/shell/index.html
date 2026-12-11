@@ -3,56 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="description" content="EdForge is the event-driven, enterprise-grade Education Management Information System (EMIS) built for K-12 schools and districts." />
-    <title>EdForge</title>
+    <meta name="description" content="Sign in to EdForge, your school's management system." />
+    <title>EdForge — Sign in</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
 
     <!-- Inter is self-hosted (bootstrap.tsx), so a signed-in page makes no font requests to a
-         third party (#711 PR-6). Page-specific fonts (sign-in, portals, landing) are added by the
+         third party (#711 PR-6). Page-specific fonts (sign-in, portals) are added by the
          pages that use them — see src/lib/font-stylesheets.ts. -->
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EdForge" />
-    <meta property="og:title" content="EdForge — Next-Generation Education Management" />
-    <meta property="og:description" content="Event-driven, enterprise-grade EMIS for K-12 schools and districts. Student information, academics, HR, finance, and analytics in one platform." />
+    <meta property="og:title" content="EdForge" />
+    <meta property="og:description" content="Sign in to EdForge, your school's management system." />
     <meta property="og:url" content="https://www.edforge.app" />
-    <meta property="og:image" content="https://www.edforge.app/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="EdForge — Next-Generation Education Management" />
-    <meta name="twitter:description" content="Event-driven, enterprise-grade EMIS for K-12 schools and districts." />
-    <meta name="twitter:image" content="https://www.edforge.app/og-image.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="EdForge" />
+    <meta name="twitter:description" content="Sign in to EdForge, your school's management system." />
 
-    <!-- JSON-LD Organization -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "EdForge Technologies LLC",
-      "url": "https://www.edforge.app",
-      "logo": "https://www.edforge.app/logo.svg",
-      "description": "Next-generation Education Management Information System for K-12 schools and districts.",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "6600 McKinney Ranch Parkway",
-        "addressLocality": "McKinney",
-        "addressRegion": "TX",
-        "postalCode": "75070",
-        "addressCountry": "US"
-      },
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "email": "shoaibrain@edforge.net",
-        "contactType": "sales"
-      }
-    }
-    </script>
       <!-- App-start loader (Block Tower). boot-gate.js shows it only for a signed-in visit to an app page,
          and sets the stored appearance first so a dark reload never flashes light (L-12).
          It sits outside #root so React never replaces it; AppStartLoader.tsx fades it out once the app has rendered. -->

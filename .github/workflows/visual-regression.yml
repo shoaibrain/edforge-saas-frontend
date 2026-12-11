@@ -19,9 +19,9 @@ name: Visual Regression
 # to make it a blocking gate (Stream 5 ratchet).
 #
 # Coverage: the signed-in core routes (S14-05, e2e/tests/core-routes-visual.spec.ts)
-# with a mocked session and the parity school. Earlier notes on the public
-# landing surfaces (e2e/tests/design-system-visual-regression.spec.ts, run by
-# hand; it has no committed baselines):
+# with a mocked session and the parity school. Earlier notes on
+# e2e/tests/design-system-visual-regression.spec.ts (run by hand; it has no
+# committed baselines):
 # The design-system showcase (/dev/design-system) and PABSON tenant routes —
 # which exercise the Select/Combobox dropdowns and remote-app grids that broke —
 # require a visual-harness build flag (un-gate the DEV-only showcase) plus the

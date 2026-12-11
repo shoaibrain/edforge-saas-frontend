@@ -7,7 +7,7 @@ export default function SecurityLandingPage() {
   }, [])
 
   return (
-    <div className="pt-20 min-h-screen">
+    <div>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-6 tracking-tight">Security</h1>
         <p className="text-base text-muted-foreground mb-12 leading-relaxed sm:text-lg">

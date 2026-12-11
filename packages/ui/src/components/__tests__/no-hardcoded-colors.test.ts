@@ -23,9 +23,6 @@ const SCANNED = [
 const ALLOWED = new Set([
   // Recharts takes literal colours; the hook mirrors the crayon tokens per theme.
   'packages/ui/src/hooks/useV2ChartColors.ts',
-  // Landing-page primitives read the --lp-* landing palette with literal fallbacks.
-  'packages/ui/src/components/Accordion.tsx',
-  'packages/ui/src/components/Tag.tsx',
   // The printed fee schedule is a standalone page in its own window, outside the theme.
   'apps/finance/src/components/configuration/fees-page/fee-sheet.ts',
 ])

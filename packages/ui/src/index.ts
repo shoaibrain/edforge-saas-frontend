@@ -68,14 +68,12 @@ export {
   TableCell,
 } from './components/Table'
 export { Dropdown, type DropdownOption } from './components/Dropdown'
-export { Tag, tagVariants, type TagProps } from './components/Tag'
 export {
   StatusBadge,
   statusBadgeVariants,
   type StatusBadgeProps,
   type StatusTone,
 } from './components/StatusBadge'
-export { Accordion, type AccordionItem, type AccordionProps } from './components/Accordion'
 export { Container, containerVariants, type ContainerProps } from './components/layout/Container'
 export { Inline, inlineVariants, type InlineProps } from './components/layout/Inline'
 export { PageShell, pageShellVariants, type PageShellProps } from './components/layout/PageShell'

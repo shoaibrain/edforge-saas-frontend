@@ -1,5 +1,5 @@
 // Shows the app-start loader in index.html only for a signed-in visit to an app
-// page. Public pages (landing, about, sign-in…) paint their own content. A file,
+// page. Public pages (sign-in, legal pages) paint their own content. A file,
 // not an inline script, because the CSP allows only same-origin scripts.
 // It first applies the stored appearance (theme.store.ts, 'edforge-theme'), so
 // a dark reload paints the loader and the page dark from the first frame (L-12).
@@ -17,7 +17,7 @@
 ;(function () {
   try {
     var path = location.pathname.replace(/\/+$/, '') || '/'
-    if (/^\/(about|contact|privacy|terms|security|legal\/accessibility|login|forgot-password)$/.test(path)) return
+    if (/^\/(privacy|terms|security|login|forgot-password)$/.test(path)) return
     var snapshot = JSON.parse(localStorage.getItem('edforge-auth') || 'null')
     if (!snapshot || !snapshot.state || snapshot.state.isAuthenticated !== true) return
     var root = document.documentElement

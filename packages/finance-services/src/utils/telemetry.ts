@@ -15,8 +15,7 @@
  * absent (vitest, SSR, MFE-running-standalone-dev), every track call
  * is a clean no-op.
  *
- * Naming convention mirrors the existing `apps/shell/src/analytics/
- * landing-events.ts`: snake_case event names, shallow string/number
+ * Naming convention: snake_case event names, shallow string/number
  * payloads, **no PII** (no invoice numbers, no receipt numbers, no
  * student names, no payment ids). `school_id` is intentionally
  * allowed — it's a tenant-level UUID that doesn't identify a person.

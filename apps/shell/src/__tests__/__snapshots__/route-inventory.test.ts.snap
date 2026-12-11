@@ -2,7 +2,6 @@
 
 exports[`route inventory > snapshots every full path the app serves, marking redirects 1`] = `
 "/
-/about
 /academics
 /academics/$
 /academics/assessments  → /academics/classrooms?tab=gradebook
@@ -50,7 +49,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /analytics/$  → /home
 /auth/callback
 /calendar
-/contact
 /finance
 /finance/$
 /finance/accounts
@@ -84,7 +82,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/payments/record
 /forgot-password
 /home
-/legal/accessibility
 /login
 /onboarding
 /parent-portal

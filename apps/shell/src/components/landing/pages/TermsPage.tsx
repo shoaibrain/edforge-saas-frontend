@@ -6,7 +6,7 @@ export default function TermsPage() {
   }, [])
 
   return (
-    <div className="pt-20 min-h-screen">
+    <div>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-2 tracking-tight">Terms of Service</h1>
         <p className="text-sm text-muted-foreground mb-12">Last updated: February 2026</p>

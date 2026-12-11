@@ -85,9 +85,6 @@ body {
   outline-offset: -2px;
 }
 
-/* Landing V2 tokens are imported from @edforge/theme (packages/theme/src/index.css).
-   They are scoped to html[data-surface="landing"] so they're inert unless LandingRoot mounts. */
-
 /* Shell-specific utilities */
 
 /* Semantic color classes using CSS variables */

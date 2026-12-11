@@ -9,9 +9,6 @@ export const FONT_STYLESHEETS = {
   fraunces:
     'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..700,0..100&display=swap',
   geist: 'https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap',
-  // display=optional avoids a swap flash on the landing hero h1.
-  instrumentSerif: 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=optional',
-  jetbrainsMono: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap',
 } as const
 
 export type FontStylesheet = keyof typeof FONT_STYLESHEETS
