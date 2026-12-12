@@ -212,7 +212,7 @@ describe('CalendarToolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect([onToday, onPrevious, onNext].every((f) => f.mock.calls.length === 1)).toBe(true)
     expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Term' }))
     expect(onViewChange).toHaveBeenCalledWith('schedule')
   })
 
@@ -295,8 +295,8 @@ describe('CalendarShell', () => {
     expect(screen.queryByText('Sidebar')).toBeNull()
     expect(screen.queryByText('Toolbar')).toBeNull()
     const group = screen.getByRole('group', { name: 'View' })
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Schedule', 'Day', 'Month'])
-    expect(within(group).getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Month'])
+    expect(within(group).getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(within(group).getByRole('button', { name: 'Month' }))
     expect(onPhoneViewChange).toHaveBeenCalledWith('month')
   })
@@ -307,7 +307,7 @@ describe('CalendarShell', () => {
     render(shell())
     expect(screen.getByRole('heading', { level: 1, name: 'पात्रो' })).toBeInTheDocument()
     expect(within(screen.getByRole('group', { name: 'दृश्य' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'तालिका',
+      'सत्र',
       'दिन',
       'महिना',
     ])
