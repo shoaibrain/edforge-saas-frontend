@@ -43,8 +43,9 @@ export function MiniMonth({ year, month, onMonthChange, className, days, marks, 
     const out: Record<string, CalendarDayMarks> = { ...marks }
     for (const [iso, input] of Object.entries(days)) {
       const { mark, dot } = markOf(input)
-      const label = [mark && said(mark, input.name), dot && said('event', input.eventName)].filter(Boolean).join(', ')
-      out[iso] = { ...out[iso], mark, dot, ...(label && { label }) }
+      const bell = input.bell && (input.bell.name ? text.t('marks.bell', '{{name}} bell set for this date', { name: input.bell.name }) : text.t('marks.bellUnnamed', 'A bell set for this date'))
+      const label = [mark && said(mark, input.name), dot && said('event', input.eventName), bell].filter(Boolean).join(', ')
+      out[iso] = { ...out[iso], mark, dot, ...(input.bell && { pinned: true }), ...(label && { label }) }
     }
     allMarks = out
   }

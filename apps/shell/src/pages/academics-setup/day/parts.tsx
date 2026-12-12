@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Clock, PenLine, Sun, Sunrise, type LucideIcon } from 'lucide-react'
+import { Bell, ChevronRight, Clock, PenLine, Sun, Sunrise, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { BellRibbon, StatusBadge, cn, focusRing, type BellTone } from '@edforge/ui'
-import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
+import type { BellScheduleResponseDto, ShiftProfileResponseDto } from '@edforge/types/scheduling'
 import { useSettings } from '@/lib/shell-context'
 import { bellHours } from '@/lib/scheduling/shifts'
 import { orderByCatalog } from '../classes/grades'
@@ -160,3 +160,23 @@ export function specialLine(bell: BellScheduleResponseDto, text: Text): string {
 }
 
 export const dayTypeName = (bell: BellScheduleResponseDto, k: Text['k']) => bell.bellScheduleName || k(`dayTypes.${bell.dayType ?? 'special'}`)
+
+/** The bell set on today's date itself, by name, or null when today follows its usual bell. */
+export function pinnedBell(profile: ShiftProfileResponseDto | null): string | null {
+  const bell = profile?.bell?.source === 'calendar_date' ? profile.bell : profile?.gradeBells?.find((g) => g.bell.source === 'calendar_date')?.bell
+  return bell ? bell.name || '' : null
+}
+
+/** Today's own bell: the calendar's bell marker and "Set for this date", said as "Exam day bell set for this date". */
+export function PinnedBell({ name }: { name: string }) {
+  const { t, k } = useDayText()
+  const label = name ? t('calendar:marks.bell', { name }) : t('calendar:marks.bellUnnamed')
+  return (
+    <span role="img" aria-label={label} className="inline-flex min-h-6 items-center gap-1.5 rounded-full bg-[rgb(var(--tint-soft))] py-0.5 pe-2.5 ps-1 text-xs font-semibold text-[rgb(var(--tint-ink))]">
+      <span aria-hidden="true" className="grid h-4.5 w-4.5 place-items-center rounded-full bg-[rgb(var(--background-secondary))]">
+        <Bell className="h-3 w-3" strokeWidth={2.4} />
+      </span>
+      <span aria-hidden="true">{k('source.calendar_date')}</span>
+    </span>
+  )
+}

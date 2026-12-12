@@ -543,6 +543,19 @@
       "phone": {
         "edit": "Edit shift",
         "footer": "Classes meet in these periods. Changing a time moves every class that meets in it."
+      },
+      "delete": {
+        "action": "Delete shift",
+        "title": "Delete {{name}}?",
+        "body": "This can't be undone.",
+        "bodyGraded": "Its grades follow the school default from then on. This can't be undone.",
+        "confirm": "Delete",
+        "done": "{{name}} deleted",
+        "inUseTitle": "Some dates still use {{name}}",
+        "inUseBody_one": "{{n}} date from today on uses {{name}}: {{first}}. Clear it from that date, and the date follows its usual bell again.",
+        "inUseBody_other": "{{n}} dates from today on use {{name}}, {{first}} to {{last}}. Clear it from those dates, and they follow their usual bell again.",
+        "clearFix": "Clear it from those dates",
+        "pickDates": "Some dates still use {{name}}. Clear it from those dates, then delete it."
       }
     }
   }

@@ -4,8 +4,8 @@
  * shift) shows the form's steps, with Save on the dock.
  */
 import { useState, type ReactNode } from 'react'
-import { Check, PencilLine, Plus } from 'lucide-react'
-import { GroupedList, MobilePageFrame, StatusBadge, checkFit, cn, focusRing, isBreak, type MobilePageBack } from '@edforge/ui'
+import { Check, PencilLine, Plus, Trash2 } from 'lucide-react'
+import { GroupedList, ListRow, MobilePageFrame, StatusBadge, checkFit, cn, focusRing, isBreak, type MobilePageBack } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { isGraded } from './shift-draft'
 import { ShiftSaveError, ShiftSteps, type StepsProps } from './shift-parts'
@@ -16,9 +16,11 @@ export interface PhoneShiftProps {
   back: MobilePageBack
   onCancel: () => void
   sheet: ReactNode
+  onDelete?: () => void
+  deleting?: boolean
 }
 
-export function PhoneShift({ steps, bell, back, onCancel, sheet }: PhoneShiftProps) {
+export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, deleting }: PhoneShiftProps) {
   const { form, text, nameOf } = steps
   const { f, time, hours } = text
   const [editing, setEditing] = useState(!bell)
@@ -100,6 +102,11 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet }: PhoneShiftPro
             ))}
           </li>
         </GroupedList>
+        {onDelete && (
+          <GroupedList>
+            <ListRow title={f('delete.action')} icon={Trash2} destructive disabled={deleting} onPress={onDelete} />
+          </GroupedList>
+        )}
       </div>
     </MobilePageFrame>
   )

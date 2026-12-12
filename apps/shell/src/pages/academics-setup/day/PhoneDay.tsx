@@ -5,11 +5,12 @@
  */
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { GroupedList, ListRow, MobilePageFrame, StatusBadge, cn, toMinutes, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, StatusBadge, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
+import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { span, type DayColumn } from './day'
 import type { DayViewProps } from './DeskDay'
 import { DayNotice } from './DeskDay'
-import { DAY_ROUTE, columnName, dayTypeName, gradeSpan, specialLine, useDayText } from './parts'
+import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, gradeSpan, pinnedBell, specialLine, useDayText } from './parts'
 
 const BAR: Record<DayColumn['tone'], string> = {
   morning: 'bg-[rgb(var(--crayon-gold-soft))]',
@@ -61,7 +62,7 @@ function Overview({ columns }: { columns: DayColumn[] }) {
   )
 }
 
-export function PhoneDay({ data, state, caption, columns, canCreate, onAdd, back }: DayViewProps & { back: MobilePageBack }) {
+export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, canEditCalendar, onAdd, onUseOnDates, back }: DayViewProps & { back: MobilePageBack }) {
   const text = useDayText()
   const { k, n, hours } = text
   const navigate = useNavigate()
@@ -70,6 +71,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, onAdd, back
   const fallback = data.cards.find((c) => c.isDefault)
   const empty = data.bells.length === 0 && data.columns.length === 0
   const toneOf = new Map(columns.map((c) => [c.id, c.tone]))
+  const pinned = pinnedBell(data.profile)
   return (
     <MobilePageFrame
       chrome="pushed"
@@ -89,6 +91,11 @@ export function PhoneDay({ data, state, caption, columns, canCreate, onAdd, back
       ) : (
         <div className="flex flex-col gap-2.5">
           <DayNotice data={data} show={data.columns.length === 0} />
+          {pinned !== null && (
+            <div className="flex justify-end">
+              <PinnedBell name={pinned} />
+            </div>
+          )}
           <Overview columns={columns} />
           <GroupedList header={k('shifts')} footer={fallback ? k('shiftsFooter', { name: fallback.bell.bellScheduleName }) : undefined}>
             {data.cards.map((card) => {
@@ -118,20 +125,56 @@ export function PhoneDay({ data, state, caption, columns, canCreate, onAdd, back
           </GroupedList>
           {(data.special.length > 0 || canCreate) && (
             <GroupedList header={k('special')} footer={k('specialFooter')}>
-              {data.special.map((bell) => (
-                <ListRow
-                  key={bell.bellScheduleId}
-                  title={dayTypeName(bell, k)}
-                  subtitle={specialLine(bell, text)}
-                  href={href(bell.bellScheduleId)}
-                  onPress={() => open(bell.bellScheduleId)}
-                />
-              ))}
+              {data.special.map((bell) =>
+                canEditCalendar ? (
+                  <SpecialRow key={bell.bellScheduleId} bell={bell} canEdit={canEdit} onOpen={() => open(bell.bellScheduleId)} onUseOnDates={() => onUseOnDates(bell.bellScheduleId)} />
+                ) : (
+                  <ListRow
+                    key={bell.bellScheduleId}
+                    title={dayTypeName(bell, k)}
+                    subtitle={specialLine(bell, text)}
+                    href={href(bell.bellScheduleId)}
+                    onPress={() => open(bell.bellScheduleId)}
+                  />
+                ),
+              )}
               {canCreate && <ListRow icon={Plus} title={k('addSpecial')} onPress={onAdd} accessory="none" />}
             </GroupedList>
           )}
         </div>
       )}
     </MobilePageFrame>
+  )
+}
+
+/** A special day with its own "Use on dates…" beside it: the name opens the shift, the button the dates sheet. */
+function SpecialRow({ bell, canEdit, onOpen, onUseOnDates }: { bell: BellScheduleResponseDto; canEdit: boolean; onOpen: () => void; onUseOnDates: () => void }) {
+  const text = useDayText()
+  const { k } = text
+  const name = dayTypeName(bell, k)
+  const body = (
+    <>
+      <span className="block text-base leading-snug text-[rgb(var(--text-primary))]">{name}</span>
+      <span className="block text-sm text-[rgb(var(--text-secondary))]">{specialLine(bell, text)}</span>
+    </>
+  )
+  return (
+    <li className="flex min-h-14 items-center gap-2 border-t border-[rgb(var(--separator))] ps-4 pe-2 first:border-t-0">
+      {canEdit ? (
+        <button type="button" onClick={onOpen} className={cn('min-h-11 min-w-0 flex-1 py-2 text-start', focusRing)}>
+          {body}
+        </button>
+      ) : (
+        <span className="min-w-0 flex-1 py-2">{body}</span>
+      )}
+      <button
+        type="button"
+        onClick={onUseOnDates}
+        aria-label={k('useOnDatesLabel', { name })}
+        className={cn('inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-phone-subhead font-medium text-[rgb(var(--tint))]', focusRing)}
+      >
+        {k('useOnDates')}
+      </button>
+    </li>
   )
 }

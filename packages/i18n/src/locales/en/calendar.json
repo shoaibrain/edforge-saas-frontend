@@ -686,6 +686,8 @@
     "short": "Short day",
     "off": "No school",
     "event": "School event",
+    "bell": "{{name}} bell set for this date",
+    "bellUnnamed": "A bell set for this date",
     "named": "{{mark}}: {{name}}"
   },
   "key": {

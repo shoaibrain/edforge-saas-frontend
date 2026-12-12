@@ -2,7 +2,8 @@
  * Each day's classification for the year's mini months (SET-B2, CalMarks), from
  * reads the page already makes: the ledger (school day or not, the weekly day
  * off), the year's calendar dates (their events and names), its calendar
- * blocks (holidays, breaks, exam blocks) and the terms' exam weeks. `markOf`
+ * blocks (holidays, breaks, exam blocks), the terms' exam weeks and the dates'
+ * own bells (SET-B7, named from `bellNames` when the bells are already read). `markOf`
  * in the calendar kit turns each into one mark.
  */
 import type { CalendarBlockDescriptor, CalendarEventDescriptor } from '@aibrains/shared-types'
@@ -31,11 +32,13 @@ export function yearDayInputs({
   dates,
   blocks,
   terms,
+  bellNames,
 }: {
   ledger: Ledger | undefined
   dates: readonly CalendarDateLike[]
   blocks: readonly BlockLike[]
   terms: readonly PlanTerm[]
+  bellNames?: ReadonlyMap<string, string>
 }): Record<string, CalendarDayInput> {
   const out: Record<string, CalendarDayInput> = {}
   const at = (iso: string) => (out[iso] ??= {})
@@ -53,6 +56,7 @@ export function yearDayInputs({
     if (dot) input.eventName = dot.description!.trim()
     const named = events.find((e) => !DOT_EVENTS.has(e.eventType) && e.description?.trim())
     if (named && !input.name) input.name = named.description!.trim()
+    if (d.bellScheduleId) input.bell = { name: bellNames?.get(d.bellScheduleId) }
   }
   for (const b of blocks) {
     if (!b.blockDescriptor) continue

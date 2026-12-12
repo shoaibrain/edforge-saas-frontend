@@ -13,6 +13,7 @@ import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
 import type { SetupStepState } from '@/components/scheduling/setup-steps'
+import { DateRangeBellSheet } from '@/components/scheduling/DateRangeBellSheet'
 import { clockIn, columnsFromBells, missingKinds, span, type DayKind } from './day'
 import { useDayData, type DayData } from './useDayData'
 import { DeskDay } from './DeskDay'
@@ -50,7 +51,17 @@ export default function SchoolDayPage() {
       </SettingsFrame>
     )
   }
-  return <SchoolDay key={activeSchoolId} schoolId={activeSchoolId!} shift={search.shift} canCreate={access.canCreateBell} canEdit={access.canEditBell} />
+  return (
+    <SchoolDay
+      key={activeSchoolId}
+      schoolId={activeSchoolId!}
+      shift={search.shift}
+      canCreate={access.canCreateBell}
+      canEdit={access.canEditBell}
+      canDelete={access.canDeleteBell}
+      canEditCalendar={access.canEditCalendar}
+    />
+  )
 }
 
 /** No bell: not started. A default bell: ready. Bells but no default: to check. */
@@ -65,14 +76,15 @@ export function SchoolDay({
   shift,
   canCreate,
   canEdit,
-  onUseOnDates = () => undefined,
+  canDelete,
+  canEditCalendar,
 }: {
   schoolId: string
   shift?: string
   canCreate: boolean
   canEdit: boolean
-  /** Set a special day's bell on dates (SET-B7). */
-  onUseOnDates?: (bellScheduleId: string) => void
+  canDelete: boolean
+  canEditCalendar: boolean
 }) {
   const { k, time } = useDayText()
   const navigate = useNavigate()
@@ -82,6 +94,17 @@ export function SchoolDay({
   const now = useClock(useSettings().timezone)
   const data = useDayData(schoolId)
   const [chosen, setChosen] = useState<DayKind | null>(null)
+  /** The bell the dates sheet opens on: an id, `null` for Clear, undefined when shut. */
+  const [datesBell, setDatesBell] = useState<string | null>()
+  const datesSheet = (
+    <DateRangeBellSheet
+      open={datesBell !== undefined}
+      onClose={() => setDatesBell(undefined)}
+      schoolId={schoolId}
+      allowed={canEditCalendar}
+      bellScheduleId={datesBell}
+    />
+  )
   const kind = chosen ?? data.todayKind
   const today = kind === data.todayKind && data.columns.length > 0
   const columns = useMemo(() => (today ? data.columns : columnsFromBells(data.bells, kind, data.today)), [today, data.columns, data.bells, kind, data.today])
@@ -92,7 +115,12 @@ export function SchoolDay({
 
   if (shift && state === 'ready' && (shift === NEW_SHIFT ? canCreate : canEdit)) {
     const backToDay = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: {} } as never) }
-    return <ShiftForm data={data} schoolId={schoolId} shift={shift} back={backToDay} phone={phone} />
+    return (
+      <>
+        <ShiftForm data={data} schoolId={schoolId} shift={shift} back={backToDay} phone={phone} canDelete={canDelete} onClearDates={() => setDatesBell(null)} />
+        {datesSheet}
+      </>
+    )
   }
 
   const view = {
@@ -109,7 +137,13 @@ export function SchoolDay({
     canEdit,
     stepState: stepStateOf(data),
     onAdd: () => void navigate({ to: DAY_ROUTE, search: { shift: NEW_SHIFT } } as never),
-    onUseOnDates,
+    canEditCalendar,
+    onUseOnDates: setDatesBell,
   } as const
-  return phone ? <PhoneDay {...view} back={back} /> : <DeskDay {...view} />
+  return (
+    <>
+      {phone ? <PhoneDay {...view} back={back} /> : <DeskDay {...view} />}
+      {datesSheet}
+    </>
+  )
 }

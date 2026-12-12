@@ -19,6 +19,8 @@ export interface CalendarDayInput {
   name?: string
   /** The school event's name, said with the dot. */
   eventName?: string
+  /** A bell set on the date itself (SET-B7), with the bell's name when known. */
+  bell?: { name?: string }
 }
 
 export interface DayMark {
@@ -96,5 +98,8 @@ export const MARK_CLASSES: Record<CalendarMark, string> = {
 
 export const TODAY_CLASSES =
   'bg-[rgb(var(--cal-today))] font-bold text-[rgb(var(--cal-on-today))] shadow-[0_0_0_2px_rgb(var(--cal-surface)),0_0_0_3.5px_rgb(var(--cal-today))]'
+
+/** A bell set on the date itself: a small bell at the day's top corner. */
+export const BELL_PIN_CLASSES = 'pointer-events-none absolute start-0.5 top-0.5 h-2.5 w-2.5 text-[rgb(var(--tint-ink))]'
 
 export const EVENT_DOT_CLASSES = 'absolute -bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[rgb(var(--cal-event))]'

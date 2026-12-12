@@ -21,6 +21,7 @@ import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
+import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { YearEndFlow } from '@/components/year-end/YearEndFlow'
 import { usePlannerData } from './usePlannerData'
@@ -93,10 +94,11 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const title = t('year.title')
   const back = useAccountBack({ label: t('year.back'), href: '/academics' })
 
-  const days = useMemo(
-    () => yearDayInputs({ ledger: data.ledger, dates: data.dates, blocks: data.blocks, terms: data.terms }),
-    [data.ledger, data.dates, data.blocks, data.terms],
-  )
+  const cachedBells = useBellSchedules(schoolId, false).data
+  const days = useMemo(() => {
+    const bellNames = new Map((cachedBells?.items ?? []).map((b) => [b.bellScheduleId, b.bellScheduleName]))
+    return yearDayInputs({ ledger: data.ledger, dates: data.dates, blocks: data.blocks, terms: data.terms, bellNames })
+  }, [data.ledger, data.dates, data.blocks, data.terms, cachedBells])
 
   if (data.isLoading || data.error) {
     const alert = t('year.loadFailed')

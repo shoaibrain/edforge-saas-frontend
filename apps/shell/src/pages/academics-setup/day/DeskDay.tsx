@@ -12,7 +12,7 @@ import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import type { SetupStepState } from '@/components/scheduling/setup-steps'
 import { overlapOf, DAY_KINDS, type DayColumn, type DayKind } from './day'
 import type { DayData } from './useDayData'
-import { RightNowCard, SPECIAL_TONE, ShiftCardLink, Timeline, dayTypeName, specialLine, useDayText } from './parts'
+import { PinnedBell, RightNowCard, SPECIAL_TONE, ShiftCardLink, Timeline, dayTypeName, pinnedBell, specialLine, useDayText } from './parts'
 
 export interface DayViewProps {
   data: DayData
@@ -28,6 +28,7 @@ export interface DayViewProps {
   now?: string
   canCreate: boolean
   canEdit: boolean
+  canEditCalendar: boolean
   stepState: SetupStepState | undefined
   onAdd: () => void
   onUseOnDates: (bellScheduleId: string) => void
@@ -86,10 +87,11 @@ export function KindControl({ kind, onKind, missing }: Pick<DayViewProps, 'kind'
 }
 
 export function DeskDay(props: DayViewProps) {
-  const { data, state, caption, kind, columns, preview, now, canCreate, canEdit, stepState, onAdd, onUseOnDates } = props
+  const { data, state, caption, kind, columns, preview, now, canCreate, canEdit, canEditCalendar, stepState, onAdd, onUseOnDates } = props
   const { t, k, time } = useDayText()
   const both = overlapOf(columns)
   const source = !preview ? (data.profile?.bell?.source ?? data.profile?.gradeBells?.[0]?.bell.source) : undefined
+  const pinned = !preview ? pinnedBell(data.profile) : null
   const empty = data.bells.length === 0 && data.columns.length === 0
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-3.5 px-4 pb-9 pt-4 sm:px-7">
@@ -121,7 +123,7 @@ export function DeskDay(props: DayViewProps) {
               <div className={cn(CARD, 'flex flex-col gap-3 px-3.5 pb-3 pt-2.5')}>
                 {(source || preview) && (
                   <div className="flex justify-end">
-                    <StatusBadge tone="neutral">{source ? k(`source.${source}`) : k('preview')}</StatusBadge>
+                    {pinned ? <PinnedBell name={pinned} /> : <StatusBadge tone="neutral">{source ? k(`source.${source}`) : k('preview')}</StatusBadge>}
                   </div>
                 )}
                 <DayNotice data={data} show={kind === data.todayKind && data.columns.length === 0} />
@@ -153,7 +155,7 @@ export function DeskDay(props: DayViewProps) {
                 </span>
               </div>
             )}
-            {data.special.length > 0 && <SpecialDays data={data} canEdit={canEdit} onUseOnDates={onUseOnDates} />}
+            {data.special.length > 0 && <SpecialDays data={data} canEditCalendar={canEditCalendar} onUseOnDates={onUseOnDates} />}
           </aside>
         )}
       </div>
@@ -161,7 +163,7 @@ export function DeskDay(props: DayViewProps) {
   )
 }
 
-function SpecialDays({ data, canEdit, onUseOnDates }: { data: DayData; canEdit: boolean; onUseOnDates: (id: string) => void }) {
+function SpecialDays({ data, canEditCalendar, onUseOnDates }: { data: DayData; canEditCalendar: boolean; onUseOnDates: (id: string) => void }) {
   const text = useDayText()
   const { k } = text
   return (
@@ -182,7 +184,7 @@ function SpecialDays({ data, canEdit, onUseOnDates }: { data: DayData; canEdit: 
               {name}
               <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{specialLine(bell, text)}</span>
             </span>
-            {canEdit && (
+            {canEditCalendar && (
               <Button variant="ghost" size="sm" className="min-h-11" aria-label={k('useOnDatesLabel', { name })} onClick={() => onUseOnDates(bell.bellScheduleId)}>
                 {k('useOnDates')}
               </Button>

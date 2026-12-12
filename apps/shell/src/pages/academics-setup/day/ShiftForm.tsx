@@ -5,9 +5,9 @@
  * with the summary rail's checks, changes and Ed-Fi record. Saves through
  * useShiftForm: the shift's periods, then the bell.
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, Check, Clock, PencilLine, Sunrise, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, CalendarX2, Check, Clock, PencilLine, Sunrise, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -38,6 +38,7 @@ import { NEW_SHIFT } from './search'
 import { DAY_ROUTE, gradeSpan } from './parts'
 import { defaultBell, draftFromBell, isGraded } from './shift-draft'
 import { useShiftForm, type Rename, type ShiftForm as Form } from './useShiftForm'
+import { deleteRefusal, useShiftDelete } from './shift-delete'
 import { ShiftSaveError, ShiftSteps, useShiftText, type ShiftText, type StepsProps } from './shift-parts'
 import { PhoneShift } from './PhoneShift'
 
@@ -48,9 +49,12 @@ export interface ShiftFormProps {
   shift: string
   phone: boolean
   back: MobilePageBack
+  canDelete: boolean
+  /** The dates using a shift couldn't be read: open the dates sheet on Clear instead. */
+  onClearDates: () => void
 }
 
-export function ShiftForm({ data, schoolId, shift, phone, back }: ShiftFormProps) {
+export function ShiftForm({ data, schoolId, shift, phone, back, canDelete, onClearDates }: ShiftFormProps) {
   const { f } = useShiftText()
   const bell = shift === NEW_SHIFT ? null : (data.bells.find((b) => b.bellScheduleId === shift) ?? null)
   if (shift !== NEW_SHIFT && !bell) {
@@ -60,10 +64,95 @@ export function ShiftForm({ data, schoolId, shift, phone, back }: ShiftFormProps
       </SettingsFrame>
     )
   }
-  return <ShiftFormBody key={bell?.bellScheduleId ?? NEW_SHIFT} data={data} schoolId={schoolId} bell={bell} phone={phone} back={back} />
+  return (
+    <ShiftFormBody
+      key={bell?.bellScheduleId ?? NEW_SHIFT}
+      data={data}
+      schoolId={schoolId}
+      bell={bell}
+      phone={phone}
+      back={back}
+      canDelete={canDelete}
+      onClearDates={onClearDates}
+    />
+  )
 }
 
-function ShiftFormBody({ data, schoolId, bell, phone, back }: Omit<ShiftFormProps, 'shift'> & { bell: BellScheduleResponseDto | null }) {
+/** Delete with a tier-2 confirm; a refusal for dates that still use the shift offers to clear them, then deletes again. */
+function useDeleteShift({ schoolId, bell, today, onDone, onClearDates }: { schoolId: string; bell: BellScheduleResponseDto | null; today: string; onDone: () => void; onClearDates: () => void }) {
+  const text = useShiftText()
+  const { f, n } = text
+  const { confirm, sheet } = useConfirm()
+  const writes = useShiftDelete(schoolId)
+  const [busy, setBusy] = useState(false)
+  if (!bell) return { sheet, busy, start: undefined }
+  const id = bell.bellScheduleId
+  const name = bell.bellScheduleName
+  const fail = (err: unknown) => toast.error(schedulingErrorMessage(err, text.t))
+  const deleted = () => {
+    toast.success(f('delete.done', { name }))
+    onDone()
+  }
+
+  const clearThenDelete = async (dates: readonly string[]) => {
+    try {
+      await writes.clearDates(dates)
+      await writes.remove(id)
+      deleted()
+    } catch (err) {
+      fail(err)
+    }
+  }
+
+  const offerClear = async () => {
+    const dates = await writes.findDates(id, today)
+    if (!dates || dates.length === 0) {
+      toast.info(f('delete.pickDates', { name }))
+      onClearDates()
+      return
+    }
+    const ok = await confirm({
+      tier: 2,
+      icon: CalendarX2,
+      title: f('delete.inUseTitle', { name }),
+      body: f('delete.inUseBody', { count: dates.length, n: n(dates.length), name, first: text.date(dates[0]!), last: text.date(dates[dates.length - 1]!) }),
+      fix: { label: f('delete.clearFix'), onFix: () => clearThenDelete(dates) },
+      confirmLabel: f('delete.confirm'),
+      cancelLabel: f('cancel'),
+    })
+    if (ok) await attempt()
+  }
+
+  const attempt = async (): Promise<void> => {
+    try {
+      await writes.remove(id)
+      deleted()
+    } catch (err) {
+      if (deleteRefusal(err) === 'calendar_dates') return offerClear()
+      fail(err)
+    }
+  }
+
+  const start = async () => {
+    const ok = await confirm({
+      tier: 2,
+      title: f('delete.title', { name }),
+      body: f(isGraded(draftFromBell(bell)) ? 'delete.bodyGraded' : 'delete.body'),
+      confirmLabel: f('delete.confirm'),
+      cancelLabel: f('cancel'),
+    })
+    if (!ok) return
+    setBusy(true)
+    try {
+      await attempt()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { sheet, busy, start }
+}
+
+function ShiftFormBody({ data, schoolId, bell, phone, back, canDelete, onClearDates }: Omit<ShiftFormProps, 'shift'> & { bell: BellScheduleResponseDto | null }) {
   const text = useShiftText()
   const { f, n } = text
   const navigate = useNavigate()
@@ -92,6 +181,9 @@ function ShiftFormBody({ data, schoolId, bell, phone, back }: Omit<ShiftFormProp
     })
 
   const toDay = () => void navigate({ to: DAY_ROUTE, search: {} } as never)
+  const removal = useDeleteShift({ schoolId, bell, today: data.today, onDone: toDay, onClearDates })
+  const startDelete = removal.start
+  const onDelete = canDelete && startDelete ? () => void startDelete() : undefined
   const form = useShiftForm({
     schoolId,
     bell,
@@ -125,7 +217,14 @@ function ShiftFormBody({ data, schoolId, bell, phone, back }: Omit<ShiftFormProp
     text,
   }
 
-  if (phone) return <PhoneShift steps={steps} bell={bell} back={back} onCancel={toDay} sheet={sheet} />
+  if (phone) {
+    return (
+      <>
+        <PhoneShift steps={steps} bell={bell} back={back} onCancel={toDay} sheet={sheet} onDelete={onDelete} deleting={removal.busy} />
+        {removal.sheet}
+      </>
+    )
+  }
 
   const title = bell ? f('editTitle', { name: bell.bellScheduleName }) : f('newTitle')
   const startsOn = bell?.effectiveDate && bell.effectiveDate.slice(0, 10) > data.today ? bell.effectiveDate.slice(0, 10) : null
@@ -154,12 +253,13 @@ function ShiftFormBody({ data, schoolId, bell, phone, back }: Omit<ShiftFormProp
           void form.submit()
         }}
       >
-        <GuidedFormLayout rail={<Rail steps={steps} bell={bell} onCancel={toDay} students={classes.rows} />}>
+        <GuidedFormLayout rail={<Rail steps={steps} bell={bell} onCancel={toDay} onDelete={onDelete} deleting={removal.busy} students={classes.rows} />}>
           <ShiftSaveError form={form} text={text} />
           <ShiftSteps {...steps} />
         </GuidedFormLayout>
       </form>
       {sheet}
+      {removal.sheet}
     </div>
   )
 }
@@ -215,7 +315,21 @@ function railChecks(form: Form, text: ShiftText): CheckItem[] {
   ]
 }
 
-function Rail({ steps, bell, onCancel, students }: { steps: StepsProps; bell: BellScheduleResponseDto | null; onCancel: () => void; students: { code: string; students: number | null }[] }) {
+function Rail({
+  steps,
+  bell,
+  onCancel,
+  onDelete,
+  deleting,
+  students,
+}: {
+  steps: StepsProps
+  bell: BellScheduleResponseDto | null
+  onCancel: () => void
+  onDelete?: () => void
+  deleting: boolean
+  students: { code: string; students: number | null }[]
+}) {
   const { form, text, nameOf } = steps
   const { f, n, t, time, k } = text
   const { draft } = form
@@ -309,6 +423,12 @@ function Rail({ steps, bell, onCancel, students }: { steps: StepsProps; bell: Be
           <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={form.saving}>
             {f('cancel')}
           </Button>
+          {onDelete && (
+            <Button type="button" variant="ghost" className="min-h-11 text-[rgb(var(--state-danger-fg))]" onClick={onDelete} isLoading={deleting} disabled={form.saving}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {f('delete.action')}
+            </Button>
+          )}
         </>
       }
       actionsTone="tint"

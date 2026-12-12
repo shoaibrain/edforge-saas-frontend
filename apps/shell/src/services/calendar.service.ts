@@ -61,15 +61,17 @@ export async function updateCalendar(schoolId: string, calendarId: string, data:
 export async function getCalendarDates(
   schoolId: string,
   params: {
-    academicYearId: string
+    /** Without it, the school's dates in every year. */
+    academicYearId?: string
     startDate?: string
     endDate?: string
     eventType?: string
     isInstructionalDay?: boolean
     limit?: number
+    cursor?: string
   }
-): Promise<CalendarDateListResponseDto> {
-  return apiGet<CalendarDateListResponseDto>(
+): Promise<CalendarDateListResponseDto & { cursor?: string }> {
+  return apiGet<CalendarDateListResponseDto & { cursor?: string }>(
     `/schools/${schoolId}/calendar-dates`,
     params as Record<string, unknown>
   )

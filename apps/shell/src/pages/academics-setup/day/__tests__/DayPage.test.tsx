@@ -111,6 +111,7 @@ describe('desktop (DeskDay)', () => {
   })
 
   it('lists special days with a Use on dates button, and previews an exam day; Half day is off with its reason', async () => {
+    perms.granted.add('edit:calendar')
     renderPage()
     const special = await screen.findByRole('region', { name: 'Special days' })
     expect(within(special).getByText('9:00 – 13:00 · 2 periods')).toBeInTheDocument()

@@ -27,9 +27,10 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { bsMonthMatrix, getDaysInBSMonth, type BSDate, type CalendarCell } from '@edforge/date-utils'
+import { Bell } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { useCalendarText } from './shared'
-import { EVENT_DOT_CLASSES, MARK_CLASSES, TODAY_CLASSES, type CalendarMark } from './marks'
+import { BELL_PIN_CLASSES, EVENT_DOT_CLASSES, MARK_CLASSES, TODAY_CLASSES, type CalendarMark } from './marks'
 
 export interface CalendarDayMarks {
   exam?: boolean
@@ -38,6 +39,8 @@ export interface CalendarDayMarks {
   closed?: boolean
   mark?: CalendarMark | null
   dot?: boolean
+  /** A bell set on the date itself (SET-B7); say it in `label`. */
+  pinned?: boolean
   label?: string
 }
 
@@ -278,6 +281,7 @@ export function CalendarMonth({
                         {!c.inMonth && c.bs.day === 1 ? text.month(c.bs.month) : text.ad(c.ad)}
                       </span>
                     )}
+                    {m?.pinned && <Bell aria-hidden="true" data-mark="bell" strokeWidth={2.6} className={BELL_PIN_CLASSES} />}
                     {(m?.staff || m?.event) && (
                       <span aria-hidden="true" className="absolute end-1.5 top-1.5 flex gap-0.5">
                         {m.staff && <span data-mark="staff" className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--cal-staff))]" />}
