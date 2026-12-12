@@ -114,7 +114,20 @@
     "lunch": "Lunch",
     "pickup": "Pickup",
     "noClassesToday": "No classes today.",
-    "noSections": "No classes scheduled."
+    "noSections": "No classes scheduled.",
+    "free": "Free period",
+    "now": "Now",
+    "done": "Done",
+    "noTimetable": "No timetable for this day.",
+    "loadFailed": "Couldn't load today's timetable.",
+    "resultsIn_one": "Results in {{n}} day",
+    "resultsIn_other": "Results in {{n}} days",
+    "resultsToday": "Results today",
+    "bellSource": {
+      "calendar_date": "Set for this date",
+      "effective_default": "School default",
+      "class_periods": "Class period times"
+    }
   },
 
   "fees": {

@@ -233,17 +233,20 @@ export function TodayPage({ schoolId }: { schoolId: string }) {
   const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
   const check = usePermissionCheck()
   const lead = !!user && isSchoolLead(user as UserIdentity, schoolId)
-  // A leader who also holds Teacher: which classrooms are theirs (a plain teacher's list is already their own).
-  const mine = useMySections(schoolId, { enabled: lead })
+  // A leader who also holds Teacher: which classrooms are theirs. A plain teacher's timetable is theirs.
+  const teachesHere = mayTeach(user, schoolId)
+  const mine = useMySections(schoolId, { enabled: lead || teachesHere })
   const persona = phonePersona(user, schoolId)
-  const teaches = lead ? mine.state === 'ready' && mine.sections.length > 0 : mayTeach(user, schoolId)
+  const teaches = lead ? mine.state === 'ready' && mine.sections.length > 0 : teachesHere
   const found = todayJobs(user, schoolId, {
     can: (action, resource) => check({ action, resource, schoolId }),
     teaches,
   })
   // A role with none of Today's jobs (office staff, a counsellor) keeps its persona's Today.
   const jobs: TodayJob[] = found.some((j) => j !== 'staff') ? found : [...(persona ? [PERSONA_JOB[persona]] : []), ...found]
-  const own = lead ? { sections: mine.sections, isLoading: mine.state === 'loading', timetable: mine.timetable } : undefined
+  const own = teachesHere
+    ? { ...(lead ? { sections: mine.sections, isLoading: mine.state === 'loading' } : {}), timetable: mine.timetable }
+    : undefined
   const leadPersona = persona === 'admin' ? 'admin' : 'principal'
   return (
     <WithLead on={jobs.includes('lead')} persona={leadPersona} schoolId={schoolId} wide={!phone}>

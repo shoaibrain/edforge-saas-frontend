@@ -17,9 +17,10 @@ import { useStudentPortal } from './StudentPortalLayout'
 import { usePortalStudentGrades } from '../../hooks/usePortalStudentGrades'
 import { usePortalAttendanceSummary } from '../../hooks/usePortalStudentAttendance'
 import { useStudentSections } from '../../hooks/useStudentSections'
-import { usePortalBellSchedule } from '../../hooks/usePortalBellSchedule'
-import { usePortalClassPeriods } from '../../hooks/usePortalClassPeriods'
+import { usePortalShiftDay } from '../../hooks/usePortalShiftDay'
+import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 import { useStudentClasswork } from '../../hooks/useStudentClasswork'
+import { nextReportCard } from '../../lib/shift-day'
 import { HeroGreeting } from '../portal-shared/HeroGreeting'
 import { TodayTimeline } from '../portal-shared/TodayTimeline'
 import { AssignmentList } from '../portal-shared/AssignmentList'
@@ -59,6 +60,7 @@ export default function StudentHomePage() {
           studentId={studentId}
           schoolId={schoolId}
           academicYearId={activeSchoolYear?.id}
+          gradeLevel={studentProfile.gradeLevel}
         />
       </WidgetErrorBoundaryV2>
 
@@ -172,25 +174,30 @@ function TodaySection({
   studentId,
   schoolId,
   academicYearId,
+  gradeLevel,
 }: {
   studentId: string
   schoolId: string
   academicYearId?: string
+  gradeLevel?: string
 }) {
   const { t } = useTranslation('portal')
   const { data: sections, isLoading: sectionsLoading } =
     useStudentSections(studentId, schoolId, { academicYearId })
-  const { data: bellSchedules, isLoading: bellLoading } =
-    usePortalBellSchedule(schoolId)
-  const { data: classPeriods, isLoading: periodsLoading } =
-    usePortalClassPeriods(schoolId)
+  const today = usePortalShiftDay(schoolId, gradeLevel)
+  const { data: periods } = usePortalGradingPeriods(schoolId, academicYearId ?? '')
+  const resultDate = nextReportCard(periods ?? [], today.date)?.date ?? null
 
   return (
     <TodayTimeline
+      profile={today.profile}
       sections={sections}
-      bellSchedules={bellSchedules}
-      classPeriods={classPeriods}
-      loading={sectionsLoading || bellLoading || periodsLoading}
+      loading={today.isLoading || sectionsLoading}
+      error={today.isError}
+      onRetry={() => void today.refetch()}
+      now={today.now}
+      today={today.date}
+      resultDate={resultDate}
       heading={t('schedule.today')}
       staggerIndex={2}
     />

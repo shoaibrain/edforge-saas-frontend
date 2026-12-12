@@ -47,6 +47,7 @@ export interface GradingPeriod {
   sortOrder: number
   type?: string
   isActive?: boolean
+  reportCardDate?: string
 }
 
 // ============================================================================
