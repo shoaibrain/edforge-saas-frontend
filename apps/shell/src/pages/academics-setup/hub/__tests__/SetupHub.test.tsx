@@ -117,7 +117,7 @@ describe('desktop', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'School setup' })).toBeInTheDocument()
     expect(within(bar).getAllByRole('link').map((l) => [l.getAttribute('aria-label'), l.getAttribute('href')])).toEqual([
       ['School year, Ready', '/academics/setup/year'],
-      ['Grades and classes, Ready', '/academics/setup/grades'],
+      ['Grades and classes, Ready', '/academics/setup/classes'],
       ['School day, Ready', '/academics/setup/periods'],
       ['Rooms, Not started', '/academics/setup/rooms'],
     ])
@@ -185,7 +185,7 @@ describe('phone (PhoneHub)', () => {
     await screen.findByRole('region', { name: 'In this order' })
     expect(screen.getByRole('heading', { level: 1, name: 'School setup' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Setup steps' })).not.toBeInTheDocument()
-    expect(steps().map((l) => l.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/grades', '/academics/setup/periods', '/academics/setup/rooms'])
+    expect(steps().map((l) => l.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/periods', '/academics/setup/rooms'])
     fireEvent.click(steps()[3])
     expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/rooms' })
   })

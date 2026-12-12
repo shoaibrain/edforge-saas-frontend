@@ -162,5 +162,161 @@
     "loadFailed": "School setup did not load",
     "noSchool": "Pick a school in the header to see its setup.",
     "noAccess": "You can't see this school's setup. Ask a principal or an organization admin."
+  },
+  "classes": {
+    "title": "Grades and classes",
+    "yearCaption": "School year {{year}}",
+    "gradesCount_one": "{{n}} grade",
+    "gradesCount_other": "{{n}} grades",
+    "classesCount_one": "{{n}} class",
+    "classesCount_other": "{{n}} classes",
+    "studentsCount_one": "{{n}} student",
+    "studentsCount_other": "{{n}} students",
+    "addGrade": "Add a grade",
+    "loadFailed": "Couldn't load grades and classes",
+    "loadFailedBody": "Your grades are safe. Check the connection, then try again.",
+    "readOnly": "You can see grades and classes. Ask a principal or an organization admin to change them.",
+    "fromRange": "These grades come from the school's grade range. Saving a grade keeps this list.",
+    "noSchool": "Pick a school in the header to see its grades and classes.",
+    "noAccess": "You can't see this school's grades and classes. Ask a principal or an organization admin.",
+    "stageSpan": "{{first}} to {{last}}",
+    "stages": {
+      "early": "Early years",
+      "primary": "Primary",
+      "lowerSecondary": "Lower secondary",
+      "secondary": "Secondary",
+      "higherSecondary": "Higher secondary",
+      "other": "Other"
+    },
+    "legend": {
+      "classroom": "Class and its students",
+      "noTeacher": "Needs a class teacher",
+      "move": "Move grades between shifts"
+    },
+    "editGrade": "Edit {{name}}",
+    "noClassroomYet": "No class yet, so no one can enrol",
+    "addFirstClass": "Add first class",
+    "addClassTo": "Add a class to {{name}}, opens the new classroom form",
+    "addGradeTileLabel": "Add a grade, opens the grade form",
+    "addGradeNote": "Opens the",
+    "addGradeNoteForm": "grade form",
+    "addGradeNoteRest": ": name and shift. Classes come after.",
+    "checks": {
+      "noTeacher": "{{name}} has no class teacher",
+      "noTeacherBody": "Attendance can't be taken",
+      "assign": "Assign",
+      "noClassroom": "{{name}} has no class",
+      "noClassroomBody": "Needed before enrolment",
+      "add": "Add"
+    },
+    "toCheck_one": "{{n}} to check",
+    "toCheck_other": "{{n}} to check",
+    "toCheckBanner": "To check",
+    "empty": {
+      "title": "No grades yet",
+      "body": "Add the grades your school teaches. Classes, the school day and attendance follow from them."
+    },
+    "bubble": {
+      "label_one": "{{name}}, {{n}} student",
+      "label_other": "{{name}}, {{n}} students",
+      "noTeacher": "needs a class teacher"
+    },
+    "noClassroomPhone": "No classroom yet",
+    "addClassroomPill": "Add classroom",
+    "filterLabel": "Show grades by shift",
+    "filterAll": "All",
+    "stat": {
+      "grades_one": "grade",
+      "grades_other": "grades",
+      "classrooms_one": "classroom",
+      "classrooms_other": "classrooms",
+      "students_one": "student",
+      "students_other": "students"
+    },
+    "errors": {
+      "bandOverlap": "This grade reports at the same level as a grade you already have, so reports would count those students twice. Keep both only if that is right for your school.",
+      "keepBoth": "Keep both",
+      "openBell": "Open that shift"
+    },
+    "shift": {
+      "everyOther": "every other grade",
+      "grades_one": "{{n}} grade",
+      "grades_other": "{{n}} grades",
+      "openDay": "Open School day",
+      "oneBell": "Every grade follows {{name}}. Add a shift in School day.",
+      "noBell": "No school day is set yet.",
+      "locked": "A principal changes shifts.",
+      "note": "A grade follows one shift."
+    },
+    "form": {
+      "addTitle": "Add a grade",
+      "editTitle": "Edit grade",
+      "addLede": "Choose the grade, name it the way your school does and pick its shift.",
+      "editLede": "Rename the grade, choose its shift and set up its classes for this year.",
+      "stepDone": "Done",
+      "stepError": "Needs a fix",
+      "gradeStep": "Grade",
+      "nameStep": "Name",
+      "nameHelp": "What your school calls this grade. Reports use the official name.",
+      "pickGrade": "Grade to add",
+      "noneToAdd": "Your school already has every grade it can add.",
+      "pickGradeError": "Choose the grade to add.",
+      "name": "Your name",
+      "nameLocked": "An organization admin renames grades.",
+      "nameUsed": "Shown everywhere in EdForge",
+      "reportedAs": "Reported as",
+      "reportedHelp": "Set by the grade. Reports count it at this level.",
+      "shiftStep": "Shift",
+      "shiftHelp": "When this grade is in school.",
+      "classesStep": "Classes in {{year}}",
+      "classesStepNoYear": "Classes",
+      "classesHelp": "Each class takes attendance together. Subjects and the timetable are set in Classrooms.",
+      "addClassroom": "Add a classroom",
+      "addClassroomLabel": "Add a {{name}} classroom, opens the new classroom form",
+      "thisGrade": "grade",
+      "addClassroomNote": "Opens",
+      "addClassroomWhere": "Classrooms › New classroom.",
+      "classesAfter": "Add its classes once the grade is saved.",
+      "noClassrooms": "No class yet, so no one can enrol.",
+      "classroomsUnknown": "Classes show once the school year is set.",
+      "col": {
+        "classroom": "Class",
+        "teacher": "Class teacher",
+        "students": "Students"
+      },
+      "noTeacher": "No class teacher yet",
+      "nameTaken": "Another grade already has this name.",
+      "nameLong": "Use 50 characters or fewer.",
+      "add": "Add grade",
+      "save": "Save",
+      "cancel": "Cancel",
+      "added": "{{name}} added",
+      "saved": "{{name}} saved"
+    },
+    "rail": {
+      "label": "Summary",
+      "eyebrow": "Grade",
+      "untitled": "New grade",
+      "classes_one": "{{n}} class, {{students}}",
+      "classes_other": "{{n}} classes, {{students}}",
+      "checksTitle": "Still valid",
+      "nameUnique": "Name is unique in this school",
+      "noClassroom": "No class yet, so no one can enrol",
+      "status": {
+        "ok": "Passed",
+        "warn": "To check",
+        "error": "Needs a fix",
+        "pending": "Not yet"
+      },
+      "record": "Ed-Fi record",
+      "sections": "{{n}} in {{year}}"
+    },
+    "sheet": {
+      "grade": "Grade",
+      "name": "Your name for it",
+      "shiftRuns": "{{name}} runs {{hours}}. Grades in no shift follow {{fallback}}.",
+      "teacher": "Class teacher {{name}}",
+      "noTeacher": "Class teacher not set"
+    }
   }
 }

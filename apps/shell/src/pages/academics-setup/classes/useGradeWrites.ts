@@ -1,0 +1,87 @@
+/**
+ * Saving a grade from the grade form: its name and, for a new grade, the
+ * grade itself through PATCH /schools/:id/grade-levels (the whole list and
+ * every saved name go each time: the server replaces both), then its shift
+ * through the bells (shift-move.ts).
+ */
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { schoolProfileKey } from '@edforge/api-client/school-reads'
+import { tenantService } from '@/services/tenant.service'
+import { useUpdateBellSchedule } from '@/hooks/useBellSchedules'
+import { labelKey, orderByCatalog } from './grades'
+import { planShiftMove, runShiftMove, type ShiftOption } from './shift-move'
+
+type Labels = Record<string, Record<string, string>>
+
+/** The saved names with `code`'s name in `language` set to `name`; a blank name or the catalog name clears it. */
+export function nextLabels(labels: Labels, code: string, language: string, name: string, catalogName: string, enabled: readonly string[]): Labels {
+  const keep = new Set(enabled)
+  const next: Labels = {}
+  for (const [c, byLocale] of Object.entries(labels)) if (keep.has(c)) next[c] = { ...byLocale }
+  const key = labelKey(next[code], language) ?? language
+  const trimmed = name.trim()
+  if (!trimmed || trimmed === catalogName) {
+    if (next[code]) delete next[code][key]
+  } else {
+    next[code] = { ...next[code], [key]: trimmed }
+  }
+  if (next[code] && Object.keys(next[code]).length === 0) delete next[code]
+  return next
+}
+
+function sameLabels(a: Labels, b: Labels): boolean {
+  const codes = new Set([...Object.keys(a), ...Object.keys(b)])
+  for (const code of codes) {
+    const x = a[code] ?? {}
+    const y = b[code] ?? {}
+    const keys = new Set([...Object.keys(x), ...Object.keys(y)])
+    for (const k of keys) if (x[k] !== y[k]) return false
+  }
+  return true
+}
+
+export interface GradeSave {
+  code: string
+  /** True when the grade is being added to the school. */
+  adding: boolean
+  name: string
+  catalogName: string
+  language: string
+  /** The shift to follow; undefined leaves it. */
+  shiftId?: string
+  confirmBandOverlap?: boolean
+}
+
+export interface GradeWriteContext {
+  schoolId: string
+  enabled: readonly string[]
+  labels: Labels
+  shiftOptions: readonly ShiftOption[]
+}
+
+export function useSaveGrade({ schoolId, enabled, labels, shiftOptions }: GradeWriteContext) {
+  const queryClient = useQueryClient()
+  const updateBell = useUpdateBellSchedule(schoolId)
+  return useMutation({
+    mutationFn: async (save: GradeSave) => {
+      const list = save.adding ? orderByCatalog([...enabled, save.code]) : orderByCatalog(enabled)
+      const names = nextLabels(labels, save.code, save.language, save.name, save.catalogName, list)
+      const before = nextLabels(labels, '', save.language, '', '', list)
+      if (save.adding || !sameLabels(names, before)) {
+        await tenantService.patchSchoolGradeLevels(schoolId, {
+          enabledGradeLevels: list,
+          gradeLevelLabels: names,
+          ...(save.confirmBandOverlap ? { confirmBandOverlap: true } : {}),
+        })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: schoolProfileKey(schoolId) }),
+          queryClient.invalidateQueries({ queryKey: ['school', schoolId] }),
+        ])
+      }
+      if (save.shiftId) {
+        const plan = planShiftMove(shiftOptions, save.code, save.shiftId)
+        await runShiftMove(plan, shiftOptions, ({ bellScheduleId, gradeLevels }) => updateBell.mutateAsync({ bellScheduleId, data: { gradeLevels } }))
+      }
+    },
+  })
+}
