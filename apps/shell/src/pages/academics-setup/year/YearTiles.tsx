@@ -41,26 +41,30 @@ export function YearTiles({ months, terms, ledger, days, today, calendar, langua
             key={m.key}
             aria-current={current ? 'date' : undefined}
             className={cn(
-              'relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--cal-surface))]',
-              columns === 3 ? 'p-3' : 'p-2.5',
+              'relative flex min-w-0 flex-col gap-1 rounded-[14px] border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--cal-surface))]',
+              columns === 3 ? 'p-2.5' : 'p-2',
               current && 'ring-2 ring-[rgb(var(--text-primary))]',
               past && '[&_h2]:text-[rgb(var(--text-secondary))]',
             )}
           >
-            {term && (
-              <span className={cn('absolute end-3 top-3 inline-flex h-4.5 max-w-[45%] items-center truncate rounded-full px-1.5 text-[0.625rem] font-bold', termTone(index, terms.length).chip)}>
-                {term.name}
-              </span>
-            )}
             {calendar === 'bikram_sambat' ? (
               <MiniMonth year={m.year} month={m.month} today={today} daysOff={daysOff.length ? daysOff : undefined} days={days} />
             ) : (
-              <h2 className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{`${monthName(m, calendar, language)} ${n(m.year)}`}</h2>
+              <h2 className="m-0 truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{`${monthName(m, calendar, language)} ${n(m.year)}`}</h2>
             )}
-            <p className="m-0 flex justify-between gap-2 text-[0.6875rem] text-[rgb(var(--text-secondary))]">
-              {school !== null ? <span className="tabular-nums">{t('schoolDays', { count: school, n: n(school) })}</span> : <span />}
-              {calendar === 'bikram_sambat' && <span>{adSpan(m, language)}</span>}
-            </p>
+            <div className="flex min-w-0 items-center justify-between gap-1.5">
+              {term ? (
+                <span className={cn('inline-flex h-4 min-w-0 items-center truncate rounded-full px-1.5 text-[0.5625rem] font-bold leading-none', termTone(index, terms.length).chip)}>
+                  {term.name}
+                </span>
+              ) : (
+                <span />
+              )}
+              {school !== null && <span className="shrink-0 text-[0.6875rem] tabular-nums text-[rgb(var(--text-secondary))]">{t('schoolDays', { count: school, n: n(school) })}</span>}
+            </div>
+            {calendar === 'bikram_sambat' && (
+              <p className="m-0 truncate text-[0.625rem] leading-3 text-[rgb(var(--text-tertiary))]">{adSpan(m, language)}</p>
+            )}
           </li>
         )
       })}

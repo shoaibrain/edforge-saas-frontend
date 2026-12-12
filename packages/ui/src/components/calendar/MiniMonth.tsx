@@ -56,7 +56,7 @@ export function MiniMonth({ year, month, onMonthChange, className, days, marks, 
   return (
     <section aria-label={title} className={className}>
       <div className="mb-1 flex items-center justify-between gap-2 ps-1">
-        <h2 className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
+        <h2 className="m-0 min-w-0 truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
         {onMonthChange && (
           <div className="flex items-center">
             <button

@@ -210,9 +210,12 @@ export function CalendarMonth({
               key={c.weekday}
               role="columnheader"
               aria-label={text.weekday(c.weekday, 'long')}
-              className="py-1 text-center text-xs font-medium text-[rgb(var(--text-secondary))]"
+              className={cn(
+                'text-center font-medium text-[rgb(var(--text-secondary))]',
+                full ? 'py-1 text-xs' : 'pb-0.5 text-[0.5625rem] leading-3',
+              )}
             >
-              {text.weekday(c.weekday)}
+              {full ? text.weekday(c.weekday) : text.weekday(c.weekday, 'narrow')}
             </div>
           ))}
         </div>
@@ -242,7 +245,7 @@ export function CalendarMonth({
                     }}
                     className={cn(
                       'relative flex w-full flex-col items-center justify-center border-2 border-transparent',
-                      full ? 'min-h-[3.5rem] gap-0.5 rounded-[10px] pb-1.5 pt-1' : 'aspect-square rounded-md',
+                      full ? 'min-h-[3.5rem] gap-0.5 rounded-[10px] pb-1.5 pt-1' : 'aspect-square min-h-0 rounded-[5px]',
                       isSelected
                         ? 'border-[rgb(var(--cal-selected-ring))] bg-[rgb(var(--cal-selected-fill))]'
                         : m?.closed && 'bg-[rgb(var(--cal-closed-fill))]',
@@ -253,7 +256,7 @@ export function CalendarMonth({
                       data-bs-day=""
                       className={cn(
                         'relative flex items-center justify-center rounded-full font-semibold tabular-nums',
-                        full ? 'h-8 min-w-8 px-1 text-lg' : 'h-5 min-w-5 px-0 text-xs',
+                        full ? 'h-8 min-w-8 px-1 text-lg' : 'h-[1.125rem] min-w-[1.125rem] px-0.5 text-[0.6875rem] leading-none',
                         isToday
                           ? TODAY_CLASSES
                           : !c.inMonth

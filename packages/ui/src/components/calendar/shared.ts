@@ -17,7 +17,7 @@ export function useCalendarText() {
     lang,
     ne,
     n,
-    weekday: (weekday: number, form: 'long' | 'short' = 'short') => weekdayName(weekday, lang, form),
+    weekday: (weekday: number, form: 'long' | 'short' | 'narrow' = 'short') => weekdayName(weekday, lang, form),
     month: (month: number) => bsMonthName(month, lang),
     /** "Nov 16" / "नोभे १६" for an ISO AD day. */
     ad: (iso: string) => `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`,
