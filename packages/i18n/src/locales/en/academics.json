@@ -1549,10 +1549,7 @@
       },
       "setup": {
         "label": "Set up",
-        "year": "School year",
-        "periods": "Periods and bells",
-        "grades": "Grades and classes",
-        "rooms": "Rooms"
+        "hub": "School setup"
       },
       "classroomsCount_one": "{{n}} classroom",
       "classroomsCount_other": "{{n}} classrooms",

@@ -106,10 +106,7 @@ describe.each([820, 1023])('tablet shell at %i px', (width) => {
       'Classrooms',
       'Exams',
       'Calendar',
-      'School year',
-      'Periods and bells',
-      'Grades and classes',
-      'Rooms',
+      'School setup',
     ])
     expect(within(rail()).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
   })

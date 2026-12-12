@@ -1,8 +1,8 @@
 /**
- * Academics › Setup › School year (#717 SY-01): shown only to people who can
- * change the school's schedule (`scheduling:edit`: TenantAdmin, Principal,
- * VicePrincipal), with the real role map. No rollout flag gates either item
- * (DC-4, S2-11).
+ * Academics › Setup › School setup (SET-B1, after #717 SY-01): shown only to
+ * people who can change the school's schedule (`scheduling:edit`:
+ * TenantAdmin, Principal, VicePrincipal), with the real role map. No rollout
+ * flag gates it (DC-4, S2-11).
  */
 import { createElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -19,13 +19,12 @@ import { SIDEBAR_MODULES } from '../../config/sidebar-modules'
 import { useSecureNavItems } from '../useSecureNavItems'
 
 const setup = SIDEBAR_MODULES.academics.groups.find((g) => g.id === 'setup')!
-const year = setup.items.find((i) => i.id === 'academics-year')!
-const periods = setup.items.find((i) => i.id === 'academics-periods')!
+const hub = setup.items.find((i) => i.id === 'academics-setup')!
 
 const person = (role: string, globalRole = 'StandardUser'): UserIdentity =>
   ({ id: role, email: `${role}@school.example`, name: role, tenantId: 't', globalRole, assignments: globalRole === 'TenantAdmin' ? {} : { 'school-hill': role } }) as UserIdentity
 
-function visible(user: UserIdentity, item = year): boolean {
+function visible(user: UserIdentity, item = hub): boolean {
   session.user = user
   const client = new QueryClient()
   const wrapper = ({ children }: { children: ReactNode }) =>
@@ -33,11 +32,11 @@ function visible(user: UserIdentity, item = year): boolean {
   return renderHook(() => useSecureNavItems([item]), { wrapper }).result.current.length === 1
 }
 
-describe('School year nav item', () => {
-  it('links to the planner from Academics › Setup', () => {
-    expect(year).toMatchObject({ label: 'School year', href: '/academics/setup/year', permission: { action: 'edit', resource: 'scheduling' } })
-    expect(year).not.toHaveProperty('requiresCalendarFlag')
-    expect(setup.items[0].id).toBe('academics-year')
+describe('School setup nav item (SET-B1)', () => {
+  it('is the one entry of Academics › Setup and links to the hub', () => {
+    expect(setup.items).toHaveLength(1)
+    expect(hub).toMatchObject({ label: 'School setup', href: '/academics/setup', permission: { action: 'edit', resource: 'scheduling' } })
+    expect(hub).not.toHaveProperty('requiresCalendarFlag')
   })
 
   it('shows to those who can change the schedule', () => {
@@ -50,25 +49,5 @@ describe('School year nav item', () => {
     expect(visible(person('Teacher'))).toBe(false)
     expect(visible(person('Accountant'))).toBe(false)
     expect(visible(person('Parent'))).toBe(false)
-  })
-})
-
-describe('Periods and bells nav item (#717 PD-01)', () => {
-  it('follows School year in Academics › Setup', () => {
-    expect(periods).toMatchObject({ label: 'Periods and bells', href: '/academics/setup/periods', permission: { action: 'edit', resource: 'scheduling' } })
-    expect(periods).not.toHaveProperty('requiresCalendarFlag')
-    expect(setup.items[1].id).toBe('academics-periods')
-  })
-
-  it('shows to those who can change the schedule', () => {
-    expect(visible(person('TenantAdmin', 'TenantAdmin'), periods)).toBe(true)
-    expect(visible(person('Principal'), periods)).toBe(true)
-    expect(visible(person('VicePrincipal'), periods)).toBe(true)
-  })
-
-  it('stays hidden from teachers, accountants and parents', () => {
-    expect(visible(person('Teacher'), periods)).toBe(false)
-    expect(visible(person('Accountant'), periods)).toBe(false)
-    expect(visible(person('Parent'), periods)).toBe(false)
   })
 })

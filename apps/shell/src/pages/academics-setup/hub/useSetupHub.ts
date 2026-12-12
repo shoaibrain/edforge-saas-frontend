@@ -1,0 +1,54 @@
+import { useQuery } from '@tanstack/react-query'
+import { SCHOOL_READ_STALE_MS, currentAcademicYearKey, useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
+import { schoolToday } from '@edforge/date-utils'
+import { useSettings } from '@/lib/shell-context'
+import { homeKeys } from '@/hooks/useHomeData'
+import { useLocations } from '@/hooks/useLocations'
+import { useShiftProfile } from '@/hooks/useShiftProfile'
+import { getAcademicsOverview, getCurrentAcademicYear } from '@/services/home.service'
+import { setupStatus } from './status'
+
+/** Every figure the hub shows comes from these reads; one it cannot read is left out. */
+export function useSetupHub(schoolId: string) {
+  const today = schoolToday(useSettings().timezone)
+  const year = useQuery({
+    queryKey: currentAcademicYearKey(schoolId),
+    queryFn: () => getCurrentAcademicYear(schoolId),
+    staleTime: SCHOOL_READ_STALE_MS,
+    refetchOnWindowFocus: false,
+  })
+  const yearId = year.data?.yearId
+  const grades = useSchoolEnabledGradeOptions(schoolId)
+  const overview = useQuery({
+    queryKey: homeKeys.overview(schoolId, yearId ?? '', today),
+    queryFn: () => getAcademicsOverview(schoolId, yearId!, today),
+    enabled: !!yearId,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+  const profile = useShiftProfile(schoolId, today)
+  const locations = useLocations(schoolId)
+
+  const reads = [year, overview, profile, locations]
+  const enabledGrades = grades.source === 'enabledGradeLevels' ? grades.options.map((o) => o.value) : []
+  const classrooms = yearId ? (overview.data?.activeSectionsCount ?? null) : 0
+  const rooms = locations.data?.items.length ?? 0
+  const roomCount = locations.data ? (locations.data.total ?? (locations.data.hasMore ? null : rooms)) : null
+
+  return {
+    isLoading: grades.isLoading || reads.some((r) => r.isLoading),
+    isError: reads.some((r) => r.isError),
+    retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
+    year: year.data ?? null,
+    status: setupStatus({ hasCurrentYear: !!year.data, enabledGrades, classrooms, profile: profile.data ?? null, rooms }),
+    counts: {
+      grades: enabledGrades.length,
+      classrooms: yearId ? (overview.data?.activeSectionsCount ?? null) : null,
+      bell: profile.data?.bell?.name ?? null,
+      shifts: profile.data?.gradeBells?.length ?? 0,
+      rooms: roomCount,
+    },
+  }
+}
+
+export type SetupHubData = ReturnType<typeof useSetupHub>

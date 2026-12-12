@@ -122,5 +122,45 @@
     "skipped_one": "{{count, number}} skipped (no school-day row)",
     "skipped_other": "{{count, number}} skipped (no school-day row)",
     "nothingChanged": "Nothing was changed. {{reason}}"
+  },
+  "setup": {
+    "title": "School setup",
+    "yearCaption": "School year {{year}}",
+    "progress": "{{ready}} of {{total}} steps ready",
+    "needsYou_one": "{{n}} needs you",
+    "needsYou_other": "{{n}} need you",
+    "attendanceNote": "Teachers can take attendance once the school year, grades and school day are ready.",
+    "inOrder": "In this order",
+    "footer": "Changes apply from today. Attendance and marks already taken stay as they were recorded.",
+    "checkDay": "Check School day",
+    "stepsLabel": "Setup steps",
+    "steps": {
+      "year": "School year",
+      "classes": "Grades and classes",
+      "day": "School day",
+      "rooms": "Rooms"
+    },
+    "state": {
+      "done": "Ready",
+      "check": "To check",
+      "todo": "Not started"
+    },
+    "about": {
+      "year": "Dates, terms and holidays",
+      "classes": "Grades and their classrooms",
+      "day": "Bells and shifts",
+      "rooms": "Where classes meet"
+    },
+    "grades_one": "{{n}} grade",
+    "grades_other": "{{n}} grades",
+    "classes_one": "{{n}} class",
+    "classes_other": "{{n}} classes",
+    "shifts_one": "{{n}} shift",
+    "shifts_other": "{{n}} shifts",
+    "rooms_one": "{{n}} room",
+    "rooms_other": "{{n}} rooms",
+    "loadFailed": "School setup did not load",
+    "noSchool": "Pick a school in the header to see its setup.",
+    "noAccess": "You can't see this school's setup. Ask a principal or an organization admin."
   }
 }

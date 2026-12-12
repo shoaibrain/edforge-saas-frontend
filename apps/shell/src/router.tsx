@@ -74,6 +74,7 @@ const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/prefer
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
+const SetupHubPage = lazyRouteComponent(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub')))
 const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
 const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
@@ -675,6 +676,7 @@ function RemoteModuleError({ error, reset }: ErrorComponentProps) {
 // Shell pages inside the module areas (#711 PR-5). Static paths outrank the
 // remotes' splats (as /people/new already does); each page gates itself
 // (settings:school for Setup).
+const academicsSetupRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup', component: SetupHubPage })
 const academicsGradesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/grades', component: SchoolGradesPage })
 const academicsRoomsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/rooms', component: SchoolRoomsPage })
 const academicsYearRoute = createRoute({
@@ -980,6 +982,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     academicsGradesRoute,
     academicsRoomsRoute,
+    academicsSetupRoute,
     academicsYearRoute,
     academicsPeriodsRoute,
     academicsRoute,

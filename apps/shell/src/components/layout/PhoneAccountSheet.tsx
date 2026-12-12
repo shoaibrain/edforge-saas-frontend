@@ -218,7 +218,7 @@ function AccountView({ close, showSchools, showInstall }: { close: () => void; s
               icon={item.icon}
               iconTone={accountSheetTone(group.id)}
               title={rowLabel(item)}
-              value={item.id === 'academics-year' && yearLabel ? <RowValue>{yearLabel}</RowValue> : undefined}
+              value={item.id === 'academics-setup' && yearLabel ? <RowValue>{yearLabel}</RowValue> : undefined}
               href={item.href}
               onPress={go(item.href!)}
             />

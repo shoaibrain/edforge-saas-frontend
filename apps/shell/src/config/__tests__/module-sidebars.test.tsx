@@ -57,7 +57,7 @@ describe('module sidebars (S2-15)', () => {
     const labels = (module: (typeof MODULES)[number]) => getModuleConfig(module).groups.map((g) => [g.label ?? '', g.items.map((i) => i.label)])
     expect(labels('academics')).toEqual([
       ['', ['Overview', 'Students', 'Classrooms', 'Exams', 'Calendar']],
-      ['Setup', ['School year', 'Periods and bells', 'Grades and classes', 'Rooms']],
+      ['Setup', ['School setup']],
     ])
     expect(labels('finance')).toEqual([
       ['', ['Overview', 'Invoices', 'Student accounts', 'Payments', 'Agreements']],
@@ -80,7 +80,7 @@ describe('the lit sidebar item (S2-15)', () => {
     expect(lit('academics', '/academics/exams/mid/edit')).toBe('exams')
     expect(lit('finance', '/finance/invoices/inv-1')).toBe('invoices')
     expect(lit('people', '/people/staff/st-1')).toBe('staff-directory')
-    expect(lit('academics', '/academics/setup/rooms')).toBe('school-rooms')
+    expect(lit('academics', '/academics/setup/rooms')).toBe('academics-setup')
   })
 
   it('lights Overview for a page reached by a link from the Overview', () => {

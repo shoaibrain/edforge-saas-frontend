@@ -107,10 +107,7 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
-    "academics-year": "School year",
-    "academics-periods": "Periods and bells",
-    "school-grades": "Grades and classes",
-    "school-rooms": "Rooms",
+    "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
     "agreements": "Agreements"
   },
@@ -289,10 +286,7 @@
       "set-up": "Set up in their module"
     },
     "rows": {
-      "academics-year": "School year and terms",
-      "academics-periods": "Periods and bells",
-      "school-grades": "Grades and classes",
-      "school-rooms": "Rooms and departments",
+      "academics-setup": "School setup",
       "fee-structures": "Fee structures",
       "discount-rules": "Discount rules",
       "users-access": "Users & access",
