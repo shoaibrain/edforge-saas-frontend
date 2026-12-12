@@ -575,7 +575,8 @@
         "order": "The day must end after it starts.",
         "empty": "Give both a start and an end time."
       }
-    }
+    },
+    "fallbackLabel": "School day (fallback)"
   },
   "rooms": {
     "title": "Rooms",

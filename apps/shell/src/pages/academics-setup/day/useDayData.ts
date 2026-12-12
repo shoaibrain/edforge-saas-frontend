@@ -50,9 +50,10 @@ export function useDayData(schoolId: string) {
   const nextSchoolDay = useNextSchoolDay(schoolId, today, closed)
 
   const language = i18n.language
+  const enabled = useMemo(() => grades.options.map((o) => o.value), [grades.options])
   const nameOf = useMemo(() => (code: string) => ownGradeName(grades.labels, code, language) ?? gradeLabel(t, code), [grades.labels, language, t])
   const items = useMemo(() => bells.data?.items ?? [], [bells.data])
-  const columns = useMemo(() => columnsFromProfile(profile.data), [profile.data])
+  const columns = useMemo(() => columnsFromProfile(profile.data, enabled, items.find((b) => b.isDefault)?.bellScheduleId ?? null), [profile.data, enabled, items])
   const cards = useMemo(() => shiftCards(items, today), [items, today])
   const special = useMemo(() => specialDays(items, today), [items, today])
 
@@ -72,6 +73,7 @@ export function useDayData(schoolId: string) {
     special,
     nextSchoolDay,
     nameOf,
+    enabled,
   }
 }
 

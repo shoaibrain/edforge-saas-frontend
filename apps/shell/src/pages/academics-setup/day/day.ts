@@ -22,15 +22,26 @@ export interface DayColumn {
   start: string
   end: string
   tone: BellTone
+  /** A school-wide fallback bell, not a shift anyone runs. Hidden unless a grade needs it. */
+  fallback?: boolean
+}
+
+/** A school-wide fallback is only real when a grade has no graded bell. Covered grades must not see it. */
+export function fallbackNeeded(graded: readonly { gradeLevels: readonly string[] }[], enabled: readonly string[]): boolean {
+  if (graded.length === 0 || enabled.length === 0) return true
+  const covered = new Set(graded.flatMap((g) => g.gradeLevels))
+  return enabled.some((code) => !covered.has(code))
 }
 
 const dayTypeOf = (b: BellScheduleResponseDto): ScheduleDayType => b.dayType ?? 'regular'
 
-function column(id: string, name: string | null, gradeLevels: string[] | null, blocks: BellBlock[]): DayColumn | null {
+function column(id: string, name: string | null, gradeLevels: string[] | null, blocks: BellBlock[], fallback = false): DayColumn | null {
   if (blocks.length === 0) return null
   const sorted = [...blocks].sort((a, b) => a.startTime.localeCompare(b.startTime))
   const end = sorted.reduce((e, b) => (b.endTime > e ? b.endTime : e), sorted[0]!.endTime)
-  return { id, name, gradeLevels, blocks: sorted, start: sorted[0]!.startTime, end, tone: 'academics' }
+  const out: DayColumn = { id, name, gradeLevels, blocks: sorted, start: sorted[0]!.startTime, end, tone: 'academics' }
+  if (fallback) out.fallback = true
+  return out
 }
 
 /** Earliest first; with more than one column the one that starts first alone is the morning shift. */
@@ -44,15 +55,14 @@ function withTones(columns: (DayColumn | null)[]): DayColumn[] {
 const profileBlocks = (bell: ShiftBellDto, key: string): BellBlock[] =>
   bell.periods.map((p, i) => ({ id: `${key}-${p.order ?? i}`, name: p.name, startTime: p.startTime, endTime: p.endTime, periodType: p.periodType, isAcademic: p.isAcademic }))
 
-/** Today from the shift profile: a column per graded bell, plus the bell every other grade follows. */
-export function columnsFromProfile(profile: ShiftProfileResponseDto | null | undefined): DayColumn[] {
+/** Today from the shift profile: a column per graded bell, plus the fallback only when a grade still needs it. */
+export function columnsFromProfile(profile: ShiftProfileResponseDto | null | undefined, enabled: readonly string[] = [], defaultId?: string | null): DayColumn[] {
   if (!profile) return []
   const graded = profile.gradeBells ?? []
-  const ids = new Set(graded.map((g) => g.bell.bellScheduleId))
   const cols = graded.map((g, i) => column(g.bell.bellScheduleId ?? `graded-${i}`, g.bell.name, g.gradeLevels, profileBlocks(g.bell, `g${i}`)))
   const bell = profile.bell
-  if (bell && (graded.length === 0 || !bell.bellScheduleId || !ids.has(bell.bellScheduleId))) {
-    cols.push(column(bell.bellScheduleId ?? 'class-periods', bell.name ?? profile.bellScheduleName ?? null, null, profileBlocks(bell, 'school')))
+  if (bell && fallbackNeeded(graded, enabled)) {
+    cols.push(column(bell.bellScheduleId ?? 'class-periods', bell.name ?? profile.bellScheduleName ?? null, null, profileBlocks(bell, 'school'), !!defaultId && bell.bellScheduleId === defaultId))
   }
   return withTones(cols)
 }
@@ -68,14 +78,17 @@ const listBlocks = (b: BellScheduleResponseDto): BellBlock[] =>
   }))
 
 /** A preview from the bell list: the bells of one day type in effect on the date. */
-export function columnsFromBells(bells: readonly BellScheduleResponseDto[], kind: DayKind, date: string): DayColumn[] {
+export function columnsFromBells(bells: readonly BellScheduleResponseDto[], kind: DayKind, date: string, enabled: readonly string[] = []): DayColumn[] {
   const live = bells.filter((b) => dayTypeOf(b) === KIND_DAY_TYPE[kind] && bellInEffect(b, date))
   const graded = live.filter((b) => (b.gradeLevels?.length ?? 0) > 0)
-  const ungraded = live.filter((b) => (b.gradeLevels?.length ?? 0) === 0).sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault))
-  return withTones([
+  const covered = new Set(graded.flatMap((b) => b.gradeLevels ?? []))
+  const needsFallback = enabled.length === 0 || enabled.some((code) => !covered.has(code))
+  const ungraded = live.filter((b) => (b.gradeLevels?.length ?? 0) === 0 && (!b.isDefault || needsFallback))
+  const cols = [
     ...graded.map((b) => column(b.bellScheduleId, b.bellScheduleName, b.gradeLevels!, listBlocks(b))),
-    ...ungraded.slice(0, graded.length > 0 ? 1 : ungraded.length).map((b) => column(b.bellScheduleId, b.bellScheduleName, null, listBlocks(b))),
-  ])
+    ...ungraded.map((b) => column(b.bellScheduleId, b.bellScheduleName, null, listBlocks(b), !!b.isDefault)),
+  ]
+  return withTones(cols)
 }
 
 /** Which segment today is. */
@@ -92,10 +105,11 @@ export function missingKinds(bells: readonly BellScheduleResponseDto[], date: st
   return new Set(DAY_KINDS.filter((k) => !has(k)))
 }
 
-/** Both shifts are in: the later one has started before the earlier one ends. */
+/** Both real shifts are in: the later one has started before the earlier one ends. A school-wide fallback is never part of this band. */
 export function overlapOf(columns: readonly DayColumn[]): { start: string; end: string } | null {
-  if (columns.length !== 2) return null
-  const [a, b] = columns as [DayColumn, DayColumn]
+  const shifts = columns.filter((c) => c.gradeLevels !== null)
+  if (shifts.length !== 2) return null
+  const [a, b] = shifts as [DayColumn, DayColumn]
   return b.start < a.end ? { start: b.start, end: b.end < a.end ? b.end : a.end } : null
 }
 

@@ -107,7 +107,7 @@ export function SchoolDay({
   )
   const kind = chosen ?? data.todayKind
   const today = kind === data.todayKind && data.columns.length > 0
-  const columns = useMemo(() => (today ? data.columns : columnsFromBells(data.bells, kind, data.today)), [today, data.columns, data.bells, kind, data.today])
+  const columns = useMemo(() => (today ? data.columns : columnsFromBells(data.bells, kind, data.today, data.enabled)), [today, data.columns, data.bells, kind, data.today, data.enabled])
   const missing = useMemo(() => missingKinds(data.bells, data.today, data.todayKind, data.columns.length > 0), [data.bells, data.today, data.todayKind, data.columns.length])
   const state = data.isLoading ? 'loading' : data.isError ? 'error' : 'ready'
   const whole = span(columns)

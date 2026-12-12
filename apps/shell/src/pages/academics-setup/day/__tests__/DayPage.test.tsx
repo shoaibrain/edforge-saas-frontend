@@ -78,21 +78,21 @@ afterEach(() => resetViewport())
 const timeline = () => screen.getByRole('region', { name: /^Bells on/ })
 
 describe('desktop (DeskDay)', () => {
-  it('shows a graded day as two columns with the now line and the hand-over band', async () => {
+  it('shows a graded day with a school-wide fallback column, and no hand-over band', async () => {
     renderPage()
     expect(await screen.findByText('Open 6:00 to 16:00')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'School day' })).toBeInTheDocument()
     const lists = within(timeline()).getAllByRole('list')
-    expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'Day shift'])
+    expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'School day (fallback)'])
     expect(within(timeline()).getByText('Playgroup – Nursery')).toBeInTheDocument()
     expect(within(timeline()).getByText('every other grade')).toBeInTheDocument()
     expect(within(timeline()).getAllByTestId('bell-now')).toHaveLength(2)
-    expect(within(timeline()).getAllByRole('img', { name: 'Both shifts are in, 10:00 to 10:30' })).toHaveLength(2)
-    expect(screen.getByText('10:00 – 10:30 both shifts are in.')).toBeInTheDocument()
+    expect(within(timeline()).queryAllByRole('img', { name: 'Both shifts are in, 10:00 to 10:30' })).toHaveLength(0)
+    expect(screen.queryByText(/both shifts are in/)).not.toBeInTheDocument()
     expect(screen.getByText('School default')).toBeInTheDocument()
     const now = screen.getByRole('region', { name: 'Right now · 9:20' })
     expect(now).toHaveTextContent('Morning shift, Period 5')
-    expect(now).toHaveTextContent('ends in 30 min. Day shift arrives at 10:00.')
+    expect(now).toHaveTextContent('ends in 30 min. School day (fallback) arrives at 10:00.')
     expect(screen.getByRole('navigation', { name: 'Setup steps' }).querySelector('[aria-current="step"]')).toHaveAttribute('href', '/academics/setup/day')
   })
 
@@ -141,7 +141,7 @@ describe('desktop (DeskDay)', () => {
     expect(await screen.findByText(/Next school day: .*2/)).toBeInTheDocument()
     expect(svc.dates).toHaveBeenCalledWith('school-hill', expect.objectContaining({ academicYearId: 'y-1', startDate: '2026-06-02', isInstructionalDay: true }))
     expect(screen.queryByRole('region', { name: /Right now/ })).not.toBeInTheDocument()
-    expect(within(timeline()).getAllByRole('list').map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'Day shift'])
+    expect(within(timeline()).getAllByRole('list').map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'School day (fallback)'])
   })
 
   it('says a weekend in words', async () => {

@@ -19,9 +19,29 @@ describe('timeline columns', () => {
     expect(columnsFromProfile(null)).toEqual([])
   })
 
-  it('shades the hand-over from the two shifts’ times only', () => {
-    expect(overlapOf(columnsFromProfile(GRADED))).toEqual({ start: '10:00', end: '10:30' })
+  it('shades the hand-over only between real shifts, never the fallback', () => {
+    expect(overlapOf(columnsFromProfile(GRADED))).toBeNull()
     expect(overlapOf(columnsFromProfile(EXAM_DAY))).toBeNull()
+  })
+
+  it('shows the hand-over between two overlapping graded shifts', () => {
+    const early = GRADED.gradeBells![0]!
+    const profile = {
+      ...GRADED,
+      gradeBells: [
+        { ...early, gradeLevels: ['PG'] },
+        { gradeLevels: ['NUR'], bell: { ...early.bell, bellScheduleId: 'bell-early', name: 'Early shift' } },
+      ],
+    } as typeof GRADED
+    expect(overlapOf(columnsFromProfile(profile))).toEqual({ start: '06:00', end: '10:30' })
+  })
+
+  it('hides the fallback once every enabled grade has a bell, and shows it while a grade has none', () => {
+    expect(columnsFromProfile(GRADED, ['PG', 'NUR', '1'], 'bell-day').map((c) => [c.name, c.fallback])).toEqual([
+      ['Morning shift', undefined],
+      ['Day shift', true],
+    ])
+    expect(columnsFromProfile(GRADED, ['PG', 'NUR'], 'bell-day').map((c) => c.name)).toEqual(['Morning shift'])
   })
 
   it('previews a day type from the bell list, and knows which have none', () => {

@@ -36,7 +36,7 @@ export function gradeSpan(codes: readonly string[], nameOf: (code: string) => st
   return k(form, { first: nameOf(list[0]!), last: nameOf(list[list.length - 1]!) })
 }
 
-export const columnName = (c: DayColumn, k: Text['k']) => c.name?.trim() || k('source.class_periods')
+export const columnName = (c: DayColumn, k: Text['k']) => (c.fallback ? k('fallbackLabel') : c.name?.trim() || k('source.class_periods'))
 
 export function columnGrades(c: DayColumn, columns: readonly DayColumn[], nameOf: (code: string) => string, k: Text['k'], form: 'gradeSpan' | 'gradeRange' = 'gradeSpan') {
   if (c.gradeLevels) return gradeSpan(c.gradeLevels, nameOf, k, form)
