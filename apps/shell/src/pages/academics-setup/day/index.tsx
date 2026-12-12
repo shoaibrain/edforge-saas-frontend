@@ -1,7 +1,7 @@
 /**
  * School day (`/academics/setup/day`, SET-B5): today's shifts on one time
  * axis from the shift profile, the shift cards and the special days from the
- * bell list. `?shift=<id>` opens a shift (`new` adds one).
+ * bell list. `?shift=<id>` opens the shift form (`new` adds one, SET-B6).
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -17,7 +17,7 @@ import { clockIn, columnsFromBells, missingKinds, span, type DayKind } from './d
 import { useDayData, type DayData } from './useDayData'
 import { DeskDay } from './DeskDay'
 import { PhoneDay } from './PhoneDay'
-import { ShiftPlaceholder } from './ShiftPlaceholder'
+import { ShiftForm } from './ShiftForm'
 import { NEW_SHIFT, type DaySearch } from './search'
 import { DAY_ROUTE, useDayText } from './parts'
 
@@ -92,7 +92,7 @@ export function SchoolDay({
 
   if (shift && state === 'ready' && (shift === NEW_SHIFT ? canCreate : canEdit)) {
     const backToDay = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: {} } as never) }
-    return <ShiftPlaceholder data={data} shift={shift} back={backToDay} phone={phone} />
+    return <ShiftForm data={data} schoolId={schoolId} shift={shift} back={backToDay} phone={phone} />
   }
 
   const view = {

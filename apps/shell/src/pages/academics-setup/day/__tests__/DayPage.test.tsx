@@ -169,13 +169,6 @@ describe('desktop (DeskDay)', () => {
     expect(screen.queryByRole('button', { name: 'Add shift' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /on dates/ })).not.toBeInTheDocument()
   })
-
-  it('opens a shift at ?shift=<id>, linking to its bell in Periods and bells', async () => {
-    route.search = { shift: 'bell-morning' }
-    renderPage()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Edit Morning shift' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open Periods and bells' })).toHaveAttribute('href', '/academics/setup/periods?set=bell%3Abell-morning')
-  })
 })
 
 describe('phone (PhoneDay)', () => {
