@@ -5,7 +5,7 @@
 // with Done and Now, the year at a glance as twelve mini months in two
 // columns, no sideways scroll at 390 and 360. Desktop: the mini months and the
 // terms (@smoke), the old Settings links land on the page, and ?step=day lands
-// on Periods and bells (PD-01). Written, not run (GitHub Actions is refused).
+// on the School day page (SET-C1). Written, not run (GitHub Actions is refused).
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -159,12 +159,12 @@ test.describe('Old school year links (QA-01)', () => {
     })
   }
 
-  test('?step=day lands on Periods and bells', async ({ page }) => {
+  test('?step=day lands on the School day page', async ({ page }) => {
     await mockYear(page)
     await page.route('**/api/schools/*/class-periods', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
     await page.route('**/api/schools/*/bell-schedules', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
     await page.goto('/settings/school/year?step=day')
-    await expect(page).toHaveURL(/\/academics\/setup\/periods$/)
+    await expect(page).toHaveURL(/\/academics\/setup\/day$/)
   })
 
   test('Academics › Setup lists School year first', async ({ page }) => {
