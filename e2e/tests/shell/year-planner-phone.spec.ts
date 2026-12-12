@@ -167,10 +167,10 @@ test.describe('Old school year links (QA-01)', () => {
     await expect(page).toHaveURL(/\/academics\/setup\/day$/)
   })
 
-  test('Academics › Setup lists School year first', async ({ page }) => {
+  test('Academics › Setup lists the one School setup entry', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    await expect(nav.getByRole('link', { name: 'School year' })).toHaveAttribute('href', '/academics/setup/year')
+    await expect(nav.getByRole('link', { name: 'School setup' })).toHaveAttribute('href', '/academics/setup')
   })
 })
