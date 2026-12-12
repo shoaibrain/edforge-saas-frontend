@@ -51,6 +51,7 @@ import { validateAuditSearch } from './lib/audit-trail'
 import { validateYearSearch } from './pages/academics-setup/year/search'
 import { validatePeriodsSearch } from './pages/academics-setup/periods/search'
 import { validateClassesSearch } from './pages/academics-setup/classes/search'
+import { validateDaySearch } from './pages/academics-setup/day/search'
 import { validateCalendarSearch } from './lib/calendar/search'
 import { CalendarRoute } from './pages/calendar/CalendarRoute'
 import React, { lazy } from 'react'
@@ -80,6 +81,7 @@ const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar'
 const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
 const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
+const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
 const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
@@ -687,6 +689,12 @@ const academicsClassesRoute = createRoute({
   component: GradesAndClassesPage,
   validateSearch: validateClassesSearch,
 })
+const academicsDayRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/setup/day',
+  component: SchoolDayPage,
+  validateSearch: validateDaySearch,
+})
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/year',
@@ -990,6 +998,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     academicsGradesRoute,
     academicsClassesRoute,
+    academicsDayRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,

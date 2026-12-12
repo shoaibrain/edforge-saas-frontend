@@ -318,5 +318,90 @@
       "teacher": "Class teacher {{name}}",
       "noTeacher": "Class teacher not set"
     }
+  },
+  "day": {
+    "title": "School day",
+    "hours": "Open {{from}} to {{to}}",
+    "show": "Show",
+    "kinds": {
+      "normal": "Normal day",
+      "exam": "Exam day",
+      "half": "Half day"
+    },
+    "missing": {
+      "normal": "No normal day bell yet",
+      "exam": "No exam day bell yet",
+      "half": "No half day bell yet"
+    },
+    "source": {
+      "calendar_date": "Set for this date",
+      "effective_default": "School default",
+      "class_periods": "Class periods"
+    },
+    "preview": "Preview from your bells",
+    "timeline": "Bells on {{kind}}",
+    "closed": {
+      "weekend": "Today is a weekend. No classes.",
+      "holiday": "Today is a holiday. No classes.",
+      "vacation": "Today is in a vacation. No classes.",
+      "other": "No bell rings today."
+    },
+    "nextSchoolDay": "Next school day: {{date}}",
+    "notInYear": "This date isn't in the school year",
+    "notInYearBody": "Today has no day in the school calendar, so no bell rings. Check the school year's dates.",
+    "everyOtherGrade": "every other grade",
+    "wholeSchool": "whole school",
+    "gradeRange": "{{first}} – {{last}}",
+    "gradeSpan": "{{first}} to {{last}}",
+    "rightNow": "Right now · {{time}}",
+    "nowIn": "{{shift}}, {{period}}",
+    "between": "{{shift}}, between periods",
+    "endsIn_one": "ends in {{n}} min.",
+    "endsIn_other": "ends in {{n}} min.",
+    "arrives": "{{shift}} arrives at {{time}}.",
+    "beforeStart": "School opens at {{time}}",
+    "afterEnd": "School is over for today",
+    "shifts": "Shifts",
+    "addShift": "Add shift",
+    "default": "Default",
+    "startsOn": "Starts on {{date}}",
+    "periods_one": "{{n}} period",
+    "periods_other": "{{n}} periods",
+    "editShift": "Edit {{name}}",
+    "overlap": "{{from}} – {{to}} both shifts are in.",
+    "overlapBody": "Keep rooms used by both shifts free in the shaded band.",
+    "overlapLabel": "Both shifts are in, {{from}} to {{to}}",
+    "special": "Special days",
+    "useOnDates": "Use on dates…",
+    "useOnDatesLabel": "Use {{name}} on dates",
+    "addSpecial": "Add special day",
+    "shiftsFooter": "Each grade follows one shift. A grade you don't put in a shift follows {{name}}.",
+    "specialFooter": "A special day replaces the shifts on the dates you choose, for example the exam week.",
+    "dayTypes": {
+      "regular": "Normal day",
+      "testing": "Exam day",
+      "half_day": "Half day",
+      "early_release": "Early release",
+      "late_start": "Late start",
+      "assembly": "Assembly day",
+      "special": "Special day"
+    },
+    "loadFailed": "Couldn't load the school day",
+    "loadFailedBody": "Your shifts are safe. Check the connection, then try again.",
+    "empty": {
+      "title": "No shifts yet",
+      "body": "Add the hours your school keeps. Each grade then follows a shift."
+    },
+    "readOnly": "You can see the school day. Ask a principal or an organization admin to change it.",
+    "noSchool": "Pick a school in the header to see its school day.",
+    "noAccess": "You can't see this school's day. Ask a principal or an organization admin.",
+    "form": {
+      "newTitle": "New shift",
+      "editTitle": "Edit {{name}}",
+      "body": "Set the shift's hours, grades and periods in Periods and bells.",
+      "open": "Open Periods and bells",
+      "back": "School day",
+      "missing": "This shift isn't in the list any more."
+    }
   }
 }

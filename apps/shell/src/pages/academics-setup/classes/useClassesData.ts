@@ -5,7 +5,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { apiGet } from '@/lib/api'
 import { useSettings } from '@/lib/shell-context'
-import { useShiftProfile } from '@/hooks/useShiftProfile'
+import { useShiftsByGrade } from '@/lib/scheduling/shifts'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { getCurrentAcademicYear } from '@/services/home.service'
 import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
@@ -14,7 +14,6 @@ import {
   checksFor,
   classroomsByGrade,
   ownGradeName,
-  shiftsByGrade,
   totals,
   type CourseGrades,
   type SummaryClassroom,
@@ -74,7 +73,7 @@ export function useClassesData(schoolId: string) {
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
-  const profile = useShiftProfile(schoolId, today)
+  const shiftMap = useShiftsByGrade(schoolId).data
   const bells = useBellSchedules(schoolId)
 
   const language = i18n.language
@@ -82,12 +81,11 @@ export function useClassesData(schoolId: string) {
   const nameOf = useMemo(() => (code: string) => ownGradeName(grades.labels, code, language) ?? gradeLabel(t, code), [grades.labels, language, t])
   const rows = useMemo(() => {
     const byGrade = classrooms.data && courses.data ? classroomsByGrade(classrooms.data, courses.data) : null
-    return buildGradeRows({ codes, nameOf, classrooms: byGrade, shifts: shiftsByGrade(profile.data) })
-  }, [codes, nameOf, classrooms.data, courses.data, profile.data])
-  const shifts = useMemo(() => shiftsByGrade(profile.data).shifts, [profile.data])
+    return buildGradeRows({ codes, nameOf, classrooms: byGrade, shifts: shiftMap })
+  }, [codes, nameOf, classrooms.data, courses.data, shiftMap])
   const options = useMemo(() => shiftOptions(bells.data?.items ?? [], today), [bells.data, today])
 
-  const reads = [year, ...(yearId ? [classrooms, courses] : []), profile]
+  const reads = [year, ...(yearId ? [classrooms, courses] : []), bells]
   return {
     isLoading: grades.isLoading || reads.some((r) => r.isLoading),
     isError: reads.some((r) => r.isError),
@@ -97,7 +95,7 @@ export function useClassesData(schoolId: string) {
     rows,
     checks: checksFor(rows),
     totals: totals(rows),
-    shifts,
+    shifts: shiftMap.shifts,
     shiftOptions: options,
     shiftOptionsLoading: bells.isLoading,
     enabled: codes,

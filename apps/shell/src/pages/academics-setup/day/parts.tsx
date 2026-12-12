@@ -1,0 +1,162 @@
+import { Link } from '@tanstack/react-router'
+import { ChevronRight, Clock, PenLine, Sun, Sunrise, type LucideIcon } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { formatSchoolDate, localDigits } from '@edforge/date-utils'
+import { BellRibbon, StatusBadge, cn, focusRing, type BellTone } from '@edforge/ui'
+import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
+import { useSettings } from '@/lib/shell-context'
+import { bellHours } from '@/lib/scheduling/shifts'
+import { orderByCatalog } from '../classes/grades'
+import { clock, hoursText } from '../classes/parts'
+import { overlapOf, rightNow, span, type DayColumn, type ShiftCard } from './day'
+
+export const DAY_ROUTE = '/academics/setup/day'
+export const shiftSearch = (shift: string) => ({ shift })
+
+export function useDayText() {
+  const { t, i18n } = useTranslation('scheduling')
+  const { calendarSystem } = useSettings()
+  const language = i18n.language
+  const n = (value: number) => localDigits(String(value), language)
+  const k = (key: string, values?: Record<string, unknown>) => t(`day.${key}`, values)
+  const time = (value: string | null) => clock(value, language)
+  const hours = (start: string | null, end: string | null) => hoursText(start, end, language)
+  const date = (iso: string) => formatSchoolDate(iso, 'medium', { calendar: calendarSystem, language })
+  return { t, k, n, language, time, hours, date }
+}
+
+type Text = ReturnType<typeof useDayText>
+
+/** "Nursery to Grade 2", or the one name. */
+export function gradeSpan(codes: readonly string[], nameOf: (code: string) => string, k: Text['k'], form: 'gradeSpan' | 'gradeRange' = 'gradeSpan'): string {
+  const ordered = orderByCatalog(codes)
+  const list = ordered.length === codes.length ? ordered : [...codes]
+  if (list.length === 0) return ''
+  if (list.length === 1) return nameOf(list[0]!)
+  return k(form, { first: nameOf(list[0]!), last: nameOf(list[list.length - 1]!) })
+}
+
+export const columnName = (c: DayColumn, k: Text['k']) => c.name?.trim() || k('source.class_periods')
+
+export function columnGrades(c: DayColumn, columns: readonly DayColumn[], nameOf: (code: string) => string, k: Text['k'], form: 'gradeSpan' | 'gradeRange' = 'gradeSpan') {
+  if (c.gradeLevels) return gradeSpan(c.gradeLevels, nameOf, k, form)
+  return columns.some((o) => o.gradeLevels) ? k('everyOtherGrade') : k('wholeSchool')
+}
+
+export const TONE: Record<BellTone, { icon: LucideIcon; chip: string; ink: string }> = {
+  morning: { icon: Sunrise, chip: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', ink: 'text-[rgb(var(--crayon-gold-ink))]' },
+  day: { icon: Sun, chip: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', ink: 'text-[rgb(var(--crayon-blue-ink))]' },
+  academics: { icon: Clock, chip: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]', ink: 'text-[rgb(var(--area-academics-ink))]' },
+}
+
+/** The shifts side by side on one time axis, with the now line and the hand-over band. */
+export function Timeline({ columns, now, nameOf, label }: { columns: DayColumn[]; now?: string; nameOf: (code: string) => string; label: string }) {
+  const { k, time } = useDayText()
+  const whole = span(columns)
+  const both = overlapOf(columns)
+  if (!whole) return null
+  const overlap = both ? { ...both, label: k('overlapLabel', { from: time(both.start), to: time(both.end) }) } : undefined
+  return (
+    <section aria-label={label} className="flex flex-col">
+      <div className="flex gap-3 pb-2 ps-15">
+        {columns.map((c) => {
+          const Icon = TONE[c.tone].icon
+          return (
+            <span key={c.id} className={cn('flex min-w-0 flex-1 items-center gap-1.5 text-phone-footnote font-bold', TONE[c.tone].ink)}>
+              <Icon className="h-3.75 w-3.75 flex-none" aria-hidden="true" />
+              <span className="truncate">{columnName(c, k)}</span>
+              <span className="truncate font-medium text-[rgb(var(--text-tertiary))]">{columnGrades(c, columns, nameOf, k, 'gradeRange')}</span>
+            </span>
+          )
+        })}
+      </div>
+      <div className="mt-1.5 flex gap-3">
+        {columns.map((c, i) => (
+          <BellRibbon
+            key={c.id}
+            orientation="vertical"
+            blocks={c.blocks}
+            tone={c.tone}
+            dayStart={whole.start}
+            dayEnd={whole.end}
+            now={now}
+            overlap={overlap}
+            showRuler={i === 0}
+            label={columnName(c, k)}
+            className={cn('min-w-0', i === 0 ? 'flex-[1_1_60px]' : 'flex-[1_1_0] [&_[data-testid=bell-now]>span]:hidden')}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** What is on right now: the period each shift is in, when it ends, and who arrives next. */
+export function RightNowCard({ columns, now }: { columns: DayColumn[]; now: string }) {
+  const { k, n, time } = useDayText()
+  const state = rightNow(columns, now)
+  if (!state) return null
+  const title =
+    state.kind === 'before'
+      ? k('beforeStart', { time: time(state.start) })
+      : state.kind === 'after'
+        ? k('afterEnd')
+        : state.now.map((x) => (x.block ? k('nowIn', { shift: columnName(x.column, k), period: x.block.name }) : k('between', { shift: columnName(x.column, k) }))).join(' · ')
+  const first = state.kind === 'in' ? state.now[0] : undefined
+  const sub =
+    state.kind === 'in'
+      ? [first ? k('endsIn', { count: first.endsIn, n: n(first.endsIn) }) : '', state.next ? k('arrives', { shift: columnName(state.next, k), time: time(state.next.start) }) : '']
+          .filter(Boolean)
+          .join(' ')
+      : ''
+  return (
+    <section aria-label={k('rightNow', { time: time(now) })} className="flex flex-col gap-1.5 rounded-[14px] bg-[rgb(var(--background-inverse))] px-4 py-3.5 text-[rgb(var(--text-inverted))]">
+      <span className="text-xs font-semibold uppercase tracking-[0.04em] opacity-75">{k('rightNow', { time: time(now) })}</span>
+      <span className="text-phone-headline font-bold leading-snug">{title}</span>
+      {sub && <span className="text-phone-footnote opacity-85">{sub}</span>}
+    </section>
+  )
+}
+
+export function ShiftCardLink({ card, nameOf, others }: { card: ShiftCard; nameOf: (code: string) => string; others: readonly ShiftCard[] }) {
+  const { k, hours, date } = useDayText()
+  const { icon: Icon, chip } = TONE[card.tone]
+  const name = card.bell.bellScheduleName
+  const grades = card.graded ? gradeSpan(card.bell.gradeLevels!, nameOf, k) : others.some((o) => o.graded) ? k('everyOtherGrade') : k('wholeSchool')
+  const line = [hours(card.start, card.end), grades].filter(Boolean).join(' · ')
+  return (
+    <Link
+      to={DAY_ROUTE}
+      search={shiftSearch(card.bell.bellScheduleId) as never}
+      aria-label={k('editShift', { name })}
+      className={cn('flex min-h-16 items-center gap-3 rounded-[14px] bg-[rgb(var(--background-secondary))] px-3.5 py-3 shadow-[0_0_0_1px_rgb(var(--border-primary)/0.35)]', focusRing)}
+    >
+      <span aria-hidden="true" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl', chip)}>
+        <Icon className="h-5.5 w-5.5" strokeWidth={2} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-center gap-1.5 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
+          <span className="truncate">{name}</span>
+          {card.isDefault && <StatusBadge tone="neutral">{k('default')}</StatusBadge>}
+        </span>
+        {line && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{line}</span>}
+        {card.startsOn && <span className="text-xs text-[rgb(var(--state-warning-fg))]">{k('startsOn', { date: date(card.startsOn) })}</span>}
+      </span>
+      <ChevronRight className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+    </Link>
+  )
+}
+
+export const SPECIAL_TONE = {
+  testing: { icon: PenLine, chip: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]' },
+  other: { icon: Clock, chip: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+} as const
+
+/** "9:00 – 13:00 · 4 periods" for a special day's bell. */
+export function specialLine(bell: BellScheduleResponseDto, text: Text): string {
+  const { start, end } = bellHours(bell)
+  const periods = bell.instructionalPeriodCount ?? bell.periodCount
+  return [text.hours(start, end), periods ? text.k('periods', { count: periods, n: text.n(periods) }) : ''].filter(Boolean).join(' · ')
+}
+
+export const dayTypeName = (bell: BellScheduleResponseDto, k: Text['k']) => bell.bellScheduleName || k(`dayTypes.${bell.dayType ?? 'special'}`)

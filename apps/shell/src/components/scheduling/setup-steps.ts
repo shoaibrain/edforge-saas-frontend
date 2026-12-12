@@ -13,6 +13,6 @@ export interface SetupStep {
 export const SETUP_STEPS: readonly SetupStep[] = [
   { id: 'year', icon: CalendarDays, href: '/academics/setup/year' },
   { id: 'classes', icon: Users, href: '/academics/setup/classes' },
-  { id: 'day', icon: Clock, href: '/academics/setup/periods' },
+  { id: 'day', icon: Clock, href: '/academics/setup/day' },
   { id: 'rooms', icon: Building2, href: '/academics/setup/rooms' },
 ]

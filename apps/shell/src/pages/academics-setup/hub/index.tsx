@@ -19,7 +19,7 @@ import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import { SETUP_STEPS, type SetupStepId, type SetupStepState } from '@/components/scheduling/setup-steps'
 import { useSetupHub, type SetupHubData } from './useSetupHub'
 
-const SCHOOL_DAY_HREF = '/academics/setup/periods'
+const SCHOOL_DAY_HREF = '/academics/setup/day'
 const TONE = { done: 'success', check: 'warning', todo: 'neutral' } as const
 const BAR = { done: 'bg-[rgb(var(--state-success-mark))]', check: 'bg-[rgb(var(--state-warning-mark))]', todo: 'bg-[rgb(var(--track))]' } as const
 

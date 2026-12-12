@@ -33,6 +33,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/sections/$sectionId/roster  → /academics/classrooms/$sectionId?tab=people
 /academics/setup
 /academics/setup/classes
+/academics/setup/day
 /academics/setup/grades
 /academics/setup/periods
 /academics/setup/rooms

@@ -118,7 +118,7 @@ describe('desktop', () => {
     expect(within(bar).getAllByRole('link').map((l) => [l.getAttribute('aria-label'), l.getAttribute('href')])).toEqual([
       ['School year, Ready', '/academics/setup/year'],
       ['Grades and classes, Ready', '/academics/setup/classes'],
-      ['School day, Ready', '/academics/setup/periods'],
+      ['School day, Ready', '/academics/setup/day'],
       ['Rooms, Not started', '/academics/setup/rooms'],
     ])
     expect(within(bar).queryByRole('link', { current: 'step' })).not.toBeInTheDocument()
@@ -185,7 +185,7 @@ describe('phone (PhoneHub)', () => {
     await screen.findByRole('region', { name: 'In this order' })
     expect(screen.getByRole('heading', { level: 1, name: 'School setup' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Setup steps' })).not.toBeInTheDocument()
-    expect(steps().map((l) => l.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/periods', '/academics/setup/rooms'])
+    expect(steps().map((l) => l.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/day', '/academics/setup/rooms'])
     fireEvent.click(steps()[3])
     expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/rooms' })
   })
@@ -196,7 +196,7 @@ describe('phone (PhoneHub)', () => {
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'School setup', primaryAction: { label: 'Check School day' } })
     chrome!.primaryAction!.onPress()
-    expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/periods' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/day' })
   })
 
   it('reads in Nepali, with Nepali digits', async () => {

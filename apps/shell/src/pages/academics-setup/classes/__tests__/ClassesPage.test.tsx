@@ -139,8 +139,15 @@ describe('desktop (DeskClasses)', () => {
     ])
   })
 
-  it('shows no shift icon when the day has no gradeBells', async () => {
-    svc.profile.mockResolvedValue({ ...PROFILE, gradeBells: [] })
+  it('shows the shift icons on a day without classes, from the bell list', async () => {
+    svc.profile.mockResolvedValue({ ...PROFILE, classification: 'weekend', bell: null, gradeBells: [] })
+    renderPage()
+    await screen.findByRole('heading', { level: 2, name: /Early years/ })
+    expect(within(card('Nursery')).getByRole('img', { name: 'Morning shift' })).toBeInTheDocument()
+  })
+
+  it('shows no shift icon when no bell lists grades', async () => {
+    serve({ bells: BELLS.map((b) => ({ ...b, gradeLevels: [] })) })
     renderPage()
     await screen.findByRole('heading', { level: 2, name: /Early years/ })
     expect(screen.queryByRole('img', { name: /shift/ })).not.toBeInTheDocument()
@@ -218,7 +225,7 @@ describe('grade form (DeskGradeForm)', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Late shift/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const link = await screen.findByRole('link', { name: 'Open that shift' })
-    expect(link).toHaveAttribute('href', '/academics/setup/periods?set=bell%3Abell-other')
+    expect(link).toHaveAttribute('href', '/academics/setup/day?shift=bell-other')
     expect(screen.getByText(/Another bell already covers NUR/)).toBeInTheDocument()
     expect(svc.updateBell.mock.calls.map((c) => [c[1], c[2]])).toEqual([
       ['bell-morning', { gradeLevels: ['PG'] }],

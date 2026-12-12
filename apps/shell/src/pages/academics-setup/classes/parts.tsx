@@ -9,10 +9,10 @@ import { serverErrorMessage } from '@/lib/settings/server-errors'
 import type { Classroom, Shift } from './grades'
 import { STAGE_TONE, type Stage } from './stages'
 
-export const SCHOOL_DAY_HREF = '/academics/setup/periods'
+export const SCHOOL_DAY_HREF = '/academics/setup/day'
 export const NEW_CLASSROOM_HREF: string = '/academics/classrooms/create'
 export const classroomHref = (sectionId: string) => `/academics/classrooms/${sectionId}`
-export const bellSearch = (bellScheduleId: string) => ({ set: `bell:${bellScheduleId}` })
+export const bellSearch = (bellScheduleId: string) => ({ shift: bellScheduleId })
 
 export function useClassesText() {
   const { t, i18n } = useTranslation('scheduling')
@@ -39,14 +39,14 @@ export const SHIFT_TONE = {
 } as const
 
 export function ShiftIcon({ shift, size = 24, className }: { shift: Shift; size?: 20 | 24 | 26; className?: string }) {
-  const Icon = shift.early ? Sunrise : Sun
+  const Icon = shift.tone === 'morning' ? Sunrise : Sun
   const box = size === 20 ? 'h-5 w-5' : size === 24 ? 'h-6 w-6' : 'h-6.5 w-6.5'
   return (
     <span
       role="img"
       aria-label={shift.name}
       title={shift.name}
-      className={cn('grid flex-none place-items-center rounded-full', box, shift.early ? SHIFT_TONE.early : SHIFT_TONE.day, className)}
+      className={cn('grid flex-none place-items-center rounded-full', box, shift.tone === 'morning' ? SHIFT_TONE.early : SHIFT_TONE.day, className)}
     >
       <Icon className={size === 20 ? 'h-3 w-3' : 'h-3.5 w-3.5'} strokeWidth={2} aria-hidden="true" />
     </span>

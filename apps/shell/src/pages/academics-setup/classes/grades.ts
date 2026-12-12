@@ -4,8 +4,7 @@
  * what to check. Pure, so the figures are tested from fixtures.
  */
 import { GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
-import type { ShiftBellDto } from '@aibrains/shared-types'
-import type { ShiftProfileResponseDto } from '@edforge/types/scheduling'
+import type { GradeShift, ShiftsByGrade } from '@/lib/scheduling/shifts'
 
 export interface SummaryClassroom {
   sectionId: string
@@ -33,14 +32,7 @@ export interface Classroom {
   teacherName: string | null
 }
 
-export interface Shift {
-  bellScheduleId: string | null
-  name: string
-  start: string | null
-  end: string | null
-  /** Starts before every other shift today: the sunrise icon. */
-  early: boolean
-}
+export type Shift = GradeShift
 
 export interface GradeRow {
   code: string
@@ -101,37 +93,6 @@ export function classroomsByGrade(items: readonly SummaryClassroom[], courses: r
   return byGrade
 }
 
-const bellHours = (bell: ShiftBellDto): { start: string | null; end: string | null } => {
-  const periods = [...bell.periods].sort((a, b) => a.startTime.localeCompare(b.startTime))
-  return { start: periods[0]?.startTime ?? null, end: periods.reduce<string | null>((end, p) => (end && end > p.endTime ? end : p.endTime), null) }
-}
-
-/**
- * The day's shifts by grade, as the shift profile gives them: a grade in
- * `gradeBells` follows that bell, every other grade the school-wide one. No
- * `gradeBells` (one bell for the whole school, or a day without classes)
- * gives no shifts.
- */
-export function shiftsByGrade(profile: ShiftProfileResponseDto | null | undefined): { shifts: Shift[]; byGrade: Map<string, Shift>; rest: Shift | null } {
-  const graded = profile?.gradeBells ?? []
-  if (graded.length === 0) return { shifts: [], byGrade: new Map(), rest: null }
-  const toShift = (bell: ShiftBellDto, fallbackName: string): Shift => ({
-    bellScheduleId: bell.bellScheduleId,
-    name: bell.name?.trim() || fallbackName,
-    ...bellHours(bell),
-    early: false,
-  })
-  const shifts = graded.map((g) => toShift(g.bell, ''))
-  const rest = profile?.bell ? toShift(profile.bell, profile.bellScheduleName ?? '') : null
-  const all = rest ? [...shifts, rest] : shifts
-  const starts = all.map((s) => s.start).filter((s): s is string => !!s)
-  const earliest = starts.length > 1 ? [...starts].sort()[0] : null
-  for (const s of all) s.early = !!earliest && s.start === earliest && starts.filter((x) => x === earliest).length === 1
-  const byGrade = new Map<string, Shift>()
-  graded.forEach((g, i) => g.gradeLevels.forEach((code) => byGrade.set(code, shifts[i]!)))
-  return { shifts: all, byGrade, rest }
-}
-
 export function buildGradeRows({
   codes,
   nameOf,
@@ -141,7 +102,7 @@ export function buildGradeRows({
   codes: readonly string[]
   nameOf: (code: string) => string
   classrooms: Map<string, Classroom[]> | null
-  shifts: ReturnType<typeof shiftsByGrade>
+  shifts: ShiftsByGrade
 }): GradeRow[] {
   return codes.map((code) => {
     const rooms = classrooms ? (classrooms.get(code) ?? []) : null

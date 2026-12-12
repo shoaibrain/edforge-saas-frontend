@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STAGES, groupByStage, stageOf } from '../stages'
-import { buildGradeRows, checksFor, classroomsByGrade, ownGradeName, shiftsByGrade, totals } from '../grades'
+import { shiftsFromBells } from '@/lib/scheduling/shifts'
+import { buildGradeRows, checksFor, classroomsByGrade, ownGradeName, totals } from '../grades'
 import { currentShift, planShiftMove, runShiftMove, shiftOptions } from '../shift-move'
 import { nextLabels } from '../useGradeWrites'
 import { addableCodes } from '../useGradeDraft'
-import { BELLS, CLASSROOMS, COURSES, PROFILE } from './fixtures'
+import { BELLS, CLASSROOMS, COURSES } from './fixtures'
 
 describe('stages (display only)', () => {
   it('groups by the school’s own codes in stage order, with Other for codes no stage lists', () => {
@@ -34,7 +35,7 @@ describe('stages (display only)', () => {
 })
 
 describe('counts per grade', () => {
-  const shifts = shiftsByGrade(PROFILE)
+  const shifts = shiftsFromBells(BELLS, '2026-06-01')
   const rows = buildGradeRows({ codes: ['NUR', '1', '2', '11'], nameOf: (c) => `Grade ${c}`, classrooms: classroomsByGrade(CLASSROOMS, COURSES), shifts })
 
   it('counts each grade’s classrooms and students through the classroom’s course', () => {
@@ -59,20 +60,6 @@ describe('counts per grade', () => {
     expect(unknown[0]).toMatchObject({ classrooms: null, students: null })
     expect(totals(unknown)).toBeNull()
     expect(checksFor(unknown)).toEqual([])
-  })
-})
-
-describe('shifts from the shift profile', () => {
-  it('gives a grade in gradeBells that bell and every other grade the school-wide one; the earlier one rises', () => {
-    const { byGrade, rest, shifts } = shiftsByGrade(PROFILE)
-    expect(byGrade.get('NUR')).toMatchObject({ name: 'Morning shift', start: '06:00', end: '10:30', early: true })
-    expect(rest).toMatchObject({ name: 'Day shift', early: false })
-    expect(shifts).toHaveLength(2)
-  })
-
-  it('shows no shift when there is no gradeBells', () => {
-    expect(shiftsByGrade({ ...PROFILE, gradeBells: [] }).shifts).toEqual([])
-    expect(shiftsByGrade(null).shifts).toEqual([])
   })
 })
 
