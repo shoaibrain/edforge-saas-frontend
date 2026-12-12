@@ -1,0 +1,61 @@
+{
+  "detector": {
+    "designSystem": {
+      "enabled": false
+    },
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "**/__tests__/**",
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/*.stories.*"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "files": [
+          "apps/shell/src/lib/font-stylesheets.ts"
+        ],
+        "createdAt": "2026-12-12T04:57:20.130Z",
+        "reason": "Fraunces is the intentional display face for family and student portals; staff surfaces remain Inter."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "apps/shell/src/lib/font-stylesheets.ts"
+        ],
+        "createdAt": "2026-12-12T04:57:20.659Z",
+        "reason": "Geist and Geist Mono are intentional family-portal body and metadata faces."
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "var(--ease-spring)",
+        "files": [
+          "packages/theme/src/icon-motion.css"
+        ],
+        "createdAt": "2026-12-12T04:57:21.184Z",
+        "reason": "Curated signature icon micro-motion; preserve intentional spring and existing prefers-reduced-motion handling. Not a waiver for pages, forms, drawers, or large surfaces."
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "sigbounce",
+        "files": [
+          "packages/theme/src/icon-motion.css"
+        ],
+        "createdAt": "2026-12-12T04:57:38.657Z",
+        "reason": "Curated signature icon micro-motion; preserve intentional spring and existing prefers-reduced-motion handling. Not a waiver for pages, forms, drawers, or large surfaces."
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(.34, 1.56, .64, 1)",
+        "files": [
+          "packages/theme/src/icon-motion.css"
+        ],
+        "createdAt": "2026-12-12T04:57:39.236Z",
+        "reason": "Curated signature icon micro-motion; preserve intentional spring and existing prefers-reduced-motion handling. Not a waiver for pages, forms, drawers, or large surfaces."
+      }
+    ]
+  }
+}

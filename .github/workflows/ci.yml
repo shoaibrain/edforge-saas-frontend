@@ -39,6 +39,7 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       full_suite: ${{ steps.filter.outputs.full_suite }}
       env_scripts: ${{ steps.filter.outputs.env_scripts }}
+      ui: ${{ steps.filter.outputs.ui }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,6 +53,7 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "full_suite=${{ inputs.run_full_tests }}" >> "$GITHUB_OUTPUT"
             echo "env_scripts=false" >> "$GITHUB_OUTPUT"
+            echo "ui=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -78,11 +80,13 @@ jobs:
           CODE="$(match '^(apps/|packages/|api/|test-utils/|scripts/(?!env/)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig|eslint\.config\.js)')"
           FULL="$(match '^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig\.json|eslint\.config\.js|test-utils/)')"
           ENV_SC="$(match '^scripts/env/')"
+          UI="$(match '^(apps/|packages/ui/|packages/theme/|\.impeccable/|PRODUCT\.md|DESIGN\.md)')"
 
           {
             echo "code=$CODE"
             echo "full_suite=$FULL"
             echo "env_scripts=$ENV_SC"
+            echo "ui=$UI"
           } >> "$GITHUB_OUTPUT"
 
   fast-guards:
@@ -115,6 +119,29 @@ jobs:
       - name: Env pull script self-test
         if: needs.detect-changes.outputs.env_scripts == 'true'
         run: bash scripts/env/pull-dev-env.sh --self-test
+
+  design-detect:
+    name: Impeccable UI review (advisory)
+    runs-on: ubuntu-24.04
+    needs: detect-changes
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && needs.detect-changes.outputs.ui == 'true'
+    # Advisory while findings are triaged. A future required gate must pass an
+    # explicit PR merge-base file list: detector --changed is working-tree-only.
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Detect UI anti-patterns
+        run: >-
+          npx --yes impeccable@4.13.9 detect --github
+          apps/shell/src apps/academics/src apps/finance/src apps/people/src
+          packages/ui/src packages/theme/src
 
   validate:
     name: typecheck · lint · test

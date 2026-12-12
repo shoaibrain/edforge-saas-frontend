@@ -1,0 +1,43 @@
+{
+  "tool": "impeccable@4.13.9",
+  "engine": "0.1.45",
+  "capturedAt": "2026-12-12",
+  "sourceCommit": "cf75aee1",
+  "mode": "source-only",
+  "targets": [
+    "apps/shell/src",
+    "apps/academics/src",
+    "apps/finance/src",
+    "apps/people/src",
+    "packages/ui/src",
+    "packages/theme/src"
+  ],
+  "raw": {
+    "total": 44,
+    "rules": {
+      "bounce-easing": 38,
+      "overused-font": 3,
+      "side-tab": 3
+    }
+  },
+  "dispositions": {
+    "outOfScopeTestFindings": 1,
+    "acceptedPortalFontFindings": 2,
+    "acceptedSignatureIconMotionFindings": 38
+  },
+  "open": {
+    "total": 3,
+    "rules": {
+      "side-tab": 3
+    },
+    "files": {
+      "apps/shell/src/pages/portal-shared/PortalCourseCard.tsx": 1,
+      "apps/shell/src/styles/family-portal.css": 2
+    }
+  },
+  "notes": [
+    "Occurrence counts are scan hits, not independently established UX defects.",
+    "Generic design-system drift checks are disabled until their token mapping and overlap with existing gates are reviewed.",
+    "A future blocking PR gate must use an explicit merge-base changed-file list; detector --changed is working-tree-only."
+  ]
+}

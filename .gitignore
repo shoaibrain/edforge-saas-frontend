@@ -127,3 +127,6 @@ yarn.lock
 # Agent E2E artifacts (generated)
 e2e/.auth/
 e2e/.mcp-artifacts/
+
+# Impeccable developer-local overrides (shared policy is committed)
+.impeccable/config.local.json
