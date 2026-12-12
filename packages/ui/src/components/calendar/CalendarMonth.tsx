@@ -253,7 +253,7 @@ export function CalendarMonth({
                       data-bs-day=""
                       className={cn(
                         'relative flex items-center justify-center rounded-full font-semibold tabular-nums',
-                        full ? 'h-8 min-w-8 px-1 text-lg' : 'h-6 min-w-6 px-0 text-sm',
+                        full ? 'h-8 min-w-8 px-1 text-lg' : 'h-5 min-w-5 px-0 text-xs',
                         isToday
                           ? TODAY_CLASSES
                           : !c.inMonth

@@ -24,12 +24,12 @@ function adSpan(month: PlanMonth, language: string): string {
   return from === to ? from : `${from} – ${to}`
 }
 
-export function YearTiles({ months, terms, ledger, days, today, calendar, language, week, columns }: PlannerProps & { columns: 2 | 4 }) {
+export function YearTiles({ months, terms, ledger, days, today, calendar, language, week, columns }: PlannerProps & { columns: 2 | 3 }) {
   const { t } = useTranslation('calendar')
   const n = (v: number) => localDigits(String(v), language)
   const daysOff = [0, 1, 2, 3, 4, 5, 6].filter((d) => week.days.length > 0 && !week.days.includes(d))
   return (
-    <ul className={cn('m-0 grid list-none gap-2.5 p-0', columns === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 gap-2')}>
+    <ul className={cn('m-0 grid list-none gap-2.5 p-0', columns === 3 ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 gap-2')}>
       {months.map((m) => {
         const index = termOfMonth(m, terms)
         const term = index >= 0 ? terms[index] : null
@@ -42,7 +42,7 @@ export function YearTiles({ months, terms, ledger, days, today, calendar, langua
             aria-current={current ? 'date' : undefined}
             className={cn(
               'relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--cal-surface))]',
-              columns === 4 ? 'p-3' : 'p-2.5',
+              columns === 3 ? 'p-3' : 'p-2.5',
               current && 'ring-2 ring-[rgb(var(--text-primary))]',
               past && '[&_h2]:text-[rgb(var(--text-secondary))]',
             )}

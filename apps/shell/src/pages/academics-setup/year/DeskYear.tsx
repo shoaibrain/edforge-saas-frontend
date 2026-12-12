@@ -85,7 +85,7 @@ export function DeskYear(props: PlannerProps) {
       <div className="flex flex-col items-start gap-5 lg:flex-row">
         <section aria-label={t('year.months')} className="flex w-full min-w-0 flex-1 flex-col gap-3">
           {calendar === 'bikram_sambat' && <YearKey week={props.week} />}
-          <YearTiles {...props} columns={4} />
+          <YearTiles {...props} columns={3} />
         </section>
         <aside className="flex w-full flex-none flex-col gap-3 lg:w-72">
           <TermsCard {...props} />
