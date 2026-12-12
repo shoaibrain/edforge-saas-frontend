@@ -321,7 +321,6 @@
   },
   "day": {
     "title": "School day",
-    "hours": "Open {{from}} to {{to}}",
     "show": "Show",
     "kinds": {
       "normal": "Normal day",
@@ -556,6 +555,25 @@
         "inUseBody_other": "{{n}} dates from today on use {{name}}, {{first}} to {{last}}. Clear it from those dates, and they follow their usual bell again.",
         "clearFix": "Clear it from those dates",
         "pickDates": "Some dates still use {{name}}. Clear it from those dates, then delete it."
+      }
+    },
+    "hours": "Open {{from}} to {{to}}",
+    "schoolHours": {
+      "title": "School hours",
+      "edit": "Edit",
+      "value": "{{from}} – {{to}} · {{minutes}} min periods",
+      "loading": "Reading the school's hours…",
+      "body": "The hours every school-wide bell is checked against. A shift with its own hours (a bell with grades) is checked against those instead.",
+      "from": "Starts",
+      "to": "Ends",
+      "period": "Period length",
+      "minutes": "{{minutes}} minutes",
+      "save": "Save hours",
+      "saved": "School hours saved",
+      "failed": "Could not save the school hours",
+      "problem": {
+        "order": "The day must end after it starts.",
+        "empty": "Give both a start and an end time."
       }
     }
   },

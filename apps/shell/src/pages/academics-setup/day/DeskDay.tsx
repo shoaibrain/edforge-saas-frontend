@@ -13,6 +13,7 @@ import type { SetupStepState } from '@/components/scheduling/setup-steps'
 import { overlapOf, DAY_KINDS, type DayColumn, type DayKind } from './day'
 import type { DayData } from './useDayData'
 import { PinnedBell, RightNowCard, SPECIAL_TONE, ShiftCardLink, Timeline, dayTypeName, pinnedBell, specialLine, useDayText } from './parts'
+import { SchoolHoursCard } from './SchoolHours'
 
 export interface DayViewProps {
   data: DayData
@@ -155,6 +156,7 @@ export function DeskDay(props: DayViewProps) {
                 </span>
               </div>
             )}
+            <SchoolHoursCard canEdit={canEdit} />
             {data.special.length > 0 && <SpecialDays data={data} canEditCalendar={canEditCalendar} onUseOnDates={onUseOnDates} />}
           </aside>
         )}

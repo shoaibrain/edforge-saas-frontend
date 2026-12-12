@@ -1,0 +1,137 @@
+/**
+ * The school's own hours (SET-B5 follow-up): the business hours every
+ * school-wide bell is checked against, and the period length the shift form
+ * offers. A shift (a bell with grades and its own hours) is checked against
+ * those hours instead, so a boarding school can run 06:00–11:00 and
+ * 11:00–17:00 whatever the school-wide day is.
+ *
+ * One write: PATCH /schools/:id/configuration { startTime, endTime,
+ * periodDuration }. The server refuses an end at or before the start, and a
+ * school-wide bell whose periods fall outside them.
+ */
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Clock } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { readApiError } from '@edforge/api-client'
+import { Button, InlineAlert, Sheet, cn } from '@edforge/ui'
+import { tenantService } from '@/services/tenant.service'
+import { useActiveSchool } from '@/lib/shell-context'
+import { clock } from '../classes/parts'
+
+const DURATIONS = [30, 35, 40, 45, 50, 55, 60] as const
+
+export interface SchoolHoursValues {
+  startTime: string
+  endTime: string
+  periodDuration: number
+}
+
+/** The one payload a save sends: only what changed. */
+export function hoursChanges(before: SchoolHoursValues, after: SchoolHoursValues) {
+  const body: Partial<SchoolHoursValues> = {}
+  if (after.startTime !== before.startTime) body.startTime = after.startTime
+  if (after.endTime !== before.endTime) body.endTime = after.endTime
+  if (after.periodDuration !== before.periodDuration) body.periodDuration = after.periodDuration
+  return body
+}
+
+/** Why a pair of hours cannot be saved, or null. Mirrors the server's own refusal. */
+export function hoursProblem(values: SchoolHoursValues): 'order' | 'empty' | null {
+  if (!values.startTime || !values.endTime) return 'empty'
+  return values.startTime >= values.endTime ? 'order' : null
+}
+
+export function useSchoolHours(schoolId: string) {
+  return useQuery({
+    queryKey: schoolConfigurationKey(schoolId),
+    queryFn: () => tenantService.getSchoolConfiguration(schoolId),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; className?: string }) {
+  const { t, i18n } = useTranslation('scheduling')
+  const { activeSchoolId } = useActiveSchool()
+  const schoolId = activeSchoolId ?? ''
+  const config = useSchoolHours(schoolId)
+  const [open, setOpen] = useState(false)
+  const at = (value: string) => clock(value, i18n.language)
+  const values: SchoolHoursValues = {
+    startTime: config.data?.startTime ?? '10:00',
+    endTime: config.data?.endTime ?? '16:00',
+    periodDuration: config.data?.periodDuration ?? 45,
+  }
+  return (
+    <>
+      <section className={cn('flex flex-col gap-1.5 rounded-[14px] bg-[rgb(var(--background-secondary))] px-3.5 py-3 shadow-[0_0_0_1px_rgb(var(--border-primary)/0.35)]', className)}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="m-0 flex items-center gap-1.5 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
+            <Clock className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
+            {t('day.schoolHours.title')}
+          </h2>
+          {canEdit && (
+            <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setOpen(true)}>
+              {t('day.schoolHours.edit')}
+            </Button>
+          )}
+        </div>
+        <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
+          {config.isLoading ? t('day.schoolHours.loading') : t('day.schoolHours.value', { from: at(values.startTime), to: at(values.endTime), minutes: values.periodDuration })}
+        </p>
+      </section>
+      {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; values: SchoolHoursValues; onClose: () => void }) {
+  const { t } = useTranslation('scheduling')
+  const queryClient = useQueryClient()
+  const [draft, setDraft] = useState<SchoolHoursValues>(values)
+  const problem = hoursProblem(draft)
+  const changes = hoursChanges(values, draft)
+  const save = useMutation({
+    mutationFn: () => tenantService.updateSchoolConfiguration(schoolId, changes),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
+      toast.success(t('day.schoolHours.saved'))
+      onClose()
+    },
+    onError: (err) => toast.error(t('day.schoolHours.failed'), { description: readApiError(err).message }),
+  })
+  const field = 'min-h-11 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-base text-[rgb(var(--text-primary))]'
+  return (
+    <Sheet open onClose={onClose} title={t('day.schoolHours.title')} closeDisabled={save.isPending}>
+      <div className="flex flex-col gap-4 pb-2">
+        <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.body')}</p>
+        <label className="flex items-center justify-between gap-3 text-base">
+          <span>{t('day.schoolHours.from')}</span>
+          <input type="time" aria-label={t('day.schoolHours.from')} className={field} value={draft.startTime} onChange={(e) => setDraft({ ...draft, startTime: e.target.value })} />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-base">
+          <span>{t('day.schoolHours.to')}</span>
+          <input type="time" aria-label={t('day.schoolHours.to')} className={field} value={draft.endTime} onChange={(e) => setDraft({ ...draft, endTime: e.target.value })} />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-base">
+          <span>{t('day.schoolHours.period')}</span>
+          <select aria-label={t('day.schoolHours.period')} className={field} value={draft.periodDuration} onChange={(e) => setDraft({ ...draft, periodDuration: Number(e.target.value) })}>
+            {DURATIONS.map((d) => (
+              <option key={d} value={d}>{t('day.schoolHours.minutes', { minutes: d })}</option>
+            ))}
+          </select>
+        </label>
+        {problem && <InlineAlert variant="warning">{t(`day.schoolHours.problem.${problem}`)}</InlineAlert>}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" className="min-h-11" onClick={onClose}>{t('common:cancel')}</Button>
+          <Button className="min-h-11" disabled={!!problem || Object.keys(changes).length === 0} isLoading={save.isPending} onClick={() => save.mutate()}>
+            {t('day.schoolHours.save')}
+          </Button>
+        </div>
+      </div>
+    </Sheet>
+  )
+}

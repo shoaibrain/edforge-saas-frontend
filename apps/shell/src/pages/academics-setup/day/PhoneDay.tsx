@@ -11,6 +11,7 @@ import { span, type DayColumn } from './day'
 import type { DayViewProps } from './DeskDay'
 import { DayNotice } from './DeskDay'
 import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, gradeSpan, pinnedBell, specialLine, useDayText } from './parts'
+import { SchoolHoursCard } from './SchoolHours'
 
 const BAR: Record<DayColumn['tone'], string> = {
   morning: 'bg-[rgb(var(--crayon-gold-soft))]',
@@ -97,6 +98,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
             </div>
           )}
           <Overview columns={columns} />
+          <SchoolHoursCard canEdit={canEdit} />
           <GroupedList header={k('shifts')} footer={fallback ? k('shiftsFooter', { name: fallback.bell.bellScheduleName }) : undefined}>
             {data.cards.map((card) => {
               const periods = card.bell.instructionalPeriodCount ?? card.bell.periodCount
