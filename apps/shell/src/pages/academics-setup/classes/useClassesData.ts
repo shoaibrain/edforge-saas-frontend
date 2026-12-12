@@ -6,6 +6,7 @@ import { useTranslation } from '@edforge/i18n'
 import { apiGet } from '@/lib/api'
 import { useSettings } from '@/lib/shell-context'
 import { useShiftsByGrade } from '@/lib/scheduling/shifts'
+import { getCourseGrades } from '@/lib/school/course-grades'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { getCurrentAcademicYear } from '@/services/home.service'
 import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
@@ -15,7 +16,6 @@ import {
   classroomsByGrade,
   ownGradeName,
   totals,
-  type CourseGrades,
   type SummaryClassroom,
 } from './grades'
 import { shiftOptions } from './shift-move'
@@ -29,23 +29,6 @@ export const classesKeys = {
 async function getYearClassrooms(schoolId: string, academicYearId: string): Promise<SummaryClassroom[]> {
   const res = await apiGet<{ items?: SummaryClassroom[] }>('/academics/sections/summary', { schoolId, academicYearId })
   return res.items ?? []
-}
-
-/** GET /academics/courses, every page: a classroom's grades are its course's. */
-async function getCourseGrades(schoolId: string): Promise<CourseGrades[]> {
-  const all: CourseGrades[] = []
-  let cursor: string | undefined
-  for (let i = 0; i < 20; i++) {
-    const page = await apiGet<{ items: CourseGrades[]; hasMore?: boolean; lastEvaluatedKey?: string }>('/academics/courses', {
-      schoolId,
-      limit: 200,
-      ...(cursor ? { cursor } : {}),
-    })
-    all.push(...page.items.map((c) => ({ courseId: c.courseId, gradeLevels: c.gradeLevels })))
-    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
-    if (!cursor) break
-  }
-  return all
 }
 
 export function useClassesData(schoolId: string) {

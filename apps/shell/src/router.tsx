@@ -82,7 +82,7 @@ const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').
 const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
 const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
 const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
-const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
+const SchoolRoomsPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms')))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))

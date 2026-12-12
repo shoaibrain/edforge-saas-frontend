@@ -5,6 +5,9 @@
  */
 import { GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
 import type { GradeShift, ShiftsByGrade } from '@/lib/scheduling/shifts'
+import type { CourseGrades } from '@/lib/school/course-grades'
+
+export type { CourseGrades } from '@/lib/school/course-grades'
 
 export interface SummaryClassroom {
   sectionId: string
@@ -14,11 +17,6 @@ export interface SummaryClassroom {
   primaryTeacherId?: string
   primaryTeacherName?: string
   studentCount: number
-}
-
-export interface CourseGrades {
-  courseId: string
-  gradeLevels?: string[]
 }
 
 export interface Classroom {

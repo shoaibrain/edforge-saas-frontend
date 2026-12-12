@@ -558,5 +558,99 @@
         "pickDates": "Some dates still use {{name}}. Clear it from those dates, then delete it."
       }
     }
+  },
+  "rooms": {
+    "title": "Rooms",
+    "caption": "School year {{year}}",
+    "addRoom": "Add room",
+    "noSchool": "Pick a school in the header to see its rooms.",
+    "noAccess": "You can't see this school's rooms. Ask a principal or an organization admin.",
+    "loadFailed": "Rooms did not load",
+    "loadFailedBody": "The rooms and classes could not be read. Try again.",
+    "retry": "Try again",
+    "empty": {
+      "title": "No rooms yet",
+      "body": "Add the rooms classes meet in, then set each class's room."
+    },
+    "readOnly": "You can see the rooms. A principal or an organization admin can change them.",
+    "filterLabel": "Show",
+    "filter": {
+      "all": "All rooms",
+      "morning": "Free in the morning",
+      "day": "Free in the day",
+      "empty": {
+        "morning": "Every room has a morning class.",
+        "day": "Every room has a day class."
+      }
+    },
+    "shown": "{{n}} rooms shown",
+    "free": "Free",
+    "shift": {
+      "morning": "Morning",
+      "day": "Day",
+      "none": "No shift"
+    },
+    "seats_one": "{{n}} seat",
+    "seats_other": "{{n}} seats",
+    "floor": "Floor {{floor}}",
+    "noBuilding": "No building",
+    "noFloor": "No floor",
+    "roomAria": "Room {{room}}, {{type}}",
+    "unplaced": {
+      "title_one": "{{n}} class has no room",
+      "title_other": "{{n}} classes have no room",
+      "hint": "Set their rooms in Grades and classes."
+    },
+    "inspector": {
+      "addTitle": "Add a room",
+      "editTitle": "Room {{room}}",
+      "roomNumber": "Room number",
+      "roomNumberPlaceholder": "e.g. 101, A-205",
+      "type": "Type",
+      "seats": "Seats",
+      "seatsHint": "How many students it seats, if known.",
+      "building": "Building",
+      "buildingPlaceholder": "e.g. Main building",
+      "floor": "Floor",
+      "floorPlaceholder": "e.g. 2",
+      "save": "Save room",
+      "add": "Add room",
+      "saved": "Room saved",
+      "added": "Room added",
+      "saveFailed": "The room could not be saved.",
+      "nameRequired": "Give the room a number.",
+      "decrease": "One seat fewer",
+      "increase": "One seat more"
+    },
+    "delete": {
+      "action": "Delete room",
+      "actionNamed": "Delete room {{room}}",
+      "title": "Delete room {{room}}?",
+      "body": "This room disappears from room pickers. This can't be undone.",
+      "bodyClasses_one": "{{n}} class meets here. Choose the room it moves to.",
+      "bodyClasses_other": "{{n}} classes meet here. Choose the room they move to.",
+      "impact_one": "{{n}} class moves",
+      "impact_other": "{{n}} classes move",
+      "moveTo": "Move to",
+      "caution": "The room disappears from room pickers. This can't be undone.",
+      "confirm": "Delete room",
+      "confirmMove": "Move and delete",
+      "done": "Room {{room}} deleted",
+      "moved_one": "{{n}} class moved to {{room}}",
+      "moved_other": "{{n}} classes moved to {{room}}",
+      "moveFailed": "The classes could not be moved, so the room was not deleted.",
+      "failed": "The room could not be deleted.",
+      "noTarget": "Add another room first, so these classes have somewhere to go."
+    },
+    "types": {
+      "classroom": "Classroom",
+      "lab": "Lab",
+      "gym": "Gymnasium",
+      "auditorium": "Auditorium",
+      "library": "Library",
+      "office": "Office",
+      "cafeteria": "Cafeteria",
+      "other": "Other"
+    }
   }
 }
