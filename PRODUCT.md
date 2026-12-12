@@ -60,6 +60,7 @@ Canonical product and design evidence includes:
 - `docs/design-system/header-zone-spec.md`
 - `docs/design/edforge-apple-hig-system.md`
 - `docs/design/edforge-phone-experience.md`
+- `docs/design/edforge-application-northstar.md`
 - `docs/responsiveness-sprint-plan.md`
 - `docs/design-system/visual-review-2026-12.md`
 
