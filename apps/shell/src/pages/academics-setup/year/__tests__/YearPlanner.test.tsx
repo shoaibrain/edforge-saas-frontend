@@ -156,7 +156,7 @@ describe('desktop year page (DeskYear)', () => {
     const months = await screen.findByRole('region', { name: 'The year by month' })
     for (let i = 0; i < 12; i += 1) {
       const tile = within(months).getByRole('region', { name: `${bsMonthName(i + 1, 'en')} 2083` })
-      await waitFor(() => expect(within(tile.closest('li')!).getByText(`${LEDGER.months[i].instructionalDays} school days`)).toBeInTheDocument())
+      await waitFor(() => expect(within(tile.closest('li')!).getByText(new RegExp(`^${LEDGER.months[i].instructionalDays} school days`))).toBeInTheDocument())
     }
     expect(within(months).getByRole('region', { name: 'Ashadh 2083' }).querySelectorAll('button[data-day]:not([disabled])')).toHaveLength(32)
     expect(screen.getByRole('list', { name: 'Calendar key' })).toBeInTheDocument()
