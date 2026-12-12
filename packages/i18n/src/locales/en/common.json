@@ -64,6 +64,9 @@
   "language": "Language",
   "theme": "Theme",
   "pageKit": {
+    "confirm": {
+      "typeToConfirm": "Type <b>{{text}}</b> to confirm"
+    },
     "summary": "Summary",
     "toFix": "To fix",
     "toFixNone": "Nothing to fix",

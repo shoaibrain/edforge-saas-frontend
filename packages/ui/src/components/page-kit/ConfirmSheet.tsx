@@ -8,24 +8,57 @@
  * and the centred dialog from 768 px (#717 F0b; `"sheet"` is the older name): the
  * checks list and two equal buttons at the bottom. `"alert"` (the default)
  * keeps the centred alertdialog everywhere, for a rare irreversible action.
+ *
+ * `tier` 2 and 3 are the confirm tiers (canvas ConfirmPattern, DeskRoomDelete):
+ * a red alert with what changes (`impact`), an inline `fix`, an amber
+ * `caution`, and for tier 3 the `confirmText` typed before the button wakes.
+ * Tiers are an alert from 768 px and a bottom sheet on phones; Cancel takes
+ * focus and Return never presses the red button. Tier 1 asks nothing: see
+ * `useConfirm`.
  */
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle, Description, Transition, TransitionChild } from '@headlessui/react'
-import { Loader2 } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
+import { AlertTriangle, Loader2, Lock, Trash2, type LucideIcon } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { Sheet } from '../Sheet'
 import { CheckList, type CheckItem, type CheckStatus } from '../guided-form/CheckList'
+import { Input } from '../forms/Input'
+import { CRAYON_SURFACE, type CrayonHue } from '../hig/tones'
+
+export type ConfirmImpactTone = CrayonHue | 'success'
+
+/** One row of what changes: "6 timetable periods follow it", with its detail. */
+export interface ConfirmImpactItem {
+  id: string
+  icon: LucideIcon
+  tone?: ConfirmImpactTone
+  /** The count and what it counts, in bold. */
+  title: ReactNode
+  detail?: ReactNode
+  /** A control inside the row, e.g. the new room's picker. */
+  control?: ReactNode
+}
+
+export interface ConfirmFix {
+  /** e.g. "Clear it from those dates". */
+  label: string
+  onFix: () => void
+  busy?: boolean
+  disabled?: boolean
+}
 
 export interface ConfirmSheetProps {
   open: boolean
   title: string
-  body: ReactNode
+  body?: ReactNode
   checks?: CheckItem[]
   checksLabel?: string
   checkStatusLabels?: Record<CheckStatus, string>
   confirmLabel: string
-  cancelLabel: string
+  /** @default "Cancel" in the reader's language */
+  cancelLabel?: string
   tone?: 'primary' | 'danger'
   busy?: boolean
   /** Shown under the body while the step runs, e.g. "Publishing cards 12 of 32…". */
@@ -37,12 +70,29 @@ export interface ConfirmSheetProps {
   onCancel: () => void
   /** `sheet`: a bottom sheet on phones. `alert`: the centred alertdialog everywhere. @default 'alert' */
   presentation?: 'auto' | 'sheet' | 'alert'
+  /** A confirm tier: always red, an alert from 768 px and a bottom sheet on phones. */
+  tier?: 2 | 3
+  impact?: ConfirmImpactItem[]
+  fix?: ConfirmFix
+  /** The amber line, e.g. "Room 203 disappears from room pickers." */
+  caution?: ReactNode
+  /** Tier 3: typed (any case, trimmed) before the red button wakes. */
+  confirmText?: string
+  /** The icon over the title. @default Trash2 at tier 2, Lock at tier 3 */
+  icon?: LucideIcon
 }
 
 const BTN = 'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50'
 
-export function ConfirmSheet({ open, title, body, checks, checksLabel, checkStatusLabels, confirmLabel, cancelLabel, tone = 'primary', busy, progress, error, confirmDisabled, onConfirm, onCancel, presentation = 'alert' }: ConfirmSheetProps) {
+export function ConfirmSheet(props: ConfirmSheetProps) {
+  if (props.tier) return <TieredConfirm {...props} tier={props.tier} />
+  return <PlainConfirm {...props} />
+}
+
+function PlainConfirm({ open, title, body, checks, checksLabel, checkStatusLabels, confirmLabel, cancelLabel, tone = 'primary', busy, progress, error, confirmDisabled, onConfirm, onCancel, presentation = 'alert' }: ConfirmSheetProps) {
   const isPhone = useIsPhone()
+  const { t } = useTranslation('common')
+  cancelLabel ??= t('cancel', { defaultValue: 'Cancel' })
   const details = (
     <>
       {checks && checks.length > 0 && <CheckList className="text-left" items={checks} label={checksLabel ?? title} statusLabels={checkStatusLabels} />}
@@ -108,6 +158,183 @@ export function ConfirmSheet({ open, title, body, checks, checksLabel, checkStat
               </Description>
               {details}
               <div className="mt-1">{buttons}</div>
+            </DialogPanel>
+          </TransitionChild>
+        </div>
+      </Dialog>
+    </Transition>
+  )
+}
+
+const IMPACT_SURFACE: Record<ConfirmImpactTone, string> = {
+  ...CRAYON_SURFACE,
+  success: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
+}
+
+const matches = (typed: string, expected: string) => typed.trim().toLocaleLowerCase() === expected.trim().toLocaleLowerCase()
+
+const stopReturn = (e: KeyboardEvent<HTMLButtonElement>) => {
+  if (e.key === 'Enter') e.preventDefault()
+}
+
+function TieredConfirm({ open, title, body, checks, checksLabel, checkStatusLabels, confirmLabel, cancelLabel, busy, progress, error, confirmDisabled, onConfirm, onCancel, tier, impact, fix, caution, confirmText, icon }: ConfirmSheetProps & { tier: 2 | 3 }) {
+  const isPhone = useIsPhone()
+  const { t } = useTranslation('common')
+  const typeId = useId()
+  const [typed, setTyped] = useState('')
+  useEffect(() => {
+    if (!open) setTyped('')
+  }, [open])
+  const Icon = icon ?? (tier === 3 ? Lock : Trash2)
+  const needsText = tier === 3 && !!confirmText
+  const locked = busy || confirmDisabled || (needsText && !matches(typed, confirmText))
+
+  const hero = (size: 'lg' | 'sm') => (
+    <span aria-hidden="true" className={cn('grid flex-none place-items-center rounded-full bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]', size === 'lg' ? 'h-14 w-14' : 'h-10 w-10')}>
+      <Icon className={size === 'lg' ? 'h-7 w-7' : 'h-5 w-5'} />
+    </span>
+  )
+
+  const content = (
+    <>
+      {impact && impact.length > 0 && (
+        <ul className="flex flex-col text-left">
+          {impact.map(({ id, icon: RowIcon, tone = 'blue', title: rowTitle, detail, control }) => (
+            <li key={id} className="flex items-start gap-2.5 border-t border-[rgb(var(--border-secondary))] py-2.5">
+              <span aria-hidden="true" className={cn('grid h-7 w-7 flex-none place-items-center rounded-lg', IMPACT_SURFACE[tone])}>
+                <RowIcon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1 text-sm text-[rgb(var(--text-secondary))]">
+                <span className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{rowTitle}</span>
+                {detail}
+                {control && <span className="mt-1.5 block">{control}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {fix && (
+        <button
+          type="button"
+          onClick={fix.onFix}
+          disabled={busy || fix.busy || fix.disabled}
+          aria-busy={fix.busy || undefined}
+          className={cn('inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:cursor-not-allowed disabled:opacity-50', focusRing)}
+        >
+          {fix.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {fix.label}
+        </button>
+      )}
+      {checks && checks.length > 0 && <CheckList className="text-left" items={checks} label={checksLabel ?? title} statusLabels={checkStatusLabels} />}
+      {caution && (
+        <p className="flex items-center gap-2 rounded-[10px] bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-left text-xs leading-4 text-[rgb(var(--state-warning-fg))]">
+          <AlertTriangle className="h-4 w-4 flex-none" aria-hidden="true" />
+          <span>{caution}</span>
+        </p>
+      )}
+      {needsText && (
+        <div className="flex flex-col gap-1 text-left">
+          <label htmlFor={typeId} className="text-xs font-semibold text-[rgb(var(--text-secondary))]">
+            <Trans t={t} i18nKey="pageKit.confirm.typeToConfirm" values={{ text: confirmText }} components={{ b: <b className="text-[rgb(var(--text-primary))]" /> }} defaults="Type <b>{{text}}</b> to confirm" />
+          </label>
+          <Input
+            id={typeId}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            disabled={busy}
+            className="font-semibold"
+          />
+        </div>
+      )}
+      {progress && (
+        <p role="status" className="text-sm font-medium text-[rgb(var(--text-primary))]">
+          {progress}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg))] px-3 py-2.5 text-left text-sm text-[rgb(var(--state-danger-fg))]">
+          {error}
+        </p>
+      )}
+    </>
+  )
+
+  const cancel = (
+    <button type="button" data-autofocus className={cn(BTN, focusRing, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]')} onClick={onCancel} disabled={busy}>
+      {cancelLabel ?? t('cancel', { defaultValue: 'Cancel' })}
+    </button>
+  )
+  const confirm = (
+    <button
+      type="button"
+      className={cn(BTN, focusRing, 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))]')}
+      onClick={onConfirm}
+      onKeyDown={stopReturn}
+      disabled={locked}
+      aria-busy={busy || undefined}
+    >
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : tier === 2 && <Icon className="h-4 w-4" aria-hidden="true" />}
+      {confirmLabel}
+    </button>
+  )
+
+  if (isPhone) {
+    return (
+      <Sheet
+        open={open}
+        onClose={onCancel}
+        role="alertdialog"
+        title={title}
+        icon={hero('sm')}
+        height="auto"
+        closeDisabled={busy}
+        showCloseButton={false}
+        footer={
+          <div className="flex w-full flex-col gap-2">
+            {confirm}
+            {cancel}
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {body && (
+            <Description as="div" className="text-sm text-[rgb(var(--text-secondary))]">
+              {body}
+            </Description>
+          )}
+          {content}
+        </div>
+      </Sheet>
+    )
+  }
+
+  return (
+    <Transition show={open} as={Fragment}>
+      <Dialog role="alertdialog" onClose={() => !busy && onCancel()} className="relative z-50">
+        <TransitionChild as={Fragment} enter="ease-enter duration-base" enterFrom="opacity-0" enterTo="opacity-100" leave="ease-exit duration-fast" leaveFrom="opacity-100" leaveTo="opacity-0">
+          <div className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.38)] backdrop-blur-[2px]" aria-hidden="true" />
+        </TransitionChild>
+        <div className="fixed inset-0 flex items-center justify-center overflow-y-auto p-4">
+          <TransitionChild as={Fragment} enter="ease-enter duration-base" enterFrom="opacity-0 scale-95" enterTo="opacity-100 scale-100" leave="ease-exit duration-fast" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95">
+            <DialogPanel className="w-full max-w-md overflow-hidden rounded-[20px] bg-[rgb(var(--background-secondary))] shadow-modal">
+              <div className="flex flex-col items-center gap-2.5 px-6 pb-1.5 pt-[22px] text-center">
+                {hero('lg')}
+                <DialogTitle className="text-xl font-bold tracking-[-0.01em] text-[rgb(var(--text-primary))]">{title}</DialogTitle>
+                {body && (
+                  <Description as="div" className="text-sm leading-5 text-[rgb(var(--text-secondary))]">
+                    {body}
+                  </Description>
+                )}
+              </div>
+              <div className="flex flex-col gap-2.5 px-6 pt-1.5">{content}</div>
+              <div className="flex gap-2.5 px-6 pb-[22px] pt-[18px]">
+                {cancel}
+                {confirm}
+              </div>
             </DialogPanel>
           </TransitionChild>
         </div>
