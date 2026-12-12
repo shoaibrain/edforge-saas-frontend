@@ -20,6 +20,7 @@ import { SETUP_STEPS, type SetupStepId, type SetupStepState } from '@/components
 import { useSetupHub, type SetupHubData } from './useSetupHub'
 
 const SCHOOL_DAY_HREF = '/academics/setup/day'
+const TIMETABLE_HREF = '/academics/setup/timetable'
 const TONE = { done: 'success', check: 'warning', todo: 'neutral' } as const
 const BAR = { done: 'bg-[rgb(var(--state-success-mark))]', check: 'bg-[rgb(var(--state-warning-mark))]', todo: 'bg-[rgb(var(--track))]' } as const
 
@@ -53,7 +54,7 @@ export default function SetupHubPage() {
       </SettingsFrame>
     )
   }
-  return <SetupHub key={activeSchoolId} schoolId={activeSchoolId!} phone={phone} />
+  return <SetupHub key={activeSchoolId} schoolId={activeSchoolId!} phone={phone} isLeader={access.isLeader} />
 }
 
 function subtitleOf(id: SetupStepId, data: SetupHubData, text: ReturnType<typeof useHubText>, yearName: string): string {
@@ -117,7 +118,7 @@ function StepList({ data, yearName }: { data: SetupHubData; yearName: string }) 
   )
 }
 
-function SetupHub({ schoolId, phone }: { schoolId: string; phone: boolean }) {
+function SetupHub({ schoolId, phone, isLeader }: { schoolId: string; phone: boolean; isLeader: boolean }) {
   const { t, language } = useHubText()
   const back = useHubBack()
   const navigate = useNavigate()
@@ -131,6 +132,17 @@ function SetupHub({ schoolId, phone }: { schoolId: string; phone: boolean }) {
     <>
       <Progress data={data} />
       <StepList data={data} yearName={yearName} />
+      {isLeader && (
+        <GroupedList header={t('timetable.hubHeader')}>
+          <ListRow
+            icon={Clock}
+            title={t('timetable.hubTitle')}
+            subtitle={t('timetable.hubSubtitle')}
+            href={TIMETABLE_HREF}
+            onPress={() => void navigate({ to: TIMETABLE_HREF })}
+          />
+        </GroupedList>
+      )}
     </>
   )
 

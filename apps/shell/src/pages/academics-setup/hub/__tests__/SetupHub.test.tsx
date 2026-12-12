@@ -108,6 +108,18 @@ describe('access', () => {
     renderPage()
     expect(await screen.findByRole('region', { name: 'In this order' })).toBeInTheDocument()
   })
+
+  it('offers the whole-school timetable to a leader', async () => {
+    renderPage()
+    expect(await screen.findByRole('link', { name: /Whole-school timetable/ })).toHaveAttribute('href', '/academics/setup/timetable')
+  })
+
+  it('hides the whole-school timetable from everyone else', async () => {
+    perms.granted = new Set(['view:scheduling', 'edit:calendar'])
+    renderPage()
+    expect(await screen.findByRole('region', { name: 'In this order' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Whole-school timetable/ })).not.toBeInTheDocument()
+  })
 })
 
 describe('desktop', () => {

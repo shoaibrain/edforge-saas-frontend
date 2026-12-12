@@ -37,6 +37,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/setup/grades
 /academics/setup/periods
 /academics/setup/rooms
+/academics/setup/timetable
 /academics/setup/year
 /academics/standards  → /academics/curriculum?tab=standards
 /academics/students

@@ -652,5 +652,29 @@
       "cafeteria": "Cafeteria",
       "other": "Other"
     }
+  },
+  "timetable": {
+    "title": "Whole-school timetable",
+    "noSchool": "Choose a school to see its timetable.",
+    "loadFailed": "Couldn't load the timetable.",
+    "coverUnavailable": "Cover unavailable: today's leave list could not be read.",
+    "empty": "No classes are scheduled today.",
+    "classesInPeriod_one": "{{n}} class",
+    "classesInPeriod_other": "{{n}} classes",
+    "coveredBy": "Covered by {{name}}",
+    "covered": "Covered",
+    "showMore": "Show more classes ({{loaded}} so far)",
+    "loadingMore": "Loading more…",
+    "load": {
+      "title": "Teacher load",
+      "footer": "Covering is counted once, from the server's own count.",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "covering_one": "covering {{n}}",
+      "covering_other": "covering {{n}}"
+    },
+    "hubHeader": "Today at school",
+    "hubTitle": "Whole-school timetable",
+    "hubSubtitle": "Every class today and each teacher's load"
   }
 }

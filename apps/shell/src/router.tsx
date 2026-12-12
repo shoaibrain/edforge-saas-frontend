@@ -83,6 +83,7 @@ const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grad
 const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
 const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
 const SchoolRoomsPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms')))
+const SchoolTimetablePage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable')))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
@@ -695,6 +696,11 @@ const academicsDayRoute = createRoute({
   component: SchoolDayPage,
   validateSearch: validateDaySearch,
 })
+const academicsTimetableRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/setup/timetable',
+  component: SchoolTimetablePage,
+})
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/year',
@@ -999,6 +1005,7 @@ const routeTree = rootRoute.addChildren([
     academicsGradesRoute,
     academicsClassesRoute,
     academicsDayRoute,
+    academicsTimetableRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
