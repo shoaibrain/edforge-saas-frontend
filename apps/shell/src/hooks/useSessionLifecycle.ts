@@ -16,6 +16,29 @@ function worthRetrying(err: unknown): boolean {
 }
 
 /**
+ * One register request per sign-in, shared by every mount that asks for it at
+ * the same moment. React's StrictMode runs an effect twice on mount, so without
+ * this a single sign-in registered two session rows (and every route paid an
+ * extra POST). The request is forgotten as soon as it settles, so a retry is a
+ * real new request.
+ */
+let inFlight: { userId: string; promise: Promise<Awaited<ReturnType<typeof registerSession>>> } | null = null
+
+function registerOnce(userId: string): Promise<Awaited<ReturnType<typeof registerSession>>> {
+  if (inFlight?.userId === userId) return inFlight.promise
+  const promise = registerSession(userId).finally(() => {
+    if (inFlight?.promise === promise) inFlight = null
+  })
+  inFlight = { userId, promise }
+  return promise
+}
+
+/** Forget the shared register request between tests. */
+export function resetRegisterOnce(): void {
+  inFlight = null
+}
+
+/**
  * Registers the caller's session after sign-in (SR.1) and keeps it fresh with a
  * periodic heartbeat that rebinds the row to the current access token after a
  * silent Cognito refresh (SR.3). Mount once inside the authenticated shell.
@@ -52,7 +75,7 @@ export function useSessionLifecycle(): void {
 
     const register = async (attempt: number) => {
       try {
-        const session = await registerSession(userId)
+        const session = await registerOnce(userId)
         if (cancelled) return
         setSessionId(session.sessionId)
         heartbeat = setInterval(beat, HEARTBEAT_INTERVAL_MS)
