@@ -117,7 +117,7 @@ describe('on a phone at 360', () => {
 
   it('opens in Schedule: days with something on, under BS month headers, today with its status', async () => {
     show()
-    expect(screen.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
     const mangsir = await screen.findByRole('region', { name: 'Mangsir 2083' })
     await waitFor(() => expect(within(mangsir).getByRole('button', { name: /Parent–teacher meeting/ })).toBeInTheDocument())
     const today = mangsir.querySelector('[data-day="2026-12-01"]') as HTMLElement
@@ -231,7 +231,7 @@ describe('on desktop', () => {
   })
 
   it('shows Month (N1): the toolbar title and term, closed days named, and the layers behind Calendars', async () => {
-    show()
+    show({ view: 'month' })
     expect(screen.getByRole('heading', { level: 1, name: 'Mangsir 2083' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/Term 3 · \d+ school days/)).toBeInTheDocument())
     expect(screen.getByText('Bibah Panchami · closed')).toBeInTheDocument()
@@ -274,7 +274,7 @@ describe('on desktop', () => {
 
 describe('the permission matrix reaches the page', () => {
   it.each([
-    ['Teacher', 5],
+    ['Teacher', 3],
     ['Accountant', 3],
   ] as const)('%s gets %i layers', async (role, count) => {
     setDesktop({ width: 1440 })
@@ -284,6 +284,18 @@ describe('the permission matrix reaches the page', () => {
     const sidebar = screen.getByRole('dialog', { name: 'Month and calendars' })
     expect(within(sidebar).getAllByRole('checkbox')).toHaveLength(count)
     expect(can(state.user as UserIdentity, { action: 'view', resource: 'calendar', schoolId: SCHOOL })).toBe(true)
+  })
+
+  it('starts a teacher on the classes lens and offers every layer under Whole school (SET-B12a)', async () => {
+    setDesktop({ width: 1440 })
+    state.user = person('Teacher')
+    const page = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
+    expect(within(screen.getByRole('dialog', { name: 'Month and calendars' })).getAllByRole('checkbox')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Whole school' }))
+    expect(lastSearch().search.lens).toBe('school')
+    page.to(lastSearch().search)
+    expect(within(screen.getByRole('dialog', { name: 'Month and calendars' })).getAllByRole('checkbox')).toHaveLength(5)
   })
 })
 
@@ -328,7 +340,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
   it('shows Week in agenda style: the title, the all-day lane, and each day with its status', async () => {
     show({ view: 'week', date: '2083-08-15' })
     expect(screen.getByRole('heading', { level: 1, name: '13 – 19 Mangsir 2083' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText('Nov 29 – Dec 5, 2026 · Term 3')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Nov 29 – Dec 5, 2026 · Term 3 · 6 school days')).toBeInTheDocument())
     const lane = await screen.findByRole('group', { name: 'All day' })
     await waitFor(() => expect(within(lane).getByRole('button', { name: /Marks due · Term 3/ })).toBeInTheDocument())
     expect(within(lane).getByRole('button', { name: /Parent–teacher meeting/ })).toBeInTheDocument()
@@ -342,7 +354,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
   it('switches among all five views through the URL, and ‹ › step a week, a day or a year', async () => {
     const page = mount({ view: 'week', date: '2083-08-16' })
     const views = screen.getByRole('group', { name: 'View' })
-    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Day', 'Week', 'Month', 'Year', 'Schedule'])
+    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Day', 'Week', 'Month', 'Term', 'Year'])
     fireEvent.click(within(views).getByRole('button', { name: 'Day' }))
     expect(lastSearch().search.view).toBe('day')
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
@@ -355,11 +367,17 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     expect(lastSearch().search.date).toBe('2084-08-16')
   })
 
-  it('opens teachers in Week (§3.1)', async () => {
+  it('shows Term as the term list, with the term and its own school days (SET-B12c)', async () => {
+    show({ view: 'schedule', date: '2083-08-15' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Term 3' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(/Nov 1, 2026 – Jan 31, 2027 · \d+ school days/)).toBeInTheDocument())
+  })
+
+  it('opens teachers on their day (SET-B12a)', async () => {
     state.user = person('Teacher')
     show({ date: '2083-08-15' })
-    expect(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('heading', { level: 1, name: '13 – 19 Mangsir 2083' })).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Day' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: '15 Mangsir 2083' })).toBeInTheDocument()
   })
 
   it('shows Day with "School day N of M" from the year ledger, and names a closure', async () => {
@@ -522,19 +540,19 @@ describe('layout by width (§10.4)', () => {
   it('without a view in the URL, a resize keeps the view on screen', () => {
     setDesktop({ width: 1440 })
     show({ date: '2083-08-15' })
-    expect(screen.getByRole('heading', { level: 1, name: 'Mangsir 2083' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '13 – 19 Mangsir 2083' })).toBeInTheDocument()
     act(() => setPhone({ width: 390 }))
-    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
 describe('Day and Year on a phone', () => {
   beforeEach(() => setPhone({ width: 360 }))
 
-  it('offers Schedule | Day | Month, and Year from the month title', async () => {
+  it('offers Term | Day | Week | Month, and Year from the month title', async () => {
     const page = mount({ view: 'month', date: '2083-08-15' })
     const views = screen.getByRole('group', { name: 'View' })
-    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Schedule', 'Day', 'Month'])
+    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Week', 'Month'])
     fireEvent.click(screen.getByRole('button', { name: 'Mangsir 2083, show the year' }))
     expect(lastSearch().search.view).toBe('year')
     fireEvent.click(within(views).getByRole('button', { name: 'Day' }))

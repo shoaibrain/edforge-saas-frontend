@@ -16,7 +16,13 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
-    "schedule": "Schedule"
+    "schedule": "Term"
+  },
+  "lens": {
+    "label": "Lens",
+    "me": "Me",
+    "classes": "My classes",
+    "school": "Whole school"
   },
   "panel": {
     "button": "Calendars",
