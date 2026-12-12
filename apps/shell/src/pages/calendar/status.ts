@@ -59,3 +59,17 @@ export function schoolDaysInRange(
   if (!ledger || Object.keys(ledger).length === 0) return undefined
   return Object.keys(ledger).filter((day) => day >= start && day <= end && ledger[day].instructional).length
 }
+
+/** Whether the loaded ledger covers every day of `[start, end]`, so a span's count would be whole. */
+export function ledgerCovers(start: string, end: string, days: Readonly<Record<string, DayStatus>> | undefined): boolean {
+  if (!days) return false
+  const keys = Object.keys(days)
+  if (keys.length === 0) return false
+  let min = keys[0]
+  let max = keys[0]
+  for (const k of keys) {
+    if (k < min) min = k
+    if (k > max) max = k
+  }
+  return start >= min && end <= max
+}

@@ -367,10 +367,12 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     expect(lastSearch().search.date).toBe('2084-08-16')
   })
 
-  it('shows Term as the term list, with the term and its own school days (SET-B12c)', async () => {
+  it('shows Term as the term list: its name and span, and the count only when the loaded months cover it (SET-B12c)', async () => {
     show({ view: 'schedule', date: '2083-08-15' })
     expect(await screen.findByRole('heading', { level: 1, name: 'Term 3' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText(/Nov 1, 2026 – Jan 31, 2027 · \d+ school days/)).toBeInTheDocument())
+    // The list loads three months from the chosen day; this term starts before them, so no figure is guessed.
+    await waitFor(() => expect(screen.getByText(/^Nov 1, 2026 – Jan 31, 2027$/)).toBeInTheDocument())
+    expect(screen.queryByText(/school days/)).not.toBeInTheDocument()
   })
 
   it('opens teachers on their day (SET-B12a)', async () => {

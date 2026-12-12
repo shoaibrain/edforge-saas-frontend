@@ -57,7 +57,7 @@ import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsM
 import { usePageText } from './text'
 import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
-import { schoolDaysIn, schoolDaysInRange } from './status'
+import { ledgerCovers, schoolDaysIn, schoolDaysInRange } from './status'
 
 const MonthPane = lazy(() => import('./MonthPane'))
 const SchedulePane = lazy(() => import('./SchedulePane'))
@@ -156,7 +156,7 @@ export default function CalendarPage() {
   )
   const calendar = useCalendarMonths(source, schoolId, months, shown, text.words)
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
-  const yearLedger = useYearLedger(source, schoolId, date.year, (view === 'day' || view === 'schedule') && shown.includes('closures'))
+  const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
   const first = view === 'year' ? yearRead.data : calendar.data[0]
   const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
@@ -216,8 +216,17 @@ export default function CalendarPage() {
     () => (view === 'week' ? Object.assign({}, ...calendar.data.map((d) => d.days)) : undefined),
     [view, calendar.data],
   )
+  const scheduleLedger = useMemo(
+    () => (view === 'schedule' ? Object.assign({}, ...calendar.data.map((d) => d.days)) : undefined),
+    [view, calendar.data],
+  )
   const weekSchoolDays = view === 'week' ? schoolDaysIn(week, weekLedger) : undefined
-  const termSchoolDays = view === 'schedule' && term ? schoolDaysInRange(term.start, term.end, yearLedger?.days) : undefined
+  // The term's figure comes from the months the list already loaded: shown only when they
+  // cover the whole term, never guessed from part of it (and no extra read on this route).
+  const termSchoolDays =
+    view === 'schedule' && term && ledgerCovers(term.start, term.end, scheduleLedger)
+      ? schoolDaysInRange(term.start, term.end, scheduleLedger)
+      : undefined
   const periodSchoolDays =
     view === 'month' ? first?.schoolDays : view === 'week' ? weekSchoolDays : view === 'schedule' ? termSchoolDays : undefined
   const schoolDaysText = periodSchoolDays != null ? t('schoolDays', { count: periodSchoolDays, n: text.n(periodSchoolDays) }) : null
