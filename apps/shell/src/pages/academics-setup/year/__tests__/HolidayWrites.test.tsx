@@ -13,6 +13,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { useReducer } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
@@ -177,9 +178,37 @@ describe('create and delete (POST, DELETE /calendar-blocks)', () => {
     renderPage()
     const panel = await openHoliday('Tihar')
     fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
-    fireEvent.click(within(panel).getByRole('button', { name: 'Delete holiday' }))
+    const alert = await screen.findByRole('alertdialog', { name: 'Delete Tihar?' })
+    fireEvent.click(within(alert).getByRole('button', { name: 'Delete holiday' }))
     await waitFor(() => expect(api.writes).toEqual([{ method: 'DELETE', path: `${BLOCKS}/hol-tihar?schoolId=${SCHOOL}`, body: undefined }]))
     await waitFor(() => expect(api.reads.filter((r) => r.startsWith('school-calendar'))).toHaveLength(2))
+  })
+
+  it('warns what a delete undoes (#1650), with the block’s day count, and sends nothing until confirmed', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    renderPage()
+    const panel = await openHoliday('Tihar')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
+    const alert = await screen.findByRole('alertdialog', { name: 'Delete Tihar?' })
+    expect(alert).toHaveAccessibleDescription(
+      'These 3 days go back to normal school days. Any bell set for those dates and any changes made to single days inside it are removed. A public holiday it replaced does not come back.',
+    )
+    expect(api.writes).toEqual([])
+    fireEvent.click(within(alert).getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(api.writes).toEqual([])
+    expect(screen.getByRole('dialog', { name: 'Edit Tihar' })).toBeInTheDocument()
+  })
+
+  it('says how many days the delete restored, from the server’s deletedChildren', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('DELETE', `${BLOCKS}/hol-tihar\\?schoolId=.*`, { status: 200, body: { deletedChildren: 9 } })
+    renderPage()
+    const panel = await openHoliday('Tihar')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete holiday' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('9 days restored', { description: 'Tihar deleted.' }))
+    expect(api.writes.map((w) => w.method)).toEqual(['DELETE'])
   })
 })
 

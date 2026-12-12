@@ -25,7 +25,7 @@ import type {
 import { isRefusal } from '@edforge/api-client'
 import { tenantService, type HolidaySource } from '@/services/tenant.service'
 import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCalendarBlock } from '@/services/calendar.service'
-import { calendarKeys } from '@/hooks/useCalendar'
+import { invalidateAfterBlockWrite } from '@/lib/scheduling/invalidate'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import type { PlanYear } from './plan'
 
@@ -253,11 +253,9 @@ export async function addHolidays(schoolId: string, yearId: string, bodies: read
 
 export function useHolidayWrites(schoolId: string, yearId: string) {
   const queryClient = useQueryClient()
-  // The blocks list, the planner's ledger, and /calendar's reads (ledger, blocks, dates) all change.
   const settle = () => {
     void queryClient.invalidateQueries({ queryKey: holidaysKey(schoolId, yearId) })
-    void queryClient.invalidateQueries({ queryKey: ['school-calendar-ledger'] })
-    void queryClient.invalidateQueries({ queryKey: calendarKeys.all })
+    void invalidateAfterBlockWrite(queryClient, schoolId)
   }
   const create = useMutation({
     mutationFn: (body: HolidayBody) => createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN),
