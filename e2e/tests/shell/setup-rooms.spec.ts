@@ -103,7 +103,7 @@ test.describe('Rooms — principal', () => {
     await page.goto('/academics/setup/rooms')
     await expect(page.getByRole('heading', { level: 1, name: 'Rooms' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Main' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 2, name: 'Floor 1' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: 'Floor 1' })).toBeVisible()
     const first = page.getByRole('button', { name: 'Room 101, Classroom' })
     await expect(first.getByText('Class 1 A')).toBeVisible()
     await expect(first.getByText('Class 2 A')).toBeVisible()

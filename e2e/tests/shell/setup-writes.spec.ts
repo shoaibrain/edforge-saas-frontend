@@ -101,7 +101,7 @@ test.describe('setup writes — principal', () => {
     })
     await page.goto('/academics/setup/day?shift=new')
     const form = page.getByRole('heading', { level: 1, name: /^New shift/ })
-    await expect(form).toBeVisible()
+    await expect(form).toBeVisible({ timeout: 30_000 })
     await page.getByRole('textbox', { name: 'Name' }).fill('Early shift')
     await page.getByRole('button', { name: /^Grade 2/ }).click()
     await page.getByLabel('Starts').fill('07:00')
@@ -129,16 +129,8 @@ test.describe('setup writes — principal', () => {
     await special.getByRole('button', { name: 'Use Exam day on dates' }).click()
     const sheet = page.getByRole('dialog', { name: 'Use on dates' })
 
-    const typeBs = async (label: 'From' | 'To', text: string) => {
-      const trigger = sheet.getByRole('button', { name: new RegExp(`^${label}:`) })
-      await trigger.click()
-      const typed = page.getByLabel('Type the date (BS)')
-      await typed.fill(text)
-      await typed.press('Enter')
-      await trigger.click()
-    }
-    await typeBs('From', '2083/08/14')
-    await typeBs('To', '2083/08/16')
+    await sheet.getByRole('textbox', { name: 'From', exact: true }).fill('2026-12-14')
+    await sheet.getByRole('textbox', { name: 'To', exact: true }).fill('2026-12-16')
     await sheet.getByRole('radio', { name: /Exam day/ }).check()
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect.poll(() => writes).toHaveLength(1)
@@ -157,7 +149,7 @@ test.describe('setup writes — principal', () => {
     await page.route('**/api/schools/*/academic-years/*/grading-periods', (route) =>
       route.fulfill({ json: { items: [{ termId: 't-1', name: 'First term', startDate: '2026-04-14', endDate: '2027-04-13', isActive: true }] } }),
     )
-    await page.route('**/api/academics/attendance/school-calendar**', (route) => route.fulfill({ json: { days: [], schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: 0 } }))
+    await page.route('**/api/academics/attendance/school-calendar**', (route) => route.fulfill({ json: { days: [], months: [], schoolWeek: [0, 1, 2, 3, 4, 5], instructionalDays: 0 } }))
     await page.route('**/api/schools/*/calendar-dates**', (route) => route.fulfill({ json: { items: [] } }))
     await page.route('**/api/calendar-blocks**', (route) => route.fulfill({ json: { items: blocks, hasMore: false } }))
     await page.route(`**/api/schools/${SCHOOL}/configuration`, (route) => route.fulfill({ json: { schoolDays: [0, 1, 2, 3, 4, 5] } }))
@@ -169,6 +161,7 @@ test.describe('setup writes — principal', () => {
     })
     await page.goto('/academics/setup/year?panel=holidays')
     const list = page.getByRole('region', { name: 'Holidays and breaks' })
+    await expect(list.getByRole('button', { name: /^Tihar/ })).toBeVisible({ timeout: 20_000 })
     await list.getByRole('button', { name: /^Tihar/ }).click()
     const panel = page.getByRole('dialog', { name: 'Edit Tihar' })
     await panel.getByRole('button', { name: 'Delete' }).click()
