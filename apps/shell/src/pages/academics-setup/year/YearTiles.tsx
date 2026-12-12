@@ -24,6 +24,11 @@ function adSpan(month: PlanMonth, language: string): string {
   return from === to ? from : `${from} – ${to}`
 }
 
+/** "Fourth Term (Magh–Chaitra)" fits a card as "Fourth Term"; the sidebar keeps the full name. */
+export function shortTerm(name: string): string {
+  return name.replace(/\s*\([^)]*\)\s*$/, '').trim() || name
+}
+
 export function YearTiles({ months, terms, ledger, days, today, calendar, language, week, columns }: PlannerProps & { columns: 2 | 3 }) {
   const { t } = useTranslation('calendar')
   const n = (v: number) => localDigits(String(v), language)
@@ -52,19 +57,21 @@ export function YearTiles({ months, terms, ledger, days, today, calendar, langua
             ) : (
               <h2 className="m-0 truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{`${monthName(m, calendar, language)} ${n(m.year)}`}</h2>
             )}
-            <div className="flex min-w-0 items-center justify-between gap-1.5">
-              {term ? (
-                <span className={cn('inline-flex h-4 min-w-0 items-center truncate rounded-full px-1.5 text-[0.5625rem] font-bold leading-none', termTone(index, terms.length).chip)}>
-                  {term.name}
+            <div className="flex min-w-0 flex-col gap-0.5">
+              {term && (
+                <span className={cn('inline-flex h-4 w-fit max-w-full items-center truncate rounded-full px-1.5 text-[0.5625rem] font-bold leading-none', termTone(index, terms.length).chip)}>
+                  {shortTerm(term.name)}
                 </span>
-              ) : (
-                <span />
               )}
-              {school !== null && <span className="shrink-0 text-[0.6875rem] tabular-nums text-[rgb(var(--text-secondary))]">{t('schoolDays', { count: school, n: n(school) })}</span>}
+              <p className="m-0 truncate text-[0.625rem] leading-3 text-[rgb(var(--text-tertiary))]">
+                {[
+                  school !== null ? t('schoolDays', { count: school, n: n(school) }) : null,
+                  calendar === 'bikram_sambat' ? adSpan(m, language) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
             </div>
-            {calendar === 'bikram_sambat' && (
-              <p className="m-0 truncate text-[0.625rem] leading-3 text-[rgb(var(--text-tertiary))]">{adSpan(m, language)}</p>
-            )}
           </li>
         )
       })}
