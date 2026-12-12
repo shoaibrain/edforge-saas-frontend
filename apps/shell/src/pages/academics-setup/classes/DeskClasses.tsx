@@ -70,7 +70,7 @@ export function DeskClasses({ data, state, caption, canOpen, canAdd, stepState, 
                     {k(`stages.${group.stage.id}`)}
                     {group.stage.id !== 'other' && <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{stageSpan(names, k)}</span>}
                   </h2>
-                  <div className={cn('grid grid-cols-2 gap-2.5 md:grid-cols-3', COLS[span])}>
+                  <div className={cn('grid grid-cols-2 gap-2.5', COLS[span])}>
                     {group.items.map((row) => (
                       <GradeCard key={row.code} row={row} canEdit={canOpen} onOpen={onOpen} />
                     ))}
