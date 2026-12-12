@@ -1,0 +1,69 @@
+/**
+ * The year as twelve mini months (DeskYear 4 × 3, PhoneYearGlance 2 columns):
+ * each month's days carry the shared calendar marks (SET-A5) with the key
+ * above, the term the month belongs to, and its school days from the ledger.
+ * The current month is ringed. A Gregorian school's months have no BS grid,
+ * so each shows its name and school days only.
+ */
+import { useTranslation } from '@edforge/i18n'
+import { adMonthShort, localDigits } from '@edforge/date-utils'
+import { CalendarKey, MiniMonth } from '@edforge/ui'
+import { cn } from '@/lib/utils'
+import { monthSchoolDays, termOfMonth, type PlanMonth } from './plan'
+import { monthName, termTone, type PlannerProps } from './view'
+
+export function YearKey({ week }: Pick<PlannerProps, 'week'>) {
+  const off = [0, 1, 2, 3, 4, 5, 6].find((d) => week.days.length > 0 && !week.days.includes(d))
+  return <CalendarKey dayOff={off ?? 6} />
+}
+
+function adSpan(month: PlanMonth, language: string): string {
+  const end = new Date(`${month.end}T00:00:00Z`)
+  const from = adMonthShort(Number(month.start.slice(5, 7)), language)
+  const to = adMonthShort(end.getUTCMonth() + 1, language)
+  return from === to ? from : `${from} – ${to}`
+}
+
+export function YearTiles({ months, terms, ledger, days, today, calendar, language, week, columns }: PlannerProps & { columns: 2 | 4 }) {
+  const { t } = useTranslation('calendar')
+  const n = (v: number) => localDigits(String(v), language)
+  const daysOff = [0, 1, 2, 3, 4, 5, 6].filter((d) => week.days.length > 0 && !week.days.includes(d))
+  return (
+    <ul className={cn('m-0 grid list-none gap-2.5 p-0', columns === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 gap-2')}>
+      {months.map((m) => {
+        const index = termOfMonth(m, terms)
+        const term = index >= 0 ? terms[index] : null
+        const current = m.start <= today && today <= m.end
+        const past = m.end < today
+        const school = ledger ? monthSchoolDays(ledger, m) : null
+        return (
+          <li
+            key={m.key}
+            aria-current={current ? 'date' : undefined}
+            className={cn(
+              'relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--cal-surface))]',
+              columns === 4 ? 'p-3' : 'p-2.5',
+              current && 'ring-2 ring-[rgb(var(--text-primary))]',
+              past && '[&_h2]:text-[rgb(var(--text-secondary))]',
+            )}
+          >
+            {term && (
+              <span className={cn('absolute end-3 top-3 inline-flex h-4.5 max-w-[45%] items-center truncate rounded-full px-1.5 text-[0.625rem] font-bold', termTone(index, terms.length).chip)}>
+                {term.name}
+              </span>
+            )}
+            {calendar === 'bikram_sambat' ? (
+              <MiniMonth year={m.year} month={m.month} today={today} daysOff={daysOff.length ? daysOff : undefined} days={days} />
+            ) : (
+              <h2 className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{`${monthName(m, calendar, language)} ${n(m.year)}`}</h2>
+            )}
+            <p className="m-0 flex justify-between gap-2 text-[0.6875rem] text-[rgb(var(--text-secondary))]">
+              {school !== null ? <span className="tabular-nums">{t('schoolDays', { count: school, n: n(school) })}</span> : <span />}
+              {calendar === 'bikram_sambat' && <span>{adSpan(m, language)}</span>}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

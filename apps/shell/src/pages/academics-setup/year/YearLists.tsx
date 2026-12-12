@@ -1,112 +1,121 @@
 /**
- * The planner's lists under the timeline on tablet and desktop (P-8 screen
- * 3): the terms and the holidays and breaks, each a link to its editor for
- * people who can change the calendar (`calendar:edit`), with "Add term",
- * "Add Nepal's public holidays" and "Add" in the lists' headers.
+ * The year page's side cards on tablet and desktop (DeskYear board): the
+ * terms with how far each has run, the holidays and breaks, and the lines
+ * both layouts share. A term or a holiday opens its editor for people who can
+ * change the calendar (`calendar:edit`).
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
-import { Button, GroupedList, ListRow } from '@edforge/ui'
-import { schoolDaysBetween, type PlanTerm } from './plan'
-import type { PlannerProps } from './view'
-import { spanDays, type PlanHoliday } from './holidays'
+import { Button } from '@edforge/ui'
+import { cn } from '@/lib/utils'
+import { holidayLine, termLine, termProgress, termStateOf, termTone, type PlannerProps } from './view'
 
-export function ListSection({ id, title, actions, children }: { id: string; title: string; actions?: ReactNode; children: ReactNode }) {
+export function Card({ id, title, action, children, className }: { id: string; title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-3">
-        <h2 id={id} className="m-0 flex-1 text-xl font-bold tracking-tight text-[rgb(var(--text-primary))]">
+    <section aria-labelledby={id} className={cn('flex flex-col gap-2.5 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3.5', className)}>
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <h2 id={id} className="m-0 text-xs font-semibold uppercase tracking-[0.04em] text-[rgb(var(--text-secondary))]">
           {title}
         </h2>
-        {actions}
+        {action}
       </div>
       {children}
     </section>
   )
 }
 
-/** "1 Baishakh to 32 Asar · exams 13 to 19 Asar". */
-export function termLine(term: PlanTerm, calendar: PlannerProps['calendar'], language: string, t: (key: string, o?: Record<string, unknown>) => string): string {
-  const dates = formatSchoolDateRange(term.start, term.end, 'monthDay', { calendar, language })
-  if (!term.examStart || !term.examEnd) return dates
-  return `${dates} · ${t('year.terms.exams', { range: formatSchoolDateRange(term.examStart, term.examEnd, 'monthDay', { calendar, language }) })}`
-}
+const CHIP = { done: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]', now: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]', next: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' }
 
-export function TermsList({ terms, ledger, calendar, language, write, search, setSearch }: PlannerProps) {
+export function TermsCard({ terms, months, today, calendar, language, write }: PlannerProps) {
   const { t } = useTranslation('calendar')
-  const n = (v: number) => localDigits(String(v), language)
   return (
-    <ListSection
-      id="year-terms-list"
+    <Card
+      id="year-terms-card"
       title={t('year.terms.title')}
-      actions={
+      action={
         write && (
-          <Button variant="ghost" className="min-h-11 text-[rgb(var(--tint-ink))]" onClick={() => write.editTerm('new')}>
-            {t('year.terms.add')}
+          <Button variant="ghost" size="sm" className="min-h-11 text-[rgb(var(--tint-ink))]" aria-label={t('year.terms.add')} onClick={() => write.editTerm('new')}>
+            {t('year.terms.addShort')}
           </Button>
         )
       }
     >
-      <GroupedList footer={terms.length === 0 ? t('year.timeline.noTerms') : undefined}>
-        {terms.map((term) => {
-          const days = ledger ? schoolDaysBetween(ledger, term.start, term.end) : null
-          return (
-            <ListRow
-              key={term.id}
-              title={term.name}
-              subtitle={termLine(term, calendar, language, t)}
-              value={days === null ? undefined : <span className="tabular-nums">{t('year.terms.days', { count: days, n: n(days) })}</span>}
-              selected={!write && search.select === `term:${term.id}`}
-              onPress={() => (write ? write.editTerm(term.id) : setSearch({ select: search.select === `term:${term.id}` ? undefined : `term:${term.id}` }))}
-            />
-          )
-        })}
-      </GroupedList>
-    </ListSection>
+      {terms.length === 0 && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('year.terms.none')}</p>}
+      {terms.map((term, index) => {
+        const state = termStateOf(term, terms, today)
+        const line = termLine(term, months, calendar, language, t)
+        const tone = termTone(index, terms.length)
+        const body = (
+          <>
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className={cn('h-2.5 w-2.5 flex-none rounded-full', tone.dot)} />
+              <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold text-[rgb(var(--text-primary))]">{term.name}</span>
+              {state && <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', CHIP[state])}>{t(`year.terms.state.${state}`)}</span>}
+            </span>
+            <span className="text-xs text-[rgb(var(--text-secondary))]">
+              {line.months} · {line.exams ?? <span className="text-[rgb(var(--state-warning-fg))]">{t('year.terms.noExams')}</span>}
+            </span>
+            <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-[rgb(var(--cal-track))]">
+              {/* allow-presentation-style: the fill is the measured share of the term gone */}
+              <span className={cn('block h-full', tone.dot)} style={{ width: `${Math.round(termProgress(term, today) * 100)}%` }} />
+            </span>
+          </>
+        )
+        const row = 'flex w-full flex-col gap-1.5 border-t border-[rgb(var(--border-primary)/0.2)] pt-2.5 text-start'
+        return write ? (
+          <button key={term.id} type="button" onClick={() => write.editTerm(term.id)} className={cn(row, 'min-h-11 rounded-sm')}>
+            {body}
+          </button>
+        ) : (
+          <div key={term.id} className={row}>
+            {body}
+          </div>
+        )
+      })}
+    </Card>
   )
 }
 
-/** "15 Ashwin to 2 Kartik · 15 days". */
-export function holidayLine(holiday: PlanHoliday, calendar: PlannerProps['calendar'], language: string, t: (key: string, o?: Record<string, unknown>) => string): string {
-  const end = holiday.endDate && holiday.endDate.slice(0, 10) !== holiday.date.slice(0, 10) ? holiday.endDate : null
-  const dates = end ? formatSchoolDateRange(holiday.date, end, 'monthDay', { calendar, language }) : formatSchoolDate(holiday.date, 'monthDay', { calendar, language })
-  const days = spanDays(holiday.date, end ?? undefined)
-  return `${dates} · ${t('year.terms.days', { count: days, n: localDigits(String(days), language) })}`
-}
-
-export function HolidaysList({ holidays, holidaysRead, calendar, language, write }: PlannerProps) {
+export function HolidaysCard({ holidays, holidaysRead, calendar, language, write }: PlannerProps) {
   const { t } = useTranslation('calendar')
   return (
-    <ListSection
-      id="year-holidays-list"
+    <Card
+      id="year-holidays-card"
       title={t('year.holidays.title')}
-      actions={
-        write && (
-          <span className="flex flex-wrap items-center">
-            {write.addPublicHolidays && (
-              <Button variant="ghost" className="min-h-11 text-[rgb(var(--tint-ink))]" onClick={write.addPublicHolidays}>
-                {t('year.holidays.addPublic')}
-              </Button>
-            )}
-            <Button variant="ghost" className="min-h-11 text-[rgb(var(--tint-ink))]" onClick={() => write.editHoliday('new')}>
-              {t('year.holidays.add')}
-            </Button>
-          </span>
+      action={
+        write?.addPublicHolidays && (
+          <Button variant="ghost" size="sm" className="min-h-11 text-[rgb(var(--tint-ink))]" onClick={write.addPublicHolidays}>
+            {t('year.holidays.addPublic')}
+          </Button>
         )
       }
     >
-      <GroupedList footer={holidaysRead && holidays.length === 0 ? t('year.holidays.none') : undefined}>
-        {holidays.map((holiday) => (
-          <ListRow
-            key={holiday.holidayId}
-            title={holiday.name}
-            subtitle={holidayLine(holiday, calendar, language, t)}
-            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${holiday.kind}`) }}
-            onPress={write ? () => write.editHoliday(holiday.holidayId) : undefined}
-          />
-        ))}
-      </GroupedList>
-    </ListSection>
+      {holidaysRead && holidays.length === 0 && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('year.holidays.none')}</p>}
+      {holidays.length > 0 && (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {holidays.map((holiday) => {
+            const body = (
+              <>
+                <span className="block text-sm font-medium text-[rgb(var(--text-primary))]">{holiday.name}</span>
+                <span className="block text-xs text-[rgb(var(--text-secondary))]">
+                  {holidayLine(holiday, calendar, language, t)} · {t(`year.holiday.kinds.${holiday.kind}`)}
+                </span>
+              </>
+            )
+            return (
+              <li key={holiday.holidayId} className="border-t border-[rgb(var(--border-primary)/0.2)] first:border-t-0">
+                {write ? (
+                  <button type="button" onClick={() => write.editHoliday(holiday.holidayId)} className="block min-h-11 w-full py-1.5 text-start">
+                    {body}
+                  </button>
+                ) : (
+                  <div className="py-1.5">{body}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Card>
   )
 }

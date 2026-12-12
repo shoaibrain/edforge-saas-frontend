@@ -6,6 +6,7 @@
  * set up says the week locks once it opens; while a year is open there is no
  * Change.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -21,8 +22,19 @@ import { schoolWeekBody } from '../SchoolWeek'
 
 const auth = vi.hoisted(() => ({ admin: true }))
 
-vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => ({}), useNavigate: () => vi.fn() }))
+vi.mock('@edforge/abac', () => {
+  const allowed = (_action: string, _resource: string) => true
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: auth.admin ? 'TenantAdmin' : 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
@@ -132,7 +144,7 @@ describe('when the week can change', () => {
     servePlanner()
     renderPage()
     const week = await screen.findByRole('region', { name: 'School week' })
-    await waitFor(() => expect(within(week).getByText(/Locked while 2083 is open/)).toBeInTheDocument())
+    expect(await within(week).findByRole('note')).toHaveTextContent('Locked for 2083. Change it in 2084.')
     expect(within(week).queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
   })
 })

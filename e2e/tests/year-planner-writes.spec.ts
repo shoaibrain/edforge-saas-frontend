@@ -150,7 +150,7 @@ test.describe('year planner writes (S5-09)', () => {
   test('adds a staff day', async ({ page }) => {
     const writes = await servePlanner(page, { blocks: [dashain] })
     await open(page, '/academics/setup/year')
-    await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByRole('button', { name: 'Add holiday', exact: true }).click()
     const add = page.getByRole('dialog').last()
     await add.getByLabel(/^Name/).fill("Teachers' day")
     await add.getByRole('radio', { name: 'Staff day' }).check()

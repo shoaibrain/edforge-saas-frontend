@@ -7,6 +7,7 @@
  * GRADING_PERIOD_IN_USE) and stays, with a plain message. Only
  * `calendar:edit` opens the editor.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReducer } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -22,12 +23,18 @@ import { servePlanner } from './planner-server'
 const perms = vi.hoisted(() => ({ calendar: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), rerender: null as null | (() => void) }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true),
-}))
+vi.mock('@edforge/abac', () => {
+  const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'StandardUser' } }) }))
@@ -222,14 +229,14 @@ describe('edit a term (PUT)', () => {
 })
 
 describe('who can write, and where', () => {
-  it('without calendar:edit a term only reads its numbers, and there is no Add term', async () => {
+  it('without calendar:edit a term is listed but opens no editor, and there is no Add term', async () => {
     perms.calendar = false
     const api = servePlanner()
     renderPage()
     const list = await screen.findByRole('region', { name: 'Terms' })
+    expect(await within(list).findByText('Term 3')).toBeInTheDocument()
     expect(within(list).queryByRole('button', { name: 'Add term' })).not.toBeInTheDocument()
-    fireEvent.click(await within(list).findByRole('button', { name: /^Term 3/ }))
-    expect(await screen.findByRole('region', { name: 'Selected' })).toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: /^Term 3/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.writes).toHaveLength(0)
   })
@@ -252,5 +259,19 @@ describe('who can write, and where', () => {
     fireEvent.click(await within(group).findByRole('button', { name: /^Term 2/ }))
     expect(await screen.findByRole('dialog', { name: 'Edit Term 2' })).toBeInTheDocument()
     expect(within(group).getByRole('button', { name: 'Add term' })).toBeInTheDocument()
+  })
+
+  it('saves a term from the phone sheet (PhoneTermSheet) with the same PUT', async () => {
+    setPhone()
+    const api = servePlanner()
+    renderPage()
+    const group = (await screen.findByRole('heading', { name: 'Terms' })).closest('section') as HTMLElement
+    expect(await within(group).findByText('Now')).toBeInTheDocument()
+    fireEvent.click(await within(group).findByRole('button', { name: /^Term 3/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit Term 3' })
+    fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: 'Third term' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save term' }))
+    await waitFor(() => expect(api.writes).toEqual([{ method: 'PUT', path: `${PATH}/gp-3`, body: { name: 'Third term' } }]))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

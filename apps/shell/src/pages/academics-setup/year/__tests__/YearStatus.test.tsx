@@ -6,6 +6,7 @@
  * year's first day; a refusal of the transition can be overridden with a
  * reason; an open year that isn't current can be made current.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -22,10 +23,19 @@ import { canOverride, confirmMatches, openYearBody } from '../status'
 const perms = vi.hoisted(() => ({ calendar: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true),
+vi.mock('@edforge/abac', () => {
+  const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => nav.search,
+  useNavigate: () => vi.fn(),
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => nav.search, useNavigate: () => vi.fn() }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))

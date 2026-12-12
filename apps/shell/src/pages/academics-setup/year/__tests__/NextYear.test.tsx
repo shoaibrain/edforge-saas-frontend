@@ -6,6 +6,7 @@
  * one POST each and the planner shows 2084. The BS year edge: 2027-04-13 is
  * the last day of 2083 and 2027-04-14 is 1 Baishakh 2084.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -23,10 +24,19 @@ import type { PlanYear } from '../plan'
 const perms = vi.hoisted(() => ({ calendar: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true),
+vi.mock('@edforge/abac', () => {
+  const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => nav.search,
+  useNavigate: () => nav.navigate,
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => nav.search, useNavigate: () => nav.navigate }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))

@@ -8,6 +8,7 @@
  * provisional status, skip dates the year already has and keep the seed's
  * `source` on each block.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReducer } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -23,12 +24,18 @@ import { servePlanner } from './planner-server'
 const perms = vi.hoisted(() => ({ calendar: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), rerender: null as null | (() => void) }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true),
-}))
+vi.mock('@edforge/abac', () => {
+  const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'StandardUser' } }) }))
@@ -127,7 +134,7 @@ describe('create and delete (POST, DELETE /calendar-blocks)', () => {
   it('adds a staff day with one POST that closes it to students only', async () => {
     const api = servePlanner({ blocks: blocks2083() })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add holiday' }))
     const panel = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(panel).getByLabelText(/^Name/), { target: { value: "Teachers' day" } })
     fireEvent.click(within(panel).getByRole('radio', { name: 'Staff day' }))
@@ -156,7 +163,7 @@ describe('create and delete (POST, DELETE /calendar-blocks)', () => {
   it('adds a public holiday as a national observance that closes the school', async () => {
     const api = servePlanner({ blocks: [] })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add holiday' }))
     const panel = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(panel).getByLabelText(/^Name/), { target: { value: 'Ghatasthapana' } })
     fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(6, 20) } })
@@ -261,7 +268,7 @@ describe('school days it closes (#976 QA P2)', () => {
     const lakshmi = { blockId: 'hol-lakshmi', blockName: 'Lakshmi Puja', blockDescriptor: 'religious_festival', startDate: bs(7, 25), endDate: bs(7, 25), childEventType: 'holiday', childDateCount: 1 }
     servePlanner({ blocks: [lakshmi] })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add holiday' }))
     const add = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(add).getByLabelText('From'), { target: { value: bs(7, 25) } })
     expect((await closes(add)).textContent).toBe('Closes the school for 0 school days')
@@ -315,7 +322,7 @@ describe('who can write', () => {
     renderPage()
     const list = await holidaysList()
     expect(await within(list).findByText('Dashain')).toBeInTheDocument()
-    expect(within(list).queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add holiday' })).not.toBeInTheDocument()
     expect(within(list).queryByRole('button', { name: /^Dashain/ })).not.toBeInTheDocument()
   })
 
@@ -325,6 +332,7 @@ describe('who can write', () => {
     renderPage()
     const heading = await screen.findByRole('heading', { name: 'Holidays and breaks' })
     const group = heading.closest('section') as HTMLElement
+    fireEvent.click(await within(group).findByRole('button', { name: /^All 5 holidays and breaks/ }))
     fireEvent.click(await within(group).findByRole('button', { name: /^Summer vacation/ }))
     expect(await screen.findByRole('dialog', { name: 'Edit Summer vacation' })).toBeInTheDocument()
   })

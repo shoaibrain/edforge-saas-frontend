@@ -13,6 +13,8 @@ export interface YearSearch {
   panel?: YearPanel
   /** What is selected: `term:<id>`, `holiday:<id>` (`new` adds one) or `month:<n>` (1–12). */
   select?: string
+  /** The phone's year at a glance (PhoneYearGlance). */
+  view?: 'glance'
 }
 
 const SELECT = /^(term:.+|holiday:.+|month:(?:[1-9]|1[0-2]))$/
@@ -22,6 +24,7 @@ export function validateYearSearch(search: Record<string, unknown>): YearSearch 
   if (typeof search.year === 'string' && search.year.trim()) out.year = search.year
   if (typeof search.panel === 'string' && (YEAR_PANELS as readonly string[]).includes(search.panel)) out.panel = search.panel as YearPanel
   if (typeof search.select === 'string' && SELECT.test(search.select)) out.select = search.select
+  if (search.view === 'glance') out.view = 'glance'
   return out
 }
 
