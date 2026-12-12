@@ -249,7 +249,7 @@ describe('desktop year page (DeskYear)', () => {
   it('shows the first-run entry when the school has no year', async () => {
     serve({ years: [] })
     renderPage()
-    expect(await screen.findByText('No school year yet')).toBeInTheDocument()
+    expect(await screen.findByText('Start your first school year')).toBeInTheDocument()
     expect(api.apiGet).not.toHaveBeenCalled()
   })
 

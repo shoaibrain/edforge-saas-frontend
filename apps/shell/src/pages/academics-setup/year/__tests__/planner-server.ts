@@ -22,6 +22,8 @@ export function servePlanner({
   schoolDays = [0, 1, 2, 3, 4, 5],
   blocks = [] as unknown[],
   seed = null as unknown,
+  /** The seed read's `appliedFallback`; by default `exact` with a seed and `none` without. */
+  fallback = undefined as 'exact' | 'country' | 'none' | undefined,
 } = {}) {
   const writes: Captured[] = []
   const reads: string[] = []
@@ -62,7 +64,7 @@ export function servePlanner({
     http.get('*/academics/attendance/school-calendar', read('school-calendar', () => ledger)),
     http.get('*/schools/:sid/calendar-dates', read('calendar-dates', () => calendarDates2083())),
     http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays }))),
-    http.get('*/holiday-seeds', read('holiday-seeds', () => ({ appliedFallback: seed ? 'exact' : 'none', seed }) as JsonBodyType)),
+    http.get('*/holiday-seeds', read('holiday-seeds', () => ({ appliedFallback: fallback ?? (seed ? 'exact' : 'none'), seed }) as JsonBodyType)),
     http.post('*/schools/*', write('POST')),
     http.put('*/schools/*', write('PUT')),
     http.patch('*/schools/*', write('PATCH')),

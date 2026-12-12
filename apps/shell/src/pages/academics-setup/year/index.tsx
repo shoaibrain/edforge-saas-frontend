@@ -11,12 +11,12 @@
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Archive } from 'lucide-react'
+import { Archive, CalendarDays, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { formatSchoolDate, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { toast } from 'sonner'
-import { Button, EmptyState, InlineAlert, MobilePageFrame, useAccountBack, useConfirm } from '@edforge/ui'
+import { Button, InlineAlert, MobilePageFrame, useAccountBack, useConfirm } from '@edforge/ui'
 import { useActiveSchool, useTenant } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { useAuthStore } from '@/stores/auth.store'
@@ -35,6 +35,7 @@ import { OpenYearDialog } from './OpenYear'
 import { EditYearPanel } from './EditYear'
 import { useYearStatus } from './status'
 import { StartYearDialog } from './StartYear'
+import { FirstYearForm } from './FirstYear'
 import { bsYearDates, laterPlanningYear, nextYearAfter } from './nextYear'
 import { bsYearOf } from './plan'
 import { yearDayInputs } from './yearMarks'
@@ -117,11 +118,48 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     )
   }
 
+  const weekNow = data.config?.schoolDays?.length ? [...data.config.schoolDays] : []
+  const setView = (view: YearSearch['view']) =>
+    void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, view, select: undefined }), replace: true } as never)
+
+  if (search.view === 'start' && canEditCalendar) {
+    return (
+      <FirstYearForm
+        schoolId={schoolId}
+        years={data.years}
+        week={weekNow}
+        canChangeWeek={isAdmin && !data.years.some((y) => y.status === 'active')}
+        archetype={archetype ?? 'PABSON'}
+        calendar={calendar}
+        language={language}
+        today={today}
+        phone={phone}
+        onCancel={() => setView(undefined)}
+        onStarted={(id) => void navigate({ to: '/academics/setup/year', search: { year: id }, replace: true } as never)}
+      />
+    )
+  }
+
   if (!data.year) {
-    // No year at all (the server's NO_CURRENT_AY): the first-run entry. Starting a first year is SET-B3's flow.
-    const empty = <EmptyState title={t('year.firstRun.title')} description={t('year.firstRun.body')} />
+    // No year at all (the server's NO_CURRENT_AY): the first-run entry into the Start a school year form.
+    const startYear = canEditCalendar ? () => setView('start') : null
+    const empty = (
+      <div className="mx-auto mt-14 flex max-w-sm flex-col items-center gap-3 px-6 text-center">
+        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgb(var(--area-academics))] text-[rgb(var(--text-inverted))]">
+          <CalendarDays className="h-7.5 w-7.5" />
+        </span>
+        <h2 className="m-0 text-[1.375rem] font-bold leading-7 text-[rgb(var(--text-primary))]">{t('year.firstRun.title')}</h2>
+        <p className="m-0 text-[0.9375rem] leading-[1.375rem] text-[rgb(var(--text-secondary))]">{t('year.firstRun.body')}</p>
+        {startYear && !phone && (
+          <Button className="mt-2 min-h-11" onClick={startYear}>
+            <Check className="h-4.5 w-4.5" aria-hidden="true" />
+            {t('year.firstRun.start')}
+          </Button>
+        )}
+      </div>
+    )
     return phone ? (
-      <MobilePageFrame chrome="pushed" title={title} back={back}>
+      <MobilePageFrame chrome="pushed" title={title} back={back} primaryAction={startYear ? { label: t('year.firstRun.start'), icon: Check, onPress: startYear } : undefined}>
         {empty}
       </MobilePageFrame>
     ) : (

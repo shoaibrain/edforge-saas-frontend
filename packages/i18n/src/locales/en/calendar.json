@@ -306,8 +306,166 @@
       "today": "today is {{date}}"
     },
     "firstRun": {
-      "title": "No school year yet",
-      "body": "Set up the school's year first: its dates, terms and holidays. Classes, the school day and rooms build on it."
+      "title": "Start your first school year",
+      "body": "The year sets the days the school is open. Grades, the school day and attendance all follow from it.",
+      "start": "Start school year"
+    },
+    "firstYear": {
+      "title": "Start a school year",
+      "newChip": "New",
+      "lede": "Set the dates, terms and holidays once. Grades, the school day and attendance all follow from the year.",
+      "back": "School setup",
+      "cancel": "Cancel",
+      "submit": "Start school year",
+      "optional": "optional",
+      "stepDone": "Complete",
+      "stepError": "Needs a fix",
+      "errorSummary_one": "{{n}} thing to fix before the year can start",
+      "errorSummary_other": "{{n}} things to fix before the year can start",
+      "steps": {
+        "dates": {
+          "title": "Name and dates",
+          "description": "The days this school year runs. Years can't overlap."
+        },
+        "terms": {
+          "title": "Terms",
+          "description": "How the year splits for exams and report cards."
+        },
+        "holidays": {
+          "title": "Holidays and breaks",
+          "description": "Days the school is closed. They come off the attendance count."
+        },
+        "week": {
+          "title": "School week",
+          "description": "The days the school is open."
+        }
+      },
+      "name": "Name",
+      "nameHelp": "As people say it",
+      "starts": "Starts",
+      "ends": "Ends",
+      "presets": {
+        "label": "How the year splits",
+        "three": "Three terms",
+        "threeHint": "First, Second, Final",
+        "two": "Two terms",
+        "twoHint": "Half-yearly, Final",
+        "later": "Later",
+        "laterHint": "No terms yet"
+      },
+      "termNames": {
+        "first": "First term",
+        "second": "Second term",
+        "final": "Final term",
+        "halfYearly": "Half-yearly"
+      },
+      "termNote": "Terms touch end to end, so every school day belongs to one. Exam weeks go inside each term later.",
+      "termLater": "Add the terms later from the year page.",
+      "termName": "Name of term {{n}}",
+      "termBreaks": "{{names}} in this term",
+      "holidays": {
+        "list": "{{archetype}} {{year}} list",
+        "listHint_one": "{{n}} holiday and break · {{days}} days",
+        "listHint_other": "{{n}} holidays and breaks · {{days}} days",
+        "empty": "Start empty",
+        "emptyHint": "Add your own later",
+        "none": "No public-holiday list for this year",
+        "failed": "The public-holiday list can't be read right now.",
+        "retry": "Try again",
+        "country": "From the country's list",
+        "label": "Holidays and breaks from the list",
+        "days_one": "{{n}} day",
+        "days_other": "{{n}} days",
+        "more": "+ {{n}} more",
+        "fewer": "Show fewer",
+        "tooLong": "Longer than {{max}} days",
+        "tooLongList": "{{names}}: longer than {{max}} days, so it can't be added in one piece. Add it in parts from the year page."
+      },
+      "week": {
+        "label": "School days",
+        "locked": "Only organization admins change the school week.",
+        "note": "The week stays fixed while the year is open, so attendance counts the same days all year."
+      },
+      "problems": {
+        "name": "Give the year a name of 4 to 20 characters.",
+        "datesRequired": "Pick the first and the last day.",
+        "datesOrder": "The last day comes after the first.",
+        "overlap": "These dates overlap {{year}}. Years can't overlap.",
+        "termsShort": "The year is too short for these terms. Pick fewer terms or longer dates.",
+        "termName": "Give every term a name.",
+        "week": "Pick at least one school day."
+      },
+      "rail": {
+        "label": "Summary",
+        "eyebrow": "New school year",
+        "title": "School year {{year}}",
+        "untitled": "New school year",
+        "planning": "Planning",
+        "current": "Becomes current",
+        "terms_one": "{{n}} term",
+        "terms_other": "{{n}} terms",
+        "noTerms": "No terms yet",
+        "holidays_one": "{{n}} holiday or break",
+        "holidays_other": "{{n}} holidays and breaks",
+        "noHolidays": "No holidays yet",
+        "days_one": "About {{n}} school day, {{week}}",
+        "days_other": "About {{n}} school days, {{week}}",
+        "ready": "Ready to start",
+        "checks": {
+          "overlap": "Dates don't overlap another year",
+          "cover": "Terms cover the whole year",
+          "apart": "Terms don't overlap",
+          "termsLater": "Terms: added later",
+          "tooLong_one": "{{n}} break is longer than {{max}} days and won't be added",
+          "tooLong_other": "{{n}} breaks are longer than {{max}} days and won't be added",
+          "exams": "Exam weeks: added later, inside each term"
+        },
+        "status": {
+          "ok": "Passed",
+          "warn": "Warning",
+          "error": "Needs a fix",
+          "pending": "Not yet"
+        },
+        "record": "Ed-Fi record",
+        "records": {
+          "session": "Not made yet",
+          "none": "None yet",
+          "dates_one": "{{n}}, one per closed day",
+          "dates_other": "{{n}}, one per closed day"
+        },
+        "next": "Next: Grades and classes, then School day."
+      },
+      "result": {
+        "started": "School year {{year}} is set up.",
+        "partTitle": "{{year}} is saved, but not everything else is",
+        "yearSaved": "The year {{year}} is saved.",
+        "terms": "{{saved}} of {{total}} terms saved.",
+        "holidays": "{{added}} of {{total}} holidays and breaks added.",
+        "holidaysSkipped": "Holidays and breaks weren't added, because a term didn't save.",
+        "notAdded": "Not added: {{names}}.",
+        "week": {
+          "saved": "School week saved.",
+          "failed": "The school week wasn't saved.",
+          "skipped": "The school week wasn't changed, because a term didn't save."
+        },
+        "conflictTitle": "{{name}} wasn't added",
+        "conflict": "These days were changed by hand on the calendar, and a holiday can't be added over them: {{dates}}. Change those days back on the calendar, or add the holiday on other days from the year page.",
+        "finish": "Add what's missing from the year page.",
+        "show": "Show {{year}}"
+      },
+      "phone": {
+        "title": "New school year",
+        "yearGroup": "Year",
+        "range": "{{range}}. Years can't overlap.",
+        "noOverlap": "Years can't overlap.",
+        "fill": "Fill in for me",
+        "threeTerms": "Three terms",
+        "threeTermsSub": "First, Second and Final. You can change them.",
+        "holidays": "{{archetype}} public holidays",
+        "holidaysSub_one": "{{n}} holiday or break, {{days}} days",
+        "holidaysSub_other": "{{n}} holidays and breaks, {{days}} days",
+        "holidaysNone": "Public holidays"
+      }
     }
   },
   "periods": {

@@ -7,6 +7,8 @@ export interface SummaryRailProps {
   /** Small caps line above the title, e.g. "New course". */
   eyebrow?: string
   title?: ReactNode
+  /** A picture beside the eyebrow and title, e.g. a 60px icon tile. */
+  hero?: ReactNode
   /** Live preview under the title (chips, one-line facts). */
   preview?: ReactNode
   checksTitle?: string
@@ -20,6 +22,8 @@ export interface SummaryRailProps {
   record?: ReactNode
   /** Save and cancel. */
   actions?: ReactNode
+  /** `tint`: the actions sit on a soft tint band, as the setup forms have them. @default 'neutral' */
+  actionsTone?: 'neutral' | 'tint'
   footnote?: ReactNode
   className?: string
 }
@@ -42,6 +46,7 @@ export function SummaryRail({
   label,
   eyebrow,
   title,
+  hero,
   preview,
   checksTitle,
   checks,
@@ -50,6 +55,7 @@ export function SummaryRail({
   recordTitle,
   record,
   actions,
+  actionsTone = 'neutral',
   footnote,
   className,
 }: SummaryRailProps) {
@@ -63,8 +69,13 @@ export function SummaryRail({
     >
       {(eyebrow || title || preview) && (
         <div className="border-b border-[rgb(var(--border-secondary))] px-4 py-4">
-          {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{eyebrow}</p>}
-          {title && <p className="mt-1 text-lg font-semibold leading-snug text-[rgb(var(--text-primary))]">{title}</p>}
+          <div className="flex items-center gap-3.5">
+            {hero}
+            <div className="min-w-0">
+              {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{eyebrow}</p>}
+              {title && <p className="mt-1 text-lg font-semibold leading-snug text-[rgb(var(--text-primary))]">{title}</p>}
+            </div>
+          </div>
           {preview && <div className="mt-2.5 flex flex-col gap-2">{preview}</div>}
         </div>
       )}
@@ -72,7 +83,14 @@ export function SummaryRail({
       {changes && <Block title={changesTitle}>{changes}</Block>}
       {record && <Block title={recordTitle}>{record}</Block>}
       {(actions || footnote) && (
-        <div className="flex flex-col gap-2 bg-[rgb(var(--background-tertiary)/0.5)] px-4 py-4">
+        <div
+          className={cn(
+            'flex flex-col gap-2 px-4 py-4',
+            actionsTone === 'tint'
+              ? 'border-t border-[rgb(var(--tint)/0.2)] bg-[rgb(var(--tint-soft)/0.5)]'
+              : 'bg-[rgb(var(--background-tertiary)/0.5)]',
+          )}
+        >
           {actions}
           {footnote && <p className="text-center text-xs text-[rgb(var(--text-tertiary))]">{footnote}</p>}
         </div>
