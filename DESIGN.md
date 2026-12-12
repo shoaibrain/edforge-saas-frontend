@@ -36,10 +36,11 @@ This file is a derived index. Canonical contracts live in:
 
 1. `docs/design/edforge-phone-experience.md` for approved phone behavior and anywhere it explicitly supersedes older guidance.
 2. `docs/design/edforge-application-northstar.md` for the application-wide direction, the seven approved decisions, and the remaining epic-lock checks.
-3. `docs/design/edforge-apple-hig-system.md` for mobile-first primitives, accessibility, request budgets, and module rules.
-4. `docs/design-system/README.md`, `page-recipes.md`, `component-states.md`, `forms.md`, and `header-zone-spec.md` for shared operator patterns.
-5. `docs/design-system/roadmap-v2.md` for refinement governance.
-6. `docs/responsiveness-sprint-plan.md` for responsive validation.
+3. `docs/design/metric-definition-inventory.md` for metric/state definitions and the cross-surface reconciliation contract.
+4. `docs/design/edforge-apple-hig-system.md` for mobile-first primitives, accessibility, request budgets, and module rules.
+5. `docs/design-system/README.md`, `page-recipes.md`, `component-states.md`, `forms.md`, and `header-zone-spec.md` for shared operator patterns.
+6. `docs/design-system/roadmap-v2.md` for refinement governance.
+7. `docs/responsiveness-sprint-plan.md` for responsive validation.
 
 **Key Characteristics:**
 

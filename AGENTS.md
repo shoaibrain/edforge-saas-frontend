@@ -30,8 +30,10 @@ rules live in `docs/design-system/` and `docs/design/`; where
 `docs/design/edforge-phone-experience.md` explicitly supersedes older HIG
 guidance, it wins. `docs/design/edforge-application-northstar.md` is the
 application-wide brief; its seven decisions are approved, and §14 defines the
-remaining epic-lock checks. Retired landing/marketing surfaces and AdminWeb
-are outside the Impeccable integration scope.
+remaining epic-lock checks. Read `docs/design/metric-definition-inventory.md`
+before changing a displayed metric or attendance state. Retired
+landing/marketing surfaces and AdminWeb are outside the Impeccable integration
+scope.
 
 ## UI change protocol (Impeccable)
 

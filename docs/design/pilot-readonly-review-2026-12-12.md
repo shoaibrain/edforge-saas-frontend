@@ -173,3 +173,8 @@ The seven decisions are approved. The implementation epic should not be consider
 6. The owner reviews the updated scale model and phone evidence.
 
 Only then should the shared patterns fan out across the remaining modules.
+
+Follow-up artifacts now ready for owner review:
+
+- `docs/design/metric-definition-inventory.md` covers item 1 and the state contract in item 3.
+- `docs/design/prototypes/principal-classroom-backlog/` covers item 2 with interactive By classroom and By date compositions, rendered boards, and validation measurements.

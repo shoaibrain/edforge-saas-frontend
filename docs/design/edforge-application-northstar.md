@@ -1,6 +1,6 @@
 # EdForge application north star
 
-**Status:** seven core decisions approved by the owner on 12 December 2026; epic lock pending the pilot-informed scale model and authenticated phone evidence
+**Status:** seven core decisions approved by the owner on 12 December 2026; metric inventory and scale prototype ready for owner review; epic lock pending metric reconciliation and authenticated phone evidence
 **Pilot review:** `docs/design/pilot-readonly-review-2026-12-12.md`
 **Mode:** Operate, with Read for receipts, reports, and document-like records
 **Scope:** signed-out access, staff product, phone/tablet/desktop, Settings, calendar, and student/parent portal concepts
@@ -518,3 +518,8 @@ The seven decisions are approved, but broad implementation should not start unti
 6. The owner accepts the updated scale model and phone evidence.
 
 The production pilot review is the evidence baseline for these checks. Until they pass, implementation stays in narrow contract/prototype slices rather than a whole-epic fan-out.
+
+Working artifacts for the next review:
+
+- `docs/design/metric-definition-inventory.md` — canonical metric/state definitions, source-backed mismatches, read-model contracts, and required fixtures.
+- `docs/design/prototypes/principal-classroom-backlog/` — interactive By classroom and By date compositions with desktop/tablet/phone and light/dark boards, plus validation results.

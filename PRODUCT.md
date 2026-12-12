@@ -62,6 +62,7 @@ Canonical product and design evidence includes:
 - `docs/design/edforge-phone-experience.md`
 - `docs/design/edforge-application-northstar.md`
 - `docs/design/pilot-readonly-review-2026-12-12.md`
+- `docs/design/metric-definition-inventory.md`
 - `docs/responsiveness-sprint-plan.md`
 - `docs/design-system/visual-review-2026-12.md`
 

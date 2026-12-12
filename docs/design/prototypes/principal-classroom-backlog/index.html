@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Attendance backlog · EdForge design prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f2f4f3;
+      --surface: #ffffff;
+      --tertiary: #eaedec;
+      --primary: #1d3533;
+      --secondary: #4e6663;
+      --tertiary-text: #5c6c6b;
+      --border: #dce2e0;
+      --tint: #2b6f7a;
+      --tint-soft: #dcedee;
+      --tint-ink: #1f4f56;
+      --on-tint: #ffffff;
+      --missing-bg: #fdf0d5;
+      --missing-fg: #8a5300;
+      --danger-bg: #fbe3e1;
+      --danger-fg: #8d2a25;
+      --focus: #45959a;
+      --shadow: 0 1px 2px rgb(29 53 51 / 0.05);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #0e1312;
+      --surface: #1a2120;
+      --tertiary: #283130;
+      --primary: #e4ede8;
+      --secondary: #b8c7c0;
+      --tertiary-text: #93a69e;
+      --border: #2e3837;
+      --tint: #5fb0b5;
+      --tint-soft: #1c3537;
+      --tint-ink: #a9dadd;
+      --on-tint: #0f1715;
+      --missing-bg: #3a2e14;
+      --missing-fg: #f2c46b;
+      --danger-bg: #3f2220;
+      --danger-fg: #f1aca6;
+      --focus: #5fb0b5;
+      --shadow: none;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--page); }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--primary);
+      font-family: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--tint); }
+    ::selection { background: var(--tint-soft); color: var(--tint-ink); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .app { max-width: 1400px; margin: 0 auto; padding: 22px 24px 40px; }
+    .breadcrumb { color: var(--secondary); font-size: 13px; margin-bottom: 16px; }
+    .breadcrumb span { color: var(--tertiary-text); padding: 0 7px; }
+    .page-head { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .page-head > div:first-child { min-width: 260px; flex: 1; }
+    h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.025em; margin: 0 0 7px; font-weight: 700; }
+    .subtitle { margin: 0; color: var(--secondary); font-size: 15px; }
+    .subtitle strong { color: var(--primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+    .head-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .segmented { display: inline-flex; padding: 3px; gap: 3px; background: var(--tertiary); border-radius: 11px; }
+    .segmented button {
+      min-height: 44px; border: 0; border-radius: 8px; padding: 0 14px;
+      background: transparent; color: var(--secondary); font-weight: 600;
+    }
+    .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+    .button {
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 0 15px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--primary); font-weight: 600; text-decoration: none;
+    }
+    .button.primary { background: var(--tint); color: var(--on-tint); border-color: var(--tint); }
+    .button.quiet { color: var(--tint); }
+    .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 20px 0 12px; }
+    .search-wrap { position: relative; flex: 1 1 280px; max-width: 430px; }
+    .search-wrap svg { position: absolute; left: 13px; top: 14px; color: var(--tertiary-text); }
+    input[type="search"] {
+      width: 100%; min-height: 44px; padding: 9px 12px 9px 40px; font-size: 16px;
+      color: var(--primary); background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+    }
+    input::placeholder { color: var(--tertiary-text); }
+    .chips { display: flex; gap: 7px; overflow-x: auto; max-width: 100%; padding: 2px; scrollbar-width: thin; }
+    .chip {
+      flex: 0 0 auto; min-height: 44px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--secondary); font-weight: 550;
+    }
+    .chip[aria-pressed="true"] { background: var(--tint-soft); color: var(--tint-ink); border-color: var(--tint); }
+    .result-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--secondary); font-size: 13px; margin: 8px 0 14px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-key { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .group { margin-top: 18px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
+    .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--tertiary); }
+    .group-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .group-head p { margin: 0; color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+    details.group > summary.group-head { cursor: pointer; list-style: none; }
+    details.group > summary.group-head::-webkit-details-marker { display: none; }
+    details.group > summary.group-head .disclosure { color: var(--tint); font-weight: 650; white-space: nowrap; }
+    details.group > summary.group-head .disclosure::before { content: 'Show'; }
+    details.group[open] > summary.group-head .disclosure::before { content: 'Hide'; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th { padding: 10px 14px; text-align: left; color: var(--tertiary-text); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.045em; border-bottom: 1px solid var(--border); }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    .room-name { display: block; color: var(--primary); font-weight: 650; font-size: 14px; overflow-wrap: anywhere; }
+    .room-sub { display: block; color: var(--secondary); font-size: 12px; margin-top: 2px; }
+    .teacher { color: var(--secondary); font-size: 13px; }
+    .days { display: grid; grid-template-columns: repeat(5, minmax(36px, 1fr)); gap: 4px; min-width: 220px; }
+    .day { display: grid; place-items: center; min-height: 29px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .day small { display: block; font-size: 10px; font-weight: 550; line-height: 1; margin-top: 1px; opacity: 0.85; }
+    .missing { background: var(--missing-bg); color: var(--missing-fg); }
+    .taken { background: var(--tint-soft); color: var(--tint-ink); }
+    .no-class { background: var(--tertiary); color: var(--tertiary-text); }
+    .missing-count { color: var(--missing-fg); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .action {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+      padding: 0 10px; border: 1px solid var(--border); border-radius: 9px;
+      background: var(--surface); color: var(--tint); font-weight: 650; font-size: 13px; text-decoration: none; white-space: nowrap;
+    }
+    .action:hover, .button:hover, .chip:hover { background: var(--tertiary); }
+    .action:hover { color: var(--tint-ink); }
+    .phone-list { display: none; }
+    .preview {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      margin: 14px 0; padding: 13px 15px; border: 1px solid var(--tint); border-radius: 12px;
+      background: var(--tint-soft); color: var(--tint-ink);
+    }
+    .preview strong { display: block; font-size: 14px; }
+    .preview p { margin: 2px 0 0; color: var(--tint-ink); font-size: 13px; }
+    .preview[hidden] { display: none; }
+    .icon-button { min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--primary); }
+    .empty { padding: 38px 20px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 15px; margin-top: 18px; }
+    .empty h2 { margin: 0 0 6px; font-size: 20px; }
+    .empty p { color: var(--secondary); margin: 0 0 18px; }
+    .note { margin: 22px 0 0; color: var(--tertiary-text); font-size: 12px; }
+    .col-room { width: 22%; }
+    .col-teacher { width: 13%; }
+    .col-days { width: 31%; }
+    .col-missing { width: 10%; }
+    .col-action { width: 24%; }
+    @media (max-width: 1050px) {
+      .col-room { width: 24%; }
+      .col-teacher { display: none; }
+      .col-days { width: 34%; }
+      .col-missing { width: 12%; }
+      .col-action { width: 30%; }
+      .app { padding: 18px 18px 34px; }
+    }
+    @media (max-width: 767px) {
+      body { font-size: 14px; }
+      .app { padding: 16px 14px 30px; }
+      h1 { font-size: 27px; }
+      .page-head { gap: 12px; margin-bottom: 14px; }
+      .page-head > div:first-child { min-width: 0; flex-basis: 100%; }
+      .head-actions { width: 100%; }
+      .segmented { flex: 1; }
+      .segmented button { flex: 1; padding: 0 9px; }
+      .button.report { flex: 1; }
+      .toolbar { margin-top: 16px; gap: 9px; }
+      .search-wrap { max-width: none; flex-basis: 100%; }
+      .chips { flex-basis: 100%; padding-bottom: 4px; }
+      .result-line { align-items: flex-start; flex-direction: column; gap: 7px; }
+      .group { margin-top: 14px; border-radius: 13px; }
+      .group-head { padding: 11px 13px; align-items: flex-start; flex-direction: column; gap: 2px; }
+      table { display: none; }
+      .phone-list { display: block; }
+      .phone-card { padding: 14px 13px; border-bottom: 1px solid var(--border); }
+      .phone-card:last-child { border-bottom: 0; }
+      .phone-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+      .phone-top .missing-count { padding-top: 2px; }
+      .phone-card .teacher { display: block; margin-bottom: 10px; }
+      .phone-card .days { min-width: 0; gap: 5px; }
+      .phone-card .day { min-height: 34px; }
+      .phone-card .action { width: 100%; margin-top: 11px; }
+      .preview { align-items: flex-start; padding: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="main-content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="#today">Today</a><span>›</span><a href="#academics">Academics</a><span>›</span>Attendance backlog</nav>
+
+    <header class="page-head">
+      <div>
+        <h1>Attendance backlog</h1>
+        <p class="subtitle" id="summary"></p>
+      </div>
+      <div class="head-actions">
+        <div class="segmented" role="group" aria-label="Backlog view">
+          <button type="button" data-view="classroom" aria-pressed="true">By classroom</button>
+          <button type="button" data-view="date" aria-pressed="false">By date</button>
+        </div>
+        <button type="button" class="button report quiet" id="report">Monthly report</button>
+        <button type="button" class="icon-button" id="theme" aria-pressed="false" aria-label="Use dark theme" title="Toggle light and dark theme">Dark</button>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Classroom filters">
+      <div class="search-wrap">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <label class="sr-only" for="search">Search classrooms or teachers</label>
+        <input id="search" type="search" placeholder="Search classroom or teacher" autocomplete="off" />
+      </div>
+      <div class="chips" id="grade-filters" role="group" aria-label="Filter by grade group"></div>
+    </section>
+
+    <div class="result-line">
+      <span id="result-count"></span>
+      <div class="legend" aria-label="Attendance state legend">
+        <span><b class="legend-key missing">M</b> Not marked</span>
+        <span><b class="legend-key taken">T</b> Taken</span>
+        <span><b class="legend-key no-class">—</b> No class</span>
+      </div>
+    </div>
+
+    <section class="preview" id="preview" role="status" aria-live="polite" hidden>
+      <div><strong id="preview-title"></strong><p id="preview-copy"></p></div>
+      <button type="button" class="icon-button" id="close-preview">Close</button>
+    </section>
+
+    <div id="content"></div>
+    <p class="note">Synthetic pilot-scale data. Classroom-day instances are not unique classrooms. Actions in this design prototype only preview navigation; they do not change attendance.</p>
+  </main>
+
+  <script>
+    const DAYS = [
+      { key: '21', label: '21 Mangsir', short: '21' },
+      { key: '22', label: '22 Mangsir', short: '22' },
+      { key: '23', label: '23 Mangsir', short: '23' },
+      { key: '24', label: '24 Mangsir', short: '24' },
+      { key: '25', label: '25 Mangsir', short: '25' },
+    ]
+    const M = 'missing', T = 'taken', N = 'no-class'
+    const ROOMS = [
+      { id: 'g1a', name: 'Grade 1 A', grade: 'Grades 1–5', teacher: 'A. Gurung', days: [M,M,M,M,M] },
+      { id: 'g2a', name: 'Grade 2 A', grade: 'Grades 1–5', teacher: 'S. Rai', days: [M,M,M,M,M] },
+      { id: 'g3a', name: 'Grade 3 A', grade: 'Grades 1–5', teacher: 'M. Thapa', days: [M,M,M,M,M] },
+      { id: 'g4a', name: 'Grade 4 A', grade: 'Grades 1–5', teacher: 'R. Karki', days: [M,M,M,M,M] },
+      { id: 'g5b', name: 'Grade 5 Section B', grade: 'Grades 1–5', teacher: 'L. Shrestha', days: [M,M,M,M,T] },
+      { id: 'e6a', name: 'English 6 A', grade: 'Grades 6–8', teacher: 'P. Adhikari', days: [M,M,M,M,M] },
+      { id: 'm6a', name: 'Maths 6 A', grade: 'Grades 6–8', teacher: 'S. Rai', days: [M,M,M,M,M] },
+      { id: 's7a', name: 'Science 7 A', grade: 'Grades 6–8', teacher: 'N. Magar', days: [M,M,M,M,M] },
+      { id: 's8b', name: 'Science 8 B', grade: 'Grades 6–8', teacher: 'N. Magar', days: [M,M,M,M,M] },
+      { id: 'a9a', name: 'Algebra I · Grade 9 A', grade: 'Grades 9–12', teacher: 'D. Bhattarai', days: [M,M,M,M,M] },
+      { id: 'a10a', name: 'Algebra I · Grade 10 A', grade: 'Grades 9–12', teacher: 'D. Bhattarai', days: [M,M,M,M,M] },
+      { id: 'p11a', name: 'Physics · Grade 11 A', grade: 'Grades 9–12', teacher: 'K. Tamang', days: [M,M,M,M,M] },
+      { id: 'h12', name: 'Grade 12 Homeroom', grade: 'Grades 9–12', teacher: 'A. Gurung', days: [M,M,M,N,T] },
+      { id: 'opt910', name: 'Opt. Mathematics · Grades 9/10 · Period 3', grade: 'Combined grades', teacher: 'D. Bhattarai', days: [M,M,M,M,M] },
+    ]
+    const GRADES = ['All grade groups', 'Grades 1–5', 'Grades 6–8', 'Grades 9–12', 'Combined grades']
+    const params = new URLSearchParams(location.search)
+    let view = params.get('view') === 'date' ? 'date' : 'classroom'
+    let grade = 'All grade groups'
+    let query = ''
+    let theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = theme
+
+    const $ = (selector) => document.querySelector(selector)
+    const content = $('#content')
+    const missingCount = (room) => room.days.filter((d) => d === M).length
+    const latestMissing = (room) => {
+      const index = room.days.lastIndexOf(M)
+      return index >= 0 ? DAYS[index] : null
+    }
+    const filteredRooms = () => ROOMS.filter((room) => {
+      const gradeMatch = grade === 'All grade groups' || room.grade === grade
+      const textMatch = `${room.name} ${room.teacher}`.toLowerCase().includes(query)
+      return gradeMatch && textMatch
+    })
+    const groupRooms = (rooms, key) => GRADES.slice(1)
+      .map((name) => ({ name, rooms: rooms.filter((room) => room[key] === name) }))
+      .filter((group) => group.rooms.length > 0)
+
+    function updateUrl() {
+      const next = new URLSearchParams()
+      if (view === 'date') next.set('view', 'date')
+      if (theme === 'dark') next.set('theme', 'dark')
+      history.replaceState(null, '', `${location.pathname}${next.size ? `?${next}` : ''}`)
+    }
+
+    function renderFilters() {
+      $('#grade-filters').innerHTML = GRADES.map((name) => `
+        <button type="button" class="chip" data-grade="${name}" aria-pressed="${grade === name}">${name}</button>
+      `).join('')
+      document.querySelectorAll('[data-grade]').forEach((button) => {
+        button.addEventListener('click', () => { grade = button.dataset.grade; render() })
+      })
+    }
+
+    function renderSummary(rooms) {
+      const instances = rooms.reduce((sum, room) => sum + missingCount(room), 0)
+      $('#summary').innerHTML = `<strong>${instances} classroom-days</strong> not marked · <strong>${rooms.length} classrooms</strong> · last 5 school days`
+      $('#result-count').textContent = `Showing ${rooms.length} of ${ROOMS.length} classrooms · each opens its latest unmarked day`
+    }
+
+    function dayCells(room) {
+      return room.days.map((state, index) => {
+        const label = state === M ? 'Not marked' : state === T ? 'Taken' : 'No class'
+        const glyph = state === M ? 'M' : state === T ? 'T' : '—'
+        return `<span class="day ${state}" role="img" aria-label="${DAYS[index].label}: ${label}" title="${DAYS[index].label}: ${label}">${glyph}<small>${DAYS[index].short}</small></span>`
+      }).join('')
+    }
+
+    function action(room, extra = '') {
+      const latest = latestMissing(room)
+      if (!latest) return ''
+      return `<button type="button" class="action" data-open="${room.id}" data-date="${latest.key}" ${extra}>Mark ${latest.label}</button>`
+    }
+
+    function groupShell(title, rooms, body, { collapsible = false, open = false, perDay = false } = {}) {
+      const instances = rooms.reduce((sum, room) => sum + missingCount(room), 0)
+      const meta = perDay ? `${rooms.length} classrooms not marked` : `${rooms.length} classrooms · ${instances} classroom-days`
+      const id = `group-${title.replace(/\W/g, '')}`
+      if (collapsible) {
+        return `<details class="group" ${open ? 'open' : ''}>
+          <summary class="group-head"><strong id="${id}">${title}</strong><p>${meta} · <span class="disclosure"></span></p></summary>
+          ${body}
+        </details>`
+      }
+      return `<section class="group" aria-labelledby="${id}">
+        <div class="group-head"><h2 id="${id}">${title}</h2><p>${meta}</p></div>
+        ${body}
+      </section>`
+    }
+
+    function classroomTable(rooms) {
+      return `<table aria-label="Classrooms with unmarked attendance">
+        <caption class="sr-only">Each classroom once, with the last five school days and its latest unmarked day</caption>
+        <colgroup><col class="col-room"><col class="col-teacher"><col class="col-days"><col class="col-missing"><col class="col-action"></colgroup>
+        <thead><tr><th scope="col">Classroom</th><th scope="col">Teacher</th><th scope="col">Last 5 school days</th><th scope="col">Missing</th><th scope="col">Next action</th></tr></thead>
+        <tbody>${rooms.map((room) => `<tr>
+          <td><span class="room-name">${room.name}</span><span class="room-sub">${room.grade}</span></td>
+          <td class="teacher">${room.teacher}</td>
+          <td><div class="days">${dayCells(room)}</div></td>
+          <td><span class="missing-count">${missingCount(room)} ${missingCount(room) === 1 ? 'day' : 'days'}</span></td>
+          <td>${action(room)}</td>
+        </tr>`).join('')}</tbody>
+      </table>`
+    }
+
+    function phoneCards(rooms) {
+      return `<div class="phone-list">${rooms.map((room) => `<article class="phone-card">
+        <div class="phone-top"><div><span class="room-name">${room.name}</span><span class="room-sub">${room.grade}</span></div><span class="missing-count">${missingCount(room)} days</span></div>
+        <span class="teacher">${room.teacher}</span>
+        <div class="days">${dayCells(room)}</div>
+        ${action(room)}
+      </article>`).join('')}</div>`
+    }
+
+    function renderClassroom(rooms) {
+      return groupRooms(rooms, 'grade').map((group) => groupShell(group.name, group.rooms, classroomTable(group.rooms) + phoneCards(group.rooms))).join('')
+    }
+
+    function dateTable(rooms, day) {
+      return `<table aria-label="Classrooms not marked on ${day.label}">
+        <caption class="sr-only">Every classroom not marked on ${day.label}; no classrooms are hidden</caption>
+        <colgroup><col style="width:34%"><col style="width:22%"><col style="width:18%"><col style="width:26%"></colgroup>
+        <thead><tr><th scope="col">Classroom</th><th scope="col">Teacher</th><th scope="col">State</th><th scope="col">Next action</th></tr></thead>
+        <tbody>${rooms.map((room) => `<tr>
+          <td><span class="room-name">${room.name}</span><span class="room-sub">${room.grade}</span></td>
+          <td class="teacher">${room.teacher}</td>
+          <td><span class="missing-count">Not marked</span></td>
+          <td><button type="button" class="action" data-open="${room.id}" data-date="${day.key}">Open ${day.label}</button></td>
+        </tr>`).join('')}</tbody>
+      </table>`
+    }
+
+    function dateCards(rooms, day) {
+      return `<div class="phone-list">${rooms.map((room) => `<article class="phone-card">
+        <div class="phone-top"><div><span class="room-name">${room.name}</span><span class="room-sub">${room.grade} · ${room.teacher}</span></div><span class="missing-count">Not marked</span></div>
+        <button type="button" class="action" data-open="${room.id}" data-date="${day.key}">Open ${day.label}</button>
+      </article>`).join('')}</div>`
+    }
+
+    function renderDate(rooms) {
+      return DAYS.map((day, index) => {
+        const missingRooms = rooms.filter((room) => room.days[index] === M)
+        if (missingRooms.length === 0) return ''
+        return groupShell(day.label, missingRooms, dateTable(missingRooms, day) + dateCards(missingRooms, day), { collapsible: true, open: index === DAYS.length - 1, perDay: true })
+      }).join('')
+    }
+
+    function bindActions() {
+      document.querySelectorAll('[data-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const room = ROOMS.find((item) => item.id === button.dataset.open)
+          const day = DAYS.find((item) => item.key === button.dataset.date)
+          $('#preview-title').textContent = `${room.name} · ${day.label}`
+          $('#preview-copy').textContent = 'The attendance register would open here on this classroom and date. Prototype only; no attendance was changed.'
+          $('#preview').hidden = false
+          $('#close-preview').focus()
+        })
+      })
+    }
+
+    function render() {
+      const rooms = filteredRooms()
+      renderSummary(rooms)
+      renderFilters()
+      document.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)))
+      $('#theme').setAttribute('aria-pressed', String(theme === 'dark'))
+      $('#theme').setAttribute('aria-label', theme === 'dark' ? 'Use light theme' : 'Use dark theme')
+      $('#theme').textContent = theme === 'dark' ? 'Light' : 'Dark'
+      if (rooms.length === 0) {
+        content.innerHTML = `<section class="empty"><h2>No classrooms match</h2><p>Try a different teacher, classroom, or grade group.</p><button class="button quiet" id="clear" type="button">Clear filters</button></section>`
+        $('#clear').addEventListener('click', () => { grade = 'All grade groups'; query = ''; $('#search').value = ''; render() })
+      } else {
+        content.innerHTML = view === 'classroom' ? renderClassroom(rooms) : renderDate(rooms)
+      }
+      bindActions()
+      updateUrl()
+    }
+
+    document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => { view = button.dataset.view; render() }))
+    $('#search').addEventListener('input', (event) => { query = event.target.value.trim().toLowerCase(); render() })
+    $('#theme').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; render() })
+    $('#close-preview').addEventListener('click', () => { $('#preview').hidden = true })
+    $('#report').addEventListener('click', () => {
+      $('#preview-title').textContent = 'Monthly attendance report'
+      $('#preview-copy').textContent = 'The existing monthly report would open here. The backlog remains a separate classroom-first view.'
+      $('#preview').hidden = false
+      $('#close-preview').focus()
+    })
+    render()
+  </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+[
+  {
+    "file": "by-classroom-desktop.png",
+    "view": "classroom",
+    "theme": "light",
+    "size": "desktop",
+    "metrics": {
+      "viewport": {
+        "w": 1280,
+        "h": 800
+      },
+      "documentWidth": 1280,
+      "documentHeight": 1662,
+      "horizontalOverflow": 0,
+      "visibleTables": 4,
+      "visiblePhoneCards": 0,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 4,
+      "expandedGroups": 0,
+      "previewWorks": true,
+      "previewCloses": true
+    },
+    "errors": []
+  },
+  {
+    "file": "by-classroom-tablet.png",
+    "view": "classroom",
+    "theme": "light",
+    "size": "tablet",
+    "metrics": {
+      "viewport": {
+        "w": 820,
+        "h": 1180
+      },
+      "documentWidth": 820,
+      "documentHeight": 1875,
+      "horizontalOverflow": 0,
+      "visibleTables": 4,
+      "visiblePhoneCards": 0,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 4,
+      "expandedGroups": 0
+    },
+    "errors": []
+  },
+  {
+    "file": "by-classroom-phone.png",
+    "view": "classroom",
+    "theme": "light",
+    "size": "phone",
+    "metrics": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "documentWidth": 390,
+      "documentHeight": 3586,
+      "horizontalOverflow": 0,
+      "visibleTables": 0,
+      "visiblePhoneCards": 14,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 4,
+      "expandedGroups": 0
+    },
+    "errors": []
+  },
+  {
+    "file": "by-date-desktop.png",
+    "view": "date",
+    "theme": "light",
+    "size": "desktop",
+    "metrics": {
+      "viewport": {
+        "w": 1280,
+        "h": 800
+      },
+      "documentWidth": 1280,
+      "documentHeight": 1470,
+      "horizontalOverflow": 0,
+      "visibleTables": 5,
+      "visiblePhoneCards": 0,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 5,
+      "expandedGroups": 1
+    },
+    "errors": []
+  },
+  {
+    "file": "by-date-tablet.png",
+    "view": "date",
+    "theme": "light",
+    "size": "tablet",
+    "metrics": {
+      "viewport": {
+        "w": 820,
+        "h": 1180
+      },
+      "documentWidth": 820,
+      "documentHeight": 1571,
+      "horizontalOverflow": 0,
+      "visibleTables": 5,
+      "visiblePhoneCards": 0,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 5,
+      "expandedGroups": 1
+    },
+    "errors": []
+  },
+  {
+    "file": "by-date-phone.png",
+    "view": "date",
+    "theme": "light",
+    "size": "phone",
+    "metrics": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "documentWidth": 390,
+      "documentHeight": 2516,
+      "horizontalOverflow": 0,
+      "visibleTables": 0,
+      "visiblePhoneCards": 67,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 5,
+      "expandedGroups": 1
+    },
+    "errors": []
+  },
+  {
+    "file": "by-classroom-desktop-dark.png",
+    "view": "classroom",
+    "theme": "dark",
+    "size": "desktop",
+    "metrics": {
+      "viewport": {
+        "w": 1280,
+        "h": 800
+      },
+      "documentWidth": 1280,
+      "documentHeight": 1662,
+      "horizontalOverflow": 0,
+      "visibleTables": 4,
+      "visiblePhoneCards": 0,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 4,
+      "expandedGroups": 0
+    },
+    "errors": []
+  },
+  {
+    "file": "by-classroom-phone-dark.png",
+    "view": "classroom",
+    "theme": "dark",
+    "size": "phone",
+    "metrics": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "documentWidth": 390,
+      "documentHeight": 3586,
+      "horizontalOverflow": 0,
+      "visibleTables": 0,
+      "visiblePhoneCards": 14,
+      "smallTargets": [],
+      "inputFontSizes": [
+        16
+      ],
+      "summary": "67 classroom-days not marked · 14 classrooms · last 5 school days",
+      "groupCount": 4,
+      "expandedGroups": 0
+    },
+    "errors": []
+  }
+]
