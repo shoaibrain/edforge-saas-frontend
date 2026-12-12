@@ -106,6 +106,6 @@ describe('route inventory', () => {
     expect(all).not.toContain('/settings/school/year')
     // The academics remote no longer registers /calendar; the shell's legacy entry sends it to /calendar.
     expect(all.filter((line) => line.startsWith('/academics/calendar'))).toEqual(['/academics/calendar  → /calendar'])
-    for (const page of ['/academics/setup/year', '/academics/setup/periods', '/calendar']) expect(all).toContain(page)
+    for (const page of ['/academics/setup/year', '/academics/setup/day', '/calendar']) expect(all).toContain(page)
   })
 })

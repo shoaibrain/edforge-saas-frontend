@@ -157,8 +157,8 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
           title={t('schoolPages.overview.areas.grades')}
           subtitle={grades ? t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }) : t('schoolPages.overview.chip.notSet')}
           value={academics}
-          href="/academics/setup/grades"
-          onPress={go('/academics/setup/grades')}
+          href="/academics/setup/classes"
+          onPress={go('/academics/setup/classes')}
         />
         <ListRow title={t('schoolPages.overview.areas.rooms')} subtitle={t('schoolPages.overview.areas.roomsSub')} value={academics} href="/academics/setup/rooms" onPress={go('/academics/setup/rooms')} />
       </GroupedList>

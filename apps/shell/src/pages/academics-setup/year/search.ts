@@ -30,7 +30,7 @@ export function validateYearSearch(search: Record<string, unknown>): YearSearch 
 
 /**
  * The planner's search for a year-setup step (`dates`, `terms`, `holidays`),
- * or null when it isn't the year's: `day` belongs to Periods and bells (PD-01).
+ * or null when it isn't the year's: `day` belongs to the School day page (SET-B5).
  * The old Settings year URL's `?step=` maps the same way in the legacy table
  * (router/legacy-redirects.ts).
  */
@@ -42,18 +42,17 @@ export function legacyYearTarget(step: string | undefined): YearSearch | null {
 
 /** A link into the school's year setup, in Academics (S2-12, W1-E1). */
 export interface YearSetupLink {
-  to: '/academics/setup/year' | '/academics/setup/periods'
+  to: '/academics/setup/year' | '/academics/setup/day'
   search: YearSearch
 }
 
 /**
  * Where an old-planner step (`dates`, `terms`, `holidays`, `day`) is set up now:
- * the School year planner with its panel, or Periods and bells for the school
- * day. Settings links here; it no longer has a school-year page of its own.
+ * the School year planner with its panel, or the School day page. Settings links here; it no longer has a school-year page of its own.
  */
 export function yearSetupLink(step?: string): YearSetupLink {
   const target = legacyYearTarget(step)
-  return target ? { to: '/academics/setup/year', search: target } : { to: '/academics/setup/periods', search: {} }
+  return target ? { to: '/academics/setup/year', search: target } : { to: '/academics/setup/day', search: {} }
 }
 
 /** The same link as an href, for rows and anchors. */

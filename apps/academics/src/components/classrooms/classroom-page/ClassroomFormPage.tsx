@@ -959,7 +959,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
               {gridPeriods.length === 0 ? (
                 <InlineAlert variant="warning" title={tp('week.noPeriodsTitle')}>
                   {tp('week.noPeriodsBody')}{' '}
-                  <button type="button" className="font-semibold underline" onClick={() => leave(() => navigateApp('/academics/setup/periods'))}>
+                  <button type="button" className="font-semibold underline" onClick={() => leave(() => navigateApp('/academics/setup/day'))}>
                     {tp('week.setUpPeriods')}
                   </button>
                 </InlineAlert>

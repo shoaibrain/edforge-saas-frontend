@@ -114,7 +114,7 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/settings/school/year', { step: 'dates' })).toEqual({ to: '/academics/setup/year', search: {} })
     expect(legacyTarget('/settings/school/year', { step: 'terms' })).toEqual({ to: '/academics/setup/year', search: { panel: 'terms' } })
     expect(legacyTarget('/settings/school/year', { step: 'holidays' })).toEqual({ to: '/academics/setup/year', search: { panel: 'holidays' } })
-    expect(legacyTarget('/settings/school/year', { step: 'day' })).toEqual({ to: '/academics/setup/periods', search: {} })
+    expect(legacyTarget('/settings/school/year', { step: 'day' })).toEqual({ to: '/academics/setup/day', search: {} })
     expect(legacyTarget('/settings/school/year/', { step: 'nonsense', q: 'x' })).toEqual({ to: '/academics/setup/year', search: {} })
     expect(legacyTarget('/settings/school/yearx')).toBeNull()
   })

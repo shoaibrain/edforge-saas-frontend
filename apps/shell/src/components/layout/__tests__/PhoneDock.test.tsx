@@ -364,7 +364,7 @@ describe('The account sheet is there on every level (#760)', () => {
   it.each([
     ['Level 1', '/home', {}],
     ['Level 2', '/academics', {}],
-    ['pushed', '/academics/setup/periods', {}],
+    ['pushed', '/academics/setup/day', {}],
     ['hidden', '/finance/payments/record', {}],
   ])('%s keeps one sheet mounted, so a set-up row or "‹ Account" can open it', (_level, path, search) => {
     at(path, ADMIN, { search })
@@ -373,17 +373,17 @@ describe('The account sheet is there on every level (#760)', () => {
   })
 
   it('on the sheet’s trip, the pushed dock’s back is "‹ Account": the opener with the sheet, not history', () => {
-    at('/academics/setup/periods', ADMIN, { canGoBack: true })
+    at('/academics/setup/day', ADMIN, { canGoBack: true })
     trip.returnToAccount.mockReturnValueOnce(true)
     renderDock()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(trip.returnToAccount).toHaveBeenCalledWith('/academics/setup/periods')
+    expect(trip.returnToAccount).toHaveBeenCalledWith('/academics/setup/day')
     expect(router.back).not.toHaveBeenCalled()
     expect(router.navigate).not.toHaveBeenCalled()
   })
 
   it('reached any other way, a setup page goes back through history', () => {
-    at('/academics/setup/periods', ADMIN, { canGoBack: true })
+    at('/academics/setup/day', ADMIN, { canGoBack: true })
     renderDock()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(router.back).toHaveBeenCalledTimes(1)

@@ -33,8 +33,6 @@ describe('presentation="auto"', () => {
   it('every shell dialog of S13-10 and the dirty-form guard ask for auto', () => {
     const root = resolve(__dirname, '../../..')
     const files = [
-      'components/settings/school/RoomsCard.tsx',
-      'components/settings/school/DepartmentsCard.tsx',
       'components/settings/TwoStepSetupModal.tsx',
       'components/users-access/UserAccountDialogs.tsx',
       'components/users-access/SchoolRoleDialogs.tsx',

@@ -34,8 +34,8 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/setup
 /academics/setup/classes
 /academics/setup/day
-/academics/setup/grades
-/academics/setup/periods
+/academics/setup/grades  → /academics/setup/classes
+/academics/setup/periods  → /academics/setup/day
 /academics/setup/rooms
 /academics/setup/timetable
 /academics/setup/year
@@ -128,7 +128,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/school
 /settings/school/about  → /settings/school
 /settings/school/attendance  → /settings/school
-/settings/school/grades  → /academics/setup/grades
+/settings/school/grades  → /academics/setup/classes
 /settings/school/rooms  → /academics/setup/rooms
 /settings/school/year  → /academics/setup/year
 /settings/security

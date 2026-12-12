@@ -81,7 +81,7 @@ describe('Breadcrumbs', () => {
   })
 
   it('names the Academics › Setup pages moved from Settings, with Setup as a plain crumb', () => {
-    pathname = '/academics/setup/grades'
+    pathname = '/academics/setup/classes'
     render(<Breadcrumbs />)
 
     expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics'])

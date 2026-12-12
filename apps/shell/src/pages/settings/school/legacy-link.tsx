@@ -20,7 +20,7 @@ export const TAB_PAGES: Record<string, { to: string; hash?: string }> = {
   'academic-setup': { to: '/academics/setup/year' },
   attendance: { to: '/settings/school', hash: 'attendance' },
   structure: { to: '/academics/setup/rooms' },
-  'grade-levels': { to: '/academics/setup/grades' },
+  'grade-levels': { to: '/academics/setup/classes' },
 }
 
 export function schoolPageFor(tab: string | undefined): { to: string; hash?: string } {

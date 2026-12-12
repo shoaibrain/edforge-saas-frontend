@@ -212,7 +212,8 @@
       "grades": "Grades and classes",
       "rooms": "Rooms and departments",
       "attendance": "Attendance policy"
-    }
+    },
+    "classes": "Grades and classes"
   },
   "userMenu": {
     "label": "Your account, {{name}}",

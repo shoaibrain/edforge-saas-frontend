@@ -57,15 +57,19 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   // Old Settings URLs, keeping the query: access and roles are back under Settings › Organization (S2-14); grades and rooms are in Academics (#711 PR-5).
   { from: '/settings/access', to: '/settings/organization/access', keepSearch: true },
   { from: '/settings/roles', to: '/settings/organization/roles', keepSearch: true },
-  { from: '/settings/school/grades', to: '/academics/setup/grades', keepSearch: true },
+  { from: '/settings/school/grades', to: '/academics/setup/classes', keepSearch: true },
 
   // Users & access and Roles & permissions moved to Settings › Organization (S2-14, R4-2), keeping the query (?tab=assignments…).
   { from: '/people/access', to: '/settings/organization/access', keepSearch: true },
   { from: '/people/roles', to: '/settings/organization/roles', keepSearch: true },
   { from: '/settings/school/rooms', to: '/academics/setup/rooms', keepSearch: true },
 
-  // The old school year planner is deleted (S5-10, W1-F4): its steps land on the School year planner's panels, the school day on Periods and bells.
-  { from: '/settings/school/year', when: { step: 'day' }, to: '/academics/setup/periods' },
+  // The old setup URLs fold into the four steps (SET-C1, D-2).
+  { from: '/academics/setup/grades', to: '/academics/setup/classes', keepSearch: true },
+  { from: '/academics/setup/periods', to: '/academics/setup/day', keepSearch: true },
+
+  // The old school year planner is deleted (S5-10, W1-F4): its steps land on the School year planner's panels, the school day on the School day page.
+  { from: '/settings/school/year', when: { step: 'day' }, to: '/academics/setup/day' },
   { from: '/settings/school/year', when: { step: 'terms' }, to: '/academics/setup/year', search: { panel: 'terms' } },
   { from: '/settings/school/year', when: { step: 'holidays' }, to: '/academics/setup/year', search: { panel: 'holidays' } },
   { from: '/settings/school/year', to: '/academics/setup/year' },

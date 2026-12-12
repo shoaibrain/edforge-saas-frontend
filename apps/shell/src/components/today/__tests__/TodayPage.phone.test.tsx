@@ -412,7 +412,7 @@ describe('an empty school', () => {
     show('admin')
     expect(cardNames()).toEqual(['Attendance'])
     expect(within(card('Attendance')).getByText('No classes yet')).toBeInTheDocument()
-    expect(within(card('Attendance')).getByRole('link', { name: 'Set up classes' })).toHaveAttribute('href', '/academics/setup/grades')
+    expect(within(card('Attendance')).getByRole('link', { name: 'Set up classes' })).toHaveAttribute('href', '/academics/setup/classes')
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
   })
 
