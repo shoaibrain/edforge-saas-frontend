@@ -1,14 +1,10 @@
-// swap: @aibrains/shared-types 0.115.0 — the types declared here mirror shapes not yet published.
-// On the bump, delete them and re-export the same names from '@aibrains/shared-types'.
-import type {
-  BellScheduleResponseDto as PublishedBellScheduleResponseDto,
-  CreateBellScheduleDto as PublishedCreateBellScheduleDto,
-  SectionTimetableQueryDto as PublishedSectionTimetableQueryDto,
-  SectionTimetableResponseDto as PublishedSectionTimetableResponseDto,
-  ShiftBellDto,
-  ShiftProfileResponseDto as PublishedShiftProfileResponseDto,
-  UpdateCalendarDateDto as PublishedUpdateCalendarDateDto,
-} from '@aibrains/shared-types'
+/**
+ * Scheduling types for the shell, re-exported from `@aibrains/shared-types`
+ * 0.115.0, plus the two client-only bulk-update shapes the package does not
+ * declare (the server returns `{ updated, skipped }` inline, and the client
+ * narrows the body to "dates or a range, never both").
+ */
+import type { UpdateCalendarDateDto } from '@aibrains/shared-types'
 
 export type {
   ScheduleDayType,
@@ -25,34 +21,19 @@ export type {
   TimetableBellDto,
   TimetableCoverDto,
   TimetablePeriodDto,
+  CreateBellScheduleDto,
+  UpdateBellScheduleDto,
+  BellScheduleResponseDto,
+  ShiftProfileResponseDto,
+  SectionTimetableQueryDto,
+  TeacherLoadDto,
+  SectionTimetableResponseDto,
+  CalendarBlockDeleteResponse,
 } from '@aibrains/shared-types'
 
-/** A bell with grades is a shift for those grades; a bell without is school-wide. */
-export type CreateBellScheduleDto = PublishedCreateBellScheduleDto & {
-  gradeLevels?: string[]
-}
+export type { UpdateCalendarDateDto }
 
-export type UpdateBellScheduleDto = Partial<CreateBellScheduleDto>
-
-export type BellScheduleResponseDto = PublishedBellScheduleResponseDto & {
-  gradeLevels?: string[]
-}
-
-export type ShiftGradeBellDto = {
-  gradeLevels: string[]
-  bell: ShiftBellDto
-}
-
-export type ShiftProfileResponseDto = PublishedShiftProfileResponseDto & {
-  gradeLevel?: string
-  gradeBells?: ShiftGradeBellDto[]
-}
-
-/** `bellScheduleId: null` clears the date's own bell, so the default bell applies again. */
-export type UpdateCalendarDateDto = Omit<PublishedUpdateCalendarDateDto, 'bellScheduleId'> & {
-  bellScheduleId?: string | null
-}
-
+/** The dates to update: a list, or a range `from`..`to`, never both. */
 export type BulkUpdateCalendarDatesDto = (
   | { dates: string[]; from?: never; to?: never }
   | { from: string; to: string; dates?: never }
@@ -64,26 +45,4 @@ export type BulkUpdateCalendarDatesDto = (
 export type BulkUpdateCalendarDatesResponse = {
   updated: number
   skipped: number
-}
-
-export type CalendarBlockDeleteResponse = {
-  deletedChildren: number
-}
-
-export type SectionTimetableQueryDto = PublishedSectionTimetableQueryDto & {
-  scope?: 'school'
-  limit?: number
-  cursor?: string
-}
-
-export type TeacherLoadDto = {
-  staffId: string
-  name?: string
-  periods: number
-  covering: number
-}
-
-export type SectionTimetableResponseDto = PublishedSectionTimetableResponseDto & {
-  teacherLoad?: TeacherLoadDto[]
-  nextCursor?: string
 }
