@@ -1,6 +1,7 @@
 # EdForge application north star
 
-**Status:** proposed application-wide design brief for owner confirmation
+**Status:** seven core decisions approved by the owner on 12 December 2026; epic lock pending the pilot-informed scale model and authenticated phone evidence
+**Pilot review:** `docs/design/pilot-readonly-review-2026-12-12.md`
 **Mode:** Operate, with Read for receipts, reports, and document-like records
 **Scope:** signed-out access, staff product, phone/tablet/desktop, Settings, calendar, and student/parent portal concepts
 **Excluded:** retired marketing surfaces and AdminWeb
@@ -17,9 +18,11 @@ This is a synthesis of the incumbent system, not a new visual world.
 - The owner-approved phone direction in `docs/design/edforge-phone-experience.md` and `docs/design/mobile-prototypes/phone-shell/`.
 - Existing accessibility, localization, reduced-motion, reduced-transparency, and request-budget requirements.
 
-### Proposed, not yet binding
+### Approved decisions and remaining implementation guidance
 
-The Wave-5 desktop/tablet adaptations in `docs/design/wave-5/` are still review artifacts. They supply the clearest current picture of how the approved phone language should widen, but their open decisions require confirmation before implementation.
+The owner approved all seven system decisions on 12 December 2026. The Wave-5 desktop/tablet adaptations in `docs/design/wave-5/` supply the clearest current picture of how the approved phone language should widen, but their detailed compositions remain implementation guidance rather than pixel mandates.
+
+The 12-classroom decision is refined by the pilot review: it applies to a teacher's assigned-class presentation, not to a principal's school-wide overview. See §6.3 and the pilot review's persona-aware scale model.
 
 The portal boards are concepts awaiting the P10/P7 work; they are not evidence of an approved or shipped portal redesign.
 
@@ -230,7 +233,12 @@ Do not repeat module-owned fee, attendance, or staff charts on Home. A completed
 - Coming up from the calendar.
 - Setup links for School year, Periods and bells, Grades and classes, and Rooms.
 - Curriculum is a link from Academics, not a duplicate daily-navigation place.
-- At school scale, switch from classroom tiles to grade rows with section states; the proposed threshold of 12 needs confirmation.
+- For a teacher's assigned classes, up to 12 compact tiles is the approved practical threshold; beyond that, use grouped rows and search.
+- For principals and vice principals, do not draw a school-wide tile wall. Use school summary → grade groups → section states → classroom, with Needs-attention filters and backlog grouped By classroom by default and By date as a secondary view.
+- For organization admins, drill Schools → one school → grades → sections; never present every section across the organization in one screen.
+- Label attendance backlog units honestly: classroom-day instances are not unique classrooms.
+
+See `docs/design/pilot-readonly-review-2026-12-12.md` §4 for the complete persona-aware scale model.
 
 Avoid exam-ID alert grids, duplicate classroom attendance pages, and multiple definitions of “ready to publish.”
 
@@ -452,20 +460,23 @@ EdForge should not become:
 - A portal that exposes staff complexity to students and parents.
 - A clean detector scan that still leaves a confusing journey.
 
-## 11. Owner decisions needed before this becomes binding
+## 11. Owner decision register
 
-The Wave-5 round-4 review leaves these choices open:
+The owner confirmed and approved all seven decisions on 12 December 2026:
 
-1. **Band grammar everywhere:** confirm the no-card decision band for overviews, wide Today, classroom records, Schools, and Settings identity strips.
-2. **Roll-call wording/disclosure:** confirm Excused and Remote behind `⋯`, with Remote counting as present and Excused counted apart.
-3. **Access information architecture:** confirm Users & access and Roles & permissions under Settings › Organization, leaving People with Overview, Staff, and Leave.
-4. **Academics scale rule:** confirm tiles through 12 classrooms and grade rows of section squares above 12.
-5. **Exception-column name:** confirm **To fix** as the shared name.
-6. **Schools hub:** confirm `/schools` has the same hub on every width and the desktop Organization redirect is removed.
+| # | Decision | Approved interpretation |
+| --- | --- | --- |
+| 1 | **Decision bands** | Use the grouped decision band for overviews, wide Today, classroom records, Schools, and Settings identity strips. Cards remain where they carry meaning. |
+| 2 | **Home → Today** | The primary destination is Today, composed around the signed-in role. The `/home` route may remain unchanged. |
+| 3 | **Roll-call disclosure** | P / A / L stay visible; Excused and Remote live behind `⋯`. Remote counts as present; Excused is counted apart. |
+| 4 | **Access information architecture** | Users & access and Roles & permissions move to Settings › Organization; People keeps Overview, Staff, and Leave. |
+| 5 | **Academics scale rule** | Twelve is the practical tile threshold for a teacher's assigned-class presentation. School-wide roles use the progressive grade → section model introduced by the pilot review, not a school-wide tile wall. |
+| 6 | **Exception-column name** | Use **To fix** for the shared actionable exception column in operational lists. |
+| 7 | **Schools hub** | `/schools` uses the same operational hub on every width; Organization remains configuration rather than the desktop hub substitute. |
 
-Also confirm the broader naming direction **Home → Today**, which the Wave-5 navigation model uses throughout.
+The owner specifically asked for a more creative, organized, and approachable model for principals, vice principals, and other school-wide personas. That model is specified in `docs/design/pilot-readonly-review-2026-12-12.md` §4 and is part of this decision's approved interpretation, subject to the epic-lock checks in §14.
 
-Portal concepts require their own P10/P7 approval and should not be treated as settled by this document.
+Portal concepts require their own P10/P7 approval and are not settled by these decisions.
 
 ## 12. Design review scorecard
 
@@ -482,14 +493,28 @@ A surface is aligned only when the answer is yes to all applicable questions:
 - Is the rendered evidence captured at the required sizes and correctly labeled?
 - Did the change preserve intentional EdForge character instead of optimizing for a generic detector score?
 
-## 13. Recommended implementation order after confirmation
+## 13. Recommended implementation order
 
-1. **Codify shared contracts:** glossary, view-models, decision band, list data view, quick look, sheet/save-bar behavior, and evidence fixtures.
-2. **Prove one complete journey per role:** Today plus the next action for teacher, principal, accountant, and admin.
-3. **Unify operational lists:** Students, Payments, Staff, Accounts, then Invoices and Classrooms.
-4. **Align module overviews:** Academics, Finance, People, and Schools.
-5. **Finish focused tasks:** roll call, marks, take payment/receipt, and registration/setup flows.
-6. **Consolidate Settings and calendar ownership.**
-7. **Review and build portals separately under P10/P7.**
+1. **Reconcile the metric and state contracts:** resolve the pilot's figure mismatches and no-school/working semantics before visual fan-out. Every figure needs a definition, denominator, time scope, inclusion rule, owning view-model, and cross-surface test.
+2. **Codify shared presentation contracts:** decision band, list data view, quick look, sheet/save-bar behavior, and anonymized production-scale fixtures.
+3. **Prove one complete journey per role:** Today plus the next action for teacher, principal, accountant, and admin.
+4. **Unify operational lists:** Students, Payments, Staff, Accounts, then Invoices and Classrooms.
+5. **Align module overviews:** Academics, Finance, People, and Schools.
+6. **Finish focused tasks:** roll call, marks, take payment/receipt, and registration/setup flows.
+7. **Consolidate Settings and calendar ownership.**
+8. **Review and build portals separately under P10/P7.**
 
 Each slice should ship with production-like seeded evidence at phone, tablet, and desktop sizes, both themes where supported, English/Nepali where text changes, and the existing typecheck/lint/unit/CSS/HIG/interaction gates.
+
+## 14. Epic-lock checks after the pilot review
+
+The seven decisions are approved, but broad implementation should not start until:
+
+1. The metric-definition inventory resolves every pilot F1 mismatch or documents the intentional scope difference in operator-facing language.
+2. The principal/VP backlog model is prototyped with anonymized production-scale fixtures: By classroom by default, By date optionally, grade groups, section states, and healthy groups subordinate to exceptions.
+3. `not scheduled`, `not marked`, `partially marked`, `fully marked`, and `not applicable` are distinguished in the shared attendance state contract, and “working” is not used ambiguously for observed presence.
+4. Long school/class names wrap safely in English and Nepali without fixed-height identity loss.
+5. Authenticated phone evidence is captured in a seeded hosted preview at 375/390px and 727 × 400 landscape.
+6. The owner accepts the updated scale model and phone evidence.
+
+The production pilot review is the evidence baseline for these checks. Until they pass, implementation stays in narrow contract/prototype slices rather than a whole-epic fan-out.

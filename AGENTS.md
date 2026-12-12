@@ -29,9 +29,9 @@ are derived indexes, not permission to invent a replacement system. Canonical
 rules live in `docs/design-system/` and `docs/design/`; where
 `docs/design/edforge-phone-experience.md` explicitly supersedes older HIG
 guidance, it wins. `docs/design/edforge-application-northstar.md` is the
-proposed application-wide brief; its owner-decision section identifies what is
-not yet binding. Retired landing/marketing surfaces and AdminWeb are outside
-the Impeccable integration scope.
+application-wide brief; its seven decisions are approved, and §14 defines the
+remaining epic-lock checks. Retired landing/marketing surfaces and AdminWeb
+are outside the Impeccable integration scope.
 
 ## UI change protocol (Impeccable)
 
