@@ -445,6 +445,12 @@
         },
         "next": "Next: Grades and classes, then School day."
       },
+      "progress": {
+        "year": "Saving the year…",
+        "terms": "Saving terms: {{done}} of {{total}}…",
+        "holidays": "Adding holidays and breaks: {{done}} of {{total}}…",
+        "week": "Saving the school week…"
+      },
       "result": {
         "started": "School year {{year}} is set up.",
         "partTitle": "{{year}} is saved, but not everything else is",

@@ -10,6 +10,8 @@ import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../../../../../../test-utils/mocks/server'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
@@ -214,6 +216,17 @@ describe('starting the year', () => {
       { method: 'POST', path: '/calendar-blocks', body: DASHAIN },
     ])
     expect(api.writes.some((w) => w.path.includes('generate-calendar'))).toBe(false)
+  })
+
+  it('says which write it is on while the year starts', async () => {
+    serve()
+    let release = () => {}
+    server.use(http.post('*/calendar-blocks', () => new Promise<Response>((resolve) => (release = () => resolve(HttpResponse.json({ blockId: 'b' }, { status: 201 }))))))
+    renderPage()
+    await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
+    start()
+    expect(await screen.findByText(/^Adding holidays and breaks: 1 of \d+…$/)).toBeInTheDocument()
+    release()
   })
 
   it('writes two terms, or none with Later', async () => {
