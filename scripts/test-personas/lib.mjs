@@ -1,7 +1,8 @@
 /**
  * Agent persona logins for the TEST tenant (works in Node 20+ and in a browser page).
  *
- * One secret, the bundle `edfp1.<region>.<clientId>.<seed>.<totp>`, stands for
+ * One secret, the bundle `edfp2.<generation>.<region>.<clientId>.<seed>.<totp>`
+ * (or the older `edfp1.<region>.<clientId>.<seed>.<totp>`), stands for
  * every persona: each password is derived from the seed, so adding a persona
  * never adds a secret. The bundle lives only in EDFORGE_TEST_PERSONAS.
  *
@@ -36,7 +37,11 @@ export const PERSONAS = Object.freeze({
   parent: { kind: 'parent', schoolRole: 'Parent', firstName: 'Agent', lastName: 'Parent' },
 })
 
-export const personaEmail = (persona) => `${EMAIL_PREFIX}${persona}${EMAIL_DOMAIN}`
+/** A reset makes a new generation of accounts; the first generation has none. */
+export const personaEmail = (persona, generation = '') => `${EMAIL_PREFIX}${generation ? `${generation}-` : ''}${persona}${EMAIL_DOMAIN}`
+
+/** A short, sortable tag for a new generation of accounts, e.g. `g1734131234`. */
+export const newGeneration = (nowMs = Date.now()) => `g${Math.floor(nowMs / 1000)}`
 
 export function assertPersona(persona) {
   if (!Object.hasOwn(PERSONAS, persona)) {
@@ -95,14 +100,20 @@ async function hmac(hash, keyBytes, message) {
 // Bundle, passwords, TOTP
 // ---------------------------------------------------------------------------
 
-export function formatBundle({ region, clientId, seed, totpSecret = '' }) {
-  return ['edfp1', region, clientId, seed, totpSecret].join('.')
+export function formatBundle({ generation = '', region, clientId, seed, totpSecret = '' }) {
+  return generation ? ['edfp2', generation, region, clientId, seed, totpSecret].join('.') : ['edfp1', region, clientId, seed, totpSecret].join('.')
 }
 
 export function parseBundle(text) {
-  const parts = (text ?? '').trim().split('.')
+  let parts = (text ?? '').trim().split('.')
+  let generation = ''
+  if (parts.length === 6 && parts[0] === 'edfp2') {
+    generation = parts[1]
+    if (!/^g[0-9a-z]+$/.test(generation)) throw new Error('Bundle generation is malformed')
+    parts = ['edfp1', ...parts.slice(2)]
+  }
   if (parts.length !== 5 || parts[0] !== 'edfp1') {
-    throw new Error('EDFORGE_TEST_PERSONAS is missing or malformed (expected edfp1.<region>.<clientId>.<seed>.<totp>)')
+    throw new Error('EDFORGE_TEST_PERSONAS is missing or malformed (expected edfp2.<generation>.<region>.<clientId>.<seed>.<totp>)')
   }
   const [, region, clientId, seed, totpSecret] = parts
   if (!/^[a-z]{2}-[a-z]+-\d$/.test(region)) throw new Error('Bundle region is malformed')
@@ -114,7 +125,7 @@ export function parseBundle(text) {
     throw new Error('Bundle seed is not base64url')
   }
   if (seedBytes.length < 32) throw new Error('Bundle seed is shorter than 32 bytes')
-  return { region, clientId, seed, totpSecret }
+  return { generation, region, clientId, seed, totpSecret }
 }
 
 /** The four fixed characters satisfy the pool's upper/lower/digit/symbol policy. */
@@ -252,7 +263,7 @@ export async function signIn({ region, clientId, username, password, newPassword
  */
 export async function signInPersona(bundle, persona, { fetchImpl = fetch, allowedHashes } = {}) {
   assertPersona(persona)
-  const username = personaEmail(persona)
+  const username = personaEmail(persona, bundle.generation)
   const finalPassword = await derivePassword(bundle.seed, persona, 'final')
   const totpSecret = persona === 'admin' ? bundle.totpSecret || undefined : undefined
   let result
