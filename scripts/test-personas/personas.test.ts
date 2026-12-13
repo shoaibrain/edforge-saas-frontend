@@ -186,3 +186,23 @@ describe('vercel preview bypass', () => {
     expect(cookie.expires).toBeGreaterThan(Date.now() / 1000)
   })
 })
+
+describe('previewCookies', () => {
+  it('needs no secret and makes no request when the project has no Vercel protection', async () => {
+    // @ts-expect-error plain ESM script without types
+    const { previewCookies } = await import('./node.mjs')
+    const real = globalThis.fetch
+    let called = false
+    globalThis.fetch = (async () => {
+      called = true
+      throw new Error('no network')
+    }) as typeof fetch
+    try {
+      await expect(previewCookies('https://p.vercel.app', {})).resolves.toEqual([])
+      await expect(previewCookies('https://edforge.app', { VERCEL_AUTOMATION_BYPASS_SECRET: 's' })).resolves.toEqual([])
+      expect(called).toBe(false)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
+})

@@ -87,14 +87,12 @@ export function previewHeaders(origin, env = process.env) {
 }
 
 /**
- * The bypass cookie for a protected preview, so a browser session opened from
- * the storageState gets past the Vercel login wall. Empty for other origins.
+ * The bypass cookie for a preview behind Vercel Authentication, so a browser
+ * session opened from the storageState gets past it. Empty when the origin is
+ * not a preview or no bypass secret is set (the project has no protection).
  */
 export async function previewCookies(origin, env = process.env) {
-  if (!isVercelPreview(origin)) return []
-  if (!env.VERCEL_AUTOMATION_BYPASS_SECRET) {
-    throw new Error(`${origin} is a Vercel preview; set VERCEL_AUTOMATION_BYPASS_SECRET to get past its login wall`)
-  }
+  if (!isVercelPreview(origin) || !env.VERCEL_AUTOMATION_BYPASS_SECRET) return []
   const res = await fetch(origin, { headers: previewHeaders(origin, env), redirect: 'manual' })
   const cookies = cookiesFromSetCookie(res.headers.getSetCookie(), origin)
   if (!cookies.length) throw new Error(`${origin} gave no bypass cookie (HTTP ${res.status}); check the secret in Vercel`)
