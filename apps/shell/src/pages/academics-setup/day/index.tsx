@@ -14,7 +14,7 @@ import { SettingsFrame } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
 import type { SetupStepState } from '@/components/scheduling/setup-steps'
 import { DateRangeBellSheet } from '@/components/scheduling/DateRangeBellSheet'
-import { clockIn, columnsFromBells, missingKinds, span, type DayKind } from './day'
+import { clockIn, columnsFromBells, fallbackNeeded, missingKinds, span, type DayKind } from './day'
 import { useDayData, type DayData } from './useDayData'
 import { DeskDay } from './DeskDay'
 import { PhoneDay } from './PhoneDay'
@@ -68,7 +68,10 @@ export default function SchoolDayPage() {
 function stepStateOf(data: DayData): SetupStepState | undefined {
   if (data.isLoading || data.isError) return undefined
   if (data.cards.length === 0) return 'todo'
-  return data.cards.some((c) => c.isDefault) ? 'done' : 'check'
+  if (data.cards.some((c) => c.isDefault)) return 'done'
+  // Shifts alone are enough when together they cover every grade the school teaches.
+  const graded = data.cards.filter((c) => c.graded).map((c) => ({ gradeLevels: c.bell.gradeLevels ?? [] }))
+  return graded.length > 0 && !fallbackNeeded(graded, data.enabled) ? 'done' : 'check'
 }
 
 export function SchoolDay({

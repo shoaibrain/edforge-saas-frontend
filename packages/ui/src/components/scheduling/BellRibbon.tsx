@@ -38,6 +38,8 @@ export interface BellRibbonProps {
   showRuler?: boolean
   onAdd?: (kind: 'period' | 'break') => void
   onRemove?: (id: string) => void
+  /** Puts a new block right after `afterId`; the later blocks move to make room (a tiffin or an assembly mid-day). */
+  onInsertAfter?: (afterId: string, kind: 'period' | 'break') => void
   /** The list's accessible name, e.g. the shift's name. */
   label?: string
   className?: string
@@ -131,6 +133,7 @@ export function BellRibbon({
   showRuler = true,
   onAdd,
   onRemove,
+  onInsertAfter,
   label,
   className,
 }: BellRibbonProps) {
@@ -520,6 +523,23 @@ export function BellRibbon({
                   <Plus aria-hidden className="h-4 w-4" />
                 </button>
               </span>
+              {onInsertAfter && (
+                <span className="flex basis-full flex-wrap gap-4">
+                  {(['break', 'period'] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => onInsertAfter(chosenBlock.id, kind)}
+                      className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))]', focusRing)}
+                    >
+                      {kind === 'break' ? <Coffee aria-hidden className="h-4 w-4" /> : <Plus aria-hidden className="h-4 w-4" />}
+                      {kind === 'break'
+                        ? text.tt('breakAfter', 'Break after {{name}}', { name: chosenBlock.name })
+                        : text.tt('periodAfter', 'Period after {{name}}', { name: chosenBlock.name })}
+                    </button>
+                  ))}
+                </span>
+              )}
               {onRemove && (
                 <button
                   type="button"

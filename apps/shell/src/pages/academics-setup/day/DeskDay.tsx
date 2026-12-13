@@ -146,7 +146,7 @@ export function DeskDay(props: DayViewProps) {
               )}
             </div>
             {data.cards.map((card) => (
-              <ShiftCardLink key={card.bell.bellScheduleId} card={card} nameOf={data.nameOf} others={data.cards} />
+              <ShiftCardLink key={card.bell.bellScheduleId} card={card} nameOf={data.nameOf} others={data.cards} canEdit={canEdit} />
             ))}
             {both && (
               <div className="flex gap-2.5 rounded-xl bg-[rgb(var(--tint-soft))] px-3 py-2.5 text-phone-footnote leading-4.5 text-[rgb(var(--tint-ink))]">

@@ -5,13 +5,13 @@
  */
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { GroupedList, ListRow, MobilePageFrame, StatusBadge, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, InlineAlert, ListRow, MobilePageFrame, StatusBadge, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { span, type DayColumn } from './day'
 import type { DayViewProps } from './DeskDay'
 import { DayNotice } from './DeskDay'
 import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, gradeSpan, pinnedBell, specialLine, useDayText } from './parts'
-import { SchoolHoursCard } from './SchoolHours'
+import { SchoolHoursRow } from './SchoolHours'
 
 const BAR: Record<DayColumn['tone'], string> = {
   morning: 'bg-[rgb(var(--crayon-gold-soft))]',
@@ -91,6 +91,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
+          {!canEdit && <InlineAlert variant="info">{k('readOnly')}</InlineAlert>}
           <DayNotice data={data} show={data.columns.length === 0} />
           {pinned !== null && (
             <div className="flex justify-end">
@@ -98,7 +99,6 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
             </div>
           )}
           <Overview columns={columns} />
-          <SchoolHoursCard canEdit={canEdit} />
           <GroupedList header={k('shifts')} footer={fallback ? k('shiftsFooter', { name: fallback.bell.bellScheduleName }) : undefined}>
             {data.cards.map((card) => {
               const periods = card.bell.instructionalPeriodCount ?? card.bell.periodCount
@@ -118,8 +118,9 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
                     .filter(Boolean)
                     .join(' · ')}
                   badge={card.isDefault ? <StatusBadge tone="neutral" size="sm">{k('default')}</StatusBadge> : undefined}
-                  href={href(card.bell.bellScheduleId)}
-                  onPress={() => open(card.bell.bellScheduleId)}
+                  href={canEdit ? href(card.bell.bellScheduleId) : undefined}
+                  onPress={canEdit ? () => open(card.bell.bellScheduleId) : undefined}
+                  accessory={canEdit ? 'chevron' : 'none'}
                 />
               )
             })}
@@ -135,14 +136,16 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
                     key={bell.bellScheduleId}
                     title={dayTypeName(bell, k)}
                     subtitle={specialLine(bell, text)}
-                    href={href(bell.bellScheduleId)}
-                    onPress={() => open(bell.bellScheduleId)}
+                    href={canEdit ? href(bell.bellScheduleId) : undefined}
+                    onPress={canEdit ? () => open(bell.bellScheduleId) : undefined}
+                    accessory={canEdit ? 'chevron' : 'none'}
                   />
                 ),
               )}
               {canCreate && <ListRow icon={Plus} title={k('addSpecial')} onPress={onAdd} accessory="none" />}
             </GroupedList>
           )}
+          <SchoolHoursRow canEdit={canEdit} />
         </div>
       )}
     </MobilePageFrame>

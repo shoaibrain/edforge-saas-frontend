@@ -4,9 +4,9 @@
  */
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { BellRing, CalendarDays, Info, Plus, Star, Tag, Users } from 'lucide-react'
 import { weekdayName } from '@edforge/date-utils'
-import { BellRibbon, Button, FormStep, InlineAlert, Switch, StatusBadge, cn, focusRing, isBreak } from '@edforge/ui'
+import { BellRibbon, Button, FormStep, IconChip, InlineAlert, Switch, StatusBadge, cn, focusRing, isBreak } from '@edforge/ui'
 import { Input, Select, type InputProps } from '@edforge/ui/forms'
 import type { PeriodType } from '@edforge/types/scheduling'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
@@ -46,10 +46,10 @@ export interface StepsProps {
 
 const STEP_LABELS = (f: ShiftText['f']) => ({ done: f('stepDone'), error: f('stepError') })
 
-function TextField({ label, help, ...input }: { label: string; help?: string } & InputProps) {
+function TextField({ label, help, wrapClassName, ...input }: { label: string; help?: string; wrapClassName?: string } & InputProps) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={cn('flex min-w-0 flex-col gap-1.5', wrapClassName)}>
       <label htmlFor={id} className="text-sm font-medium text-[rgb(var(--text-primary))]">
         {label}
       </label>
@@ -92,21 +92,28 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   return (
     <FormStep
       number={1}
+      icon={Tag}
+      iconHue="blue"
       title={graded ? f('nameStep') : f('nameStepNoHours')}
       description={f('nameHelp')}
       state={nameProblems.length || hourProblems.length ? 'error' : 'idle'}
       stateLabels={STEP_LABELS(f)}
     >
-      <div className={cn('grid gap-3', graded && 'md:grid-cols-[1.4fr_1fr_1fr]')}>
-        <TextField label={f('name')} help={f('nameUsed')} value={draft.name} maxLength={NAME_MAX} invalid={nameProblems.length > 0} onChange={(e) => set({ name: e.target.value })} />
+      <div className={cn('grid gap-3', graded && 'grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr]')}>
+        <TextField wrapClassName={graded ? 'col-span-2 md:col-span-1' : undefined} label={f('name')} help={f('nameUsed')} value={draft.name} maxLength={NAME_MAX} invalid={nameProblems.length > 0} onChange={(e) => set({ name: e.target.value })} />
         {graded && (
           <>
-            <TextField label={f('starts')} help={was(draft.startTime, self?.startTime)} type="time" value={draft.startTime} invalid={hourProblems.length > 0} onChange={(e) => set({ startTime: e.target.value })} />
+            <TextField label={f('starts')} help={was(draft.startTime, self?.startTime)} type="time" value={draft.startTime} invalid={hourProblems.length > 0} onChange={(e) => form.setStart(e.target.value)} />
             <TextField label={f('ends')} help={was(draft.endTime, self?.endTime)} type="time" value={draft.endTime} invalid={hourProblems.length > 0} onChange={(e) => set({ endTime: e.target.value })} />
           </>
         )}
       </div>
-      {!graded && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{f('hoursAfterGrades')}</p>}
+      {!graded && (
+        <p className="m-0 flex items-start gap-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
+          <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--crayon-blue))]" />
+          {f('hoursAfterGrades')}
+        </p>
+      )}
       <Problems list={[...nameProblems, ...hourProblems]} text={text} />
       {!graded &&
         (self?.isDefault ? (
@@ -114,10 +121,11 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
             <StatusBadge tone="neutral">{f('isDefault')}</StatusBadge>
           </span>
         ) : (
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <span className="text-sm text-[rgb(var(--text-primary))]">
+          <div className="flex min-h-11 items-center gap-3 border-t border-[rgb(var(--border-secondary))] pt-3">
+            <IconChip icon={Star} tone="gold" size={28} />
+            <span className="min-w-0 flex-1 text-sm font-medium text-[rgb(var(--text-primary))]">
               {f('makeDefault')}
-              <span className="block text-xs text-[rgb(var(--text-tertiary))]">{f('makeDefaultHelp')}</span>
+              <span className="block text-xs font-normal text-[rgb(var(--text-secondary))]">{f('makeDefaultHelp')}</span>
             </span>
             <Switch aria-label={f('makeDefault')} checked={draft.makeDefault} onChange={(on) => set({ makeDefault: on })} />
           </div>
@@ -137,6 +145,8 @@ export function GradesStep({ form, grades, movedClassrooms, nameOf, defaultName,
   return (
     <FormStep
       number={2}
+      icon={Users}
+      iconHue="teal"
       title={f('gradesStep')}
       description={defaultName ? f('gradesHelp', { name: defaultName }) : f('gradesHelpNoDefault')}
       state={problems.length ? 'error' : 'idle'}
@@ -213,7 +223,7 @@ export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'f
   const presets = ribbonPresets(start, names, (count, min, withBreak) => f(withBreak ? 'presetBreak' : 'preset', { count: n(count), min: n(min) }))
   const problems = form.shownProblems.filter((p) => PERIOD_KINDS.has(p.kind))
   return (
-    <FormStep number={3} title={f('periodsStep')} description={f('periodsHelp')} state={problems.length ? 'error' : 'idle'} stateLabels={STEP_LABELS(f)}>
+    <FormStep number={3} icon={BellRing} iconHue="orange" title={f('periodsStep')} description={f('periodsHelp')} state={problems.length ? 'error' : 'idle'} stateLabels={STEP_LABELS(f)}>
       <BellRibbon
         mode="edit"
         blocks={draft.blocks}
@@ -221,7 +231,8 @@ export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'f
         selectedId={form.selected}
         onSelect={form.setSelected}
         onChange={form.setBlocks}
-        onAdd={form.add}
+        onAdd={(kind) => form.add(kind)}
+        onInsertAfter={(id, kind) => form.add(kind, id)}
         onRemove={form.remove}
         dayStart={graded && draft.startTime ? draft.startTime : undefined}
         dayEnd={graded && draft.endTime ? draft.endTime : undefined}
@@ -255,7 +266,7 @@ export function DaysStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const { f, language } = text
   const chips = WEEKDAYS.map((_, d) => ({ code: String(d), label: weekdayName(d, language, 'short') }))
   return (
-    <FormStep number={4} title={f('daysStep')} description={f('daysHelp')} stateLabels={STEP_LABELS(f)}>
+    <FormStep number={4} icon={CalendarDays} iconHue="violet" title={f('daysStep')} description={f('daysHelp')} stateLabels={STEP_LABELS(f)}>
       <GradeChips
         grades={chips}
         label={f('daysLabel')}

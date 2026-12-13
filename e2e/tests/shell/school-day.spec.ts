@@ -97,3 +97,37 @@ test.describe('School day — principal', () => {
     await expect(shifts.getByRole('link', { name: 'Edit Morning shift' })).toBeVisible()
   })
 })
+
+test.describe('School day on a phone — principal', () => {
+  test.use({ role: 'Principal' })
+
+  test('School hours is one quiet row after the shifts; a shift opens its form @phone', async ({ page }) => {
+    await mockDay(page)
+    await page.route('**/api/schools/*/configuration', (route) =>
+      route.request().method() === 'GET' ? route.fulfill({ json: { startTime: '10:00', endTime: '16:00', periodDuration: 45 } }) : route.fallback(),
+    )
+    await page.goto('/academics/setup/day')
+    const shifts = page.getByText('Shifts', { exact: true })
+    const hours = page.getByRole('button', { name: /School hours/ })
+    await expect(shifts).toBeVisible({ timeout: 20_000 })
+    await expect(hours).toBeVisible()
+    const [a, b] = await Promise.all([shifts.boundingBox(), hours.boundingBox()])
+    expect(b!.y).toBeGreaterThan(a!.y)
+    await page.goto('/academics/setup/day?shift=new')
+    await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible()
+    await expect(page.getByLabel('Starts')).toBeVisible()
+  })
+})
+
+test.describe('School day on a phone — teacher (read only)', () => {
+  test.use({ role: 'Teacher' })
+
+  test('no Add shift, no hours editing, and shifts are not links @phone', async ({ page }) => {
+    await mockDay(page)
+    await page.goto('/academics/setup/day')
+    await expect(page.getByText('Morning shift').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add shift' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /School hours/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Morning shift/ })).toHaveCount(0)
+  })
+})

@@ -8,7 +8,9 @@ import {
   planShiftSave,
   problemsOf,
   rebind,
+  removeBlock,
   ribbonPresets,
+  shiftBlocks,
   setOverlaps,
   type ShiftContext,
   type ShiftDraft,
@@ -45,6 +47,37 @@ describe('addBlock', () => {
   it('adds the next free period at the usual length after the last block', () => {
     const { blocks } = addBlock(draftFromBell(MORNING).blocks, 'period', names, '06:00')
     expect(blocks.at(-1)).toMatchObject({ name: 'Period 5', startTime: '09:10', endTime: '09:50', classPeriodId: null })
+  })
+
+  it('puts a tiffin mid-day after the chosen block and moves the later blocks by its length', () => {
+    const before = draftFromBell(MORNING).blocks
+    const first = before[0]!
+    const { blocks, id } = addBlock(before, 'break', names, '06:00', first.id)
+    const added = blocks.find((b) => b.id === id)!
+    expect(added).toMatchObject({ startTime: first.endTime, periodType: 'recess' })
+    expect(blocks[1]!.id).toBe(id)
+    const second = before[1]!
+    const moved = blocks.find((b) => b.id === second.id)!
+    expect(moved.startTime).toBe(added.endTime)
+    expect(blocks).toHaveLength(before.length + 1)
+  })
+})
+
+describe('removeBlock and shiftBlocks', () => {
+  it('closes the gap when a block goes', () => {
+    const before = draftFromBell(MORNING).blocks
+    const after = removeBlock(before, before[0]!.id)
+    expect(after).toHaveLength(before.length - 1)
+    expect(after[0]!.startTime).toBe(before[0]!.startTime)
+  })
+
+  it('moves the whole day, keeping each length (a later winter start)', () => {
+    const before = draftFromBell(MORNING).blocks
+    const after = shiftBlocks(before, 30)
+    after.forEach((b, i) => {
+      expect(b.endTime).not.toBe(before[i]!.endTime)
+    })
+    expect(after.map((b) => b.name)).toEqual(before.map((b) => b.name))
   })
 })
 

@@ -1,7 +1,9 @@
 import { useId, type HTMLAttributes, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check, type LucideIcon } from 'lucide-react'
 import { cn } from '../../utils'
 import { GUIDED_ACCENT, type GuidedAccent } from './accent'
+import type { CrayonHue } from '../hig/tones'
+import { IconChip } from '../hig/IconChip'
 
 export type FormStepState = 'idle' | 'done' | 'error'
 
@@ -15,6 +17,10 @@ export interface FormStepProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   /** Shown beside the title, e.g. "optional". */
   optionalLabel?: string
   accent?: GuidedAccent
+  /** An icon in a filled, rounded chip (iOS Settings style) in place of the number. */
+  icon?: LucideIcon
+  /** The chip's colour when `icon` is set. */
+  iconHue?: CrayonHue
   /** Read by screen readers after the title, since the badge is colour and shape only. */
   stateLabels?: { done: string; error: string }
   headingLevel?: 2 | 3
@@ -34,6 +40,8 @@ export function FormStep({
   state = 'idle',
   optionalLabel,
   accent = 'teal',
+  icon: Icon,
+  iconHue = 'teal',
   stateLabels = DEFAULT_STATE_LABELS,
   headingLevel = 2,
   children,
@@ -58,17 +66,21 @@ export function FormStep({
       {...rest}
     >
       <div className="flex items-start gap-3 border-b border-[rgb(var(--border-secondary))] px-5 pb-3.5 pt-4">
-        <span
-          aria-hidden="true"
-          className={cn(
-            'mt-px grid h-7 w-7 flex-none place-items-center rounded-full text-sm font-bold tabular-nums',
-            state === 'done' && 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
-            state === 'error' && 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
-            state === 'idle' && GUIDED_ACCENT[accent].badge,
-          )}
-        >
-          {state === 'done' ? <Check className="h-4 w-4" strokeWidth={2.5} /> : number}
-        </span>
+        {Icon && state === 'idle' ? (
+          <IconChip icon={Icon} tone={iconHue} />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'mt-px grid h-7 w-7 flex-none place-items-center rounded-full text-sm font-bold tabular-nums',
+              state === 'done' && 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
+              state === 'error' && 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+              state === 'idle' && GUIDED_ACCENT[accent].badge,
+            )}
+          >
+            {state === 'done' ? <Check className="h-4 w-4" strokeWidth={2.5} /> : number}
+          </span>
+        )}
         <div className="min-w-0">
           <Heading id={titleId} className="text-lg font-semibold leading-snug text-[rgb(var(--text-primary))]">
             {title}

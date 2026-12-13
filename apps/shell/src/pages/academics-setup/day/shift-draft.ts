@@ -136,21 +136,49 @@ export function ribbonPresets(start: string, names: BlockNames, label: (count: n
 
 const trailingNumber = (name: string) => Number(/(\d+)\s*$/.exec(name)?.[1] ?? 0)
 
-/** A period or a break after the last block; a period takes the shift's usual length and the next free "Period N". */
-export function addBlock(blocks: readonly ShiftBlock[], kind: 'period' | 'break', names: BlockNames, start: string): { blocks: ShiftBlock[]; id: string } {
+/** Moves every block by `minutes`, keeping each one's length. */
+export function shiftBlocks(blocks: readonly ShiftBlock[], minutes: number): ShiftBlock[] {
+  if (minutes === 0) return [...blocks]
+  return blocks.map((b) => ({ ...b, startTime: toTime(toMinutes(b.startTime) + minutes), endTime: toTime(toMinutes(b.endTime) + minutes) }))
+}
+
+/** Removes a block and pulls the blocks after it earlier by its length, so the day closes up. */
+export function removeBlock(blocks: readonly ShiftBlock[], id: string): ShiftBlock[] {
+  const gone = blocks.find((b) => b.id === id)
+  if (!gone) return [...blocks]
+  const length = lengthOf(gone)
+  return blocks
+    .filter((b) => b.id !== id)
+    .map((b) => (toMinutes(b.startTime) >= toMinutes(gone.endTime) ? { ...b, startTime: toTime(toMinutes(b.startTime) - length), endTime: toTime(toMinutes(b.endTime) - length) } : b))
+}
+
+/**
+ * A period or a break: after `afterId` when given (the blocks after it move
+ * later by its length, so an assembly or tiffin fits mid-day), else after the
+ * last block. A period takes the shift's usual length and the next free "Period N".
+ */
+export function addBlock(blocks: readonly ShiftBlock[], kind: 'period' | 'break', names: BlockNames, start: string, afterId?: string): { blocks: ShiftBlock[]; id: string } {
   const sorted = byStart(blocks)
-  const at = sorted.length ? toMinutes(sorted.reduce((e, b) => (toMinutes(b.endTime) > toMinutes(e) ? b.endTime : e), sorted[0]!.endTime)) : toMinutes(start || FALLBACK_START)
+  const after = afterId ? sorted.find((b) => b.id === afterId) : undefined
+  const lastEnd = sorted.length ? toMinutes(sorted.reduce((e, b) => (toMinutes(b.endTime) > toMinutes(e) ? b.endTime : e), sorted[0]!.endTime)) : toMinutes(start || FALLBACK_START)
+  const at = after ? toMinutes(after.endTime) : lastEnd
   const id = freshId('n')
+  let block: ShiftBlock
   if (kind === 'break') {
-    return { id, blocks: [...sorted, { id, name: names.break, startTime: toTime(at), endTime: toTime(at + BREAK_MIN), periodType: 'recess', isAcademic: false, classPeriodId: null }] }
+    block = { id, name: names.break, startTime: toTime(at), endTime: toTime(at + BREAK_MIN), periodType: 'recess', isAcademic: false, classPeriodId: null }
+  } else {
+    const classes = sorted.filter((b) => !isBreak(b))
+    const lengths = classes.map(lengthOf)
+    const usual = lengths.length ? lengths.sort((a, b) => lengths.filter((x) => x === b).length - lengths.filter((x) => x === a).length)[0]! : PERIOD_MIN
+    const taken = new Set(sorted.map((b) => setKey(b.name)))
+    let n = Math.max(0, ...classes.map((b) => trailingNumber(b.name))) + 1
+    while (taken.has(setKey(names.period(n)))) n += 1
+    block = { id, name: names.period(n), startTime: toTime(at), endTime: toTime(at + usual), periodType: 'instructional', isAcademic: true, classPeriodId: null }
   }
-  const classes = sorted.filter((b) => !isBreak(b))
-  const lengths = classes.map(lengthOf)
-  const usual = lengths.length ? lengths.sort((a, b) => lengths.filter((x) => x === b).length - lengths.filter((x) => x === a).length)[0]! : PERIOD_MIN
-  const taken = new Set(sorted.map((b) => setKey(b.name)))
-  let n = Math.max(0, ...classes.map((b) => trailingNumber(b.name))) + 1
-  while (taken.has(setKey(names.period(n)))) n += 1
-  return { id, blocks: [...sorted, { id, name: names.period(n), startTime: toTime(at), endTime: toTime(at + usual), periodType: 'instructional', isAcademic: true, classPeriodId: null }] }
+  if (!after) return { id, blocks: [...sorted, block] }
+  const length = lengthOf(block)
+  const moved = sorted.map((b) => (toMinutes(b.startTime) >= at ? { ...b, startTime: toTime(toMinutes(b.startTime) + length), endTime: toTime(toMinutes(b.endTime) + length) } : b))
+  return { id, blocks: byStart([...moved, block]) }
 }
 
 export interface ShiftContext {

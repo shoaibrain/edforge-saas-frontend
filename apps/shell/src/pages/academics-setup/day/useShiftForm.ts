@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { retrySingleHolder } from '@edforge/api-client'
-import { isBreak, type BellBlock } from '@edforge/ui'
+import { isBreak, toMinutes, type BellBlock } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { classPeriodKeys, useClassPeriods } from '@/hooks/useClassPeriods'
 import { useApplyBellSchedulePreset } from '@/hooks/useBellSchedules'
@@ -18,6 +18,8 @@ import {
   planShiftSave,
   problemsOf,
   rebind,
+  removeBlock,
+  shiftBlocks,
   type BlockNames,
   type PeriodWrite,
   type ShiftBlock,
@@ -142,22 +144,32 @@ export function useShiftForm({ schoolId, bell, bells, today, names, confirmRenam
   const updateBlock = (id: string, patch: Partial<ShiftBlock>) =>
     setDraft((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) }))
 
-  const add = (kind: 'period' | 'break') => {
-    const next = addBlock(draft.blocks, kind, names, draft.startTime)
+  const add = (kind: 'period' | 'break', afterId?: string) => {
+    const next = addBlock(draft.blocks, kind, names, draft.startTime, afterId)
     set({ blocks: next.blocks })
     setSelected(next.id)
   }
 
   const remove = (id: string) => {
-    setDraft((d) => ({ ...d, blocks: d.blocks.filter((b) => b.id !== id) }))
+    setDraft((d) => ({ ...d, blocks: removeBlock(d.blocks, id) }))
     setSelected(undefined)
   }
+
+  /** A new start moves the whole day with it (a shorter winter morning keeps its periods). */
+  const setStart = (startTime: string) =>
+    setDraft((d) => {
+      const hhmm = /^\d{2}:\d{2}$/
+      const from = hhmm.test(d.startTime) ? d.startTime : ''
+      const delta = from && hhmm.test(startTime) ? toMinutes(startTime) - toMinutes(from) : 0
+      return { ...d, startTime, blocks: shiftBlocks(d.blocks, delta) }
+    })
 
   return {
     draft,
     set,
     setGrades,
     setBlocks,
+    setStart,
     updateBlock,
     add,
     remove,
