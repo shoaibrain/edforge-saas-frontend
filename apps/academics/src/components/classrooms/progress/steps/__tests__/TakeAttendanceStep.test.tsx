@@ -11,6 +11,7 @@ const persistLocally = vi.fn()
 const save = vi.fn(() => Promise.resolve())
 let records: Array<{ studentId: string; status: string; excuseReason?: string; notes?: string }> = []
 let calendarDay: { isInstructionalDay: boolean; calendarEvents?: Array<{ description?: string; eventType: string }> } | null = { isInstructionalDay: true }
+let refusal: unknown = null
 let locks: Array<{ studentId: string; lockedBySectionId: string; lockedBySectionName?: string; status: string }> = []
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
@@ -38,7 +39,7 @@ vi.mock('../../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => ({ data: { locks } }),
 }))
 vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal }),
 }))
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
@@ -56,6 +57,7 @@ describe('TakeAttendanceStep', () => {
     records = []
     calendarDay = { isInstructionalDay: true }
     locks = []
+    refusal = null
   })
 
   it('reads the classroom as it was on the day being marked, not today', () => {
@@ -87,6 +89,12 @@ describe('TakeAttendanceStep', () => {
       { studentId: 's3', status: 'present', notes: '', excuseReason: undefined },
     ])
     expect(save).toHaveBeenCalled()
+  })
+
+  it('says the day takes no roll call when the server refuses the date', () => {
+    refusal = { response: { status: 400, data: { statusCode: 400, code: 'DATE_NOT_INSTRUCTIONAL', message: 'not instructional' } } }
+    render(<Harness />)
+    expect(screen.getByText("No roll call that day: it isn't a school day.")).toBeInTheDocument()
   })
 
   it('clears all marks from the head menu, then marks everyone present again', async () => {

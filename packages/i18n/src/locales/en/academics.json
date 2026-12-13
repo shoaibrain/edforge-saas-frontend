@@ -3730,6 +3730,12 @@
         "anotherClassroom": "another classroom",
         "lockTitle": "Already attending in {{where}}",
         "locked": "Locked",
+        "refused": {
+          "future": "No roll call yet: this day hasn't come.",
+          "outsideYear": "No roll call that day: it isn't in this classroom's school year.",
+          "notSchoolDay": "No roll call that day: it isn't a school day.",
+          "other": "Not saved: {{reason}}"
+        },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
         "filterLabel": "Show",

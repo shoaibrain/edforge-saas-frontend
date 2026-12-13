@@ -38,7 +38,7 @@ import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-ut
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/classroom-title'
-import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
+import { LOCK_ALLOWED, filterRoll, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
@@ -129,6 +129,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const status = (() => {
     if (keptOnPhone) return { text: t('attendance.phone.state.kept'), tone: 'warning' as const }
     if (saving) return { text: t('attendance.phone.state.saving'), tone: 'neutral' as const }
+    if (offline.refusal) return { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const }
     if (offline.saveStatus === 'error') return { text: t('attendance.phone.state.failed'), tone: 'danger' as const }
     if (!offline.isOnline && dirty) return { text: t('attendance.phone.state.offline'), tone: 'warning' as const }
     if (dirty) return { text: t('attendance.phone.state.notSaved'), tone: 'warning' as const }

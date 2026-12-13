@@ -24,7 +24,7 @@ import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
 import { classroomTitle } from '../../../../lib/classroom-title'
-import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollEntry, type RollStatus } from '../../../../lib/progress-steps'
+import { LOCK_ALLOWED, filterRoll, needsReason, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../lib/progress-steps'
 import { useRollCall, type RollCall, type RollCallStudent, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
 import { ClearSheet } from './attendance/ClearSheet'
@@ -160,7 +160,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
     : t('classrooms.progress.roll.save')
   const lockedShown = shown.filter((s) => locked.has(s.studentId))
-  const saveState = saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
+  const saveState = offline.refusal ? { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const } : saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
   const savedAt = offline.savedAt ? t('attendance.phone.state.savedAt', { time: formatSchoolTime(new Date(offline.savedAt), { language }) }) : t('attendance.phone.state.saved')
 
   return (

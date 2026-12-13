@@ -318,6 +318,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
       pending,
       savedAt: offline.savedAt ?? null,
       lastAttemptAt: offline.lastAttemptAt ?? null,
+      refusal: offline.refusal ?? null,
     },
   }
 }

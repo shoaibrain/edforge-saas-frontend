@@ -127,4 +127,33 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     })
     expect(result.current.saveStatus).toBe('saved')
   })
+
+  it('a save the server refuses (a 4xx) is not kept or retried, and the refusal is exposed', async () => {
+    const refused = { response: { status: 400, data: { statusCode: 400, code: 'ATTENDANCE_DATE_IN_FUTURE', message: 'future' } } }
+    const onSave = vi.fn().mockRejectedValue(refused)
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(result.current.saveStatus).toBe('error')
+    expect(result.current.refusal).toBe(refused)
+    expect(result.current.pending).toBeNull()
+    expect(unsentRollCallKeys()).toEqual([])
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('a dropped connection keeps the save queued for the retry', async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(result.current.refusal).toBeNull()
+    expect(result.current.pending).not.toBeNull()
+  })
 })
