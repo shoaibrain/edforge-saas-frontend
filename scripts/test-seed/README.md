@@ -12,7 +12,7 @@ No real person's data is used. Issue: shoaibrain/edforge#1725.
 | `retire` | Switches the throwaway `QA1203 …` school to inactive (never deletes) |
 | `rooms` | One classroom per homeroom (NA, NA2, LKG-A, UKG-A, 1A … 10A, 3B) |
 | `courses` | Nursery–UKG, 1–3, 4–8 and 9–10 subject sets; existing courses only get their grade list widened |
-| `sections` | A section per homeroom × subject, Sun–Fri in one period of the band's shift (Day: Nursery–3, Morning: 4–10). Teachers are planned clash-free; new teachers are created only when nobody is free. The teacher persona owns grade 4–8 Mathematics. |
+| `sections` | A section per homeroom × subject, Sun–Fri in one period of the band's shift (Day: Nursery–3, Morning: 4–10). Teachers are planned clash-free; new teachers are created only when nobody is free. The teacher persona owns grade 4–8 Mathematics; when the persona logins are re-created, a re-run moves those classes to the newest live Agent Teacher. |
 | `students` | 18 students per homeroom (fewer where hand-made QA students already sit), each with one guardian, a school-year enrolment and every subject of the homeroom |
 | `fees` | Monthly tuition, quarterly exam fee and computer lab fee per band (NPR) |
 | `invoices` | Monthly invoices for Bhadra–Mangsir 2083 per band (bulk generate as a background job, then issued) |
