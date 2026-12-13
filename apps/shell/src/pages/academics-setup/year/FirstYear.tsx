@@ -517,6 +517,7 @@ function Rail({ props, form }: { props: FirstYearProps; form: Form }) {
             <Check className="h-4.5 w-4.5" strokeWidth={2.6} aria-hidden="true" />
             {k('submit')}
           </Button>
+          <StartProgressLine form={form} />
           <Button type="button" variant="outline" className="min-h-11" onClick={props.onCancel} disabled={start.isPending}>
             {k('cancel')}
           </Button>
@@ -530,6 +531,19 @@ function Rail({ props, form }: { props: FirstYearProps; form: Form }) {
         </span>
       }
     />
+  )
+}
+
+/** While the year starts, which write it is on: the year, the terms, the holidays one by one, then the week. */
+function StartProgressLine({ form, className }: { form: Form; className?: string }) {
+  const { k, n } = form
+  const p = form.start.progress
+  if (!form.start.isPending || !p) return null
+  const text = 'done' in p ? k(`progress.${p.step}`, { done: n(p.done + 1), total: n(p.total) }) : k(`progress.${p.step}`)
+  return (
+    <p role="status" className={cn('m-0 text-sm tabular-nums text-[rgb(var(--text-secondary))]', className)}>
+      {text}
+    </p>
   )
 }
 
@@ -602,6 +616,7 @@ function PhoneFirstYear({ props, form, outcome }: { props: FirstYearProps; form:
         <Outcome props={props} form={form} outcome={outcome} />
       ) : (
         <div className="flex flex-col gap-2">
+          <StartProgressLine form={form} className="px-4" />
           <WriteError error={start.error} />
           <GroupedList header={k('phone.yearGroup')} footer={range ? k('phone.range', { range }) : k('phone.noOverlap')}>
             <li className="flex min-h-12 items-center gap-3 px-4 py-2">

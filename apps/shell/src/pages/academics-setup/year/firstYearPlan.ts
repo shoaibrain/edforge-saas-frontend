@@ -6,6 +6,7 @@
  * week when an admin changed it. A term that fails stops the steps after it,
  * and the result says what was saved.
  */
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { bsToGregorian, gregorianToBs } from '@aibrains/shared-types'
 import type { CreateAcademicYearDto, HolidaySeedResponse } from '@aibrains/shared-types'
@@ -209,15 +210,21 @@ export function partlySaved(result: StartedFirstYear): boolean {
   return result.terms.saved < result.terms.total || result.holidays.added < result.holidays.total || (!!result.week && result.week.outcome !== 'saved')
 }
 
+/** The step a start is on, for the progress line: the year, term n of total, holiday n of total, the week. */
+export type StartProgress = { step: 'year' | 'week' } | { step: 'terms' | 'holidays'; done: number; total: number }
+
 export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
   const queryClient = useQueryClient()
-  return useMutation({
+  const [progress, setProgress] = useState<StartProgress | null>(null)
+  const mutation = useMutation({
     mutationFn: async (plan: FirstYearPlan): Promise<StartedFirstYear> => {
+      setProgress({ step: 'year' })
       const year = await tenantService.createAcademicYear(schoolId, yearBody(plan.draft, calendar))
       const yearId = year.id
       const bodies = termBodies(plan.terms)
       const terms: StartedFirstYear['terms'] = { saved: 0, total: bodies.length }
       for (const body of bodies) {
+        setProgress({ step: 'terms', done: terms.saved, total: bodies.length })
         try {
           await tenantService.createGradingPeriod(schoolId, yearId, body, REFUSAL_SHOWN)
           terms.saved++
@@ -227,7 +234,7 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
         }
       }
       const skipped = !!terms.error
-      const failed = skipped || plan.holidays.length === 0 ? [] : await addHolidays(schoolId, yearId, plan.holidays)
+      const failed = skipped || plan.holidays.length === 0 ? [] : await addHolidays(schoolId, yearId, plan.holidays, (done) => setProgress({ step: 'holidays', done, total: plan.holidays.length }))
       // addHolidays stops at a refusal: the ones after it weren't tried.
       const last = failed[failed.length - 1]
       const stoppedAt = last && isRefusal(last.error) ? plan.holidays.indexOf(last.body) : -1
@@ -236,6 +243,7 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
       if (plan.week) {
         if (skipped) week = { outcome: 'skipped' }
         else {
+          setProgress({ step: 'week' })
           try {
             await tenantService.updateSchoolConfiguration(schoolId, schoolWeekBody(plan.week) as never)
             week = { outcome: 'saved' }
@@ -247,6 +255,7 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
       return { yearId, terms, holidays: { total: plan.holidays.length, added, failed, skipped: skipped && plan.holidays.length > 0 }, week }
     },
     onSettled: () => {
+      setProgress(null)
       void queryClient.invalidateQueries({ queryKey: yearsKey(schoolId) })
       void queryClient.invalidateQueries({ queryKey: ['grading-periods', schoolId] })
       void queryClient.invalidateQueries({ queryKey: ['calendar-blocks', schoolId] })
@@ -255,4 +264,5 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
       void queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
     },
   })
+  return { ...mutation, progress }
 }
