@@ -140,13 +140,24 @@ export function createSeed({ api, dryRun = true, log = () => {}, allowedHash = T
   }
 
   async function sections() {
+    // Persona logins are re-created in generations; the newest live Agent Teacher owns the persona's classes.
+    const agentTeachers = ctx.staff
+      .filter((s) => s.firstName === 'Agent' && s.lastSurname === 'Teacher')
+      .sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))
+    const live = agentTeachers.filter((s) => !['terminated', 'inactive', 'resigned'].includes(s.employmentStatus ?? s.status))
+    const personaTeacher = (live.length ? live : agentTeachers).at(-1)?.staffId
+    const retired = new Set(agentTeachers.map((s) => s.staffId).filter((id) => id !== personaTeacher))
+    for (const sec of ctx.sections) {
+      if (!personaTeacher || !retired.has(sec.primaryTeacherId)) continue
+      await write('section-teacher', 'PATCH', `/academics/sections/${sec.sectionId}?schoolId=${ctx.schoolId}`, { primaryTeacherId: personaTeacher })
+      sec.primaryTeacherId = personaTeacher
+    }
     const busy = new Map()
     for (const s of ctx.sections) {
       const t = s.primaryTeacherId
       if (!busy.has(t)) busy.set(t, new Set())
       for (const m of s.meetings ?? []) busy.get(t).add(m.classPeriodId)
     }
-    const personaTeacher = ctx.staff.find((s) => s.firstName === 'Agent' && s.lastSurname === 'Teacher')?.staffId
     for (const [grade, roomsOfGrade] of Object.entries(HOMEROOMS)) {
       const band = bandOf(grade)
       const periods = shiftPeriods(band.shift)

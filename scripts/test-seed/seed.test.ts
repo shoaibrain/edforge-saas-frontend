@@ -9,12 +9,13 @@ import { createSeed, tenantIdHash } from './run.mjs'
 
 type Call = { method: string; path: string; body?: unknown }
 
-function fakeApi(tenantId: string) {
+function fakeApi(tenantId: string, extra: Array<[RegExp, unknown]> = []) {
   const calls: Call[] = []
   const periods = ['Day shift', 'Morning shift'].flatMap((set, s) =>
     Array.from({ length: 8 }, (_, i) => ({ periodId: `p-${s}-${i}`, periodSet: set, periodType: 'instructional', startTime: `${String(6 + s * 5 + i).padStart(2, '0')}:00` })),
   )
   const routes: Array<[RegExp, unknown]> = [
+    ...extra,
     [/^\/users\/me$/, { tenantId, tenantName: 'dev-pabson-primary' }],
     [/^\/schools$/, { items: [{ schoolId: 's1', schoolCode: 'QASARAS' }] }],
     [/academic-years$/, { items: [{ yearId: 'y1', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }],
@@ -77,6 +78,21 @@ describe('seed runner', () => {
     expect(stats['plan:section']).toBeGreaterThan(60)
     expect(stats['plan:student']).toBe(15 * 18 - (8 + 8 + 12 + 12 + 10))
     expect(stats['plan:fee-structure']).toBe(11)
+  })
+
+  it('moves the persona classes from a retired Agent Teacher to the newest one', async () => {
+    const teacher = (staffId: string, createdAt: string) => ({ staffId, firstName: 'Agent', lastSurname: 'Teacher', createdAt })
+    const { api } = fakeApi('t-1', [
+      [/\/staff$/, { items: [teacher('old', '2026-12-01'), teacher('new', '2026-12-13')] }],
+      [/^\/academics\/sections$/, { items: [
+        { sectionId: 'a', sectionNumber: '4A', courseCode: 'MTH48', primaryTeacherId: 'old', meetings: [] },
+        { sectionId: 'b', sectionNumber: '5A', courseCode: 'MTH48', primaryTeacherId: 'new', meetings: [] },
+      ] }],
+    ])
+    const seed = createSeed({ api, dryRun: true, allowedHash: await tenantIdHash('t-1') })
+    await seed.run(['sections'])
+    expect(seed.stats['plan:section-teacher']).toBe(1)
+    expect(seed.ctx.sections.find((s: { sectionId: string }) => s.sectionId === 'a').primaryTeacherId).toBe('new')
   })
 
   it('the page snippet compiles as a page script', () => {
