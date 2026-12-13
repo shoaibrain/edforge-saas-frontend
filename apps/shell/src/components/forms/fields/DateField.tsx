@@ -104,7 +104,7 @@ export function DateField({
           aria-invalid={hasError}
           aria-describedby={hasError ? `${name}-error` : helperText ? `${name}-helper` : undefined}
           className={cn(
-            'flex-1 w-full pl-2 pr-3 py-2.5 text-sm bg-transparent',
+            'flex-1 w-full pl-2 pr-3 py-2.5 text-base md:text-sm bg-transparent',
             'text-[rgb(var(--text-primary))]',
             'focus:outline-none',
             'disabled:cursor-not-allowed',

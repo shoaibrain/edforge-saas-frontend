@@ -16,7 +16,7 @@ import { Clock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { readApiError } from '@edforge/api-client'
-import { Button, InlineAlert, Sheet, cn } from '@edforge/ui'
+import { Button, GroupedList, InlineAlert, ListRow, Sheet, cn } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
 import { clock } from '../classes/parts'
@@ -51,6 +51,39 @@ export function useSchoolHours(schoolId: string) {
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+}
+
+/**
+ * Phone: one quiet row at the foot of the page, iOS Settings style. It opens
+ * the hours sheet only for someone who may change them; anyone else reads it.
+ */
+export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
+  const { t, i18n } = useTranslation('scheduling')
+  const { activeSchoolId } = useActiveSchool()
+  const schoolId = activeSchoolId ?? ''
+  const config = useSchoolHours(schoolId)
+  const [open, setOpen] = useState(false)
+  const at = (value: string) => clock(value, i18n.language)
+  const values: SchoolHoursValues = {
+    startTime: config.data?.startTime ?? '10:00',
+    endTime: config.data?.endTime ?? '16:00',
+    periodDuration: config.data?.periodDuration ?? 45,
+  }
+  const value = config.isLoading ? t('day.schoolHours.loading') : t('day.schoolHours.value', { from: at(values.startTime), to: at(values.endTime), minutes: values.periodDuration })
+  return (
+    <>
+      <GroupedList footer={t('day.schoolHours.body')}>
+        <ListRow
+          icon={Clock}
+          title={t('day.schoolHours.title')}
+          subtitle={value}
+          accessory={canEdit ? 'chevron' : 'none'}
+          onPress={canEdit ? () => setOpen(true) : undefined}
+        />
+      </GroupedList>
+      {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
+    </>
+  )
 }
 
 export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; className?: string }) {

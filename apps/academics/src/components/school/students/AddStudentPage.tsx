@@ -624,9 +624,9 @@ export function AddStudentPage() {
                 ))}
               </div>
               {range && (
-                <span aria-live="polite" className={cn('text-xs font-semibold', checks[2].state === 'warn' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--tint-ink))]')}>
+                <span aria-live="polite" className="text-xs text-[rgb(var(--text-secondary))]">
                   {t('school.students.add.usualAge', { grade: gradeName(draft.gradeLevel, t), from: range[0], to: range[1] })}
-                  {age !== null && ` · ${t(checks[2].state === 'warn' ? 'school.students.add.ageOff' : 'school.students.add.ageFits', { age })}`}
+                  {age !== null && ` · ${t(checks[2].label ? 'school.students.add.ageOff' : 'school.students.add.ageFits', { age })}`}
                 </span>
               )}
             </div>

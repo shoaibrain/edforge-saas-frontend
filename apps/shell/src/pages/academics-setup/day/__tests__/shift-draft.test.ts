@@ -8,7 +8,12 @@ import {
   planShiftSave,
   problemsOf,
   rebind,
+  releasesFor,
+  removeBlock,
+  replacedBy,
   ribbonPresets,
+  shiftBlocks,
+  successorDraft,
   setOverlaps,
   type ShiftContext,
   type ShiftDraft,
@@ -45,6 +50,37 @@ describe('addBlock', () => {
   it('adds the next free period at the usual length after the last block', () => {
     const { blocks } = addBlock(draftFromBell(MORNING).blocks, 'period', names, '06:00')
     expect(blocks.at(-1)).toMatchObject({ name: 'Period 5', startTime: '09:10', endTime: '09:50', classPeriodId: null })
+  })
+
+  it('puts a tiffin mid-day after the chosen block and moves the later blocks by its length', () => {
+    const before = draftFromBell(MORNING).blocks
+    const first = before[0]!
+    const { blocks, id } = addBlock(before, 'break', names, '06:00', first.id)
+    const added = blocks.find((b) => b.id === id)!
+    expect(added).toMatchObject({ startTime: first.endTime, periodType: 'recess' })
+    expect(blocks[1]!.id).toBe(id)
+    const second = before[1]!
+    const moved = blocks.find((b) => b.id === second.id)!
+    expect(moved.startTime).toBe(added.endTime)
+    expect(blocks).toHaveLength(before.length + 1)
+  })
+})
+
+describe('removeBlock and shiftBlocks', () => {
+  it('closes the gap when a block goes', () => {
+    const before = draftFromBell(MORNING).blocks
+    const after = removeBlock(before, before[0]!.id)
+    expect(after).toHaveLength(before.length - 1)
+    expect(after[0]!.startTime).toBe(before[0]!.startTime)
+  })
+
+  it('moves the whole day, keeping each length (a later winter start)', () => {
+    const before = draftFromBell(MORNING).blocks
+    const after = shiftBlocks(before, 30)
+    after.forEach((b, i) => {
+      expect(b.endTime).not.toBe(before[i]!.endTime)
+    })
+    expect(after.map((b) => b.name)).toEqual(before.map((b) => b.name))
   })
 })
 
@@ -182,5 +218,46 @@ describe('runShiftSave', () => {
     const result = await runShiftSave(planShiftSave(draft, ctx(null)), impl)
     expect(result).toMatchObject({ ok: false, savedPeriods: ['Period 1'] })
     expect(calls).toEqual(['createPeriod Period 1', 'createPeriod Period 2'])
+  })
+})
+
+describe('new timings from a date (winter hours)', () => {
+  const winter = () => ({ ...successorDraft(MORNING, '2026-11-15'), name: 'Morning shift (winter)' })
+  const fresh = (): ShiftContext => ({ ...ctx(null) })
+
+  it('copies the shift with no name, its grades and times, and no period bindings', () => {
+    const draft = successorDraft(MORNING, '2026-11-15')
+    expect(draft).toMatchObject({ name: '', gradeLevels: ['PG', 'NUR'], startsOn: '2026-11-15', makeDefault: false })
+    expect(draft.blocks.every((b) => b.classPeriodId === null)).toBe(true)
+  })
+
+  it('replaces the shift whose grades it takes whole: no release, no grade moves, created open ended from its date', () => {
+    const draft = winter()
+    expect(replacedBy(draft, fresh()).map((b) => b.bellScheduleId)).toEqual(['bell-morning'])
+    expect(releasesFor(draft, fresh())).toEqual([])
+    expect(gradeMoves(draft, fresh()).into).toEqual([])
+    const plan = planShiftSave(draft, fresh())
+    const bell = plan.bell(new Map())
+    expect('create' in bell && bell.create).toMatchObject({ effectiveDate: '2026-11-15', gradeLevels: ['PG', 'NUR'] })
+    expect('create' in bell && bell.create).not.toHaveProperty('endDate')
+  })
+
+  it('starting today replaces nothing, and a past date is a problem', () => {
+    expect(replacedBy({ ...winter(), startsOn: '2026-06-01' }, fresh())).toEqual([])
+    expect(kinds({ ...winter(), startsOn: '2026-05-01' }, fresh())).toContain('startsInPast')
+  })
+})
+
+describe('a shift\'s last day (back to one bell in Baisakh)', () => {
+  it('sends a new last day, null to reopen, and nothing when unchanged', () => {
+    const update = (endsOn: string, self = MORNING) => {
+      const bell = planShiftSave({ ...draftFromBell(self), endsOn }, ctx(self)).bell(new Map())
+      return 'update' in bell ? bell.update : null
+    }
+    expect(update('2027-04-13')).toMatchObject({ endDate: '2027-04-13' })
+    expect(update('')).not.toHaveProperty('endDate')
+    const ended = { ...MORNING, endDate: '2027-04-13' }
+    expect(update('', ended)).toMatchObject({ endDate: null })
+    expect(kinds({ ...draftFromBell(MORNING), endsOn: '2025-12-31' })).toContain('endsBeforeStart')
   })
 })

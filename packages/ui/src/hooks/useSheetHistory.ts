@@ -23,17 +23,25 @@ export function useSheetHistory(open: boolean, onClose: () => void): () => void 
     if (!open || typeof window === 'undefined') return
     leavingRef.current = false
     const key = `ef-sheet-${Math.random().toString(36).slice(2)}`
-    const current = (window.history.state ?? {}) as Record<string, unknown>
-    window.history.pushState({ ...current, efSheet: key }, '')
-
+    let pushed = false
     let poppedByBack = false
     const onPop = () => {
       poppedByBack = true
       onCloseRef.current()
     }
-    window.addEventListener('popstate', onPop)
+    // Deferred, so a mount that is undone at once (React's StrictMode runs
+    // effects twice) never pushes: its asynchronous back() would land after the
+    // second push and close the sheet it just opened.
+    const timer = window.setTimeout(() => {
+      const current = (window.history.state ?? {}) as Record<string, unknown>
+      window.history.pushState({ ...current, efSheet: key }, '')
+      pushed = true
+      window.addEventListener('popstate', onPop)
+    }, 0)
 
     return () => {
+      window.clearTimeout(timer)
+      if (!pushed) return
       window.removeEventListener('popstate', onPop)
       if (leavingRef.current) return
       const top = (window.history.state ?? {}) as Record<string, unknown>

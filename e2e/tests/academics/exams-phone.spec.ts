@@ -14,9 +14,11 @@ test.describe('Exams on a phone', () => {
     await mockExamsApi(page)
   })
 
-  test('E1 groups the term into Needs you, Coming up and Done, with no table @phone', async ({ page }) => {
+  test('E1 groups the term by where each exam is (Ready to publish, Entering marks, Coming up, Published), with no table @phone', async ({ page }) => {
     await page.goto('/academics/exams')
-    const needs = page.getByRole('region', { name: /Needs you/ })
+    await expect(page.getByRole('region', { name: 'Ready to publish' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Published' })).toBeVisible()
+    const needs = page.getByRole('region', { name: 'Entering marks' })
     await expect(needs.getByRole('link', { name: /Mid-term Exam/ })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Coming up' }).getByText('Send-up Exam')).toBeVisible()
     await expectNoTable(page)

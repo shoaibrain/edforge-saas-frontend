@@ -337,7 +337,9 @@ html[lang='ne'] .si-heading { font-family: var(--si-font-deva); font-weight: 700
 .si-link {
   border: 0;
   background: transparent;
-  padding: 2px 0;
+  /* A 44px tap target; the negative margin keeps the 24px line it sat on. */
+  padding: 12px 0;
+  margin: -10px 0;
   border-radius: 6px;
   color: var(--si-link);
   font: inherit;
@@ -356,9 +358,9 @@ html[lang='ne'] .si-heading { font-family: var(--si-font-deva); font-weight: 700
 .si-eye {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-right: -6px;
+  width: 44px;
+  height: 44px;
+  margin: -6px -12px -6px 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -416,7 +418,11 @@ html.dark .si-rule[data-met='true'] i { background: #4f9ea3; }
 }
 .si-foot-links { display: flex; align-items: center; gap: 18px; }
 .si-foot-links a {
-  padding: 6px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
   border-radius: 4px;
   font-size: 13px;
   font-weight: 500;

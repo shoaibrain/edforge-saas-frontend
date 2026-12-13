@@ -4,7 +4,7 @@
  * shift) shows the form's steps, with Save on the dock.
  */
 import { useState, type ReactNode } from 'react'
-import { Check, PencilLine, Plus, Trash2 } from 'lucide-react'
+import { Check, PencilLine, Plus, Snowflake, Trash2 } from 'lucide-react'
 import { GroupedList, ListRow, MobilePageFrame, StatusBadge, checkFit, cn, focusRing, isBreak, type MobilePageBack } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { isGraded } from './shift-draft'
@@ -17,10 +17,13 @@ export interface PhoneShiftProps {
   onCancel: () => void
   sheet: ReactNode
   onDelete?: () => void
+  onSuccessor?: () => void
+  /** The shift a new one gives new timings to. */
+  templateName?: string
   deleting?: boolean
 }
 
-export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, deleting }: PhoneShiftProps) {
+export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuccessor, templateName, deleting }: PhoneShiftProps) {
   const { form, text, nameOf } = steps
   const { f, time, hours } = text
   const [editing, setEditing] = useState(!bell)
@@ -30,7 +33,7 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, delet
     return (
       <MobilePageFrame
         chrome="pushed"
-        title={bell ? f('editTitle', { name: bell.bellScheduleName }) : f('newTitle')}
+        title={bell ? f('editTitle', { name: bell.bellScheduleName }) : templateName ? f('successor.title', { name: templateName }) : f('newTitle')}
         back={{ label: f('cancel'), chevron: false, onPress: bell ? () => setEditing(false) : onCancel }}
         primaryAction={{ label: bell ? f('save') : f('add'), icon: Check, onPress: () => void form.submit(), enabled: !form.saving }}
       >
@@ -102,6 +105,11 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, delet
             ))}
           </li>
         </GroupedList>
+        {onSuccessor && (
+          <GroupedList footer={f('successor.help')}>
+            <ListRow title={f('successor.action')} icon={Snowflake} onPress={onSuccessor} />
+          </GroupedList>
+        )}
         {onDelete && (
           <GroupedList>
             <ListRow title={f('delete.action')} icon={Trash2} destructive disabled={deleting} onPress={onDelete} />

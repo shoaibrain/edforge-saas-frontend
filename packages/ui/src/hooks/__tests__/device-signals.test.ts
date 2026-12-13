@@ -1,7 +1,8 @@
 /**
  * Device signals and Android back for sheets (#717 PR-A).
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { isConstrainedNetwork, isKeyboardOpen, KEYBOARD_THRESHOLD_PX, useOnlineStatus } from '../useDeviceSignals'
 import { useSheetHistory } from '../useSheetHistory'
@@ -38,12 +39,17 @@ describe('useOnlineStatus', () => {
 })
 
 describe('useSheetHistory', () => {
-  afterEach(() => vi.restoreAllMocks())
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('pushes one entry while open and closes on back', () => {
     const push = vi.spyOn(window.history, 'pushState')
     const onClose = vi.fn()
     renderHook(({ open }) => useSheetHistory(open, onClose), { initialProps: { open: true } })
+    act(() => void vi.runAllTimers())
     expect(push).toHaveBeenCalledTimes(1)
     act(() => void window.dispatchEvent(new PopStateEvent('popstate')))
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -57,8 +63,20 @@ describe('useSheetHistory', () => {
     })
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined)
     const { rerender } = renderHook(({ open }) => useSheetHistory(open, vi.fn()), { initialProps: { open: true } })
+    act(() => void vi.runAllTimers())
     rerender({ open: false })
     expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  it('pushes once under StrictMode and does not close the sheet it opened', () => {
+    const push = vi.spyOn(window.history, 'pushState')
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined)
+    const onClose = vi.fn()
+    renderHook(() => useSheetHistory(true, onClose), { wrapper: StrictMode })
+    act(() => void vi.runAllTimers())
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(back).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('does nothing while closed', () => {

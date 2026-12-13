@@ -174,6 +174,16 @@
       "inDays_other": "in {{n}} days",
       "now": "on now"
     },
+    "event": {
+      "title": "Events and tests",
+      "none": "No events or tests yet",
+      "add": "Add",
+      "addFull": "Add event, test or short day",
+      "addTitle": "Add an event, test or short day",
+      "added": "{{name}} added.",
+      "deleteConfirm": "Delete",
+      "deleteBody": "It comes off the calendar. The day stays a school day."
+    },
     "holiday": {
       "addTitle": "Add a holiday or break",
       "editTitle": "Edit {{name}}",
@@ -183,7 +193,10 @@
         "federal": "Public holiday",
         "break": "Break",
         "school": "School holiday",
-        "professional_development": "Staff day"
+        "professional_development": "Staff day",
+        "event": "School event",
+        "monthly_test": "Monthly test",
+        "short_day": "Short day"
       },
       "from": "From",
       "to": "To",
@@ -356,6 +369,8 @@
       "ends": "Ends",
       "presets": {
         "label": "How the year splits",
+        "four": "Four terms",
+        "fourHint": "First, Second, Third, Final",
         "three": "Three terms",
         "threeHint": "First, Second, Final",
         "two": "Two terms",
@@ -366,6 +381,7 @@
       "termNames": {
         "first": "First term",
         "second": "Second term",
+        "third": "Third term",
         "final": "Final term",
         "halfYearly": "Half-yearly"
       },
@@ -445,6 +461,12 @@
         },
         "next": "Next: Grades and classes, then School day."
       },
+      "progress": {
+        "year": "Saving the year…",
+        "terms": "Saving terms: {{done}} of {{total}}…",
+        "holidays": "Adding holidays and breaks: {{done}} of {{total}}…",
+        "week": "Saving the school week…"
+      },
       "result": {
         "started": "School year {{year}} is set up.",
         "partTitle": "{{year}} is saved, but not everything else is",
@@ -469,8 +491,8 @@
         "range": "{{range}}. Years can't overlap.",
         "noOverlap": "Years can't overlap.",
         "fill": "Fill in for me",
-        "threeTerms": "Three terms",
-        "threeTermsSub": "First, Second and Final. You can change them.",
+        "fourTerms": "Four terms",
+        "fourTermsSub": "First, Second, Third and Final. You can change them.",
         "holidays": "{{archetype}} public holidays",
         "holidaysSub_one": "{{n}} holiday or break, {{days}} days",
         "holidaysSub_other": "{{n}} holidays and breaks, {{days}} days",

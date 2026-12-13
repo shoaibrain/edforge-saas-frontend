@@ -1,4 +1,9 @@
 {
+  "setupGate": {
+    "title": "This school isn't open yet",
+    "body": "Classes, attendance and marks open once the school is ready. Finish the steps on the school's profile, then open the school.",
+    "action": "Get the school ready"
+  },
   "academicSubjects": {
     "general_knowledge": "General Knowledge",
     "nepali": "Nepali (national language)",
@@ -3730,6 +3735,13 @@
         "anotherClassroom": "another classroom",
         "lockTitle": "Already attending in {{where}}",
         "locked": "Locked",
+        "refused": {
+          "future": "No attendance yet: this day hasn't come.",
+          "outsideYear": "No attendance that day: it isn't in this classroom's school year.",
+          "notSchoolDay": "No attendance that day: it isn't a school day.",
+          "other": "Not saved: {{reason}}",
+          "notOnRoster": "Not saved: some of these students weren't in this classroom that day. Reload attendance and try again."
+        },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
         "filterLabel": "Show",
@@ -3796,7 +3808,8 @@
         "cleared_other": "Cleared {{count}} marks",
         "clearFailed": "Couldn't clear {{count}}: {{names}}",
         "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change.",
-        "titleOf": "{{name}} attendance"
+        "titleOf": "{{name}} attendance",
+        "unavailable": "Couldn't load this day's attendance in full, so nothing can be saved yet."
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
@@ -5962,7 +5975,7 @@
         "gradeOption": "{{grade}}, {{count}} students now",
         "usualAge": "Usual age for {{grade}}: {{from}}–{{to}}",
         "ageFits": "age {{age}} fits",
-        "ageOff": "age {{age}} is outside it",
+        "ageOff": "age {{age}}, which is fine",
         "startsOn": "Starts on",
         "joiningAs": "Joining as",
         "stays": "Stays as",
@@ -6011,8 +6024,9 @@
           },
           "age": {
             "ok": "Right age for {{grade}}",
-            "warn": "Age {{age}} is unusual for {{grade}}",
-            "todo": "Pick a grade"
+            "todo": "Pick a grade",
+            "older": "Age {{age}}: older than usual for {{grade}}, which is fine",
+            "younger": "Age {{age}}: younger than usual for {{grade}}, which is fine"
           },
           "guardian": {
             "ok": "A primary guardian with a phone",

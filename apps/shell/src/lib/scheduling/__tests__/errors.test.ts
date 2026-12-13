@@ -14,6 +14,8 @@ const cases: Array<[string, number, Record<string, unknown>, ReturnType<typeof s
   ['BELL_SCHEDULE_IN_USE calendar_dates', 409, { code: 'BELL_SCHEDULE_IN_USE', reason: 'calendar_dates' }, { key: 'scheduling:errors.bellInUse.calendarDates' }],
   ['BELL_UNKNOWN_GRADE', 400, { code: 'BELL_UNKNOWN_GRADE', meta: { gradeLevels: ['11', '12'] } }, { key: 'scheduling:errors.unknownGrade', values: { grades: '11, 12' } }],
   ['BELL_GRADE_CONFLICT', 409, { code: 'BELL_GRADE_CONFLICT', meta: { bellScheduleId: 'b2', gradeLevels: ['1', '2'] } }, { key: 'scheduling:errors.gradeConflict', values: { grades: '1, 2' }, link: { bellScheduleId: 'b2' } }],
+  ['BELL_LEAVES_GRADES_UNCOVERED', 409, { code: 'BELL_LEAVES_GRADES_UNCOVERED', meta: { date: '2026-12-15', gradeLevels: ['NUR', '1'] } }, { key: 'scheduling:errors.leavesGradesUncovered', values: { grades: 'NUR, 1', date: '2026-12-15' } }],
+  ['BELL_LEAVES_GRADES_UNCOVERED no grades', 409, { code: 'BELL_LEAVES_GRADES_UNCOVERED', meta: { date: '2026-12-15', gradeLevels: [] } }, { key: 'scheduling:errors.leavesSchoolUncovered', values: { date: '2026-12-15' } }],
   ['BELL_HOURS_INVALID', 400, { code: 'BELL_HOURS_INVALID' }, { key: 'scheduling:errors.hoursInvalid' }],
   ['BELL_PERIOD_DUPLICATE_CLASS_PERIOD', 400, { code: 'BELL_PERIOD_DUPLICATE_CLASS_PERIOD' }, { key: 'scheduling:errors.periodDuplicate' }],
   ['BELL_PERIOD_UNKNOWN_CLASS_PERIOD', 400, { code: 'BELL_PERIOD_UNKNOWN_CLASS_PERIOD' }, { key: 'scheduling:errors.periodUnknown' }],

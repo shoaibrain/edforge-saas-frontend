@@ -14,6 +14,7 @@ let records: Array<{ studentId: string; status: string; excuseReason?: string; n
 let locks: Array<{ studentId: string; lockedBySectionId: string; lockedBySectionName?: string; status: string }> = []
 let offlineState: Record<string, unknown> = {}
 let locksLoading = false
+let recordsFailed = false
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
 vi.mock('../../../../../../hooks/useSections', () => ({
@@ -30,7 +31,7 @@ vi.mock('../../../../../../hooks/useSections', () => ({
   }),
 }))
 vi.mock('../../../../../../hooks/useSectionAttendance', () => ({
-  useSectionAttendanceRecords: () => ({ isLoading: false, data: records }),
+  useSectionAttendanceRecords: () => ({ isLoading: false, isError: recordsFailed, data: recordsFailed ? undefined : records, refetch: vi.fn() }),
   useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
   useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
 }))
@@ -74,10 +75,19 @@ describe('Take attendance on a phone', () => {
     locks = []
     offlineState = {}
     locksLoading = false
+    recordsFailed = false
   })
   afterEach(async () => {
     const i18n = initI18n()
     if (i18n.language !== 'en') await i18n.changeLanguage('en')
+  })
+
+  it('shows no roll and no Save while the saved marks could not be read', () => {
+    recordsFailed = true
+    render(<Harness />)
+    expect(screen.getByText("Couldn't load this day's attendance in full, so nothing can be saved yet.")).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('button', { name: /^Save (attendance|\d+ marks?)$/ }).every((b) => b.hasAttribute('disabled'))).toBe(true)
   })
 
   it('starts everyone present, in roll order, with no desktop toolbar', () => {

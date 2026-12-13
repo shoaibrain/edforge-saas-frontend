@@ -170,6 +170,20 @@ test.describe('year planner writes (S5-09)', () => {
     })
   })
 
+  test('adds a monthly test that keeps the day a school day', async ({ page }) => {
+    const writes = await servePlanner(page, { blocks: [dashain] })
+    await open(page, '/academics/setup/year')
+    await page.getByRole('region', { name: 'Events and tests' }).getByRole('button', { name: 'Add event, test or short day' }).click()
+    const add = page.getByRole('dialog').last()
+    await add.getByLabel(/^Name/).fill('Mangsir monthly test')
+    await add.getByRole('radio', { name: 'Monthly test' }).check()
+    await pickBs(add, 'From', 2083, 8, 20)
+    await add.getByRole('button', { name: 'Save', exact: true }).click()
+    const [created] = await settled(writes, 1)
+    expect(created.path).toBe('/calendar-blocks')
+    expect(created.body).toMatchObject({ blockName: 'Mangsir monthly test', blockDescriptor: 'other', childEventType: 'monthly_test', startDate: bs(2083, 8, 20) })
+  })
+
   test('deletes a holiday', async ({ page }) => {
     const writes = await servePlanner(page, { blocks: [dashain] })
     await open(page, '/academics/setup/year')

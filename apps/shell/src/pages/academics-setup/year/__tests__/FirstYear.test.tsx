@@ -10,6 +10,8 @@ import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../../../../../../test-utils/mocks/server'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
@@ -72,8 +74,8 @@ const SEED = {
   ],
 }
 
-const TERMS = presetTerms('three', { three: ['First term', 'Second term', 'Final term'], two: [] }).map((t) => termRange(2083, t))
-const termBody = (i: number, name: string) => ({ name, termType: 'trimester', sequence: i + 1, startDate: TERMS[i]!.fromAD, endDate: TERMS[i]!.toAD })
+const TERMS = presetTerms('four', { four: ['First term', 'Second term', 'Third term', 'Final term'], three: [], two: [] }).map((t) => termRange(2083, t))
+const termBody = (i: number, name: string) => ({ name, termType: 'quarter', sequence: i + 1, startDate: TERMS[i]!.fromAD, endDate: TERMS[i]!.toAD })
 const block = (name: string, descriptor: string, from: string, to: string, eventType: string) => ({
   schoolId: SCHOOL,
   academicYearId: NEW_ID,
@@ -134,7 +136,7 @@ describe('the draft', () => {
   })
 
   it('splits the year into terms that touch end to end, as the month ribbon draws them', () => {
-    const terms = termDates(presetTerms('three', { three: ['A', 'B', 'C'], two: [] }), Y2083, 'bikram_sambat')
+    const terms = termDates(presetTerms('four', { four: ['A', 'B', 'C', 'D'], three: [], two: [] }), Y2083, 'bikram_sambat')
     expect(terms.map((t) => [t.start, t.end])).toEqual(TERMS.map((t) => [t.fromAD, t.toAD]))
   })
 
@@ -142,7 +144,7 @@ describe('the draft', () => {
     const draft: FirstYearDraft = { name: '83', start: Y2083.start, end: Y2083.end, preset: 'three', terms: [], useSeed: true, off: [], week: [0] }
     expect(firstYearProblems(draft, YEARS as PlanYear[], []).map((p) => p.problem)).toEqual(['name', 'overlap'])
     const short = { ...draft, name: '2083', end: bs(2, 10) }
-    expect(firstYearProblems(short, [], termDates(presetTerms('three', { three: ['A', 'B', 'C'], two: [] }), short, 'bikram_sambat')).map((p) => p.problem)).toEqual(['termsShort'])
+    expect(firstYearProblems(short, [], termDates(presetTerms('three', { four: [], three: ['A', 'B', 'C'], two: [] }), short, 'bikram_sambat')).map((p) => p.problem)).toEqual(['termsShort'])
   })
 
   it('leaves out holidays turned off and breaks longer than 45 days, and counts school days without them', () => {
@@ -209,11 +211,31 @@ describe('starting the year', () => {
       { method: 'POST', path: YEARS_PATH, body: { name: '2083', startDate: Y2083.start, endDate: Y2083.end, startDateBS: '2083/01/01', endDateBS: `2083/12/${getBsMonthDays(2083, 12)}` } },
       { method: 'POST', path: TERMS_PATH, body: termBody(0, 'First term') },
       { method: 'POST', path: TERMS_PATH, body: termBody(1, 'Second term') },
-      { method: 'POST', path: TERMS_PATH, body: termBody(2, 'Final term') },
+      { method: 'POST', path: TERMS_PATH, body: termBody(2, 'Third term') },
+      { method: 'POST', path: TERMS_PATH, body: termBody(3, 'Final term') },
       { method: 'POST', path: '/calendar-blocks', body: NEW_YEAR },
       { method: 'POST', path: '/calendar-blocks', body: DASHAIN },
     ])
     expect(api.writes.some((w) => w.path.includes('generate-calendar'))).toBe(false)
+  })
+
+  it('says which write it is on while the year starts', async () => {
+    serve()
+    let release = () => {}
+    let held = false
+    const created = () => HttpResponse.json({ blockId: 'b' }, { status: 201 })
+    server.use(http.post('*/calendar-blocks', () => {
+      if (held) return created()
+      held = true
+      return new Promise<Response>((resolve) => (release = () => resolve(created())))
+    }))
+    renderPage()
+    await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
+    start()
+    expect(await screen.findByText(/^Adding holidays and breaks: 1 of \d+…$/)).toBeInTheDocument()
+    release()
+    // Let the start finish here, so its later writes don't land in the next test's server.
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalled())
   })
 
   it('writes two terms, or none with Later', async () => {
@@ -244,7 +266,7 @@ describe('starting the year', () => {
     start()
     await waitFor(() => expect(nav.navigate).toHaveBeenCalled())
     expect(api.writes.at(-1)).toEqual({ method: 'PATCH', path: `/schools/${SCHOOL}/configuration`, body: { schoolDays: [0, 1, 2, 3, 4, 5, 6] } })
-    expect(api.writes.map((w) => w.method)).toEqual(['POST', 'POST', 'POST', 'POST', 'PATCH'])
+    expect(api.writes.map((w) => w.method)).toEqual(['POST', 'POST', 'POST', 'POST', 'POST', 'PATCH'])
   })
 
   it('shows the week locked for people who are not admins', async () => {
@@ -291,7 +313,7 @@ describe('what did not save', () => {
     await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
     start()
     expect(await screen.findByText('2083 is saved, but not everything else is')).toBeInTheDocument()
-    expect(screen.getByText('1 of 3 terms saved.')).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 terms saved.')).toBeInTheDocument()
     expect(screen.getByText("Holidays and breaks weren't added, because a term didn't save.")).toBeInTheDocument()
     expect(screen.getByText('Terms cannot overlap')).toBeInTheDocument()
     expect(api.writes.map((w) => w.path)).toEqual([YEARS_PATH, TERMS_PATH, TERMS_PATH])
@@ -299,16 +321,16 @@ describe('what did not save', () => {
 })
 
 describe('on a phone', () => {
-  it('starts the year from the dock with three terms and the public holidays', async () => {
+  it('starts the year from the dock with four terms and the public holidays', async () => {
     setPhone()
     const api = serve()
     renderPage()
     expect(await screen.findByRole('switch', { name: 'PABSON public holidays' })).toBeChecked()
-    expect(screen.getByRole('switch', { name: 'Three terms' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Four terms' })).toBeChecked()
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'New school year', primaryAction: { label: 'Start school year' } })
     act(() => chrome!.primaryAction!.onPress())
     await waitFor(() => expect(nav.navigate).toHaveBeenCalled())
-    expect(api.writes.map((w) => w.path)).toEqual([YEARS_PATH, TERMS_PATH, TERMS_PATH, TERMS_PATH, '/calendar-blocks', '/calendar-blocks', '/calendar-blocks'])
+    expect(api.writes.map((w) => w.path)).toEqual([YEARS_PATH, TERMS_PATH, TERMS_PATH, TERMS_PATH, TERMS_PATH, '/calendar-blocks', '/calendar-blocks', '/calendar-blocks'])
   })
 })

@@ -94,13 +94,14 @@ function useFirstYear(props: FirstYearProps) {
   const { calendar, language } = props
   const n = (v: number) => localDigits(String(v), language)
   const names = {
+    four: [k('termNames.first'), k('termNames.second'), k('termNames.third'), k('termNames.final')],
     three: [k('termNames.first'), k('termNames.second'), k('termNames.final')],
     two: [k('termNames.halfYearly'), k('termNames.final')],
   }
   const [draft, setDraft] = useState<FirstYearDraft>(() => ({
     ...defaultDates(props.years, props.today, calendar),
-    preset: 'three',
-    terms: presetTerms('three', names),
+    preset: 'four',
+    terms: presetTerms('four', names),
     useSeed: true,
     off: [],
     week: [...props.week],
@@ -267,7 +268,7 @@ function TermsStep({ props, form }: { props: FirstYearProps; form: Form }) {
   const bsYear = ribbonYear(draft, calendar)
   const breaksIn = (from: string, to: string) =>
     bodies.filter((b) => b.eventType === 'break' && from <= b.date && b.date <= to).map((b) => b.name)
-  const options = (['three', 'two', 'later'] as const).map((preset) => ({
+  const options = (['four', 'three', 'two', 'later'] as const).map((preset) => ({
     value: preset,
     title: k(`presets.${preset}`),
     hint: k(`presets.${preset}Hint`),
@@ -275,7 +276,7 @@ function TermsStep({ props, form }: { props: FirstYearProps; form: Form }) {
   }))
   return (
     <>
-      <OptionCardGroup label={k('presets.label')} options={options} value={draft.preset} onChange={(v) => setPreset(v as TermPreset)} accent="teal" className="grid-cols-3" />
+      <OptionCardGroup label={k('presets.label')} options={options} value={draft.preset} onChange={(v) => setPreset(v as TermPreset)} accent="teal" className="grid-cols-2 sm:grid-cols-4" />
       {draft.preset === 'later' ? (
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('termLater')}</p>
       ) : bsYear ? (
@@ -516,6 +517,7 @@ function Rail({ props, form }: { props: FirstYearProps; form: Form }) {
             <Check className="h-4.5 w-4.5" strokeWidth={2.6} aria-hidden="true" />
             {k('submit')}
           </Button>
+          <StartProgressLine form={form} />
           <Button type="button" variant="outline" className="min-h-11" onClick={props.onCancel} disabled={start.isPending}>
             {k('cancel')}
           </Button>
@@ -529,6 +531,19 @@ function Rail({ props, form }: { props: FirstYearProps; form: Form }) {
         </span>
       }
     />
+  )
+}
+
+/** While the year starts, which write it is on: the year, the terms, the holidays one by one, then the week. */
+function StartProgressLine({ form, className }: { form: Form; className?: string }) {
+  const { k, n } = form
+  const p = form.start.progress
+  if (!form.start.isPending || !p) return null
+  const text = 'done' in p ? k(`progress.${p.step}`, { done: n(p.done + 1), total: n(p.total) }) : k(`progress.${p.step}`)
+  return (
+    <p role="status" className={cn('m-0 text-sm tabular-nums text-[rgb(var(--text-secondary))]', className)}>
+      {text}
+    </p>
   )
 }
 
@@ -601,6 +616,7 @@ function PhoneFirstYear({ props, form, outcome }: { props: FirstYearProps; form:
         <Outcome props={props} form={form} outcome={outcome} />
       ) : (
         <div className="flex flex-col gap-2">
+          <StartProgressLine form={form} className="px-4" />
           <WriteError error={start.error} />
           <GroupedList header={k('phone.yearGroup')} footer={range ? k('phone.range', { range }) : k('phone.noOverlap')}>
             <li className="flex min-h-12 items-center gap-3 px-4 py-2">
@@ -621,9 +637,9 @@ function PhoneFirstYear({ props, form, outcome }: { props: FirstYearProps; form:
           ))}
           <GroupedList header={k('phone.fill')}>
             <ListRow
-              title={k('phone.threeTerms')}
-              subtitle={k('phone.threeTermsSub')}
-              control={<Switch aria-label={k('phone.threeTerms')} checked={draft.preset === 'three'} onChange={(on) => form.setPreset(on ? 'three' : 'later')} />}
+              title={k('phone.fourTerms')}
+              subtitle={k('phone.fourTermsSub')}
+              control={<Switch aria-label={k('phone.fourTerms')} checked={draft.preset === 'four'} onChange={(on) => form.setPreset(on ? 'four' : 'later')} />}
             />
             {noList ? (
               <ListRow title={k('phone.holidaysNone')} subtitle={k('holidays.none')} />

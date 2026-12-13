@@ -170,6 +170,14 @@ describe('desktop (DeskDay)', () => {
     expect(screen.queryByRole('button', { name: 'Add shift' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /on dates/ })).not.toBeInTheDocument()
   })
+
+  it('a read-only role sees the shifts as cards, not links to a form it cannot open, and no hours Edit', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    await screen.findByRole('complementary', { name: 'Shifts' })
+    expect(screen.queryByRole('link', { name: /^Edit / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
 })
 
 describe('phone (PhoneDay)', () => {
@@ -185,5 +193,22 @@ describe('phone (PhoneDay)', () => {
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'School day', primaryAction: { label: 'Add shift' } })
     chrome!.primaryAction!.onPress()
     expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/day', search: { shift: 'new' } })
+  })
+
+  it('keeps School hours as one quiet row at the foot of the page, after the shifts', async () => {
+    renderPage()
+    const shifts = await screen.findByText('Shifts')
+    const hours = screen.getByText('School hours')
+    expect(shifts.compareDocumentPosition(hours) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Special days').compareDocumentPosition(hours) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a read-only role gets no Add shift, no tappable shift rows, and a read-only note', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText('Shifts')).toBeInTheDocument()
+    expect(getPhoneChrome()?.primaryAction).toBeUndefined()
+    expect(screen.queryByRole('link', { name: /shift/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /School hours/ })).not.toBeInTheDocument()
   })
 })

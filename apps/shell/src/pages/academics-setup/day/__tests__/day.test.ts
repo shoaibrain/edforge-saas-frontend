@@ -84,3 +84,16 @@ describe('shift cards and special days', () => {
     expect(specialDays(BELLS, TODAY).map((b) => b.bellScheduleId)).toEqual(['bell-exam'])
   })
 })
+
+describe('shiftGrades', () => {
+  it('labels the school-wide bell the fallback once the shifts cover every grade', async () => {
+    const { shiftGrades } = await import('../parts')
+    const k = (key: string) => key
+    const card = (gradeLevels: string[] | null) => ({ bell: { gradeLevels }, graded: !!gradeLevels?.length }) as never
+    const school = card(null)
+    const cards = [school, card(['NUR', '1']), card(['2'])]
+    expect(shiftGrades(school, cards, ['NUR', '1', '2'], (c) => c, k as never)).toBe('fallbackCovered')
+    expect(shiftGrades(school, cards, ['NUR', '1', '2', '3'], (c) => c, k as never)).toBe('everyOtherGrade')
+    expect(shiftGrades(school, [school], ['NUR'], (c) => c, k as never)).toBe('wholeSchool')
+  })
+})

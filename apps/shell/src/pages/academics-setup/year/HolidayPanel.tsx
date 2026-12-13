@@ -1,5 +1,6 @@
 /**
- * Add or edit a holiday or break (S5-02, P-8 screen 5): name, kind, From and
+ * Add or edit a holiday or break, or (mode `event`) a school event, monthly
+ * test or short day, which keeps the day a school day and closes nothing (S5-02, P-8 screen 5): name, kind, From and
  * To in the school's calendar with the AD day as a hint, and how many
  * school days it closes (from the ledger). A side panel on tablet and
  * desktop, a sheet on the phone. A holiday is a calendar block: renaming it
@@ -19,6 +20,7 @@ import { Button, Drawer, Field, InlineAlert, Input, useConfirm } from '@edforge/
 import { cn } from '@/lib/utils'
 import { isClosed, type Ledger, type PlanCalendar, type PlanYear } from './plan'
 import {
+  EVENT_KINDS,
   HOLIDAY_KINDS,
   HolidayReplaceError,
   holidayBody,
@@ -28,14 +30,17 @@ import {
   unchanged,
   useHolidayWrites,
   type HolidayDraft,
+  type PlanDay,
   type PlanHoliday,
 } from './holidays'
 import { DateField, WriteError } from './fields'
 
 interface HolidayPanelProps {
+  /** `closure` (default): a holiday or break. `event`: an event, monthly test or short day. */
+  mode?: 'closure' | 'event'
   schoolId: string
   year: PlanYear
-  holiday: PlanHoliday | null
+  holiday: PlanDay | null
   /** The year's holidays, so days another closure already closes aren't counted as this one's. */
   holidays: readonly PlanHoliday[]
   ledger: Ledger | undefined
@@ -55,7 +60,7 @@ export function HolidayPanel(props: HolidayPanelProps) {
  * (another holiday's block, or a named closure on the day) is not this
  * holiday's, so an edit counts the same date the way an add does (#976 QA P2).
  */
-function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: PlanHoliday | null, holidays: readonly PlanHoliday[]): number {
+function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: PlanDay | null, holidays: readonly PlanHoliday[]): number {
   const to = draft.to || draft.from
   const was = holiday ? holidayDraftOf(holiday) : null
   const others = holidays.filter((h) => h.holidayId !== holiday?.holidayId)
@@ -73,10 +78,13 @@ function closesDays(ledger: Ledger, draft: HolidayDraft, holiday: PlanHoliday | 
   }).length
 }
 
-function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, language, today, onClose }: HolidayPanelProps) {
+function HolidayForm({ mode = 'closure', schoolId, year, holiday, holidays, ledger, calendar, language, today, onClose }: HolidayPanelProps) {
   const { t } = useTranslation('calendar')
+  const event = mode === 'event'
+  const kinds = event ? EVENT_KINDS : HOLIDAY_KINDS
+  const k = (key: string) => (event ? `year.event.${key}` : `year.holiday.${key}`)
   const { create, remove, replace } = useHolidayWrites(schoolId, year.id)
-  const [draft, setDraft] = useState<HolidayDraft>(() => holidayDraftOf(holiday))
+  const [draft, setDraft] = useState<HolidayDraft>(() => holidayDraftOf(holiday, event ? 'event' : 'federal'))
   const [tried, setTried] = useState(false)
   const { confirm, sheet } = useConfirm()
   const problems = holidayProblems(draft, year)
@@ -88,7 +96,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
     setDraft((d) => ({ ...d, ...patch }))
   }
   const name = draft.name.trim()
-  const days = ledger && draft.from && !problems.some((p) => p.field === 'dates') ? closesDays(ledger, draft, holiday, holidays) : null
+  const days = !event && ledger && draft.from && !problems.some((p) => p.field === 'dates') ? closesDays(ledger, draft, holiday, holidays) : null
   const replaceError = replace.error instanceof HolidayReplaceError ? replace.error : null
 
   const submit = () => {
@@ -96,7 +104,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
     if (problems.length) return
     if (holiday && unchanged(draft, holiday)) return onClose()
     const done = () => {
-      toast.success(t(holiday ? 'year.holiday.saved' : 'year.holiday.added', { name }))
+      toast.success(t(holiday ? 'year.holiday.saved' : k('added'), { name }))
       onClose()
     }
     if (holiday) replace.mutate({ original: holiday, body: holidayBody(draft, holiday) }, { onSuccess: done })
@@ -108,8 +116,8 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
     const ok = await confirm({
       tier: 2,
       title: t('year.holiday.deleteTitle', { name: holiday.name }),
-      body: t('year.holiday.deleteBody', { count, n: localDigits(String(count), language) }),
-      confirmLabel: t('year.holiday.deleteConfirm'),
+      body: event ? t('year.event.deleteBody') : t('year.holiday.deleteBody', { count, n: localDigits(String(count), language) }),
+      confirmLabel: t(k('deleteConfirm')),
       cancelLabel: t('year.term.keep'),
     })
     if (!ok) return
@@ -117,7 +125,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
       onSuccess: (res) => {
         const restored = res?.deletedChildren
         const deleted = t('year.holiday.deleted', { name: holiday.name })
-        if (typeof restored === 'number') toast.success(t('year.holiday.daysRestored', { count: restored, n: localDigits(String(restored), language) }), { description: deleted })
+        if (typeof restored === 'number' && !event) toast.success(t('year.holiday.daysRestored', { count: restored, n: localDigits(String(restored), language) }), { description: deleted })
         else toast.success(deleted)
         onClose()
       },
@@ -128,7 +136,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
     <Drawer
       open
       onClose={onClose}
-      title={holiday ? t('year.holiday.editTitle', { name: holiday.name }) : t('year.holiday.addTitle')}
+      title={holiday ? t('year.holiday.editTitle', { name: holiday.name }) : t(k('addTitle'))}
       presentation="auto"
       closeDisabled={busy}
       footer={
@@ -157,7 +165,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
             {t('year.holiday.kind')}
           </span>
           <div className="flex flex-wrap gap-2">
-            {HOLIDAY_KINDS.map((kind) => {
+            {kinds.map((kind) => {
               const on = draft.kind === kind
               return (
                 <button

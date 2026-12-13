@@ -27,7 +27,7 @@ test.describe('Settings on phones — organization admin', () => {
       expect(box).toBeGreaterThanOrEqual(44)
     }
     await expect(page.getByText('Applies to every school in your organization.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Today' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Today' })).toBeVisible()
     await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
@@ -59,11 +59,11 @@ test.describe('Settings on phones — teacher', () => {
 test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
   test.use({ role: 'TenantAdmin' })
 
-  // Pages that draw their own bar (A1) name the parent; the rest keep the shell's "Back to Settings".
+  // Every sub-page draws its own bar (A1), which names the parent.
   const pages: [string, string][] = [
-    ['/settings/account', 'Back to Settings'],
+    ['/settings/account', 'Settings'],
     ['/settings/preferences', 'Settings'],
-    ['/settings/security', 'Back to Settings'],
+    ['/settings/security', 'Settings'],
     ['/settings/workspace', 'Settings'],
     ['/settings/school', 'Settings'],
   ]
@@ -80,7 +80,8 @@ test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
       for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16)
       const heights = await main
         .getByRole('button')
-        .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => e.getBoundingClientRect().height))
+        // A visually hidden file input (tabindex -1, opened by its visible button) is not a tap target.
+        .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent && !e.classList.contains('sr-only')).map((e) => e.getBoundingClientRect().height))
       for (const height of heights) expect(height).toBeGreaterThanOrEqual(44)
     })
   }

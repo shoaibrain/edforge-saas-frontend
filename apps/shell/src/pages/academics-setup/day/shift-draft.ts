@@ -42,6 +42,10 @@ export interface ShiftDraft {
   /** 0 = Sunday; none means every school day. */
   days: number[]
   makeDefault: boolean
+  /** A new shift's first day (YYYY-MM-DD); empty = today. */
+  startsOn: string
+  /** The shift's last day (YYYY-MM-DD); empty = no end. */
+  endsOn: string
 }
 
 export interface ShiftPreset extends BellPreset {
@@ -61,7 +65,7 @@ const freshId = (prefix: string) => `${prefix}${++seq}`
 export const isGraded = (draft: Pick<ShiftDraft, 'gradeLevels'>) => draft.gradeLevels.length > 0
 
 export function draftFromBell(bell: BellScheduleResponseDto | null): ShiftDraft {
-  if (!bell) return { name: '', gradeLevels: [], startTime: '', endTime: '', blocks: [], days: [], makeDefault: false }
+  if (!bell) return { name: '', gradeLevels: [], startTime: '', endTime: '', blocks: [], days: [], makeDefault: false, startsOn: '', endsOn: '' }
   const periods = byStart(bell.classPeriods ?? [])
   const days = new Set<number>()
   for (const p of periods) for (const d of p.dayOfWeek ?? []) if (WEEKDAYS.includes(d)) days.add(WEEKDAYS.indexOf(d))
@@ -84,7 +88,38 @@ export function draftFromBell(bell: BellScheduleResponseDto | null): ShiftDraft 
     }),
     days: [...days].sort((a, b) => a - b),
     makeDefault: !!bell.isDefault,
+    startsOn: '',
+    endsOn: bell.endDate?.slice(0, 10) ?? '',
   }
+}
+
+/**
+ * New timings for a shift from a later date (winter hours): a copy of `bell`
+ * under no name, starting `startsOn`, with its own new periods. Saved open
+ * ended, the server ends `bell` the day before in the same write.
+ */
+export function successorDraft(bell: BellScheduleResponseDto, startsOn: string): ShiftDraft {
+  const from = draftFromBell(bell)
+  return { ...from, name: '', makeDefault: false, startsOn, endsOn: '', blocks: from.blocks.map((b) => ({ ...b, classPeriodId: null })) }
+}
+
+const startOf = (draft: ShiftDraft, ctx: ShiftContext) => (!ctx.self && draft.startsOn) || ctx.self?.effectiveDate?.slice(0, 10) || ctx.today
+
+/**
+ * Earlier bells the new one takes grades from on a later date. The server
+ * ends such a bell the day before, once the bells starting that day time
+ * all of its grades (a split into two shifts takes two saves), so none is
+ * released here: today's timings stay as they are.
+ */
+export function replacedBy(draft: ShiftDraft, ctx: ShiftContext): BellScheduleResponseDto[] {
+  if (ctx.self || !isGraded(draft)) return []
+  const from = startOf(draft, ctx)
+  if (from <= ctx.today) return []
+  const mine = new Set(draft.gradeLevels)
+  return ctx.bells.filter((b) => {
+    const grades = b.gradeLevels ?? []
+    return live(b) && (b.dayType ?? 'regular') === 'regular' && grades.some((g) => mine.has(g)) && (b.effectiveDate?.slice(0, 10) ?? '') < from && (!b.endDate || b.endDate.slice(0, 10) >= from)
+  })
 }
 
 /**
@@ -136,21 +171,49 @@ export function ribbonPresets(start: string, names: BlockNames, label: (count: n
 
 const trailingNumber = (name: string) => Number(/(\d+)\s*$/.exec(name)?.[1] ?? 0)
 
-/** A period or a break after the last block; a period takes the shift's usual length and the next free "Period N". */
-export function addBlock(blocks: readonly ShiftBlock[], kind: 'period' | 'break', names: BlockNames, start: string): { blocks: ShiftBlock[]; id: string } {
+/** Moves every block by `minutes`, keeping each one's length. */
+export function shiftBlocks(blocks: readonly ShiftBlock[], minutes: number): ShiftBlock[] {
+  if (minutes === 0) return [...blocks]
+  return blocks.map((b) => ({ ...b, startTime: toTime(toMinutes(b.startTime) + minutes), endTime: toTime(toMinutes(b.endTime) + minutes) }))
+}
+
+/** Removes a block and pulls the blocks after it earlier by its length, so the day closes up. */
+export function removeBlock(blocks: readonly ShiftBlock[], id: string): ShiftBlock[] {
+  const gone = blocks.find((b) => b.id === id)
+  if (!gone) return [...blocks]
+  const length = lengthOf(gone)
+  return blocks
+    .filter((b) => b.id !== id)
+    .map((b) => (toMinutes(b.startTime) >= toMinutes(gone.endTime) ? { ...b, startTime: toTime(toMinutes(b.startTime) - length), endTime: toTime(toMinutes(b.endTime) - length) } : b))
+}
+
+/**
+ * A period or a break: after `afterId` when given (the blocks after it move
+ * later by its length, so an assembly or tiffin fits mid-day), else after the
+ * last block. A period takes the shift's usual length and the next free "Period N".
+ */
+export function addBlock(blocks: readonly ShiftBlock[], kind: 'period' | 'break', names: BlockNames, start: string, afterId?: string): { blocks: ShiftBlock[]; id: string } {
   const sorted = byStart(blocks)
-  const at = sorted.length ? toMinutes(sorted.reduce((e, b) => (toMinutes(b.endTime) > toMinutes(e) ? b.endTime : e), sorted[0]!.endTime)) : toMinutes(start || FALLBACK_START)
+  const after = afterId ? sorted.find((b) => b.id === afterId) : undefined
+  const lastEnd = sorted.length ? toMinutes(sorted.reduce((e, b) => (toMinutes(b.endTime) > toMinutes(e) ? b.endTime : e), sorted[0]!.endTime)) : toMinutes(start || FALLBACK_START)
+  const at = after ? toMinutes(after.endTime) : lastEnd
   const id = freshId('n')
+  let block: ShiftBlock
   if (kind === 'break') {
-    return { id, blocks: [...sorted, { id, name: names.break, startTime: toTime(at), endTime: toTime(at + BREAK_MIN), periodType: 'recess', isAcademic: false, classPeriodId: null }] }
+    block = { id, name: names.break, startTime: toTime(at), endTime: toTime(at + BREAK_MIN), periodType: 'recess', isAcademic: false, classPeriodId: null }
+  } else {
+    const classes = sorted.filter((b) => !isBreak(b))
+    const lengths = classes.map(lengthOf)
+    const usual = lengths.length ? lengths.sort((a, b) => lengths.filter((x) => x === b).length - lengths.filter((x) => x === a).length)[0]! : PERIOD_MIN
+    const taken = new Set(sorted.map((b) => setKey(b.name)))
+    let n = Math.max(0, ...classes.map((b) => trailingNumber(b.name))) + 1
+    while (taken.has(setKey(names.period(n)))) n += 1
+    block = { id, name: names.period(n), startTime: toTime(at), endTime: toTime(at + usual), periodType: 'instructional', isAcademic: true, classPeriodId: null }
   }
-  const classes = sorted.filter((b) => !isBreak(b))
-  const lengths = classes.map(lengthOf)
-  const usual = lengths.length ? lengths.sort((a, b) => lengths.filter((x) => x === b).length - lengths.filter((x) => x === a).length)[0]! : PERIOD_MIN
-  const taken = new Set(sorted.map((b) => setKey(b.name)))
-  let n = Math.max(0, ...classes.map((b) => trailingNumber(b.name))) + 1
-  while (taken.has(setKey(names.period(n)))) n += 1
-  return { id, blocks: [...sorted, { id, name: names.period(n), startTime: toTime(at), endTime: toTime(at + usual), periodType: 'instructional', isAcademic: true, classPeriodId: null }] }
+  if (!after) return { id, blocks: [...sorted, block] }
+  const length = lengthOf(block)
+  const moved = sorted.map((b) => (toMinutes(b.startTime) >= at ? { ...b, startTime: toTime(toMinutes(b.startTime) + length), endTime: toTime(toMinutes(b.endTime) + length) } : b))
+  return { id, blocks: byStart([...moved, block]) }
 }
 
 export interface ShiftContext {
@@ -276,11 +339,12 @@ const datesMeet = (a: BellScheduleResponseDto, from: string, to?: string) =>
 export function releasesFor(draft: ShiftDraft, ctx: ShiftContext): Release[] {
   if (!isGraded(draft)) return []
   const dayType = ctx.self?.dayType ?? 'regular'
-  const from = ctx.self?.effectiveDate?.slice(0, 10) ?? ctx.today
+  const from = startOf(draft, ctx)
   const to = ctx.self?.endDate?.slice(0, 10)
   const mine = new Set(draft.gradeLevels)
+  const replaced = new Set(replacedBy(draft, ctx).map((b) => b.bellScheduleId))
   return ctx.bells
-    .filter((b) => b.bellScheduleId !== ctx.self?.bellScheduleId && live(b) && (b.dayType ?? 'regular') === dayType && datesMeet(b, from, to))
+    .filter((b) => b.bellScheduleId !== ctx.self?.bellScheduleId && !replaced.has(b.bellScheduleId) && live(b) && (b.dayType ?? 'regular') === dayType && datesMeet(b, from, to))
     .filter((b) => (b.gradeLevels ?? []).some((g) => mine.has(g)))
     .map((b) => ({ bellScheduleId: b.bellScheduleId, name: b.bellScheduleName, before: [...(b.gradeLevels ?? [])], after: (b.gradeLevels ?? []).filter((g) => !mine.has(g)) }))
 }
@@ -304,15 +368,16 @@ export function gradeMoves(draft: ShiftDraft, ctx: ShiftContext): GradeMoves {
   const fallback = defaultBell(ctx.bells, ctx.today)
   const fromOf = (code: string) =>
     releases.find((r) => r.before.includes(code))?.name ?? (fallback && fallback.bellScheduleId !== ctx.self?.bellScheduleId ? fallback.bellScheduleName : null)
+  const carried = new Set(replacedBy(draft, ctx).flatMap((b) => b.gradeLevels ?? []))
   return {
-    into: draft.gradeLevels.filter((g) => !before.has(g)).map((code) => ({ code, from: fromOf(code) })),
+    into: draft.gradeLevels.filter((g) => !before.has(g) && !carried.has(g)).map((code) => ({ code, from: fromOf(code) })),
     out: [...before].filter((g) => !after.has(g)),
   }
 }
 
 export type Problem =
   | { kind: 'nameMissing' | 'nameLong' | 'nameTaken' }
-  | { kind: 'hoursMissing' | 'hoursBackwards' | 'outsideHours' | 'defaultHasGrades' | 'noPeriods' }
+  | { kind: 'hoursMissing' | 'hoursBackwards' | 'outsideHours' | 'defaultHasGrades' | 'noPeriods' | 'startsInPast' | 'endsBeforeStart' }
   | { kind: 'blocksOverlap'; a: string; b: string }
   | { kind: 'periodNameMissing' }
   | { kind: 'periodNameLong' | 'periodNameTwice' | 'periodTwice'; name: string }
@@ -331,6 +396,10 @@ export function problemsOf(draft: ShiftDraft, ctx: ShiftContext, writes: readonl
     else if (draft.startTime >= draft.endTime) out.push({ kind: 'hoursBackwards' })
     else if (draft.blocks.some((b) => b.startTime < draft.startTime || b.endTime > draft.endTime)) out.push({ kind: 'outsideHours' })
   }
+
+  if (!ctx.self && draft.startsOn && draft.startsOn < ctx.today) out.push({ kind: 'startsInPast' })
+  const firstDay = startOf(draft, ctx)
+  if (draft.endsOn && draft.endsOn < firstDay) out.push({ kind: 'endsBeforeStart' })
 
   const classes = draft.blocks.filter((b) => !isBreak(b))
   if (classes.length === 0) out.push({ kind: 'noPeriods' })
@@ -368,6 +437,18 @@ function bellPeriods(draft: ShiftDraft, made: ReadonlyMap<string, string>): Clas
   })
 }
 
+/**
+ * A changed last day: the date, or null to reopen the shift (the server
+ * takes null since backend PR 1713). Ending is refused with
+ * BELL_LEAVES_GRADES_UNCOVERED when no bell times its grades after it.
+ */
+function endChange(draft: ShiftDraft, self: BellScheduleResponseDto): { endDate?: string } {
+  const before = self.endDate?.slice(0, 10) ?? ''
+  if (draft.endsOn === before) return {}
+  // shared-types' update schema still types endDate as a string; the server takes null to clear it.
+  return { endDate: (draft.endsOn || null) as string }
+}
+
 export function planShiftSave(draft: ShiftDraft, ctx: ShiftContext): ShiftSavePlan {
   const graded = isGraded(draft)
   const name = draft.name.trim()
@@ -378,12 +459,12 @@ export function planShiftSave(draft: ShiftDraft, ctx: ShiftContext): ShiftSavePl
     releases: releasesFor(draft, ctx),
     bell: (made) =>
       self
-        ? { id: self.bellScheduleId, update: { bellScheduleName: name, classPeriods: bellPeriods(draft, made), gradeLevels: draft.gradeLevels, ...hours } }
+        ? { id: self.bellScheduleId, update: { bellScheduleName: name, classPeriods: bellPeriods(draft, made), gradeLevels: draft.gradeLevels, ...hours, ...endChange(draft, self) } }
         : {
             create: {
               bellScheduleName: name,
               dayType: 'regular',
-              effectiveDate: ctx.today,
+              effectiveDate: draft.startsOn && draft.startsOn > ctx.today ? draft.startsOn : ctx.today,
               isDefault: !graded && draft.makeDefault,
               isActive: true,
               classPeriods: bellPeriods(draft, made),

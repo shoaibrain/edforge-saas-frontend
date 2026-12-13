@@ -5,13 +5,13 @@
  */
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { GroupedList, ListRow, MobilePageFrame, StatusBadge, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, InlineAlert, ListRow, MobilePageFrame, StatusBadge, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { span, type DayColumn } from './day'
 import type { DayViewProps } from './DeskDay'
 import { DayNotice } from './DeskDay'
-import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, gradeSpan, pinnedBell, specialLine, useDayText } from './parts'
-import { SchoolHoursCard } from './SchoolHours'
+import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, pinnedBell, shiftGrades, specialLine, useDayText } from './parts'
+import { SchoolHoursRow } from './SchoolHours'
 
 const BAR: Record<DayColumn['tone'], string> = {
   morning: 'bg-[rgb(var(--crayon-gold-soft))]',
@@ -31,7 +31,10 @@ function Overview({ columns }: { columns: DayColumn[] }) {
   const from = toMinutes(whole.start)
   const length = Math.max(toMinutes(whole.end) - from, 1)
   const at = (t: string) => ((toMinutes(t) - from) / length) * 100
-  const ticks = [...new Set([whole.start, ...columns.map((c) => c.start), whole.end])]
+  // A phone has room for a label about every 15% of the width; closer starts would print over each other.
+  const starts = [...new Set(columns.map((c) => c.start))].sort((a, b) => toMinutes(a) - toMinutes(b))
+  const inner = starts.reduce<string[]>((kept, t) => (at(t) - at(kept.at(-1) ?? whole.start) >= 15 && at(whole.end) - at(t) >= 15 ? [...kept, t] : kept), [])
+  const ticks = [whole.start, ...inner.filter((t) => t !== whole.start), whole.end]
   return (
     <div className="rounded-[14px] bg-[rgb(var(--background-secondary))] px-4 pb-3 pt-3.5">
       <div className="relative" style={{ height: columns.length * 24 - 6 }} aria-hidden="true">
@@ -91,6 +94,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
+          {!canEdit && <InlineAlert variant="info">{k('readOnly')}</InlineAlert>}
           <DayNotice data={data} show={data.columns.length === 0} />
           {pinned !== null && (
             <div className="flex justify-end">
@@ -98,11 +102,10 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
             </div>
           )}
           <Overview columns={columns} />
-          <SchoolHoursCard canEdit={canEdit} />
           <GroupedList header={k('shifts')} footer={fallback ? k('shiftsFooter', { name: fallback.bell.bellScheduleName }) : undefined}>
             {data.cards.map((card) => {
               const periods = card.bell.instructionalPeriodCount ?? card.bell.periodCount
-              const grades = card.graded ? gradeSpan(card.bell.gradeLevels!, data.nameOf, k) : data.cards.some((o) => o.graded) ? k('everyOtherGrade') : k('wholeSchool')
+              const grades = shiftGrades(card, data.cards, data.enabled, data.nameOf, k)
               const tone = toneOf.get(card.bell.bellScheduleId) ?? card.tone
               return (
                 <ListRow
@@ -118,8 +121,9 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
                     .filter(Boolean)
                     .join(' · ')}
                   badge={card.isDefault ? <StatusBadge tone="neutral" size="sm">{k('default')}</StatusBadge> : undefined}
-                  href={href(card.bell.bellScheduleId)}
-                  onPress={() => open(card.bell.bellScheduleId)}
+                  href={canEdit ? href(card.bell.bellScheduleId) : undefined}
+                  onPress={canEdit ? () => open(card.bell.bellScheduleId) : undefined}
+                  accessory={canEdit ? 'chevron' : 'none'}
                 />
               )
             })}
@@ -135,14 +139,16 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
                     key={bell.bellScheduleId}
                     title={dayTypeName(bell, k)}
                     subtitle={specialLine(bell, text)}
-                    href={href(bell.bellScheduleId)}
-                    onPress={() => open(bell.bellScheduleId)}
+                    href={canEdit ? href(bell.bellScheduleId) : undefined}
+                    onPress={canEdit ? () => open(bell.bellScheduleId) : undefined}
+                    accessory={canEdit ? 'chevron' : 'none'}
                   />
                 ),
               )}
               {canCreate && <ListRow icon={Plus} title={k('addSpecial')} onPress={onAdd} accessory="none" />}
             </GroupedList>
           )}
+          <SchoolHoursRow canEdit={canEdit} />
         </div>
       )}
     </MobilePageFrame>

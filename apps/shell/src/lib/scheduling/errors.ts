@@ -42,6 +42,11 @@ function fromCode(code: string, payload: Record<string, unknown>): SchedulingErr
         ...(id ? { link: { bellScheduleId: id } } : {}),
       }
     }
+    case 'BELL_LEAVES_GRADES_UNCOVERED': {
+      const grades = strings(meta.gradeLevels)
+      const date = typeof meta.date === 'string' ? meta.date.slice(0, 10) : ''
+      return grades.length ? { key: `${NS}leavesGradesUncovered`, values: { grades: grades.join(', '), date } } : { key: `${NS}leavesSchoolUncovered`, values: { date } }
+    }
     case 'BELL_HOURS_INVALID':
       return { key: `${NS}hoursInvalid` }
     case 'BELL_PERIOD_DUPLICATE_CLASS_PERIOD':

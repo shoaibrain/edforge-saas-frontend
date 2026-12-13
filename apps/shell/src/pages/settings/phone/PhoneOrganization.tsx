@@ -137,7 +137,7 @@ export function PhoneOrganization() {
     locals: localTotal,
     localPlural: localTotal === 1 ? local : t(labels.localPlural),
   })
-  const groupCount = networks.data?.items.length
+  const groupCount = networks.data?.items?.length
   const frame = { chrome: 'pushed' as const, hideTabBar: true, back, title: t('organization.page.title'), titleDisplay: 'hidden' as const }
 
   if (!isAdmin) {

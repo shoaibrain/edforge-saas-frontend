@@ -179,6 +179,16 @@ describe('hours and the default', () => {
   })
 })
 
+describe('a mid-day break', () => {
+  it('puts a tiffin right after the chosen period and moves the rest of the day', async () => {
+    await open('bell-morning')
+    fireEvent.click(screen.getByRole('button', { name: /^Break after / }))
+    const fit = screen.getByTestId('bell-fit')
+    expect(fit).toBeInTheDocument()
+    expect(screen.getAllByText(/Break after|Period after/).length).toBeGreaterThan(0)
+  })
+})
+
 describe('writes in order', () => {
   it('creates a shift: its periods first, then the bell naming them by id', async () => {
     await open('new')

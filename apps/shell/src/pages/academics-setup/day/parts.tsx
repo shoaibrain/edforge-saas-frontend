@@ -8,7 +8,7 @@ import { useSettings } from '@/lib/shell-context'
 import { bellHours } from '@/lib/scheduling/shifts'
 import { orderByCatalog } from '../classes/grades'
 import { clock, hoursText } from '../classes/parts'
-import { overlapOf, rightNow, span, type DayColumn, type ShiftCard } from './day'
+import { fallbackNeeded, overlapOf, rightNow, span, type DayColumn, type ShiftCard } from './day'
 
 export const DAY_ROUTE = '/academics/setup/day'
 export const shiftSearch = (shift: string) => ({ shift })
@@ -118,19 +118,24 @@ export function RightNowCard({ columns, now }: { columns: DayColumn[]; now: stri
   )
 }
 
-export function ShiftCardLink({ card, nameOf, others }: { card: ShiftCard; nameOf: (code: string) => string; others: readonly ShiftCard[] }) {
+/** Who a shift card is for. A school-wide bell that no grade needs today is the fallback, not a second day. */
+export function shiftGrades(card: ShiftCard, others: readonly ShiftCard[], enabled: readonly string[], nameOf: (code: string) => string, k: ReturnType<typeof useDayText>['k']): string {
+  if (card.graded) return gradeSpan(card.bell.gradeLevels!, nameOf, k)
+  const graded = others.filter((o) => o.graded).map((o) => ({ gradeLevels: o.bell.gradeLevels ?? [] }))
+  if (graded.length === 0) return k('wholeSchool')
+  return fallbackNeeded(graded, enabled) ? k('everyOtherGrade') : k('fallbackCovered')
+}
+
+const SHIFT_CARD = 'flex min-h-16 items-center gap-3 rounded-[14px] bg-[rgb(var(--background-secondary))] px-3.5 py-3 shadow-[0_0_0_1px_rgb(var(--border-primary)/0.35)]'
+
+export function ShiftCardLink({ card, nameOf, others, enabled = [], canEdit = true }: { card: ShiftCard; nameOf: (code: string) => string; others: readonly ShiftCard[]; enabled?: readonly string[]; canEdit?: boolean }) {
   const { k, hours, date } = useDayText()
   const { icon: Icon, chip } = TONE[card.tone]
   const name = card.bell.bellScheduleName
-  const grades = card.graded ? gradeSpan(card.bell.gradeLevels!, nameOf, k) : others.some((o) => o.graded) ? k('everyOtherGrade') : k('wholeSchool')
+  const grades = shiftGrades(card, others, enabled, nameOf, k)
   const line = [hours(card.start, card.end), grades].filter(Boolean).join(' · ')
-  return (
-    <Link
-      to={DAY_ROUTE}
-      search={shiftSearch(card.bell.bellScheduleId) as never}
-      aria-label={k('editShift', { name })}
-      className={cn('flex min-h-16 items-center gap-3 rounded-[14px] bg-[rgb(var(--background-secondary))] px-3.5 py-3 shadow-[0_0_0_1px_rgb(var(--border-primary)/0.35)]', focusRing)}
-    >
+  const body = (
+    <>
       <span aria-hidden="true" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl', chip)}>
         <Icon className="h-5.5 w-5.5" strokeWidth={2} />
       </span>
@@ -142,6 +147,18 @@ export function ShiftCardLink({ card, nameOf, others }: { card: ShiftCard; nameO
         {line && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{line}</span>}
         {card.startsOn && <span className="text-xs text-[rgb(var(--state-warning-fg))]">{k('startsOn', { date: date(card.startsOn) })}</span>}
       </span>
+    </>
+  )
+  // Someone who may not change shifts reads the card; it isn't a link to a form they can't open.
+  if (!canEdit) return <div className={SHIFT_CARD}>{body}</div>
+  return (
+    <Link
+      to={DAY_ROUTE}
+      search={shiftSearch(card.bell.bellScheduleId) as never}
+      aria-label={k('editShift', { name })}
+      className={cn(SHIFT_CARD, focusRing)}
+    >
+      {body}
       <ChevronRight className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
     </Link>
   )
