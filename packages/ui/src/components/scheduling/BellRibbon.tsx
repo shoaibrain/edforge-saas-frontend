@@ -487,7 +487,7 @@ export function BellRibbon({
               >
                 {isBreak(chosenBlock) ? <Coffee className="h-5 w-5" /> : text.short(chosenBlock)}
               </span>
-              <span className="min-w-0 flex-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
+              <span className="min-w-44 flex-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
                 <b className="block text-phone-subhead text-[rgb(var(--text-primary))]">
                   {text.tt('editorTitle', '{{name}} · {{from}} – {{to}}', {
                     name: chosenBlock.name,
@@ -524,7 +524,7 @@ export function BellRibbon({
                 </button>
               </span>
               {onInsertAfter && (
-                <span className="flex basis-full flex-wrap gap-4">
+                <span className="flex basis-full flex-wrap gap-x-4">
                   {(['break', 'period'] as const).map((kind) => (
                     <button
                       key={kind}

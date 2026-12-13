@@ -18,10 +18,12 @@ export interface PhoneShiftProps {
   sheet: ReactNode
   onDelete?: () => void
   onSuccessor?: () => void
+  /** The shift a new one gives new timings to. */
+  templateName?: string
   deleting?: boolean
 }
 
-export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuccessor, deleting }: PhoneShiftProps) {
+export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuccessor, templateName, deleting }: PhoneShiftProps) {
   const { form, text, nameOf } = steps
   const { f, time, hours } = text
   const [editing, setEditing] = useState(!bell)
@@ -31,7 +33,7 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuc
     return (
       <MobilePageFrame
         chrome="pushed"
-        title={bell ? f('editTitle', { name: bell.bellScheduleName }) : f('newTitle')}
+        title={bell ? f('editTitle', { name: bell.bellScheduleName }) : templateName ? f('successor.title', { name: templateName }) : f('newTitle')}
         back={{ label: f('cancel'), chevron: false, onPress: bell ? () => setEditing(false) : onCancel }}
         primaryAction={{ label: bell ? f('save') : f('add'), icon: Check, onPress: () => void form.submit(), enabled: !form.saving }}
       >

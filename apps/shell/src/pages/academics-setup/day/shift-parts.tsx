@@ -14,6 +14,8 @@ import { GradeChips, type GradeChip } from '@/components/scheduling/GradeChips'
 import { ClassPeriodPicker } from '@/components/scheduling/ClassPeriodPicker'
 import { BREAK_KINDS, CLASS_TYPES, NAME_MAX, WEEKDAYS, isGraded, replacedBy, ribbonPresets, type Problem } from './shift-draft'
 import type { ShiftForm } from './useShiftForm'
+import { useSettings } from '@/lib/shell-context'
+import { DateField } from '../year/fields'
 import { DAY_ROUTE, shiftSearch, useDayText } from './parts'
 
 export function useShiftText() {
@@ -86,6 +88,7 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const graded = isGraded(draft)
   const self = form.ctx.self
   const replaced = replacedBy(draft, form.ctx)
+  const calendar = useSettings().calendarSystem === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const shown = form.shownProblems
   const nameProblems = shown.filter((p) => NAME_KINDS.has(p.kind))
   const hourProblems = shown.filter((p) => HOUR_KINDS.has(p.kind))
@@ -110,34 +113,38 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
         )}
       </div>
       {!self && (
-        <TextField
-          wrapClassName="max-w-56"
-          label={f('startsOn')}
-          help={f('startsOnHelp')}
-          type="date"
-          min={form.ctx.today}
-          value={draft.startsOn || form.ctx.today}
-          invalid={shown.some((p) => p.kind === 'startsInPast')}
-          onChange={(e) => set({ startsOn: e.target.value })}
-        />
+        <div className="flex max-w-72 flex-col gap-1">
+          <DateField
+            label={f('startsOn')}
+            value={draft.startsOn || form.ctx.today}
+            onChange={(startsOn) => set({ startsOn })}
+            calendar={calendar}
+            language={text.language}
+            today={form.ctx.today}
+            invalid={shown.some((p) => p.kind === 'startsInPast')}
+          />
+          <span className="text-xs text-[rgb(var(--text-tertiary))]">{f('startsOnHelp')}</span>
+        </div>
       )}
       {self && (
-        <div className="flex flex-wrap items-end gap-3">
-          <TextField
-            wrapClassName="max-w-56"
-            label={f('endsOn')}
-            help={f('endsOnHelp')}
-            type="date"
-            min={self.effectiveDate?.slice(0, 10)}
-            value={draft.endsOn}
-            invalid={shown.some((p) => p.kind === 'endsBeforeStart')}
-            onChange={(e) => set({ endsOn: e.target.value })}
-          />
-          {draft.endsOn && (
-            <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => set({ endsOn: '' })}>
-              {f('noEnd')}
-            </Button>
-          )}
+        <div className="flex max-w-80 flex-col gap-1">
+          <div className="flex items-end gap-2">
+            <DateField
+              label={f('endsOn')}
+              value={draft.endsOn}
+              onChange={(endsOn) => set({ endsOn })}
+              calendar={calendar}
+              language={text.language}
+              today={form.ctx.today}
+              invalid={shown.some((p) => p.kind === 'endsBeforeStart')}
+            />
+            {draft.endsOn && (
+              <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => set({ endsOn: '' })}>
+                {f('noEnd')}
+              </Button>
+            )}
+          </div>
+          <span className="text-xs text-[rgb(var(--text-tertiary))]">{f('endsOnHelp')}</span>
         </div>
       )}
       {replaced.length > 0 && (

@@ -245,7 +245,7 @@ function ShiftFormBody({
   if (phone) {
     return (
       <>
-        <PhoneShift steps={steps} bell={bell} back={back} onCancel={toDay} sheet={sheet} onDelete={onDelete} onSuccessor={onSuccessor} deleting={removal.busy} />
+        <PhoneShift steps={steps} bell={bell} back={back} onCancel={toDay} sheet={sheet} onDelete={onDelete} onSuccessor={onSuccessor} templateName={template?.bellScheduleName} deleting={removal.busy} />
         {removal.sheet}
       </>
     )

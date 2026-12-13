@@ -31,7 +31,10 @@ function Overview({ columns }: { columns: DayColumn[] }) {
   const from = toMinutes(whole.start)
   const length = Math.max(toMinutes(whole.end) - from, 1)
   const at = (t: string) => ((toMinutes(t) - from) / length) * 100
-  const ticks = [...new Set([whole.start, ...columns.map((c) => c.start), whole.end])]
+  // A phone has room for a label about every 15% of the width; closer starts would print over each other.
+  const starts = [...new Set(columns.map((c) => c.start))].sort((a, b) => toMinutes(a) - toMinutes(b))
+  const inner = starts.reduce<string[]>((kept, t) => (at(t) - at(kept.at(-1) ?? whole.start) >= 15 && at(whole.end) - at(t) >= 15 ? [...kept, t] : kept), [])
+  const ticks = [whole.start, ...inner.filter((t) => t !== whole.start), whole.end]
   return (
     <div className="rounded-[14px] bg-[rgb(var(--background-secondary))] px-4 pb-3 pt-3.5">
       <div className="relative" style={{ height: columns.length * 24 - 6 }} aria-hidden="true">

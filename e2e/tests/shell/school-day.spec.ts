@@ -115,7 +115,9 @@ test.describe('School day on a phone — principal', () => {
     expect(b!.y).toBeGreaterThan(a!.y)
     await page.goto('/academics/setup/day?shift=new')
     await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible()
-    await expect(page.getByLabel('Starts')).toBeVisible()
+    await expect(page.getByText('Starts on', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^Nursery/ }).click()
+    await expect(page.getByLabel('Starts', { exact: true })).toBeVisible()
   })
 })
 
