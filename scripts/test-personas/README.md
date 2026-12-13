@@ -11,7 +11,8 @@ school roles are held at the test school `QASARAS`.
 
 ## One secret
 
-`EDFORGE_TEST_PERSONAS` holds `edfp1.<region>.<clientId>.<seed>.<totp>`. Every
+`EDFORGE_TEST_PERSONAS` holds `edfp2.<generation>.<region>.<clientId>.<seed>.<totp>`
+(the first generation's `edfp1.<region>.<clientId>.<seed>.<totp>` still reads). Every
 persona's password is derived from the seed (HMAC-SHA256), so a new persona never
 needs a new secret. The admin also has an authenticator (TOTP) because
 administrator sign-in requires one. Keep the variable in the cloud environment's
@@ -46,16 +47,19 @@ is ever turned on for the project, also set `VERCEL_AUTOMATION_BYPASS_SECRET`
 Automation); the scripts then add Vercel's bypass cookie and header. Keep it in
 the cloud environment's settings only.
 
-## Set up or rotate (once)
+## Set up or reset
 
 1. In a browser tab signed in to edforge.app as a test-tenant admin, run the
    output of `node scripts/test-personas/bootstrap-snippet.mjs` as a page script.
-   It refuses any non-test tenant, creates the agent admin and the other
-   personas, then downloads the bundle and shows a button that copies it.
-2. Paste the bundle into the `EDFORGE_TEST_PERSONAS` variable of the cloud
-   environment, then delete any downloaded copy.
+   It refuses any non-test tenant and makes a new generation of all ten
+   accounts (emails `success+edf-agent-<generation>-<persona>@…`). The admin gets
+   an authenticator. Once the key is complete, it is downloaded as
+   `edforge-test-personas-<generation>.txt`, the only hand-over. The script
+   then checks every sign-in, admin's authenticator included, and deactivates
+   the agent accounts of earlier generations, but only if all ten passed.
+   Progress without secrets is kept in `window.__edfReset`.
+2. Paste the file's line over `EDFORGE_TEST_PERSONAS` in the cloud
+   environment, then delete the file.
 
-Later persona additions: add them to `PERSONAS` in `lib.mjs` and run
-`node scripts/test-personas/provision.mjs`. To rotate, deactivate the
-`Agent Admin` account in People and run the bootstrap again. The other personas
-keep their old passwords until they are deactivated and provisioned again.
+To add a persona later, add it to `PERSONAS` in `lib.mjs` and run
+`node scripts/test-personas/provision.mjs`.

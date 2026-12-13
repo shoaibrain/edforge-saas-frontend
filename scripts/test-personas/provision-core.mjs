@@ -5,7 +5,7 @@
  * on a non-2xx answer. Idempotent: existing accounts are kept, a missing
  * school role is added, nothing is deleted.
  */
-import { PERSONAS, derivePassword, personaEmail, signInPersona } from './lib.mjs'
+import { EMAIL_PREFIX, PERSONAS, derivePassword, personaEmail, signInPersona } from './lib.mjs'
 
 export async function provisionPersonas({ bundle, call, schoolCode = 'QASARAS', dryRun = false, log = () => {} }) {
   const schools = (await call('GET', '/schools')).items ?? []
@@ -52,7 +52,7 @@ export async function provisionPersonas({ bundle, call, schoolCode = 'QASARAS', 
   const results = {}
   for (const [persona, spec] of Object.entries(PERSONAS)) {
     if (persona === 'admin') continue
-    const email = personaEmail(persona)
+    const email = personaEmail(persona, bundle.generation)
     try {
       let user = await findUser(email)
       let outcome = user ? 'exists' : 'created'
@@ -85,4 +85,21 @@ export async function provisionPersonas({ bundle, call, schoolCode = 'QASARAS', 
     log(`${persona}: ${results[persona]}`)
   }
   return results
+}
+
+/**
+ * Deactivate agent persona accounts from other generations (a reset leaves
+ * the old ones behind). Only `success+edf-agent-` addresses are touched.
+ */
+export async function retireOldGenerations({ bundle, call }) {
+  const current = new Set(Object.keys(PERSONAS).map((p) => personaEmail(p, bundle.generation).toLowerCase()))
+  const page = await call('GET', `/users?search=${encodeURIComponent('edf-agent')}&limit=100`)
+  let retired = 0
+  for (const u of page.items ?? []) {
+    const email = String(u.email ?? '').toLowerCase()
+    if (!email.startsWith(EMAIL_PREFIX) || current.has(email) || u.status === 'inactive') continue
+    await call('PATCH', `/users/${u.userId}`, { status: 'inactive' })
+    retired++
+  }
+  return retired
 }

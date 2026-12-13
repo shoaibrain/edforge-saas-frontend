@@ -23,7 +23,7 @@ const testClaims = (email: string) => ({
 
 describe('persona bundle', () => {
   it('round-trips and rejects malformed values', () => {
-    expect(lib.parseBundle(BUNDLE)).toEqual({ region: 'ap-south-1', clientId: 'abc123client', seed: SEED, totpSecret: '' })
+    expect(lib.parseBundle(BUNDLE)).toEqual({ generation: '', region: 'ap-south-1', clientId: 'abc123client', seed: SEED, totpSecret: '' })
     expect(() => lib.parseBundle(undefined)).toThrow(/missing or malformed/)
     expect(() => lib.parseBundle('edfp1.ap-south-1.abc.c2hvcnQ.')).toThrow(/shorter than 32 bytes/)
     expect(() => lib.parseBundle(BUNDLE.replace('ap-south-1', 'nowhere'))).toThrow(/region/)
@@ -218,5 +218,43 @@ describe('previewCookies', () => {
     } finally {
       globalThis.fetch = real
     }
+  })
+})
+
+describe('account generations (reset)', () => {
+  it('round-trips a generation bundle and keeps the first-generation format readable', () => {
+    const v2 = lib.formatBundle({ generation: 'g1765670400', region: 'ap-south-1', clientId: 'abc123client', seed: SEED, totpSecret: 'ABC' })
+    expect(v2.startsWith('edfp2.g1765670400.')).toBe(true)
+    expect(lib.parseBundle(v2)).toMatchObject({ generation: 'g1765670400', totpSecret: 'ABC' })
+    expect(lib.parseBundle(BUNDLE).generation).toBe('')
+    expect(() => lib.parseBundle(v2.replace('g1765670400', 'G!'))).toThrow(/generation/)
+  })
+
+  it('gives each generation its own persona addresses under the agent prefix', () => {
+    expect(lib.personaEmail('teacher')).toBe('success+edf-agent-teacher@simulator.amazonses.com')
+    expect(lib.personaEmail('teacher', 'g1')).toBe('success+edf-agent-g1-teacher@simulator.amazonses.com')
+    expect(lib.newGeneration(1_765_670_400_000)).toBe('g1765670400')
+  })
+
+  it('deactivates only agent accounts from other generations', async () => {
+    // @ts-expect-error plain ESM script without types
+    const { retireOldGenerations } = await import('./provision-core.mjs')
+    const bundle = lib.parseBundle(lib.formatBundle({ generation: 'g2', region: 'ap-south-1', clientId: 'abc123client', seed: SEED }))
+    const users = [
+      { userId: 'old-admin', email: lib.personaEmail('admin'), status: 'active' },
+      { userId: 'old-teacher', email: lib.personaEmail('teacher'), status: 'pending' },
+      { userId: 'gone', email: lib.personaEmail('nurse'), status: 'inactive' },
+      { userId: 'new-admin', email: lib.personaEmail('admin', 'g2'), status: 'active' },
+      { userId: 'person', email: 'edf-agent-fan@example.com', status: 'active' },
+    ]
+    const patched: string[] = []
+    const call = async (method: string, path: string, body?: { status: string }) => {
+      if (method === 'GET') return { items: users }
+      expect(body).toEqual({ status: 'inactive' })
+      patched.push(path)
+      return {}
+    }
+    expect(await retireOldGenerations({ bundle, call })).toBe(2)
+    expect(patched).toEqual(['/users/old-admin', '/users/old-teacher'])
   })
 })
