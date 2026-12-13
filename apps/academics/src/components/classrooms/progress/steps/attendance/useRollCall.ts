@@ -28,7 +28,6 @@ import {
   applyBulk,
   changedRecords,
   clearedOnServer,
-  emptyEntry,
   entryChanged,
   entryFromServer,
   needsReason,
@@ -141,7 +140,11 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   }, [records.data, loaded, pending, kept])
 
   const defaulting = defaultPresent && loaded !== null && server.size === 0 && !readOnly
-  const base = useCallback((id: string): RollEntry => (defaulting && !lockedIds.has(id) ? PRESENT : emptyEntry()), [defaulting, lockedIds])
+  // An untouched row shows the server's mark: after this device's own save the present default ends, and the rows it filled are on the server.
+  const base = useCallback(
+    (id: string): RollEntry => (defaulting && !lockedIds.has(id) ? PRESENT : entryFromServer(server.get(id))),
+    [defaulting, lockedIds, server],
+  )
   const entries = useMemo(() => {
     const out: Record<string, RollEntry> = {}
     for (const id of ids) out[id] = draft[id] ?? base(id)
