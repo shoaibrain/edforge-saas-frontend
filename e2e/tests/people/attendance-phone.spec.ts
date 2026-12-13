@@ -19,7 +19,7 @@ test.describe('Staff attendance on a phone (P7)', () => {
       // Upright the address is the day list, a People place with the dock (D6); marking is the task screen, where it hides.
       const places = page.getByRole('navigation', { name: 'People sections' })
       await expect(places).toBeVisible()
-      await expect(page.getByRole('region', { name: /^Today · not taken yet$/ })).toBeVisible()
+      await expect(page.getByRole('region', { name: /^Today · not marked yet$/ })).toBeVisible()
       await expect(page.getByRole('radiogroup')).toHaveCount(0)
       await expectNoHorizontalOverflow(page)
       await page.getByRole('button', { name: 'Take attendance' }).click()

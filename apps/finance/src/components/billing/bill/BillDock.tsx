@@ -79,7 +79,7 @@ export function BillDock(p: BillDockProps) {
     return (
       <>
         {settings}
-        <div data-testid="bill-dock" className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-4 py-2">
+        <div data-testid="bill-dock" className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-4 pt-2 pb-[calc(0.5rem+var(--content-safe-bottom))]">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <p className={cn('min-w-0 text-xs', p.blocked ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')} data-testid="bill-dock-note">
               {note}

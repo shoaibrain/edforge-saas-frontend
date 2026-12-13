@@ -81,6 +81,8 @@ export function isTaskScreen(pathname: string, search: Record<string, unknown>):
   if (/^\/academics\/exams\/[^/]+$/.test(path) && search.tab === 'marks') return true
   // Take a payment.
   if (path === '/finance/payments/record') return true
+  // Billing students: its own pinned bar holds Save and Issue.
+  if (path === '/finance/invoices/generate') return true
   // Marking staff attendance (#756 D6); the day list without it is a People place.
   if (path === '/people/attendance' && search.mode === 'mark') return true
   // Creating a record is one task from start to save.

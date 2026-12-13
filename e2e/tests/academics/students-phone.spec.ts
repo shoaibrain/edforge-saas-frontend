@@ -3,6 +3,7 @@
 
 import { test, expect } from '../../fixtures/test'
 import { mockAcademicsApi } from '../../fixtures/academics'
+import { familyOpenInvoices, familySummary } from '../../fixtures/finance'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('Students on a phone', () => {
@@ -46,7 +47,7 @@ test.describe('Students and families on a phone (#717 B2)', () => {
     await expect(page.getByLabel('This year')).toBeVisible()
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
-    await page.getByRole('link', { name: 'Students' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Students' }).click()
     await expect(page).toHaveURL(/\/academics\/students$/)
   })
 
@@ -56,6 +57,8 @@ test.describe('Students and families on a phone (#717 B2)', () => {
     await page.route('**/api/academics/schools/*/families/fam-1/members**', (r) =>
       r.fulfill({ json: { items: [{ familyId: 'fam-1', studentId: 'stu-aarav', studentName: 'Aarav Sharma', addedBy: 'e2e', createdAt: '2026-04-14' }] } }),
     )
+    await page.route('**/api/finance/schools/*/families/fam-1/summary**', (r) => r.fulfill({ json: familySummary({ familyId: 'fam-1' }) }))
+    await page.route('**/api/finance/schools/*/families/fam-1/open-invoices**', (r) => r.fulfill({ json: familyOpenInvoices() }))
     await page.goto('/academics/students?tab=families')
     await expect(page.getByRole('heading', { name: 'Families', level: 1 })).toBeVisible()
     await expect(page.getByText('no phone on file')).toBeVisible()
