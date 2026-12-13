@@ -214,6 +214,10 @@ function ShiftFormBody({
     confirmRenames,
     onSaved: (result) => {
       toast.success(f(bell ? 'saved' : 'added', { name: result.bell.bellScheduleName }))
+      // Read loosely: shared-types on npm doesn't type endedBellScheduleIds yet (backend PR 1713).
+      const endedIds = (result.bell as { endedBellScheduleIds?: unknown }).endedBellScheduleIds
+      const ended = Array.isArray(endedIds) ? data.bells.filter((b) => endedIds.includes(b.bellScheduleId)).map((b) => b.bellScheduleName) : []
+      if (ended.length) toast.info(f('endedOthers', { names: ended.join(', '), count: ended.length }))
       if (result.defaultError !== undefined) toast.error(`${f('notDefault', { name: result.bell.bellScheduleName })} ${schedulingErrorMessage(result.defaultError, text.t)}`)
       toDay()
     },

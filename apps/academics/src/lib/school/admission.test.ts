@@ -64,11 +64,11 @@ describe('checks', () => {
     expect(label({ fatherName: '' })).toMatchObject({ state: 'todo', label: 'todoFather' })
     expect(label({ fatherName: '', motherName: '' })).toMatchObject({ state: 'todo', label: undefined })
   })
-  it('blocks without a guardian phone or a single primary, and warns on an unusual age without blocking', () => {
+  it('blocks without a guardian phone or a single primary, and only notes an unusual age (a late start is fine)', () => {
     const noPhone = admissionChecks(draft({ guardians: [{ ...draft().guardians[0], phone: '' }] }), ctx)
     expect(canAdmit(noPhone)).toBe(false)
     const older = admissionChecks(draft({ dateOfBirth: '2010-01-01' }), ctx)
-    expect(older.find((c) => c.key === 'age')).toMatchObject({ state: 'warn', blocking: false })
+    expect(older.find((c) => c.key === 'age')).toMatchObject({ state: 'ok', label: 'older', blocking: false })
     expect(canAdmit(older)).toBe(true)
   })
   it('blocks on an open duplicate until a reason is given; finishing skips it', () => {

@@ -5975,7 +5975,7 @@
         "gradeOption": "{{grade}}, {{count}} students now",
         "usualAge": "Usual age for {{grade}}: {{from}}–{{to}}",
         "ageFits": "age {{age}} fits",
-        "ageOff": "age {{age}} is outside it",
+        "ageOff": "age {{age}}, which is fine",
         "startsOn": "Starts on",
         "joiningAs": "Joining as",
         "stays": "Stays as",
@@ -6024,8 +6024,9 @@
           },
           "age": {
             "ok": "Right age for {{grade}}",
-            "warn": "Age {{age}} is unusual for {{grade}}",
-            "todo": "Pick a grade"
+            "todo": "Pick a grade",
+            "older": "Age {{age}}: older than usual for {{grade}}, which is fine",
+            "younger": "Age {{age}}: younger than usual for {{grade}}, which is fine"
           },
           "guardian": {
             "ok": "A primary guardian with a phone",

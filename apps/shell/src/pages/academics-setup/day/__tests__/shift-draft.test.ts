@@ -247,3 +247,17 @@ describe('new timings from a date (winter hours)', () => {
     expect(kinds({ ...winter(), startsOn: '2026-05-01' }, fresh())).toContain('startsInPast')
   })
 })
+
+describe('a shift\'s last day (back to one bell in Baisakh)', () => {
+  it('sends a new last day, null to reopen, and nothing when unchanged', () => {
+    const update = (endsOn: string, self = MORNING) => {
+      const bell = planShiftSave({ ...draftFromBell(self), endsOn }, ctx(self)).bell(new Map())
+      return 'update' in bell ? bell.update : null
+    }
+    expect(update('2027-04-13')).toMatchObject({ endDate: '2027-04-13' })
+    expect(update('')).not.toHaveProperty('endDate')
+    const ended = { ...MORNING, endDate: '2027-04-13' }
+    expect(update('', ended)).toMatchObject({ endDate: null })
+    expect(kinds({ ...draftFromBell(MORNING), endsOn: '2025-12-31' })).toContain('endsBeforeStart')
+  })
+})

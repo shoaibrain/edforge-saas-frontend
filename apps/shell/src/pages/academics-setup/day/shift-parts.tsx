@@ -77,7 +77,7 @@ function Problems({ list, text }: { list: Problem[]; text: ShiftText }) {
 }
 
 const NAME_KINDS = new Set(['nameMissing', 'nameLong', 'nameTaken'])
-const HOUR_KINDS = new Set(['hoursMissing', 'hoursBackwards', 'outsideHours', 'startsInPast'])
+const HOUR_KINDS = new Set(['hoursMissing', 'hoursBackwards', 'outsideHours', 'startsInPast', 'endsBeforeStart'])
 const GRADE_KINDS = new Set(['defaultHasGrades'])
 
 export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
@@ -120,6 +120,25 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
           invalid={shown.some((p) => p.kind === 'startsInPast')}
           onChange={(e) => set({ startsOn: e.target.value })}
         />
+      )}
+      {self && (
+        <div className="flex flex-wrap items-end gap-3">
+          <TextField
+            wrapClassName="max-w-56"
+            label={f('endsOn')}
+            help={f('endsOnHelp')}
+            type="date"
+            min={self.effectiveDate?.slice(0, 10)}
+            value={draft.endsOn}
+            invalid={shown.some((p) => p.kind === 'endsBeforeStart')}
+            onChange={(e) => set({ endsOn: e.target.value })}
+          />
+          {draft.endsOn && (
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => set({ endsOn: '' })}>
+              {f('noEnd')}
+            </Button>
+          )}
+        </div>
       )}
       {replaced.length > 0 && (
         <InlineAlert variant="info">

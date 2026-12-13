@@ -508,7 +508,8 @@
         "periodNameTwice": "Two periods are called {{name}}. Give each its own name.",
         "periodTwice": "Two blocks use {{name}}. Pick a different period for one of them.",
         "setOverlap": "{{a}} would overlap {{b}}, another period of this shift. Pick {{b}} for that block, or change the times.",
-        "startsInPast": "Pick today or a later date."
+        "startsInPast": "Pick today or a later date.",
+        "endsBeforeStart": "The last day must be on or after the first."
       },
       "checks": {
         "nameUnique": "No other bell has this name",
@@ -568,7 +569,12 @@
         "help": "For winter or summer hours: make a copy that starts on a later date. This shift keeps its times until the day before.",
         "title": "New timings for {{name}}",
         "replaces": "From {{date}} this replaces {{names}}. {{names}} keeps its times until the day before."
-      }
+      },
+      "endsOn": "Last day",
+      "endsOnHelp": "Empty runs it on with no end. To end it, another shift or the school-wide bell must time its grades after this day.",
+      "noEnd": "No end",
+      "endedOthers_one": "{{names}} now ends the day before this one starts.",
+      "endedOthers_other": "{{names}} now end the day before this one starts."
     },
     "hours": "Open {{from}} to {{to}}",
     "schoolHours": {

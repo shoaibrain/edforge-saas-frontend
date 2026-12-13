@@ -186,7 +186,8 @@ export function admissionChecks(d: AdmissionDraft, ctx: CheckContext): Admission
   return [
     { key: 'name', state: named ? 'ok' : 'todo', blocking: !named },
     { key: 'duplicate', state: !named && !ctx.finishing ? 'todo' : unresolved ? 'warn' : 'ok', blocking: unresolved },
-    { key: 'age', state: !d.gradeLevel ? 'todo' : fits === false ? 'warn' : 'ok', blocking: !d.gradeLevel, values: age === null ? {} : { age } },
+    // Age is a note, never a fault: children start late or early, and each school sets its own ages.
+    { key: 'age', state: !d.gradeLevel ? 'todo' : 'ok', blocking: !d.gradeLevel, label: fits === false ? (age! > usualAges(d.gradeLevel)![1] ? 'older' : 'younger') : undefined, values: age === null ? {} : { age } },
     { key: 'guardian', state: guardianOk ? 'ok' : 'todo', blocking: !guardianOk },
     { key: 'parents', state: father && mother ? 'ok' : 'todo', blocking: false, label: father === mother ? undefined : father ? 'todoMother' : 'todoFather' },
     { key: 'start', state: inYear ? 'ok' : 'warn', blocking: !inYear },

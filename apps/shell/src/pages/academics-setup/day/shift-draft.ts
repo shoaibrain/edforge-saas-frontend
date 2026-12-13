@@ -44,6 +44,8 @@ export interface ShiftDraft {
   makeDefault: boolean
   /** A new shift's first day (YYYY-MM-DD); empty = today. */
   startsOn: string
+  /** The shift's last day (YYYY-MM-DD); empty = no end. */
+  endsOn: string
 }
 
 export interface ShiftPreset extends BellPreset {
@@ -63,7 +65,7 @@ const freshId = (prefix: string) => `${prefix}${++seq}`
 export const isGraded = (draft: Pick<ShiftDraft, 'gradeLevels'>) => draft.gradeLevels.length > 0
 
 export function draftFromBell(bell: BellScheduleResponseDto | null): ShiftDraft {
-  if (!bell) return { name: '', gradeLevels: [], startTime: '', endTime: '', blocks: [], days: [], makeDefault: false, startsOn: '' }
+  if (!bell) return { name: '', gradeLevels: [], startTime: '', endTime: '', blocks: [], days: [], makeDefault: false, startsOn: '', endsOn: '' }
   const periods = byStart(bell.classPeriods ?? [])
   const days = new Set<number>()
   for (const p of periods) for (const d of p.dayOfWeek ?? []) if (WEEKDAYS.includes(d)) days.add(WEEKDAYS.indexOf(d))
@@ -87,6 +89,7 @@ export function draftFromBell(bell: BellScheduleResponseDto | null): ShiftDraft 
     days: [...days].sort((a, b) => a - b),
     makeDefault: !!bell.isDefault,
     startsOn: '',
+    endsOn: bell.endDate?.slice(0, 10) ?? '',
   }
 }
 
@@ -97,15 +100,16 @@ export function draftFromBell(bell: BellScheduleResponseDto | null): ShiftDraft 
  */
 export function successorDraft(bell: BellScheduleResponseDto, startsOn: string): ShiftDraft {
   const from = draftFromBell(bell)
-  return { ...from, name: '', makeDefault: false, startsOn, blocks: from.blocks.map((b) => ({ ...b, classPeriodId: null })) }
+  return { ...from, name: '', makeDefault: false, startsOn, endsOn: '', blocks: from.blocks.map((b) => ({ ...b, classPeriodId: null })) }
 }
 
 const startOf = (draft: ShiftDraft, ctx: ShiftContext) => (!ctx.self && draft.startsOn) || ctx.self?.effectiveDate?.slice(0, 10) || ctx.today
 
 /**
- * An earlier bell the new one takes over whole: it starts before the new
- * shift and every grade it lists is in the draft. The server ends it the day
- * before the new one starts, so it is not released.
+ * Earlier bells the new one takes grades from on a later date. The server
+ * ends such a bell the day before, once the bells starting that day time
+ * all of its grades (a split into two shifts takes two saves), so none is
+ * released here: today's timings stay as they are.
  */
 export function replacedBy(draft: ShiftDraft, ctx: ShiftContext): BellScheduleResponseDto[] {
   if (ctx.self || !isGraded(draft)) return []
@@ -114,7 +118,7 @@ export function replacedBy(draft: ShiftDraft, ctx: ShiftContext): BellScheduleRe
   const mine = new Set(draft.gradeLevels)
   return ctx.bells.filter((b) => {
     const grades = b.gradeLevels ?? []
-    return live(b) && (b.dayType ?? 'regular') === 'regular' && grades.length > 0 && grades.every((g) => mine.has(g)) && (b.effectiveDate?.slice(0, 10) ?? '') < from && (!b.endDate || b.endDate.slice(0, 10) >= from)
+    return live(b) && (b.dayType ?? 'regular') === 'regular' && grades.some((g) => mine.has(g)) && (b.effectiveDate?.slice(0, 10) ?? '') < from && (!b.endDate || b.endDate.slice(0, 10) >= from)
   })
 }
 
@@ -373,7 +377,7 @@ export function gradeMoves(draft: ShiftDraft, ctx: ShiftContext): GradeMoves {
 
 export type Problem =
   | { kind: 'nameMissing' | 'nameLong' | 'nameTaken' }
-  | { kind: 'hoursMissing' | 'hoursBackwards' | 'outsideHours' | 'defaultHasGrades' | 'noPeriods' | 'startsInPast' }
+  | { kind: 'hoursMissing' | 'hoursBackwards' | 'outsideHours' | 'defaultHasGrades' | 'noPeriods' | 'startsInPast' | 'endsBeforeStart' }
   | { kind: 'blocksOverlap'; a: string; b: string }
   | { kind: 'periodNameMissing' }
   | { kind: 'periodNameLong' | 'periodNameTwice' | 'periodTwice'; name: string }
@@ -394,6 +398,8 @@ export function problemsOf(draft: ShiftDraft, ctx: ShiftContext, writes: readonl
   }
 
   if (!ctx.self && draft.startsOn && draft.startsOn < ctx.today) out.push({ kind: 'startsInPast' })
+  const firstDay = startOf(draft, ctx)
+  if (draft.endsOn && draft.endsOn < firstDay) out.push({ kind: 'endsBeforeStart' })
 
   const classes = draft.blocks.filter((b) => !isBreak(b))
   if (classes.length === 0) out.push({ kind: 'noPeriods' })
@@ -431,6 +437,18 @@ function bellPeriods(draft: ShiftDraft, made: ReadonlyMap<string, string>): Clas
   })
 }
 
+/**
+ * A changed last day: the date, or null to reopen the shift (the server
+ * takes null since backend PR 1713). Ending is refused with
+ * BELL_LEAVES_GRADES_UNCOVERED when no bell times its grades after it.
+ */
+function endChange(draft: ShiftDraft, self: BellScheduleResponseDto): { endDate?: string } {
+  const before = self.endDate?.slice(0, 10) ?? ''
+  if (draft.endsOn === before) return {}
+  // shared-types' update schema still types endDate as a string; the server takes null to clear it.
+  return { endDate: (draft.endsOn || null) as string }
+}
+
 export function planShiftSave(draft: ShiftDraft, ctx: ShiftContext): ShiftSavePlan {
   const graded = isGraded(draft)
   const name = draft.name.trim()
@@ -441,7 +459,7 @@ export function planShiftSave(draft: ShiftDraft, ctx: ShiftContext): ShiftSavePl
     releases: releasesFor(draft, ctx),
     bell: (made) =>
       self
-        ? { id: self.bellScheduleId, update: { bellScheduleName: name, classPeriods: bellPeriods(draft, made), gradeLevels: draft.gradeLevels, ...hours } }
+        ? { id: self.bellScheduleId, update: { bellScheduleName: name, classPeriods: bellPeriods(draft, made), gradeLevels: draft.gradeLevels, ...hours, ...endChange(draft, self) } }
         : {
             create: {
               bellScheduleName: name,
