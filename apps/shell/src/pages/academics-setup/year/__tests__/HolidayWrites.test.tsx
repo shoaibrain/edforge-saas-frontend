@@ -4,7 +4,7 @@
  * dates the ledger and /calendar read. A rename is one PATCH; moving the
  * dates or the kind is DELETE then POST in one action, and when the POST
  * fails the original is POSTed back. Nepal's public holidays come from
- * `GET /holiday-seeds?archetype=PABSON&year=<BS year>`, show the list's
+ * `GET /holiday-seeds?archetype=PABSON&region=NPL&year=<BS year>`, show the list's
  * provisional status, skip dates the year already has and keep the seed's
  * `source` on each block.
  */
@@ -38,7 +38,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NPL' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'StandardUser' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -317,7 +317,7 @@ describe('Nepal’s public holidays (holiday-seeds)', () => {
     fireEvent.click(await within(await holidaysList()).findByRole('button', { name: "Add Nepal's public holidays" }))
     const panel = await screen.findByRole('dialog', { name: "Nepal's public holidays for 2083" })
     expect(await within(panel).findByText('Provisional dates')).toBeInTheDocument()
-    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&year=2083')
+    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&region=NPL&year=2083')
     // Buddha Jayanti is already in the year.
     expect(within(panel).queryByText('Buddha Jayanti')).not.toBeInTheDocument()
     expect(within(panel).getByText('Dashain break')).toBeInTheDocument()

@@ -116,7 +116,7 @@ describe('CalendarMonth', () => {
 })
 
 const P = (periodId: string, start: string, end: string, periodSet: string, periodType = 'instructional'): TimetablePeriod => ({
-  periodId, classPeriodName: periodType === 'instructional' ? periodId : periodType === 'recess' ? 'Break' : 'Lunch', startTime: start, endTime: end, periodSet, periodType,
+  periodId, classPeriodName: periodType === 'instructional' ? periodId : periodType === 'recess' ? 'Recess' : 'Lunch', startTime: start, endTime: end, periodSet, periodType,
 })
 const PERIODS = [
   P('u1', '10:00', '10:45', 'Upper'),
@@ -180,6 +180,16 @@ describe('PeriodList', () => {
     expect(screen.getByText('टिफिन · १५ मिनेट')).toBeInTheDocument()
     expect(screen.getByText('२५ मिनेट बाँकी')).toBeInTheDocument()
     expect(screen.getByText('१०:००')).toBeInTheDocument()
+  })
+
+  it('shows a break by the name the school saved ("Tiffin"), in every language', async () => {
+    const tiffin = periodDay(SECTIONS, PERIODS.map((p) => (p.periodType === 'recess' ? { ...p, classPeriodName: 'Tiffin' } : p)), 2)
+    const { unmount } = render(<PeriodList rows={tiffin} />)
+    expect(screen.getByText('Tiffin · 15 min')).toBeInTheDocument()
+    unmount()
+    await i18n.changeLanguage('ne')
+    render(<PeriodList rows={tiffin} />)
+    expect(screen.getByText('Tiffin · १५ मिनेट')).toBeInTheDocument()
   })
 })
 

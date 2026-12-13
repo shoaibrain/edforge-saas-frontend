@@ -64,7 +64,11 @@ export function servePlanner({
     http.get('*/academics/attendance/school-calendar', read('school-calendar', () => ledger)),
     http.get('*/schools/:sid/calendar-dates', read('calendar-dates', () => calendarDates2083())),
     http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays }))),
-    http.get('*/holiday-seeds', read('holiday-seeds', () => ({ appliedFallback: fallback ?? (seed ? 'exact' : 'none'), seed }) as JsonBodyType)),
+    // Like the server, the archetype's list is found only with a region.
+    http.get('*/holiday-seeds', (info) => {
+      const found = seed && new URL(info.request.url).searchParams.get('region') ? seed : null
+      return read('holiday-seeds', () => ({ appliedFallback: fallback ?? (found ? 'exact' : 'none'), seed: found }) as JsonBodyType)(info)
+    }),
     http.post('*/schools/*', write('POST')),
     http.put('*/schools/*', write('PUT')),
     http.patch('*/schools/*', write('PATCH')),
