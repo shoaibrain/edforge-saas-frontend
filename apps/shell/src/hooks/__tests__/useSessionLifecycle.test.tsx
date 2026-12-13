@@ -32,13 +32,14 @@ vi.mock('@/stores/auth.store', async () => {
 })
 
 import { useAuthStore } from '@/stores/auth.store'
-import { useSessionLifecycle } from '../useSessionLifecycle'
+import { resetRegisterOnce, useSessionLifecycle } from '../useSessionLifecycle'
 
 const failWith = (status?: number) => Object.assign(new Error(`status ${status}`), status ? { response: { status } } : {})
 
 describe('useSessionLifecycle', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    resetRegisterOnce()
     registerSession.mockReset()
     touchSession.mockReset().mockResolvedValue({})
     useAuthStore.setState({ user: { id: 'user-1' }, isAuthenticated: true, sessionId: null })
@@ -96,6 +97,19 @@ describe('useSessionLifecycle', () => {
     unmount()
     await vi.advanceTimersByTimeAsync(20_000)
     expect(registerSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('registers once when StrictMode mounts the effect twice', async () => {
+    let resolve: (v: { sessionId: string }) => void = () => {}
+    registerSession.mockImplementation(() => new Promise((r) => { resolve = r }))
+    const first = renderHook(() => useSessionLifecycle())
+    first.unmount()
+    const second = renderHook(() => useSessionLifecycle())
+    resolve({ sessionId: 'session-1' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(registerSession).toHaveBeenCalledTimes(1)
+    expect(useAuthStore.getState().sessionId).toBe('session-1')
+    second.unmount()
   })
 
   it('heartbeats the registered session', async () => {
