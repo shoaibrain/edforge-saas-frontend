@@ -39,11 +39,12 @@ any preview host.
 
 ### Vercel previews
 
-Previews sit behind Vercel's login. With `VERCEL_AUTOMATION_BYPASS_SECRET` set
+Previews work like edforge.app: `login.mjs --origin https://<preview>.vercel.app`
+and `api.mjs … --origin https://<preview>.vercel.app`. If Vercel Authentication
+is ever turned on for the project, also set `VERCEL_AUTOMATION_BYPASS_SECRET`
 (Vercel project → Settings → Deployment Protection → Protection Bypass for
-Automation), `login.mjs --origin https://<preview>.vercel.app` adds Vercel's
-bypass cookie to the storageState, and `api.mjs --origin …` sends the bypass
-header. Keep the secret in the cloud environment's settings only.
+Automation); the scripts then add Vercel's bypass cookie and header. Keep it in
+the cloud environment's settings only.
 
 ## Set up or rotate (once)
 

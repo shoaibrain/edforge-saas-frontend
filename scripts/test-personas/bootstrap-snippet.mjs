@@ -53,6 +53,7 @@ const body = `
     await assertTestTenant(first.IdToken)
     totpSecret = await enrolTotp(region, first.AccessToken)
   } catch (err) {
+    totpSecret = err.totpSecret ?? ''
     adminNote = 'admin setup incomplete (' + err.message + ')'
   }
   const bundle = formatBundle({ region, clientId, seed, totpSecret })

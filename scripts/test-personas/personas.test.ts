@@ -139,6 +139,20 @@ describe('browser session', () => {
   })
 })
 
+describe('enrolTotp', () => {
+  it('hands back the secret when a step after enrolment fails', async () => {
+    const fetchImpl = async (_url: string, init: any) => {
+      const action = String(init.headers['X-Amz-Target']).split('.').pop()
+      if (action === 'AssociateSoftwareToken') return new Response(JSON.stringify({ SecretCode: 'JBSWY3DPEHPK3PXP' }))
+      if (action === 'VerifySoftwareToken') return new Response(JSON.stringify({ Status: 'SUCCESS' }))
+      return new Response(JSON.stringify({ __type: 'InternalErrorException', message: 'boom' }), { status: 500 })
+    }
+    const err: any = await lib.enrolTotp('ap-south-1', 'access', fetchImpl as any).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(lib.CognitoError)
+    expect(err.totpSecret).toBe('JBSWY3DPEHPK3PXP')
+  })
+})
+
 describe('bootstrap snippet', () => {
   it('compiles as one page script and only returns status text', () => {
     const snippet = execFileSync(process.execPath, [resolve(process.cwd(), 'scripts/test-personas/bootstrap-snippet.mjs')], { encoding: 'utf8' })
@@ -184,5 +198,25 @@ describe('vercel preview bypass', () => {
     )
     expect(cookie).toMatchObject({ name: '_vercel_jwt', value: 'abc.def=', domain: 'p.vercel.app', path: '/', httpOnly: true, secure: true, sameSite: 'None' })
     expect(cookie.expires).toBeGreaterThan(Date.now() / 1000)
+  })
+})
+
+describe('previewCookies', () => {
+  it('needs no secret and makes no request when the project has no Vercel protection', async () => {
+    // @ts-expect-error plain ESM script without types
+    const { previewCookies } = await import('./node.mjs')
+    const real = globalThis.fetch
+    let called = false
+    globalThis.fetch = (async () => {
+      called = true
+      throw new Error('no network')
+    }) as typeof fetch
+    try {
+      await expect(previewCookies('https://p.vercel.app', {})).resolves.toEqual([])
+      await expect(previewCookies('https://edforge.app', { VERCEL_AUTOMATION_BYPASS_SECRET: 's' })).resolves.toEqual([])
+      expect(called).toBe(false)
+    } finally {
+      globalThis.fetch = real
+    }
   })
 })

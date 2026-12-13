@@ -267,23 +267,33 @@ export async function signInPersona(bundle, persona, { fetchImpl = fetch, allowe
   return result
 }
 
-/** Enrol the signed-in user's authenticator app; returns the base32 secret. */
+/**
+ * Enrol the signed-in user's authenticator app; returns the base32 secret.
+ * If a step after AssociateSoftwareToken fails, the thrown error carries the
+ * secret as `totpSecret`: the authenticator may already be on, and without the
+ * secret the account could never sign in again.
+ */
 export async function enrolTotp(region, accessToken, fetchImpl = fetch) {
   const { SecretCode } = await cognito(region, 'AssociateSoftwareToken', { AccessToken: accessToken }, fetchImpl)
   const verify = async () =>
     cognito(region, 'VerifySoftwareToken', { AccessToken: accessToken, UserCode: await totp(SecretCode), FriendlyDeviceName: 'edforge-agent' }, fetchImpl)
   try {
-    await verify()
-  } catch {
-    await sleep(30_000 - (Date.now() % 30_000) + 1_000)
-    await verify()
+    try {
+      await verify()
+    } catch {
+      await sleep(30_000 - (Date.now() % 30_000) + 1_000)
+      await verify()
+    }
+    await cognito(
+      region,
+      'SetUserMFAPreference',
+      { AccessToken: accessToken, SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true } },
+      fetchImpl,
+    )
+  } catch (err) {
+    err.totpSecret = SecretCode
+    throw err
   }
-  await cognito(
-    region,
-    'SetUserMFAPreference',
-    { AccessToken: accessToken, SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true } },
-    fetchImpl,
-  )
   return SecretCode
 }
 
