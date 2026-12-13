@@ -24,7 +24,7 @@ import { UserAvatar } from '../../../common/UserAvatar'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
 import { longDate } from '../../../../lib/school-date'
 import { classroomTitle } from '../../../../lib/classroom-title'
-import { LOCK_ALLOWED, filterRoll, needsReason, sortRoll, type RollEntry, type RollStatus } from '../../../../lib/progress-steps'
+import { LOCK_ALLOWED, filterRoll, needsReason, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../lib/progress-steps'
 import { useRollCall, type RollCall, type RollCallStudent, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
 import { ClearSheet } from './attendance/ClearSheet'
@@ -147,6 +147,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   }
 
   const markAll = (statusTo: RollStatus | null, message: string) => {
+    if (!roll.complete) return
     const before = roll.bulkSet(roll.ids, statusTo)
     setChanging(true)
     toast({ message, onUndo: () => roll.restore(before) })
@@ -160,7 +161,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
     : t('classrooms.progress.roll.save')
   const lockedShown = shown.filter((s) => locked.has(s.studentId))
-  const saveState = saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
+  const saveState = offline.refusal ? { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const } : saveStateOf(offline.saveStatus, offline.isOnline, dirty, t)
   const savedAt = offline.savedAt ? t('attendance.phone.state.savedAt', { time: formatSchoolTime(new Date(offline.savedAt), { language }) }) : t('attendance.phone.state.saved')
 
   return (
@@ -262,6 +263,11 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
         <div className="flex flex-col gap-2" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
         </div>
+      ) : roll.failed ? (
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">
+          <p className="m-0">{t('classrooms.progress.roll.unavailable')}</p>
+          <Button variant="secondary" size="sm" onClick={roll.retry}>{t('error.retry')}</Button>
+        </div>
       ) : students.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noStudents')}</p>
       ) : shown.length === 0 ? (
@@ -306,7 +312,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
           primary={{
             label: saveLabel,
             onPress: save,
-            disabled: readOnly || !dirty || !roll.rulesReady || offline.saveStatus === 'saving',
+            disabled: readOnly || !dirty || !roll.rulesReady || !roll.complete || offline.saveStatus === 'saving',
             busy: offline.saveStatus === 'saving',
             busyLabel: t('classrooms.progress.roll.state.saving'),
           }}

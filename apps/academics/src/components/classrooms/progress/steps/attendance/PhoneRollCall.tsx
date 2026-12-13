@@ -38,7 +38,7 @@ import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-ut
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/classroom-title'
-import { LOCK_ALLOWED, filterRoll, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
+import { LOCK_ALLOWED, filterRoll, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
@@ -129,6 +129,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const status = (() => {
     if (keptOnPhone) return { text: t('attendance.phone.state.kept'), tone: 'warning' as const }
     if (saving) return { text: t('attendance.phone.state.saving'), tone: 'neutral' as const }
+    if (offline.refusal) return { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const }
     if (offline.saveStatus === 'error') return { text: t('attendance.phone.state.failed'), tone: 'danger' as const }
     if (!offline.isOnline && dirty) return { text: t('attendance.phone.state.offline'), tone: 'warning' as const }
     if (dirty) return { text: t('attendance.phone.state.notSaved'), tone: 'warning' as const }
@@ -162,6 +163,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   }
 
   const markAll = (statusTo: RollStatus | null, message: string) => {
+    if (!roll.complete) return
     const before = roll.bulkSet(roll.ids, statusTo)
     setChanging(true)
     toast({ message, onUndo: () => roll.restore(before) })
@@ -254,6 +256,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
           ) : undefined
         }
         state={roll.failed ? 'error' : 'ready'}
+        errorTitle={t('classrooms.progress.roll.unavailable')}
         onRetry={roll.retry}
         bottomBar={
           readOnly || saved ? undefined : (
@@ -264,7 +267,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
               primary={{
                 label: keptOnPhone ? t('attendance.phone.pending.sendNow') : saveLabel,
                 onPress: save,
-                disabled: saving || roll.loading || !roll.rulesReady || (!dirty && !keptOnPhone),
+                disabled: saving || !roll.complete || !roll.rulesReady || (!dirty && !keptOnPhone),
                 busy: saving,
                 busyLabel: t('attendance.phone.state.saving'),
               }}

@@ -3,6 +3,7 @@
  * marks draft (Record marks) and the term check (Finalize). Pure, so the
  * steps and the tests share one implementation.
  */
+import { readApiError } from '@edforge/api-client'
 import type { MarkCell, MarkRow } from './progress'
 
 // ---------------------------------------------------------------------------
@@ -199,6 +200,22 @@ function signature(r: RollServerRecord | undefined): string {
 }
 
 /** Students someone else saved since this day was opened, among those changed here. */
+const REFUSED_DAY: Record<string, string> = {
+  ATTENDANCE_DATE_IN_FUTURE: 'future',
+  ATTENDANCE_DATE_OUTSIDE_YEAR: 'outsideYear',
+  ATTENDANCE_YEAR_NOT_FOUND: 'outsideYear',
+  ATTENDANCE_YEAR_MISMATCH: 'outsideYear',
+  DATE_NOT_INSTRUCTIONAL: 'notSchoolDay',
+  ATTENDANCE_STUDENT_NOT_ON_ROSTER: 'notOnRoster',
+}
+
+/** What to say when the server refuses a roll call: the day can't take one, or the server's own reason. */
+export function rollRefusalText(error: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
+  const { code, message } = readApiError(error)
+  const kind = code ? REFUSED_DAY[code] : undefined
+  return kind ? t(`classrooms.progress.roll.refused.${kind}`) : t('classrooms.progress.roll.refused.other', { reason: message })
+}
+
 export function rollConflicts(
   loaded: ReadonlyMap<string, RollServerRecord>,
   latest: ReadonlyMap<string, RollServerRecord>,

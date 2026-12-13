@@ -15,6 +15,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { isTransientError } from '@edforge/api-client'
 import type { AttendanceStatus, BulkAttendanceResponse } from '../services/academics.service'
 import {
   ATTENDANCE_DRAFT_PREFIX as STORAGE_PREFIX,
@@ -181,6 +182,8 @@ export function useOfflineAttendance({
     return kept?.dirty && kept.entries.length > 0 ? kept.entries : null
   })
   const [savedAt, setSavedAt] = useState<number | null>(null)
+  // The server's refusal of the last save (a 4xx): it won't pass on a retry, so the save isn't kept.
+  const [refusal, setRefusal] = useState<unknown>(null)
   const [lastAttemptAt, setLastAttemptAt] = useState<number | null>(null)
   const [draft, setDraft] = useState<AttendanceEntry[] | null>(() => loadFromStorage(rollDraftKey(storageKey))?.entries ?? null)
   const dirtyRef = useRef(false)
@@ -207,6 +210,7 @@ export function useOfflineAttendance({
     inFlightRef.current = true
 
     setSaveStatus('saving')
+    setRefusal(null)
     setLastAttemptAt(Date.now())
     try {
       const result = await onSave(records)
@@ -240,7 +244,15 @@ export function useOfflineAttendance({
       setPending(null)
       setSavedAt(now)
       setSaveStatus('saved')
-    } catch {
+    } catch (error) {
+      if (!isTransientError(error)) {
+        clearStorage(storageKey)
+        dirtyRef.current = false
+        setPending(null)
+        setRefusal(error)
+        setSaveStatus('error')
+        return
+      }
       setSaveStatus(isOnline ? 'error' : 'offline')
     } finally {
       inFlightRef.current = false
@@ -360,6 +372,7 @@ export function useOfflineAttendance({
     /** The marks tapped before Save, as kept at mount (local only). */
     draft,
     savedAt,
+    refusal,
     lastAttemptAt,
     retryEveryMs: AUTO_SAVE_INTERVAL_MS,
   }
