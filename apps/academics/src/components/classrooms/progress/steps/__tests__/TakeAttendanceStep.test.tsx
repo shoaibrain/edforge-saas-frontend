@@ -97,6 +97,22 @@ describe('TakeAttendanceStep', () => {
     expect(screen.getByText("No roll call that day: it isn't a school day.")).toBeInTheDocument()
   })
 
+  it('shows its own save as saved, not as someone else\'s, once the server returns it', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Harness />)
+    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' }))
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
+    expect(save).toHaveBeenCalled()
+    records = [
+      { studentId: 's1', status: 'present', notes: '' },
+      { studentId: 's2', status: 'late', notes: '' },
+      { studentId: 's3', status: 'present', notes: '' },
+    ]
+    rerender(<Harness />)
+    expect(screen.queryByText(/Someone else saved this day/)).not.toBeInTheDocument()
+    expect(screen.getByText(/2 present · 0 absent · 1 late$/)).toBeInTheDocument()
+  })
+
   it('clears all marks from the head menu, then marks everyone present again', async () => {
     const user = userEvent.setup()
     render(<Harness />)
