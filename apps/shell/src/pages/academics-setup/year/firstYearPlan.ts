@@ -24,7 +24,7 @@ import { yearsKey } from './status'
 /** The server's longest calendar block (BLOCK_TOO_LONG). */
 export const MAX_BLOCK_DAYS = 45
 
-export type TermPreset = 'three' | 'two' | 'later'
+export type TermPreset = 'four' | 'three' | 'two' | 'later'
 
 export interface FirstYearDraft {
   name: string
@@ -68,8 +68,8 @@ export function defaultDates(years: readonly PlanYear[], today: string, calendar
 }
 
 /** The terms a preset makes, as whole months of the year. */
-export function presetTerms(preset: TermPreset, names: { three: string[]; two: string[] }): TermSpan[] {
-  return preset === 'later' ? [] : splitYear(preset === 'three' ? names.three : names.two)
+export function presetTerms(preset: TermPreset, names: { four: string[]; three: string[]; two: string[] }): TermSpan[] {
+  return preset === 'later' ? [] : splitYear(names[preset])
 }
 
 /** The first day of the month `offset` months after the one `start` is in, in the school's calendar. */

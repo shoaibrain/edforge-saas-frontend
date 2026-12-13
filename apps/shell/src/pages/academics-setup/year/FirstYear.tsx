@@ -94,13 +94,14 @@ function useFirstYear(props: FirstYearProps) {
   const { calendar, language } = props
   const n = (v: number) => localDigits(String(v), language)
   const names = {
+    four: [k('termNames.first'), k('termNames.second'), k('termNames.third'), k('termNames.final')],
     three: [k('termNames.first'), k('termNames.second'), k('termNames.final')],
     two: [k('termNames.halfYearly'), k('termNames.final')],
   }
   const [draft, setDraft] = useState<FirstYearDraft>(() => ({
     ...defaultDates(props.years, props.today, calendar),
-    preset: 'three',
-    terms: presetTerms('three', names),
+    preset: 'four',
+    terms: presetTerms('four', names),
     useSeed: true,
     off: [],
     week: [...props.week],
@@ -267,7 +268,7 @@ function TermsStep({ props, form }: { props: FirstYearProps; form: Form }) {
   const bsYear = ribbonYear(draft, calendar)
   const breaksIn = (from: string, to: string) =>
     bodies.filter((b) => b.eventType === 'break' && from <= b.date && b.date <= to).map((b) => b.name)
-  const options = (['three', 'two', 'later'] as const).map((preset) => ({
+  const options = (['four', 'three', 'two', 'later'] as const).map((preset) => ({
     value: preset,
     title: k(`presets.${preset}`),
     hint: k(`presets.${preset}Hint`),
@@ -275,7 +276,7 @@ function TermsStep({ props, form }: { props: FirstYearProps; form: Form }) {
   }))
   return (
     <>
-      <OptionCardGroup label={k('presets.label')} options={options} value={draft.preset} onChange={(v) => setPreset(v as TermPreset)} accent="teal" className="grid-cols-3" />
+      <OptionCardGroup label={k('presets.label')} options={options} value={draft.preset} onChange={(v) => setPreset(v as TermPreset)} accent="teal" className="grid-cols-2 sm:grid-cols-4" />
       {draft.preset === 'later' ? (
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('termLater')}</p>
       ) : bsYear ? (
@@ -621,9 +622,9 @@ function PhoneFirstYear({ props, form, outcome }: { props: FirstYearProps; form:
           ))}
           <GroupedList header={k('phone.fill')}>
             <ListRow
-              title={k('phone.threeTerms')}
-              subtitle={k('phone.threeTermsSub')}
-              control={<Switch aria-label={k('phone.threeTerms')} checked={draft.preset === 'three'} onChange={(on) => form.setPreset(on ? 'three' : 'later')} />}
+              title={k('phone.fourTerms')}
+              subtitle={k('phone.fourTermsSub')}
+              control={<Switch aria-label={k('phone.fourTerms')} checked={draft.preset === 'four'} onChange={(on) => form.setPreset(on ? 'four' : 'later')} />}
             />
             {noList ? (
               <ListRow title={k('phone.holidaysNone')} subtitle={k('holidays.none')} />
