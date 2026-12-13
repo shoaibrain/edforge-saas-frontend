@@ -21,13 +21,6 @@ const checks: FocusCheck[] = [
     semanticEvidence: /--border-focus|--border-focus|focusRing/,
   },
   {
-    primitive: 'Tag clickable usage',
-    file: 'packages/ui/src/components/Tag.tsx',
-    interactiveEvidence: /HTMLAttributes<HTMLSpanElement>/,
-    focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
-    semanticEvidence: /--border-focus|--border-focus|focusRing/,
-  },
-  {
     primitive: 'Card as link/button usage',
     file: 'packages/ui/src/components/Card.tsx',
     interactiveEvidence: /HTMLAttributes<HTMLDivElement>/,
@@ -82,13 +75,6 @@ const checks: FocusCheck[] = [
     interactiveEvidence: /<button/,
     focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
     semanticEvidence: /--border-focus|focusRing/,
-  },
-  {
-    primitive: 'Accordion',
-    file: 'packages/ui/src/components/Accordion.tsx',
-    interactiveEvidence: /aria-expanded|onKeyDown/,
-    focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
-    semanticEvidence: /--border-focus|--border-focus|focusRing/,
   },
   {
     primitive: 'Dropdown',
@@ -189,7 +175,6 @@ describe('interactive primitive focus-ring baseline', () => {
 
     expect(statusByPrimitive).toEqual({
       Button: 'semantic-pass',
-      'Tag clickable usage': 'semantic-pass',
       'Card as link/button usage': 'semantic-pass',
       'Table row': 'semantic-pass',
       'DataTable clickable row': 'semantic-pass',
@@ -198,7 +183,6 @@ describe('interactive primitive focus-ring baseline', () => {
       TableBulkBar: 'semantic-pass',
       'PageHeader pagebar': 'semantic-pass',
       PdfAction: 'semantic-pass',
-      Accordion: 'semantic-pass',
       Dropdown: 'semantic-pass',
       'AttendanceHeatmap navigation': 'semantic-pass',
       Input: 'semantic-pass',

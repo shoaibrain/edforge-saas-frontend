@@ -76,7 +76,7 @@ const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
 const SetupHubPage = lazyRouteComponent(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub')))
-const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
+const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar', 'scheduling').then(() => import('./pages/academics-setup/year')))
 const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
 const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
 const SchoolRoomsPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms')))

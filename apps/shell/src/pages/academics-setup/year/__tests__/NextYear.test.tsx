@@ -37,7 +37,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NPL' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -184,7 +184,7 @@ describe('starting 2084', () => {
     expect(within(dialog).getByText('Term 1')).toBeInTheDocument()
     expect(within(dialog).getByText('Sun to Fri, Saturday off')).toBeInTheDocument()
     expect(api.writes).toEqual([{ method: 'POST', path: ROLLOVER, body: { dryRun: true, name: '2084', shortName: '2084', calendarSystem: 'bikram_sambat', copyBellSchedules: true } }])
-    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&year=2084')
+    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&region=NPL&year=2084')
     const holidays = await within(dialog).findByRole('checkbox', { name: "Add Nepal's 3 public holidays" })
     expect(holidays).toBeChecked()
     expect(within(dialog).getByText('Provisional dates')).toBeInTheDocument()

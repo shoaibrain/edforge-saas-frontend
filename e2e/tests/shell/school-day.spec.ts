@@ -90,7 +90,7 @@ test.describe('School day — principal', () => {
     await page.goto('/academics/setup/day')
     await expect(page.getByRole('heading', { level: 1, name: 'School day' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Morning shift' })).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Day shift' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'School day (fallback)' })).toBeVisible()
     await expect(page.getByText('School default')).toBeVisible()
     const shifts = page.getByRole('complementary', { name: 'Shifts' })
     await expect(shifts.getByRole('link', { name: 'Edit Day shift' })).toContainText('Default')

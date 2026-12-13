@@ -127,12 +127,10 @@ describe('desktop', () => {
     renderPage()
     const bar = await screen.findByRole('navigation', { name: 'Setup steps' })
     expect(screen.getByRole('heading', { level: 1, name: 'School setup' })).toBeInTheDocument()
-    expect(within(bar).getAllByRole('link').map((l) => [l.getAttribute('aria-label'), l.getAttribute('href')])).toEqual([
-      ['School year, Ready', '/academics/setup/year'],
-      ['Grades and classes, Ready', '/academics/setup/classes'],
-      ['School day, Ready', '/academics/setup/day'],
-      ['Rooms, Not started', '/academics/setup/rooms'],
-    ])
+    expect(within(bar).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/day', '/academics/setup/rooms'])
+    for (const name of ['School year, Ready', 'Grades and classes, Ready', 'School day, Ready', 'Rooms, Not started']) {
+      expect(within(bar).getByRole('link', { name })).toBeInTheDocument()
+    }
     expect(within(bar).queryByRole('link', { current: 'step' })).not.toBeInTheDocument()
     expect(steps().map((l) => l.textContent)).toEqual([
       'School year2026-27Ready',

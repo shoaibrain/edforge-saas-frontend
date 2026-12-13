@@ -41,7 +41,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NPL' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: auth.admin ? 'TenantAdmin' : 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -197,7 +197,7 @@ describe('starting the year', () => {
     expect(within(rail).getByText('Becomes current')).toBeInTheDocument()
     expect(within(rail).getByText('SchoolYear')).toBeInTheDocument()
     const chips = await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
-    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&year=2083')
+    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&region=NPL&year=2083')
     expect(within(chips).getByRole('button', { name: /Long winter/ })).toBeDisabled()
     fireEvent.click(within(chips).getByRole('button', { name: 'Buddha Jayanti' }))
     expect(within(chips).getByRole('button', { name: 'Buddha Jayanti' })).toHaveAttribute('aria-pressed', 'false')

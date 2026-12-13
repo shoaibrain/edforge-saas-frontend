@@ -173,6 +173,15 @@ describe('on a phone at 360', () => {
     expect(document.querySelector('[class*="min-w-[4"]')).toBeNull()
   })
 
+  it('steps Month back and forward with the arrows, across the BS year', async () => {
+    show({ view: 'month', date: '2083-12-10' })
+    await screen.findAllByRole('grid')
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(lastSearch().search).toMatchObject({ view: 'month', date: '2084-01-10' })
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(lastSearch().search).toMatchObject({ view: 'month', date: '2083-11-10' })
+  })
+
   it('shows the Calendars sheet, saves the choice per person and school, and keeps it in the URL', async () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))

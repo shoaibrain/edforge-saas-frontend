@@ -34,7 +34,7 @@ test.describe('Calendar keyboard — principal', () => {
       ['w', 'week', 'Week'],
       ['d', 'day', 'Day'],
       ['y', 'year', 'Year'],
-      ['a', 'schedule', 'Schedule'],
+      ['a', 'schedule', 'Term'],
       ['m', 'month', 'Month'],
     ] as const) {
       await page.keyboard.press(key)
@@ -90,9 +90,11 @@ test.describe('Calendar keyboard — principal', () => {
 test.describe('Calendar by width (§10.4) — teacher', () => {
   test.use({ role: 'Teacher' })
 
-  test('opens in Week; at 900 px Week is the agenda and the calendars are behind a button; a resize keeps the view', async ({ page }) => {
+  test('opens in Day; at 900 px Week is the agenda and the calendars are behind a button; a resize keeps the view', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openCalendar(page, '?date=2083-08-16')
+    await pressed(page, 'Day')
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Week' }).click()
     await pressed(page, 'Week')
     await expect(page.getByRole('group', { name: 'All day' })).toBeVisible()
     await page.setViewportSize({ width: 900, height: 900 })
