@@ -102,12 +102,13 @@ test.describe('Invoice generate — override is gated to billing:manage', () => 
   })
 })
 
-// #976 QA P1-3: at 375 px the intro squeezed to a word a line, the sticky
-// dock covered a third of the screen and its hint read "Pick w…".
+// #976 QA P1-3: at 375 px the sticky dock covered a third of the screen and its
+// hint read "Pick w…"; then the twelve months squeezed into one row and the
+// app dock floated over the bill bar.
 test.describe('Bill students on a 375 px phone', () => {
   test.use({ role: 'Accountant', viewport: { width: 375, height: 812 } })
 
-  test('the intro reads in lines, the dock stays compact and its hint is whole @phone', async ({ page }, testInfo) => {
+  test('months in two rows, no app dock over the bill bar, its hint whole @phone', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone-portrait', 'phone held upright only')
     test.setTimeout(60_000)
     await mockFinanceApi(page)
@@ -116,8 +117,9 @@ test.describe('Bill students on a 375 px phone', () => {
     const dock = page.getByTestId('bill-dock')
     await expect(dock).toBeVisible()
 
-    const intro = await page.getByTestId('bill-intro').boundingBox()
-    expect(intro?.width ?? 0, 'the intro keeps room for its sentence').toBeGreaterThanOrEqual(180)
+    const month = await page.getByRole('button', { name: /^April/ }).first().boundingBox()
+    expect(month?.width ?? 0, 'a month is a whole tap target, not a sliver of twelve').toBeGreaterThanOrEqual(44)
+    await expect(page.getByRole('navigation', { name: /sections$/ })).toHaveCount(0)
 
     const dockBox = await dock.boundingBox()
     expect((dockBox?.height ?? 812) / 812, 'the pinned dock covers under a quarter of the screen').toBeLessThan(0.25)

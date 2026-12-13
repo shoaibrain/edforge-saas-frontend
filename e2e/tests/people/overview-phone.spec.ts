@@ -11,7 +11,7 @@ test.describe('People on a phone (S10-03)', () => {
     await page.goto('/people')
     const band = page.getByRole('region', { name: 'The staff room today' })
     await expect(band.getByText('Working today')).toBeVisible()
-    await expect(band.getByRole('link', { name: 'Anita Gurung, away' })).toBeVisible()
+    await expect(band.getByText(/Anita Gurung \(sick\)/)).toBeVisible()
     await expect(page.getByText('In today')).toHaveCount(0)
     await expect(page.getByText(/Coming soon|Teaching load|Not set up yet/)).toHaveCount(0)
     if ((page.viewportSize()?.height ?? 0) <= 500) {

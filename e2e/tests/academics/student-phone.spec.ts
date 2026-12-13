@@ -75,7 +75,7 @@ test.describe('The student record on a phone (#717 B3)', () => {
     await mockStudent(page)
     await page.goto(`/academics/students/${ID}`)
     await expect(page.getByRole('heading', { name: 'Aarav Sharma', level: 1 })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Students' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Students' })).toBeVisible()
     await expect(page.getByRole('tablist')).toHaveCount(0)
     await expect(page.getByRole('link', { name: /Call father/ })).toHaveAttribute('href', 'tel:9800000001')
     await expectNoTable(page)

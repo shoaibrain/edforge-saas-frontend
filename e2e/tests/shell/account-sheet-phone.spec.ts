@@ -13,10 +13,11 @@ import { test, expect } from '../../fixtures/test'
 
 const MODULES = ['/academics', '/finance', '/people'] as const
 
+// An organization admin's sheet sets the school up (School setup, Finance, Organization);
+// their own Profile and Security are under All settings.
 const ROWS = [
-  { row: 'Profile', path: '/settings/account', link: (sheet: Locator) => sheet.locator('a[href="/settings/account"]') },
-  { row: 'Security', path: '/settings/security', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Sign-in and security' }) },
-  { row: 'Preferences', path: '/settings/preferences', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Preferences' }) },
+  { row: 'Users & access', path: '/settings/organization/access', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Users & access' }) },
+  { row: 'Roles', path: '/settings/organization/roles', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Roles' }) },
   { row: 'All settings', path: '/settings', link: (sheet: Locator) => sheet.getByRole('link', { name: 'All settings' }) },
 ] as const
 
@@ -40,6 +41,7 @@ test.describe('Account sheet from a module — organization admin', () => {
         await page.getByRole('button', { name: /^Your account/ }).click()
         const sheet = page.getByRole('dialog', { name: /^Your account/ })
         await expect(sheet.locator('[data-sheet]')).toBeVisible()
+        await expect(sheet).not.toContainText('accountSheet.')
         await link(sheet).click()
 
         await expect.poll(() => new URL(page.url()).pathname).toBe(path)

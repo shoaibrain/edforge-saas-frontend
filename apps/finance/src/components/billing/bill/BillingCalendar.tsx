@@ -75,7 +75,7 @@ export function BillingCalendar({ year, terms, months, pick, onPick }: BillingCa
           })}
         </div>
       )}
-      <div className="grid grid-cols-12 gap-1.5">
+      <div className="grid grid-cols-12 gap-1.5 phone:grid-cols-6">
         {months.map((m) => {
           const on = pickedMonths.includes(m.key)
           return (

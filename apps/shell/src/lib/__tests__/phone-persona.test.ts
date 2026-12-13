@@ -91,6 +91,7 @@ describe('isTaskScreen', () => {
     ['/academics/exams/ex-1', { tab: 'overview' }, false],
     ['/finance/payments/record', {}, true],
     ['/finance/payments/record/', {}, true],
+    ['/finance/invoices/generate', {}, true],
     ['/people/attendance', { mode: 'mark' }, true],
     ['/people/attendance', { mode: 'mark', date: '2026-12-01' }, true],
     ['/people/attendance', {}, false],

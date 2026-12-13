@@ -6,7 +6,7 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable } from '../../fixtures/hig'
 
 test.describe('Leave on a phone (P5, P6)', () => {
-  test('segments, the decision sheet, and a turn down with a reason @phone', async ({ page }) => {
+  test('waiting requests first, the decision sheet, and a turn down with a reason @phone', async ({ page }) => {
     const rejects: unknown[] = []
     await page.route('**/api/staff/*/leave/*/reject', (r) => {
       rejects.push(r.request().postDataJSON())
@@ -14,14 +14,15 @@ test.describe('Leave on a phone (P5, P6)', () => {
     })
     await mockPeopleApi(page)
     await page.goto('/people/leave')
-    await expect(page.getByRole('button', { name: /^Waiting · / })).toHaveAttribute('aria-pressed', 'true')
+    const requests = page.getByRole('region', { name: 'Leave requests' })
+    await expect(requests.getByRole('listitem').first()).toContainText('Waiting')
     await expect(page.getByRole('group', { name: 'Days of the month' })).toHaveCount(0)
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
     await page.getByRole('button', { name: /Gita Dahal/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Gita Dahal' })
     await sheet.getByRole('button', { name: 'Turn down' }).click()
-    const confirm = page.getByRole('alertdialog')
+    const confirm = page.getByRole('dialog', { name: /^Turn down Gita/ })
     await confirm.getByLabel(/Why it's turned down/).fill('Exam week')
     await confirm.getByRole('button', { name: 'Turn down' }).click()
     await expect.poll(() => rejects).toEqual([{ rejectionReason: 'Exam week' }])
