@@ -98,9 +98,9 @@ export function PulseSection({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 px-3.5 py-3 md:px-4 lg:gap-1.5 lg:px-5 lg:pb-2.25 lg:pt-2.5">
-      <span className="flex items-center gap-2 whitespace-nowrap text-2xs font-semibold uppercase leading-4 tracking-[0.05em] text-[rgb(var(--text-tertiary))]">
-        <i className={cn('block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
-        {label}
+      <span className="flex items-start gap-2 text-2xs font-semibold uppercase leading-4 tracking-[0.05em] text-[rgb(var(--text-tertiary))]">
+        <i className={cn('mt-1 block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
+        <span className="min-w-0">{label}</span>
       </span>
       {(value !== undefined || unit) && (
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
