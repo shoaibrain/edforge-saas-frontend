@@ -356,6 +356,8 @@
       "ends": "Ends",
       "presets": {
         "label": "How the year splits",
+        "four": "Four terms",
+        "fourHint": "First, Second, Third, Final",
         "three": "Three terms",
         "threeHint": "First, Second, Final",
         "two": "Two terms",
@@ -366,6 +368,7 @@
       "termNames": {
         "first": "First term",
         "second": "Second term",
+        "third": "Third term",
         "final": "Final term",
         "halfYearly": "Half-yearly"
       },
@@ -469,8 +472,8 @@
         "range": "{{range}}. Years can't overlap.",
         "noOverlap": "Years can't overlap.",
         "fill": "Fill in for me",
-        "threeTerms": "Three terms",
-        "threeTermsSub": "First, Second and Final. You can change them.",
+        "fourTerms": "Four terms",
+        "fourTermsSub": "First, Second, Third and Final. You can change them.",
         "holidays": "{{archetype}} public holidays",
         "holidaysSub_one": "{{n}} holiday or break, {{days}} days",
         "holidaysSub_other": "{{n}} holidays and breaks, {{days}} days",
