@@ -14,8 +14,9 @@ let calendarDay: { isInstructionalDay: boolean; calendarEvents?: Array<{ descrip
 let locks: Array<{ studentId: string; lockedBySectionId: string; lockedBySectionName?: string; status: string }> = []
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
+const rosterArgs = vi.hoisted(() => vi.fn())
 vi.mock('../../../../../hooks/useSections', () => ({
-  useSectionRoster: () => ({
+  useSectionRoster: (args: unknown) => (rosterArgs(args), {
     isLoading: false,
     data: {
       students: [
@@ -55,6 +56,11 @@ describe('TakeAttendanceStep', () => {
     records = []
     calendarDay = { isInstructionalDay: true }
     locks = []
+  })
+
+  it('reads the classroom as it was on the day being marked, not today', () => {
+    render(<Harness day="2026-11-12" />)
+    expect(rosterArgs).toHaveBeenCalledWith(expect.objectContaining({ sectionId: 'sec-1', schoolId: SCHOOL, date: '2026-11-12' }))
   })
 
   it('reads only for a closed classroom, and says why', () => {

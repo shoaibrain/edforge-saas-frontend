@@ -1064,15 +1064,19 @@ export async function reopenSection(sectionId: string, schoolId: string, body: R
 
 /**
  * Get section roster (enrolled students)
- * GET /academics/sections/:id/students?schoolId=
+ * GET /academics/sections/:id/students?schoolId=&date=
+ *
+ * With `date`, the classroom as of that day: students withdrawn later are on
+ * it, students who joined later are not.
  */
 export async function getSectionRoster(
   sectionId: string,
-  schoolId: string
+  schoolId: string,
+  date?: string
 ): Promise<SectionRosterResponseDto> {
   return apiGet<SectionRosterResponseDto>(
     `/academics/sections/${sectionId}/students`,
-    { schoolId }
+    date ? { schoolId, date } : { schoolId }
   )
 }
 

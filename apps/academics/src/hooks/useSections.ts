@@ -72,7 +72,8 @@ export const sectionKeys = {
   details: () => [...sectionKeys.all, 'detail'] as const,
   detail: (id: string) => [...sectionKeys.details(), id] as const,
   rosters: () => [...sectionKeys.all, 'roster'] as const,
-  roster: (id: string) => [...sectionKeys.rosters(), id] as const,
+  /** A dated roster sits under the classroom's key, so invalidating the classroom covers every date. */
+  roster: (id: string, date?: string) => (date ? ([...sectionKeys.rosters(), id, date] as const) : ([...sectionKeys.rosters(), id] as const)),
   eligible: (id: string) => [...sectionKeys.all, 'eligible', id] as const,
   forStudent: (studentId: string, academicYearId: string) => [...sectionKeys.all, 'student', studentId, academicYearId] as const,
   summaries: () => sectionsSummaryKeys.all,
@@ -195,6 +196,8 @@ export function useSection({ sectionId, schoolId, enabled = true, placeholderDat
 interface UseSectionRosterOptions {
   sectionId: string
   schoolId: string
+  /** The roster as of this day (YYYY-MM-DD): who was in the classroom then, not today. */
+  date?: string
   enabled?: boolean
 }
 
@@ -204,11 +207,12 @@ interface UseSectionRosterOptions {
 export function useSectionRoster({
   sectionId,
   schoolId,
+  date,
   enabled = true,
 }: UseSectionRosterOptions) {
   return useQuery<SectionRosterResponseDto, Error>({
-    queryKey: sectionKeys.roster(sectionId),
-    queryFn: () => getSectionRoster(sectionId, schoolId),
+    queryKey: sectionKeys.roster(sectionId, date),
+    queryFn: () => getSectionRoster(sectionId, schoolId, date),
     enabled: enabled && !!sectionId && !!schoolId,
     staleTime: 2 * 60 * 1000,
   })
@@ -436,7 +440,7 @@ export function useSaveRollNumbers() {
       for (const items of batches) {
         const saved = await setSectionRollNumbers(sectionId, schoolId, items)
         const rolls = new Map(saved.items.map((i) => [i.studentId, i.rollNumber]))
-        queryClient.setQueryData<SectionRosterResponseDto>(sectionKeys.roster(sectionId), (roster) =>
+        queryClient.setQueriesData<SectionRosterResponseDto>({ queryKey: sectionKeys.roster(sectionId) }, (roster) =>
           roster && {
             ...roster,
             students: roster.students.map((s): RosterStudentWave1 =>
