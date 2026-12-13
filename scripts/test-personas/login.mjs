@@ -4,7 +4,9 @@
  * printing any secret:
  *   - the persona's tokens, cached at $EDFORGE_PERSONA_CACHE/<persona>.json (0600)
  *   - a Playwright storageState signed in as the persona (default
- *     e2e/.auth/live-<persona>.json, gitignored), for each --origin
+ *     e2e/.auth/live-<persona>.json, gitignored), for each --origin; a
+ *     *.vercel.app origin also gets Vercel's bypass cookie, which needs
+ *     VERCEL_AUTOMATION_BYPASS_SECRET
  *
  *   node scripts/test-personas/login.mjs teacher
  *   node scripts/test-personas/login.mjs principal --origin https://<preview>.vercel.app
@@ -12,7 +14,7 @@
  */
 import { resolve } from 'node:path'
 import { PERSONAS, assertPersona, decodeJwt, storageStateFor } from './lib.mjs'
-import { DEFAULT_ORIGIN, cacheDir, loadBundle, parseFlags, personaTokens, writePrivate } from './node.mjs'
+import { DEFAULT_ORIGIN, cacheDir, loadBundle, parseFlags, personaTokens, previewCookies, writePrivate } from './node.mjs'
 
 const { positional, flags } = parseFlags(process.argv.slice(2))
 const target = positional[0]
@@ -27,13 +29,14 @@ personas.forEach(assertPersona)
 
 try {
   const bundle = loadBundle()
+  const cookies = (await Promise.all(origins.map((o) => previewCookies(o)))).flat()
   let failed = 0
   for (const persona of personas) {
     try {
       const tokens = await personaTokens(bundle, persona, { fresh: Boolean(flags.fresh) })
       const claims = decodeJwt(tokens.IdToken)
       const statePath = resolve(personas.length === 1 && typeof flags['storage-state'] === 'string' ? flags['storage-state'] : `e2e/.auth/live-${persona}.json`)
-      writePrivate(statePath, JSON.stringify(storageStateFor(origins, bundle.clientId, tokens), null, 2))
+      writePrivate(statePath, JSON.stringify({ ...storageStateFor(origins, bundle.clientId, tokens), cookies }, null, 2))
       const until = new Date(claims.exp * 1000).toISOString().slice(11, 16)
       console.log(`${persona}: signed in to the test tenant until ${until} UTC; browser session ${statePath}`)
     } catch (err) {

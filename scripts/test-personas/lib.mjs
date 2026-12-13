@@ -304,3 +304,36 @@ export function storageStateFor(origins, clientId, result) {
   if (result.RefreshToken) localStorage.push({ name: `${prefix}.${username}.refreshToken`, value: result.RefreshToken })
   return { cookies: [], origins: origins.map((origin) => ({ origin, localStorage })) }
 }
+
+// ---------------------------------------------------------------------------
+// Vercel preview protection (Protection Bypass for Automation)
+// ---------------------------------------------------------------------------
+
+export const isVercelPreview = (origin) => /\.vercel\.app$/i.test(new URL(origin).hostname)
+
+/** Headers that let a request past a protected preview and ask Vercel for its bypass cookie. */
+export const vercelBypassHeaders = (secret) => ({
+  'x-vercel-protection-bypass': secret,
+  'x-vercel-set-bypass-cookie': 'samesitenone',
+})
+
+/** Playwright cookies from Set-Cookie headers, scoped to the origin's host. */
+export function cookiesFromSetCookie(setCookies, origin) {
+  const host = new URL(origin).hostname
+  return setCookies.map((line) => {
+    const [pair, ...attrs] = line.split(';').map((s) => s.trim())
+    const eq = pair.indexOf('=')
+    const cookie = { name: pair.slice(0, eq), value: pair.slice(eq + 1), domain: host, path: '/', expires: -1, httpOnly: false, secure: true, sameSite: 'Lax' }
+    for (const attr of attrs) {
+      const [k, v = ''] = attr.split('=')
+      const key = k.toLowerCase()
+      if (key === 'path') cookie.path = v || '/'
+      else if (key === 'httponly') cookie.httpOnly = true
+      else if (key === 'secure') cookie.secure = true
+      else if (key === 'samesite') cookie.sameSite = /^none$/i.test(v) ? 'None' : /^strict$/i.test(v) ? 'Strict' : 'Lax'
+      else if (key === 'max-age') cookie.expires = Math.floor(Date.now() / 1000) + Number(v)
+      else if (key === 'expires' && cookie.expires === -1) cookie.expires = Math.floor(Date.parse(v) / 1000)
+    }
+    return cookie
+  })
+}

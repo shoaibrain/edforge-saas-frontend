@@ -165,3 +165,24 @@ describe('provisionPersonas (dry run)', () => {
     expect(calls.every((c) => c.startsWith('GET '))).toBe(true)
   })
 })
+
+describe('vercel preview bypass', () => {
+  it('only treats *.vercel.app as a protected preview', () => {
+    expect(lib.isVercelPreview('https://edforge-saas-frontend-git-x.vercel.app')).toBe(true)
+    expect(lib.isVercelPreview('https://edforge.app')).toBe(false)
+    expect(lib.isVercelPreview('https://vercel.app.example.com')).toBe(false)
+  })
+
+  it('asks Vercel for a cross-site bypass cookie', () => {
+    expect(lib.vercelBypassHeaders('s3cret')).toEqual({ 'x-vercel-protection-bypass': 's3cret', 'x-vercel-set-bypass-cookie': 'samesitenone' })
+  })
+
+  it('turns the Set-Cookie answer into a Playwright cookie for the preview host', () => {
+    const [cookie] = lib.cookiesFromSetCookie(
+      ['_vercel_jwt=abc.def=; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=None'],
+      'https://p.vercel.app',
+    )
+    expect(cookie).toMatchObject({ name: '_vercel_jwt', value: 'abc.def=', domain: 'p.vercel.app', path: '/', httpOnly: true, secure: true, sameSite: 'None' })
+    expect(cookie.expires).toBeGreaterThan(Date.now() / 1000)
+  })
+})

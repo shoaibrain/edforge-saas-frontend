@@ -6,7 +6,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { assertTestTenant, decodeJwt, parseBundle, signInPersona } from './lib.mjs'
+import { assertTestTenant, cookiesFromSetCookie, decodeJwt, isVercelPreview, parseBundle, signInPersona, vercelBypassHeaders } from './lib.mjs'
 
 export const DEFAULT_ORIGIN = 'https://edforge.app'
 
@@ -49,6 +49,7 @@ export async function apiCall(tokens, method, path, body, { origin = DEFAULT_ORI
       'X-Tenant-Id': claims['custom:tenantId'],
       'Content-Type': 'application/json',
       'X-Correlation-Id': crypto.randomUUID(),
+      ...previewHeaders(origin),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
@@ -77,4 +78,25 @@ export function parseFlags(argv) {
     flags[key] = flags[key] === undefined ? value : [].concat(flags[key], value)
   }
   return { positional, flags }
+}
+
+/** Bypass headers for a protected Vercel preview, when VERCEL_AUTOMATION_BYPASS_SECRET is set. */
+export function previewHeaders(origin, env = process.env) {
+  const secret = env.VERCEL_AUTOMATION_BYPASS_SECRET
+  return secret && isVercelPreview(origin) ? vercelBypassHeaders(secret) : {}
+}
+
+/**
+ * The bypass cookie for a protected preview, so a browser session opened from
+ * the storageState gets past the Vercel login wall. Empty for other origins.
+ */
+export async function previewCookies(origin, env = process.env) {
+  if (!isVercelPreview(origin)) return []
+  if (!env.VERCEL_AUTOMATION_BYPASS_SECRET) {
+    throw new Error(`${origin} is a Vercel preview; set VERCEL_AUTOMATION_BYPASS_SECRET to get past its login wall`)
+  }
+  const res = await fetch(origin, { headers: previewHeaders(origin, env), redirect: 'manual' })
+  const cookies = cookiesFromSetCookie(res.headers.getSetCookie(), origin)
+  if (!cookies.length) throw new Error(`${origin} gave no bypass cookie (HTTP ${res.status}); check the secret in Vercel`)
+  return cookies
 }

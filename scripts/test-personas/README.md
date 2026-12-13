@@ -37,6 +37,14 @@ npx playwright test --project=chromium   # with test.use({ storageState: 'e2e/.a
 The network must reach `edforge.app`, `cognito-idp.<region>.amazonaws.com` and
 any preview host.
 
+### Vercel previews
+
+Previews sit behind Vercel's login. With `VERCEL_AUTOMATION_BYPASS_SECRET` set
+(Vercel project → Settings → Deployment Protection → Protection Bypass for
+Automation), `login.mjs --origin https://<preview>.vercel.app` adds Vercel's
+bypass cookie to the storageState, and `api.mjs --origin …` sends the bypass
+header. Keep the secret in the cloud environment's settings only.
+
 ## Set up or rotate (once)
 
 1. In a browser tab signed in to edforge.app as a test-tenant admin, run the
