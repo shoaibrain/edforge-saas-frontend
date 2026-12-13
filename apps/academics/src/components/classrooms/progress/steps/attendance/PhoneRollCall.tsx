@@ -163,6 +163,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   }
 
   const markAll = (statusTo: RollStatus | null, message: string) => {
+    if (!roll.complete) return
     const before = roll.bulkSet(roll.ids, statusTo)
     setChanging(true)
     toast({ message, onUndo: () => roll.restore(before) })
@@ -255,6 +256,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
           ) : undefined
         }
         state={roll.failed ? 'error' : 'ready'}
+        errorTitle={t('classrooms.progress.roll.unavailable')}
         onRetry={roll.retry}
         bottomBar={
           readOnly || saved ? undefined : (
@@ -265,7 +267,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
               primary={{
                 label: keptOnPhone ? t('attendance.phone.pending.sendNow') : saveLabel,
                 onPress: save,
-                disabled: saving || roll.loading || !roll.rulesReady || (!dirty && !keptOnPhone),
+                disabled: saving || !roll.complete || !roll.rulesReady || (!dirty && !keptOnPhone),
                 busy: saving,
                 busyLabel: t('attendance.phone.state.saving'),
               }}

@@ -206,6 +206,7 @@ const REFUSED_DAY: Record<string, string> = {
   ATTENDANCE_YEAR_NOT_FOUND: 'outsideYear',
   ATTENDANCE_YEAR_MISMATCH: 'outsideYear',
   DATE_NOT_INSTRUCTIONAL: 'notSchoolDay',
+  ATTENDANCE_STUDENT_NOT_ON_ROSTER: 'notOnRoster',
 }
 
 /** What to say when the server refuses a roll call: the day can't take one, or the server's own reason. */

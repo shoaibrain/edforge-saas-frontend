@@ -3734,7 +3734,8 @@
           "future": "No roll call yet: this day hasn't come.",
           "outsideYear": "No roll call that day: it isn't in this classroom's school year.",
           "notSchoolDay": "No roll call that day: it isn't a school day.",
-          "other": "Not saved: {{reason}}"
+          "other": "Not saved: {{reason}}",
+          "notOnRoster": "Not saved: some of these students weren't in this classroom that day. Reload the roll call and try again."
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
@@ -3802,7 +3803,8 @@
         "cleared_other": "Cleared {{count}} marks",
         "clearFailed": "Couldn't clear {{count}}: {{names}}",
         "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change.",
-        "titleOf": "{{name}} attendance"
+        "titleOf": "{{name}} attendance",
+        "unavailable": "Couldn't load this roll call in full, so nothing can be saved yet."
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",

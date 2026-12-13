@@ -78,6 +78,10 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
 
   // Policy, locks and the calendar load after the roll paints; they only hold Save back,
   // so a defaulted row is never sent for a student another classroom already holds.
+  // Save and the bulk actions need both whole answers (edforge#1665): a roll call on a missing or failed
+  // read would write marks over ones it never saw.
+  const readLoading = roster.isLoading || records.isLoading
+  const complete = !readLoading && !!roster.data && !!records.data && !roster.isError && !records.isError
   const rulesReady = !calendarDay.isLoading && !policy.isLoading && (!daily || !locksQuery.isLoading)
   const holiday = calendarDay.data != null && !calendarDay.data.isInstructionalDay
   const holidayReason = calendarDay.data?.calendarEvents?.[0]?.description ?? ''
@@ -192,20 +196,20 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   )
   const choose = useCallback(
     (id: string, status: RollStatus | null) => {
-      if (readOnly) return
+      if (readOnly || !complete) return
       if (status && lockedIds.has(id) && !LOCK_ALLOWED.includes(status)) return
       update(id, (e) => setStatus(e, status))
     },
-    [readOnly, lockedIds, update],
+    [readOnly, complete, lockedIds, update],
   )
   /** Sets (or clears) many rows at once; returns the draft before, for Undo. */
   const bulkSet = useCallback(
     (rowIds: readonly string[], status: RollStatus | null) => {
       const before = draft
-      setDraft(applyBulk(entries, rowIds, status, lockedIds))
+      if (complete) setDraft(applyBulk(entries, rowIds, status, lockedIds))
       return before
     },
-    [draft, entries, lockedIds],
+    [complete, draft, entries, lockedIds],
   )
   const restore = useCallback((snapshot: Record<string, RollEntry>) => setDraft(snapshot), [])
 
@@ -239,7 +243,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
    * them); saved rows unmarked here open the clear confirm first.
    */
   const requestSave = useCallback((): 'saved' | 'needsReason' | 'confirmClear' | 'nothing' => {
-    if (readOnly || !rulesReady) return 'nothing'
+    if (readOnly || !rulesReady || !complete) return 'nothing'
     if (needReasonIds.length > 0) return 'needsReason'
     const cleared = clearedOnServer(ids, entries, server)
     if (cleared.length > 0) {
@@ -249,7 +253,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     if (changedIds.length === 0) return 'nothing'
     saveMarks()
     return 'saved'
-  }, [readOnly, rulesReady, needReasonIds, ids, entries, server, changedIds, saveMarks])
+  }, [readOnly, rulesReady, complete, needReasonIds, ids, entries, server, changedIds, saveMarks])
 
   /** Clears the confirmed marks one by one, then saves the rest of the roll. */
   const clearAndSave = useCallback(
@@ -279,8 +283,10 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   )
 
   return {
-    loading: roster.isLoading || records.isLoading,
-    failed: (roster.isError && !roster.data) || (records.isError && !records.data),
+    loading: readLoading,
+    /** A read failed or came back without an answer: nothing on screen may be saved. */
+    failed: !readLoading && !complete,
+    complete,
     retry: () => {
       void roster.refetch?.()
       void records.refetch?.()
