@@ -33,6 +33,10 @@
     "./analytics": {
       "types": "./dist/analytics.d.ts",
       "import": "./dist/analytics.js"
+    },
+    "./scheduling": {
+      "types": "./dist/scheduling.d.ts",
+      "import": "./dist/scheduling.js"
     }
   },
   "files": [
@@ -45,7 +49,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.114.3",
+    "@aibrains/shared-types": "^0.115.0",
     "@edforge/config": "workspace:*",
     "zod": "~3.24.4"
   },

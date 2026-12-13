@@ -6,6 +6,7 @@
  * one POST each and the planner shows 2084. The BS year edge: 2027-04-13 is
  * the last day of 2083 and 2027-04-14 is 1 Baishakh 2084.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -23,11 +24,20 @@ import type { PlanYear } from '../plan'
 const perms = vi.hoisted(() => ({ calendar: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true),
+vi.mock('@edforge/abac', () => {
+  const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => nav.search,
+  useNavigate: () => nav.navigate,
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => nav.search, useNavigate: () => nav.navigate }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NPL' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -174,7 +184,7 @@ describe('starting 2084', () => {
     expect(within(dialog).getByText('Term 1')).toBeInTheDocument()
     expect(within(dialog).getByText('Sun to Fri, Saturday off')).toBeInTheDocument()
     expect(api.writes).toEqual([{ method: 'POST', path: ROLLOVER, body: { dryRun: true, name: '2084', shortName: '2084', calendarSystem: 'bikram_sambat', copyBellSchedules: true } }])
-    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&year=2084')
+    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&region=NPL&year=2084')
     const holidays = await within(dialog).findByRole('checkbox', { name: "Add Nepal's 3 public holidays" })
     expect(holidays).toBeChecked()
     expect(within(dialog).getByText('Provisional dates')).toBeInTheDocument()

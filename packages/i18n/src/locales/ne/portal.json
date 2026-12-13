@@ -114,7 +114,20 @@
     "lunch": "खाजा",
     "pickup": "लिन आउने",
     "noClassesToday": "आज कक्षा छैन।",
-    "noSections": "कुनै कक्षा तालिकाबद्ध छैन।"
+    "noSections": "कुनै कक्षा तालिकाबद्ध छैन।",
+    "free": "खाली अवधि",
+    "now": "अहिले",
+    "done": "सकियो",
+    "noTimetable": "यो दिनको समयतालिका छैन।",
+    "loadFailed": "आजको समयतालिका लोड गर्न सकिएन।",
+    "resultsIn_one": "नतिजा {{n}} दिनमा",
+    "resultsIn_other": "नतिजा {{n}} दिनमा",
+    "resultsToday": "नतिजा आज",
+    "bellSource": {
+      "calendar_date": "यो मितिका लागि तोकिएको",
+      "effective_default": "विद्यालयको पूर्वनिर्धारित",
+      "class_periods": "कक्षा अवधिका समय"
+    }
   },
 
   "fees": {

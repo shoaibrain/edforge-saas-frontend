@@ -240,7 +240,7 @@ const rank = (order: readonly string[], id: string) => {
  */
 export function useTeacherToday(
   schoolId: string,
-  own?: { sections: TeacherSectionItem[]; isLoading: boolean; timetable?: SectionTimetableResponseDto },
+  own?: { sections?: TeacherSectionItem[]; isLoading?: boolean; timetable?: SectionTimetableResponseDto },
 ): TeacherContent {
   const { t } = useTranslation('dashboard')
   const num = useNum()
@@ -249,8 +249,9 @@ export function useTeacherToday(
   const weekday = weekdayOf(schoolToday(settings.timezone))
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
-  const listed = useHomeTeacherSections(schoolId, yearId, { enabled: !own })
-  const mine = own ?? listed
+  const listed = useHomeTeacherSections(schoolId, yearId, { enabled: !own?.sections })
+  const mineSections = own?.sections ?? listed.sections
+  const mineLoading = own?.sections ? own.isLoading === true : listed.isLoading
   const attendance = useSectionAttendanceItems(schoolId, yearId)
   // The same overview and classroom reads, for each classroom's register flag.
   const detail = useTodayAttendanceDetail(schoolId, yearId)
@@ -261,17 +262,17 @@ export function useTeacherToday(
   // The bell schedule with the first wave, not after the sections: one small read, cached.
   const periods = useClassPeriods(schoolId)
   // The teacher's own classrooms with no classwork this term (#1628 R4B-2), from the same classroom read.
-  const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId, mine.sections.map((s) => s.sectionId))
+  const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId, mineSections.map((s) => s.sectionId))
 
   return useMemo((): TeacherContent => {
-    const loading = mine.isLoading || (mine.sections.length > 0 && (attendance.isLoading || periods.isLoading))
+    const loading = mineLoading || (mineSections.length > 0 && (attendance.isLoading || periods.isLoading))
     // Today's roll, only when the overview answered: its failure lists classrooms with no status.
     // A once-a-day school takes it in the register classrooms only, so a subject teacher has none (T-1);
     // with no classroom marked as one, the overview's own list stands.
     const register = new Set(detail.sections.filter((s) => s.keepsDailyRegister === true).map((s) => s.sectionId))
     const due = (id: string) => mode !== 'daily_presence' || register.size === 0 || register.has(id)
     const roll = new Map<string, RollState>(today.status === 'ready' ? attendance.sections.filter((s) => due(s.sectionId)).map((s) => [s.sectionId, s.status]) : [])
-    const sections: DaySection[] = mine.sections.map((s) => ({
+    const sections: DaySection[] = mineSections.map((s) => ({
       sectionId: s.sectionId,
       name: classroomName(s),
       subject: s.courseName,
@@ -313,10 +314,12 @@ export function useTeacherToday(
     const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })), noClasswork })
     const pill = { taken: { tone: 'success', label: t('phoneToday.day.taken') }, next: { tone: 'info', label: t('phoneToday.day.next') }, notTaken: { tone: 'warning', label: t('phoneToday.day.notTaken') } } as const
     const showDay = !!day && today.status !== 'no_school'
-    // Cover from approved leave; with `coverUnavailable` nothing is said either way.
+    // Cover from approved leave; with `coverUnavailable` the leave read failed, so cover is unknown.
+    const coverUnknown = own?.timetable?.coverUnavailable === true
     const subOf = (sectionId: string, periodId: string, room: string | null) => {
       const cover = coverOf(dated, sectionId, periodId)
       if (cover !== null) return cover ? t('todayPage.coveredBy', { name: cover }) : t('todayPage.covered')
+      if (coverUnknown) return t('todayPage.coverUnavailable')
       return room ? t('phoneToday.deck.upNext.room', { room }) : undefined
     }
     const items: DayItem[] = showDay
@@ -342,7 +345,7 @@ export function useTeacherToday(
       classes: showDay && day.classes > 0 ? day.classes : null,
       needsComplete: needs !== null && (today.status === 'ready' || today.status === 'no_school'),
     }
-  }, [own?.timetable, mine.isLoading, mine.sections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, t, num])
+  }, [own?.timetable, mineLoading, mineSections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, t, num])
 }
 
 /** The accountant (T4). */

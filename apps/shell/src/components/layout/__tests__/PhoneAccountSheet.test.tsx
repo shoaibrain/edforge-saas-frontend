@@ -55,10 +55,7 @@ const ACCOUNTANT: UserIdentity = {
 }
 
 const SETUP_PAGES = [
-  '/academics/setup/year',
-  '/academics/setup/periods',
-  '/academics/setup/grades',
-  '/academics/setup/rooms',
+  '/academics/setup',
   '/finance/configuration/fee-structures',
   '/finance/configuration/discount-rules',
   '/settings/organization/access',
@@ -137,7 +134,7 @@ function groupsOf(sheet: HTMLElement): [string, string[]][] {
     })
 }
 
-const SCHOOL_SETUP = ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']
+const SCHOOL_SETUP = ['/academics/setup']
 const FINANCE_SETUP = ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
 const PEOPLE_SETUP = ['/settings/organization/access', '/settings/organization/roles']
 const YOU = ['/settings/account', '/settings/security', '/settings/preferences']
@@ -179,7 +176,7 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
       ['Finance', FINANCE_SETUP],
       ['Organization', PEOPLE_SETUP],
     ])
-    expect(within(sheet).getByRole('link', { name: /^School year and terms\s*2083$/ })).toHaveAttribute('href', '/academics/setup/year')
+    expect(within(sheet).getByRole('link', { name: /^School setup\s*2083$/ })).toHaveAttribute('href', '/academics/setup')
     expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/settings/organization/roles')
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
@@ -266,7 +263,7 @@ describe('PhoneAccountSheet: the school row', () => {
 
 describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () => {
   it.each([
-    ['Periods and bells', '/academics/setup/periods'],
+    [/^School setup\s*2083$/, '/academics/setup'],
     ['Fee structures', '/finance/configuration/fee-structures'],
     ['Users & access', '/settings/organization/access'],
     ['All settings', '/settings'],

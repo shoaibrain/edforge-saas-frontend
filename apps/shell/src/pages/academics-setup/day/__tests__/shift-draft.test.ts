@@ -1,0 +1,186 @@
+import { describe, expect, it, vi } from 'vitest'
+import { resizeBlock } from '@edforge/ui'
+import {
+  addBlock,
+  draftFromBell,
+  gradeMoves,
+  planPeriods,
+  planShiftSave,
+  problemsOf,
+  rebind,
+  ribbonPresets,
+  setOverlaps,
+  type ShiftContext,
+  type ShiftDraft,
+} from '../shift-draft'
+import { runShiftSave, type ShiftWriteApi } from '../shift-writes'
+import { BELLS, DAY, MORNING, PERIODS } from './shift-fixtures'
+
+const names = { period: (n: number) => `Period ${n}`, break: 'Break' }
+const ctx = (self: ShiftContext['self'] = MORNING, periods = PERIODS): ShiftContext => ({ self, bells: BELLS, periods, today: '2026-06-01' })
+const kinds = (draft: ShiftDraft, c = ctx()) => problemsOf(draft, c).map((p) => p.kind)
+
+describe('draftFromBell', () => {
+  it('binds class blocks by classPeriodId, leaves breaks unbound, and reads the days', () => {
+    const draft = draftFromBell(MORNING)
+    expect(draft.blocks.map((b) => b.classPeriodId)).toEqual(['cp-m1', 'cp-m2', 'cp-m3', null, 'cp-m4'])
+    expect(draft.days).toEqual([0, 1, 2, 3, 4, 5])
+    expect(draft).toMatchObject({ name: 'Morning shift', gradeLevels: ['PG', 'NUR'], startTime: '06:00', endTime: '09:10' })
+  })
+})
+
+describe('rebind', () => {
+  it('keeps each binding through a stepper change, and hands the old periods to a preset in order', () => {
+    const draft = draftFromBell(MORNING)
+    const longer = rebind(draft.blocks, resizeBlock(draft.blocks, 'p2', 5))
+    expect(longer.map((b) => [b.classPeriodId, b.endTime])).toEqual([['cp-m1', '06:40'], ['cp-m2', '07:20'], ['cp-m3', '08:05'], [null, '08:35'], ['cp-m4', '09:15']])
+    const preset = ribbonPresets('06:00', names, () => '')[1]!
+    const bound = rebind(draft.blocks, preset.blocks)
+    expect(bound.map((b) => b.classPeriodId)).toEqual(['cp-m1', 'cp-m2', 'cp-m3', 'cp-m4', null, null, null])
+    expect(bound[4]!.name).toBe('Period 5')
+  })
+})
+
+describe('addBlock', () => {
+  it('adds the next free period at the usual length after the last block', () => {
+    const { blocks } = addBlock(draftFromBell(MORNING).blocks, 'period', names, '06:00')
+    expect(blocks.at(-1)).toMatchObject({ name: 'Period 5', startTime: '09:10', endTime: '09:50', classPeriodId: null })
+  })
+})
+
+describe('planPeriods', () => {
+  it('makes a new shift its own periods in periodSet = its name', () => {
+    const draft = { ...draftFromBell(null), name: 'Early shift', blocks: ribbonPresets('07:00', names, () => '')[0]!.blocks }
+    const writes = planPeriods(draft, ctx(null))
+    expect(writes).toHaveLength(6)
+    expect(writes[0]!.create).toEqual({ classPeriodName: 'Period 1', startTime: '07:00', endTime: '07:40', sortOrder: 0, periodType: 'instructional', periodSet: 'Early shift', isAcademic: true })
+  })
+
+  it('updates only the own periods that changed, latest first when they move later, and marks a rename', () => {
+    const draft = draftFromBell(MORNING)
+    draft.blocks = rebind(draft.blocks, resizeBlock(draft.blocks, 'p1', 5))
+    draft.blocks[1] = { ...draft.blocks[1]!, name: 'Period 2A' }
+    const writes = planPeriods(draft, ctx())
+    expect(writes.map((w) => w.periodId)).toEqual(['cp-m4', 'cp-m3', 'cp-m2'])
+    expect(writes.find((w) => w.periodId === 'cp-m2')).toMatchObject({ renamedFrom: 'Period 2', update: { classPeriodName: 'Period 2A', endTime: '07:25' } })
+  })
+
+  it('moves the own periods to the new set when the shift is renamed, and leaves another set’s period alone', () => {
+    const draft = { ...draftFromBell(MORNING), name: 'Early shift' }
+    draft.blocks[0] = { ...draft.blocks[0]!, classPeriodId: 'cp-d1', name: 'Period 1' }
+    const writes = planPeriods(draft, ctx())
+    expect(writes.map((w) => w.periodId)).toEqual(['cp-m2', 'cp-m3', 'cp-m4'])
+    expect(writes.every((w) => w.update?.periodSet === 'Early shift')).toBe(true)
+  })
+})
+
+describe('setOverlaps (only within one period set)', () => {
+  it('flags a new period over an unbound period of the same set, never one of another set', () => {
+    const draft = draftFromBell(MORNING)
+    draft.blocks = draft.blocks.filter((b) => b.classPeriodId !== 'cp-m4')
+    draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks
+    const writes = planPeriods(draft, ctx())
+    expect(setOverlaps(draft, ctx(), writes)).toEqual([{ a: 'Period 4', b: 'Period 4' }])
+    const other = { ...draft, name: 'Day shift' }
+    expect(setOverlaps({ ...other, blocks: [{ ...draft.blocks[0]!, classPeriodId: null, startTime: '10:30', endTime: '11:30' }] }, ctx(), planPeriods(other, ctx()))).toEqual([])
+  })
+})
+
+describe('problemsOf', () => {
+  it('checks the name: missing, too long, taken by another bell', () => {
+    expect(kinds({ ...draftFromBell(MORNING), name: ' ' })).toContain('nameMissing')
+    expect(kinds({ ...draftFromBell(MORNING), name: 'x'.repeat(61) })).toContain('nameLong')
+    expect(kinds({ ...draftFromBell(MORNING), name: 'day SHIFT' })).toContain('nameTaken')
+    expect(kinds(draftFromBell(MORNING))).toEqual([])
+  })
+
+  it('needs hours only with grades, in order and around every period', () => {
+    expect(kinds({ ...draftFromBell(MORNING), startTime: '' })).toContain('hoursMissing')
+    expect(kinds({ ...draftFromBell(MORNING), startTime: '10:00', endTime: '09:00' })).toContain('hoursBackwards')
+    expect(kinds({ ...draftFromBell(MORNING), endTime: '09:00' })).toContain('outsideHours')
+    expect(kinds({ ...draftFromBell(MORNING), gradeLevels: [], startTime: '' })).toEqual([])
+  })
+
+  it('refuses grades on the school default and two blocks on one period', () => {
+    expect(kinds({ ...draftFromBell(DAY), gradeLevels: ['1'] }, ctx(DAY))).toContain('defaultHasGrades')
+    const draft = draftFromBell(MORNING)
+    draft.blocks[1] = { ...draft.blocks[1]!, classPeriodId: 'cp-m1', name: 'Period 2' }
+    expect(kinds(draft)).toContain('periodTwice')
+  })
+})
+
+describe('grades and the save plan', () => {
+  it('takes a grade off the shift that has it and says where each grade comes from', () => {
+    const draft = { ...draftFromBell(MORNING), gradeLevels: ['PG', 'NUR', '9', '1'] }
+    const plan = planShiftSave(draft, ctx())
+    expect(plan.releases).toEqual([{ bellScheduleId: 'bell-late', name: 'Late shift', before: ['9', '2'], after: ['2'] }])
+    expect(gradeMoves(draft, ctx()).into).toEqual([
+      { code: '9', from: 'Late shift' },
+      { code: '1', from: 'Day shift' },
+    ])
+  })
+
+  it('creates a graded shift with its hours and never as the default; an ungraded bell may be', () => {
+    const graded = { ...draftFromBell(null), name: 'Early', gradeLevels: ['1'], startTime: '07:00', endTime: '07:40', makeDefault: true, blocks: ribbonPresets('07:00', names, () => '')[1]!.blocks.slice(0, 1) }
+    const body = planShiftSave(graded, ctx(null)).bell(new Map([[graded.blocks[0]!.id, 'cp-new']]))
+    expect(body).toMatchObject({ create: { isDefault: false, gradeLevels: ['1'], startTime: '07:00', endTime: '07:40', classPeriods: [{ classPeriodId: 'cp-new', periodNumber: 1 }] } })
+    const plain = planShiftSave({ ...graded, gradeLevels: [] }, ctx(null)).bell(new Map())
+    expect(plain).toMatchObject({ create: { isDefault: true } })
+    expect('create' in plain && 'startTime' in plain.create).toBe(false)
+    expect(planShiftSave({ ...draftFromBell(MORNING), gradeLevels: [], makeDefault: true }, ctx()).setDefault).toBe(true)
+  })
+})
+
+describe('runShiftSave', () => {
+  const api = (fail?: 'bell' | 'period') => {
+    const calls: string[] = []
+    const impl: ShiftWriteApi = {
+      createPeriod: vi.fn(async (body) => {
+        calls.push(`createPeriod ${body.classPeriodName}`)
+        if (fail === 'period' && calls.length > 1) throw new Error('409')
+        return { periodId: `new-${body.classPeriodName}` } as never
+      }),
+      updatePeriod: vi.fn(async (id) => void calls.push(`updatePeriod ${id}`)),
+      createBell: vi.fn(async (body) => {
+        calls.push('createBell')
+        return { bellScheduleId: 'bell-new', ...body } as never
+      }),
+      updateBell: vi.fn(async (id, body) => {
+        calls.push(`updateBell ${id} ${JSON.stringify(body.gradeLevels)}`)
+        if (fail === 'bell' && id === 'bell-morning') throw new Error('400')
+        return { bellScheduleId: id } as never
+      }),
+      setDefault: vi.fn(async (id) => void calls.push(`setDefault ${id}`)),
+    }
+    return { calls, impl }
+  }
+
+  it('writes periods, then the grades off other shifts, then the bell', async () => {
+    const draft = { ...draftFromBell(MORNING), gradeLevels: ['PG', 'NUR', '9'] }
+    draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks
+    draft.endTime = '09:50'
+    const { calls, impl } = api()
+    const result = await runShiftSave(planShiftSave(draft, ctx()), impl)
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual(['createPeriod Period 5', 'updateBell bell-late ["2"]', 'updateBell bell-morning ["PG","NUR","9"]'])
+    expect(vi.mocked(impl.updateBell).mock.calls[1]![1].classPeriods!.at(-1)).toMatchObject({ classPeriodId: 'new-Period 5' })
+  })
+
+  it('puts the grades back and names the saved periods when the bell is refused', async () => {
+    const draft = { ...draftFromBell(MORNING), gradeLevels: ['PG', 'NUR', '9'] }
+    draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks
+    draft.endTime = '09:50'
+    const { calls, impl } = api('bell')
+    const result = await runShiftSave(planShiftSave(draft, ctx()), impl)
+    expect(result).toMatchObject({ ok: false, savedPeriods: ['Period 5'] })
+    expect(calls.at(-1)).toBe('updateBell bell-late ["9","2"]')
+  })
+
+  it('stops at the first refused period and never writes the bell', async () => {
+    const draft = { ...draftFromBell(null), name: 'Early', blocks: ribbonPresets('07:00', names, () => '')[1]!.blocks }
+    const { calls, impl } = api('period')
+    const result = await runShiftSave(planShiftSave(draft, ctx(null)), impl)
+    expect(result).toMatchObject({ ok: false, savedPeriods: ['Period 1'] })
+    expect(calls).toEqual(['createPeriod Period 1', 'createPeriod Period 2'])
+  })
+})

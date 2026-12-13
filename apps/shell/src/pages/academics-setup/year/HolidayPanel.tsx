@@ -4,7 +4,9 @@
  * school days it closes (from the ledger). A side panel on tablet and
  * desktop, a sheet on the phone. A holiday is a calendar block: renaming it
  * is a PATCH; moving its dates or kind deletes it and creates it again, and
- * if the create fails the original is put back. "Who it
+ * if the create fails the original is put back. Deleting asks first (tier 2):
+ * its days go back to school days and lose their date bells and single-day
+ * changes, and a public holiday it replaced does not come back (#1650). "Who it
  * closes for: Some grades" waits for grade-scoped closures on the server,
  * so every closure is for the whole school.
  */
@@ -13,7 +15,7 @@ import { Check, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Button, Drawer, Field, InlineAlert, Input } from '@edforge/ui'
+import { Button, Drawer, Field, InlineAlert, Input, useConfirm } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { isClosed, type Ledger, type PlanCalendar, type PlanYear } from './plan'
 import {
@@ -22,6 +24,7 @@ import {
   holidayBody,
   holidayDraftOf,
   holidayProblems,
+  spanDays,
   unchanged,
   useHolidayWrites,
   type HolidayDraft,
@@ -75,7 +78,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
   const { create, remove, replace } = useHolidayWrites(schoolId, year.id)
   const [draft, setDraft] = useState<HolidayDraft>(() => holidayDraftOf(holiday))
   const [tried, setTried] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const { confirm, sheet } = useConfirm()
   const problems = holidayProblems(draft, year)
   const shown = tried ? problems : problems.filter((p) => p.key === 'datesOrder' || p.key === 'outsideYear')
   const busy = create.isPending || remove.isPending || replace.isPending
@@ -99,11 +102,23 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
     if (holiday) replace.mutate({ original: holiday, body: holidayBody(draft, holiday) }, { onSuccess: done })
     else create.mutate(holidayBody(draft), { onSuccess: done })
   }
-  const del = () => {
+  const del = async () => {
     if (!holiday) return
+    const count = spanDays(holiday.date, holiday.endDate)
+    const ok = await confirm({
+      tier: 2,
+      title: t('year.holiday.deleteTitle', { name: holiday.name }),
+      body: t('year.holiday.deleteBody', { count, n: localDigits(String(count), language) }),
+      confirmLabel: t('year.holiday.deleteConfirm'),
+      cancelLabel: t('year.term.keep'),
+    })
+    if (!ok) return
     remove.mutate(holiday, {
-      onSuccess: () => {
-        toast.success(t('year.holiday.deleted', { name: holiday.name }))
+      onSuccess: (res) => {
+        const restored = res?.deletedChildren
+        const deleted = t('year.holiday.deleted', { name: holiday.name })
+        if (typeof restored === 'number') toast.success(t('year.holiday.daysRestored', { count: restored, n: localDigits(String(restored), language) }), { description: deleted })
+        else toast.success(deleted)
         onClose()
       },
     })
@@ -118,23 +133,12 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
       closeDisabled={busy}
       footer={
         <div className="flex flex-col gap-2">
-          {confirmDelete && holiday && (
-            <div role="group" aria-label={t('year.holiday.deleteTitle', { name: holiday.name })} className="flex flex-wrap items-center gap-2">
-              <span className="flex-1 text-sm text-[rgb(var(--text-primary))]">{t('year.holiday.deleteTitle', { name: holiday.name })}</span>
-              <Button variant="danger" className="min-h-11" onClick={del} isLoading={remove.isPending}>
-                {t('year.holiday.deleteConfirm')}
-              </Button>
-              <Button variant="ghost" className="min-h-11" onClick={() => setConfirmDelete(false)} disabled={busy}>
-                {t('year.term.keep')}
-              </Button>
-            </div>
-          )}
           <div className="flex gap-2">
             <Button className="min-h-11 flex-1" onClick={submit} isLoading={create.isPending || replace.isPending} disabled={remove.isPending}>
               {t('year.holiday.save')}
             </Button>
-            {holiday && !confirmDelete && (
-              <Button variant="outline" className="min-h-11 text-[rgb(var(--state-danger-fg))]" onClick={() => setConfirmDelete(true)} disabled={busy}>
+            {holiday && (
+              <Button variant="outline" className="min-h-11 text-[rgb(var(--state-danger-fg))]" onClick={() => void del()} isLoading={remove.isPending} disabled={busy}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 {t('year.term.delete')}
               </Button>
@@ -203,6 +207,7 @@ function HolidayForm({ schoolId, year, holiday, holidays, ledger, calendar, lang
           <WriteError error={create.error ?? replace.error ?? remove.error} />
         )}
       </div>
+      {sheet}
     </Drawer>
   )
 }

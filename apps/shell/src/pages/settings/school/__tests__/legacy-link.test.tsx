@@ -39,7 +39,7 @@ describe('Old school links', () => {
     expect(schoolPageFor(undefined)).toEqual({ to: '/settings/school' })
     expect(schoolPageFor('config')).toEqual({ to: '/settings/school', hash: 'identity' })
     expect(schoolPageFor('academic-setup')).toEqual({ to: '/academics/setup/year' })
-    expect(schoolPageFor('grade-levels')).toEqual({ to: '/academics/setup/grades' })
+    expect(schoolPageFor('grade-levels')).toEqual({ to: '/academics/setup/classes' })
     expect(schoolPageFor('structure')).toEqual({ to: '/academics/setup/rooms' })
     expect(schoolPageFor('attendance')).toEqual({ to: '/settings/school', hash: 'attendance' })
     expect(schoolPageFor('nonsense')).toEqual({ to: '/settings/school' })
@@ -56,7 +56,7 @@ describe('Old school links', () => {
     state.active = 'school-sm'
     state.tab = 'grade-levels'
     render(<SchoolLegacyLink />)
-    expect(screen.getByTestId('to')).toHaveTextContent('/academics/setup/grades')
+    expect(screen.getByTestId('to')).toHaveTextContent('/academics/setup/classes')
     expect(setActiveSchool).not.toHaveBeenCalled()
   })
 

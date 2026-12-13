@@ -83,7 +83,7 @@ test.describe('Moved out of Settings (#711 PR-5) — one-release redirects', () 
       // Users & access and Roles & permissions live under Settings › Organization (S2-14).
       ['/settings/access?account=expired', /\/settings\/organization\/access\?account=expired/],
       ['/settings/roles', /\/settings\/organization\/roles$/],
-      ['/settings/school/grades', /\/academics\/setup\/grades$/],
+      ['/settings/school/grades', /\/academics\/setup\/classes$/],
       ['/settings/school/rooms', /\/academics\/setup\/rooms$/],
     ] as const) {
       await page.goto(from, { waitUntil: 'domcontentloaded' })

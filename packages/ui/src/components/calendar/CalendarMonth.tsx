@@ -10,7 +10,9 @@
  * - `today`, `selected`: AD days (YYYY-MM-DD). Today is an inverted circle;
  *   selected is a tint ring on a tint-soft fill.
  * - `marks`: by AD day — `exam` (a violet band under the day), `staff` (a plum
- *   dot), `event` (a neutral dot), `closed` (grey fill and the word "Closed").
+ *   dot), `event` (a dot), `closed` (holiday fill and the word "Closed"); or
+ *   the shared key (SET-A5): `mark` from `markOf`, `dot`, and `label`, the
+ *   mark's words for the day's accessible name.
  * - `onSelect(day, cell)`: a day in the month was pressed or chosen with Enter.
  * - `onMonthChange({ year, month })`: PageUp/PageDown, or arrows past the
  *   month's edge. Without it the keyboard stays inside the month.
@@ -25,14 +27,21 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { bsMonthMatrix, getDaysInBSMonth, type BSDate, type CalendarCell } from '@edforge/date-utils'
+import { Bell } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { useCalendarText } from './shared'
+import { BELL_PIN_CLASSES, EVENT_DOT_CLASSES, MARK_CLASSES, TODAY_CLASSES, type CalendarMark } from './marks'
 
 export interface CalendarDayMarks {
   exam?: boolean
   staff?: boolean
   event?: boolean
   closed?: boolean
+  mark?: CalendarMark | null
+  dot?: boolean
+  /** A bell set on the date itself (SET-B7); say it in `label`. */
+  pinned?: boolean
+  label?: string
 }
 
 export interface CalendarTermBand {
@@ -180,6 +189,7 @@ export function CalendarMonth({
       m?.exam && text.t('exam', 'Exam'),
       m?.staff && text.t('staffDay', 'Staff day'),
       m?.event && text.t('event', 'Event'),
+      m?.label,
     ]
       .filter(Boolean)
       .join(', ')
@@ -200,9 +210,12 @@ export function CalendarMonth({
               key={c.weekday}
               role="columnheader"
               aria-label={text.weekday(c.weekday, 'long')}
-              className="py-1.5 text-center text-xs font-medium text-[rgb(var(--text-secondary))]"
+              className={cn(
+                'text-center font-medium text-[rgb(var(--text-secondary))]',
+                full ? 'py-1 text-xs' : 'pb-0.5 text-[0.5625rem] leading-3',
+              )}
             >
-              {text.weekday(c.weekday)}
+              {full ? text.weekday(c.weekday) : text.weekday(c.weekday, 'narrow')}
             </div>
           ))}
         </div>
@@ -231,8 +244,8 @@ export function CalendarMonth({
                       onSelect?.(c.ad, c)
                     }}
                     className={cn(
-                      'relative flex w-full flex-col items-center justify-center rounded-[10px] border-2 border-transparent',
-                      full ? 'min-h-[3.5rem] gap-0.5 pb-1.5 pt-1' : 'min-h-[2.75rem]',
+                      'relative flex w-full flex-col items-center justify-center border-2 border-transparent',
+                      full ? 'min-h-[3.5rem] gap-0.5 rounded-[10px] pb-1.5 pt-1' : 'aspect-square min-h-0 rounded-[5px]',
                       isSelected
                         ? 'border-[rgb(var(--cal-selected-ring))] bg-[rgb(var(--cal-selected-fill))]'
                         : m?.closed && 'bg-[rgb(var(--cal-closed-fill))]',
@@ -242,13 +255,15 @@ export function CalendarMonth({
                     <span
                       data-bs-day=""
                       className={cn(
-                        'flex items-center justify-center rounded-full font-semibold tabular-nums',
-                        full ? 'h-8 min-w-8 px-1 text-lg' : 'h-7 min-w-7 px-0.5 text-base',
+                        'relative flex items-center justify-center rounded-full font-semibold tabular-nums',
+                        full ? 'h-8 min-w-8 px-1 text-lg' : 'h-[1.125rem] min-w-[1.125rem] px-0.5 text-[0.6875rem] leading-none',
                         isToday
-                          ? 'bg-[rgb(var(--cal-today))] text-[rgb(var(--cal-on-today))]'
+                          ? TODAY_CLASSES
                           : !c.inMonth
                             ? 'text-[rgb(var(--cal-outside-text))]'
-                            : m?.closed
+                            : m?.mark
+                              ? MARK_CLASSES[m.mark]
+                              : m?.closed
                               ? 'text-[rgb(var(--cal-closed-text))]'
                               : off
                                 ? 'text-[rgb(var(--cal-day-off-text))]'
@@ -256,6 +271,7 @@ export function CalendarMonth({
                       )}
                     >
                       {text.n(c.bs.day)}
+                      {m?.dot && <span aria-hidden="true" data-mark="dot" className={EVENT_DOT_CLASSES} />}
                     </span>
                     {full && (
                       <span
@@ -268,6 +284,7 @@ export function CalendarMonth({
                         {!c.inMonth && c.bs.day === 1 ? text.month(c.bs.month) : text.ad(c.ad)}
                       </span>
                     )}
+                    {m?.pinned && <Bell aria-hidden="true" data-mark="bell" strokeWidth={2.6} className={BELL_PIN_CLASSES} />}
                     {(m?.staff || m?.event) && (
                       <span aria-hidden="true" className="absolute end-1.5 top-1.5 flex gap-0.5">
                         {m.staff && <span data-mark="staff" className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--cal-staff))]" />}

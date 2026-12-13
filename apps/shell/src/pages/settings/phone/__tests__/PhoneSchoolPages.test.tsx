@@ -125,7 +125,7 @@ describe('School page — phone (G3)', () => {
     const year = await screen.findByRole('link', { name: /School year/ })
     expect(year).toHaveAttribute('href', '/academics/setup/year')
     expect(year).toHaveTextContent('Academics')
-    expect(screen.getByRole('link', { name: /Grades and classes/ })).toHaveAttribute('href', '/academics/setup/grades')
+    expect(screen.getByRole('link', { name: /Grades and classes/ })).toHaveAttribute('href', '/academics/setup/classes')
     expect(screen.getByRole('link', { name: /Rooms and departments/ })).toHaveAttribute('href', '/academics/setup/rooms')
     fireEvent.click(year)
     expect(state.navigate).toHaveBeenCalledWith({ to: '/academics/setup/year', search: {} })

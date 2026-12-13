@@ -229,7 +229,7 @@ function SetUpInAcademics({ school, schoolId, language }: { school: SchoolRecord
           />
         )}
         <AreaCard
-          to="/academics/setup/grades"
+          to="/academics/setup/classes"
           icon={BookOpen}
           title={t('schoolPages.overview.areas.grades')}
           summary={grades ? t('schoolPages.overview.chip.grades', { count: grades, n: localDigits(String(grades), language) }) : t('schoolPages.overview.areas.gradesSub')}

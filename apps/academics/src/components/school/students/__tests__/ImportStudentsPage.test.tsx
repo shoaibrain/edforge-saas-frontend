@@ -39,7 +39,7 @@ vi.mock('../../../../hooks/useSchool', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083' } }),
   useSchoolProfile: () => ({ data: { emisSchoolCode: '123456789' } }),
 }))
-vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: ['1', '2', '3', '4', '5', '6'].map((value) => ({ value })) }) }))
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: ['1', '2', '3', '4', '5', '6'].map((value) => ({ value })) }) }))
 vi.mock('../../../../hooks/useStudents', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useStudents')),
   usePreviewIemisImport: () => ({ mutateAsync: preview }),

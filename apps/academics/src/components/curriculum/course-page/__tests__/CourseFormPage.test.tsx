@@ -26,7 +26,7 @@ vi.mock('@edforge/forms', async () => ({
   useTenantContext: () => ({ archetype: 'PABSON', country: 'NPL' }),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('../../../../hooks/useGradeOptions', () => ({
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()),
   useSchoolEnabledGradeOptions: () => ({
     options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map((g) => ({ value: g, label: g })),
     isLoading: false,

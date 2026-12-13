@@ -30,10 +30,11 @@ import { useParentPortal } from './ParentPortalLayout'
 import { usePortalStudentGrades } from '../../hooks/usePortalStudentGrades'
 import { usePortalAttendanceSummary } from '../../hooks/usePortalStudentAttendance'
 import { useStudentSections } from '../../hooks/useStudentSections'
-import { usePortalBellSchedule } from '../../hooks/usePortalBellSchedule'
-import { usePortalClassPeriods } from '../../hooks/usePortalClassPeriods'
+import { usePortalShiftDay } from '../../hooks/usePortalShiftDay'
+import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 import { useStudentClasswork } from '../../hooks/useStudentClasswork'
 import { useInvoices } from '../../hooks/usePayments'
+import { nextReportCard } from '../../lib/shift-day'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { HeroGreeting } from '../portal-shared/HeroGreeting'
 import { TodayTimeline } from '../portal-shared/TodayTimeline'
@@ -79,10 +80,9 @@ export default function ParentOverviewPage() {
     usePortalAttendanceSummary(studentId, schoolId, { academicYearId })
   const { data: sections, isLoading: sectionsLoading } =
     useStudentSections(studentId, schoolId, { academicYearId })
-  const { data: bellSchedules, isLoading: bellLoading } =
-    usePortalBellSchedule(schoolId)
-  const { data: classPeriods, isLoading: periodsLoading } =
-    usePortalClassPeriods(schoolId)
+  const today = usePortalShiftDay(schoolId, activeChild?.gradeLevel)
+  const { data: gradingPeriods } = usePortalGradingPeriods(schoolId, academicYearId ?? '')
+  const resultDate = nextReportCard(gradingPeriods ?? [], today.date)?.date ?? null
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
   const { data: classwork, isLoading: classworkLoading } =
     useStudentClasswork(sectionIds, schoolId)
@@ -165,7 +165,7 @@ export default function ParentOverviewPage() {
     },
   ]
 
-  const todayLoading = sectionsLoading || bellLoading || periodsLoading
+  const todayLoading = sectionsLoading || today.isLoading
 
   return (
     <div className="px-7 py-8 space-y-10 max-w-5xl mx-auto">
@@ -200,10 +200,14 @@ export default function ParentOverviewPage() {
       {/* Today timeline — schedule for today with humanized empty state */}
       <WidgetErrorBoundaryV2>
         <TodayTimeline
+          profile={today.profile}
           sections={sections}
-          bellSchedules={bellSchedules}
-          classPeriods={classPeriods}
           loading={todayLoading}
+          error={today.isError}
+          onRetry={() => void today.refetch()}
+          now={today.now}
+          today={today.date}
+          resultDate={resultDate}
           heading={`Today for ${childName}`}
           emptyMessage={todayEmptyMessage(childName)}
           staggerIndex={2}

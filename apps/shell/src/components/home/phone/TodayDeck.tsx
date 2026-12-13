@@ -70,7 +70,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           ...base,
           title: t('phoneToday.deck.attendance.noClasses'),
           subtitle: t('phoneToday.deck.attendance.noClassesCaption'),
-          action: abilities.setUpClasses ? link(t('phoneToday.deck.attendance.setUpClasses'), '/academics/setup/grades') : undefined,
+          action: abilities.setUpClasses ? link(t('phoneToday.deck.attendance.setUpClasses'), '/academics/setup/classes') : undefined,
         }
       case 'no_school':
         return { ...base, title: t('phoneToday.deck.noSchool'), subtitle: t('phoneToday.noSchoolSub') }

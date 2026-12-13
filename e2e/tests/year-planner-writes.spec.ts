@@ -150,7 +150,7 @@ test.describe('year planner writes (S5-09)', () => {
   test('adds a staff day', async ({ page }) => {
     const writes = await servePlanner(page, { blocks: [dashain] })
     await open(page, '/academics/setup/year')
-    await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByRole('button', { name: 'Add holiday', exact: true }).click()
     const add = page.getByRole('dialog').last()
     await add.getByLabel(/^Name/).fill("Teachers' day")
     await add.getByRole('radio', { name: 'Staff day' }).check()
@@ -176,7 +176,7 @@ test.describe('year planner writes (S5-09)', () => {
     await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: /^Dashain break/ }).click()
     const edit = page.getByRole('dialog', { name: 'Edit Dashain break' })
     await edit.getByRole('button', { name: 'Delete', exact: true }).click()
-    await edit.getByRole('button', { name: 'Delete holiday' }).click()
+    await page.getByRole('alertdialog', { name: 'Delete Dashain break?' }).getByRole('button', { name: 'Delete holiday' }).click()
     expect(await settled(writes, 1)).toEqual([{ method: 'DELETE', path: `/calendar-blocks/hol-dashain?schoolId=${SCHOOL}`, body: null }])
   })
 
@@ -254,39 +254,5 @@ test.describe('year planner writes (S5-09)', () => {
       { method: 'POST', path: rollover, body: { dryRun: true, ...body } },
       { method: 'POST', path: rollover, body },
     ])
-  })
-
-  test('adds a bell set from the exam-day preset', async ({ page }) => {
-    const writes = await servePlanner(page)
-    await open(page, '/academics/setup/periods')
-    await page.getByRole('button', { name: 'Add bell set' }).first().click()
-    const panel = page.getByRole('dialog', { name: 'Add bell set' })
-    await panel.getByRole('button', { name: 'Exam day' }).click()
-    await panel.getByLabel(/^Name/).fill('  Board exams ')
-    await panel.getByRole('button', { name: 'Save bell set' }).click()
-    expect(await settled(writes, 1)).toEqual([
-      { method: 'POST', path: `/schools/${SCHOOL}/bell-schedules/preset`, body: { type: 'exam_day', effectiveDate: TODAY, isDefault: true, bellScheduleName: 'Board exams' } }, // a school's first bell set is its default
-    ])
-  })
-
-  test('adds a class period to a set', async ({ page }) => {
-    const p = (n: number, start: string, end: string) => ({
-      periodId: `p-${n}`, schoolId: SCHOOL, tenantId: 'tenant-e2e', classPeriodName: `Period ${n}`, startTime: start, endTime: end, durationMinutes: 45,
-      sortOrder: n, periodType: 'instructional', periodSet: 'Upper', isAcademic: true, createdAt: '2026-04-14T00:00:00Z', updatedAt: '2026-04-14T00:00:00Z',
-    })
-    const writes = await servePlanner(page, { classPeriods: [p(1, '10:00', '10:45'), p(2, '10:45', '11:30')] })
-    await open(page, '/academics/setup/periods')
-    await page.getByRole('button', { name: 'Add period' }).first().click()
-    const panel = page.getByRole('dialog', { name: 'Add period' })
-    await panel.getByLabel(/^Name/).fill('Period 3')
-    await panel.getByLabel(/^Starts/).fill('11:30')
-    await panel.getByLabel(/^Ends/).fill('12:15')
-    await panel.getByRole('button', { name: 'Save period' }).click()
-    const [created] = await settled(writes, 1)
-    expect(created).toEqual({
-      method: 'POST',
-      path: `/schools/${SCHOOL}/class-periods`,
-      body: { classPeriodName: 'Period 3', startTime: '11:30', endTime: '12:15', sortOrder: 2, periodType: 'instructional', isAcademic: true, periodSet: 'Upper' },
-    })
   })
 })

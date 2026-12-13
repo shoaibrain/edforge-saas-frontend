@@ -24,7 +24,9 @@ export interface StudentSection {
   teacherId?: string
   teacherName?: string
   room?: string
+  roomNumber?: string
   periodId?: string
+  meetings?: Array<{ dayOfWeek: number; classPeriodId: string }>
   gradeLevel?: string
   enrollmentStatus?: string
 }

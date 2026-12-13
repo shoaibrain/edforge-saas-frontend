@@ -79,7 +79,7 @@ describe('Level 2: inside a module', () => {
     const nav = sidebar('/academics/classrooms/sec-7a', ADMIN)
     expect(within(nav).getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     expect(within(nav).getByRole('heading', { level: 2, name: 'Academics' })).toBeInTheDocument()
-    expect(names(nav)).toEqual(['Back to Today', 'Overview', 'Students', 'Classrooms', 'Exams', 'Calendar', 'School year', 'Periods and bells', 'Grades and classes', 'Rooms'])
+    expect(names(nav)).toEqual(['Back to Today', 'Overview', 'Students', 'Classrooms', 'Exams', 'Calendar', 'School setup'])
     expect(lit(nav)).toEqual(['Classrooms'])
   })
 

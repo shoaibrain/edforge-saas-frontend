@@ -221,8 +221,8 @@ describe('Academics overview (S10-01)', () => {
     expect(await screen.findByText('Sports day')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('link', { name: /Calendar/ }))
     expect(navigateApp).toHaveBeenCalledWith('/calendar')
-    fireEvent.click(screen.getByRole('link', { name: /Periods and bells/ }))
-    expect(navigateApp).toHaveBeenCalledWith('/academics/setup/periods')
+    fireEvent.click(screen.getByRole('link', { name: /School setup/ }))
+    expect(navigateApp).toHaveBeenCalledWith('/academics/setup')
   })
 
   it('counts draft result cards from the exam list, with no result-card read per exam (S4-05, #976 QA P1-1)', async () => {

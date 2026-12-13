@@ -64,6 +64,9 @@
   "language": "भाषा",
   "theme": "थिम",
   "pageKit": {
+    "confirm": {
+      "typeToConfirm": "पुष्टि गर्न <b>{{text}}</b> टाइप गर्नुहोस्"
+    },
     "summary": "सारांश",
     "toFix": "मिलाउनुपर्ने",
     "toFixNone": "मिलाउनुपर्ने केही छैन",

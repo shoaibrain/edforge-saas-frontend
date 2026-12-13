@@ -154,6 +154,8 @@ export function schoolDaysBetween(ledger: Ledger, from: string, to: string): num
 export interface CalendarDateLike {
   date: string
   calendarEvents?: { eventType: string; description?: string }[]
+  /** A bell set on the date itself. */
+  bellScheduleId?: string | null
 }
 
 /** Each closed day's name, from the year's calendar dates. */

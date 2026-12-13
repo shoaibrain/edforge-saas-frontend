@@ -5,7 +5,7 @@
  * academic years and grading periods (terms).
  */
 
-import { currentAcademicYearKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
+import { currentAcademicYearKey, schoolProfileKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { retryTransient } from '@edforge/api-client/errors'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -24,8 +24,8 @@ import {
 
 export const schoolKeys = {
   all: ['school'] as const,
-  profile: (schoolId: string) =>
-    [...schoolKeys.all, 'profile', schoolId] as const,
+  /** Shared with `useSchoolEnabledGradeOptions`, so both read one cache entry. */
+  profile: (schoolId: string) => schoolProfileKey(schoolId),
   academicYears: (schoolId: string) =>
     [...schoolKeys.all, 'academic-years', schoolId] as const,
   /** The one current-year entry the shell and every module share (S4-01). */

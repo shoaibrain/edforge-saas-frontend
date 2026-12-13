@@ -22,7 +22,7 @@
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { BellRing, BookOpen, Building2, CalendarDays, Layers } from 'lucide-react'
+import { BookOpen, ListChecks } from 'lucide-react'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
@@ -242,20 +242,10 @@ function ComingUp({ items }: { items: ComingUpItem[] }) {
 function SetUp({ data }: { data: AcademicsToday }) {
   const { k } = useBandText()
   const link = (href: string) => ({ href, onClick: () => navigateApp(href) })
-  const items: OverviewLink[] = [
-    ...(data.can.setUpYear
-      ? [
-          { id: 'year', label: k('setup.year'), count: data.yearName, icon: CalendarDays, tone: 'teal' as const, ...link('/academics/setup/year') },
-          { id: 'periods', label: k('setup.periods'), icon: BellRing, tone: 'blue' as const, ...link('/academics/setup/periods') },
-        ]
-      : []),
-    ...(data.can.setUpSchool
-      ? [
-          { id: 'grades', label: k('setup.grades'), icon: Layers, tone: 'violet' as const, ...link('/academics/setup/grades') },
-          { id: 'rooms', label: k('setup.rooms'), icon: Building2, tone: 'gold' as const, ...link('/academics/setup/rooms') },
-        ]
-      : []),
-  ]
+  const items: OverviewLink[] =
+    data.can.setUpYear || data.can.setUpSchool
+      ? [{ id: 'setup', label: k('setup.hub'), count: data.yearName, icon: ListChecks, tone: 'teal' as const, ...link('/academics/setup') }]
+      : []
   if (items.length === 0) return null
   return <OverviewLinks label={k('setup.label')} items={items} />
 }

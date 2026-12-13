@@ -10,7 +10,7 @@
  * the dates or changes who it closes for deletes the block and creates it
  * again in one action, and when the create fails the original is created
  * back (rollback). The PABSON seed list for the year's BS year
- * (`GET /holiday-seeds?archetype=&year=`) adds the public holidays, with the
+ * (`GET /holiday-seeds?archetype=&region=&year=`) adds the public holidays, with the
  * seed's provenance (`source`) kept on each block.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -25,8 +25,9 @@ import type {
 import { isRefusal } from '@edforge/api-client'
 import { tenantService, type HolidaySource } from '@/services/tenant.service'
 import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCalendarBlock } from '@/services/calendar.service'
-import { calendarKeys } from '@/hooks/useCalendar'
+import { invalidateAfterBlockWrite } from '@/lib/scheduling/invalidate'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
+import { useTenant } from '@/lib/shell-context'
 import type { PlanYear } from './plan'
 
 export const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
@@ -207,11 +208,15 @@ export function seedHolidays(seed: Seed): HolidayBody[] {
   ].sort((a, b) => a.date.localeCompare(b.date))
 }
 
-/** The seed list for a BS year, read only while its panel is open. */
+/**
+ * The seed list for a BS year, read only while its panel is open. The server
+ * finds an archetype's list only with the tenant's country as `region`.
+ */
 export function useHolidaySeedList(archetype: string, bsYear: number | null, open: boolean) {
+  const region = useTenant().country ?? undefined
   return useQuery({
-    queryKey: ['holiday-seeds', archetype, '', bsYear ?? 0],
-    queryFn: () => tenantService.getHolidaySeeds({ archetype, year: bsYear! }),
+    queryKey: ['holiday-seeds', archetype, region ?? '', bsYear ?? 0],
+    queryFn: () => tenantService.getHolidaySeeds({ archetype, region, year: bsYear! }),
     enabled: open && !!bsYear,
     staleTime: 60 * 60 * 1000,
   })
@@ -253,11 +258,9 @@ export async function addHolidays(schoolId: string, yearId: string, bodies: read
 
 export function useHolidayWrites(schoolId: string, yearId: string) {
   const queryClient = useQueryClient()
-  // The blocks list, the planner's ledger, and /calendar's reads (ledger, blocks, dates) all change.
   const settle = () => {
     void queryClient.invalidateQueries({ queryKey: holidaysKey(schoolId, yearId) })
-    void queryClient.invalidateQueries({ queryKey: ['school-calendar-ledger'] })
-    void queryClient.invalidateQueries({ queryKey: calendarKeys.all })
+    void invalidateAfterBlockWrite(queryClient, schoolId)
   }
   const create = useMutation({
     mutationFn: (body: HolidayBody) => createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN),

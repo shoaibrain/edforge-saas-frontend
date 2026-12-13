@@ -237,6 +237,16 @@ export interface OperatingHours {
  */
 export interface SchoolConfiguration {
   schoolId: string
+  /**
+   * The school's own hours (the API's flat shape): what a school-wide bell is
+   * checked against, and the period length the shift form offers. A shift (a
+   * bell with grades and its own hours) is checked against those instead.
+   */
+  startTime?: string
+  endTime?: string
+  periodDuration?: number
+  schoolDays?: number[]
+  attendancePolicy?: string
   /** Identity */
   identity: {
     displayName: string

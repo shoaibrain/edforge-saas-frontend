@@ -115,7 +115,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/academics/calendar', '/home'],
     ['admin', '/settings', '/home'],
     ['admin', '/settings/security', '/settings'],
-    ['admin', '/academics/setup/periods', '/academics'],
+    ['admin', '/academics/setup/day', '/academics'],
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],
     ['accountant', '/finance/configuration', '/finance'],

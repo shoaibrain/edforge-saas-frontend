@@ -139,6 +139,8 @@ export interface SheetProps {
    * @default false
    */
   closeOnBack?: boolean
+  /** `alertdialog` for a confirmation that interrupts. @default 'dialog' */
+  role?: 'dialog' | 'alertdialog'
 }
 
 // ============================================================================
@@ -165,6 +167,7 @@ export function Sheet({
   bodyClassName,
   bodyLayout = 'scroll',
   closeOnBack = false,
+  role = 'dialog',
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -190,6 +193,7 @@ export function Sheet({
     <Transition appear show={open} as={Fragment}>
       <Dialog
         onClose={handleClose}
+        role={role}
         aria-label={title ? undefined : ariaLabel}
         // While it slides away, the closing sheet must not take taps meant for the page under it.
         className={cn('fixed inset-0 z-50', !open && 'pointer-events-none')}

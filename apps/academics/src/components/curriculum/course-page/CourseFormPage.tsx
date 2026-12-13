@@ -69,7 +69,7 @@ import { courseTypesFor, curriculaFor } from '../../../lib/curriculum/archetype-
 import { evaluateCourseChecks } from '../../../lib/course-checks'
 import { courseIssueText, courseRefusal } from '../../../lib/course-rule-messages'
 import { useAllSchoolCourses, useCreateCourse, useUpdateCourse } from '../../../hooks/useCourses'
-import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { CourseResponseDto, CreateCourseDto, UpdateCourseDto } from '../../../services/academics.service'

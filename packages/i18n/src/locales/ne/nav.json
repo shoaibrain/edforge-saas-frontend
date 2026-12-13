@@ -107,10 +107,7 @@
     "view-attendance": "उपस्थिति",
     "view-schedule": "तालिका",
     "school-overview": "विद्यालय प्रोफाइल",
-    "academics-year": "शैक्षिक वर्ष",
-    "academics-periods": "घण्टी र बेल",
-    "school-grades": "कक्षा र तह",
-    "school-rooms": "कोठा",
+    "academics-setup": "विद्यालय सेटअप",
     "school-attendance": "हाजिरी नीति",
     "agreements": "सम्झौताहरू"
   },
@@ -212,10 +209,11 @@
       "about": "विद्यालयको बारेमा",
       "year": "शैक्षिक वर्ष र सत्र",
       "grades": "कक्षा र तह",
-      "rooms": "कोठा र विभाग",
+      "rooms": "कोठा",
       "attendance": "हाजिरी नीति",
       "overview": "विद्यालय प्रोफाइल"
-    }
+    },
+    "classes": "कक्षा र सेक्सन"
   },
   "userMenu": {
     "label": "तपाईंको खाता, {{name}}",
@@ -289,10 +287,7 @@
       "set-up": "आफ्नै मोड्युलमा सेटअप"
     },
     "rows": {
-      "academics-year": "शैक्षिक वर्ष र सत्र",
-      "academics-periods": "घण्टी र बेल",
-      "school-grades": "कक्षा र तह",
-      "school-rooms": "कोठा र विभाग",
+      "academics-setup": "विद्यालय सेटअप",
       "fee-structures": "शुल्क संरचना",
       "discount-rules": "छुट नियम",
       "users-access": "प्रयोगकर्ता र पहुँच",

@@ -300,6 +300,10 @@ export {
   CalendarToolbar,
   MiniMonth,
   LayerList,
+  CalendarKey,
+  markOf,
+  MARK_PRIORITY,
+  MARK_LABELS,
   MonthView,
   EventChip,
   CALENDAR_ROLE_CLASSES,
@@ -338,6 +342,11 @@ export {
   type MiniMonthProps,
   type LayerListProps,
   type CalendarLayer,
+  type CalendarKeyProps,
+  type CalendarKeyItem,
+  type CalendarMark,
+  type CalendarDayInput,
+  type DayMark,
   type MonthViewProps,
   type EventChipProps,
   type CalendarEvent,
@@ -351,6 +360,9 @@ export {
   type KeyboardHelpProps,
   type CalendarKeyboardHandlers,
 } from './components/calendar'
+
+// Scheduling: the bell ribbon (SET-A6)
+export * from './components/scheduling'
 
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'

@@ -49,7 +49,8 @@ import { PublicErrorBoundary } from './components/public/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
 import { validateAuditSearch } from './lib/audit-trail'
 import { validateYearSearch } from './pages/academics-setup/year/search'
-import { validatePeriodsSearch } from './pages/academics-setup/periods/search'
+import { validateClassesSearch } from './pages/academics-setup/classes/search'
+import { validateDaySearch } from './pages/academics-setup/day/search'
 import { validateCalendarSearch } from './lib/calendar/search'
 import { CalendarRoute } from './pages/calendar/CalendarRoute'
 import React, { lazy } from 'react'
@@ -74,10 +75,12 @@ const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/prefer
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
-const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/year')))
-const PeriodsAndBellsPage = lazyRouteComponent(() => loadNamespaces('calendar').then(() => import('./pages/academics-setup/periods')))
-const SchoolGradesPage = lazyRouteComponent(() => import('./pages/academics/grades'))
-const SchoolRoomsPage = lazyRouteComponent(() => import('./pages/academics/rooms'))
+const SetupHubPage = lazyRouteComponent(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub')))
+const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar', 'scheduling').then(() => import('./pages/academics-setup/year')))
+const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
+const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
+const SchoolRoomsPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms')))
+const SchoolTimetablePage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable')))
 const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
 const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
@@ -675,19 +678,30 @@ function RemoteModuleError({ error, reset }: ErrorComponentProps) {
 // Shell pages inside the module areas (#711 PR-5). Static paths outrank the
 // remotes' splats (as /people/new already does); each page gates itself
 // (settings:school for Setup).
-const academicsGradesRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/grades', component: SchoolGradesPage })
+const academicsSetupRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup', component: SetupHubPage })
 const academicsRoomsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/academics/setup/rooms', component: SchoolRoomsPage })
+const academicsClassesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/setup/classes',
+  component: GradesAndClassesPage,
+  validateSearch: validateClassesSearch,
+})
+const academicsDayRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/setup/day',
+  component: SchoolDayPage,
+  validateSearch: validateDaySearch,
+})
+const academicsTimetableRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/setup/timetable',
+  component: SchoolTimetablePage,
+})
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/year',
   component: SchoolYearPlannerPage,
   validateSearch: validateYearSearch,
-})
-const academicsPeriodsRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/academics/setup/periods',
-  component: PeriodsAndBellsPage,
-  validateSearch: validatePeriodsSearch,
 })
 
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
@@ -978,10 +992,12 @@ const routeTree = rootRoute.addChildren([
       settingsAuthDebugRoute,
       ...settingsLegacyRoutes,
     ]),
-    academicsGradesRoute,
+    academicsClassesRoute,
+    academicsDayRoute,
+    academicsTimetableRoute,
     academicsRoomsRoute,
+    academicsSetupRoute,
     academicsYearRoute,
-    academicsPeriodsRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,

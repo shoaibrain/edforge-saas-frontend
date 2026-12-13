@@ -20,7 +20,7 @@ vi.mock('@tanstack/react-router', () => ({
 const perms = vi.hoisted(() => ({ current: { view: true, create: false, edit: true, delete: false } }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => perms.current }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../../hooks/useGradeOptions', () => ({
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()),
   useSchoolEnabledGradeOptions: () => ({ isLoading: false, options: ['NUR', '6', '7', '8'].map((value) => ({ value, label: value })) }),
 }))
 const course = (courseId: string, courseName: string, academicSubject: string | undefined, gradeLevels: string[], isActive = true) => ({

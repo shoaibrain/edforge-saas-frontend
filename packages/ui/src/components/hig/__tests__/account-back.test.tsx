@@ -39,7 +39,7 @@ afterEach(async () => {
 
 describe('useAccountBack', () => {
   it('keeps the page own back when it was not opened from the sheet', () => {
-    window.history.pushState({ __TSR_index: 1 }, '', '/academics/setup/periods')
+    window.history.pushState({ __TSR_index: 1 }, '', '/academics/setup/day')
     const onPress = vi.fn()
     render(<SetupPage fallback={{ label: 'Academics', href: '/academics', onPress }} />)
     fireEvent.click(screen.getByRole('link', { name: 'Academics' }))
@@ -49,8 +49,8 @@ describe('useAccountBack', () => {
   it('reads "Account" on the sheet trip and goes back to the opener, where the sheet shows again', () => {
     window.history.pushState({ __TSR_index: 3 }, '', '/finance/payments')
     window.history.pushState({ __TSR_index: 3, efSheet: 'k' }, '', '/finance/payments')
-    startAccountTrip({ from: '/finance/payments', to: '/academics/setup/periods', replace: true })
-    window.history.replaceState({ __TSR_index: 3 }, '', '/academics/setup/periods')
+    startAccountTrip({ from: '/finance/payments', to: '/academics/setup/day', replace: true })
+    window.history.replaceState({ __TSR_index: 3 }, '', '/academics/setup/day')
     const go = vi.spyOn(window.history, 'go').mockImplementation(() => {
       window.dispatchEvent(new PopStateEvent('popstate'))
     })

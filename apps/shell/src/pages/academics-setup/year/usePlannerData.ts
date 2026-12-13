@@ -1,7 +1,7 @@
 /**
  * The planner's reads (plan §4.5): the school's years, the shown year's terms
  * (grading periods), one ADR-04 ledger read for the year's range, the year's
- * calendar dates (closure names only), its holidays and breaks (its closing
+ * calendar dates (closure names and day marks), its holidays and breaks (its closing
  * calendar blocks, S5-02, #976 QA P1-4) and the school configuration (the
  * school week).
  */
@@ -98,6 +98,8 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     ledger: ledger.data as Ledger | undefined,
     ledgerFailed: ledger.isError,
     names: closureNames(dateRows),
+    dates: dateRows,
+    blocks: blocks.data ?? [],
     holidays: holidaysOf(blocks.data ?? []),
     /** Whether the holidays list was read: an unread list is never shown as empty. */
     holidaysRead: blocks.isSuccess,

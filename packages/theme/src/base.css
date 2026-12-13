@@ -308,6 +308,20 @@
   --on-state-warning-mark: 42 30 5;
   --on-state-danger-mark: 255 255 255;
   --area-academics-mark: 92 57 169;
+  /* Calendar marks (SET-A5, calendar spec §4.2): closed days are warm, never error red. */
+  --cal-holiday-bg: 253 221 211;
+  --cal-holiday-fg: 160 54 26;
+  --cal-vacation-bg: 216 233 250;
+  --cal-vacation-fg: 31 78 122;
+  --cal-short: 251 213 138;
+  --cal-short-fg: 107 65 0;
+  --cal-event: 31 138 76;
+  --cal-exam-bg: var(--area-academics);
+  --cal-exam-fg: var(--text-on-accent);
+  --cal-test-bg: var(--area-academics-soft);
+  --cal-test-fg: var(--area-academics-ink);
+  --cal-staff-bg: var(--area-people-soft);
+  --cal-staff-fg: var(--area-people-ink);
   --area-academics-tile: 92 57 169;
   --area-finance-mark: 63 128 216;
   --area-finance-tile: 63 128 216;
@@ -521,6 +535,13 @@
   --on-state-warning-mark: 42 30 5;
   --on-state-danger-mark: 255 255 255;
   --area-academics-mark: 144 122 215;
+  --cal-holiday-bg: 80 38 26;
+  --cal-holiday-fg: 250 190 170;
+  --cal-vacation-bg: 28 52 78;
+  --cal-vacation-fg: 176 212 245;
+  --cal-short: 110 76 16;
+  --cal-short-fg: 245 212 150;
+  --cal-event: 95 184 117;
   --area-academics-tile: 92 57 169;
   --area-finance-mark: 170 205 255;
   --area-finance-tile: 63 128 216;

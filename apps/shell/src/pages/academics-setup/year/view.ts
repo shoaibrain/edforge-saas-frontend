@@ -1,14 +1,15 @@
-/** Labels and props both planner layouts share. */
-import { academicYearLabel, adMonthShort, bsMonthName, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
-import type { PlanHoliday } from './holidays'
-import type { Ledger, PlanCalendar, PlanMonth, PlanTerm, PlanYear } from './plan'
+/** Labels and props both year page layouts share. */
+import type { CalendarDayInput } from '@edforge/ui'
+import { academicYearLabel, adMonthShort, bsMonthName, formatSchoolDate, formatSchoolDateRange, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
+import { spanDays, type PlanHoliday } from './holidays'
+import { monthIndexOf, type Ledger, type PlanCalendar, type PlanMonth, type PlanTerm, type PlanYear } from './plan'
 import type { YearSearch } from './search'
 
 export interface PlannerWeek {
   days: number[]
   text: string
-  /** Why the week can't change now ("Locked while 2083 is open"), or null. */
-  locked: string | null
+  /** While a year is open the week is locked: the open year's name, and the next year's when it is known. */
+  lock: { year: string; next: string | null } | null
   canChange: boolean
 }
 
@@ -42,7 +43,6 @@ export interface PlannerProps {
   holidaysRead: boolean
   ledger: Ledger | undefined
   ledgerFailed: boolean
-  names: ReadonlyMap<string, string>
   today: string
   calendar: PlanCalendar
   language: string
@@ -59,18 +59,20 @@ export interface PlannerProps {
    * (`enrollment:edit`); null otherwise.
    */
   closeYear: (() => void) | null
+  /** Opens Edit year (name, and dates while the year is being set up); null for people who can't change it. */
+  editYear: (() => void) | null
+  /** Each day's classification for the mini months, by AD day. */
+  days: Readonly<Record<string, CalendarDayInput>>
+  /** The BS year the shown year runs in; null for a Gregorian school. */
+  bsYear: number | null
+  /** Whether a year is the school's current one (the setup step bar's School year step). */
+  hasCurrentYear: boolean
 }
 
 export function monthName(month: PlanMonth, calendar: PlanCalendar, language: string, form: 'long' | 'short' = 'long'): string {
   if (calendar === 'bikram_sambat') return bsMonthName(month.month, language, form)
   if (form === 'short') return adMonthShort(month.month, language)
   return new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(month.year, month.month - 1, 1)))
-}
-
-/** The AD month a BS month starts in, as a short name ("Apr"); nothing for a Gregorian school. */
-export function adMonthOf(month: PlanMonth, calendar: PlanCalendar, language: string): string {
-  if (calendar !== 'bikram_sambat') return localDigits(String(month.year), language)
-  return adMonthShort(Number(month.start.slice(5, 7)), language)
 }
 
 export function yearName(year: Pick<PlanYear, 'name' | 'startDate' | 'endDate'>, calendar: PlanCalendar, language: string): string {
@@ -89,4 +91,67 @@ export function weekText(days: readonly number[], language: string, t: (key: str
   if (!off.length) return range
   const list = new Intl.ListFormat(language === 'ne' ? 'ne' : 'en', { type: 'conjunction' }).format(off)
   return `${range}, ${t('year.week.off', { days: list })}`
+}
+
+type T = (key: string, o?: Record<string, unknown>) => string
+
+const DAY_MS = 86_400_000
+const diff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS)
+
+export type TermState = 'done' | 'now' | 'next'
+
+/** Done, now, or the next one to come; null for a later term. */
+export function termStateOf(term: PlanTerm, terms: readonly PlanTerm[], today: string): TermState | null {
+  if (term.end < today) return 'done'
+  if (term.start <= today) return 'now'
+  return terms.find((x) => x.start > today)?.id === term.id ? 'next' : null
+}
+
+/** How much of the term has gone, 0 to 1, counted in days. */
+export function termProgress(term: PlanTerm, today: string): number {
+  if (today < term.start) return 0
+  if (today > term.end) return 1
+  return (diff(term.start, today) + 1) / (diff(term.start, term.end) + 1)
+}
+
+const TONES = [
+  { dot: 'bg-[rgb(var(--chart-seq-2))]', chip: 'bg-[rgb(var(--chart-seq-2))] text-[rgb(var(--area-academics-ink))]' },
+  { dot: 'bg-[rgb(var(--chart-seq-3))]', chip: 'bg-[rgb(var(--chart-seq-3))] text-[rgb(var(--area-academics-ink))]' },
+  { dot: 'bg-[rgb(var(--chart-seq-4))]', chip: 'bg-[rgb(var(--chart-seq-4))] text-[rgb(var(--text-inverted))]' },
+  { dot: 'bg-[rgb(var(--chart-seq-5))]', chip: 'bg-[rgb(var(--chart-seq-5))] text-[rgb(var(--text-inverted))]' },
+]
+
+/** A term's colour, as the month ribbon gives terms: lighter first, darker later. */
+export function termTone(index: number, count: number) {
+  const slots = count <= 1 ? [1] : count === 2 ? [0, 2] : count === 3 ? [0, 1, 2] : [0, 1, 2, 3]
+  return TONES[slots[Math.min(index, slots.length - 1)] ?? 0]
+}
+
+/** "Baishakh – Shrawan · exams 20–27 Shrawan"; the exam part is `null` when the term has no exam week. */
+export function termLine(term: PlanTerm, months: readonly PlanMonth[], calendar: PlannerProps['calendar'], language: string, t: T): { months: string; exams: string | null } {
+  const from = months[monthIndexOf(months, term.start)]
+  const to = months[monthIndexOf(months, term.end)]
+  const span =
+    from && to
+      ? from.key === to.key
+        ? monthName(from, calendar, language)
+        : t('year.terms.monthRange', { from: monthName(from, calendar, language), to: monthName(to, calendar, language) })
+      : formatSchoolDateRange(term.start, term.end, 'monthDay', { calendar, language })
+  const exams = term.examStart && term.examEnd ? t('year.terms.exams', { range: formatSchoolDateRange(term.examStart, term.examEnd, 'monthDay', { calendar, language }) }) : null
+  return { months: span, exams }
+}
+
+/** "15 Ashwin to 2 Kartik · 15 days". */
+export function holidayLine(holiday: PlanHoliday, calendar: PlannerProps['calendar'], language: string, t: T): string {
+  const end = holiday.endDate && holiday.endDate.slice(0, 10) !== holiday.date.slice(0, 10) ? holiday.endDate : null
+  const dates = end ? formatSchoolDateRange(holiday.date, end, 'monthDay', { calendar, language }) : formatSchoolDate(holiday.date, 'monthDay', { calendar, language })
+  const days = spanDays(holiday.date, end ?? undefined)
+  return `${dates} · ${t('year.terms.days', { count: days, n: localDigits(String(days), language) })}`
+}
+
+/** The next holiday that hasn't ended, and how many days until it starts (0 while it runs). */
+export function nextHoliday(holidays: readonly PlanHoliday[], today: string): { holiday: PlanHoliday; inDays: number } | null {
+  const holiday = holidays.find((h) => (h.endDate ?? h.date).slice(0, 10) >= today)
+  if (!holiday) return null
+  return { holiday, inDays: Math.max(0, diff(today, holiday.date.slice(0, 10))) }
 }

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cn, focusRing } from '../../utils'
 import { GUIDED_ACCENT, type GuidedAccent } from './accent'
 
@@ -6,6 +6,8 @@ export interface OptionCard {
   value: string
   title: string
   hint?: string
+  /** A small decorative picture under the hint, e.g. term bars. */
+  visual?: ReactNode
   disabled?: boolean
 }
 
@@ -118,6 +120,7 @@ export function OptionCardGroup({
                 {option.hint}
               </span>
             )}
+            {option.visual}
           </button>
         )
       })}

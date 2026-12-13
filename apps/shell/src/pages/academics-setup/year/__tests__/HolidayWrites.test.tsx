@@ -4,14 +4,16 @@
  * dates the ledger and /calendar read. A rename is one PATCH; moving the
  * dates or the kind is DELETE then POST in one action, and when the POST
  * fails the original is POSTed back. Nepal's public holidays come from
- * `GET /holiday-seeds?archetype=PABSON&year=<BS year>`, show the list's
+ * `GET /holiday-seeds?archetype=PABSON&region=NPL&year=<BS year>`, show the list's
  * provisional status, skip dates the year already has and keep the seed's
  * `source` on each block.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useReducer } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
@@ -23,14 +25,20 @@ import { servePlanner } from './planner-server'
 const perms = vi.hoisted(() => ({ calendar: true }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), rerender: null as null | (() => void) }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true),
-}))
+vi.mock('@edforge/abac', () => {
+  const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
   useNavigate: () => nav.navigate,
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
-vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
+vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NPL' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'StandardUser' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -127,7 +135,7 @@ describe('create and delete (POST, DELETE /calendar-blocks)', () => {
   it('adds a staff day with one POST that closes it to students only', async () => {
     const api = servePlanner({ blocks: blocks2083() })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add holiday' }))
     const panel = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(panel).getByLabelText(/^Name/), { target: { value: "Teachers' day" } })
     fireEvent.click(within(panel).getByRole('radio', { name: 'Staff day' }))
@@ -156,7 +164,7 @@ describe('create and delete (POST, DELETE /calendar-blocks)', () => {
   it('adds a public holiday as a national observance that closes the school', async () => {
     const api = servePlanner({ blocks: [] })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add holiday' }))
     const panel = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(panel).getByLabelText(/^Name/), { target: { value: 'Ghatasthapana' } })
     fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(6, 20) } })
@@ -170,9 +178,37 @@ describe('create and delete (POST, DELETE /calendar-blocks)', () => {
     renderPage()
     const panel = await openHoliday('Tihar')
     fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
-    fireEvent.click(within(panel).getByRole('button', { name: 'Delete holiday' }))
+    const alert = await screen.findByRole('alertdialog', { name: 'Delete Tihar?' })
+    fireEvent.click(within(alert).getByRole('button', { name: 'Delete holiday' }))
     await waitFor(() => expect(api.writes).toEqual([{ method: 'DELETE', path: `${BLOCKS}/hol-tihar?schoolId=${SCHOOL}`, body: undefined }]))
     await waitFor(() => expect(api.reads.filter((r) => r.startsWith('school-calendar'))).toHaveLength(2))
+  })
+
+  it('warns what a delete undoes (#1650), with the block’s day count, and sends nothing until confirmed', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    renderPage()
+    const panel = await openHoliday('Tihar')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
+    const alert = await screen.findByRole('alertdialog', { name: 'Delete Tihar?' })
+    expect(alert).toHaveAccessibleDescription(
+      'These 3 days go back to normal school days. Any bell set for those dates and any changes made to single days inside it are removed. A public holiday it replaced does not come back.',
+    )
+    expect(api.writes).toEqual([])
+    fireEvent.click(within(alert).getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(api.writes).toEqual([])
+    expect(screen.getByRole('dialog', { name: 'Edit Tihar' })).toBeInTheDocument()
+  })
+
+  it('says how many days the delete restored, from the server’s deletedChildren', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('DELETE', `${BLOCKS}/hol-tihar\\?schoolId=.*`, { status: 200, body: { deletedChildren: 9 } })
+    renderPage()
+    const panel = await openHoliday('Tihar')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete holiday' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('9 days restored', { description: 'Tihar deleted.' }))
+    expect(api.writes.map((w) => w.method)).toEqual(['DELETE'])
   })
 })
 
@@ -261,7 +297,7 @@ describe('school days it closes (#976 QA P2)', () => {
     const lakshmi = { blockId: 'hol-lakshmi', blockName: 'Lakshmi Puja', blockDescriptor: 'religious_festival', startDate: bs(7, 25), endDate: bs(7, 25), childEventType: 'holiday', childDateCount: 1 }
     servePlanner({ blocks: [lakshmi] })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: 'Add' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add holiday' }))
     const add = await screen.findByRole('dialog', { name: 'Add a holiday or break' })
     fireEvent.change(within(add).getByLabelText('From'), { target: { value: bs(7, 25) } })
     expect((await closes(add)).textContent).toBe('Closes the school for 0 school days')
@@ -281,7 +317,7 @@ describe('Nepal’s public holidays (holiday-seeds)', () => {
     fireEvent.click(await within(await holidaysList()).findByRole('button', { name: "Add Nepal's public holidays" }))
     const panel = await screen.findByRole('dialog', { name: "Nepal's public holidays for 2083" })
     expect(await within(panel).findByText('Provisional dates')).toBeInTheDocument()
-    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&year=2083')
+    expect(api.reads).toContain('holiday-seeds?archetype=PABSON&region=NPL&year=2083')
     // Buddha Jayanti is already in the year.
     expect(within(panel).queryByText('Buddha Jayanti')).not.toBeInTheDocument()
     expect(within(panel).getByText('Dashain break')).toBeInTheDocument()
@@ -315,7 +351,7 @@ describe('who can write', () => {
     renderPage()
     const list = await holidaysList()
     expect(await within(list).findByText('Dashain')).toBeInTheDocument()
-    expect(within(list).queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add holiday' })).not.toBeInTheDocument()
     expect(within(list).queryByRole('button', { name: /^Dashain/ })).not.toBeInTheDocument()
   })
 
@@ -325,6 +361,7 @@ describe('who can write', () => {
     renderPage()
     const heading = await screen.findByRole('heading', { name: 'Holidays and breaks' })
     const group = heading.closest('section') as HTMLElement
+    fireEvent.click(await within(group).findByRole('button', { name: /^All 5 holidays and breaks/ }))
     fireEvent.click(await within(group).findByRole('button', { name: /^Summer vacation/ }))
     expect(await screen.findByRole('dialog', { name: 'Edit Summer vacation' })).toBeInTheDocument()
   })

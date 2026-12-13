@@ -1,118 +1,85 @@
 /**
- * TodayTimeline — Shared schedule timeline for portal home pages
+ * A student's or parent's Today (SET-B10, C1): the day the server resolved for
+ * the child's grade, from `GET /shift-profile`. The timetable route is
+ * staff-only, so this is the one read that can say what today looks like.
  *
- * Shows today's classes in chronological order with done/now/upcoming status.
- * Derives schedule from sections + bell schedule + class periods join.
+ * The list is the bell's own blocks in order: each course where a class meets,
+ * a free period where an academic block has no class, and the breaks between.
+ * A block is matched by `classPeriodId`, never by a period name. The "Results
+ * in N days" line appears only when the server gives a report card date.
  */
-
-import { useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { schoolToday, localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { ContentSection, DashedDivider, Skeleton } from '@edforge/ui'
+import type { ShiftProfileResponseDto } from '@edforge/types/scheduling'
+import { clockIn, weekdayOf } from '../../lib/teacher-day'
+import { nextReportCard, shiftDay, type ShiftDayRow } from '../../lib/shift-day'
+import { useSettings } from '../../lib/shell-context'
 import type { StudentSection } from '../../hooks/useStudentSections'
-import type { BellSchedule } from '../../hooks/usePortalBellSchedule'
-import type { ClassPeriod } from '../../hooks/usePortalClassPeriods'
 
 export interface TodayTimelineProps {
+  profile: ShiftProfileResponseDto | null
   sections?: StudentSection[]
-  bellSchedules?: BellSchedule[]
-  classPeriods?: ClassPeriod[]
-  isHoliday?: boolean
   loading?: boolean
+  error?: boolean
+  onRetry?: () => void
+  /** "HH:MM" in the school's zone; tests pass it, the page reads the clock. */
+  now?: string
+  /** AD day, YYYY-MM-DD; defaults to the profile's date. */
+  today?: string
+  /** The next report card date the server gives, or null. */
+  resultDate?: string | null
   staggerIndex?: number
-  /** Label above the timeline (e.g., "Today for Blessed") */
   heading?: string
-  /** Humanized empty-state message (line1 = headline, line2 = subtext) */
   emptyMessage?: { line1: string; line2?: string }
 }
 
-interface TimelineEntry {
-  sectionId: string
-  courseName: string
-  courseCode?: string
-  room?: string
-  teacherName?: string
-  startTime: string
-  endTime: string
-  status: 'done' | 'now' | 'upcoming'
-}
-
-function getTimeStatus(startTime: string, endTime: string): 'done' | 'now' | 'upcoming' {
-  const now = new Date()
-  const today = now.toISOString().split('T')[0]
-  const start = new Date(`${today}T${startTime}`)
-  const end = new Date(`${today}T${endTime}`)
-
-  if (now > end) return 'done'
-  if (now >= start && now <= end) return 'now'
-  return 'upcoming'
-}
-
-function buildTimeline(
-  sections: StudentSection[],
-  bellSchedules: BellSchedule[],
-  classPeriods: ClassPeriod[]
-): TimelineEntry[] {
-  const defaultSchedule = bellSchedules.find((bs) => bs.isDefault && bs.isActive)
-    ?? bellSchedules.find((bs) => bs.isActive)
-    ?? bellSchedules[0]
-  if (!defaultSchedule) return []
-
-  // Build period time lookup from bell schedule embedded classPeriods
-  const periodTimeMap = new Map<string, { start: string; end: string }>()
-  for (const period of defaultSchedule.classPeriods) {
-    // Map by periodNumber (string) since sections reference via periodId
-    periodTimeMap.set(String(period.periodNumber), {
-      start: period.startTime,
-      end: period.endTime,
-    })
-    periodTimeMap.set(period.classPeriodName, {
-      start: period.startTime,
-      end: period.endTime,
-    })
+function subOf(row: ShiftDayRow): string | null {
+  if (row.kind === 'class') {
+    return [row.teacherName, row.room].filter(Boolean).join(' · ') || null
   }
-  // Also add from standalone class periods (fallback)
-  for (const cp of classPeriods) {
-    if (cp.startTime && cp.endTime && !periodTimeMap.has(cp.periodId)) {
-      periodTimeMap.set(cp.periodId, { start: cp.startTime, end: cp.endTime })
-    }
-  }
-
-  const entries: TimelineEntry[] = []
-  for (const section of sections) {
-    const times = section.periodId ? periodTimeMap.get(section.periodId) : null
-    if (!times) continue
-
-    entries.push({
-      sectionId: section.sectionId,
-      courseName: section.courseName,
-      courseCode: section.courseCode,
-      room: section.room,
-      teacherName: section.teacherName,
-      startTime: times.start,
-      endTime: times.end,
-      status: getTimeStatus(times.start, times.end),
-    })
-  }
-
-  return entries.sort((a, b) => a.startTime.localeCompare(b.startTime))
+  return row.kind === 'free' ? row.name : null
 }
 
 export function TodayTimeline({
-  sections,
-  bellSchedules,
-  classPeriods,
-  isHoliday,
-  loading,
+  profile,
+  sections = [],
+  loading = false,
+  error = false,
+  onRetry,
+  now: nowProp,
+  today: todayProp,
+  resultDate,
   staggerIndex = 2,
   heading,
   emptyMessage,
 }: TodayTimelineProps) {
-  const { t } = useTranslation('portal')
-
-  const entries = useMemo(() => {
-    if (!sections || !bellSchedules || !classPeriods) return []
-    return buildTimeline(sections, bellSchedules, classPeriods)
-  }, [sections, bellSchedules, classPeriods])
+  const { t, i18n } = useTranslation('portal')
+  const settings = useSettings()
+  const today = todayProp ?? profile?.date ?? schoolToday(settings.timezone)
+  const now = nowProp ?? clockIn(settings.timezone)
+  const rows = profile?.bell
+    ? shiftDay({
+        periods: profile.bell.periods,
+        weekday: weekdayOf(today),
+        now,
+        sections: sections.map((s) => ({
+          sectionId: s.sectionId,
+          name: s.sectionName,
+          courseName: s.courseName,
+          courseCode: s.courseCode,
+          room: s.room ?? s.roomNumber ?? null,
+          teacherName: s.teacherName ?? null,
+          meetings: s.meetings,
+          classPeriodId: s.periodId ?? null,
+        })),
+      })
+    : []
+  const report = resultDate ? nextReportCard([{ reportCardDate: resultDate }], today) : null
+  const digits = (n: number) => localDigits(n, i18n.language)
+  const title = heading ?? t('schedule.today')
+  const source = profile?.bell ? t(`schedule.bellSource.${profile.bell.source}`) : undefined
 
   if (loading) {
     return (
@@ -127,166 +94,128 @@ export function TodayTimeline({
     )
   }
 
-  if (isHoliday || entries.length === 0) {
+  if (error) {
     return (
-      <ContentSection
-        heading={heading ?? t('schedule.today')}
-        staggerIndex={staggerIndex}
-      >
-        {/* Humanized empty state — context-aware (weekend / evening / weekday) */}
-        <div
-          className="border mt-4"
-          style={{
-            background: 'rgb(var(--background-secondary))',
-            borderColor: 'rgb(var(--border-primary) / 0.35)',
-            borderRadius: 22,
-            padding: '40px 30px',
-            boxShadow: 'var(--elevation-raised)',
-            textAlign: 'center',
-          }}
-        >
-          <p
-            className="font-display italic"
-            style={{
-              fontSize: 18,
-              fontWeight: 400,
-              color: 'rgb(var(--text-secondary))',
-              marginBottom: 6,
-            }}
-          >
-            {emptyMessage?.line1 ?? t('schedule.noClassesToday')}
-          </p>
-          {emptyMessage?.line2 && (
-            <p style={{ fontSize: 13, color: 'rgb(var(--text-tertiary))' }}>
-              {emptyMessage.line2}
-            </p>
+      <ContentSection heading={title} staggerIndex={staggerIndex}>
+        <div className="mt-4 rounded-[22px] border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] p-8 text-center shadow-[var(--elevation-raised)]">
+          <p className="text-sm text-[rgb(var(--text-secondary))]">{t('schedule.loadFailed')}</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-3 min-h-11 rounded-full border border-[rgb(var(--border-primary)/0.4)] px-5 text-sm font-medium text-[rgb(var(--text-primary))]"
+            >
+              {t('empty.retry')}
+            </button>
           )}
         </div>
       </ContentSection>
     )
   }
 
+  if (!profile?.bell) {
+    const line1 = !profile
+      ? t('schedule.noTimetable')
+      : profile.reason || emptyMessage?.line1 || t('schedule.noClassesToday')
+    return (
+      <ContentSection heading={title} subheading={source} staggerIndex={staggerIndex}>
+        <EmptyCard line1={line1} line2={emptyMessage?.line2} />
+      </ContentSection>
+    )
+  }
+
+  const shiftName = profile.bell.name
+  const subheading: ReactNode = (
+    <>
+      {shiftName && <span className="font-medium text-[rgb(var(--text-secondary))]">{shiftName}</span>}
+      {shiftName && source && ' · '}
+      {source}
+    </>
+  )
+
+  if (rows.length === 0) {
+    return (
+      <ContentSection heading={title} subheading={subheading} staggerIndex={staggerIndex}>
+        <EmptyCard line1={emptyMessage?.line1 ?? t('schedule.noClassesToday')} line2={emptyMessage?.line2} />
+      </ContentSection>
+    )
+  }
+
   return (
     <ContentSection
-      heading={heading ?? t('schedule.today')}
+      heading={title}
+      subheading={subheading}
       staggerIndex={staggerIndex}
     >
-      {/* Today card — white card with warm shadow, editorial timeline layout.
-           Prototype: 28px 30px padding, 22px radius, 3-column grid per row:
-           time(110px) | dot+name+teacher(1fr) | actions(auto) */}
-      <div
-        className="border mt-4"
-        style={{
-          background: 'rgb(var(--background-secondary))',
-          borderColor: 'rgb(var(--border-primary) / 0.35)',
-          borderRadius: 22,
-          padding: '28px 30px',
-          boxShadow: 'var(--elevation-raised)',
-        }}
-      >
-        {entries.map((entry, i) => (
-          <div key={entry.sectionId}>
-            {i > 0 && <DashedDivider className="my-0" />}
-            <div
-              className="grid items-center transition-opacity"
-              style={{
-                gridTemplateColumns: '100px 1fr auto',
-                gap: 18,
-                padding: '18px 0',
-                opacity: entry.status === 'done' ? 0.5 : 1,
-                borderBottom: i < entries.length - 1 ? 'none' : 'none',
-              }}
-            >
-              {/* Time column — monospace, start–end range */}
-              <div>
-                <span
-                  className="font-mono tabular-nums"
-                  style={{
-                    fontSize: 12,
-                    letterSpacing: '0.02em',
-                    color: 'rgb(var(--text-tertiary))',
-                  }}
-                >
-                  {entry.startTime.slice(0, 5)} – {entry.endTime.slice(0, 5)}
-                </span>
-              </div>
-
-              {/* Class info — colored dot + serif name + teacher */}
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{
-                    background: entry.status === 'now'
-                      ? '#1D9E75'
-                      : 'rgb(var(--text-tertiary))',
-                    boxShadow: entry.status === 'now'
-                      ? '0 0 0 3px rgb(var(--state-success-bg))'
-                      : 'none',
-                  }}
-                />
-                <div className="min-w-0">
-                  <p
-                    className="font-display truncate"
-                    style={{
-                      fontSize: 20,
-                      fontWeight: 500,
-                      letterSpacing: '-0.01em',
-                      color: 'rgb(var(--text-primary))',
-                    }}
-                  >
-                    {entry.courseName}
-                  </p>
-                  {(entry.teacherName || entry.room) && (
-                    <p
-                      style={{ fontSize: 12, color: 'rgb(var(--text-tertiary))', marginTop: 2 }}
-                    >
-                      {entry.teacherName}
-                      {entry.teacherName && entry.room ? ' · ' : ''}
-                      {entry.room}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Status badge */}
-              <div>
-                {entry.status === 'now' && (
-                  <span
-                    className="inline-flex items-center gap-1.5 font-mono uppercase"
-                    style={{
-                      padding: '5px 10px',
-                      background: 'rgb(var(--background-tertiary))',
-                      color: '#1D9E75',
-                      borderRadius: 999,
-                      fontSize: 10,
-                      letterSpacing: '0.1em',
-                      fontWeight: 500,
-                    }}
-                  >
+      {report && (
+        <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
+          {report.days === 0 ? t('schedule.resultsToday') : t('schedule.resultsIn', { count: report.days, n: digits(report.days) })}
+        </p>
+      )}
+      <div className="mt-4 rounded-[22px] border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-8 py-7 shadow-[var(--elevation-raised)]">
+        <ol className="m-0 list-none p-0">
+          {rows.map((row, i) => {
+            const sub = subOf(row)
+            const isClass = row.kind === 'class'
+            return (
+              <li key={row.key} className={row.status === 'done' ? 'opacity-50' : undefined}>
+                {i > 0 && <DashedDivider className="my-0" />}
+                <div className="grid items-center gap-4 py-4" style={{ gridTemplateColumns: '100px 1fr auto' }}>
+                  <span className="font-mono text-xs tabular-nums tracking-[0.02em] text-[rgb(var(--text-tertiary))]">
+                    {row.start.slice(0, 5)} – {row.end.slice(0, 5)}
+                  </span>
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <span
-                      className="w-1.5 h-1.5 rounded-full animate-pulse"
-                      style={{ background: '#1D9E75' }}
+                      aria-hidden="true"
+                      className={
+                        row.status === 'now'
+                          ? 'h-2.5 w-2.5 shrink-0 rounded-full bg-[rgb(var(--state-success-fg))] ring-[3px] ring-[rgb(var(--state-success-bg))]'
+                          : `h-2.5 w-2.5 shrink-0 rounded-full ${isClass ? 'bg-[rgb(var(--text-tertiary))]' : 'border border-[rgb(var(--text-tertiary))]'}`
+                      }
                     />
-                    Now
-                  </span>
-                )}
-                {entry.status === 'done' && (
-                  <span
-                    className="font-mono uppercase"
-                    style={{
-                      fontSize: 10,
-                      letterSpacing: '0.1em',
-                      color: 'rgb(var(--text-tertiary))',
-                    }}
-                  >
-                    Done
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
+                    <div className="min-w-0">
+                      <p
+                        className={
+                          isClass
+                            ? 'm-0 truncate font-display text-xl font-medium tracking-[-0.01em] text-[rgb(var(--text-primary))]'
+                            : 'm-0 truncate text-sm font-medium text-[rgb(var(--text-secondary))]'
+                        }
+                      >
+                        {isClass ? row.courseName || row.name : row.kind === 'free' ? t('schedule.free') : row.name}
+                      </p>
+                      {sub && (
+                        <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">{sub}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    {row.status === 'now' && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-2.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.1em] text-[rgb(var(--state-success-fg))]">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[rgb(var(--state-success-fg))]" />
+                        {t('schedule.now')}
+                      </span>
+                    )}
+                    {row.status === 'done' && (
+                      <span className="font-mono text-xs uppercase tracking-[0.1em] text-[rgb(var(--text-tertiary))]">
+                        {t('schedule.done')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
       </div>
     </ContentSection>
+  )
+}
+
+function EmptyCard({ line1, line2 }: { line1: string; line2?: string }) {
+  return (
+    <div className="mt-4 rounded-[22px] border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-8 py-10 text-center shadow-[var(--elevation-raised)]">
+      <p className="mb-1.5 font-display text-lg font-normal italic text-[rgb(var(--text-secondary))]">{line1}</p>
+      {line2 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{line2}</p>}
+    </div>
   )
 }

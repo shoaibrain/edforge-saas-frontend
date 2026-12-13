@@ -27,7 +27,7 @@ vi.mock('@edforge/config/school-context-channel', () => ({
   onSchoolChange: () => () => undefined,
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))
-vi.mock('../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: 'Grade 5' }] }) }))
+vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: 'Grade 5' }] }) }))
 
 import { EditStudentModal } from '../EditStudentModal'
 

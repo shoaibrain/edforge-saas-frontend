@@ -55,7 +55,7 @@
     "sonner": "^1.7.1"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.114.3",
+    "@aibrains/shared-types": "^0.115.0",
     "@edforge/config": "workspace:*",
     "@headlessui/react": "^2.2.0",
     "class-variance-authority": "^0.7.1",

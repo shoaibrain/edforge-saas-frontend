@@ -12,7 +12,7 @@ const shape = (persona: Parameters<typeof accountSheetGroups>[0]) =>
 describe('accountSheetGroups', () => {
   it('gives school leads School, Finance and People setup, in the board order', () => {
     const lead = [
-      ['school-setup', ['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms']],
+      ['school-setup', ['/academics/setup']],
       ['finance-setup', ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']],
       ['organization', ['/settings/organization/access', '/settings/organization/roles']],
     ]

@@ -1,11 +1,11 @@
 // spec: #717 calendar plan SY-01, SY-02a, SY-05, SY-08 (QA-01)
 // seed: e2e/tests/seed.spec.ts
 //
-// The school year planner at /academics/setup/year. Phones:
-// months grouped by term with a Today pill, exam weeks as rows, no sideways
-// scroll at 390 and 360. Desktop: the old Settings links land on the right
-// panel, and ?step=day lands on Periods and bells (PD-01). Written, not run
-// (GitHub Actions is refused).
+// The school year page at /academics/setup/year (SET-B2). Phones: the terms
+// with Done and Now, the year at a glance as twelve mini months in two
+// columns, no sideways scroll at 390 and 360. Desktop: the mini months and the
+// terms (@smoke), the old Settings links land on the page, and ?step=day lands
+// on the School day page (SET-C1). Written, not run (GitHub Actions is refused).
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -68,40 +68,66 @@ async function mockYear(page: Page) {
   await page.route('**/api/schools/*/calendar-dates**', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
 }
 
-test.describe('School year planner on phones — principal', () => {
+test.describe('School year page — principal', () => {
   test.use({ role: 'Principal' })
 
   for (const width of [390, 360]) {
-    test(`months by term, Today on Mangsir, no sideways scroll at ${width} @phone`, async ({ page }) => {
+    test(`terms with Done and Now, the glance row, no sideways scroll at ${width} @phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await mockYear(page)
       await page.goto('/academics/setup/year')
       await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
       await expect(page.getByRole('link', { name: 'Academics', exact: true })).toBeVisible()
-      await expect(page.getByRole('heading', { name: 'Term 3 · Now' })).toBeVisible()
-      await expect(page.getByText(/^Today · \d+$/)).toBeVisible()
-      await expect(page.getByText('Exam week')).toBeVisible()
-      await expect(page.getByText('Term 1 and Term 2')).toBeVisible()
+      const terms = page.getByRole('region', { name: 'Terms' })
+      await expect(terms.getByText('Now')).toBeVisible()
+      await expect(terms.getByText('Done')).toHaveCount(2)
       await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
-      await expectTapTargets(page.getByRole('region', { name: 'Year status' }).getByRole('button', { name: 'Close the year' }))
+      await expectTapTargets(page.getByRole('button', { name: 'See the year as a calendar' }))
     })
   }
+
+  test('the year at a glance shows twelve mini months in two columns @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mockYear(page)
+    await page.goto('/academics/setup/year')
+    await page.getByRole('button', { name: 'See the year as a calendar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: '2083 at a glance' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Calendar key' })).toBeVisible()
+    await expect(page.getByRole('grid')).toHaveCount(12)
+    await expectNoHorizontalOverflow(page)
+  })
 
   test('no old planner entry is left (S5-10) @phone', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
     await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
     await expect(page.getByText(/old planner/i)).toHaveCount(0)
-    // One year and a week that only a TenantAdmin changes: the actions sheet has nothing to hold.
-    await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0)
   })
 
-  test('Close the year sits with the year status rows and opens the flow @phone', async ({ page }) => {
+  test('Close year… asks for 2083 typed, then opens the flow @phone', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
-    await page.getByRole('region', { name: 'Year status' }).getByRole('button', { name: 'Close the year' }).click()
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('dialog', { name: 'School year' }).getByRole('button', { name: 'Close year…' }).click()
+    const confirm = page.getByRole('alertdialog', { name: 'Close 2083?' })
+    await expect(confirm.getByRole('button', { name: 'Close 2083' })).toBeDisabled()
+    await confirm.getByRole('textbox').fill('2083')
+    await confirm.getByRole('button', { name: 'Close 2083' }).click()
     await expect(page.getByRole('dialog', { name: 'Close 2083' })).toBeVisible()
+  })
+
+  test('year page renders months and terms @smoke', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await mockYear(page)
+    await page.goto('/academics/setup/year')
+    await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
+    const months = page.getByRole('region', { name: 'The year by month' })
+    await expect(months.getByRole('grid')).toHaveCount(12)
+    await expect(months.getByRole('region', { name: 'Mangsir 2083' })).toBeVisible()
+    const terms = page.getByRole('region', { name: 'Terms' })
+    for (const name of ['Term 1', 'Term 2', 'Term 3', 'Term 4']) await expect(terms.getByText(name, { exact: true })).toBeVisible()
+    await expect(terms.getByText('Now')).toBeVisible()
   })
 })
 
@@ -133,18 +159,18 @@ test.describe('Old school year links (QA-01)', () => {
     })
   }
 
-  test('?step=day lands on Periods and bells', async ({ page }) => {
+  test('?step=day lands on the School day page', async ({ page }) => {
     await mockYear(page)
     await page.route('**/api/schools/*/class-periods', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
     await page.route('**/api/schools/*/bell-schedules', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
     await page.goto('/settings/school/year?step=day')
-    await expect(page).toHaveURL(/\/academics\/setup\/periods$/)
+    await expect(page).toHaveURL(/\/academics\/setup\/day$/)
   })
 
-  test('Academics › Setup lists School year first', async ({ page }) => {
+  test('Academics › Setup lists the one School setup entry', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    await expect(nav.getByRole('link', { name: 'School year' })).toHaveAttribute('href', '/academics/setup/year')
+    await expect(nav.getByRole('link', { name: 'School setup' })).toHaveAttribute('href', '/academics/setup')
   })
 })

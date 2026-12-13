@@ -49,12 +49,9 @@ describe('Settings IA (#711 HIG Settings)', () => {
 describe('Relocations (#711 PR-5)', () => {
   const setup = SIDEBAR_MODULES.academics.groups.find((g) => g.id === 'setup')!
 
-  it('Grades and Rooms live in Academics › Setup, on the header school', () => {
-    expect(setup.items.map((i) => i.href)).toEqual(['/academics/setup/year', '/academics/setup/periods', '/academics/setup/grades', '/academics/setup/rooms'])
-    for (const item of setup.items.filter((i) => i.id !== 'academics-year' && i.id !== 'academics-periods')) {
-      expect(item.permission).toEqual({ action: 'view', resource: 'settings:school' })
-      expect(item.requiresActiveSchool).toBe(true)
-    }
+  it('the school setup hub lives in Academics › Setup, on the header school (SET-B1)', () => {
+    expect(setup.items.map((i) => i.href)).toEqual(['/academics/setup'])
+    expect(setup.items[0]).toMatchObject({ permission: { action: 'edit', resource: 'scheduling' }, requiresActiveSchool: true })
   })
 
   it('Users & access and Roles live in Settings › Organization, for organization admins; People has no Access group (S2-14)', () => {

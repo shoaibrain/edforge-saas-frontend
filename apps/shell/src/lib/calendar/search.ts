@@ -5,6 +5,7 @@
  * layer is off.
  */
 import { isValidBSDate } from '@edforge/date-utils'
+import { isCalendarLens, type CalendarLens } from './lens'
 
 export const CALENDAR_VIEWS = ['day', 'week', 'month', 'year', 'schedule'] as const
 export type CalendarPageView = (typeof CALENDAR_VIEWS)[number]
@@ -17,6 +18,7 @@ export interface CalendarSearch {
   view?: CalendarPageView
   date?: string
   layers?: string
+  lens?: CalendarLens
   event?: string
 }
 
@@ -58,6 +60,7 @@ export function validateCalendarSearch(raw: Record<string, unknown>): CalendarSe
     view,
     date: parseBsDay(date) ? date : undefined,
     layers: parsedLayers ? formatLayers(parsedLayers) : undefined,
+    lens: isCalendarLens(raw.lens) ? raw.lens : undefined,
     event: text(raw.event),
   }
 }

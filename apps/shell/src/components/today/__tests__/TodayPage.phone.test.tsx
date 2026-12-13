@@ -20,7 +20,7 @@ const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
 const data = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
-  mine: { state: 'unknown', sections: [] } as { state: string; sections: unknown[] },
+  mine: { state: 'unknown', sections: [] } as { state: string; sections: unknown[]; timetable?: Record<string, unknown> },
   byGrade: null as Record<string, unknown> | null,
   policy: undefined as string | undefined,
   archetype: 'GENERIC' as string | null,
@@ -412,7 +412,7 @@ describe('an empty school', () => {
     show('admin')
     expect(cardNames()).toEqual(['Attendance'])
     expect(within(card('Attendance')).getByText('No classes yet')).toBeInTheDocument()
-    expect(within(card('Attendance')).getByRole('link', { name: 'Set up classes' })).toHaveAttribute('href', '/academics/setup/grades')
+    expect(within(card('Attendance')).getByRole('link', { name: 'Set up classes' })).toHaveAttribute('href', '/academics/setup/classes')
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
   })
 
@@ -488,6 +488,29 @@ describe('the teacher (T3)', () => {
       '2:00Class 7 A · ScienceRoom Lab',
     ])
     expect(within(day[0]).getByText('Class 6 A · English')).toHaveClass('line-through')
+  })
+
+  it('says cover is unavailable when the leave read failed, instead of showing the room as if nobody covers', () => {
+    const periodRow = (order: number, classPeriodId: string, sectionId: string, sectionName: string, courseName: string, room: string) => ({
+      order, classPeriodId, periodName: `Period ${order}`, startTime: order === 1 ? '10:00' : '10:45', endTime: order === 1 ? '10:45' : '11:30',
+      sectionId, sectionName, courseName, room, staff: [], cover: null, attendanceTaken: null,
+    })
+    data.mine = {
+      state: 'ready',
+      sections: data.teacherSections,
+      timetable: {
+        date: '2026-12-07',
+        schoolId: SCHOOL,
+        isSchoolDay: true,
+        bell: { bellScheduleId: 'b1', name: 'Morning shift', dayType: 'regular', source: 'calendar_date' },
+        periods: [periodRow(1, 'p1', '6a', 'Class 6 A', 'English', '8'), periodRow(2, 'p2', '7b', 'Class 7 B', 'Science', '12')],
+        coverUnavailable: true,
+      },
+    }
+    show('teacher')
+    const day = within(screen.getByRole('region', { name: 'Your classes today' })).getAllByRole('listitem')
+    expect(day[0].textContent).toContain('Cover unavailable')
+    expect(day[0].textContent).not.toContain('Room 8')
   })
 
   it('without a timetable, up next is the first class still to mark, and there is no day to list', () => {

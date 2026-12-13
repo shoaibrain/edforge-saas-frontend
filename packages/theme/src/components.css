@@ -407,15 +407,16 @@ html[lang='ne'] .ef-hig-section-header {
 
 /* ============================================================================
  * CALENDAR KIT (#717 CAL-0, calendar spec §4.2) — roles mapped onto existing
- * colours, never new ones. Values are RGB channels: rgb(var(--cal-today)).
+ * colours; the mark colours (holiday, vacation, short day, event) live in
+ * base.css. Values are RGB channels: rgb(var(--cal-today)).
  * Declared on .dark too so they follow the theme where it is set.
  * ============================================================================ */
 
 :root,
 .dark {
-  /* Today and Now: a position, so the inverted text colour, not teal. */
-  --cal-today: var(--text-primary);
-  --cal-on-today: var(--background-secondary);
+  /* Today: a teal circle with a halo (SET-A5). Now: the inverted text colour. */
+  --cal-today: var(--tint);
+  --cal-on-today: var(--on-tint);
   --cal-now: var(--text-primary);
   --cal-on-now: var(--background-secondary);
   /* Selected day or cell: a control state. */
@@ -428,13 +429,12 @@ html[lang='ne'] .ef-hig-section-header {
   --cal-staff: var(--area-people-mark);
   --cal-staff-soft: var(--area-people-soft);
   --cal-staff-ink: var(--area-people-ink);
-  --cal-event: var(--state-neutral-mark);
   --cal-fee: var(--area-finance-mark);
   --cal-fee-soft: var(--area-finance-soft);
   --cal-fee-ink: var(--area-finance-ink);
-  /* Absence: closed days are filled and named; Saturday is only quieter. */
-  --cal-closed-fill: var(--background-tertiary);
-  --cal-closed-text: var(--text-tertiary);
+  /* Absence: closed days take the holiday mark and are named; Saturday is only quieter. */
+  --cal-closed-fill: var(--cal-holiday-bg);
+  --cal-closed-text: var(--cal-holiday-fg);
   --cal-day-off-text: var(--text-tertiary);
   --cal-outside-text: var(--text-tertiary); /* dimmer than the month, still 4.5:1 (S14-02) */
   /* Structure. */

@@ -1,38 +1,45 @@
 /**
- * School year (`/academics/setup/year`, SY-01, plan §3.2): the header's
- * school's year. Desktop is the N4 planner (DesktopPlanner), phones the G5
- * months by term (PhonePlanner). Shown to people who can change the school's
- * schedule (`scheduling:edit`); people who can change the calendar
- * (`calendar:edit`) add and edit terms there (P-8, S5). Close the year opens
- * from the current year's header for people who can promote students or close
- * enrollments (`grades:edit`, `enrollment:edit`). Opened from the phone
- * account sheet, its back reads "‹ Account" and returns there (#760).
+ * School year (`/academics/setup/year`, SET-B2): the DeskYear board on tablet
+ * and desktop, PhoneYear and its year at a glance on phones, on the S5 year
+ * engine (usePlannerData, terms, holidays, status, nextYear, SchoolWeek).
+ * Shown to people who can change the school's schedule (`scheduling:edit`);
+ * people who can change the calendar (`calendar:edit`) add and edit terms and
+ * holidays, edit the year and start the next one. Close year… asks for the
+ * year typed (tier 3), then opens the promote-and-close flow, for people who
+ * can promote students or close enrollments (`grades:edit`, `enrollment:edit`).
+ * Opened from the phone account sheet, its back reads "‹ Account" (#760).
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Archive, CalendarDays, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { formatSchoolDate, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { toast } from 'sonner'
-import { Button, InlineAlert, MobilePageFrame, useAccountBack } from '@edforge/ui'
+import { Button, InlineAlert, MobilePageFrame, useAccountBack, useConfirm } from '@edforge/ui'
 import { useActiveSchool, useTenant } from '@/lib/shell-context'
+import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShellLayout } from '@/hooks/useShellLayout'
+import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { YearEndFlow } from '@/components/year-end/YearEndFlow'
 import { usePlannerData } from './usePlannerData'
 import type { YearSearch } from './search'
 import { SchoolWeekSheet } from './SchoolWeek'
-import { DesktopPlanner } from './DesktopPlanner'
-import { PhonePlanner } from './PhonePlanner'
+import { DeskYear } from './DeskYear'
+import { PhoneYear } from './PhoneYear'
 import { TermPanel } from './TermPanel'
 import { HolidayPanel } from './HolidayPanel'
 import { PublicHolidaysPanel } from './PublicHolidays'
 import { OpenYearDialog } from './OpenYear'
+import { EditYearPanel } from './EditYear'
 import { useYearStatus } from './status'
 import { StartYearDialog } from './StartYear'
+import { FirstYearForm } from './FirstYear'
 import { bsYearDates, laterPlanningYear, nextYearAfter } from './nextYear'
 import { bsYearOf } from './plan'
+import { yearDayInputs } from './yearMarks'
 import { weekText, yearName, type PlannerProps } from './view'
 import type { PlanCalendar } from './plan'
 
@@ -46,7 +53,7 @@ function Planner({ search }: { search: YearSearch }) {
   const layout = useShellLayout()
   const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
   const { activeSchoolId } = useActiveSchool()
-  const canEdit = usePermission('edit', 'scheduling', activeSchoolId ?? undefined)
+  const canEdit = useSchedulingAccess(activeSchoolId).canEditBell
   const title = t('year.title')
   const back = useAccountBack({ label: t('year.back'), href: '/academics' })
 
@@ -71,7 +78,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const { today, calendar: workspaceCalendar } = useSchoolDate()
   const calendar: PlanCalendar = workspaceCalendar === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
-  const canEditCalendar = usePermission('edit', 'calendar', schoolId)
+  const { canEditCalendar } = useSchedulingAccess(schoolId)
   const canPromote = usePermission('edit', 'grades', schoolId)
   const canCloseEnrollment = usePermission('edit', 'enrollment', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
@@ -80,38 +87,97 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const [openingYear, setOpeningYear] = useState(false)
   const [startingNext, setStartingNext] = useState(false)
   const [closingYear, setClosingYear] = useState(false)
+  const [editingYear, setEditingYear] = useState(false)
+  const { confirm, sheet } = useConfirm()
   const { makeCurrent } = useYearStatus(schoolId)
   const { archetype } = useTenant()
   const title = t('year.title')
   const back = useAccountBack({ label: t('year.back'), href: '/academics' })
 
-  if (data.isLoading || data.error || !data.year) {
-    const alert = data.error ? t('year.loadFailed') : t('year.noYears')
+  const cachedBells = useBellSchedules(schoolId, false).data
+  const days = useMemo(() => {
+    const bellNames = new Map((cachedBells?.items ?? []).map((b) => [b.bellScheduleId, b.bellScheduleName]))
+    return yearDayInputs({ ledger: data.ledger, dates: data.dates, blocks: data.blocks, terms: data.terms, bellNames })
+  }, [data.ledger, data.dates, data.blocks, data.terms, cachedBells])
+
+  if (data.isLoading || data.error) {
+    const alert = t('year.loadFailed')
     if (phone) {
       return (
-        <MobilePageFrame chrome="pushed" title={title} back={back} state={data.isLoading ? 'loading' : data.error ? 'error' : 'ready'} onRetry={data.retry} errorTitle={alert}>
-          <InlineAlert variant="info">{alert}</InlineAlert>
+        <MobilePageFrame chrome="pushed" title={title} back={back} state={data.isLoading ? 'loading' : 'error'} onRetry={data.retry} errorTitle={alert}>
+          {null}
         </MobilePageFrame>
       )
     }
     if (data.isLoading) return <SettingsSkeleton rows={5} className="mx-auto max-w-6xl px-7 py-6" />
     return (
       <SettingsFrame title={title} width="narrow">
-        <InlineAlert variant={data.error ? 'warning' : 'info'}>{alert}</InlineAlert>
-        {/* The phone offers Try again on a failed read; the desktop does too (S13-09, audit X9). */}
-        {data.error && (
-          <Button variant="secondary" size="sm" className="mt-3" onClick={data.retry}>
-            {t('error.retry')}
+        <InlineAlert variant="warning">{alert}</InlineAlert>
+        <Button variant="secondary" size="sm" className="mt-3" onClick={data.retry}>
+          {t('error.retry')}
+        </Button>
+      </SettingsFrame>
+    )
+  }
+
+  const weekNow = data.config?.schoolDays?.length ? [...data.config.schoolDays] : []
+  const setView = (view: YearSearch['view']) =>
+    void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, view, select: undefined }), replace: true } as never)
+
+  if (search.view === 'start' && canEditCalendar) {
+    return (
+      <FirstYearForm
+        schoolId={schoolId}
+        years={data.years}
+        week={weekNow}
+        canChangeWeek={isAdmin && !data.years.some((y) => y.status === 'active')}
+        archetype={archetype ?? 'PABSON'}
+        calendar={calendar}
+        language={language}
+        today={today}
+        phone={phone}
+        onCancel={() => setView(undefined)}
+        onStarted={(id) => void navigate({ to: '/academics/setup/year', search: { year: id }, replace: true } as never)}
+      />
+    )
+  }
+
+  if (!data.year) {
+    // No year at all (the server's NO_CURRENT_AY): the first-run entry into the Start a school year form.
+    const startYear = canEditCalendar ? () => setView('start') : null
+    const empty = (
+      <div className="mx-auto mt-14 flex max-w-sm flex-col items-center gap-3 px-6 text-center">
+        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgb(var(--area-academics))] text-[rgb(var(--text-inverted))]">
+          <CalendarDays className="h-7.5 w-7.5" />
+        </span>
+        <h2 className="m-0 text-[1.375rem] font-bold leading-7 text-[rgb(var(--text-primary))]">{t('year.firstRun.title')}</h2>
+        <p className="m-0 text-[0.9375rem] leading-[1.375rem] text-[rgb(var(--text-secondary))]">{t('year.firstRun.body')}</p>
+        {startYear && !phone && (
+          <Button className="mt-2 min-h-11" onClick={startYear}>
+            <Check className="h-4.5 w-4.5" aria-hidden="true" />
+            {t('year.firstRun.start')}
           </Button>
         )}
+      </div>
+    )
+    return phone ? (
+      <MobilePageFrame chrome="pushed" title={title} back={back} primaryAction={startYear ? { label: t('year.firstRun.start'), icon: Check, onPress: startYear } : undefined}>
+        {empty}
+      </MobilePageFrame>
+    ) : (
+      <SettingsFrame title={title} width="narrow">
+        {empty}
       </SettingsFrame>
     )
   }
 
   const year = data.year
   const openYear = data.years.find((y) => y.status === 'active')
-  const days = data.config?.schoolDays?.length ? [...data.config.schoolDays] : (data.ledger?.schoolWeek ?? [])
-  const locked = openYear ? t('year.week.locked', { year: yearName(openYear, calendar, language) }) : null
+  const weekDays = data.config?.schoolDays?.length ? [...data.config.schoolDays] : (data.ledger?.schoolWeek ?? [])
+  const openBs = openYear && calendar === 'bikram_sambat' ? bsYearOf(openYear) : null
+  const lock = openYear ? { year: yearName(openYear, calendar, language), next: openBs ? localDigits(String(openBs + 1), language) : null } : null
+  const bsYear = calendar === 'bikram_sambat' ? bsYearOf(year) : null
+  const shownName = yearName(year, calendar, language)
   const setSearch = (next: Partial<YearSearch>) =>
     void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, ...next }), replace: true } as never)
   // A closed year's terms and holidays stay as they were.
@@ -123,7 +189,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const editingHoliday = writable && search.select?.startsWith('holiday:') ? search.select.slice(8) : null
   const editedHoliday = editingHoliday && editingHoliday !== 'new' ? (data.holidays.find((h) => h.holidayId === editingHoliday) ?? null) : null
   // Nepal's public holidays come from the seed list for the year's BS year (PABSON unless the workspace says otherwise).
-  const seedYear = calendar === 'bikram_sambat' ? bsYearOf(year) : null
+  const seedYear = bsYear
   // The year after the latest: 2084 runs from 1 Baishakh 2084 (2027-04-14).
   const next = writable ? nextYearAfter(data.years, year, calendar) : null
   // With a later year already in planning there is no Start: the planner opens that year instead.
@@ -138,20 +204,19 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     schoolId,
     years: data.years,
     year,
-    title: t('year.yearTitle', { year: yearName(year, calendar, language) }),
+    title: t('year.yearTitle', { year: shownName }),
     months: data.months,
     terms: data.terms,
     holidays: data.holidays,
     holidaysRead: data.holidaysRead,
     ledger: data.ledger,
     ledgerFailed: data.ledgerFailed,
-    names: data.names,
     today,
     calendar,
     language,
     search,
     setSearch,
-    week: { days, text: weekText(days, language, t), locked, canChange: isAdmin && !locked },
+    week: { days: weekDays, text: weekText(weekDays, language, t), lock, canChange: isAdmin && !lock },
     onChangeWeek: () => setChangingWeek(true),
     write: writable
       ? {
@@ -177,13 +242,39 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
             : null,
         }
       : null,
-    closeYear: closable ? () => setClosingYear(true) : null,
+    closeYear: closable
+      ? () =>
+          void confirm({
+            tier: 3,
+            icon: Archive,
+            title: t('year.closeConfirm.title', { year: shownName }),
+            body: t('year.closeConfirm.body', { year: shownName }),
+            confirmLabel: t('year.closeConfirm.confirm', { year: shownName }),
+            confirmText: bsYear ? String(bsYear) : (year.name || shownName),
+          }).then((ok) => ok && setClosingYear(true))
+      : null,
+    editYear: writable ? () => setEditingYear(true) : null,
+    days,
+    bsYear,
+    hasCurrentYear: data.years.some((y) => y.isCurrent),
     nextPlanning: planning ? { name: yearName(planning, calendar, language), show: () => setSearch({ year: planning.id, select: undefined }) } : null,
   }
   const yearOption = (y: (typeof data.years)[number]) => ({ id: y.id, name: yearName(y, calendar, language), status: y.status ?? '', startDate: y.startDate, endDate: y.endDate })
   return (
     <>
-      {phone ? <PhonePlanner {...props} /> : <DesktopPlanner {...props} />}
+      {phone ? <PhoneYear {...props} /> : <DeskYear {...props} />}
+      {sheet}
+      {editingYear && writable && (
+        <EditYearPanel
+          schoolId={schoolId}
+          year={year}
+          title={t('year.edit.title', { year: shownName })}
+          calendar={calendar}
+          language={language}
+          today={today}
+          onClose={() => setEditingYear(false)}
+        />
+      )}
       {editing && (editing === 'new' || editedTerm) && (
         <TermPanel
           schoolId={schoolId}
@@ -259,7 +350,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
       {props.week.canChange && (
         <SchoolWeekSheet
           schoolId={schoolId}
-          days={days}
+          days={weekDays}
           open={changingWeek}
           onClose={() => setChangingWeek(false)}
           lockNote={year.status === 'planning' ? t('year.week.lockOnce', { year: yearName(year, calendar, language) }) : null}

@@ -31,6 +31,9 @@ export * from './academics-utils'
 // Staff summary figures
 export * from './staff-utils'
 
+// Scheduling: bells, shift profile, calendar bulk update, timetable
+export * from './scheduling'
+
 // Analytics API contract (re-export from @aibrains/shared-types/schemas/analytics)
 export * from './analytics'
 

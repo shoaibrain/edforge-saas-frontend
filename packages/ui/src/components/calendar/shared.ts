@@ -17,7 +17,7 @@ export function useCalendarText() {
     lang,
     ne,
     n,
-    weekday: (weekday: number, form: 'long' | 'short' = 'short') => weekdayName(weekday, lang, form),
+    weekday: (weekday: number, form: 'long' | 'short' | 'narrow' = 'short') => weekdayName(weekday, lang, form),
     month: (month: number) => bsMonthName(month, lang),
     /** "Nov 16" / "नोभे १६" for an ISO AD day. */
     ad: (iso: string) => `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`,
@@ -32,9 +32,13 @@ export type CalendarText = ReturnType<typeof useCalendarText>
 /** UTC weekday of an ISO day, the same in every viewer's zone. */
 export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()
 
-/** A break's name: Recess and Lunch in the UI language (टिफिन, खाजा), any other as the school typed it. */
+/**
+ * A break's name as the school saved it ("Tiffin"). Only an unnamed break or
+ * the stock "Recess"/"Lunch" reads as its type, in the UI language (टिफिन, खाजा).
+ */
 export function breakName(row: BreakRow, text: CalendarText): string {
-  if (row.periodType === 'recess') return text.t('recess', 'Recess')
-  if (row.periodType === 'lunch') return text.t('lunch', 'Lunch')
-  return row.name
+  if (row.periodType !== 'recess' && row.periodType !== 'lunch') return row.name
+  const label = row.periodType === 'recess' ? text.t('recess', 'Recess') : text.t('lunch', 'Lunch')
+  const saved = row.name?.trim() ?? ''
+  return !saved || saved.toLowerCase() === row.periodType || saved === label ? label : saved
 }

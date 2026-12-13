@@ -64,11 +64,13 @@ export function AgendaRow({ day, text, today, selected, off, allDay = [], timed,
         type="button"
         onClick={() => onSelectDay?.(day)}
         disabled={!onSelectDay}
-        aria-label={`${longDay(day, text)} · ${text.adDay(day, true)}`}
+        aria-current={isToday ? 'date' : undefined}
         className="flex min-h-11 w-12 shrink-0 flex-col items-center rounded-lg"
       >
+        {/* Named by hidden text, not aria-label, so the short visible "20 SUN" never conflicts with the name. */}
+        <span className="sr-only">{`${longDay(day, text)} · ${text.adDay(day, true)}`}</span>
         <span
-          aria-current={isToday ? 'date' : undefined}
+          aria-hidden="true"
           className={cn(
             'flex h-11 min-w-11 items-center justify-center rounded-full text-2xl font-semibold tabular-nums',
             isToday
@@ -80,7 +82,7 @@ export function AgendaRow({ day, text, today, selected, off, allDay = [], timed,
         >
           {bs ? text.n(bs.day) : ''}
         </span>
-        <span className={cn('text-sm text-[rgb(var(--text-secondary))]', !text.ne && 'uppercase')}>{text.weekday(weekday)}</span>
+        <span aria-hidden="true" className={cn('text-sm text-[rgb(var(--text-secondary))]', !text.ne && 'uppercase')}>{text.weekday(weekday)}</span>
       </button>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         {line && <p className="m-0 text-base text-[rgb(var(--text-primary))]">{line}</p>}

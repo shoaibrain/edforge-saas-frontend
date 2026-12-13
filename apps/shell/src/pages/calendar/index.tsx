@@ -39,7 +39,7 @@ import { addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, we
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
-import { phonePersona } from '../../lib/phone-persona'
+import { rolesAt } from '../../lib/shell-people'
 import {
   LAYER_GROUP,
   LAYER_ROLE,
@@ -49,12 +49,15 @@ import {
   writeStoredLayers,
 } from '../../lib/calendar/layers'
 import { formatBsDay, formatLayers, parseBsDay, parseLayers, type CalendarPageView, type CalendarSearch, type LayerId } from '../../lib/calendar/search'
+import { CALENDAR_LENSES, defaultLensFor, lensLayers, type CalendarLens } from '../../lib/calendar/lens'
+import { defaultViewFor } from '../../lib/calendar/presets'
 import { termFor, termsIn, type LayeredEvent } from '../../lib/calendar/source'
 import { createV1Source } from '../../lib/calendar/v1'
 import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsMonth } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
 import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
+import { ledgerCovers, schoolDaysIn, schoolDaysInRange } from './status'
 
 const MonthPane = lazy(() => import('./MonthPane'))
 const SchedulePane = lazy(() => import('./SchedulePane'))
@@ -112,9 +115,13 @@ export default function CalendarPage() {
   const pending = useRef<'view' | 'search' | null>(null)
 
   const schoolId = search.school && canOpenSchool(user, search.school) ? search.school : activeSchoolId
-  // The default is chosen once, so a resize keeps the view on screen (§10.4).
-  const defaultView = useRef<CalendarPageView>(isPhone ? 'schedule' : phonePersona(user, schoolId) === 'teacher' ? 'week' : 'month')
+  const portalOnly = isPortalOnly(user, schoolId)
+  const roles = user && schoolId ? rolesAt(user, schoolId) : []
+  // The defaults are chosen once, so a resize keeps the view on screen (§10.4).
+  const defaultView = useRef<CalendarPageView>(defaultViewFor({ phone: isPhone, roles, portalOnly }))
+  const defaultLens = useRef<CalendarLens>(defaultLensFor({ roles, portalOnly }))
   const view: CalendarPageView = search.view ?? defaultView.current
+  const lens: CalendarLens = search.lens ?? defaultLens.current
   const todayBs = bsOf(today) ?? { year: 2083, month: 1, day: 1 }
   const date = parseBsDay(search.date) ?? todayBs
   const selectedAd = adOf(date)
@@ -128,7 +135,8 @@ export default function CalendarPage() {
     [check, schoolId, user],
   )
   const stored = useMemo(() => (user && schoolId ? readStoredLayers(user.id, schoolId) : null), [user, schoolId])
-  const shown = useMemo(() => visibleLayers(parseLayers(search.layers), stored, permitted), [search.layers, stored, permitted])
+  const inLens = useMemo(() => lensLayers(lens, permitted), [lens, permitted])
+  const shown = useMemo(() => visibleLayers(parseLayers(search.layers), stored, inLens), [search.layers, stored, inLens])
 
   const queryClient = useQueryClient()
   const source = useMemo(() => createV1Source(text.words, text.lang, queryClient), [text, queryClient])
@@ -178,23 +186,62 @@ export default function CalendarPage() {
   }
   const selectEvent = (event: CalendarEvent) => go({ event: event.id })
   const toggleLayer = (id: string, on: boolean) => {
-    const next = on ? [...shown, id as LayerId] : shown.filter((l) => l !== id)
+    const base = parseLayers(search.layers) ?? stored ?? permitted
+    const nextInLens = on ? [...shown, id as LayerId] : shown.filter((l) => l !== id)
+    // A layer outside the lens keeps the choice it had, so switching back restores it.
+    const next = permitted.filter((p) => (inLens.includes(p) ? nextInLens.includes(p) : base.includes(p)))
     if (user && schoolId) writeStoredLayers(user.id, schoolId, next)
     go({ layers: formatLayers(next) }, true)
+  }
+  const chooseLens = (next: CalendarLens) => {
+    const base = parseLayers(search.layers) ?? stored ?? permitted
+    const offered = lensLayers(next, permitted)
+    const hasAny = offered.some((id) => base.includes(id))
+    const chosen = hasAny ? base : [...base, ...offered]
+    if (!hasAny && user && schoolId) writeStoredLayers(user.id, schoolId, chosen)
+    go({ lens: next, layers: formatLayers(chosen) })
   }
   const loaded = view === 'year' ? (yearRead.data?.events ?? []) : calendar.data.flatMap((d) => d.events)
   const openEvent = search.event ? (loaded.find((e) => e.id === search.event) ?? null) : null
 
-  const layers: CalendarLayer[] = permitted.map((id) => ({
+  const layers: CalendarLayer[] = inLens.map((id) => ({
     id,
     label: t(`layers.${id}`),
     role: LAYER_ROLE[id],
     on: shown.includes(id),
     group: LAYER_GROUP[id],
   }))
-  const subtitle = [termName, view === 'month' && first?.schoolDays != null ? t('schoolDays', { count: first.schoolDays, n: text.n(first.schoolDays) }) : null]
-    .filter(Boolean)
-    .join(' · ')
+  // The week and the term count their own school days from the ledger, never the month's figure.
+  const weekLedger = useMemo(
+    () => (view === 'week' ? Object.assign({}, ...calendar.data.map((d) => d.days)) : undefined),
+    [view, calendar.data],
+  )
+  const scheduleLedger = useMemo(
+    () => (view === 'schedule' ? Object.assign({}, ...calendar.data.map((d) => d.days)) : undefined),
+    [view, calendar.data],
+  )
+  const weekSchoolDays = view === 'week' ? schoolDaysIn(week, weekLedger) : undefined
+  // The term's figure comes from the months the list already loaded: shown only when they
+  // cover the whole term, never guessed from part of it (and no extra read on this route).
+  const termSchoolDays =
+    view === 'schedule' && term && ledgerCovers(term.start, term.end, scheduleLedger)
+      ? schoolDaysInRange(term.start, term.end, scheduleLedger)
+      : undefined
+  const periodSchoolDays =
+    view === 'month' ? first?.schoolDays : view === 'week' ? weekSchoolDays : view === 'schedule' ? termSchoolDays : undefined
+  const schoolDaysText = periodSchoolDays != null ? t('schoolDays', { count: periodSchoolDays, n: text.n(periodSchoolDays) }) : null
+  const subtitle = [termName, schoolDaysText].filter(Boolean).join(' · ')
+  const lensControl = inLens.length > 0 && (
+    <div className="px-4 py-2">
+      <SegmentedControl
+        aria-label={t('lens.label')}
+        className="w-full [&>button]:flex-1"
+        tabs={CALENDAR_LENSES.map((id) => ({ id, label: t(`lens.${id}`) }))}
+        value={lens}
+        onChange={(v) => chooseLens(v as CalendarLens)}
+      />
+    </div>
+  )
 
   const yearRange = bsRange(date.year)
   const heading =
@@ -204,15 +251,28 @@ export default function CalendarPage() {
         ? text.bsDay(selectedAd)
         : view === 'year'
           ? t('year.viewTitle', { year: text.n(date.year) })
-          : text.monthYear(month.year, month.month)
+          : view === 'schedule'
+            ? (term?.name ?? t('views.schedule'))
+            : text.monthYear(month.year, month.month)
   const headingLine =
     view === 'week'
-      ? [text.adSpan(week[0], week[6]), termName].filter(Boolean).join(' · ')
+      ? [text.adSpan(week[0], week[6]), termName, schoolDaysText].filter(Boolean).join(' · ')
       : view === 'day'
         ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), termName].filter(Boolean).join(' · ')
         : view === 'year' && yearRange
           ? text.adSpan(yearRange.start, yearRange.end)
-          : undefined
+          : view === 'schedule'
+            ? [
+                term
+                  ? text.adSpan(term.start, term.end)
+                  : first?.range
+                    ? text.adSpan(first.range.start, first.range.end)
+                    : null,
+                schoolDaysText,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : undefined
   const announcement = t('announce', { view: t(`views.${view}`), title: heading })
   const announced = useRef(announcement)
   useEffect(() => {
@@ -255,7 +315,7 @@ export default function CalendarPage() {
   })
 
   // Subscribe (R4B-9): the feeds are read only when the dialog opens.
-  const subscribeButton = schoolId && permitted.length > 0 && (
+  const subscribeButton = schoolId && inLens.length > 0 && (
     <button
       type="button"
       onClick={() => setSubscribeOpen(true)}
@@ -290,7 +350,7 @@ export default function CalendarPage() {
 
   const pane = !schoolId ? (
     <EmptyState title={t('noSchool')} />
-  ) : permitted.length === 0 ? (
+  ) : inLens.length === 0 ? (
     <EmptyState title={t('noLayers')} />
   ) : (
     <Suspense fallback={<div aria-busy="true" className="min-h-40" />}>
@@ -367,7 +427,7 @@ export default function CalendarPage() {
         subtitle={subtitle || undefined}
         back={{ label: tNav('phoneTabs.today'), href: '/home', onPress: () => void navigate({ to: '/home' }) }}
         trailing={
-          permitted.length > 0 ? (
+          inLens.length > 0 ? (
             <IconButton icon={Layers} label={t('layers.title')} variant="ghost" size="icon" onClick={() => setSheetOpen(true)} />
           ) : undefined
         }
@@ -378,6 +438,7 @@ export default function CalendarPage() {
             tabs={[
               { id: 'schedule', label: t('views.schedule') },
               { id: 'day', label: t('views.day') },
+              { id: 'week', label: t('views.week') },
               { id: 'month', label: t('views.month') },
             ]}
             value={view}
@@ -400,6 +461,7 @@ export default function CalendarPage() {
             </button>
           }
         >
+          {lensControl}
           <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} />
           {subscribeButton}
         </Sheet>
@@ -442,7 +504,8 @@ export default function CalendarPage() {
               onSelect={(day: string, _cell: CalendarCell) => goDay(day)}
               onMonthChange={goMonth}
             />
-            {permitted.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
+            {lensControl}
+            {inLens.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
             {subscribeButton}
           </>
         }
@@ -457,6 +520,7 @@ export default function CalendarPage() {
             onPrevious={() => step(-1)}
             onNext={() => step(1)}
             view={view}
+            views={['day', 'week', 'month', 'schedule', 'year']}
             onViewChange={(v) => go({ view: v as CalendarPageView })}
             search={searchField}
           />

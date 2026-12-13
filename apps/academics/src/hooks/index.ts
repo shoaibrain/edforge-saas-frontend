@@ -59,7 +59,6 @@ export {
   useGradingPeriods,
   schoolKeys,
 } from './useSchool'
-export { useSchoolEnabledGradeOptions } from './useGradeOptions'
 export {
   useStudentAttendance,
   useStudentAttendanceSummary,

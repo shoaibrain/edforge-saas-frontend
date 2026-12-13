@@ -1,10 +1,11 @@
 /**
- * Close the year from the year planner (HQ decision 1 on #976, after S5-10
- * removed the old planner): the current year's header opens the existing
- * promote-students and close-year flow for a role that can promote
+ * Close the year from the year page (HQ decision 1 on #976; SET-B2): the ⋯
+ * menu's Close year… asks for the year typed (tier 3), then opens the existing
+ * promote-students and close-year flow, for a role that can promote
  * (`grades:edit`) or close enrollments (`enrollment:edit`). The flow reads
  * the school's grades only once it opens, so the page adds no read.
  */
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -21,10 +22,19 @@ import { servePlanner } from './planner-server'
 const perms = vi.hoisted(() => ({ calendar: true, grades: true, enrollment: true }) as Record<string, boolean>)
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 
-vi.mock('@edforge/abac', () => ({
-  usePermission: (_action: string, resource: string) => perms[resource] ?? true,
+vi.mock('@edforge/abac', () => {
+  const allowed = (_action: string, resource: string) => perms[resource] ?? true
+  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+})
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => nav.search,
+  useNavigate: () => vi.fn(),
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => nav.search, useNavigate: () => vi.fn() }))
 vi.mock('@/lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchoolId: 'school-hill' }), useTenant: () => ({ archetype: 'PABSON', country: 'NP' }) }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: { globalRole: 'Principal' } }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
@@ -74,17 +84,50 @@ afterEach(async () => {
   await initI18n().changeLanguage('en')
 })
 
-describe('Close the year on the planner header', () => {
-  it('opens the promote and close flow on the current year, reading the grades only once it opens', async () => {
+/** Opens the ⋯ menu's Close year…, and returns the tier-3 confirm. */
+async function askToClose() {
+  fireEvent.click(await screen.findByRole('button', { name: 'More for 2083' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Close year…' }))
+  return screen.findByRole('alertdialog', { name: 'Close 2083?' })
+}
+
+async function closeYear() {
+  const confirm = await askToClose()
+  fireEvent.change(within(confirm).getByRole('textbox'), { target: { value: '2083' } })
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Close 2083' }))
+  return screen.findByRole('dialog', { name: 'Close 2083' })
+}
+
+describe('Close year… in the ⋯ menu', () => {
+  it('asks for 2083 typed (tier 3), then opens the promote and close flow, reading the grades only once it opens', async () => {
     servePlanner()
     const schoolReads = serveSchool()
     renderPage()
-    const button = await screen.findByRole('button', { name: 'Close the year' })
+    const confirm = await askToClose()
+    const go = within(confirm).getByRole('button', { name: 'Close 2083' })
+    expect(go).toBeDisabled()
+    const typed = within(confirm).getByRole('textbox')
+    fireEvent.change(typed, { target: { value: '208' } })
+    expect(go).toBeDisabled()
+    fireEvent.change(typed, { target: { value: '2083' } })
+    expect(go).toBeEnabled()
     expect(schoolReads).toEqual([])
-    fireEvent.click(button)
+    fireEvent.click(go)
     const dialog = await screen.findByRole('dialog', { name: 'Close 2083' })
     await waitFor(() => expect(schoolReads).toEqual(['school']))
     expect(within(dialog).getAllByRole('tab').length).toBeGreaterThan(0)
+  })
+
+  it('opens nothing when the confirm is cancelled', async () => {
+    const api = servePlanner()
+    const schoolReads = serveSchool()
+    renderPage()
+    const confirm = await askToClose()
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('dialog', { name: 'Close 2083' })).not.toBeInTheDocument()
+    expect(schoolReads).toEqual([])
+    expect(api.writes).toEqual([])
   })
 
   it('is not offered on a year that is not the current one', async () => {
@@ -92,15 +135,18 @@ describe('Close the year on the planner header', () => {
     nav.search = { year: NEXT_YEAR_ID }
     renderPage()
     await screen.findByRole('heading', { level: 1, name: 'School year 2084' })
-    expect(screen.queryByRole('button', { name: 'Close the year' })).not.toBeInTheDocument()
+    const more = screen.queryByRole('button', { name: 'More for 2084' })
+    if (more) fireEvent.click(more)
+    expect(screen.queryByRole('menuitem', { name: 'Close year…' })).not.toBeInTheDocument()
   })
 
   it('is not offered to a role that can neither promote nor close enrollments', async () => {
     servePlanner()
     Object.assign(perms, { grades: false, enrollment: false })
     renderPage()
-    await screen.findByRole('heading', { level: 1, name: 'School year 2083' })
-    expect(screen.queryByRole('button', { name: 'Close the year' })).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'More for 2083' }))
+    expect(screen.getByRole('menuitem', { name: 'Edit year' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Close year…' })).not.toBeInTheDocument()
   })
 
   it('is offered on either permission, and does not need calendar:edit', async () => {
@@ -108,28 +154,30 @@ describe('Close the year on the planner header', () => {
     serveSchool()
     Object.assign(perms, { calendar: false, grades: true, enrollment: false })
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Close the year' }))
-    expect(await screen.findByRole('dialog', { name: 'Close 2083' })).toBeInTheDocument()
+    expect(await closeYear()).toBeInTheDocument()
   })
 
   it('sends no write until a step is applied inside the flow', async () => {
     const api = servePlanner()
     serveSchool()
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Close the year' }))
-    await screen.findByRole('dialog', { name: 'Close 2083' })
+    await closeYear()
     expect(api.writes).toEqual([])
   })
 })
 
-describe('Close the year on a phone', () => {
-  it('sits with the year status rows and opens the same flow', async () => {
+describe('Close year… on a phone', () => {
+  it('sits in the ⋯ sheet and opens the same confirm and flow', async () => {
     setPhone()
     servePlanner()
     serveSchool()
     renderPage()
-    const status = await screen.findByLabelText('Year status')
-    fireEvent.click(within(status).getByRole('button', { name: 'Close the year' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+    const sheet = await screen.findByRole('dialog', { name: 'School year' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close year…' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Close 2083?' })
+    fireEvent.change(within(confirm).getByRole('textbox'), { target: { value: '2083' } })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Close 2083' }))
     expect(await screen.findByRole('dialog', { name: 'Close 2083' })).toBeInTheDocument()
   })
 })

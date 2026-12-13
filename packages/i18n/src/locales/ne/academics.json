@@ -1549,10 +1549,7 @@
       },
       "setup": {
         "label": "सेटअप",
-        "year": "शैक्षिक वर्ष",
-        "periods": "घण्टी र बेल",
-        "grades": "कक्षा र तह",
-        "rooms": "कोठा"
+        "hub": "विद्यालय सेटअप"
       },
       "classroomsCount_one": "{{n}} कक्षाकोठा",
       "classroomsCount_other": "{{n}} कक्षाकोठा",
