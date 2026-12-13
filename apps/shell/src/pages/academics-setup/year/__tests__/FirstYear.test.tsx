@@ -222,12 +222,20 @@ describe('starting the year', () => {
   it('says which write it is on while the year starts', async () => {
     serve()
     let release = () => {}
-    server.use(http.post('*/calendar-blocks', () => new Promise<Response>((resolve) => (release = () => resolve(HttpResponse.json({ blockId: 'b' }, { status: 201 }))))))
+    let held = false
+    const created = () => HttpResponse.json({ blockId: 'b' }, { status: 201 })
+    server.use(http.post('*/calendar-blocks', () => {
+      if (held) return created()
+      held = true
+      return new Promise<Response>((resolve) => (release = () => resolve(created())))
+    }))
     renderPage()
     await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
     start()
     expect(await screen.findByText(/^Adding holidays and breaks: 1 of \d+…$/)).toBeInTheDocument()
     release()
+    // Let the start finish here, so its later writes don't land in the next test's server.
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalled())
   })
 
   it('writes two terms, or none with Later', async () => {

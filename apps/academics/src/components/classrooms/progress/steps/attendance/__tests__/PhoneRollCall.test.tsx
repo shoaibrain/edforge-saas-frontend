@@ -85,7 +85,7 @@ describe('Take attendance on a phone', () => {
   it('shows no roll and no Save while the saved marks could not be read', () => {
     recordsFailed = true
     render(<Harness />)
-    expect(screen.getByText("Couldn't load this roll call in full, so nothing can be saved yet.")).toBeInTheDocument()
+    expect(screen.getByText("Couldn't load this day's attendance in full, so nothing can be saved yet.")).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
     expect(screen.queryAllByRole('button', { name: /^Save (attendance|\d+ marks?)$/ }).every((b) => b.hasAttribute('disabled'))).toBe(true)
   })

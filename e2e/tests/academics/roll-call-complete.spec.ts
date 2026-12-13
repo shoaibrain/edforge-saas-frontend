@@ -108,7 +108,7 @@ for (const tag of ["", " @phone"]) {
       );
       await page.goto(URL);
       const unavailable = page.getByText(
-        "Couldn't load this roll call in full, so nothing can be saved yet.",
+        "Couldn't load this day's attendance in full, so nothing can be saved yet.",
       );
       await expect(unavailable).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole("radiogroup")).toHaveCount(0);

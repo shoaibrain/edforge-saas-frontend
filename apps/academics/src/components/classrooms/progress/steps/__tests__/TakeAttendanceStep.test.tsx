@@ -96,7 +96,7 @@ describe('TakeAttendanceStep', () => {
     const user = userEvent.setup()
     recordsRead = { isError: true, missing: true }
     render(<Harness />)
-    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load this roll call in full")
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load this day's attendance in full")
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(refetch).toHaveBeenCalled()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
@@ -130,7 +130,7 @@ describe('TakeAttendanceStep', () => {
   it('says the day takes no roll call when the server refuses the date', () => {
     refusal = { response: { status: 400, data: { statusCode: 400, code: 'DATE_NOT_INSTRUCTIONAL', message: 'not instructional' } } }
     render(<Harness />)
-    expect(screen.getByText("No roll call that day: it isn't a school day.")).toBeInTheDocument()
+    expect(screen.getByText("No attendance that day: it isn't a school day.")).toBeInTheDocument()
   })
 
   it('shows its own save as saved, not as someone else\'s, once the server returns it', async () => {
