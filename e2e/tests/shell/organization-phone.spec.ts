@@ -38,7 +38,7 @@ test.describe('Organization on phones — organization admin', () => {
     await page.getByRole('button', { name: 'Add to the organization' }).click()
     await expect(page.getByRole('menuitem', { name: 'New school' })).toBeVisible()
     await page.keyboard.press('Escape')
-    const school = page.getByRole('main').getByRole('link').first()
+    const school = page.getByRole('main').getByRole('listitem').getByRole('link').first()
     await school.click()
     await expect(page).toHaveURL(/\/settings\/(school|organization\/schools\/)/)
   })

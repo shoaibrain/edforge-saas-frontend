@@ -50,12 +50,11 @@ test.describe('Phone chrome — organization admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('Home is titled Today upright, with no date or switcher (SH-2); on its side the school, named "Today, {school}"; no greeting @phone', async ({ page }) => {
+  test('Home is titled Today upright, with no date or switcher (SH-2); on its side too; no greeting @phone', async ({ page }) => {
     await page.goto('/home')
     if (isLandscape(page)) {
-      const title = page.getByRole('banner').getByRole('heading', { level: 1, name: /^Today, / })
-      await expect(title).toBeVisible()
-      await expect(title).not.toHaveText(/^Today/)
+      // On its side the bar reads "Today" with the tabs beside it (5f845ad); the school is in the account sheet.
+      await expect(page.getByRole('heading', { level: 1, name: 'Today', exact: true })).toBeVisible()
     } else {
       // Upright the page head is part of the scrolling page, not a top bar (#752 UI-24).
       const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Today', exact: true })
@@ -65,7 +64,7 @@ test.describe('Phone chrome — organization admin', () => {
       await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
     }
     await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
-    await expect(page.locator('[data-page="phone-today"]')).toBeVisible()
+    await expect(page.locator('[data-page="today"]')).toBeVisible()
   })
 
   test('the account circle (the avatar in landscape) opens the account sheet, which holds the school switcher @phone', async ({ page }) => {
@@ -135,14 +134,11 @@ test.describe('Phone chrome — teacher', () => {
 test.describe('Phone chrome — accountant', () => {
   test.use({ role: 'Accountant' })
 
-  test('the accountant’s Home opens on taking a payment: the lead card upright, the counter search on its side @phone', async ({ page }) => {
+  // Since Today is built from the person's jobs (5f845ad), both orientations lead with the same card.
+  test('the accountant’s Home opens on taking a payment, upright and on its side @phone', async ({ page }) => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Payments/, /Accounts/])
-    if (isLandscape(page)) {
-      await expect(page.getByRole('searchbox', { name: 'Find a student by name or number' })).toBeVisible()
-    } else {
-      await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', /^\/finance\/accounts(\?|$)/)
-    }
+    await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', /^\/finance\/accounts(\?|$)/)
   })
 })
 
