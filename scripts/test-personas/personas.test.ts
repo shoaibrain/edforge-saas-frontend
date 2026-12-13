@@ -139,6 +139,20 @@ describe('browser session', () => {
   })
 })
 
+describe('enrolTotp', () => {
+  it('hands back the secret when a step after enrolment fails', async () => {
+    const fetchImpl = async (_url: string, init: any) => {
+      const action = String(init.headers['X-Amz-Target']).split('.').pop()
+      if (action === 'AssociateSoftwareToken') return new Response(JSON.stringify({ SecretCode: 'JBSWY3DPEHPK3PXP' }))
+      if (action === 'VerifySoftwareToken') return new Response(JSON.stringify({ Status: 'SUCCESS' }))
+      return new Response(JSON.stringify({ __type: 'InternalErrorException', message: 'boom' }), { status: 500 })
+    }
+    const err: any = await lib.enrolTotp('ap-south-1', 'access', fetchImpl as any).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(lib.CognitoError)
+    expect(err.totpSecret).toBe('JBSWY3DPEHPK3PXP')
+  })
+})
+
 describe('bootstrap snippet', () => {
   it('compiles as one page script and only returns status text', () => {
     const snippet = execFileSync(process.execPath, [resolve(process.cwd(), 'scripts/test-personas/bootstrap-snippet.mjs')], { encoding: 'utf8' })
