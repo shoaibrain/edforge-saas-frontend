@@ -124,7 +124,7 @@ export function TextareaField({
           aria-invalid={hasError}
           aria-describedby={hasError ? `${name}-error` : helperText ? `${name}-helper` : undefined}
           className={cn(
-            'w-full px-3 py-2.5 text-sm bg-transparent',
+            'w-full px-3 py-2.5 text-base md:text-sm bg-transparent',
             'text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))]',
             'focus:outline-none',
             'disabled:cursor-not-allowed',
