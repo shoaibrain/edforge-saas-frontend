@@ -14,24 +14,24 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Settings } from 'lucide-react'
-import { Card } from '@edforge/ui'
-import { onSchoolChange, getSchoolContext } from '@edforge/config/school-context-channel'
+import { Button, Card } from '@edforge/ui'
+import { onSchoolChange, getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
+import { useAcademicsI18n } from '../lib/i18n'
 import { useAppStore, useActiveSchoolStatus } from '../stores/app.store'
 
 function SchoolSetupGate() {
+  const { t } = useAcademicsI18n()
   return (
     <div className="max-w-6xl mx-auto pt-16 pb-12">
       <Card className="p-8 border-border-secondary max-w-lg mx-auto text-center">
         <div className="inline-flex p-3 rounded-2xl bg-amber-500/10 mb-4">
-          <Settings className="w-7 h-7 text-amber-600 dark:text-amber-400" />
+          <Settings className="w-7 h-7 text-amber-600 dark:text-amber-400" aria-hidden="true" />
         </div>
-        <h2 className="text-lg font-bold text-text-primary">
-          School is in setup mode
-        </h2>
-        <p className="text-sm text-text-secondary mt-1.5 max-w-sm mx-auto">
-          This school needs to be activated before academic operations are available.
-          Go to Settings &rarr; Organization to complete setup and activate the school.
-        </p>
+        <h2 className="text-lg font-bold text-text-primary">{t('setupGate.title')}</h2>
+        <p className="text-sm text-text-secondary mt-1.5 max-w-sm mx-auto">{t('setupGate.body')}</p>
+        <Button className="mt-5 min-h-11" onClick={() => navigateApp('/settings/school')}>
+          {t('setupGate.action')}
+        </Button>
       </Card>
     </div>
   )
