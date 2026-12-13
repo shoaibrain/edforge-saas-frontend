@@ -131,6 +131,50 @@ describe('the list is the year’s calendar blocks (#976 QA P1-4)', () => {
   })
 })
 
+describe('events, monthly tests and short days (F-09): blocks that keep the day a school day', () => {
+  const SPORTS = { blockId: 'evt-sports', blockName: 'Sports day', blockDescriptor: 'other' as const, startDate: bs(9, 5), endDate: bs(9, 5), childEventType: 'school_program' as const, childDateCount: 1 }
+
+  it('lists them under Events and tests, not under Holidays and breaks', async () => {
+    servePlanner({ blocks: [...blocks2083(), SPORTS] })
+    renderPage()
+    const events = await screen.findByRole('region', { name: 'Events and tests' })
+    expect(await within(events).findByRole('button', { name: /^Sports day.*School event/ })).toBeInTheDocument()
+    expect(within(await holidaysList()).queryByText('Sports day')).not.toBeInTheDocument()
+  })
+
+  it('adds a monthly test with one POST that does not close the day', async () => {
+    const api = servePlanner({ blocks: [] })
+    renderPage()
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'Events and tests' })).findByRole('button', { name: 'Add event, test or short day' }))
+    const panel = await screen.findByRole('dialog', { name: 'Add an event, test or short day' })
+    expect(within(panel).queryByRole('radio', { name: 'Public holiday' })).not.toBeInTheDocument()
+    fireEvent.change(within(panel).getByLabelText(/^Name/), { target: { value: 'Mangsir monthly test' } })
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Monthly test' }))
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(8, 20) } })
+    expect(within(panel).queryByText(/closes/i)).not.toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]).toEqual({
+      method: 'POST',
+      path: BLOCKS,
+      body: { schoolId: SCHOOL, academicYearId: YEAR_ID, blockName: 'Mangsir monthly test', blockDescriptor: 'other', startDate: bs(8, 20), endDate: bs(8, 20), childEventType: 'monthly_test' },
+    })
+  })
+
+  it('writes a short day as an early release', async () => {
+    const api = servePlanner({ blocks: [] })
+    renderPage()
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'Events and tests' })).findByRole('button', { name: 'Add event, test or short day' }))
+    const panel = await screen.findByRole('dialog', { name: 'Add an event, test or short day' })
+    fireEvent.change(within(panel).getByLabelText(/^Name/), { target: { value: 'Parents meeting' } })
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Short day' }))
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(8, 22) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0].body).toMatchObject({ blockDescriptor: 'other', childEventType: 'early_release' })
+  })
+})
+
 describe('create and delete (POST, DELETE /calendar-blocks)', () => {
   it('adds a staff day with one POST that closes it to students only', async () => {
     const api = servePlanner({ blocks: blocks2083() })

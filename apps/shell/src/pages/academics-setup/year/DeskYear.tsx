@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import { yearStatus } from './plan'
 import { yearName, type PlannerProps } from './view'
-import { Card, HolidaysCard, TermsCard } from './YearLists'
+import { Card, EventsCard, HolidaysCard, TermsCard } from './YearLists'
 import { YearKey, YearTiles } from './YearTiles'
 
 const STATUS_TONE = { settingUp: 'warning', open: 'success', closing: 'info', closed: 'neutral' } as const
@@ -91,6 +91,7 @@ export function DeskYear(props: PlannerProps) {
           <TermsCard {...props} />
           <YearSoFar {...props} />
           <HolidaysCard {...props} />
+          <EventsCard {...props} />
           <WeekCard {...props} />
         </aside>
       </div>

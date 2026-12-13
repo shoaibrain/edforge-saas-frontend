@@ -190,6 +190,19 @@ function PhoneYearList(props: PlannerProps) {
 
       </div>
 
+      <GroupedList header={t('year.event.title')} footer={props.holidaysRead && props.events.length === 0 ? t('year.event.none') : undefined}>
+        {props.events.map((event) => (
+          <ListRow
+            key={event.holidayId}
+            title={event.name}
+            subtitle={holidayLine(event, calendar, language, t)}
+            status={{ tone: 'neutral', label: t(`year.holiday.kinds.${event.kind}`) }}
+            onPress={write ? () => write.editEvent(event.holidayId) : undefined}
+          />
+        ))}
+        {write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.event.addFull')}</span>} onPress={() => write.editEvent('new')} accessory="none" />}
+      </GroupedList>
+
       <GroupedList
         header={t('year.week.title')}
         footer={week.lock ? (week.lock.next ? t('year.week.lockedNoteNext', { year: week.lock.year, next: week.lock.next }) : t('year.week.lockedNote', { year: week.lock.year })) : undefined}

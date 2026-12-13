@@ -119,3 +119,47 @@ export function HolidaysCard({ holidays, holidaysRead, calendar, language, write
     </Card>
   )
 }
+
+export function EventsCard({ events, holidaysRead, calendar, language, write }: PlannerProps) {
+  const { t } = useTranslation('calendar')
+  return (
+    <Card
+      id="year-events-card"
+      title={t('year.event.title')}
+      action={
+        write && (
+          <Button variant="ghost" size="sm" className="min-h-11 text-[rgb(var(--tint-ink))]" aria-label={t('year.event.addFull')} onClick={() => write.editEvent('new')}>
+            {t('year.event.add')}
+          </Button>
+        )
+      }
+    >
+      {holidaysRead && events.length === 0 && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('year.event.none')}</p>}
+      {events.length > 0 && (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {events.map((event) => {
+            const body = (
+              <>
+                <span className="block text-sm font-medium text-[rgb(var(--text-primary))]">{event.name}</span>
+                <span className="block text-xs text-[rgb(var(--text-secondary))]">
+                  {holidayLine(event, calendar, language, t)} · {t(`year.holiday.kinds.${event.kind}`)}
+                </span>
+              </>
+            )
+            return (
+              <li key={event.holidayId} className="border-t border-[rgb(var(--border-primary)/0.2)] first:border-t-0">
+                {write ? (
+                  <button type="button" onClick={() => write.editEvent(event.holidayId)} className="block min-h-11 w-full py-1.5 text-start">
+                    {body}
+                  </button>
+                ) : (
+                  <div className="py-1.5">{body}</div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Card>
+  )
+}
