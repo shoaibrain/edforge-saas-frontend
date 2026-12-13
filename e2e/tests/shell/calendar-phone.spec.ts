@@ -28,10 +28,10 @@ async function openCalendar(page: Page, query = '') {
 test.describe('Calendar on a phone — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('opens in Schedule as a pushed screen @phone', async ({ page }) => {
+  test('opens in Term as a pushed screen @phone', async ({ page }) => {
     await openCalendar(page)
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
     if ((page.viewportSize()?.height ?? 0) <= 500) await expect(tabBar(page)).toBeVisible()
     else await expect(page.locator('[data-dock="pushed"]').getByRole('button', { name: 'Back', exact: true })).toBeVisible()
     await expect(page.getByRole('searchbox')).toBeVisible()
@@ -73,10 +73,10 @@ test.describe('Calendar on a phone — principal', () => {
 test.describe('Calendar on a phone — Day and Year', () => {
   test.use({ role: 'Principal' })
 
-  test('Schedule | Day | Month; Day shows the day with its status @phone', async ({ page }) => {
+  test('Term | Day | Week | Month; Day shows the day with its status @phone', async ({ page }) => {
     await openCalendar(page, '?view=month')
     const views = page.getByRole('group', { name: 'View' })
-    await expect(views.getByRole('button')).toHaveText(['Schedule', 'Day', 'Month'])
+    await expect(views.getByRole('button')).toHaveText(['Term', 'Day', 'Week', 'Month'])
     await views.getByRole('button', { name: 'Day' }).click()
     await expect(page).toHaveURL(/view=day/)
     await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()
@@ -86,7 +86,7 @@ test.describe('Calendar on a phone — Day and Year', () => {
   test('the month title opens the Year; a month card opens that month @phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await openCalendar(page, '?view=month&date=2084-09-14')
-    await expect(page.getByText(/^Dec 17, 2027 – Jan 14, 2028 · 29 days/)).toBeVisible()
+    await expect(page.getByText(/^Dec 16, 2027 – Jan 13, 2028 · 29 days/)).toBeVisible()
     await page.getByRole('button', { name: /^Poush 2084, show the year$/ }).click()
     await expect(page).toHaveURL(/view=year/)
     const poush = page.getByRole('region', { name: 'Poush 2084' })

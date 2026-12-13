@@ -14,7 +14,7 @@ test.describe('Calendar Schedule on a phone: Back circle', () => {
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     const off = (await page.getByRole('heading', { level: 1, name: 'Calendar' }).count()) === 0
     test.skip(off, 'calendarHomes is off for this build')
-    await expect(page.getByRole('button', { name: 'Schedule' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
     test.skip((page.viewportSize()?.height ?? 0) <= 500, 'on its side the tabs show and there is no Back circle')
     const back = page.locator('[data-dock="pushed"]').getByRole('button', { name: 'Back', exact: true })
     await expect(back).toBeVisible()

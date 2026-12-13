@@ -176,7 +176,7 @@ test.describe('year planner writes (S5-09)', () => {
     await page.getByRole('region', { name: 'Holidays and breaks' }).getByRole('button', { name: /^Dashain break/ }).click()
     const edit = page.getByRole('dialog', { name: 'Edit Dashain break' })
     await edit.getByRole('button', { name: 'Delete', exact: true }).click()
-    await edit.getByRole('button', { name: 'Delete holiday' }).click()
+    await page.getByRole('alertdialog', { name: 'Delete Dashain break?' }).getByRole('button', { name: 'Delete holiday' }).click()
     expect(await settled(writes, 1)).toEqual([{ method: 'DELETE', path: `/calendar-blocks/hol-dashain?schoolId=${SCHOOL}`, body: null }])
   })
 
