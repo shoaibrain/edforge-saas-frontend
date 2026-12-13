@@ -595,7 +595,8 @@
         "empty": "Give both a start and an end time."
       }
     },
-    "fallbackLabel": "School day (fallback)"
+    "fallbackLabel": "School day (fallback)",
+    "fallbackCovered": "Fallback: the shifts cover every grade"
   },
   "rooms": {
     "title": "Rooms",

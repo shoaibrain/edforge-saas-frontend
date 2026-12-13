@@ -10,7 +10,7 @@ import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { span, type DayColumn } from './day'
 import type { DayViewProps } from './DeskDay'
 import { DayNotice } from './DeskDay'
-import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, gradeSpan, pinnedBell, specialLine, useDayText } from './parts'
+import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, pinnedBell, shiftGrades, specialLine, useDayText } from './parts'
 import { SchoolHoursRow } from './SchoolHours'
 
 const BAR: Record<DayColumn['tone'], string> = {
@@ -102,7 +102,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
           <GroupedList header={k('shifts')} footer={fallback ? k('shiftsFooter', { name: fallback.bell.bellScheduleName }) : undefined}>
             {data.cards.map((card) => {
               const periods = card.bell.instructionalPeriodCount ?? card.bell.periodCount
-              const grades = card.graded ? gradeSpan(card.bell.gradeLevels!, data.nameOf, k) : data.cards.some((o) => o.graded) ? k('everyOtherGrade') : k('wholeSchool')
+              const grades = shiftGrades(card, data.cards, data.enabled, data.nameOf, k)
               const tone = toneOf.get(card.bell.bellScheduleId) ?? card.tone
               return (
                 <ListRow
