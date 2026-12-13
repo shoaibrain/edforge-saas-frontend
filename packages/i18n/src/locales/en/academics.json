@@ -1,4 +1,9 @@
 {
+  "setupGate": {
+    "title": "This school isn't open yet",
+    "body": "Classes, attendance and marks open once the school is ready. Finish the steps on the school's profile, then open the school.",
+    "action": "Get the school ready"
+  },
   "academicSubjects": {
     "general_knowledge": "General Knowledge",
     "nepali": "Nepali (national language)",
