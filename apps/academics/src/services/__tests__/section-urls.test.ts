@@ -29,6 +29,7 @@ import {
   getSectionGradeMismatches,
   getSectionIdentifierAvailability,
   getSectionImpact,
+  getSectionRoster,
   getSectionRosterPdf,
   moveSectionStudent,
   reopenSection,
@@ -84,6 +85,13 @@ describe('classroom URLs', () => {
   it('getSectionImpact → GET /academics/sections/:id/impact?schoolId', async () => {
     await getSectionImpact(SECTION, SCHOOL)
     expect(apiMock.apiGet).toHaveBeenCalledWith(`/academics/sections/${SECTION}/impact`, { schoolId: SCHOOL })
+  })
+
+  it('getSectionRoster → GET /academics/sections/:id/students?schoolId, with the day when one is given', async () => {
+    await getSectionRoster(SECTION, SCHOOL)
+    expect(apiMock.apiGet).toHaveBeenLastCalledWith(`/academics/sections/${SECTION}/students`, { schoolId: SCHOOL })
+    await getSectionRoster(SECTION, SCHOOL, '2026-11-17')
+    expect(apiMock.apiGet).toHaveBeenLastCalledWith(`/academics/sections/${SECTION}/students`, { schoolId: SCHOOL, date: '2026-11-17' })
   })
 
   it('getSectionEligibleStudents → GET /academics/sections/:id/eligible-students?schoolId', async () => {

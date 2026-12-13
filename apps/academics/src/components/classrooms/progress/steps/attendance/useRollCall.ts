@@ -68,7 +68,7 @@ const PRESENT: RollEntry = { status: 'present', reason: '', note: '' }
 
 export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
-  const roster = useSectionRoster({ sectionId, schoolId, enabled: !!schoolId })
+  const roster = useSectionRoster({ sectionId, schoolId, date: day, enabled: !!schoolId })
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
   const calendarDay = useCalendarDate({ schoolId, date: day, enabled: !!schoolId })
   const policy = useAttendancePolicy(schoolId)
