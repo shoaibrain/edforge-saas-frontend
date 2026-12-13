@@ -56,13 +56,13 @@ export function SetupSteps({ active, status, className }: SetupStepsProps) {
             to={step.href}
             aria-current={current ? 'step' : undefined}
             className={cn(
-              'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[9px] px-3 text-sm text-[rgb(var(--text-primary))]',
+              'flex min-h-10 min-w-0 flex-auto items-center gap-2 rounded-[9px] px-3 py-1 text-sm text-[rgb(var(--text-primary))]',
               focusRing,
               current && 'bg-[rgb(var(--background-secondary))] font-semibold shadow-sm',
             )}
           >
             <StepDot n={localDigits(String(i + 1), i18n.language)} state={state} />
-            <span className="truncate">{t(`setup.steps.${step.id}`)}</span>
+            <span className="line-clamp-2 leading-tight">{t(`setup.steps.${step.id}`)}</span>
             {state && <span className="sr-only">{`, ${t(`setup.state.${state}`)}`}</span>}
           </Link>
         )
