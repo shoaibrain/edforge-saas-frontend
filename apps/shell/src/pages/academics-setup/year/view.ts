@@ -1,7 +1,7 @@
 /** Labels and props both year page layouts share. */
 import type { CalendarDayInput } from '@edforge/ui'
 import { academicYearLabel, adMonthShort, bsMonthName, formatSchoolDate, formatSchoolDateRange, localDigits, schoolWeek, weekdayName } from '@edforge/date-utils'
-import { spanDays, type PlanHoliday } from './holidays'
+import { spanDays, type PlanDay, type PlanEvent, type PlanHoliday } from './holidays'
 import { monthIndexOf, type Ledger, type PlanCalendar, type PlanMonth, type PlanTerm, type PlanYear } from './plan'
 import type { YearSearch } from './search'
 
@@ -19,6 +19,7 @@ export interface PlannerWrite {
   editTerm: (id: string) => void
   /** Opens a holiday's editor (`?select=holiday:<id>`), or `new` to add one. */
   editHoliday: (id: string) => void
+  editEvent: (id: string) => void
   /** Opens the public holidays for the year's BS year; null for a Gregorian school. */
   addPublicHolidays: (() => void) | null
   /** Opens "Open <year>?" for a year still being set up; null otherwise. */
@@ -39,6 +40,8 @@ export interface PlannerProps {
   months: PlanMonth[]
   terms: PlanTerm[]
   holidays: PlanHoliday[]
+  /** School events, monthly tests and short days: they keep the day a school day. */
+  events: PlanEvent[]
   /** Whether the holidays were read; an unread list is never shown as "No holidays yet". */
   holidaysRead: boolean
   ledger: Ledger | undefined
@@ -142,7 +145,7 @@ export function termLine(term: PlanTerm, months: readonly PlanMonth[], calendar:
 }
 
 /** "15 Ashwin to 2 Kartik · 15 days". */
-export function holidayLine(holiday: PlanHoliday, calendar: PlannerProps['calendar'], language: string, t: T): string {
+export function holidayLine(holiday: PlanDay, calendar: PlannerProps['calendar'], language: string, t: T): string {
   const end = holiday.endDate && holiday.endDate.slice(0, 10) !== holiday.date.slice(0, 10) ? holiday.endDate : null
   const dates = end ? formatSchoolDateRange(holiday.date, end, 'monthDay', { calendar, language }) : formatSchoolDate(holiday.date, 'monthDay', { calendar, language })
   const days = spanDays(holiday.date, end ?? undefined)

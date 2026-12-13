@@ -188,6 +188,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const editedTerm = editing && editing !== 'new' ? (data.terms.find((term) => term.id === editing) ?? null) : null
   const editingHoliday = writable && search.select?.startsWith('holiday:') ? search.select.slice(8) : null
   const editedHoliday = editingHoliday && editingHoliday !== 'new' ? (data.holidays.find((h) => h.holidayId === editingHoliday) ?? null) : null
+  const editingEvent = writable && search.select?.startsWith('event:') ? search.select.slice(6) : null
+  const editedEvent = editingEvent && editingEvent !== 'new' ? (data.events.find((e) => e.holidayId === editingEvent) ?? null) : null
   // Nepal's public holidays come from the seed list for the year's BS year (PABSON unless the workspace says otherwise).
   const seedYear = bsYear
   // The year after the latest: 2084 runs from 1 Baishakh 2084 (2027-04-14).
@@ -208,6 +210,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     months: data.months,
     terms: data.terms,
     holidays: data.holidays,
+    events: data.events,
     holidaysRead: data.holidaysRead,
     ledger: data.ledger,
     ledgerFailed: data.ledgerFailed,
@@ -222,6 +225,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
       ? {
           editTerm: (id) => setSearch({ select: `term:${id}` }),
           editHoliday: (id) => setSearch({ select: `holiday:${id}` }),
+          editEvent: (id) => setSearch({ select: `event:${id}` }),
           addPublicHolidays: seedYear ? () => setAddingPublic(true) : null,
           openYear: year.status === 'planning' ? () => setOpeningYear(true) : null,
           opensFrom: year.status === 'planning' && today < year.startDate.slice(0, 10) ? formatSchoolDate(year.startDate, 'long', { calendar, language }) : null,
@@ -293,6 +297,20 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
           schoolId={schoolId}
           year={year}
           holiday={editedHoliday}
+          holidays={data.holidays}
+          ledger={data.ledger}
+          calendar={calendar}
+          language={language}
+          today={today}
+          onClose={() => setSearch({ select: undefined })}
+        />
+      )}
+      {editingEvent && (editingEvent === 'new' || editedEvent) && (
+        <HolidayPanel
+          mode="event"
+          schoolId={schoolId}
+          year={year}
+          holiday={editedEvent}
           holidays={data.holidays}
           ledger={data.ledger}
           calendar={calendar}

@@ -11,13 +11,13 @@ export interface YearSearch {
   /** The academic year shown (its id); absent = the open year. */
   year?: string
   panel?: YearPanel
-  /** What is selected: `term:<id>`, `holiday:<id>` (`new` adds one) or `month:<n>` (1–12). */
+  /** What is selected: `term:<id>`, `holiday:<id>`, `event:<id>` (`new` adds one) or `month:<n>` (1–12). */
   select?: string
   /** The phone's year at a glance (PhoneYearGlance), or the form that starts a school's first year (SET-B3). */
   view?: 'glance' | 'start'
 }
 
-const SELECT = /^(term:.+|holiday:.+|month:(?:[1-9]|1[0-2]))$/
+const SELECT = /^(term:.+|holiday:.+|event:.+|month:(?:[1-9]|1[0-2]))$/
 
 export function validateYearSearch(search: Record<string, unknown>): YearSearch {
   const out: YearSearch = {}

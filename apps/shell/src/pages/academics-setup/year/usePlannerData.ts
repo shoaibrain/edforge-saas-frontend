@@ -25,7 +25,7 @@ import {
   type PlanYear,
 } from './plan'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
-import { holidaysOf, useYearHolidays } from './holidays'
+import { eventsOf, holidaysOf, useYearHolidays } from './holidays'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 
@@ -101,6 +101,7 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     dates: dateRows,
     blocks: blocks.data ?? [],
     holidays: holidaysOf(blocks.data ?? []),
+    events: eventsOf(blocks.data ?? []),
     /** Whether the holidays list was read: an unread list is never shown as empty. */
     holidaysRead: blocks.isSuccess,
     config: config.data as SchoolConfigLike | undefined,
