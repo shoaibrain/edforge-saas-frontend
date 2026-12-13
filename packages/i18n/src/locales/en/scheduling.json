@@ -507,7 +507,8 @@
         "periodNameLong": "Keep {{name}} to 60 characters.",
         "periodNameTwice": "Two periods are called {{name}}. Give each its own name.",
         "periodTwice": "Two blocks use {{name}}. Pick a different period for one of them.",
-        "setOverlap": "{{a}} would overlap {{b}}, another period of this shift. Pick {{b}} for that block, or change the times."
+        "setOverlap": "{{a}} would overlap {{b}}, another period of this shift. Pick {{b}} for that block, or change the times.",
+        "startsInPast": "Pick today or a later date."
       },
       "checks": {
         "nameUnique": "No other bell has this name",
@@ -559,6 +560,14 @@
         "inUseBody_other": "{{n}} dates from today on use {{name}}, {{first}} to {{last}}. Clear it from those dates, and they follow their usual bell again.",
         "clearFix": "Clear it from those dates",
         "pickDates": "Some dates still use {{name}}. Clear it from those dates, then delete it."
+      },
+      "startsOn": "Starts on",
+      "startsOnHelp": "The first day this shift runs.",
+      "successor": {
+        "action": "New timings from a date",
+        "help": "For winter or summer hours: make a copy that starts on a later date. This shift keeps its times until the day before.",
+        "title": "New timings for {{name}}",
+        "replaces": "From {{date}} this replaces {{names}}. {{names}} keeps its times until the day before."
       }
     },
     "hours": "Open {{from}} to {{to}}",

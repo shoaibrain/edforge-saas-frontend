@@ -44,6 +44,8 @@ export interface Rename {
 export interface UseShiftFormArgs {
   schoolId: string
   bell: BellScheduleResponseDto | null
+  /** The draft a new shift starts from (new timings for another shift). */
+  initial?: ShiftDraft
   bells: readonly BellScheduleResponseDto[]
   today: string
   names: BlockNames
@@ -56,11 +58,11 @@ export interface UseShiftFormArgs {
 
 const periodUseKey = (schoolId: string, date: string) => ['academics-setup', 'day', 'period-use', schoolId, date] as const
 
-export function useShiftForm({ schoolId, bell, bells, today, names, confirmRenames, onSaved, onStarted }: UseShiftFormArgs) {
+export function useShiftForm({ schoolId, bell, initial, bells, today, names, confirmRenames, onSaved, onStarted }: UseShiftFormArgs) {
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState<ShiftDraft>(() => draftFromBell(bell))
+  const [draft, setDraft] = useState<ShiftDraft>(() => initial ?? draftFromBell(bell))
   const [tried, setTried] = useState(false)
-  const [selected, setSelected] = useState<string | undefined>(() => draftFromBell(bell).blocks.find((b) => !isBreak(b))?.id)
+  const [selected, setSelected] = useState<string | undefined>(() => (initial ?? draftFromBell(bell)).blocks.find((b) => !isBreak(b))?.id)
   const [failure, setFailure] = useState<ShiftFailure | null>(null)
   const periods = useClassPeriods(schoolId)
 

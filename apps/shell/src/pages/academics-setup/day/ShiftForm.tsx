@@ -7,7 +7,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, CalendarX2, Check, Clock, PencilLine, Sunrise, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, CalendarX2, Check, Clock, PencilLine, Snowflake, Sunrise, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -36,7 +36,7 @@ import { useClassesData } from '../classes/useClassesData'
 import type { DayData } from './useDayData'
 import { NEW_SHIFT } from './search'
 import { DAY_ROUTE, gradeSpan } from './parts'
-import { defaultBell, draftFromBell, isGraded } from './shift-draft'
+import { defaultBell, draftFromBell, isGraded, successorDraft } from './shift-draft'
 import { useShiftForm, type Rename, type ShiftForm as Form } from './useShiftForm'
 import { deleteRefusal, useShiftDelete } from './shift-delete'
 import { ShiftSaveError, ShiftSteps, useShiftText, type ShiftText, type StepsProps } from './shift-parts'
@@ -47,16 +47,20 @@ export interface ShiftFormProps {
   schoolId: string
   /** A bell id, or `new`. */
   shift: string
+  /** With a new shift: the bell it gives new timings to from a later date. */
+  from?: string
   phone: boolean
   back: MobilePageBack
+  canCreate: boolean
   canDelete: boolean
   /** The dates using a shift couldn't be read: open the dates sheet on Clear instead. */
   onClearDates: () => void
 }
 
-export function ShiftForm({ data, schoolId, shift, phone, back, canDelete, onClearDates }: ShiftFormProps) {
+export function ShiftForm({ data, schoolId, shift, from, phone, back, canCreate, canDelete, onClearDates }: ShiftFormProps) {
   const { f } = useShiftText()
   const bell = shift === NEW_SHIFT ? null : (data.bells.find((b) => b.bellScheduleId === shift) ?? null)
+  const template = shift === NEW_SHIFT && from ? (data.bells.find((b) => b.bellScheduleId === from && (b.gradeLevels?.length ?? 0) > 0) ?? null) : null
   if (shift !== NEW_SHIFT && !bell) {
     return (
       <SettingsFrame title={f('missingTitle')} width="narrow" back={back}>
@@ -66,12 +70,14 @@ export function ShiftForm({ data, schoolId, shift, phone, back, canDelete, onCle
   }
   return (
     <ShiftFormBody
-      key={bell?.bellScheduleId ?? NEW_SHIFT}
+      key={bell?.bellScheduleId ?? `${NEW_SHIFT}:${template?.bellScheduleId ?? ''}`}
       data={data}
       schoolId={schoolId}
       bell={bell}
+      template={template}
       phone={phone}
       back={back}
+      canCreate={canCreate}
       canDelete={canDelete}
       onClearDates={onClearDates}
     />
@@ -152,7 +158,20 @@ function useDeleteShift({ schoolId, bell, today, onDone, onClearDates }: { schoo
   return { sheet, busy, start }
 }
 
-function ShiftFormBody({ data, schoolId, bell, phone, back, canDelete, onClearDates }: Omit<ShiftFormProps, 'shift'> & { bell: BellScheduleResponseDto | null }) {
+/** The day after `date` (YYYY-MM-DD). */
+const dayAfter = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+
+function ShiftFormBody({
+  data,
+  schoolId,
+  bell,
+  template,
+  phone,
+  back,
+  canCreate,
+  canDelete,
+  onClearDates,
+}: Omit<ShiftFormProps, 'shift' | 'from'> & { bell: BellScheduleResponseDto | null; template: BellScheduleResponseDto | null }) {
   const text = useShiftText()
   const { f, n } = text
   const navigate = useNavigate()
@@ -184,9 +203,11 @@ function ShiftFormBody({ data, schoolId, bell, phone, back, canDelete, onClearDa
   const removal = useDeleteShift({ schoolId, bell, today: data.today, onDone: toDay, onClearDates })
   const startDelete = removal.start
   const onDelete = canDelete && startDelete ? () => void startDelete() : undefined
+  const onSuccessor = canCreate && bell && isGraded(draftFromBell(bell)) ? () => void navigate({ to: DAY_ROUTE, search: { shift: NEW_SHIFT, from: bell.bellScheduleId } } as never) : undefined
   const form = useShiftForm({
     schoolId,
     bell,
+    initial: template ? successorDraft(template, dayAfter(data.today)) : undefined,
     bells: data.bells,
     today: data.today,
     names: text.names,
@@ -220,13 +241,13 @@ function ShiftFormBody({ data, schoolId, bell, phone, back, canDelete, onClearDa
   if (phone) {
     return (
       <>
-        <PhoneShift steps={steps} bell={bell} back={back} onCancel={toDay} sheet={sheet} onDelete={onDelete} deleting={removal.busy} />
+        <PhoneShift steps={steps} bell={bell} back={back} onCancel={toDay} sheet={sheet} onDelete={onDelete} onSuccessor={onSuccessor} deleting={removal.busy} />
         {removal.sheet}
       </>
     )
   }
 
-  const title = bell ? f('editTitle', { name: bell.bellScheduleName }) : f('newTitle')
+  const title = bell ? f('editTitle', { name: bell.bellScheduleName }) : template ? f('successor.title', { name: template.bellScheduleName }) : f('newTitle')
   const startsOn = bell?.effectiveDate && bell.effectiveDate.slice(0, 10) > data.today ? bell.effectiveDate.slice(0, 10) : null
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-6">
@@ -253,7 +274,7 @@ function ShiftFormBody({ data, schoolId, bell, phone, back, canDelete, onClearDa
           void form.submit()
         }}
       >
-        <GuidedFormLayout rail={<Rail steps={steps} bell={bell} onCancel={toDay} onDelete={onDelete} deleting={removal.busy} students={classes.rows} />}>
+        <GuidedFormLayout rail={<Rail steps={steps} bell={bell} onCancel={toDay} onDelete={onDelete} onSuccessor={onSuccessor} deleting={removal.busy} students={classes.rows} />}>
           <ShiftSaveError form={form} text={text} />
           <ShiftSteps {...steps} />
         </GuidedFormLayout>
@@ -320,6 +341,7 @@ function Rail({
   bell,
   onCancel,
   onDelete,
+  onSuccessor,
   deleting,
   students,
 }: {
@@ -327,6 +349,7 @@ function Rail({
   bell: BellScheduleResponseDto | null
   onCancel: () => void
   onDelete?: () => void
+  onSuccessor?: () => void
   deleting: boolean
   students: { code: string; students: number | null }[]
 }) {
@@ -423,6 +446,12 @@ function Rail({
           <Button type="button" variant="outline" className="min-h-11" onClick={onCancel} disabled={form.saving}>
             {f('cancel')}
           </Button>
+          {onSuccessor && (
+            <Button type="button" variant="ghost" className="min-h-11" onClick={onSuccessor} disabled={form.saving}>
+              <Snowflake className="h-4 w-4" aria-hidden="true" />
+              {f('successor.action')}
+            </Button>
+          )}
           {onDelete && (
             <Button type="button" variant="ghost" className="min-h-11 text-[rgb(var(--state-danger-fg))]" onClick={onDelete} isLoading={deleting} disabled={form.saving}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />

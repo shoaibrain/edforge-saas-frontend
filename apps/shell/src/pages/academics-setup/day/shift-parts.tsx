@@ -12,7 +12,7 @@ import type { PeriodType } from '@edforge/types/scheduling'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
 import { GradeChips, type GradeChip } from '@/components/scheduling/GradeChips'
 import { ClassPeriodPicker } from '@/components/scheduling/ClassPeriodPicker'
-import { BREAK_KINDS, CLASS_TYPES, NAME_MAX, WEEKDAYS, isGraded, ribbonPresets, type Problem } from './shift-draft'
+import { BREAK_KINDS, CLASS_TYPES, NAME_MAX, WEEKDAYS, isGraded, replacedBy, ribbonPresets, type Problem } from './shift-draft'
 import type { ShiftForm } from './useShiftForm'
 import { DAY_ROUTE, shiftSearch, useDayText } from './parts'
 
@@ -77,7 +77,7 @@ function Problems({ list, text }: { list: Problem[]; text: ShiftText }) {
 }
 
 const NAME_KINDS = new Set(['nameMissing', 'nameLong', 'nameTaken'])
-const HOUR_KINDS = new Set(['hoursMissing', 'hoursBackwards', 'outsideHours'])
+const HOUR_KINDS = new Set(['hoursMissing', 'hoursBackwards', 'outsideHours', 'startsInPast'])
 const GRADE_KINDS = new Set(['defaultHasGrades'])
 
 export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
@@ -85,6 +85,7 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const { draft, set } = form
   const graded = isGraded(draft)
   const self = form.ctx.self
+  const replaced = replacedBy(draft, form.ctx)
   const shown = form.shownProblems
   const nameProblems = shown.filter((p) => NAME_KINDS.has(p.kind))
   const hourProblems = shown.filter((p) => HOUR_KINDS.has(p.kind))
@@ -108,6 +109,23 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
           </>
         )}
       </div>
+      {!self && (
+        <TextField
+          wrapClassName="max-w-56"
+          label={f('startsOn')}
+          help={f('startsOnHelp')}
+          type="date"
+          min={form.ctx.today}
+          value={draft.startsOn || form.ctx.today}
+          invalid={shown.some((p) => p.kind === 'startsInPast')}
+          onChange={(e) => set({ startsOn: e.target.value })}
+        />
+      )}
+      {replaced.length > 0 && (
+        <InlineAlert variant="info">
+          {f('successor.replaces', { names: replaced.map((b) => b.bellScheduleName).join(', '), date: text.date(draft.startsOn) })}
+        </InlineAlert>
+      )}
       {!graded && (
         <p className="m-0 flex items-start gap-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
           <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--crayon-blue))]" />

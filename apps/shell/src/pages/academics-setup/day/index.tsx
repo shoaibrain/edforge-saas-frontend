@@ -56,6 +56,7 @@ export default function SchoolDayPage() {
       key={activeSchoolId}
       schoolId={activeSchoolId!}
       shift={search.shift}
+      from={search.from}
       canCreate={access.canCreateBell}
       canEdit={access.canEditBell}
       canDelete={access.canDeleteBell}
@@ -77,6 +78,7 @@ function stepStateOf(data: DayData): SetupStepState | undefined {
 export function SchoolDay({
   schoolId,
   shift,
+  from,
   canCreate,
   canEdit,
   canDelete,
@@ -84,6 +86,7 @@ export function SchoolDay({
 }: {
   schoolId: string
   shift?: string
+  from?: string
   canCreate: boolean
   canEdit: boolean
   canDelete: boolean
@@ -120,7 +123,7 @@ export function SchoolDay({
     const backToDay = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: {} } as never) }
     return (
       <>
-        <ShiftForm data={data} schoolId={schoolId} shift={shift} back={backToDay} phone={phone} canDelete={canDelete} onClearDates={() => setDatesBell(null)} />
+        <ShiftForm data={data} schoolId={schoolId} shift={shift} from={from} back={backToDay} phone={phone} canCreate={canCreate} canDelete={canDelete} onClearDates={() => setDatesBell(null)} />
         {datesSheet}
       </>
     )

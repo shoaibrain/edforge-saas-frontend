@@ -8,9 +8,12 @@ import {
   planShiftSave,
   problemsOf,
   rebind,
+  releasesFor,
   removeBlock,
+  replacedBy,
   ribbonPresets,
   shiftBlocks,
+  successorDraft,
   setOverlaps,
   type ShiftContext,
   type ShiftDraft,
@@ -215,5 +218,32 @@ describe('runShiftSave', () => {
     const result = await runShiftSave(planShiftSave(draft, ctx(null)), impl)
     expect(result).toMatchObject({ ok: false, savedPeriods: ['Period 1'] })
     expect(calls).toEqual(['createPeriod Period 1', 'createPeriod Period 2'])
+  })
+})
+
+describe('new timings from a date (winter hours)', () => {
+  const winter = () => ({ ...successorDraft(MORNING, '2026-11-15'), name: 'Morning shift (winter)' })
+  const fresh = (): ShiftContext => ({ ...ctx(null) })
+
+  it('copies the shift with no name, its grades and times, and no period bindings', () => {
+    const draft = successorDraft(MORNING, '2026-11-15')
+    expect(draft).toMatchObject({ name: '', gradeLevels: ['PG', 'NUR'], startsOn: '2026-11-15', makeDefault: false })
+    expect(draft.blocks.every((b) => b.classPeriodId === null)).toBe(true)
+  })
+
+  it('replaces the shift whose grades it takes whole: no release, no grade moves, created open ended from its date', () => {
+    const draft = winter()
+    expect(replacedBy(draft, fresh()).map((b) => b.bellScheduleId)).toEqual(['bell-morning'])
+    expect(releasesFor(draft, fresh())).toEqual([])
+    expect(gradeMoves(draft, fresh()).into).toEqual([])
+    const plan = planShiftSave(draft, fresh())
+    const bell = plan.bell(new Map())
+    expect('create' in bell && bell.create).toMatchObject({ effectiveDate: '2026-11-15', gradeLevels: ['PG', 'NUR'] })
+    expect('create' in bell && bell.create).not.toHaveProperty('endDate')
+  })
+
+  it('starting today replaces nothing, and a past date is a problem', () => {
+    expect(replacedBy({ ...winter(), startsOn: '2026-06-01' }, fresh())).toEqual([])
+    expect(kinds({ ...winter(), startsOn: '2026-05-01' }, fresh())).toContain('startsInPast')
   })
 })
