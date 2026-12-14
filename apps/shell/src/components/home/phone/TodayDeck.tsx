@@ -5,9 +5,10 @@
  * remainder of the figure (T-3).
  */
 import type { ReactNode } from 'react'
-import { CalendarClock, CircleAlert, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
+import { CalendarClock, CalendarDays, CircleAlert, UserX, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
 import { Figure, TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { formatSchoolDate } from '@edforge/date-utils'
 import { useShortMoney } from '../../../hooks/useHomeData'
 import { classesLeft, wholePercent, type AttendanceCard, type DeckCard, type UpNextCard } from '../../../lib/today-cards'
 import { shortClock } from '../../../lib/teacher-day'
@@ -44,7 +45,8 @@ function DeckCardSkeleton() {
 export type CardView = Omit<TodayCardProps, 'variant'> & Pick<Required<TodayCardProps>, 'variant'> & { figure?: { value: string; unit?: string } }
 
 export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardView | 'loading' | null {
-  const { t } = useTranslation('dashboard')
+  const { t, i18n } = useTranslation('dashboard')
+  const date = (day: string) => formatSchoolDate(day, 'weekday', { language: i18n.language })
   const go = useGo()
   const num = useNum()
   const whole = useWholeMoney()
@@ -271,9 +273,25 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           }),
           action: link(t('phoneToday.deck.dueWeek.action'), '/finance/invoices'),
         }
-      // No source yet (see today-cards): never built, so never drawn.
       case 'comingUp':
+        return {
+          variant: 'blue',
+          icon: CalendarDays,
+          eyebrow: t('phoneToday.deck.comingUp.label'),
+          title: card.title,
+          subtitle: date(card.date),
+          action: link(t('phoneToday.deck.comingUp.action'), '/calendar'),
+        }
       case 'staffAway':
+        return {
+          variant: 'orange',
+          icon: UserX,
+          eyebrow: t('phoneToday.deck.staffAway.label'),
+          title: t('phoneToday.deck.staffAway.figure', { count: card.count, n: num(card.count) }),
+          subtitle: t('phoneToday.deck.staffAway.caption'),
+          action: link(t('phoneToday.deck.staffAway.action'), '/calendar'),
+        }
+      // No source yet (see today-cards): never built, so never drawn.
       case 'marks':
       case 'yourStudents':
         return null

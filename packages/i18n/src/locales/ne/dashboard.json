@@ -292,6 +292,17 @@
         "accounts_other": "{{n}} खाताबाट",
         "detail": "{{accounts}} · {{invoices}}",
         "action": "बिलहरू हेर्नुहोस्"
+      },
+      "comingUp": {
+        "label": "आउँदै",
+        "action": "पात्रो खोल्नुहोस्"
+      },
+      "staffAway": {
+        "label": "बिदामा कर्मचारी",
+        "figure_one": "{{n}} जना बिदामा",
+        "figure_other": "{{n}} जना बिदामा",
+        "caption": "आज स्वीकृत बिदा",
+        "action": "को हुनुहुन्छ हेर्नुहोस्"
       }
     },
     "needs": {

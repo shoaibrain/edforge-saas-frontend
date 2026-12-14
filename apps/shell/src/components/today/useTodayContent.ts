@@ -28,6 +28,7 @@ import {
   useTodayAttendance,
   useTodayAttendanceDetail,
   useClassroomsWithoutClasswork,
+  useCalendarAhead,
 } from '../../hooks/useHomeData'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
@@ -37,6 +38,8 @@ import {
   attendanceCard,
   cashBankSplit,
   classesLeft,
+  comingUpOf,
+  staffAwayOf,
   dueWeekOf,
   effectiveAttendanceMode,
   needsYouRows,
@@ -135,6 +138,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const exams = useExamResultsReady(schoolId, yearId, canExams)
   // Teaching coverage (#1628 R4B-2): the same year classroom read attendance uses.
   const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId)
+  const ahead = useCalendarAhead(schoolId, true, today)
   const setup = useSchoolSetup(persona, {
     hasYear: year.isSuccess ? !!year.data : year.isError ? true : null,
     classrooms: detail.classroomsInYear,
@@ -157,6 +161,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       feesToday: fees.data ? { collected: fees.data.netCollected, payments: paid } : null,
       staffCantSignIn: canStaff ? staff : null,
       examResults: exams.data ?? null,
+      comingUp: comingUpOf(ahead.data, today),
+      staffAway: staffAwayOf(ahead.data, today),
     },
     { wide },
   )
@@ -172,7 +178,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       })
     : null
   // The row waits for each card's first answer, not for a refetch of one it already has.
-  const deckSettled = attendance.state !== 'loading' && !fees.isLoading && !(staffLoading && staff === undefined) && !exams.isLoading
+  const deckSettled = attendance.state !== 'loading' && !ahead.isLoading && !fees.isLoading && !(staffLoading && staff === undefined) && !exams.isLoading
 
   return {
     cards,

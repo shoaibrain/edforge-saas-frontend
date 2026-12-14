@@ -13,6 +13,8 @@ import {
   wholePercent,
   type AttendanceInput,
   type TodaySection,
+  comingUpOf,
+  staffAwayOf,
 } from '../today-cards'
 
 const grade = (id: string, isComplete: boolean): TodaySection => ({ sectionId: id, name: id, isComplete, keepsDailyRegister: true })
@@ -208,5 +210,42 @@ describe('the cash and bank split of today’s collection (T4, #1611)', () => {
     expect(cashBankSplit(undefined, today, 5000)).toBeNull()
     expect(cashBankSplit(day({ cash: 5000 }, '2026-12-06'), today, 5000)).toBeNull()
     expect(cashBankSplit(day({ cash: 4000 }), today, 5000)).toBeNull()
+  })
+})
+
+describe('the calendar ahead (R4B-9)', () => {
+  const today = '2026-12-14'
+  it('Coming up is the next exam or named day after today; an exam first on the same day; never a draft', () => {
+    expect(
+      comingUpOf(
+        {
+          blocks: [
+            { blockName: 'Bibah Panchami', startDate: '2026-12-14' },
+            { blockName: 'New Year', startDate: '2027-01-01' },
+            { blockName: 'Sports day', startDate: '2026-12-20' },
+          ],
+          exams: [
+            { examName: 'Draft test', startDate: '2026-12-16', status: 'draft' },
+            { examName: 'Second term', startDate: '2026-12-20', status: 'scheduled' },
+          ],
+        },
+        today,
+      ),
+    ).toEqual({ date: '2026-12-20', title: 'Second term' })
+    expect(comingUpOf({ blocks: [{ blockName: 'Today only', startDate: today }] }, today)).toBeNull()
+    expect(comingUpOf(undefined, today)).toBeNull()
+  })
+
+  it('Staff away counts today’s leave; unknown when the layer is absent or failed', () => {
+    expect(staffAwayOf({ leave: [{ date: today, count: 2 }, { date: '2026-12-15', count: 5 }] }, today)).toBe(2)
+    expect(staffAwayOf({ leave: [] }, today)).toBe(0)
+    expect(staffAwayOf({ leave: null }, today)).toBeNull()
+    expect(staffAwayOf({}, today)).toBeNull()
+  })
+
+  it('the principal’s row shows both cards with data and leaves them out without', () => {
+    const ids = (input: Parameters<typeof todayDeck>[1]) => todayDeck('principal', input).map((c) => c.id)
+    expect(ids({ staffAway: 3, comingUp: { date: '2026-12-20', title: 'Second term' } })).toEqual(['attendance', 'staffAway', 'comingUp'])
+    expect(ids({ staffAway: 0, comingUp: null })).toEqual(['attendance'])
   })
 })

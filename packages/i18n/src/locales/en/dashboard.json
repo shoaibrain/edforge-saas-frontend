@@ -292,6 +292,17 @@
         "accounts_other": "From {{n}} accounts",
         "detail": "{{accounts}} · {{invoices}}",
         "action": "See invoices"
+      },
+      "comingUp": {
+        "label": "Coming up",
+        "action": "Open calendar"
+      },
+      "staffAway": {
+        "label": "Staff away",
+        "figure_one": "{{n}} on leave",
+        "figure_other": "{{n}} on leave",
+        "caption": "approved leave today",
+        "action": "See who"
       }
     },
     "needs": {
