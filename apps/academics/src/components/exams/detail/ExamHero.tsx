@@ -82,7 +82,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
     if (exam.status === 'scheduled' && to === 'in_progress') return startChecks({ students: data.students, today: ctx.today, startDate: exam.startDate })
     if (exam.status === 'in_progress' && to === 'scheduled') return backToScheduledChecks({ marks: data.scores.isComplete ? (data.scores.data?.items.length ?? 0) : null })
     if (exam.status === 'in_progress' && to === 'closed')
-      return closeChecks({ unmarkedPapers: data.expected !== null ? data.progress.filter((p) => p.expected !== null && p.marked < p.expected).length : null, hasDefaultPolicy: !ctx.policyMissing, partialPapers: data.progress.filter((p) => p.partial).length, papers: data.papers.length })
+      return closeChecks({ unmarkedPapers: data.expected !== null ? data.progress.filter((p) => p.expected !== null && p.marked < p.expected).length : null, hasDefaultPolicy: !ctx.policyMissing, papers: data.papers.length })
     if (exam.status === 'closed' && to === 'published') return publishChecks({ generation: exam.resultGenerationStatus, draftCards, withNg, isFinal: exam.examType === 'final' })
     return { checks: [] as Check[], blocked: false, reasonKey: undefined }
   }
