@@ -17,8 +17,8 @@
 export type FinanceFlagState = 'off' | 'internal' | 'all'
 
 export const FINANCE_UI_FLAGS = {
-  finS5Contracts: 'off',
-  finS6Contracts: 'off',
+  finS5Contracts: 'internal',
+  finS6Contracts: 'internal',
 } as const satisfies Record<string, FinanceFlagState>
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS
