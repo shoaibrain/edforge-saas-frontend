@@ -70,6 +70,15 @@ describe('receipts', () => {
     expect(receiptPlan(lines2, paying)).toEqual({ kind: 'several', count: 2 })
   })
 
+  it('with the multi-leg contract (edforge#1766) the same mix is one payment and one receipt', () => {
+    const paying = new Map([['1', 900], ['opening:b', 500]])
+    const lines2 = owedLines([aatif, abdul], once, '2026-11-20', describe_)
+    expect(requestsFor(lines2, paying, new Map(), true)).toEqual([
+      { amount: 1400, applications: [{ invoiceId: '1', amount: 900 }, { targetType: 'opening_balance', studentId: 'b', amount: 500 }] },
+    ])
+    expect(receiptPlan(lines2, paying, true)).toEqual({ kind: 'one', children: 2, invoices: 2 })
+  })
+
   it('more than 20 entries make two receipts', () => {
     const many: Child = { studentId: 'm', name: 'M', invoices: Array.from({ length: 21 }, (_, i) => inv(`m${i}`, 'm', `2026-08-${String(i + 1).padStart(2, '0')}`, 100, `f${i}`)), openingBalance: 0 }
     const l = owedLines([many], new Set(), '2026-11-20', describe_)

@@ -120,6 +120,8 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
         ) : (
           <QuickLookLine label={p.who} sub={pay.invoiceNumber ?? undefined} value={p.money(pay.amount)} />
         )}
+        {pay.payerName && <QuickLookLine label={k('quick.paidBy')} value={pay.payerName} />}
+        {pay.createdByName && <QuickLookLine label={k('quick.receivedBy')} value={pay.createdByName} />}
         <span className="my-1 border-t border-[rgb(var(--border-secondary))]" />
         {refunded > 0 && <QuickLookLine label={k('quick.refundedLine')} value={`−${p.money(refunded)}`} />}
         <QuickLookLine label={isVoided(pay) ? k('quick.voidedLine') : k('quick.received')} value={p.money(isVoided(pay) ? 0 : pay.amount - refunded)} strong />

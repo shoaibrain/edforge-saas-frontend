@@ -36,6 +36,7 @@ vi.mock('@edforge/finance-services', async () => ({
     return { items: ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
   },
   useStudentAccountSummary: (...args: unknown[]) => (h.summaryArgs.push(args), { data: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
+  useAccountFamilies: () => ({ items: [], isLoading: false, hasMore: false, isFetchingNextPage: false, partial: false, loadMore: vi.fn() }),
   useDashboardSummary: () => ({ data: h.dashboard }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useStudentPayables: (...args: unknown[]) => {

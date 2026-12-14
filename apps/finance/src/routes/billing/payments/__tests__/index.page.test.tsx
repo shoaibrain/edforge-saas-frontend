@@ -25,7 +25,7 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsConcessionApprover: () => true }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
@@ -36,6 +36,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       state.summaryCalls.push([period, options])
       return state.summary(period)
     },
+    useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useCreateRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
     usePayment: () => ({ data: undefined }),

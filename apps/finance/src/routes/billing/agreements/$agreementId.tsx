@@ -34,6 +34,7 @@ import {
   useAgreementVersions,
   useActivateAgreement,
   useCancelAgreement,
+  useEndAgreement,
   useAcademicYears,
   useFeeStructures,
   usePaymentsOfStudents,
@@ -49,7 +50,8 @@ import { AgreementReplaces } from '../../../components/billing/agreement-page/Ag
 import { AgreementNext, AgreementPayments } from '../../../components/billing/agreement-page/AgreementSideCards'
 import { nextSteps, pageStandard, paymentSearchesOf, paymentsOn } from '../../../components/billing/agreement-page/page-model'
 import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
-import { useIsTenantAdmin } from '@edforge/abac'
+import { endContractBody } from '../../../components/billing/agreement-page/end-model'
+import { useFinanceFlag, useIsTenantAdmin } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -121,6 +123,8 @@ export default function AgreementDetailPage() {
   const activateMutation = useActivateAgreement(schoolId ?? '')
   const isTenantAdmin = useIsTenantAdmin()
   const cancelMutation = useCancelAgreement(schoolId ?? '')
+  const endMutation = useEndAgreement(schoolId ?? '')
+  const endContract = useFinanceFlag('finS6Contracts')
 
   const [showActivate, setShowActivate] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
@@ -167,6 +171,19 @@ export default function AgreementDetailPage() {
 
   const handleEnd = async (req: EndAgreementRequest) => {
     if (!agreement) return
+    if (endContract) {
+      try {
+        const result = await endMutation.mutateAsync({
+          agreementId,
+          data: endContractBody(agreement.version, req),
+        })
+        toast.success(t(result.scheduled ? 'agreementEnd.scheduled' : 'agreementEnd.success'))
+        setShowEnd(false)
+      } catch (err) {
+        toast.error(financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreementEnd.failed'))
+      }
+      return
+    }
     if (req.plan.action === 'pending') {
       backendPending(t('agreementEnd.pending'), ['POST /finance/schools/:s/agreements/:id/end · end on a date, paid-ahead refund or keep (edforge#1493)'], { everyClick: true })
       return
@@ -396,7 +413,7 @@ export default function AgreementDetailPage() {
           calendarSystem={settings.calendarSystem}
           lang={lang}
           money={money}
-          isPending={cancelMutation.isPending}
+          isPending={cancelMutation.isPending || endMutation.isPending}
           onEnd={(req) => void handleEnd(req)}
           onClose={() => setShowEnd(false)}
         />

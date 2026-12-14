@@ -14,10 +14,12 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, LIST_DEFAULT_PAGE_SIZE, ListToolbar, PageHero, PillSelect, QuickLookFrame, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
-import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
+import { useAcademicYears, useCloseDrawer, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
+import { useFinanceFlag } from '@edforge/abac'
+import { CloseDrawerDialog } from '../../../components/billing/payments-month/CloseDrawerDialog'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -26,7 +28,7 @@ import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
-import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
+import { calendarKind, dayLabel, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
@@ -119,6 +121,10 @@ function DesktopPayments() {
   const pickedSummary = usePaymentsSummary(schoolId, pickedPeriod, { enabled: !!pickedPeriod })
   const summaryFailed = yearSummary.isError || pickedSummary.isError
   const summaryTruncated = !!yearSummary.data?.truncated || !!pickedSummary.data?.truncated
+
+  const drawerContract = useFinanceFlag('finS6Contracts')
+  const closeDrawer = useCloseDrawer(schoolId)
+  const [closingDay, setClosingDay] = useState(false)
 
   const quick = search.sel ? byId.get(search.sel) : undefined
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
@@ -252,7 +258,7 @@ function DesktopPayments() {
             short={short}
             loading={!ready}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
-            onCloseDay={() => backendPending(k('pending.closeDay'), ['POST /finance/schools/:s/payments/day-close · count and close the day'], { everyClick: true })}
+            onCloseDay={() => (drawerContract ? setClosingDay(true) : backendPending(k('pending.closeDay'), ['POST /finance/schools/:s/drawer-closes · close a cashier drawer (edforge#1504)'], { everyClick: true }))}
           />
           {summaryTruncated && <InlineAlert variant="warning">{k('totals.truncated')}</InlineAlert>}
           {paymentsQuery.isLoading ? (
@@ -378,6 +384,16 @@ function DesktopPayments() {
             </>
           )}
         </>
+      )}
+      {closingDay && (
+        <CloseDrawerDialog
+          dayLabel={dayLabel(schoolToday, calendar, lang)}
+          inDrawer={view.drawer.inDrawer}
+          money={money}
+          isPending={closeDrawer.isPending}
+          onClose={() => setClosingDay(false)}
+          onSubmit={(countedCash, note) => closeDrawer.mutateAsync({ day: schoolToday, countedCash, ...(note ? { note } : {}) })}
+        />
       )}
     </div>
   )

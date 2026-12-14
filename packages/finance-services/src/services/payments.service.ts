@@ -36,6 +36,8 @@ export type SchoolPaymentListParams = FinanceListQueryParams & {
   studentId?: string
   /** Every member's payments of this family. Not with `studentId` or `search`. */
   familyId?: string
+  /** Payments with at least one leg of this kind (edforge#1766). Send only with finS5Contracts. */
+  targetKind?: 'invoice' | 'previous_balance'
 }
 
 // ============================================================================
@@ -196,7 +198,7 @@ export async function createRefund(
 
 export async function getDashboardSummary(
   schoolId: string,
-  filters?: { from?: string; to?: string; academicYear?: string },
+  filters?: { from?: string; to?: string; academicYear?: string; academicYearId?: string; month?: string },
 ): Promise<DashboardSummary> {
   return apiGet<DashboardSummary>(
     `/finance/schools/${schoolId}/dashboard/summary`,

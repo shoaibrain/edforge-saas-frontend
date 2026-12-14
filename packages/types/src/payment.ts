@@ -131,6 +131,10 @@ export interface Payment {
   applications?: PaymentApplication[]
   createdAt: string
   updatedAt: string
+  /** Staff member who took the payment (edforge#1766). Absent on older servers. */
+  createdByName?: string
+  /** Free text the cashier entered as who paid at the counter (edforge#1766). Absent on older servers. */
+  payerName?: string
   /** Counter discounts given with this payment (#1484). `reduction` is what came off the invoice, tax included. */
   discounts?: PaymentDiscount[]
 }
@@ -213,6 +217,8 @@ export interface RecordManualPaymentDto {
   familyId?: string
   /** `manualPaymentGatewayEnum`: cash, bank_transfer, cheque, esewa, khalti, fonepay, connectips. */
   gateway: ManualPaymentGateway
+  /** Free text, 1 to 100 chars: who paid at the counter. Send only with finS5Contracts (edforge#1766). */
+  payerName?: string
   amount: number // NPR
   /**
    * Optional — the backend always inherits currency from the referenced
@@ -269,7 +275,31 @@ export interface PaymentFilterDto {
 
 export interface DashboardSummary {
   totalInvoiced: number
+  /**
+   * Money received in the period by payment date (school day), net of
+   * completed refunds, voided out, previous-balance money included — once
+   * edforge#1766 is deployed. Older servers send invoice `amountPaid` instead;
+   * `collectedPaymentCount` is present only on the newer figure.
+   */
   totalCollected: number
+  /** Payments counted in `totalCollected` (edforge#1766). Absent on older servers. */
+  collectedPaymentCount?: number
+  /**
+   * Per school-calendar month (BS on a BS school) of the year, from edforge#1768;
+   * only when the request carries `academicYearId` / `month`. Absent on older servers.
+   */
+  months?: Array<{
+    month: string
+    startDate: string
+    endDate: string
+    billed: number
+    paidOnBills: number
+    moneyIn: number
+    payments: number
+    byMethod: { cash: number; bank: number; cheque: number; wallet: number }
+  }>
+  /** Discounts given in the period (edforge#1768). */
+  discounts?: number
   /**
    * Money collected against previous (opening) balances in the period. It is
    * cash received but not invoice revenue, so it is NOT part of
@@ -386,6 +416,8 @@ export interface DashboardSummary {
     targets?: PaymentTarget[]
     /** The grade snapshotted on the payment; older payments don't have it. */
     gradeLevel?: string
+    /** Staff member who took it (edforge#1766). */
+    createdByName?: string
   }>
   recentInvoices: Array<{
     id: string

@@ -1,4 +1,4 @@
-import type { AgreementDetail } from '@edforge/types'
+import type { AgreementDetail, EndAgreementDto } from '@edforge/types'
 import { settlement, type Settlement } from '../../../lib/finance'
 
 export type EndWhen = 'term' | 'date' | 'mistake'
@@ -31,6 +31,18 @@ export interface EndPlan {
    * nothing paid ahead. A dated, scheduled or refunding end waits on edforge#1493.
    */
   action: 'cancel' | 'pending'
+}
+
+/** The body of the end contract (edforge#1768) for what the dialog collected. */
+export function endContractBody(version: number, req: { when: EndWhen; endsOn: string | null; ahead: AheadChoice | null; reason: string; plan: Pick<EndPlan, 'aheadNeeded'> }): EndAgreementDto {
+  return {
+    version,
+    mode: 'end',
+    endMode: req.when === 'term' ? 'termEnd' : req.when === 'mistake' ? 'mistake' : 'date',
+    ...(req.when === 'date' && req.endsOn ? { endsOn: req.endsOn } : {}),
+    ...(req.plan.aheadNeeded && req.ahead ? { paidAhead: { action: req.ahead } } : {}),
+    reason: req.reason,
+  }
 }
 
 export function endPlan(detail: Pick<AgreementDetail, 'effectiveFrom' | 'effectiveTo' | 'relatedInvoices' | 'students'>, input: EndPlanInput): EndPlan {

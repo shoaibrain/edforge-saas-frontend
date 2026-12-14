@@ -17,6 +17,12 @@ describe('yearMoneyOf (L-01: the one selector Finance and Today share)', () => {
     expect(Object.keys(money)).not.toContain('collectionRate')
   })
 
+  it('says collected is by payment date when the server counts its payments (edforge#1766)', () => {
+    const base = { totalInvoiced: 100, totalCollected: 40, agingReport: [] }
+    expect(yearMoneyOf({ ...base, collectedPaymentCount: 3 }).byPayment).toBe(true)
+    expect(yearMoneyOf(base)).not.toHaveProperty('byPayment')
+  })
+
   it('has nothing owed when the server sent no ageing', () => {
     expect(yearMoneyOf({ totalInvoiced: 0, totalCollected: 0, agingReport: undefined as never })).toEqual({ billed: 0, collected: 0, notDue: 0, overdue: 0 })
   })

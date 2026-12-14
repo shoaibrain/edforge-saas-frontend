@@ -10,7 +10,7 @@ vi.mock('@edforge/api-client', () => ({
 }))
 
 import { apiGet } from '@edforge/api-client'
-import { getInvoiceTotals, getInvoices } from '../services/invoices.service'
+import { getInvoiceTotals, getInvoices, getInvoicesDue } from '../services/invoices.service'
 
 const mockApiGet = vi.mocked(apiGet)
 
@@ -26,6 +26,11 @@ describe('invoice totals route', () => {
       dueFrom: '2026-11-01',
       dueTo: '2026-11-30',
     })
+  })
+
+  it('asks for open money by due date over a range (edforge#1766)', async () => {
+    await getInvoicesDue('sch-1', { from: '2026-11-01', to: '2026-11-30' })
+    expect(mockApiGet).toHaveBeenCalledWith('/finance/schools/sch-1/invoices/totals', { by: 'dueDate', from: '2026-11-01', to: '2026-11-30' })
   })
 
   it('the list read sends a status list as one comma list and one status as it is', async () => {

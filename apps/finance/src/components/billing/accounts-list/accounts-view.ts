@@ -9,6 +9,7 @@
  */
 import type { PayerContact, StudentAccount } from '@edforge/types'
 import { roundMoney } from '../../../utils/amount'
+import type { StudentAccountListParams } from '@edforge/finance-services'
 import type { AccountsSearch } from '../../../lib/finance'
 
 /** The chips the account list API can filter: `hasOutstandingBalance`, the late ranking (`sort`), or none. */
@@ -21,15 +22,18 @@ export type AccountChip = (typeof DESKTOP_ACCOUNT_CHIPS)[number]
  * of enrolled students unless Status is any (`enrollment=active`, B-5).
  */
 export function accountListParams(
-  search: Pick<AccountsSearch, 'status' | 'sort'>,
+  search: Pick<AccountsSearch, 'status' | 'sort'> & Partial<Pick<AccountsSearch, 'grade' | 'show'>>,
   chip: AccountChip,
   query: string | null,
-): { search?: string; hasOutstandingBalance?: true; enrollment?: 'active'; sort?: 'daysLate' | 'overdueAmount'; include?: 'payerContact' } {
+  /** edforge#1768 (finS6Contracts): the grade and the Show filter go to the server instead of narrowing loaded pages. */
+  server = false,
+): Pick<StudentAccountListParams, 'search' | 'hasOutstandingBalance' | 'enrollment' | 'sort' | 'include' | 'gradeLevel' | 'over60' | 'previousDues' | 'onAgreement' | 'neverPaid'> {
   if (query) return { search: query }
   const enrollment = search.status === 'all' ? {} : { enrollment: 'active' as const }
+  const narrowed = server ? { ...(search.grade ? { gradeLevel: search.grade } : {}), ...(search.show ? { [search.show]: true as const } : {}) } : {}
   // Late (R4B-5): the server ranks the accounts with something past due, with who to call; one page, no cursor.
-  if (chip === 'late') return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment }
-  return chip === 'all' ? enrollment : { hasOutstandingBalance: true, ...enrollment }
+  if (chip === 'late') return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment, ...narrowed }
+  return { ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
 }
 
 /** The roster statuses a row names; `active` is the default and says nothing. */

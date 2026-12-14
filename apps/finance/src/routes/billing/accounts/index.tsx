@@ -20,7 +20,8 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
-import { owedSummary, useAcademicYears, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { useFinanceFlag } from '@edforge/abac'
+import { owedSummary, useAccountFamilies, useAcademicYears, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
@@ -31,6 +32,7 @@ import { calendarKind, dayLabel, withPageReset, type AccountsSearch } from '../.
 import { backendPending } from '../../../lib/backend-pending'
 import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
 import { compareGrades } from '../../../components/billing/generate-invoice/selection'
+import { AccountFamiliesList } from '../../../components/billing/accounts-list/AccountFamiliesList'
 import { AccountsBand } from '../../../components/billing/accounts-list/AccountsBand'
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
@@ -73,7 +75,10 @@ function DesktopStudentAccounts() {
   const chip = accountChipOf(search)
   // The list as the server filters it, one page at a time: the same reads (and cache) as the phone's.
   const enrolledOnly = search.status !== 'all'
-  const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null))
+  const contract = useFinanceFlag('finS6Contracts')
+  const byFamily = contract && search.group === 'family'
+  const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null, contract))
+  const families = useAccountFamilies(schoolId, { enabled: byFamily })
   // The summary in the same scope, so "by 64 of 272 children" counts enrolled children by default (B-5).
   const summary = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined).data
   const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.isCurrent)
@@ -94,9 +99,9 @@ function DesktopStudentAccounts() {
   const chipCount = (c: (typeof DESKTOP_ACCOUNT_CHIPS)[number]) => (c === 'late' ? null : accounts ? (c === 'owes' ? accounts.owing : accounts.total) : null)
   const total = searching ? null : chipCount(chip)
   const selected = search.sel ? view.rows.find((r) => r.account.studentId === search.sel) : undefined
-  const filtered = searching || !!search.grade || chip !== 'owes' || !enrolledOnly
+  const filtered = searching || !!search.grade || !!search.show || chip !== 'owes' || !enrolledOnly
   // Grade narrows the loaded pages only: say so while there are more to load.
-  const gradeOnLoaded = !!search.grade && list.hasMore
+  const gradeOnLoaded = !contract && !!search.grade && list.hasMore
   const showing = searching ? k('showing.search') : chip === 'owes' ? k('showing.owes') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const emptyText = ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
@@ -206,6 +211,21 @@ function DesktopStudentAccounts() {
                 onChange={(v) => set({ sort: v === 'owed' ? 'owed' : undefined, sel: undefined })}
               />
             )}
+            {contract && (
+              <PillSelect
+                label={k('toolbar.show')}
+                value={search.show ?? ''}
+                active={!!search.show}
+                options={[
+                  { value: '', label: k('toolbar.showAny') },
+                  { value: 'over60', label: k('toolbar.showOver60') },
+                  { value: 'previousDues', label: k('toolbar.showPreviousDues') },
+                  { value: 'onAgreement', label: k('toolbar.showOnAgreement') },
+                  { value: 'neverPaid', label: k('toolbar.showNeverPaid') },
+                ]}
+                onChange={(v) => set({ show: (v || undefined) as AccountsSearch['show'], sel: undefined })}
+              />
+            )}
             <PillSelect
               label={k('toolbar.grade')}
               value={search.grade ?? ''}
@@ -219,8 +239,11 @@ function DesktopStudentAccounts() {
           <Tabs
             variant="segmented"
             aria-label={k('toolbar.view')}
-            value="children"
-            onChange={(v) => { if (v === 'families') backendPending(k('toolbar.families'), ['GET /finance/schools/:s/families/accounts · accounts by family in one call (edforge#1496)'], { everyClick: true }) }}
+            value={byFamily ? 'families' : 'children'}
+            onChange={(v) => {
+              if (contract) set({ group: v === 'families' ? 'family' : undefined, sel: undefined })
+              else if (v === 'families') backendPending(k('toolbar.families'), ['GET /finance/schools/:s/families/accounts · accounts by family in one call (edforge#1496)'], { everyClick: true })
+            }}
             tabs={[{ id: 'children', label: k('toolbar.children') }, { id: 'families', label: k('toolbar.families') }]}
           />
         }
@@ -251,7 +274,18 @@ function DesktopStudentAccounts() {
           </span>
         </InlineAlert>
       )}
-      {!ready ? (
+      {byFamily ? (
+        <AccountFamiliesList
+          families={families.items}
+          loading={families.isLoading}
+          hasMore={families.hasMore}
+          loadingMore={families.isFetchingNextPage}
+          partial={families.partial}
+          money={money}
+          gradeLabel={gradeLabel}
+          onLoadMore={() => families.loadMore()}
+        />
+      ) : !ready ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
       ) : (
         <div ref={listTop} className={cn('scroll-mt-4', selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
@@ -260,7 +294,7 @@ function DesktopStudentAccounts() {
             fields={accountColumns(spec, !!selected)}
             selectedId={search.sel}
             emptyText={emptyText}
-            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, chip: 'all', status: undefined }) : undefined}
+            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, show: undefined, chip: 'all', status: undefined }) : undefined}
             footer={footer}
           />
           {selected && (

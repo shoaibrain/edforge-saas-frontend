@@ -39,6 +39,7 @@ import {
   getBulkPreviewByGrade,
   getStudentAccountSummary,
   getInvoiceTotals,
+  getInvoicesDue,
   getAccountStatement,
   downloadStatementPdf,
   StatementTooLongError,
@@ -530,6 +531,16 @@ export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, 
   })
 }
 
+/** Open money by due date for a range (edforge#1766). Pass `enabled: false` until the backend is live. */
+export function useInvoicesDue(schoolId: string, range: { from: string; to: string }, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...paymentKeys.invoices(schoolId), 'due', range] as const,
+    queryFn: () => getInvoicesDue(schoolId, range),
+    enabled: !!schoolId && (options.enabled ?? false),
+    staleTime: 60_000,
+  })
+}
+
 /**
  * Statement of account for a period. Omit the period and the server defaults
  * to the current month through today.
@@ -929,6 +940,10 @@ export type DashboardSummaryFilters = {
   from?: string
   to?: string
   academicYear?: string
+  /** edforge#1768: send with finS6Contracts only. */
+  academicYearId?: string
+  /** `YYYY-MM` (BS on a BS school); edforge#1768. */
+  month?: string
 }
 
 export function useDashboardSummary(
