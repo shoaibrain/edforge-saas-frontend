@@ -26,7 +26,7 @@ export interface SectionLike {
   termId?: string
   sectionNumber: string
   courseName?: string
-  primaryTeacherId: string
+  primaryTeacherId?: string
   coTeacherIds?: string[]
   classPeriodId?: string
   locationId?: string
@@ -66,7 +66,7 @@ export function sectionLabel(s: Pick<SectionLike, 'sectionNumber' | 'courseName'
 }
 
 export function staffOf(s: Pick<SectionLike, 'primaryTeacherId' | 'coTeacherIds'>): string[] {
-  return [s.primaryTeacherId, ...(s.coTeacherIds ?? [])].filter(Boolean)
+  return [s.primaryTeacherId, ...(s.coTeacherIds ?? [])].filter((id): id is string => Boolean(id))
 }
 
 /** The weekly meetings of a stored classroom; a single period means every school day. */

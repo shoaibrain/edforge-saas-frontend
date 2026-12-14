@@ -214,24 +214,7 @@ export interface PayerContact {
  * `totalOutstanding` includes opening balances (previous dues), so it is
  * deliberately NOT the finance dashboard's invoice-derived `outstanding`.
  */
-export interface StudentAccountSummary {
-  totalAccounts: number
-  accountsWithBalance: number
-  /** Settled AFTER paying something — excludes never-invoiced students. */
-  accountsFullyPaid: number
-  totalOutstanding: number
-  totalPaid: number
-  /** True when the server-side scan hit its ceiling; figures are partial. */
-  truncated: boolean
-  /** edforge#1768: what is owed by how late, and previous dues apart. Absent on older servers or when open invoices could not be read. */
-  owed?: { total: number; notDue: number; d1_30: number; d31_60: number; d60plus: number; previousDues: number }
-  age?: { notDue: number; d1_30: number; d31_60: number; d60plus: number }
-  previousDues?: number
-  byGrade?: Array<{ gradeLevel: string; owed: number; late: number }>
-  advances?: { amount: number; accounts: number }
-  accounts?: { total: number; owes: number; late: number; previousDues: number; onAgreement: number; nothingOwed: number; neverBilled: number; owesNeverPaid: number; over60: number }
-  possibleDuplicates?: number
-}
+export type { StudentAccountSummary } from '@aibrains/shared-types'
 
 /**
  * Request body for `PUT /finance/schools/:schoolId/student-accounts/:accountId/opening-balance`.

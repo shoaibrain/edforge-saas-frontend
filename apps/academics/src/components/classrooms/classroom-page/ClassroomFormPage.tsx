@@ -161,7 +161,7 @@ function formValuesFrom(section: SectionWave1): ClassroomFormData {
     maxEnrollment: section.maxEnrollment,
     educationalEnvironment: section.educationalEnvironment ?? defaultClassroomFormData.educationalEnvironment,
     instructionLanguage: language && (INSTRUCTION_LANGUAGES as readonly string[]).includes(language) ? (language as InstructionLanguage) : undefined,
-    primaryTeacherId: section.primaryTeacherId,
+    primaryTeacherId: section.primaryTeacherId ?? '',
     coTeachers,
     locationId: section.locationId ?? '',
     keepsDailyRegister: section.keepsDailyRegister === true,
@@ -825,7 +825,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                           >
                             <span className="font-semibold text-[rgb(var(--text-primary))]">{s.sectionNumber}</span>
                             <span className="min-w-0 flex-1 truncate text-[rgb(var(--text-secondary))]">
-                              {s.primaryTeacherName ?? staffNames[s.primaryTeacherId] ?? ''}
+                              {s.primaryTeacherName ?? (s.primaryTeacherId ? staffNames[s.primaryTeacherId] : undefined) ?? ''}
                             </span>
                             <span className="tabular-nums text-[rgb(var(--text-tertiary))]">
                               {s.currentEnrollment} / {s.maxEnrollment}

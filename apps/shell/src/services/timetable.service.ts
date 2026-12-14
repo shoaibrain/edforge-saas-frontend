@@ -1,3 +1,4 @@
+import type { SectionTimetableRangeResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import type { SectionTimetableResponseDto } from '@edforge/types/scheduling'
 
@@ -22,33 +23,8 @@ export async function getSchoolTimetablePage(
   })
 }
 
-export interface TimetableRangeItem {
-  date: string
-  order: number
-  classPeriodId: string
-  periodName: string
-  startTime: string
-  endTime: string
-  sectionId: string
-  sectionName: string
-  courseName: string | null
-  room: string | null
-  staff: unknown[]
-  cover: unknown
-  attendanceTaken: boolean | null
-  /** A parent or student reading their children's classes. */
-  studentId?: string
-}
-
-export interface TimetableRange {
-  schoolId: string
-  from: string
-  to: string
-  scope: 'me' | 'classes' | 'school'
-  items: TimetableRangeItem[]
-  nonSchoolDates: string[]
-  nextCursor?: string
-}
+export type { TimetableOccurrenceDto as TimetableRangeItem } from '@aibrains/shared-types'
+export type TimetableRange = SectionTimetableRangeResponseDto
 
 /**
  * GET /academics/sections?view=timetable&from=&to=&scope=: the days of a range, paged by days

@@ -21,7 +21,7 @@ export interface ClassroomRow {
   subjectArea?: string
   /** The course's grade levels, in catalog order. */
   grades: string[]
-  teacherId: string
+  teacherId?: string
   teacherName: string
   coTeacherIds: string[]
   enrolled: number

@@ -10,7 +10,16 @@ import { readApiError } from '@edforge/api-client/errors'
 import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
-import type { AttendanceBacklogResponseDto, ContactListPageDto } from '@aibrains/shared-types'
+import type {
+  AttendanceBacklogResponseDto,
+  AttendanceResponseDto,
+  AttendanceMetricsTotalsDto,
+  ContactListPageDto,
+  DailyAttendanceSummaryDto,
+  ExamSummaryResponseDto,
+  MonthlyAttendanceAnomaliesDto,
+  MonthlyAttendanceReportRowDto,
+} from '@aibrains/shared-types'
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -1307,7 +1316,7 @@ async function withJsonErrorBody(err: unknown): Promise<unknown> {
  */
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused' | 'half_day' | 'early_departure' | 'remote'
 
-export interface AttendanceRecord {
+export interface AttendanceRecord extends Pick<AttendanceResponseDto, 'legacyConflict'> {
   studentId: string
   studentName?: string
   studentNumber?: string
@@ -1315,7 +1324,6 @@ export interface AttendanceRecord {
   status: AttendanceStatus
   notes?: string
   sectionId?: string
-  legacyConflict?: 'DIRECT_WITH_SECTIONS'
   version?: number
   createdAt?: string
   updatedAt?: string
@@ -1331,7 +1339,8 @@ export interface BulkAttendanceResponse {
   errors: Array<{ studentId: string; error: string }>
 }
 
-export interface DailyAttendanceSummary {
+export interface DailyAttendanceSummary
+  extends Pick<DailyAttendanceSummaryDto, 'expectedStudents' | 'recordedStudents' | 'expectedRate' | 'markedRate' | 'dayState'> {
   date: string
   schoolId: string
   totalStudents: number
@@ -1343,12 +1352,6 @@ export interface DailyAttendanceSummary {
   halfDay: number
   remote?: number
   attendanceRate: number
-  /** edforge#1769, absent on older servers. */
-  expectedStudents?: number
-  recordedStudents?: number
-  expectedRate?: number | null
-  markedRate?: number | null
-  dayState?: 'recorded' | 'unmarked' | 'unavailable'
   byGradeLevel?: Record<string, {
     total: number
     present: number
@@ -1640,45 +1643,11 @@ export async function getPresenceLocks(
   return apiGet<PresenceLockResponseDto>('/academics/attendance/presence-locks', { schoolId, date })
 }
 
-/** One student's month (shared-types `monthlyAttendanceReportRowSchema`, 0.106, not yet published). */
-export interface MonthlyAttendanceReportRow {
-  studentId: string
-  studentName?: string
-  gradeLevel?: string
-  presentDays: number
-  absentDays: number
-  excusedDays: number
-  totalSchoolDays: number
-  schoolDays: number
-  reportingId: string
-  reportingGradeLevel?: string
-  /** edforge#1769, absent on older servers. Percent to one decimal; null when not computable. */
-  attendedDays?: number
-  halfDays?: number
-  expectedRate?: number | null
-  markedRate?: number | null
-  coveragePct?: number | null
-}
+export type MonthlyAttendanceReportRow = MonthlyAttendanceReportRowDto
 
-/** edforge#1769: what the report left out or could not place. */
-export interface MonthlyAttendanceAnomalies {
-  orphanRecords: number
-  outOfSpanRecords: number
-  offCalendarRecords: number
-  pendingStudents: number
-  undatedExitStudents: number
-  items?: Array<{ studentId: string; kind: 'orphan' | 'out_of_span' | 'off_calendar' | 'pending' | 'undated_exit'; dates?: string[] }>
-}
+export type MonthlyAttendanceAnomalies = MonthlyAttendanceAnomaliesDto
 
-export interface MonthlyAttendanceTotals {
-  schoolDays?: number
-  totalSchoolDays?: number
-  attendedDays?: number
-  iemisAttendanceDays?: number
-  expectedRate?: number | null
-  markedRate?: number | null
-  coveragePct?: number | null
-}
+export type MonthlyAttendanceTotals = AttendanceMetricsTotalsDto
 
 export interface MonthlyAttendanceReport {
   schoolId: string
@@ -2733,9 +2702,6 @@ export interface ExamListParams {
   progress?: boolean
 }
 
-/** The progress fields `progress=true` adds; absent on a server without them. */
-export type ExamProgressFields = { papersMarked?: number; marksLeft?: number }
-
 /**
  * List exams. GET /academics/exams?schoolId=…
  */
@@ -2752,19 +2718,7 @@ export async function getExams(params: ExamListParams): Promise<ExamListResponse
   return apiGet<ExamListResponseDto>('/academics/exams', queryParams)
 }
 
-export interface ExamSummary {
-  examId: string
-  schoolId: string
-  status: ExamStatus
-  papersTotal: number
-  papersMarked: number
-  marksExpected: number
-  marksEntered: number
-  marksLeft: number
-  scope: 'school' | 'mine'
-  papers: Array<{ examCourseId: string; courseId: string; courseName?: string; expected: number; entered: number; marksLeft: number; marked: boolean }>
-  resultCards?: { draft: number; published: number }
-}
+export type ExamSummary = ExamSummaryResponseDto
 
 /** What is entered and what is left for an exam. GET /academics/exams/{examId}?view=summary (edforge#1770, behind acadExamReads). */
 export async function getExamSummary(examId: string, schoolId: string): Promise<ExamSummary> {

@@ -13,7 +13,7 @@
  * - Idempotency via paymentSessionId prevents double-charge
  */
 
-import type { PaymentDiscount } from '@aibrains/shared-types'
+import type { DashboardSummary as SharedDashboardSummary, Payment as SharedPayment, PaymentDiscount } from '@aibrains/shared-types'
 import type { PaymentTarget } from '@aibrains/shared-types'
 import type { ManualPaymentGateway } from '@aibrains/shared-types'
 
@@ -91,7 +91,7 @@ export type PaymentApplication =
 
 export type { PaymentTarget }
 
-export interface Payment {
+export interface Payment extends Pick<SharedPayment, 'createdByName' | 'payerName'> {
   id: string
   /**
    * `null` for multi-target family payments (`applications[]` carries the
@@ -131,10 +131,6 @@ export interface Payment {
   applications?: PaymentApplication[]
   createdAt: string
   updatedAt: string
-  /** Staff member who took the payment (edforge#1766). Absent on older servers. */
-  createdByName?: string
-  /** Free text the cashier entered as who paid at the counter (edforge#1766). Absent on older servers. */
-  payerName?: string
   /** Counter discounts given with this payment (#1484). `reduction` is what came off the invoice, tax included. */
   discounts?: PaymentDiscount[]
 }
@@ -273,7 +269,7 @@ export interface PaymentFilterDto {
 // DASHBOARD SUMMARY
 // ============================================================================
 
-export interface DashboardSummary {
+export interface DashboardSummary extends Pick<SharedDashboardSummary, 'collectedPaymentCount'> {
   totalInvoiced: number
   /**
    * Money received in the period by payment date (school day), net of
@@ -282,8 +278,6 @@ export interface DashboardSummary {
    * `collectedPaymentCount` is present only on the newer figure.
    */
   totalCollected: number
-  /** Payments counted in `totalCollected` (edforge#1766). Absent on older servers. */
-  collectedPaymentCount?: number
   /**
    * Per school-calendar month (BS on a BS school) of the year, from edforge#1768;
    * only when the request carries `academicYearId` / `month`. Absent on older servers.

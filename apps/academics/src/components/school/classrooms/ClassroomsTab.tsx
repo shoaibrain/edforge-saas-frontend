@@ -215,7 +215,7 @@ export function ClassroomsTab() {
 
   const teacherCounts = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const r of inStatus) for (const id of new Set([r.teacherId, ...r.coTeacherIds])) counts.set(id, (counts.get(id) ?? 0) + 1)
+    for (const r of inStatus) for (const id of new Set([r.teacherId, ...r.coTeacherIds])) if (id) counts.set(id, (counts.get(id) ?? 0) + 1)
     return counts
   }, [inStatus])
   const teacherName = teacherId ? data.teachers.find((x) => x.staffId === teacherId)?.name ?? data.staffName(teacherId) : null
