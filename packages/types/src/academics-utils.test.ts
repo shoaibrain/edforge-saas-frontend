@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sectionGrade } from './academics-utils'
+import { isOpenClassroom, sectionGrade } from './academics-utils'
 
 describe('sectionGrade', () => {
   it('uses the only grade of a course', () => {
@@ -24,5 +24,17 @@ describe('sectionGrade', () => {
   it('falls back to the lowest grade in catalog order', () => {
     expect(sectionGrade('Section C', ['10', '9'])).toBe('9')
     expect(sectionGrade(undefined, ['UKG', 'NUR'])).toBe('NUR')
+  })
+})
+
+describe('isOpenClassroom (#1100)', () => {
+  it('counts an active classroom with a course that is not closed', () => {
+    expect(isOpenClassroom({ courseId: 'c1', isActive: true })).toBe(true)
+    expect(isOpenClassroom({ courseId: 'c1', isActive: 'true', status: 'open' })).toBe(true)
+  })
+  it('leaves out closed, inactive and course-less classrooms', () => {
+    expect(isOpenClassroom({ courseId: 'c1', isActive: true, status: 'closed' })).toBe(false)
+    expect(isOpenClassroom({ courseId: 'c1', isActive: false })).toBe(false)
+    expect(isOpenClassroom({ isActive: true })).toBe(false)
   })
 })

@@ -82,3 +82,17 @@ export function sectionGrade(
   }
   return codes[0]
 }
+
+// ============================================================================
+// CLASSROOM COUNTS
+// ============================================================================
+
+/**
+ * The one definition of an open classroom (#1100): it has a course (legacy
+ * homeroom rows do not), is active (a legacy string `'true'` counts) and is not
+ * closed. Mirrors the server's sections summary, so Today and the Classrooms
+ * page count the same classrooms.
+ */
+export function isOpenClassroom(section: { courseId?: string | null; isActive?: boolean | string; status?: string }): boolean {
+  return !!section.courseId && (section.isActive === true || section.isActive === 'true') && section.status !== 'closed'
+}

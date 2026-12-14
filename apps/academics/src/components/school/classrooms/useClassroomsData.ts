@@ -33,6 +33,7 @@ import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
 import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { useBulkSectionGrades, useGradingPolicies } from '../../../hooks/useGrades'
 import { getCalendarDays, getSectionAttendanceByDate, type SectionAttendanceRecord } from '../../../services/academics.service'
+import { isOpenClassroom } from '@edforge/types'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend, periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { classroomToday } from '../../../lib/school/attendance'
@@ -171,7 +172,7 @@ export function useClassroomsData(
         : pickTerm(periods, today)
   const term = periods.find((p) => periodId(p) === termId) ?? null
 
-  const openIds = useMemo(() => sections.filter((s) => s.isActive).map((s) => s.sectionId), [sections])
+  const openIds = useMemo(() => sections.filter((s) => isOpenClassroom(s)).map((s) => s.sectionId), [sections])
   // With the summary, no classroom is read one by one.
   const detailIds = useMemo(() => (summary ? [] : openIds), [summary, openIds])
   const rosters = useBulkSectionRosters(detailIds, schoolId)
@@ -230,10 +231,11 @@ export function useClassroomsData(
       const gradeLevels = sortGradeCodes(course?.gradeLevels ?? [])
       const prePrimary = isPrePrimaryCourse(gradeLevels)
       const i = at.get(s.sectionId)
-      const item = summary && s.isActive ? summaryById.get(s.sectionId) : undefined
+      const open = isOpenClassroom(s)
+      const item = summary && open ? summaryById.get(s.sectionId) : undefined
       const roster = i === undefined ? undefined : rosters[i]?.data
       const book = i === undefined ? undefined : grades[i]?.data
-      const marks = !s.isActive
+      const marks = !open
         ? null
         : summary
           ? item
@@ -265,7 +267,7 @@ export function useClassroomsData(
         coTeacherIds: s.coTeacherIds ?? [],
         enrolled: s.currentEnrollment,
         max: s.maxEnrollment,
-        isActive: s.isActive,
+        isActive: open,
         period: s.periodName ?? null,
         room: s.roomNumber ?? s.locationRoomNumber ?? null,
         today: todayState,
