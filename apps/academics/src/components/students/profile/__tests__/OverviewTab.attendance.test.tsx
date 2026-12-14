@@ -20,6 +20,8 @@ const m = vi.hoisted(() => ({
   marks: [] as { date: string; status: string; sectionId?: string }[],
   cards: [] as unknown[],
   balance: 0,
+  periods: [] as Array<{ startDate: string; endDate: string }>,
+  policy: undefined as { excusedTreatment?: 'absent_for_rate' | 'present_for_rate' } | undefined,
 }))
 
 const apiGet = vi.hoisted(() => vi.fn())
@@ -41,6 +43,7 @@ vi.mock('../DayConflictNotice', () => ({ DayConflictNotices: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useAttendance', () => ({
   useStudentAttendance: ({ enabled }: { enabled?: boolean }) => ({ data: enabled === false ? undefined : m.marks, isLoading: false, error: null }),
+  useAttendancePolicy: () => ({ data: m.policy }),
 }))
 vi.mock('../phone/results', () => ({ usePublishedCards: () => ({ cards: m.cards, isLoading: false, isError: false }) }))
 vi.mock('@edforge/finance-services', () => ({
@@ -49,6 +52,7 @@ vi.mock('@edforge/finance-services', () => ({
 }))
 vi.mock('../../../../hooks', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y1' } }),
+  useGradingPeriods: () => ({ data: m.periods, isPending: false }),
   useStudentGrades: () => ({ data: { gpa: null, grades: [] }, isLoading: false, error: null }),
 }))
 
@@ -87,6 +91,8 @@ beforeEach(() => {
   m.marks = []
   m.cards = []
   m.balance = 0
+  m.periods = []
+  m.policy = undefined
   apiGet.mockReset()
   apiGet.mockImplementation(async (url: string) => {
     if (url === '/academics/attendance/student-trends') return { trends }
@@ -198,5 +204,28 @@ describe('Student record, today first (S8-10)', () => {
     expect(within(region('Today')).queryByText('Present')).not.toBeInTheDocument()
     expect(within(region('Today')).queryByText('Not marked yet')).not.toBeInTheDocument()
     expect(screen.queryByText(/days in a row/)).not.toBeInTheDocument()
+  })
+
+  it('uses atRiskWindow (term start to school today) and states the window next to the figure', async () => {
+    m.periods = [
+      { startDate: '2026-04-14', endDate: '2026-08-15' },
+      { startDate: '2026-08-16', endDate: '2026-12-31' },
+    ]
+    trends = { s1: { rate: 88, series: [88], trend: 'stable', totalDays: 40, absentDays: 5 } }
+    renderTab()
+
+    expect(await within(region('This term')).findByText('88%')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith(
+      '/academics/attendance/student-trends',
+      expect.objectContaining({
+        schoolId: 'school-1',
+        studentIds: 's1',
+        startDate: '2026-08-16',
+        endDate: '2026-12-01',
+      }),
+      expect.anything(),
+    )
+    expect(within(region('This term')).getByText('2026-08-16 – 2026-12-01 · below 90%')).toBeInTheDocument()
+    expect(within(region('This term')).getByText('2026-08-16 – 2026-12-01')).toBeInTheDocument()
   })
 })

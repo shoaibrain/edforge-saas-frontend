@@ -42,6 +42,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
     isLoading: false,
     error: null,
   }),
+  useAttendancePolicy: () => ({ data: undefined }),
 }))
 // The glance above the overview has its own tests (OverviewTab.attendance).
 vi.mock('../StudentWeek', () => ({ StudentWeek: () => null }))
@@ -50,6 +51,7 @@ vi.mock('../RecordGlance', () => ({ RecordGlance: () => null }))
 vi.mock('../phone/results', () => ({ usePublishedCards: () => ({ cards: [], isLoading: false, isError: false }) }))
 vi.mock('../../../../hooks', () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y1' } }),
+  useGradingPeriods: () => ({ data: [], isPending: false }),
   useStudentGrades: () => ({ data: { gpa: { termGpa: 0, cumulativeGpa: 0, weightedGpa: 0 }, grades: [] }, isLoading: false, error: null }),
 }))
 

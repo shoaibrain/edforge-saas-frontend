@@ -40,13 +40,14 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-import { useStudentAttendance } from '../../../hooks/useAttendance'
+import { useAttendancePolicy, useStudentAttendance } from '../../../hooks/useAttendance'
 import { DayConflictNotices } from './DayConflictNotice'
 import { RecordGlance } from './RecordGlance'
 import { StudentWeek } from './StudentWeek'
 import { useRecordGlance } from './useRecordGlance'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { atSchool, type CountingPolicy } from '../../../lib/school/attendance'
 import { isPrePrimary } from '../../../lib/school/policy'
 
 // ============================================================================
@@ -162,16 +163,33 @@ function TrendTooltip({ active, payload }: any) {
 // ATTENDANCE TREND CHART
 // ============================================================================
 
-function AttendanceTrendChart({ studentId }: { studentId: string }) {
+function AttendanceTrendChart({
+  studentId,
+  schoolId,
+  window,
+}: {
+  studentId: string
+  schoolId: string
+  window: { from: string; to: string } | null
+}) {
   const { t: tAcad, i18n } = useTranslation('academics')
   const language = i18n?.language
   const today = useSchoolToday()
-  const thirtyDaysAgo = addIsoDays(today, -30)
+  const startDate = window?.from ?? addIsoDays(today, -30)
+  const endDate = window?.to ?? today
+  const { data: policyData } = useAttendancePolicy(schoolId)
+  const policy = useMemo<CountingPolicy>(
+    () => ({
+      attendingCategories: policyData?.countingPolicy?.attendingCategories,
+      excusedTreatment: policyData?.countingPolicy?.excusedTreatment,
+    }),
+    [policyData],
+  )
 
   const { data: records, isLoading, error: trendError } = useStudentAttendance({
     studentId,
-    startDate: thirtyDaysAgo,
-    endDate: today,
+    startDate,
+    endDate,
     enabled: !!studentId,
   })
 
@@ -181,10 +199,9 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
     let totalDays = 0
     let presentDays = 0
     return sorted.map((record) => {
-      totalDays++
-      if (record.status === 'present' || record.status === 'late' || record.status === 'remote') {
-        presentDays++
-      }
+      const day = atSchool([{ studentId, status: record.status }], policy)
+      totalDays += day.marked
+      presentDays += day.present
       const rate = totalDays > 0 ? (presentDays / totalDays) * 100 : 0
       return {
         date: record.date,
@@ -194,7 +211,7 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
         total: totalDays,
       }
     })
-  }, [records, language])
+  }, [records, language, policy, studentId])
 
   if (isLoading) {
     return <div className="h-40 bg-surface-secondary rounded-xl animate-pulse" />
@@ -696,7 +713,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
             <ExternalLink className="w-3 h-3" />
           </Link>
         </div>
-        <AttendanceTrendChart studentId={student.studentId} />
+        <AttendanceTrendChart studentId={student.studentId} schoolId={schoolId} window={glance.window} />
         <AttendanceDailyStrip studentId={student.studentId} schoolId={schoolId} />
         {attendanceRate != null && attendanceRate < 90 && (
           <div className="mt-3 p-3 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border))]">
