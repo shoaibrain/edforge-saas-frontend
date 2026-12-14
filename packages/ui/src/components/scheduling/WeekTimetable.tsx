@@ -17,7 +17,7 @@ export interface WeekTimetableCell {
 export interface WeekTimetableProps {
   label: string
   days: ReadonlyArray<{ id: string; label: string }>
-  periods: ReadonlyArray<{ id: string; label: string; time?: string }>
+  periods: ReadonlyArray<{ id: string; label: string; time?: string; note?: string }>
   cells: readonly WeekTimetableCell[]
   supportLabel?: string
   className?: string
@@ -48,6 +48,7 @@ export function WeekTimetable({ label, days, periods, cells, supportLabel = 'Sup
               <th scope="row" className="px-1 py-1 text-left align-top">
                 <span className="block text-xs font-semibold text-[rgb(var(--text-primary))]">{p.label}</span>
                 {p.time && <span className="block text-2xs tabular-nums text-[rgb(var(--text-tertiary))]">{p.time}</span>}
+                {p.note && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">{p.note}</span>}
               </th>
               {days.map((d) => {
                 const here = at.get(`${d.id}|${p.id}`) ?? []
@@ -85,12 +86,13 @@ export interface WeekClassroom {
 /**
  * The grid's rows and cells from classrooms' meetings and the school's class
  * periods: only the periods something meets in, in the school's order, with
- * their times. Days are the school week. A meeting in a period the school no
+ * their times, and the period's set (the shift) when the week crosses more
+ * than one. Days are the school week. A meeting in a period the school no
  * longer has is left out.
  */
 export function weekFromMeetings(
   classrooms: readonly WeekClassroom[],
-  periods: ReadonlyArray<{ periodId: string; classPeriodName: string; startTime?: string; endTime?: string; sortOrder?: number }>,
+  periods: ReadonlyArray<{ periodId: string; classPeriodName: string; startTime?: string; endTime?: string; sortOrder?: number; periodSet?: string | null }>,
   schoolDays: readonly number[],
   dayLabel: (weekday: number) => string,
   clock: (time: string) => string = (t) => t,
@@ -106,9 +108,10 @@ export function weekFromMeetings(
       cells.push({ dayId: String(m.dayOfWeek), periodId: m.classPeriodId, title: c.title, subtitle: c.subtitle, support: c.support })
     }
   }
+  const sets = new Set([...used].map((id) => known.get(id)!.periodSet?.trim()).filter(Boolean))
   const rows = [...used]
     .map((id) => known.get(id)!)
     .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? '') || (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((p) => ({ id: p.periodId, label: p.classPeriodName, time: p.startTime && p.endTime ? `${clock(p.startTime)}–${clock(p.endTime)}` : undefined }))
+    .map((p) => ({ id: p.periodId, label: p.classPeriodName, time: p.startTime && p.endTime ? `${clock(p.startTime)}–${clock(p.endTime)}` : undefined, note: sets.size > 1 ? p.periodSet?.trim() || undefined : undefined }))
   return { days: days.map((d) => ({ id: String(d), label: dayLabel(d) })), periods: rows, cells }
 }

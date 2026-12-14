@@ -46,6 +46,8 @@ export interface ShiftDraft {
   startsOn: string
   /** The shift's last day (YYYY-MM-DD); empty = no end. */
   endsOn: string
+  /** Period set the shift's new periods go in when the admin chose not to share its name's set. */
+  periodSet?: string
 }
 
 export interface ShiftPreset extends BellPreset {
@@ -58,6 +60,16 @@ export interface BlockNames {
 }
 
 const setKey = (value?: string | null) => value?.trim().toLowerCase() ?? ''
+const setOf = (draft: ShiftDraft) => draft.periodSet?.trim() || draft.name.trim()
+
+/** A set name no period uses yet, for the shift's own new periods. */
+export function freshSetName(draft: ShiftDraft, ctx: ShiftContext): string {
+  const used = new Set(ctx.periods.map((p) => setKey(p.periodSet)))
+  const base = `${draft.name.trim()} periods`
+  let name = base
+  for (let n = 2; used.has(setKey(name)); n++) name = `${base} ${n}`
+  return name
+}
 const byStart = <T extends { startTime: string }>(blocks: readonly T[]) => [...blocks].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
 let seq = 0
 const freshId = (prefix: string) => `${prefix}${++seq}`
@@ -276,7 +288,7 @@ const isAcademicType = (type: PeriodType) => type === 'instructional'
  * still in its old place; new periods go last.
  */
 export function planPeriods(draft: ShiftDraft, ctx: ShiftContext): PeriodWrite[] {
-  const set = draft.name.trim()
+  const set = setOf(draft)
   const classes = byStart(draft.blocks).filter((b) => !isBreak(b))
   const writes: PeriodWrite[] = []
   classes.forEach((block, sortOrder) => {
@@ -318,15 +330,24 @@ export function planPeriods(draft: ShiftDraft, ctx: ShiftContext): PeriodWrite[]
   return [...later, ...rest, ...writes.filter((w) => w.create)]
 }
 
+export interface SetOverlap {
+  a: string
+  b: string
+  set: string
+  from: string
+  to: string
+}
+
 /** The server refuses two ClassPeriods of one set that overlap: the shift's writes against the set's other periods. */
-export function setOverlaps(draft: ShiftDraft, ctx: ShiftContext, writes: readonly PeriodWrite[]): { a: string; b: string }[] {
-  const set = setKey(draft.name)
+export function setOverlaps(draft: ShiftDraft, ctx: ShiftContext, writes: readonly PeriodWrite[]): SetOverlap[] {
+  const set = setKey(setOf(draft))
+  if (!set) return []
   const bound = new Set(draft.blocks.map((b) => b.classPeriodId).filter(Boolean))
   const others = ctx.periods.filter((p) => setKey(p.periodSet) === set && !bound.has(p.periodId))
-  const out: { a: string; b: string }[] = []
+  const out: SetOverlap[] = []
   for (const w of writes) {
     for (const p of others) {
-      if (w.range.start < toMinutes(p.endTime) && toMinutes(p.startTime) < w.range.end) out.push({ a: w.name, b: p.classPeriodName })
+      if (w.range.start < toMinutes(p.endTime) && toMinutes(p.startTime) < w.range.end) out.push({ a: w.name, b: p.classPeriodName, set: p.periodSet ?? '', from: p.startTime, to: p.endTime })
     }
   }
   return out
@@ -381,7 +402,7 @@ export type Problem =
   | { kind: 'blocksOverlap'; a: string; b: string }
   | { kind: 'periodNameMissing' }
   | { kind: 'periodNameLong' | 'periodNameTwice' | 'periodTwice'; name: string }
-  | { kind: 'setOverlap'; a: string; b: string }
+  | ({ kind: 'setOverlap' } & SetOverlap)
 
 export function problemsOf(draft: ShiftDraft, ctx: ShiftContext, writes: readonly PeriodWrite[] = planPeriods(draft, ctx)): Problem[] {
   const out: Problem[] = []

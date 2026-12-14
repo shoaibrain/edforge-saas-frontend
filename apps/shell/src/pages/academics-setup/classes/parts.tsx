@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Sun, Sunrise } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits } from '@edforge/date-utils'
+import { localDigits, periodClockLabel } from '@edforge/date-utils'
 import { readApiError, readDomainCode } from '@edforge/api-client'
 import { Button, InlineAlert, cn, focusRing } from '@edforge/ui'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
@@ -24,11 +24,10 @@ export function useClassesText() {
   return { t, k, n, language }
 }
 
-/** "06:00" → "6:00", in the UI's digits. */
+/** "13:30" → "1:30 PM" (English) or "1:30" (Nepali), in the UI's digits: the one time format of the school day and the timetable. */
 export function clock(value: string | null, language: string): string {
   if (!value) return ''
-  const [h, m] = value.split(':')
-  return localDigits(`${Number(h)}:${m ?? '00'}`, language)
+  return localDigits(periodClockLabel(value, language), language)
 }
 
 export function hoursText(start: string | null, end: string | null, language: string): string {

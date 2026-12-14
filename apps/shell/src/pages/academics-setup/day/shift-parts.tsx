@@ -12,7 +12,7 @@ import type { PeriodType } from '@edforge/types/scheduling'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
 import { GradeChips, type GradeChip } from '@/components/scheduling/GradeChips'
 import { ClassPeriodPicker } from '@/components/scheduling/ClassPeriodPicker'
-import { BREAK_KINDS, CLASS_TYPES, NAME_MAX, WEEKDAYS, isGraded, replacedBy, ribbonPresets, type Problem } from './shift-draft'
+import { BREAK_KINDS, CLASS_TYPES, NAME_MAX, WEEKDAYS, freshSetName, isGraded, replacedBy, ribbonPresets, type Problem } from './shift-draft'
 import type { ShiftForm } from './useShiftForm'
 import { useSettings } from '@/lib/shell-context'
 import { DateField } from '../year/fields'
@@ -28,7 +28,17 @@ export function useShiftText() {
     const run = list.length > 2 && list.every((d, i) => i === 0 || d === list[i - 1]! + 1)
     return run ? f('daysRange', { from: weekdayName(list[0]!, language), to: weekdayName(list[list.length - 1]!, language) }) : list.map((d) => weekdayName(d, language, 'short')).join(', ')
   }
-  const problem = (p: Problem) => f(`problems.${p.kind}`, 'name' in p ? { name: p.name } : 'a' in p ? { a: p.a, b: p.b } : undefined)
+  const problem = (p: Problem) =>
+    f(
+      `problems.${p.kind}`,
+      p.kind === 'setOverlap'
+        ? { a: p.a, b: p.b, set: p.set || '—', from: text.time(p.from), to: text.time(p.to) }
+        : 'name' in p
+          ? { name: p.name }
+          : 'a' in p
+            ? { a: p.a, b: p.b }
+            : undefined,
+    )
   return { ...text, f, names, days, problem }
 }
 
@@ -65,7 +75,7 @@ function TextField({ label, help, wrapClassName, ...input }: { label: string; he
   )
 }
 
-function Problems({ list, text }: { list: Problem[]; text: ShiftText }) {
+function Problems({ list, text, onNewSet }: { list: Problem[]; text: ShiftText; onNewSet?: () => void }) {
   if (list.length === 0) return null
   return (
     <div className="flex flex-col gap-1">
@@ -74,6 +84,11 @@ function Problems({ list, text }: { list: Problem[]; text: ShiftText }) {
           {text.problem(p)}
         </p>
       ))}
+      {onNewSet && list.some((p) => p.kind === 'setOverlap') && (
+        <Button type="button" variant="outline" size="sm" className="min-h-11 self-start" onClick={onNewSet}>
+          {text.f('makeNewPeriods')}
+        </Button>
+      )}
     </div>
   )
 }
@@ -284,7 +299,7 @@ export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'f
       />
       {draft.blocks.length === 0 && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{f('noBlocks')}</p>}
       <BlockDetails form={form} schoolId={schoolId} text={text} />
-      <Problems list={problems} text={text} />
+      <Problems list={problems} text={text} onNewSet={() => form.set({ periodSet: freshSetName(form.draft, form.ctx) })} />
       {form.periods.isError && (
         <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">
           {f('periodsFailed')}

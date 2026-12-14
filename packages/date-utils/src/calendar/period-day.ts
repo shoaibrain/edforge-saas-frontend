@@ -116,3 +116,10 @@ export function periodClock(time: string): string {
   const h = Math.floor(total / 60) % 12 || 12
   return `${h}:${String(total % 60).padStart(2, '0')}`
 }
+
+/** A period's clock time with its day half in English ("6:55 AM", "2:25 PM"); Nepali keeps the plain school clock. */
+export function periodClockLabel(time: string, language?: string | null): string {
+  const total = minutesOf(time)
+  if (Number.isNaN(total) || /^ne(\b|[-_])/i.test(language ?? '')) return periodClock(time)
+  return `${periodClock(time)} ${total < 12 * 60 ? 'AM' : 'PM'}`
+}

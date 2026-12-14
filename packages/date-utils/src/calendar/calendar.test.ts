@@ -7,6 +7,7 @@ import {
   bsMonthName,
   nowPeriod,
   periodClock,
+  periodClockLabel,
   periodDay,
   schoolWeek,
   weekdayName,
@@ -175,5 +176,14 @@ describe('names', () => {
     expect(periodClock('13:45')).toBe('1:45')
     expect(periodClock('10:00:00')).toBe('10:00')
     expect(periodClock('12:30')).toBe('12:30')
+  })
+
+  it('names the day half in English and leaves Nepali on the school clock', () => {
+    expect(periodClockLabel('06:55', 'en')).toBe('6:55 AM')
+    expect(periodClockLabel('14:25', 'en')).toBe('2:25 PM')
+    expect(periodClockLabel('12:00', 'en')).toBe('12:00 PM')
+    expect(periodClockLabel('00:10', 'en-GB')).toBe('12:10 AM')
+    expect(periodClockLabel('14:25', 'ne')).toBe('2:25')
+    expect(periodClockLabel('nope', 'en')).toBe('nope')
   })
 })

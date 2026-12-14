@@ -350,6 +350,9 @@
       "family": "Family",
       "call": "Call {{name}}",
       "noGuardians": "No guardians added yet"
+    },
+    "week": {
+      "title": "Timetable"
     }
   },
   "studentsModule": {

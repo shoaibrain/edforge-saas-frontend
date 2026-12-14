@@ -7,6 +7,7 @@ export { layoutAllDay, type AllDayItem, type AllDaySegment, type AllDayWeek } fr
 export {
   periodDay,
   periodClock,
+  periodClockLabel,
   minutesOf,
   type PeriodDayOptions,
   type PeriodRow,

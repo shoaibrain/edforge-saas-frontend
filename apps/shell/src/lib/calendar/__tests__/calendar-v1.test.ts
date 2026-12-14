@@ -236,6 +236,15 @@ describe('v1 adapter', () => {
     expect(chunk.events.some((e) => e.title === 'Third term')).toBe(false)
   })
 
+  it('shows an exam once when the term block and the exam carry one name over spans that meet', () => {
+    const block = { id: 'blk:1', layer: 'terms' as const, role: 'exam' as const, title: 'Third Terminal exams', start: '2026-12-26', end: '2027-01-01' }
+    const exam = { id: 'exam:e1', layer: 'terms' as const, role: 'exam' as const, title: 'Third Terminal', start: '2026-12-28', end: '2026-12-31' }
+    const other = { id: 'exam:e2', layer: 'terms' as const, role: 'exam' as const, title: 'Unit test', start: '2026-12-28' }
+    const view = mergeRange([{ events: [block, exam, other] }], { start: '2026-12-01', end: '2027-01-31' }, ['terms'], { closed: () => 'Closed' })
+    expect(view.events.map((e) => e.title)).toEqual(['Third Terminal exams', 'Unit test'])
+    expect(view.events[0]).toMatchObject({ start: '2026-12-26', end: '2027-01-01' })
+  })
+
   it('reads the ledger with its blocks for closures, and blocks alone without them (#873)', async () => {
     const source = createV1Source(words, 'en')
     const all = source.reads(SCHOOL, ASHADH, ['events', 'closures', 'terms', 'staff'])

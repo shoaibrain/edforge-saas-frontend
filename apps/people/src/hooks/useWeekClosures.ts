@@ -38,6 +38,7 @@ interface ClassPeriodLite {
   startTime?: string
   endTime?: string
   sortOrder?: number
+  periodSet?: string | null
 }
 
 /** The school's class periods, for the times on a teacher's week; empty until read. */

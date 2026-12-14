@@ -15,6 +15,7 @@ import {
   shiftBlocks,
   successorDraft,
   setOverlaps,
+  freshSetName,
   type ShiftContext,
   type ShiftDraft,
 } from '../shift-draft'
@@ -116,9 +117,34 @@ describe('setOverlaps (only within one period set)', () => {
     draft.blocks = draft.blocks.filter((b) => b.classPeriodId !== 'cp-m4')
     draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks
     const writes = planPeriods(draft, ctx())
-    expect(setOverlaps(draft, ctx(), writes)).toEqual([{ a: 'Period 4', b: 'Period 4' }])
+    expect(setOverlaps(draft, ctx(), writes)).toEqual([{ a: 'Period 4', b: 'Period 4', set: 'Morning shift', from: '08:30', to: '09:10' }])
     const other = { ...draft, name: 'Day shift' }
     expect(setOverlaps({ ...other, blocks: [{ ...draft.blocks[0]!, classPeriodId: null, startTime: '10:30', endTime: '11:30' }] }, ctx(), planPeriods(other, ctx()))).toEqual([])
+  })
+})
+
+describe('setOverlaps: a nameless shift and a separate period set', () => {
+  const colliding = () => {
+    const draft = draftFromBell(MORNING)
+    draft.blocks = draft.blocks.filter((b) => b.classPeriodId !== 'cp-m4')
+    draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks
+    return draft
+  }
+
+  it('names no set while the shift has no name, so unset legacy periods cannot collide', () => {
+    const draft = { ...colliding(), name: '' }
+    const legacy = PERIODS.map((p) => ({ ...p, periodSet: null }))
+    expect(setOverlaps(draft, ctx(MORNING, legacy as typeof PERIODS), planPeriods(draft, ctx(MORNING, legacy as typeof PERIODS)))).toEqual([])
+  })
+
+  it('writes the shift\'s new periods into a fresh set when the admin chose to make new periods', () => {
+    const draft = colliding()
+    const set = freshSetName(draft, ctx())
+    expect(set).toBe('Morning shift periods')
+    const chosen = { ...draft, periodSet: set }
+    const writes = planPeriods(chosen, ctx())
+    expect(writes.find((w) => w.create)?.create?.periodSet).toBe(set)
+    expect(setOverlaps(chosen, ctx(), writes)).toEqual([])
   })
 })
 

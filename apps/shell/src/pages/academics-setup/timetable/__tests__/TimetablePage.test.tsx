@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   asked: [] as string[],
   navigate: vi.fn(),
   query: {} as Record<string, unknown>,
+  profile: null as unknown,
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate, useSearch: () => (state.date ? { date: state.date } : {}) }))
@@ -30,6 +31,9 @@ vi.mock('@/hooks/useSchoolTimetable', () => ({
     return state.query
   },
 }))
+
+vi.mock('@/hooks/useShiftProfile', () => ({ useShiftProfile: () => ({ data: state.profile }) }))
+vi.mock('@edforge/api-client/school-reads', () => ({ useSchoolEnabledGradeOptions: () => ({ options: [], labels: {} }) }))
 
 import SchoolTimetablePage, { SchoolTimetable } from '../index'
 
@@ -83,6 +87,7 @@ beforeEach(() => {
   state.asked = []
   state.navigate = vi.fn()
   state.query = service()
+  state.profile = null
   setDesktop({ width: 1440, height: 900 })
 })
 
@@ -106,14 +111,34 @@ describe('access', () => {
   })
 })
 
+describe('the shift of each grade group', () => {
+  it('names the shift each grade group follows on the chosen day', () => {
+    state.profile = {
+      gradeBells: [
+        { gradeLevels: ['1', '2'], bell: { bellScheduleId: 'b1', name: 'Morning shift' } },
+        { gradeLevels: ['9'], bell: { bellScheduleId: 'b2', name: 'Day shift' } },
+      ],
+    }
+    render(<SchoolTimetablePage />)
+    const list = screen.getByText('Shift for each grade group').closest('section') ?? document.body
+    expect(within(list as HTMLElement).getByText('Morning shift')).toBeInTheDocument()
+    expect(within(list as HTMLElement).getByText('Day shift')).toBeInTheDocument()
+  })
+
+  it('shows no shift list when the day has no graded shifts', () => {
+    render(<SchoolTimetablePage />)
+    expect(screen.queryByText('Shift for each grade group')).not.toBeInTheDocument()
+  })
+})
+
 describe('the day', () => {
   it("lists each period in order with its classes, then the server's teacher load", () => {
     render(<SchoolTimetable schoolId="school-hill" back={back} />)
     expect(screen.getByText('Morning shift · School default')).toBeInTheDocument()
-    const first = screen.getByRole('region', { name: 'Period 1 · 10:00 – 10:45' })
+    const first = screen.getByRole('region', { name: 'Period 1 · 10:00 AM – 10:45 AM' })
     expect(within(first).getByText('Class 6 A')).toBeInTheDocument()
     expect(within(first).getByText('English · Anita Rai · 8')).toBeInTheDocument()
-    const second = screen.getByRole('region', { name: 'Period 2 · 10:45 – 11:30' })
+    const second = screen.getByRole('region', { name: 'Period 2 · 10:45 AM – 11:30 AM' })
     expect(within(second).getByText('Class 7 B')).toBeInTheDocument()
     expect(within(first).getByText('1 class')).toBeInTheDocument()
     const load = screen.getByRole('region', { name: 'Teacher load' })

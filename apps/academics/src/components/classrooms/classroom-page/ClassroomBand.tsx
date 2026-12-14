@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { AvatarStack, OverviewPanel, PulseBand, PulseSection, WeekTimetable, cn, weekFromMeetings, type CrayonHue } from '@edforge/ui'
-import { localDigits, periodClock, useSchoolDate } from '@edforge/date-utils'
+import { localDigits, periodClockLabel, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useSectionRoster } from '../../../hooks/useSections'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
@@ -74,7 +74,7 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
   // Head row: Today · Sunday 21 Mangsir · Science 10:30 · the topic.
   const headParts: string[] = [format(today, 'weekday')]
   if (glance.dayOff) headParts.push(glance.dayOff.name ?? k('head.noSchool'))
-  else if (period?.kind === 'today') headParts.push(subject ? k('head.at', { subject, time: localDigits(periodClock(period.start), language) }) : localDigits(periodClock(period.start), language))
+  else if (period?.kind === 'today') headParts.push(subject ? k('head.at', { subject, time: localDigits(periodClockLabel(period.start, language), language) }) : localDigits(periodClockLabel(period.start, language), language))
   else if (period?.kind === 'notToday') headParts.push(k('head.notToday'))
   if (glance.topic) headParts.push(glance.topic)
 
@@ -192,7 +192,6 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
 /** The classroom's week (#1051): its meetings by day and period, with the bell's times. Left out until there is one. */
 function ClassroomWeek({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
   const { k, language } = useBandText()
-  const { t } = useAcademicsI18n()
   const periods = useSchoolClassPeriods(schoolId)
   const { days } = useSchoolDays(schoolId)
   const week = useMemo(() => {
@@ -201,10 +200,10 @@ function ClassroomWeek({ section, schoolId }: { section: SectionResponseDto; sch
       [{ title: section.courseName?.trim() || section.courseCode || '', meetings }],
       periods.data?.items ?? [],
       days.map((d) => DAY_IDS.indexOf(d)),
-      (weekday) => t(`classrooms.page.days.${DAY_IDS[weekday]}`),
-      (time) => localDigits(periodClock(time), language),
+      (weekday) => weekdayName(weekday, language, 'short'),
+      (time) => localDigits(periodClockLabel(time, language), language),
     )
-  }, [section, days, periods.data, t, language])
+  }, [section, days, periods.data, language])
   if (week.cells.length === 0) return null
   return (
     <OverviewPanel title={k('week.title')}>
