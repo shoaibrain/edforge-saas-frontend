@@ -18,12 +18,15 @@ const never = () => new Promise(() => {})
 
 let flags: Record<string, boolean> = {}
 let canDelete = true
+let canCreate = true
+let gradeParam: string | undefined
+let classPeriodList: Array<Record<string, unknown>> | undefined
 vi.mock('@edforge/abac', async () => ({
   ...(await vi.importActual<object>('@edforge/abac')),
   useAcadFlag: (flag: string) => flags[flag] ?? false,
-  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: canDelete }),
+  useResourcePermissions: () => ({ view: true, create: canCreate, edit: true, delete: canDelete }),
 }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({ grade: gradeParam }) }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
 }))
@@ -79,7 +82,7 @@ vi.mock('../../../../hooks/useScheduleResources', () => ({
   useSchoolLocations: () => ({ data: { items: [{ locationId: 'r-204', roomNumber: 'Room 204', capacity: 30, isActive: true }] } }),
   useSchoolClassPeriods: () => ({
     data: {
-      items: [
+      items: classPeriodList ?? [
         { periodId: 'early', classPeriodName: 'Early', startTime: '08:00', endTime: '08:45', sortOrder: 0, isAcademic: true },
         { periodId: 'p1', classPeriodName: 'Period 1', startTime: '10:00', endTime: '10:45', sortOrder: 1, isAcademic: true },
         { periodId: 'p2', classPeriodName: 'Period 2', startTime: '10:45', endTime: '11:30', sortOrder: 2, isAcademic: true },
@@ -133,6 +136,9 @@ describe('ClassroomFormPage', () => {
     vi.clearAllMocks()
     flags = {}
     courseList = COURSES
+    canCreate = true
+    gradeParam = undefined
+    classPeriodList = undefined
     schoolHours = { startTime: '10:00', endTime: '16:00' }
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
@@ -222,6 +228,35 @@ describe('ClassroomFormPage', () => {
     schoolHours = null
     render(<ClassroomFormPage mode="create" />)
     expect(screen.getAllByText('Early').length).toBeGreaterThan(0)
+  })
+
+  it('shows the read-only notice instead of the form to someone who may not create classrooms', () => {
+    canCreate = false
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.getByText(/can't add one/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Create classroom/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+  })
+
+  it('chooses the course when the grade in the link has exactly one', async () => {
+    gradeParam = '7'
+    courseList = COURSES.filter((c) => c.courseId !== 'c-eng')
+    render(<ClassroomFormPage mode="create" />)
+    await waitFor(() => expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('Science 7 A'))
+    expect(screen.getByRole('button', { name: /^Course/ })).toHaveTextContent('Science 7')
+  })
+
+  it('lists only the courses that cover the grade in the link, and leaves the choice to the person', async () => {
+    gradeParam = '7'
+    courseList = [...COURSES, { courseId: 'c-math', courseCode: 'MATH-9', courseName: 'Maths 9', gradeLevels: ['9'], isActive: true }]
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await user.click(screen.getByRole('button', { name: /^Course/ }))
+    expect(await screen.findByRole('option', { name: /Science 7/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /English/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Maths 9/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Retired course/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('')
   })
 
   it('labels a period row with its period set', () => {

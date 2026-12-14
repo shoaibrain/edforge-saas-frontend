@@ -9,8 +9,8 @@ import { Blocks, ChevronRight, DoorOpen, Plus, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MobilePageFrame, SegmentedControl, cn, focusRing, type MobilePageBack } from '@edforge/ui'
 import type { ClassesViewProps } from './DeskClasses'
-import { checkHref, checkText } from './DeskClasses'
-import type { GradeRow } from './grades'
+import { canActOnCheck, checkHref, checkSearch, checkText } from './DeskClasses'
+import type { CheckItem, GradeRow } from './grades'
 import { groupByStage } from './stages'
 import { Bubble, NEW_CLASSROOM_HREF, ShiftIcon, StageIcon, stageSpan, useClassesText } from './parts'
 
@@ -28,7 +28,7 @@ function Stat({ icon: Icon, tone, value, label }: { icon: LucideIcon; tone: stri
   )
 }
 
-function Row({ row, first, canEdit, onOpen }: { row: GradeRow; first: boolean; canEdit: boolean; onOpen: (code: string) => void }) {
+function Row({ row, first, canEdit, canAddClassroom, onOpen }: { row: GradeRow; first: boolean; canEdit: boolean; canAddClassroom: boolean; onOpen: (code: string) => void }) {
   const { k, n } = useClassesText()
   const sub = row.classrooms === null ? '' : row.classrooms.length === 0 ? k('noClassroomPhone') : k('studentsCount', { count: row.students ?? 0, n: n(row.students ?? 0) })
   const body = (
@@ -40,7 +40,7 @@ function Row({ row, first, canEdit, onOpen }: { row: GradeRow; first: boolean; c
       </span>
       <span className="flex flex-none flex-wrap justify-end gap-1">
         {row.classrooms?.length === 0 ? (
-          <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint))] px-2.25 text-xs font-semibold text-[rgb(var(--text-inverted))]">{k('addClassroomPill')}</span>
+          canAddClassroom && <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint))] px-2.25 text-xs font-semibold text-[rgb(var(--text-inverted))]">{k('addClassroomPill')}</span>
         ) : (
           row.classrooms?.map((c) => <Bubble key={c.sectionId} classroom={c} size="phone" />)
         )}
@@ -49,8 +49,8 @@ function Row({ row, first, canEdit, onOpen }: { row: GradeRow; first: boolean; c
   )
   const cls = cn('flex min-h-13 w-full items-center gap-2.5 px-3 py-1.5 text-left', !first && 'border-t border-[rgb(var(--separator))]')
   if (!canEdit) {
-    return row.classrooms?.length === 0 ? (
-      <Link to={NEW_CLASSROOM_HREF} className={cn(cls, focusRing)}>
+    return row.classrooms?.length === 0 && canAddClassroom ? (
+      <Link to={NEW_CLASSROOM_HREF} search={{ grade: row.code } as never} className={cn(cls, focusRing)}>
         {body}
       </Link>
     ) : (
@@ -64,7 +64,31 @@ function Row({ row, first, canEdit, onOpen }: { row: GradeRow; first: boolean; c
   )
 }
 
-export function PhoneClasses({ data, state, caption, canOpen, canAdd, onOpen, onAdd, back }: ClassesViewProps & { back: MobilePageBack }) {
+function CheckBanner({ checks, actionable }: { checks: CheckItem[]; actionable: boolean }) {
+  const { k, n } = useClassesText()
+  const first = checks[0]!
+  const cls = cn('flex min-h-11 items-center gap-2.5 rounded-[14px] bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-[rgb(var(--state-warning-fg))]')
+  const body = (
+    <>
+      <span aria-hidden="true" className="grid h-6.5 w-6.5 flex-none place-items-center rounded-full bg-[rgb(var(--state-warning-mark))] text-phone-footnote font-extrabold text-[rgb(var(--text-inverted))]">
+        {n(checks.length)}
+      </span>
+      <span className="flex-1 text-phone-footnote leading-4.25">
+        <b>{k('toCheckBanner')}</b> · {checks.slice(0, 2).map((c) => checkText(c, k).title).join(', ')}
+      </span>
+      {actionable && <ChevronRight className="h-4 w-4 flex-none" aria-hidden="true" />}
+    </>
+  )
+  return actionable ? (
+    <Link to={checkHref(first)} search={checkSearch(first)} className={cn(cls, focusRing)}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  )
+}
+
+export function PhoneClasses({ data, state, caption, canOpen, canAdd, canAddClassroom, canEditShift, onOpen, onAdd, back }: ClassesViewProps & { back: MobilePageBack }) {
   const { k, n } = useClassesText()
   const [filter, setFilter] = useState(ALL)
   const shiftKey = (id: string | null, name: string) => id ?? `name:${name}`
@@ -101,18 +125,7 @@ export function PhoneClasses({ data, state, caption, canOpen, canAdd, onOpen, on
           </div>
 
           {first && (
-            <Link
-              to={checkHref(first)}
-              className={cn('flex min-h-11 items-center gap-2.5 rounded-[14px] bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-[rgb(var(--state-warning-fg))]', focusRing)}
-            >
-              <span aria-hidden="true" className="grid h-6.5 w-6.5 flex-none place-items-center rounded-full bg-[rgb(var(--state-warning-mark))] text-phone-footnote font-extrabold text-[rgb(var(--text-inverted))]">
-                {n(data.checks.length)}
-              </span>
-              <span className="flex-1 text-phone-footnote leading-4.25">
-                <b>{k('toCheckBanner')}</b> · {data.checks.slice(0, 2).map((c) => checkText(c, k).title).join(', ')}
-              </span>
-              <ChevronRight className="h-4 w-4 flex-none" aria-hidden="true" />
-            </Link>
+            <CheckBanner checks={data.checks} actionable={canActOnCheck(first, { canAddClassroom, canEditShift })} />
           )}
 
           {data.shifts.length > 1 && (
@@ -146,7 +159,7 @@ export function PhoneClasses({ data, state, caption, canOpen, canAdd, onOpen, on
               </h2>
               <div className="overflow-hidden rounded-[14px] bg-[rgb(var(--background-secondary))]">
                 {group.items.map((row, i) => (
-                  <Row key={row.code} row={row} first={i === 0} canEdit={canOpen} onOpen={onOpen} />
+                  <Row key={row.code} row={row} first={i === 0} canEdit={canOpen} canAddClassroom={canAddClassroom} onOpen={onOpen} />
                 ))}
               </div>
             </section>

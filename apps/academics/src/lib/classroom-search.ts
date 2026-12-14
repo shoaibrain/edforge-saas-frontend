@@ -46,3 +46,13 @@ export function parseClassroomSearch(search: Record<string, unknown>): Classroom
     type: opt(z.enum(['assignment', 'quiz', 'question', 'material']), search.type),
   }
 }
+
+/** The Add classroom page's URL state: the grade the classroom is for, from a grade's Add first class link. */
+export interface ClassroomCreateSearch {
+  grade?: string
+}
+
+export function parseClassroomCreateSearch(search: Record<string, unknown>): ClassroomCreateSearch {
+  const grade = opt(z.string().regex(/^[A-Za-z0-9-]{1,8}$/), search.grade)
+  return grade ? { grade } : {}
+}

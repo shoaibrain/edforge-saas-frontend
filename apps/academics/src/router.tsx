@@ -49,7 +49,7 @@ import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch }
 import { ClassroomsModule } from './routes/classrooms'
 import { parseClassroomsSearch } from './lib/school/classrooms-search'
 import { ClassroomDetailPage } from './routes/classrooms/$sectionId'
-import { parseClassroomSearch } from './lib/classroom-search'
+import { parseClassroomCreateSearch, parseClassroomSearch } from './lib/classroom-search'
 import { SectionCreatePage } from './routes/classrooms/create'
 import { SectionEditPage } from './routes/classrooms/$sectionId.edit'
 
@@ -161,6 +161,7 @@ const classroomsCreateRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/create',
     component: SectionCreatePage,
+    validateSearch: parseClassroomCreateSearch,
 })
 
 // Detail: /classrooms/$sectionId

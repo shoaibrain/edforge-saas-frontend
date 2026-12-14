@@ -100,7 +100,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  perms.granted = new Set(['view:scheduling', 'edit:scheduling', 'edit:gradelevels'])
+  perms.granted = new Set(['view:scheduling', 'create:scheduling', 'edit:scheduling', 'edit:gradelevels'])
   route.search = {}
   svc.grades = ['NUR', '1', '2', '11']
   svc.labels = {}
@@ -135,8 +135,8 @@ describe('desktop (DeskClasses)', () => {
     const aside = await screen.findByRole('complementary', { name: '3 to check' })
     expect(within(aside).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ["Nursery B has no class teacherAttendance can't be takenAssign", '/academics/classrooms/s-nb/edit'],
-      ['Grade 2 has no classNeeded before enrolmentAdd', '/academics/classrooms/create'],
-      ['Grade 11 has no classNeeded before enrolmentAdd', '/academics/classrooms/create'],
+      ['Grade 2 has no classNeeded before enrolmentAdd', '/academics/classrooms/create?grade=2'],
+      ['Grade 11 has no classNeeded before enrolmentAdd', '/academics/classrooms/create?grade=11'],
     ])
   })
 
@@ -160,6 +160,30 @@ describe('desktop (DeskClasses)', () => {
     expect(await screen.findByText(/Ask a principal or an organization admin to change them/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add a grade/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Nursery' })).not.toBeInTheDocument()
+  })
+
+  it('opens the new classroom form on the grade that has none', async () => {
+    renderPage()
+    await screen.findByRole('heading', { level: 2, name: /Early years/ })
+    const links = screen.getAllByRole('link', { name: 'Add first class' })
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/academics/classrooms/create?grade=2', '/academics/classrooms/create?grade=11'])
+    expect(screen.getByRole('link', { name: /Move grades between shifts/ })).toBeInTheDocument()
+  })
+
+  it('shows no Add, Move or Create controls to someone who may not create classrooms', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText(/Ask a principal or an organization admin to change them/)).toBeInTheDocument()
+    expect(screen.getAllByText('No class yet, so no one can enrol')).toHaveLength(2)
+    expect(screen.getByText('Grade 2 has no class')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add first class' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Add a class to/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Move grades between shifts/ })).not.toBeInTheDocument()
+    const aside = screen.getByRole('complementary', { name: '3 to check' })
+    expect(within(aside).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(aside).queryByText('Add')).not.toBeInTheDocument()
+    expect(within(aside).queryByText('Assign')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /create/ })).not.toBeInTheDocument()
   })
 
   it('opens the grade form from a grade, and the new grade form from Add a grade', async () => {
@@ -267,6 +291,16 @@ describe('phone (PhoneClasses)', () => {
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'Grades and classes', primaryAction: { label: 'Add a grade' } })
     chrome!.primaryAction!.onPress()
     expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/classes', search: { grade: 'new' }, replace: false })
+  })
+
+  it('shows no Add classroom pill or link to someone who may not create classrooms', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText('To check')).toBeInTheDocument()
+    expect(screen.queryByText('Add classroom')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Grade 11/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /to check/i })).not.toBeInTheDocument()
+    expect(screen.getAllByText('No classroom yet')).toHaveLength(2)
   })
 
   it('opens the grade sheet and saves from it', async () => {

@@ -19,7 +19,7 @@
 import { readDomainCode } from '@edforge/api-client/errors'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
   FormProvider,
   SelectField,
@@ -173,7 +173,23 @@ export interface ClassroomFormPageProps {
   section?: SectionWave1
 }
 
-export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
+export function ClassroomFormPage(props: ClassroomFormPageProps) {
+  const { t } = useAcademicsI18n()
+  const canCreate = useResourcePermissions('scheduling').create
+  if (props.mode === 'create' && !canCreate) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-6 py-6">
+        <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{t('classrooms.page.createTitle')}</h1>
+        <InlineAlert variant="info" className="mt-4">
+          {t('classrooms.page.readOnlyCreate')}
+        </InlineAlert>
+      </div>
+    )
+  }
+  return <ClassroomForm {...props} />
+}
+
+function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback((key: string, values?: Record<string, unknown>) => t(`classrooms.page.${key}`, values), [t])
   const navigate = useNavigate()
@@ -184,6 +200,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const { data: staffData, isSuccess: staffLoaded } = useSchoolStaff(schoolId)
   const { data: roomData } = useSchoolLocations(schoolId)
   const { data: periodData } = useSchoolClassPeriods(schoolId)
+  const { grade: forGrade } = useSearch({ strict: false }) as { grade?: string }
   const { days, hours } = useSchoolDays(schoolId)
   const createMutation = useCreateSection()
   const updateMutation = useUpdateSection()
@@ -285,6 +302,17 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const dayLabels = useMemo(() => Object.fromEntries(days.map((d) => [d, tp(`days.${d}`)])), [days, tp])
 
   const activeCourses = useMemo(() => courses.filter((c) => c.isActive !== false), [courses])
+  const gradeCourses = useMemo(
+    () => (forGrade && !isEdit ? activeCourses.filter((c) => c.gradeLevels?.includes(forGrade)) : []),
+    [activeCourses, forGrade, isEdit],
+  )
+  const courseChoices = gradeCourses.length > 0 ? gradeCourses : activeCourses
+  const gradeApplied = useRef(false)
+  useEffect(() => {
+    if (gradeApplied.current || gradeCourses.length === 0) return
+    gradeApplied.current = true
+    if (gradeCourses.length === 1 && !getValues('courseId')) setValue('courseId', gradeCourses[0]!.courseId, { shouldDirty: false })
+  }, [gradeCourses, getValues, setValue])
   const course = courses.find((c) => c.courseId === values.courseId)
   const year = years.find((y) => y.yearId === values.academicYearId)
   const yearName = yearLabel(year)
@@ -691,7 +719,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   name="courseId"
                   label={tp('fields.course')}
                   placeholder={tp('fields.coursePlaceholder')}
-                  options={activeCourses.map((c) => ({ value: c.courseId, label: `${c.courseName} · ${c.courseCode}` }))}
+                  options={courseChoices.map((c) => ({ value: c.courseId, label: `${c.courseName} · ${c.courseCode}` }))}
                   emptyMessage={tp('fields.noCourses')}
                   emptyAction={coursesLoading ? undefined : { label: tp('fields.addCourse'), onSelect: () => leave(() => navigate({ to: '/curriculum/create' })) }}
                   helperText={

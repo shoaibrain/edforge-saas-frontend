@@ -3058,6 +3058,7 @@
       "backToClassrooms": "Back to classrooms",
       "createTitle": "Add classroom",
       "createLede": "A classroom is a course taught in a year, by named teachers, in a room, at set times. Clashes with other classrooms show before you save.",
+      "readOnlyCreate": "You can see classrooms but can't add one. Ask a principal or an organization admin to add a classroom.",
       "stepState": {
         "done": "Complete",
         "error": "Needs a fix"
