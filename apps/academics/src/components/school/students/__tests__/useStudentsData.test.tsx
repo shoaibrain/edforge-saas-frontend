@@ -14,7 +14,7 @@ const students = [
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }) }))
 const rosterArgs = vi.fn()
 let canViewAttendance = true
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: () => canViewAttendance }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: (_action: string, resource: string) => resource === 'scheduling' || canViewAttendance }))
 let familiesAllowed = true
 let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
 const familiesArgs = vi.fn()

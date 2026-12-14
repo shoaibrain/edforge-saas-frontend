@@ -51,6 +51,7 @@ import {
   type ListSearch,
   type PulseTone as Tone,
 } from '@edforge/ui'
+import { isRefusal } from '@edforge/api-client/errors'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -327,7 +328,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
 
   const marks = data.todayMarks
   const selectedRows = students.filter((s) => selection.isSelected(s.studentId))
-  const state = listStateOf({ loading: data.loading.roster, error: data.rosterError, count: shown.length, filtered: filterOn || students.length > 0 })
+  const state = listStateOf({ loading: data.loading.roster, error: data.rosterError, denied: isRefusal(data.rosterError) && shown.length === 0, count: shown.length, filtered: filterOn || students.length > 0 })
   const colSpan = columns.length + 2
 
   return (
@@ -361,29 +362,31 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
             />
           )}
         </PulseSection>
-        <PulseSection
-          tone="teal"
-          label={t('school.students.hero.today')}
-          // The school's enrolled count, as Academics shows it (#976 QA P0-2); figure parity compares it.
-          value={marks ? <Figure name="marked" value={`${marks.marked}/${marks.total}`}>{String(marks.marked)}</Figure> : '—'}
-          unit={marks ? t('school.students.hero.ofMarked', { total: marks.total }) : t('school.students.hero.noMarks')}
-          caption={marks ? t('school.students.hero.presentAbsent', { present: marks.present, absent: marks.absent }) : undefined}
-          action={
-            <button type="button" className={GO} onClick={() => navigate({ to: '/', search: {} as never })}>
-              {t('school.students.hero.openAttendance')} →
-            </button>
-          }
-        >
-          {marks && (
-            <StackBar
-              label={t('school.students.hero.todayBar', { marked: marks.marked, total: marks.total })}
-              parts={[
-                { value: marks.marked, tone: 'done' },
-                { value: Math.max(0, marks.total - marks.marked), tone: 'rest' },
-              ]}
-            />
-          )}
-        </PulseSection>
+        {data.attendanceOn && (
+          <PulseSection
+            tone="teal"
+            label={t('school.students.hero.today')}
+            // The school's enrolled count, as Academics shows it (#976 QA P0-2); figure parity compares it.
+            value={marks ? <Figure name="marked" value={`${marks.marked}/${marks.total}`}>{String(marks.marked)}</Figure> : '—'}
+            unit={marks ? t('school.students.hero.ofMarked', { total: marks.total }) : t('school.students.hero.noMarks')}
+            caption={marks ? t('school.students.hero.presentAbsent', { present: marks.present, absent: marks.absent }) : undefined}
+            action={
+              <button type="button" className={GO} onClick={() => navigate({ to: '/', search: {} as never })}>
+                {t('school.students.hero.openAttendance')} →
+              </button>
+            }
+          >
+            {marks && (
+              <StackBar
+                label={t('school.students.hero.todayBar', { marked: marks.marked, total: marks.total })}
+                parts={[
+                  { value: marks.marked, tone: 'done' },
+                  { value: Math.max(0, marks.total - marks.marked), tone: 'rest' },
+                ]}
+              />
+            )}
+          </PulseSection>
+        )}
         <TodoCards variant="fix" items={fixItems} active={{ check }} onApply={(_key, value) => setFilter('check', value)} />
       </PulseBand>
 

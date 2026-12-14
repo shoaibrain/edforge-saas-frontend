@@ -22,10 +22,11 @@ const { server } = (await import(/* @vite-ignore */ SERVER_MODULE)) as { server:
 // A well-formed (unsigned) token, so the API client reads its tenant without a warning.
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'ten-1' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
+const denied = vi.hoisted(() => new Set<string>())
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
-    usePermission: () => true,
+    usePermission: (_action: string, resource: string) => !denied.has(resource),
     useResourcePermissions: () => ({ create: false }),
     // A principal: the family list is open to this role.
     ABACContext: createContext({ user: { globalRole: 'User', assignments: { 'sch-1': 'Principal' } }, isFullAccess: false }),
@@ -70,6 +71,7 @@ const log = ({ request }: { request: Request }) => {
 }
 
 beforeEach(() => {
+  denied.clear()
   asked = []
   families = familyRows()
   server.events.on('request:start', log)
@@ -131,5 +133,22 @@ describe('Students list requests (A1)', () => {
     const familyReads = asked.filter((u) => u.startsWith(`/academics/schools/${SCHOOL}/families`))
     expect(familyReads).toEqual([`/academics/schools/${SCHOOL}/families?limit=200&includeMembers=true`])
     expect(asked.filter((u) => /\/families\/[^/?]+\/members/.test(u))).toEqual([])
+  })
+
+  it('an accountant (no scheduling or attendance) asks for neither enrichment, no sections, and shows no today figure', async () => {
+    denied.add('scheduling')
+    denied.add('attendance')
+    const { result } = renderHook(() => useStudentsData(SCHOOL), { wrapper })
+    await waitFor(() => expect(result.current.loading.roster).toBe(false))
+
+    expect(result.current.attendanceOn).toBe(false)
+    expect(result.current.todayMarks).toBeNull()
+    expect(result.current.classrooms).toBeNull()
+    expect(result.current.loading.classrooms).toBe(false)
+    expect(result.current.students).toHaveLength(120)
+    const lists = asked.filter((u) => u.startsWith('/academics/students?'))
+    expect(lists).toHaveLength(1)
+    expect(decodeURIComponent(lists[0])).not.toContain('include=')
+    expect(asked.filter((u) => u.startsWith('/academics/sections'))).toEqual([])
   })
 })

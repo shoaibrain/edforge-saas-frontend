@@ -13,7 +13,7 @@ import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-clien
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
-import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
@@ -249,7 +249,8 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
   const window = rosterLeaveWindow(today)
   const readsLeave = isLead && !!reads.leave
   const leave = useSchoolLeave(schoolId, window.from, window.to, readsLeave)
-  const sections = useSchoolSections(schoolId, year?.yearId, !!reads.classrooms)
+  const canViewClassrooms = usePermission('view', 'scheduling', schoolId ?? undefined)
+  const sections = useSchoolSections(schoolId, year?.yearId, !!reads.classrooms && canViewClassrooms)
   const isAdmin = useIsTenantAdmin()
   const accounts = useSchoolAccounts(schoolId, isAdmin && !!reads.accounts)
   const rows = useMemo(

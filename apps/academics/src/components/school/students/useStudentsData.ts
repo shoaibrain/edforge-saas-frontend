@@ -127,8 +127,11 @@ export function useAllStudents(
 }
 
 /** The include a reader may ask for: the attendance rate only with `attendance:view`. */
-export function studentListInclude(canViewAttendance: boolean): StudentListInclude[] {
-  return canViewAttendance ? ['sections', 'attendanceRate'] : ['sections']
+export function studentListInclude(canViewAttendance: boolean, canViewScheduling = true): StudentListInclude[] {
+  const include: StudentListInclude[] = []
+  if (canViewScheduling) include.push('sections')
+  if (canViewAttendance) include.push('attendanceRate')
+  return include
 }
 
 /**
@@ -180,10 +183,11 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   // One list read, asked once the year and term are known so its cache entry is stable.
   const canViewAttendance = usePermission('view', 'attendance', schoolId)
+  const canViewScheduling = usePermission('view', 'scheduling', schoolId)
   const viewReady = !!schoolId && !yearLoading && (!yearId || !periods.isLoading)
   const view = useMemo<StudentListView>(
-    () => ({ include: studentListInclude(canViewAttendance), academicYearId: yearId ?? undefined, termId: termId ?? undefined }),
-    [canViewAttendance, yearId, termId],
+    () => ({ include: studentListInclude(canViewAttendance, canViewScheduling), academicYearId: yearId ?? undefined, termId: termId ?? undefined }),
+    [canViewAttendance, canViewScheduling, yearId, termId],
   )
   const roster = useAllStudents(schoolId, view, viewReady)
   const { students, total, loading: rosterLoading } = roster
@@ -206,20 +210,20 @@ export function useStudentsData(schoolId: string): StudentsData {
     return map
   }, [rows])
   const classrooms = useMemo(() => {
-    if (!yearId || rosterLoading) return null
+    if (!yearId || rosterLoading || !canViewScheduling) return null
     return new Map(rows.map((r) => [r.studentId, r.sections?.length ?? 0]))
-  }, [yearId, rosterLoading, rows])
+  }, [yearId, rosterLoading, canViewScheduling, rows])
 
   const overview = useAcademicsOverview(schoolId || null, yearId ?? undefined)
   const summary = overview.todayAttendanceSummary
   const todayMarks = useMemo<TodayMarks | null>(() => {
     const school = schoolMarked(summary)
-    if (!summary || !school) return null
+    if (!canViewAttendance || !summary || !school) return null
     return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked: school.marked, total: school.enrolled }
-  }, [summary])
+  }, [summary, canViewAttendance])
 
   // This year's classrooms by title, for "Add to a classroom" (one read; the rows carry who is in which).
-  const { sections: yearSections } = useAllSchoolSections(schoolId, yearId ?? undefined)
+  const { sections: yearSections } = useAllSchoolSections(schoolId, canViewScheduling ? yearId ?? undefined : undefined)
   const sectionRefs = useMemo<ClassroomRef[]>(
     () =>
       yearSections
@@ -286,6 +290,6 @@ export function useStudentsData(schoolId: string): StudentsData {
     todayMarks,
     rosterError: roster.error,
     retryRoster: roster.retry,
-    loading: { roster: rosterLoading, rates: rosterLoading && canViewAttendance, classrooms: classrooms === null && !!yearId, families: families.isLoading, duplicates: canAdd && candidates.isLoading },
+    loading: { roster: rosterLoading, rates: rosterLoading && canViewAttendance, classrooms: classrooms === null && !!yearId && canViewScheduling, families: families.isLoading, duplicates: canAdd && candidates.isLoading },
   }
 }
