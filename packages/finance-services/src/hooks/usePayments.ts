@@ -940,6 +940,10 @@ export type DashboardSummaryFilters = {
   from?: string
   to?: string
   academicYear?: string
+  /** edforge#1768: send with finS6Contracts only. */
+  academicYearId?: string
+  /** `YYYY-MM` (BS on a BS school); edforge#1768. */
+  month?: string
 }
 
 export function useDashboardSummary(

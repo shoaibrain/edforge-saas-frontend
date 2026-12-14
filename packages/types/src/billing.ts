@@ -176,6 +176,13 @@ export interface StudentAccount {
   // dues stay in `openingBalanceRemaining`. Absent from an older server and
   // when the server could not read the invoices: never read absent as 0.
   overdueAmount?: number
+  /** edforge#1768 (list view path): absent on older servers. */
+  overdue?: boolean
+  oldestDaysLate?: number
+  nextDueDate?: string
+  studentNumber?: string
+  familyId?: string
+  familyName?: string
   openInvoiceCount?: number
   /** Earliest due date among the open invoices, and the days from it to today (school day); absent with `overdueAmount`. */
   oldestDueDate?: string
@@ -216,6 +223,14 @@ export interface StudentAccountSummary {
   totalPaid: number
   /** True when the server-side scan hit its ceiling; figures are partial. */
   truncated: boolean
+  /** edforge#1768: what is owed by how late, and previous dues apart. Absent on older servers or when open invoices could not be read. */
+  owed?: { total: number; notDue: number; d1_30: number; d31_60: number; d60plus: number; previousDues: number }
+  age?: { notDue: number; d1_30: number; d31_60: number; d60plus: number }
+  previousDues?: number
+  byGrade?: Array<{ gradeLevel: string; owed: number; late: number }>
+  advances?: { amount: number; accounts: number }
+  accounts?: { total: number; owes: number; late: number; previousDues: number; onAgreement: number; nothingOwed: number; neverBilled: number; owesNeverPaid: number; over60: number }
+  possibleDuplicates?: number
 }
 
 /**
@@ -721,6 +736,27 @@ export interface ActivateAgreementDto {
 export interface CancelAgreementDto {
   version: number
   reason?: string
+}
+
+/**
+ * Body for POST .../agreements/:id/cancel with `mode: 'end'` (edforge#1768).
+ * Send only with finS6Contracts: the live server's cancel ignores `mode`.
+ */
+export interface EndAgreementDto {
+  version: number
+  mode: 'end'
+  endMode: 'date' | 'termEnd' | 'mistake'
+  endsOn?: string
+  paidAhead?: { action: 'refund' | 'keep' }
+  reason: string
+}
+
+export interface EndAgreementResult {
+  agreement: Agreement
+  endsOn: string
+  /** A future end keeps the agreement active and shortens `effectiveTo`. */
+  scheduled: boolean
+  paidAhead: { amount: number; action?: 'refund' | 'keep' }
 }
 
 /** Query filter for the agreements list. */

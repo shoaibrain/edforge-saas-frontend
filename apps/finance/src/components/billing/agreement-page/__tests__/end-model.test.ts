@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { AgreementDetail } from '@edforge/types'
-import { endPlan } from '../end-model'
+import { endContractBody, endPlan } from '../end-model'
 
 const base = {
   effectiveFrom: '2026-09-01',
@@ -50,5 +50,19 @@ describe('endPlan', () => {
     expect(endPlan(base, { ...input, endsOn: '2026-08-01', ahead: 'keep' }).blocks).toContain('date')
     expect(endPlan(base, { ...input, endsOn: '2027-06-30', ahead: 'keep' }).blocks).toContain('date')
     expect(endPlan(base, { ...input, ahead: 'keep', reason: 'no' }).blocks).toEqual(['reason'])
+  })
+})
+
+describe('endContractBody (edforge#1768)', () => {
+  const plan = { aheadNeeded: false }
+  it('a dated end names its day and carries the paid-ahead choice only when money is paid ahead', () => {
+    expect(endContractBody(3, { when: 'date', endsOn: '2026-12-31', ahead: 'refund', reason: 'moved away', plan: { aheadNeeded: true } })).toEqual({
+      version: 3, mode: 'end', endMode: 'date', endsOn: '2026-12-31', paidAhead: { action: 'refund' }, reason: 'moved away',
+    })
+    expect(endContractBody(3, { when: 'date', endsOn: '2026-12-31', ahead: 'keep', reason: 'moved away', plan })).not.toHaveProperty('paidAhead')
+  })
+  it('term end and mistake carry no date', () => {
+    expect(endContractBody(1, { when: 'term', endsOn: '2026-12-31', ahead: null, reason: 'term over', plan })).toEqual({ version: 1, mode: 'end', endMode: 'termEnd', reason: 'term over' })
+    expect(endContractBody(1, { when: 'mistake', endsOn: null, ahead: null, reason: 'wrong child', plan }).endMode).toBe('mistake')
   })
 })

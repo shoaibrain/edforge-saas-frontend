@@ -285,6 +285,22 @@ export interface DashboardSummary {
   /** Payments counted in `totalCollected` (edforge#1766). Absent on older servers. */
   collectedPaymentCount?: number
   /**
+   * Per school-calendar month (BS on a BS school) of the year, from edforge#1768;
+   * only when the request carries `academicYearId` / `month`. Absent on older servers.
+   */
+  months?: Array<{
+    month: string
+    startDate: string
+    endDate: string
+    billed: number
+    paidOnBills: number
+    moneyIn: number
+    payments: number
+    byMethod: { cash: number; bank: number; cheque: number; wallet: number }
+  }>
+  /** Discounts given in the period (edforge#1768). */
+  discounts?: number
+  /**
    * Money collected against previous (opening) balances in the period. It is
    * cash received but not invoice revenue, so it is NOT part of
    * `totalCollected` or `collectionRate`. Absent on older servers.
@@ -400,6 +416,8 @@ export interface DashboardSummary {
     targets?: PaymentTarget[]
     /** The grade snapshotted on the payment; older payments don't have it. */
     gradeLevel?: string
+    /** Staff member who took it (edforge#1766). */
+    createdByName?: string
   }>
   recentInvoices: Array<{
     id: string

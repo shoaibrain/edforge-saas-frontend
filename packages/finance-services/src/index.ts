@@ -394,3 +394,41 @@ export { useInvoiceNumbers } from './hooks/useInvoiceNumbers'
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
 export { financeYearKeys, useYearInvoices, useYearInvoicePages, YEAR_INVOICE_PAGE, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
+
+export {
+  closeDrawer,
+  copyFeeYear,
+  endAgreement,
+  getAccountFamilies,
+  getAgreementsSummary,
+  getDrawerCloses,
+  getFeeCleanup,
+  getFeeDuplicates,
+  getInvoicesForecast,
+  getInvoicesUnbilled,
+  previewAgreement,
+} from './services/finance-views.service'
+export type {
+  AccountFamily,
+  AgreementStandard,
+  AgreementsSummary,
+  CopyYearRequest,
+  DrawerClose,
+  FeeCleanup,
+  FeeDuplicate,
+  InvoicesForecastResponse,
+  InvoicesUnbilledResponse,
+} from './services/finance-views.service'
+export {
+  useAccountFamilies,
+  useAgreementsSummary,
+  useCloseDrawer,
+  useCopyFeeYear,
+  useDrawerCloses,
+  useEndAgreement,
+  useFeeCleanup,
+  useFeeDuplicates,
+  useInvoicesForecast,
+  useInvoicesUnbilled,
+  usePreviewAgreement,
+} from './hooks/useFinanceViews'
