@@ -64,7 +64,10 @@ describe('right now', () => {
   })
 
   it('says before the first bell and after the last', () => {
-    expect(rightNow(cols, '05:30')).toEqual({ kind: 'before', start: '06:00' })
+    const before = rightNow(cols, '05:30')
+    expect(before).toMatchObject({ kind: 'before', start: '06:00' })
+    if (before?.kind !== 'before') throw new Error('before')
+    expect(before.arrivals.map((c) => [c.name, c.start])).toEqual([['Morning shift', '06:00'], ['Day shift', cols.find((c) => c.name === 'Day shift')!.start]])
     expect(rightNow(cols, '16:00')).toEqual({ kind: 'after' })
   })
 })

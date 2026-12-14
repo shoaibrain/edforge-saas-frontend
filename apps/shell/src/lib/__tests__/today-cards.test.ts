@@ -162,6 +162,13 @@ describe('Needs you, one line each (T-4)', () => {
     expect(needsYouRows('principal', { classesNotMarked: 2, staffCantSignIn: 6, examResults: 2 }).map((r) => r.id)).toEqual(['classes', 'examResults', 'signIns'])
   })
 
+  it('setup problems come first for a principal and after the getting-started row for an admin (FE#1050)', () => {
+    expect(needsYouRows('principal', { classesNotMarked: 2, setupProblems: 3 })).toEqual([{ id: 'setupProblems', count: 3 }, { id: 'classes', count: 2, mine: false }])
+    expect(needsYouRows('admin', { setup: { done: 1, total: 4, href: '/x' }, setupProblems: 1 }).map((r) => r.id)).toEqual(['setup', 'setupProblems'])
+    expect(needsYouRows('admin', { setupProblems: 0 })).toEqual([])
+    expect(needsYouRows('teacher', { setupProblems: 3 })).toEqual([])
+  })
+
   it('a teacher sees up to two classes by name, more as one count', () => {
     const two = [{ sectionId: 'a', name: '7 B' }, { sectionId: 'b', name: '8 A' }]
     expect(needsYouRows('teacher', { myClassesNotMarked: two })).toEqual([

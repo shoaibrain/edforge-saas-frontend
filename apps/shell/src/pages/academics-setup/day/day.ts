@@ -122,14 +122,15 @@ export function span(columns: readonly DayColumn[]): { start: string; end: strin
 }
 
 export type RightNow =
-  | { kind: 'before'; start: string }
+  /** `arrivals`: each shift's first bell, earliest first, when the day has more than one. */
+  | { kind: 'before'; start: string; arrivals: DayColumn[] }
   | { kind: 'after' }
   | { kind: 'in'; now: { column: DayColumn; block: BellBlock | null; endsIn: number }[]; next: DayColumn | null }
 
 export function rightNow(columns: readonly DayColumn[], now: string): RightNow | null {
   const whole = span(columns)
   if (!whole) return null
-  if (now < whole.start) return { kind: 'before', start: whole.start }
+  if (now < whole.start) return { kind: 'before', start: whole.start, arrivals: columns.length > 1 ? [...columns].sort((a, b) => a.start.localeCompare(b.start)) : [] }
   if (now >= whole.end) return { kind: 'after' }
   const at = toMinutes(now)
   const open = columns

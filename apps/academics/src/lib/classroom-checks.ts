@@ -154,10 +154,12 @@ export function evaluateClassroomChecks(input: ClassroomCheckInput): ClassroomCh
   const clashCheck = (reason: BusyCell['reason'], id: string): ClassroomCheck => {
     const found = clashes.filter((c) => c.reason === reason)
     if (found.length === 0) return { id, status: 'ok', key: reason === 'teacher' ? 'teacherFree' : 'roomFree' }
-    const first = found[0]
+    // A co-teacher or support teacher on either side is the school's own arrangement (FE#1050): a warning, not a refusal.
+    const hard = found.filter((c) => c.reason === 'room' || (c.leads && c.staffId === draft.primaryTeacherId))
+    const first = hard[0] ?? found[0]
     return {
       id,
-      status: 'error',
+      status: hard.length > 0 ? 'error' : 'warn',
       key: reason === 'teacher' ? 'teacherClash' : 'roomClash',
       values: {
         teacher: first.staffId ? name(first.staffId) : '',

@@ -327,13 +327,15 @@ export type NeedRow =
   | { id: 'draftInvoices'; count: number }
   /** A freshly onboarded school's setup, the getting-started checklist as one row (S9-07): its next step. */
   | { id: 'setup'; done: number; total: number; href: string }
+  /** Setup problems only the school can decide (FE#1050), listed on School setup. */
+  | { id: 'setupProblems'; count: number }
 
-type NeedKind = 'setup' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices'
+type NeedKind = 'setup' | 'setupProblems' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
 export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
-  admin: ['setup', 'classes', 'signIns', 'overdueAccounts', 'examResults', 'noClasswork'],
-  principal: ['classes', 'examResults', 'signIns', 'noClasswork'],
+  admin: ['setup', 'setupProblems', 'classes', 'signIns', 'overdueAccounts', 'examResults', 'noClasswork'],
+  principal: ['setupProblems', 'classes', 'examResults', 'signIns', 'noClasswork'],
   teacher: ['classes', 'noClasswork', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
 }
@@ -357,6 +359,8 @@ export interface NeedsInput {
   draftInvoices?: number | null
   /** The school's setup while it is unfinished and not dismissed; null when not shown. */
   setup?: SetupProgress | null
+  /** The school's open setup problems; null when not known. */
+  setupProblems?: number | null
 }
 
 export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[] {
@@ -364,6 +368,8 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
     switch (kind) {
       case 'setup':
         return input.setup && input.setup.done < input.setup.total ? [{ id: 'setup', ...input.setup }] : []
+      case 'setupProblems':
+        return positive(input.setupProblems) ? [{ id: 'setupProblems', count: input.setupProblems }] : []
       case 'classes': {
         if (persona !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
         const mine = input.myClassesNotMarked ?? []

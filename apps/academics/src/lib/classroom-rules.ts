@@ -52,6 +52,8 @@ export interface BusyCell extends Meeting {
   sectionId: string
   /** The busy teacher, for teacher cells. */
   staffId?: string
+  /** The busy teacher is the other classroom's teacher of record (not a co-teacher or support teacher). */
+  leads?: boolean
 }
 
 export const TEACHER_LOAD_LIMIT = 30
@@ -180,7 +182,7 @@ export function busyCells(draft: ClassroomDraft, sections: readonly SectionLike[
     const sharedRoom = !!draft.locationId && s.locationId === draft.locationId
     if (sharedStaff.length === 0 && !sharedRoom) continue
     for (const m of meetingsOf(s, schoolDays)) {
-      for (const staffId of sharedStaff) cells.push({ ...m, reason: 'teacher', label, sectionId: s.sectionId, staffId })
+      for (const staffId of sharedStaff) cells.push({ ...m, reason: 'teacher', label, sectionId: s.sectionId, staffId, leads: staffId === s.primaryTeacherId })
       if (sharedRoom) cells.push({ ...m, reason: 'room', label, sectionId: s.sectionId })
     }
   }
