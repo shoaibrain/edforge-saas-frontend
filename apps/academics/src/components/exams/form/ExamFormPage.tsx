@@ -283,8 +283,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         if (draft.type !== i0.type) data.examType = draft.type as UpdateExamDto['examType']
         if (JSON.stringify(draft.grades) !== JSON.stringify(i0.grades)) data.gradeLevels = draft.grades
       }
+      // A paper sat outside the new dates would refuse the date move (409 EXAM_DATES_EXCLUDE_SITTINGS): clear its day first, then re-send it below.
+      const stranded = new Set(
+        data.startDate !== undefined || data.endDate !== undefined
+          ? savedPapers.filter((p) => { const d = sittingOf(p).sittingDate; return !!d && (d < draft.startDate || d > draft.endDate) }).map((p) => p.examCourseId)
+          : [],
+      )
+      for (const id of stranded) await updateExamCourse(exam.examId, id, { sittingDate: null, startTime: null, endTime: null } as unknown as UpdateExamCourseDto)
       if (Object.keys(data).length) await updateExam(exam.examId, ctx.schoolId, data)
-      const diff = diffPapers(savedPapers, draft.papers)
+      const base = savedPapers.map((p) => (stranded.has(p.examCourseId) ? { ...p, sittingDate: undefined, startTime: undefined, endTime: undefined } : p))
+      const diff = diffPapers(base, draft.papers)
       const failures: ErrorSummaryItem[] = []
       await mapLimit(diff.create, 3, async (p) => {
         try {

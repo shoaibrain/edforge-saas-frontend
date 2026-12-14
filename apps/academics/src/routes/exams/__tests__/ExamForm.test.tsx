@@ -1,7 +1,7 @@
 /**
  * Create and edit exam (E3): grade chips are the school's codes as stored
- * (custom codes kept); a course not taught in every exam grade can't be
- * added (R28); a draft saves without papers but can't be scheduled; saving
+ * (custom codes kept); a course taught in only some exam grades is their
+ * paper (B23, #1743); a draft saves without papers but can't be scheduled; saving
  * posts the exam, then its papers; a failed paper lands on the edit page with
  * the reason; an edit stops when someone else changed the exam; a Scheduled
  * exam's type and grades are locked.
@@ -150,6 +150,33 @@ describe('Edit exam', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText(/Someone else changed this exam/)).toBeInTheDocument()
     expect(apiPatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('Edit exam: moving the dates and a paper day together (#1743)', () => {
+  it('clears the stranded day, moves the exam, then sets the new day with its times', async () => {
+    params.current = { examId: 'dr' }
+    apiGet.mockImplementation(
+      examsApi((url) => {
+        if (url === '/academics/exams/dr') return makeExam({ examId: 'dr', examName: 'Third Terminal', status: 'draft', startDate: day(4), endDate: day(8), gradeLevels: ['9', '10'], version: 1 })
+        if (url.startsWith('/academics/exams/dr/courses')) return { items: [{ examCourseId: 'p1', examId: 'dr', courseId: 'c-math', courseName: 'Mathematics', maxMarks: 100, passingMarks: 35, creditHours: 5, sittingDate: day(5), startTime: '06:00', endTime: '09:00', version: 1 }], hasMore: false }
+        if (url === '/academics/exams/dr/scores') return { items: [], hasMore: false }
+        return undefined
+      }),
+    )
+    apiPatch.mockImplementation(async (_url: string, body: Record<string, unknown>) => ({ ...body, version: 2 }))
+    renderPage(<ExamEditPage />)
+    const dayPick = await screen.findByLabelText('Mathematics exam day')
+    fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
+    fireEvent.change(dayPick, { target: { value: day(11) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(3))
+    expect(apiPatch.mock.calls.map((c) => [c[0], c[1]])).toEqual([
+      ['/academics/exams/dr/courses/p1', { sittingDate: null, startTime: null, endTime: null }],
+      [expect.stringMatching(/^\/academics\/exams\/dr/), expect.objectContaining({ startDate: day(10), endDate: day(12) })],
+      ['/academics/exams/dr/courses/p1', { sittingDate: day(11), startTime: '06:00', endTime: '09:00' }],
+    ])
   })
 })
 
