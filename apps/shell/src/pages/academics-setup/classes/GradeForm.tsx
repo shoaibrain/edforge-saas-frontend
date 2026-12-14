@@ -65,7 +65,7 @@ export function GradeForm({ data, draft, yearName, canAddClassroom, onCancel }: 
           draft.submit()
         }}
       >
-        <GuidedFormLayout rail={<Rail data={data} draft={draft} yearName={yearName} onCancel={onCancel} />}>
+        <GuidedFormLayout rail={<Rail data={data} draft={draft} yearName={yearName} canAddClassroom={canAddClassroom} onCancel={onCancel} />}>
           <SaveError error={draft.save.error} onConfirmOverlap={() => draft.submit(true)} />
 
           <FormStep
