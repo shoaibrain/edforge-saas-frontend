@@ -42,6 +42,7 @@ import { addIsoDays, formatSchoolDate, useSchoolToday } from '@edforge/date-util
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useStudentAttendance } from '../../../hooks/useAttendance'
 import { RecordGlance } from './RecordGlance'
+import { StudentWeek } from './StudentWeek'
 import { useRecordGlance } from './useRecordGlance'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -674,6 +675,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
   return (
     <div className="space-y-6">
       <RecordGlance student={student} glance={glance} />
+      <StudentWeek studentId={student.studentId} schoolId={schoolId} academicYearId={currentYear?.yearId} />
 
       {/* Attendance Trend + Daily Strip */}
       <section>
