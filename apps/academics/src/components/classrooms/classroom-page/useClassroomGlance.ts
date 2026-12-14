@@ -68,6 +68,8 @@ export interface ClassroomGlance {
   isClassTeacher: boolean
   /** Names for the faces, in roster order; undefined while the roster loads, empty when it fails. */
   names: string[] | undefined
+  /** Student id + name pairs for the face stack, in roster order. */
+  faces?: { id: string; name: string }[] | undefined
   /** Today: marked, not marked, or not known yet (null). Null on a day off: nothing is owed. */
   taken: boolean | null
   /** Today is not a school day (a holiday or the weekly day off): its name, if any. Null on a school day or when unknown. */
@@ -190,6 +192,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
     teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
     names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),
+    faces: roster.isError ? [] : students?.map((s) => ({ id: s.studentId, name: s.studentName?.trim() || s.studentNumber || '' })),
     taken: day?.school === false ? null : takenToday(marked, seed?.recorded, students ? students.length : section.currentEnrollment ?? undefined),
     dayOff: day?.school === false ? { name: day.name } : null,
     attendanceFailed: records.isError,
