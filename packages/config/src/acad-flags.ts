@@ -16,13 +16,13 @@ export type AcadFlagState = 'off' | 'internal' | 'all'
 
 export const ACAD_UI_FLAGS = {
   acadPrePrimaryUnjudged: 'internal',
-  acadCourseArchive: 'internal',
+  acadCourseArchive: 'off',
   acadSectionClosedLock: 'internal',
   acadSectionStaffWrite: 'internal',
-  acadRederiveLetters: 'internal',
+  acadRederiveLetters: 'off',
   acadRollNumbers: 'internal',
-  acadTestRecords: 'internal',
-  acadStudentMerge: 'internal',
+  acadTestRecords: 'off',
+  acadStudentMerge: 'off',
   acadSharedContacts: 'internal',
   acadRegisterSections: 'internal',
   acadStandards: 'internal',
