@@ -111,7 +111,7 @@ export function PhoneInstallBanner({ dockVisible = true }: PhoneInstallBannerPro
                 type="button"
                 onClick={() => void install()}
                 className={cn(
-                  'min-h-10 rounded-xl border-0 bg-[rgb(var(--tint))] px-3.5 py-2 text-xs font-semibold text-white',
+                  'min-h-10 rounded-xl border-0 bg-[rgb(var(--tint))] px-3.5 py-2 text-xs font-semibold text-[rgb(var(--on-tint))]',
                   focusRingInset,
                 )}
               >
