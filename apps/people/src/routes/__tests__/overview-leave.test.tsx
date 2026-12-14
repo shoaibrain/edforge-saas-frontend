@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
+vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true, usePermission: () => true }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),

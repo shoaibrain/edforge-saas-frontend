@@ -16,9 +16,9 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useResourcePermissions } from '@edforge/abac'
+import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, Plus } from 'lucide-react'
-import { Button, PageHero, Tabs, useIsPhone } from '@edforge/ui'
+import { Button, ListState, PageHero, Tabs, useIsPhone } from '@edforge/ui'
 import { schoolToday, useSchoolDate } from '@edforge/date-utils'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -56,8 +56,18 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
 
 export function ClassroomsModule() {
   const isPhone = useIsPhone()
+  const schoolId = useActiveSchoolId() || undefined
+  const canViewClassrooms = usePermission('view', 'scheduling', schoolId)
+  const { t } = useAcademicsI18n()
   const search = useSearch({ strict: false }) as { tab?: string }
   const tab = search.tab || 'classrooms'
+  if (!canViewClassrooms) {
+    return (
+      <div className="mx-auto max-w-2xl p-6">
+        <ListState state="denied" list={t('school.tabs.classrooms')} />
+      </div>
+    )
+  }
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />
   // Phones get the list as its own screen, without the tab strip.
@@ -68,6 +78,7 @@ export function ClassroomsModule() {
 function ClassroomsPage() {
   const navigate = useNavigate()
   const schedPerms = useResourcePermissions('scheduling')
+  const canViewGrades = usePermission('view', 'grades')
   const schoolId = useActiveSchoolId() || ''
   const { t, formatNumber } = useAcademicsI18n()
   const { format } = useSchoolDate()
@@ -146,7 +157,9 @@ function ClassroomsPage() {
               </TabErrorBoundary>
             )}
 
-            {activeTab === 'gradebook' && (
+            {activeTab === 'gradebook' && !canViewGrades && <ListState state="denied" list={t('classrooms.tabs.gradebook')} />}
+
+            {activeTab === 'gradebook' && canViewGrades && (
               <TabErrorBoundary tabName={t('classrooms.tabs.gradebook')}>
                 <GradebookTab />
               </TabErrorBoundary>

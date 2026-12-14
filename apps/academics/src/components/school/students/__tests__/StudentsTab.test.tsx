@@ -689,6 +689,21 @@ describe('StudentsTab on the list board (S8-02)', () => {
     expect(retryRoster).toHaveBeenCalled()
   })
 
+  it('a refused list read (403) says the role has no access, never a connection error', () => {
+    rosterStudents = []
+    rosterError = new AxiosError('Forbidden', '403', undefined, undefined, { status: 403, data: { message: 'Permission denied: scheduling:view' } } as AxiosResponse)
+    const { container } = render(<StudentsTab />)
+    expect(container.querySelector('[data-list-state="denied"]')).not.toBeNull()
+    expect(screen.queryByText(/check your connection/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('without attendance access the Today figure is not rendered', () => {
+    attendanceOn = false
+    const { container } = render(<StudentsTab />)
+    expect(container.textContent).not.toMatch(/62\s*of\s*261|marked/i)
+  })
+
   it('filtered to nothing: names the search and the pressed item, with Clear search and Show all', async () => {
     search = { q: 'zzz', check: 'no_classroom' }
     const { container } = render(<StudentsTab />)
