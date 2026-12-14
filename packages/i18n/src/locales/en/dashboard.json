@@ -367,6 +367,7 @@
     "alerts": {
       "overdueTitle": "Late invoices — {{amount}} uncollected",
       "overdueDescription": "Collection rate is {{rate}}%. The late amount needs follow-up.",
+      "overdueNoRate": "Collection rate not known yet. The late amount needs follow-up.",
       "lowAttendance_one": "{{students}} student below {{threshold}}% attendance over the last {{days}} days",
       "lowAttendance_other": "{{students}} students below {{threshold}}% attendance over the last {{days}} days",
       "lowAttendanceAtLeast_one": "At least {{students}} student below {{threshold}}% attendance over the last {{days}} days",

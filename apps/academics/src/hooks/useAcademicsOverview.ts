@@ -311,6 +311,17 @@ export function useAtRiskStudents(
     refetchOnWindowFocus: false,
   })
 
-  const students = useMemo(() => (data ? [...data.alerts].sort((a, b) => (a.attendanceRate ?? 0) - (b.attendanceRate ?? 0)) : []), [data])
+  const students = useMemo(
+    () =>
+      data
+        ? [...data.alerts].sort((a, b) => {
+            if (a.attendanceRate == null && b.attendanceRate == null) return 0
+            if (a.attendanceRate == null) return 1
+            if (b.attendanceRate == null) return -1
+            return a.attendanceRate - b.attendanceRate
+          })
+        : [],
+    [data],
+  )
   return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading }
 }

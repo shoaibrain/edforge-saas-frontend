@@ -251,7 +251,7 @@ export function useHomeAlerts(
         id: 'finance-overdue',
         severity: 'critical',
         title: t('homeV2.alerts.overdueTitle', { amount: formatShort(financeSummary.overdue) }),
-        description: financeSummary.collectionRate != null ? t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate, language) }) : '',
+        description: financeSummary.collectionRate != null ? t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate, language) }) : t('homeV2.alerts.overdueNoRate'),
         href: '/finance/payments',
         module: 'finance',
       })

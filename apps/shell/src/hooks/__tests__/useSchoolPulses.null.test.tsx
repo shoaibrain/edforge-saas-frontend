@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
+import type * as HomeService from '../../services/home.service'
 
 const mocks = vi.hoisted(() => ({
   getCurrentAcademicYear: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock('../../lib/shell-context', () => ({
 }))
 
 vi.mock('../../services/home.service', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../services/home.service')>()
+  const actual = await importOriginal<typeof HomeService>()
   return {
     ...actual,
     getCurrentAcademicYear: mocks.getCurrentAcademicYear,

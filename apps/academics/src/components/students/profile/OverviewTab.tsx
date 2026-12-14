@@ -429,17 +429,18 @@ function CourseGradeCard({
             <div className="flex gap-0.5 mt-1.5 h-1.5 rounded-full overflow-hidden bg-surface-secondary">
               {categoryGrades.map((cat: any, i: number) => {
                 const pct = (cat.weight / totalWeight) * 100
-                const catPct = cat.percentage ?? 0
+                const catPct = cat.percentage as number | null | undefined
+                const rated = catPct != null
                 return (
                   <div
                     key={cat.categoryId || i}
-                    title={`${cat.categoryName}: ${catPct.toFixed(0)}% (${cat.weight}% weight)`}
+                    title={rated ? `${cat.categoryName}: ${catPct.toFixed(0)}% (${cat.weight}% weight)` : `${cat.categoryName}: — (${cat.weight}% weight)`}
                     // allow-presentation-style: data-driven category bar width + grade-band color
                     className="h-full transition-all"
                     style={{
                       width: `${pct}%`,
-                      backgroundColor: unjudged ? '#94a3b8' : catPct >= 90 ? '#10b981' : catPct >= 80 ? '#3b82f6' : catPct >= 70 ? '#f59e0b' : catPct >= 60 ? '#f97316' : catPct > 0 ? '#ef4444' : '#94a3b8',
-                      opacity: catPct > 0 ? 1 : 0.3,
+                      backgroundColor: unjudged || !rated ? '#94a3b8' : catPct >= 90 ? '#10b981' : catPct >= 80 ? '#3b82f6' : catPct >= 70 ? '#f59e0b' : catPct >= 60 ? '#f97316' : catPct > 0 ? '#ef4444' : '#94a3b8',
+                      opacity: rated && catPct > 0 ? 1 : 0.3,
                     }}
                   />
                 )

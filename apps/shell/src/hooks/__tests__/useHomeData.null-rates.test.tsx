@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
+import type * as HomeService from '../../services/home.service'
+import type * as FinanceServices from '@edforge/finance-services'
 
 const mocks = vi.hoisted(() => ({
   getAttendanceTrend: vi.fn(),
@@ -14,12 +16,12 @@ vi.mock('../../lib/shell-context', () => ({
 }))
 
 vi.mock('../../services/home.service', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../services/home.service')>()
+  const actual = await importOriginal<typeof HomeService>()
   return { ...actual, getAttendanceTrend: mocks.getAttendanceTrend }
 })
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@edforge/finance-services')>()
+  const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
     useDashboardSummary: (schoolId: string, opts: { academicYear?: string }, queryOpts?: { enabled?: boolean }) => {

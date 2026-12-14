@@ -46,7 +46,7 @@ export function cardStats(cards: readonly ResultCardResponseDto[] | null, scheme
     gradedAll: passed.length,
     withNg: failed.length,
     avgGpa: scheme === 'letter_gpa' ? mean(passed.map((c) => c.termGpa)) : null,
-    avgPct: scheme === 'division' ? mean(passed.map((c) => c.percentage ?? 0)) : null,
+    avgPct: scheme === 'division' ? mean(passed.map((c) => c.percentage).filter((p): p is number => p != null)) : null,
     noRemark: cards.filter((c) => !c.classTeacherRemark?.trim()).length,
     published: cards.filter((c) => c.status === 'published').length,
   }

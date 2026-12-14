@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
+import type * as DateUtils from '@edforge/date-utils'
+import type * as AcademicsService from '../../services/academics.service'
 
 const mocks = vi.hoisted(() => ({
   getDashboardOverview: vi.fn(),
@@ -12,12 +14,12 @@ vi.mock('@edforge/abac', () => ({
 }))
 
 vi.mock('@edforge/date-utils', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@edforge/date-utils')>()
+  const actual = await importOriginal<typeof DateUtils>()
   return { ...actual, useSchoolToday: () => '2026-12-14' }
 })
 
 vi.mock('../../services/academics.service', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../services/academics.service')>()
+  const actual = await importOriginal<typeof AcademicsService>()
   return { ...actual, getDashboardOverview: mocks.getDashboardOverview }
 })
 
