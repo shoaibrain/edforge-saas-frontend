@@ -37,6 +37,12 @@ export async function provisionPersonas({ bundle, call, schoolCode = 'QASARAS', 
         const path = spec.kind === 'student' ? '/users/student-accounts' : '/users/parent-accounts'
         const created = await call('POST', path, { ...base, schoolId, studentId: s.studentId })
         if (spec.kind === 'parent') {
+          const guardians = (await call('GET', `/academics/students/${s.studentId}?schoolId=${schoolId}`)).guardians ?? []
+          if (!guardians.some((g) => g.email?.toLowerCase() === email.toLowerCase())) {
+            await call('PATCH', `/academics/students/${s.studentId}?schoolId=${schoolId}`, {
+              guardians: [...guardians, { relationship: 'mother', firstName: 'Agent', lastName: 'Parent', email, isPrimary: guardians.length === 0, hasPortalAccess: false }],
+            }).catch((err) => log(`parent: guardian record not added (${err.message})`))
+          }
           await call('POST', `/academics/students/${s.studentId}/link-guardian?schoolId=${schoolId}`, { userId: created.userId, guardianEmail: email }).catch(
             (err) => log(`parent: guardian link not confirmed (${err.message})`),
           )
