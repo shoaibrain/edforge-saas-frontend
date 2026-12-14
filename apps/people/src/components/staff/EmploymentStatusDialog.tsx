@@ -25,8 +25,10 @@ import { isLifecycleResult } from '../../services/staff.service'
 import { ENDED_EMPLOYMENT, allowedNextStatuses, planLines, refusalAllowed, staffRefusal, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
 import { jobKey, teaches } from '../../lib/people'
 import { useStaffRefusal } from './useStaffRefusal'
+import { useLedOpenClasses } from '../../hooks/usePeopleData'
 
 const REASON_MAX = 255
+const CLASSES_SHOWN = 5
 const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const OUTLINE = cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
 
@@ -143,6 +145,12 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
         ...(leaving ? [{ id: 'keeps', kind: 'keep' as EffectKind, text: t('statusChange.keepsHistory') }] : []),
       ]
     : []
+  // #1736: a teacher who stops working keeps their open classes until the school picks someone else; warn, never block.
+  const stopsWorking = !!status && status !== 'active'
+  const led = useLedOpenClasses(staff.staffId, stopsWorking && !!staff.role && teaches(staff.role))
+  const classes = stopsWorking ? (led.data ?? []) : []
+  const classList = classes.slice(0, CLASSES_SHOWN).map((c) => c.label).join(', ')
+  const moreClasses = classes.length - CLASSES_SHOWN
   const note = leaving ? t('statusChange.rehireLater') : mode === 'rehire' ? t('statusChange.notSame') : undefined
   const label = plan?.scheduled ? t('lifecycle.schedule', { date: when(plan.effectiveDate) }) : status ? t(`statusChange.do.${mode === 'change' ? status : mode}`, { name }) : t('lifecycle.applyNow')
 
@@ -215,6 +223,11 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
           <p role="status" className="rounded-xl bg-[rgb(var(--background-primary))] px-3.5 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('statusChange.working')}</p>
         ) : plan ? (
           <>
+            {classes.length > 0 && (
+              <Callout tone="warning">
+                {t('statusChange.leadsClasses', { name, count: classes.length, list: moreClasses > 0 ? t('statusChange.classesMore', { list: classList, count: moreClasses }) : classList })}
+              </Callout>
+            )}
             <WhatHappens title={t('statusChange.whatOn', { date: format(plan.effectiveDate, 'monthDay') })} lines={lines.length ? lines : [{ id: 'none', kind: 'keep', text: t('lifecycle.plan.empty') }]} />
             {plan.scheduled && <Callout tone="neutral">{plan.effectiveDate === today ? t('lifecycle.plan.serverDayBehind') : t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })}</Callout>}
           </>

@@ -38,7 +38,8 @@
     "noClassPeriod": "A bell needs at least one class period, not only breaks.",
     "nameTaken": "Another bell already has this name. Pick a different name.",
     "writeContended": "Someone else changed the bells at the same moment. Nothing was saved. Try again.",
-    "backdatedSwap": "This bell starts on {{date}}, before today, so it would end other bells in the past. Nothing was saved."
+    "backdatedSwap": "This bell starts on {{date}}, before today, so it would end other bells in the past. Nothing was saved.",
+    "supersedes": "This school-wide bell would end the shift bells on {{date}}. Nothing was saved."
   },
   "bell": {
     "listLabel": "Bell times",
@@ -665,6 +666,14 @@
         "ends_one": "It ends {{names}} on the day before.",
         "ends_other": "It ends {{names}} on the day before.",
         "confirm": "Save anyway"
+      },
+      "supersede": {
+        "title": "Replace the shift bells?",
+        "body_one": "This school-wide bell starts on {{date}}. It takes over from this bell:",
+        "body_other": "This school-wide bell starts on {{date}}. It takes over from these bells:",
+        "line": "{{name}} ({{grades}})",
+        "ends": "They end on {{date}}, and every grade follows this bell from then on. Use this when the school goes back to one timetable for everyone.",
+        "confirm": "Replace and save"
       }
     },
     "hours": "Open {{from}} to {{to}}",
