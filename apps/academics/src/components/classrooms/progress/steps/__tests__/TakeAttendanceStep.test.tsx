@@ -9,7 +9,7 @@ import { TakeAttendanceStep } from '../TakeAttendanceStep'
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
 const persistLocally = vi.fn()
 const save = vi.fn(() => Promise.resolve())
-let records: Array<{ studentId: string; status: string; excuseReason?: string; notes?: string }> = []
+let records: Array<{ studentId: string; status: string; excuseReason?: string; notes?: string; version?: number }> = []
 let calendarDay: { isInstructionalDay: boolean; calendarEvents?: Array<{ description?: string; eventType: string }> } | null = { isInstructionalDay: true }
 let refusal: unknown = null
 const THREE = [
@@ -85,9 +85,9 @@ describe('TakeAttendanceStep', () => {
     }
     await user.click(screen.getByRole('button', { name: 'Save attendance' }))
     expect(persistLocally).toHaveBeenCalledWith([
-      { studentId: 's1', status: 'present', notes: '', excuseReason: undefined },
-      { studentId: 's2', status: 'present', notes: '', excuseReason: undefined },
-      { studentId: 's3', status: 'present', notes: '', excuseReason: undefined },
+      { studentId: 's1', status: 'present', notes: '', excuseReason: undefined, expectedVersion: 0 },
+      { studentId: 's2', status: 'present', notes: '', excuseReason: undefined, expectedVersion: 0 },
+      { studentId: 's3', status: 'present', notes: '', excuseReason: undefined, expectedVersion: 0 },
     ])
     expect(save).toHaveBeenCalled()
   })
@@ -185,8 +185,8 @@ describe('TakeAttendanceStep', () => {
     expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('corrects a past day: badges changes and counts them on the button', async () => {
-    records = [{ studentId: 's1', status: 'present' }, { studentId: 's2', status: 'present' }, { studentId: 's3', status: 'present' }]
+  it('corrects a past day: badges changes, counts them on the button, and sends the version it loaded', async () => {
+    records = [{ studentId: 's1', status: 'present' }, { studentId: 's2', status: 'present' }, { studentId: 's3', status: 'present', version: 4 }]
     const user = userEvent.setup()
     render(<Harness day="2026-11-17" />)
     expect(screen.getByRole('heading', { name: /Correct attendance/ })).toBeInTheDocument()
@@ -194,7 +194,7 @@ describe('TakeAttendanceStep', () => {
     await user.click(within(row('Chandan Gurung')).getByRole('radio', { name: 'Late' }))
     expect(screen.getByText('Changed')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save 1 correction' }))
-    expect(persistLocally).toHaveBeenCalledWith([{ studentId: 's3', status: 'late', notes: '', excuseReason: undefined }])
+    expect(persistLocally).toHaveBeenCalledWith([{ studentId: 's3', status: 'late', notes: '', excuseReason: undefined, expectedVersion: 4 }])
   })
 
   it('reads only on a day the calendar marks off', () => {

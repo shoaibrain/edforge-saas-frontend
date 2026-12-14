@@ -14,8 +14,12 @@
  * this device as a draft and restored after a reload (a queued save first,
  * then the draft, then the server); the draft is never sent. A queued save
  * that already matches the server is dropped, not sent again.
+ *
+ * Each sent row carries the version of the mark the teacher loaded
+ * (edforge#1659), so a mark someone else changed meanwhile comes back as a
+ * conflict: the teacher's mark stays in the draft beside "Use theirs".
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSectionRoster } from '../../../../../hooks/useSections'
@@ -23,6 +27,7 @@ import { useAttendancePolicy, useCalendarDate, usePresenceLocks } from '../../..
 import { useClearSectionAttendance, useRecordBulkSectionAttendance, useSectionAttendanceRecords } from '../../../../../hooks/useSectionAttendance'
 import { useOfflineAttendance } from '../../../../../hooks/useOfflineAttendance'
 import { clearMarkRefusal } from '../../../../../lib/grade-refusals'
+import { hasProblems, outcomeLines, ownedElsewhere, sortOutcomes } from '../../../../../lib/attendance-outcomes'
 import {
   LOCK_ALLOWED,
   applyBulk,
@@ -64,6 +69,12 @@ export interface UseRollCallOptions {
 }
 
 const PRESENT: RollEntry = { status: 'present', reason: '', note: '' }
+
+/** The loaded mark's version; 0 when none was shown. A server without versions gets none. */
+function expectedVersionOf(record: RollServerRecord | undefined): number | undefined {
+  if (!record) return 0
+  return typeof record.version === 'number' ? record.version : undefined
+}
 
 export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
@@ -109,19 +120,36 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   }, [locksQuery.data, sectionId])
   const lockedIds = useMemo(() => new Set(locked.keys()), [locked])
 
+  const [draft, setDraft] = useState<Record<string, RollEntry>>({})
+  const [loaded, setLoaded] = useState<Map<string, RollServerRecord> | null>(null)
+
   const offline = useOfflineAttendance({
     schoolId,
     sectionId,
     date: day,
-    onSave: async (recs) => {
-      await bulk.mutateAsync({ date: day, schoolId, sectionId, records: recs as never })
+    onSave: async (recs, mutationId) => {
+      const result = await bulk.mutateAsync({ date: day, schoolId, sectionId, records: recs, mutationId })
+      const sorted = sortOutcomes(recs.map((r) => r.studentId), result)
+      if (hasProblems(sorted)) {
+        const lines = outcomeLines(sorted, nameOfRef.current, t)
+        toast.warning(t('classrooms.progress.roll.outcome.title', { count: sorted.conflict.length + sorted.refused.length + sorted.retry.length, saved: sorted.saved.length }), {
+          description: lines.join(' '),
+        })
+        // Another classroom holds these students today: a mark other than Late or Excused can't stand here.
+        const owned = ownedElsewhere(sorted)
+        if (owned.length > 0) {
+          setDraft((prev) => {
+            const next = { ...prev }
+            for (const id of owned) delete next[id]
+            return next
+          })
+        }
+      }
+      return result
     },
   })
   const pending = offline.pending ?? null
   const kept = offline.draft ?? null
-
-  const [draft, setDraft] = useState<Record<string, RollEntry>>({})
-  const [loaded, setLoaded] = useState<Map<string, RollServerRecord> | null>(null)
   useEffect(() => {
     if (records.data && loaded === null) {
       const next: Record<string, RollEntry> = {}
@@ -176,6 +204,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, records.data])
   const conflicts = useMemo(() => (loaded ? rollConflicts(loaded, server, changedIds) : []), [loaded, server, changedIds])
+  const conflictSet = useMemo(() => new Set(conflicts), [conflicts])
   const counts = useMemo(() => rollCounts(ids, entries, lockedIds), [ids, entries, lockedIds])
   const needReasonIds = useMemo(() => ids.filter((id) => needsReason(entries[id])), [ids, entries])
 
@@ -189,6 +218,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   }, [dirty])
 
   const nameOf = useCallback((id: string) => students.find((s) => s.studentId === id)?.name ?? '', [students])
+  const nameOfRef = useRef(nameOf)
+  nameOfRef.current = nameOf
 
   const update = useCallback(
     (id: string, fn: (e: RollEntry) => RollEntry) => setDraft((prev) => ({ ...prev, [id]: fn(prev[id] ?? base(id)) })),
@@ -213,19 +244,36 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   )
   const restore = useCallback((snapshot: Record<string, RollEntry>) => setDraft(snapshot), [])
 
-  const useTheirs = useCallback(
-    () =>
-      setDraft((prev) => {
-        const next = { ...prev }
-        for (const id of conflicts) next[id] = entryFromServer(server.get(id))
-        return next
-      }),
-    [conflicts, server],
-  )
+  const useTheirs = useCallback(() => {
+    setDraft((prev) => {
+      const next = { ...prev }
+      for (const id of conflicts) next[id] = entryFromServer(server.get(id))
+      return next
+    })
+    // Their mark is now the one the teacher saw: a later change to it is checked against its version.
+    setLoaded((prev) => {
+      if (!prev) return prev
+      const next = new Map(prev)
+      for (const id of conflicts) {
+        const r = server.get(id)
+        if (r) next.set(id, r)
+        else next.delete(id)
+      }
+      return next
+    })
+  }, [conflicts, server])
 
   const toSend = useCallback(
-    () => changedRecords(ids, entries, server).map((r) => ({ studentId: r.studentId, status: r.status, notes: r.notes ?? '', excuseReason: r.excuseReason })),
-    [ids, entries, server],
+    () =>
+      changedRecords(ids, entries, server).map((r) => ({
+        studentId: r.studentId,
+        status: r.status,
+        notes: r.notes ?? '',
+        excuseReason: r.excuseReason,
+        // A row shown as changed elsewhere: Save means "keep mine" over the mark now on the server.
+        expectedVersion: expectedVersionOf(conflictSet.has(r.studentId) ? server.get(r.studentId) : loaded?.get(r.studentId)),
+      })),
+    [ids, entries, server, loaded, conflictSet],
   )
 
   const saveMarks = useCallback(() => {
@@ -328,6 +376,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
       savedAt: offline.savedAt ?? null,
       lastAttemptAt: offline.lastAttemptAt ?? null,
       refusal: offline.refusal ?? null,
+      outcome: offline.outcome ?? null,
     },
   }
 }

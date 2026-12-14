@@ -3809,7 +3809,15 @@
         "clearFailed": "Couldn't clear {{count}}: {{names}}",
         "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change.",
         "titleOf": "{{name}} attendance",
-        "unavailable": "Couldn't load this day's attendance in full, so nothing can be saved yet."
+        "unavailable": "Couldn't load this day's attendance in full, so nothing can be saved yet.",
+        "outcome": {
+          "title_one": "Saved {{saved}}. {{count}} student wasn't saved",
+          "title_other": "Saved {{saved}}. {{count}} students weren't saved",
+          "owned": "Already marked attending in another classroom today: {{names}}. Here you can only add Late or Excused.",
+          "notOnRoster": "Not in this classroom on this day: {{names}}.",
+          "refused": "Not saved: {{names}}.",
+          "retrying": "Not saved yet: {{names}}. Trying again shortly."
+        }
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
