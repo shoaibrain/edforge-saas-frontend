@@ -22,6 +22,7 @@ const ICON: Record<AttentionRow['kind'], LucideIcon> = {
   untimed_period: Clock,
   teacher_clash: Users,
   no_meetings: CalendarOff,
+  no_teacher: UserPlus,
   no_days_off: CalendarDays,
   small_roster: UserPlus,
   tax_ids: Receipt,

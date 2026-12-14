@@ -136,6 +136,14 @@ export function attentionRows(
           action: act('addPeriods', guidedEditHref(ids(item.sections), 'week'), count(item.sections)),
           children: item.sections.map((s) => child(s, [act('addPeriodsOne', guidedEditHref([s.sectionId], 'week'))])),
         }
+      case 'no_teacher':
+        return {
+          ...base,
+          title: t('setup.attention.noTeacher.title', count(item.sections)),
+          detail: t('setup.attention.noTeacher.detail'),
+          action: act('chooseTeachers', guidedEditHref(ids(item.sections), 'teachers'), count(item.sections)),
+          children: item.sections.map((s) => child(s, [act('chooseTeachers', guidedEditHref([s.sectionId], 'teachers'), { count: 1, n: n(1) })])),
+        }
       case 'no_days_off':
         return { ...base, title: t('setup.attention.noDaysOff.title'), detail: t('setup.attention.noDaysOff.detail'), action: act('addHolidays', ADD_HOLIDAY_HREF), children: [] }
       case 'small_roster':
@@ -215,6 +223,7 @@ export function groupClashes(items: readonly AttentionItem[]): AttentionItem[] {
 export const STEP_OF: Partial<Record<AttentionItem['kind'], SetupStepId>> = {
   inactive_teacher: 'classes',
   no_meetings: 'classes',
+  no_teacher: 'classes',
   teacher_clash: 'classes',
   small_roster: 'classes',
   untimed_period: 'day',
