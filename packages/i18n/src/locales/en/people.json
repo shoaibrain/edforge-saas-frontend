@@ -813,6 +813,13 @@
     "preview": "See what happens",
     "back": "Back",
     "applyNow": "Apply now",
+    "openClasses": {
+      "confirmBody_one": "{{name}} is the teacher of record on {{count}} open class. They will stay on those classes until the school picks someone else.",
+      "confirmBody_other": "{{name}} is the teacher of record on {{count}} open classes. They will stay on those classes until the school picks someone else.",
+      "confirmAction": "End employment anyway",
+      "unknownBody": "We could not check this person's classes. Try again.",
+      "retry": "Retry"
+    },
     "schedule": "Schedule for {{date}}",
     "applyToday": "Apply today instead",
     "confirmNow": "I understand {{name}} loses this access now.",

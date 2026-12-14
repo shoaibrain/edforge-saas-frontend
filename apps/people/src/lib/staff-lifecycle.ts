@@ -191,6 +191,30 @@ const REFUSALS: Record<string, { key: string; tone: RefusalTone }> = {
   STAFF_ALREADY_ARCHIVED: { key: 'archived', tone: 'info' },
 }
 
+export interface OpenClassSection {
+  schoolId: string
+  sectionId: string
+  name: string
+}
+
+/** 409 STAFF_LEADS_OPEN_CLASSES carries the open sections the teacher still leads. */
+export function openClassesFromRefusal(err: unknown): OpenClassSection[] | null {
+  const { status, code, payload } = readApiError(err)
+  if (status !== 409 || code !== 'STAFF_LEADS_OPEN_CLASSES') return null
+  const raw = (payload as { sections?: unknown } | undefined)?.sections
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (s): s is OpenClassSection =>
+      !!s && typeof s === 'object' && typeof (s as OpenClassSection).sectionId === 'string' && typeof (s as OpenClassSection).name === 'string',
+  )
+}
+
+/** 503 STAFF_CLASSES_UNKNOWN means the server could not finish reading the teacher's classes. */
+export function isClassesUnknownError(err: unknown): boolean {
+  const { status, code } = readApiError(err)
+  return status === 503 && code === 'STAFF_CLASSES_UNKNOWN'
+}
+
 /**
  * A staff write the server refused, in the same words wherever it shows; null
  * for an error to show as is. `name` is the staff member's first name.

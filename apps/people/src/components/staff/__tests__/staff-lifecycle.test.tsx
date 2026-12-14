@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
-import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
@@ -29,7 +29,7 @@ const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 const TZ = 'Asia/Kathmandu'
 const TODAY = schoolToday(TZ)
 const UTC_TODAY = new Date().toISOString().slice(0, 10)
-const LATER = '2026-12-15'
+const LATER = addIsoDays(TODAY, 5)
 const when = (day: string) => formatSchoolDate(day, 'medium', { calendar: 'bikram_sambat', timeZone: TZ, language: 'en', secondary: true })
 
 const STAFF = {
@@ -257,6 +257,97 @@ describe('EmploymentStatusDialog', () => {
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith("Asha's status changed while this was open. It has been reloaded.", { id: 'version-conflict' }))
     expect(onClose).toHaveBeenCalled()
   })
+
+  it('409 STAFF_LEADS_OPEN_CLASSES shows both class names and confirms with confirmOpenClasses: true', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiGet).mockImplementation(async (url: string) => {
+      if (url === '/schools') {
+        return {
+          items: [
+            { schoolId: 'school-hill', name: 'Hillside School', schoolCode: 'HS' },
+            { schoolId: 'school-valley', name: 'Valley School', schoolCode: 'VS' },
+          ],
+        }
+      }
+      return {}
+    })
+    let patches = 0
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
+      if (isDryRun(args)) return { outcome: 'planned', plan: plan({ effects: [] }) }
+      patches += 1
+      if (patches === 1) {
+        throw refused(409, 'STAFF_LEADS_OPEN_CLASSES', '/staff/staff-1/employment-status', {
+          sections: [
+            { schoolId: 'school-hill', sectionId: 'sec-1', name: 'Grade 7 English' },
+            { schoolId: 'school-valley', sectionId: 'sec-2', name: 'Grade 8 Math' },
+          ],
+        })
+      }
+      return { outcome: 'applied', staff: { ...STAFF, employmentStatus: 'resigned' }, plan: plan({ effects: [] }) }
+    })
+
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={onClose} />)
+    const dialog = await choose(user, 'Resigned')
+    await user.click(await within(dialog).findByRole('button', { name: 'Asha resigns' }))
+
+    expect(await within(dialog).findByText('Asha is the teacher of record on 2 open classes. They will stay on those classes until the school picks someone else.')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Grade 7 English/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Grade 8 Math/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'End employment anyway' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(apiPatch).toHaveBeenLastCalledWith(
+      '/staff/staff-1/employment-status',
+      expect.objectContaining({ employmentStatus: 'resigned', effectiveDate: TODAY, confirmOpenClasses: true }),
+    )
+  })
+
+  it('409 STAFF_LEADS_OPEN_CLASSES Cancel sends nothing more and closes', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
+      if (isDryRun(args)) return { outcome: 'planned', plan: plan({ effects: [] }) }
+      throw refused(409, 'STAFF_LEADS_OPEN_CLASSES', '/staff/staff-1/employment-status', {
+        sections: [{ schoolId: 'school-hill', sectionId: 'sec-1', name: 'Grade 7 English' }],
+      })
+    })
+
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={onClose} />)
+    const dialog = await choose(user, 'Resigned')
+    await user.click(await within(dialog).findByRole('button', { name: 'Asha resigns' }))
+    expect(await within(dialog).findByRole('button', { name: 'End employment anyway' })).toBeInTheDocument()
+
+    const callsBeforeCancel = mock(apiPatch).mock.calls.length
+    const cancelButtons = within(dialog).getAllByRole('button', { name: 'Cancel' })
+    await user.click(cancelButtons[0])
+    expect(onClose).toHaveBeenCalled()
+    expect(mock(apiPatch).mock.calls.length).toBe(callsBeforeCancel)
+  })
+
+  it('503 STAFF_CLASSES_UNKNOWN shows Retry without confirm and resends without confirmOpenClasses', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    let patches = 0
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
+      if (isDryRun(args)) return { outcome: 'planned', plan: plan({ effects: [] }) }
+      patches += 1
+      if (patches === 1) throw refused(503, 'STAFF_CLASSES_UNKNOWN', '/staff/staff-1/employment-status')
+      return { outcome: 'applied', staff: { ...STAFF, employmentStatus: 'resigned' }, plan: plan({ effects: [] }) }
+    })
+
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={onClose} />)
+    const dialog = await choose(user, 'Resigned')
+    await user.click(await within(dialog).findByRole('button', { name: 'Asha resigns' }))
+
+    expect(await within(dialog).findByText("We could not check this person's classes. Try again.")).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'End employment anyway' })).toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const lastBody = mock(apiPatch).mock.calls.at(-1)?.[1] as Record<string, unknown>
+    expect(lastBody.confirmOpenClasses).toBeUndefined()
+  })
 })
 
 describe('GiveLoginDialog', () => {
@@ -358,5 +449,78 @@ describe('ArchiveStaffDialog', () => {
     await user.click(within(await screen.findByRole('dialog', { name: 'Archive Asha Rai?' })).getByRole('button', { name: 'Archive' }))
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Asha is already archived. The list has been reloaded.', { id: 'version-conflict' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('409 STAFF_LEADS_OPEN_CLASSES shows both class names and confirms with confirmOpenClasses=true', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ to: 'terminated', effectiveDate: UTC_TODAY, effects: [{ kind: 'end_sessions' }] }) })
+    mock(apiDelete)
+      .mockRejectedValueOnce(
+        refused(409, 'STAFF_LEADS_OPEN_CLASSES', '/staff/staff-1', {
+          sections: [
+            { schoolId: 'school-hill', sectionId: 'sec-1', name: 'Grade 7 English' },
+            { schoolId: 'school-hill', sectionId: 'sec-2', name: 'Grade 8 Science' },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(undefined)
+
+    wrap(<ArchiveStaffDialog staff={STAFF} onClose={onClose} onEndEmployment={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Asha Rai' })
+    await user.click(await within(dialog).findByLabelText('I understand Asha loses this access today.'))
+    await user.click(within(dialog).getByRole('button', { name: 'Terminate today and archive' }))
+
+    expect(await within(dialog).findByText('Asha is the teacher of record on 2 open classes. They will stay on those classes until the school picks someone else.')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Grade 7 English/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Grade 8 Science/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'End employment anyway' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(apiDelete).toHaveBeenLastCalledWith('/staff/staff-1', { params: { terminate: 'true', confirmOpenClasses: 'true' } })
+  })
+
+  it('409 STAFF_LEADS_OPEN_CLASSES Cancel sends nothing more and closes', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ to: 'terminated', effectiveDate: UTC_TODAY, effects: [{ kind: 'end_sessions' }] }) })
+    mock(apiDelete).mockRejectedValueOnce(
+      refused(409, 'STAFF_LEADS_OPEN_CLASSES', '/staff/staff-1', {
+        sections: [{ schoolId: 'school-hill', sectionId: 'sec-1', name: 'Grade 7 English' }],
+      }),
+    )
+
+    wrap(<ArchiveStaffDialog staff={STAFF} onClose={onClose} onEndEmployment={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Asha Rai' })
+    await user.click(await within(dialog).findByLabelText('I understand Asha loses this access today.'))
+    await user.click(within(dialog).getByRole('button', { name: 'Terminate today and archive' }))
+    expect(await within(dialog).findByRole('button', { name: 'End employment anyway' })).toBeInTheDocument()
+
+    const deleteCalls = mock(apiDelete).mock.calls.length
+    const cancelButtons = within(dialog).getAllByRole('button', { name: 'Cancel' })
+    await user.click(cancelButtons[0])
+    expect(onClose).toHaveBeenCalled()
+    expect(mock(apiDelete).mock.calls.length).toBe(deleteCalls)
+  })
+
+  it('503 STAFF_CLASSES_UNKNOWN shows Retry without confirm and resends without confirmOpenClasses', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ to: 'terminated', effectiveDate: UTC_TODAY, effects: [{ kind: 'end_sessions' }] }) })
+    mock(apiDelete)
+      .mockRejectedValueOnce(refused(503, 'STAFF_CLASSES_UNKNOWN', '/staff/staff-1'))
+      .mockResolvedValueOnce(undefined)
+
+    wrap(<ArchiveStaffDialog staff={STAFF} onClose={onClose} onEndEmployment={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Asha Rai' })
+    await user.click(await within(dialog).findByLabelText('I understand Asha loses this access today.'))
+    await user.click(within(dialog).getByRole('button', { name: 'Terminate today and archive' }))
+
+    expect(await within(dialog).findByText("We could not check this person's classes. Try again.")).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'End employment anyway' })).toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(apiDelete).toHaveBeenLastCalledWith('/staff/staff-1', { params: { terminate: 'true' } })
   })
 })

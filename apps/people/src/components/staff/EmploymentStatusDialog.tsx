@@ -19,13 +19,14 @@ import { CalendarClock, CircleOff, LogOut, PauseCircle, RotateCcw, Sunset } from
 import { ChoiceChip } from '../people-ui/choices'
 import { Callout, WhatHappens, type EffectKind } from '../people-ui/kit'
 import type { Tone } from '../people-ui/tones'
-import type { EmploymentStatus, StaffResponseDto, UpdateEmploymentStatusDto } from '@aibrains/shared-types'
+import type { EmploymentStatus, StaffResponseDto } from '@aibrains/shared-types'
 import { staffKeys, usePreviewEmploymentStatus, useSchools, useUpdateEmploymentStatus } from '../../hooks'
-import { isLifecycleResult } from '../../services/staff.service'
-import { ENDED_EMPLOYMENT, allowedNextStatuses, planLines, refusalAllowed, staffRefusal, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
+import { isLifecycleResult, type EndEmploymentRequest } from '../../services/staff.service'
+import { ENDED_EMPLOYMENT, allowedNextStatuses, isClassesUnknownError, openClassesFromRefusal, planLines, refusalAllowed, staffRefusal, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
 import { jobKey, teaches } from '../../lib/people'
 import { useStaffRefusal } from './useStaffRefusal'
 import { useLedOpenClasses } from '../../hooks/usePeopleData'
+import { OpenClassesCallout, type OpenClassesPrompt } from './OpenClassesCallout'
 
 const REASON_MAX = 255
 const CLASSES_SHOWN = 5
@@ -69,6 +70,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
   const [date, setDate] = useState(today)
   const [reason, setReason] = useState('')
   const [allowed, setAllowed] = useState(() => allowedNextStatuses(staff.employmentStatus))
+  const [openClassesPrompt, setOpenClassesPrompt] = useState<OpenClassesPrompt | null>(null)
   const { fail, alert, clear } = useStaffRefusal({ staff, onReloaded: onClose })
 
   const name = staff.firstName
@@ -80,10 +82,11 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
   const busy = update.isPending
   const job = staff.role ? t(jobKey(staff.role), { defaultValue: staff.role }) : ''
 
-  const requestFor = (effectiveDate: string): UpdateEmploymentStatusDto => ({
+  const requestFor = (effectiveDate: string, confirmOpenClasses?: boolean): EndEmploymentRequest => ({
     employmentStatus: status as EmploymentStatus,
     effectiveDate,
     ...(reason.trim() && { reason: reason.trim() }),
+    ...(confirmOpenClasses ? { confirmOpenClasses: true } : {}),
   })
 
   /** The server's own list of allowed statuses replaces ours, and the record reloads. */
@@ -100,6 +103,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
   useEffect(() => {
     if (!status || !date) return
     clear()
+    setOpenClassesPrompt(null)
     preview.mutate(
       { staffId: staff.staffId, data: { employmentStatus: status, effectiveDate: date } },
       { onError: (err) => { if (staffRefusal(err, t, name)) refuse(err) } },
@@ -107,11 +111,12 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the dry run follows the status and the day only
   }, [status, date])
 
-  const apply = () => {
+  const apply = (confirmOpenClasses?: boolean) => {
     if (!plan || !status) return
     clear()
+    setOpenClassesPrompt(null)
     update.mutate(
-      { staffId: staff.staffId, data: requestFor(plan.effectiveDate) },
+      { staffId: staff.staffId, data: requestFor(plan.effectiveDate, confirmOpenClasses) },
       {
         onSuccess: (result) => {
           const values = { name: fullName, status: statusLabel(t, status) }
@@ -122,7 +127,18 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
           }
           onClose()
         },
-        onError: refuse,
+        onError: (err) => {
+          const sections = openClassesFromRefusal(err)
+          if (sections) {
+            setOpenClassesPrompt({ kind: 'confirm', sections })
+            return
+          }
+          if (isClassesUnknownError(err)) {
+            setOpenClassesPrompt({ kind: 'unknown' })
+            return
+          }
+          refuse(err)
+        },
       },
     )
   }
@@ -171,7 +187,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
           <button
             type="button"
             disabled={!plan || busy}
-            onClick={apply}
+            onClick={() => apply()}
             className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')}
           >
             {label}
@@ -181,6 +197,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
     >
       <div className="flex flex-col gap-3.5">
       {alert}
+      <OpenClassesCallout prompt={openClassesPrompt} name={name} schoolMap={schoolMap} busy={busy} onConfirm={() => apply(true)} onRetry={() => apply(false)} onCancel={close} />
       {opened !== 'change' && <p className="text-sm text-[rgb(var(--text-secondary))]">{t(`statusChange.describe.${opened}`, { name })}</p>}
       {opened === 'change' && (
         <div className="flex flex-col gap-3">
