@@ -1,16 +1,19 @@
 /**
  * "Add Nepal's public holidays" (S5-02): the PABSON seed list for the year's
  * BS year from `GET /holiday-seeds`, with its status (provisional until the
- * government confirms the dates). Holidays already on a date the year has
- * are left out; the rest are added one calendar block each, the seed's
- * `source` kept on every block.
+ * government confirms the dates). With holidays already in the year it is a
+ * review (#1070): a seed holiday that shares a day or a name with one of the
+ * year's holidays or breaks is listed as already there, beside the one that
+ * covers it, and is never written; only the rest are offered and added, one
+ * calendar block each, the seed's `source` kept on every block. A list that
+ * is another region's (`appliedFallback: 'country'`) says so before adding.
  */
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { Button, Drawer, GroupedList, InlineAlert, ListRow, Skeleton, StatusBadge } from '@edforge/ui'
 import type { PlanCalendar, PlanYear } from './plan'
-import { kindOf, seedHolidays, spanDays, useHolidaySeedList, useHolidayWrites, type HolidayBody, type PlanHoliday } from './holidays'
+import { kindOf, seedAgainstYear, seedHolidays, spanDays, useHolidaySeedList, useHolidayWrites, type HolidayBody, type PlanHoliday } from './holidays'
 import { WriteError } from './fields'
 
 interface PublicHolidaysProps {
@@ -29,14 +32,15 @@ export function PublicHolidaysPanel({ schoolId, year, bsYear, archetype, holiday
   const seeds = useHolidaySeedList(archetype, bsYear, true)
   const { addMany } = useHolidayWrites(schoolId, year.id)
   const seed = seeds.data?.seed ?? null
-  const taken = new Set(holidays.map((h) => h.date.slice(0, 10)))
-  const pending = seed ? seedHolidays(seed).filter((h) => !taken.has(h.date)) : []
+  const { add: pending, covered } = seed ? seedAgainstYear(seedHolidays(seed), holidays) : { add: [], covered: [] }
+  const fallback = seeds.data?.appliedFallback === 'country'
   const failed = addMany.data ?? []
   const n = (v: number) => localDigits(String(v), language)
   const yearText = n(bsYear)
   const when = (h: HolidayBody) =>
     h.endDate ? formatSchoolDateRange(h.date, h.endDate, 'monthDay', { calendar, language }) : formatSchoolDate(h.date, 'monthDay', { calendar, language })
 
+  const sameDay = (h: HolidayBody, by: PlanHoliday) => by.name === h.name && by.date === h.date && (by.endDate ?? by.date) === (h.endDate ?? h.date)
   const add = () =>
     addMany.mutate(pending, {
       onSuccess: (failures) => {
@@ -81,6 +85,8 @@ export function PublicHolidaysPanel({ schoolId, year, bsYear, archetype, holiday
               </StatusBadge>
               <span className="text-sm text-[rgb(var(--text-secondary))]">{seed.academicYearLabel}</span>
             </div>
+            {fallback && <InlineAlert variant="warning">{t('year.publicHolidays.fallback')}</InlineAlert>}
+            {covered.length > 0 && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('year.publicHolidays.alreadyIn', { count: covered.length, n: n(covered.length) })}</p>}
             {pending.length === 0 ? (
               <InlineAlert variant="success">{t('year.publicHolidays.allAdded')}</InlineAlert>
             ) : (
@@ -96,6 +102,17 @@ export function PublicHolidaysPanel({ schoolId, year, bsYear, archetype, holiday
                     />
                   )
                 })}
+              </GroupedList>
+            )}
+            {covered.length > 0 && (
+              <GroupedList variant="plain" header={t('year.publicHolidays.alreadyHeader', { count: covered.length, n: n(covered.length) })}>
+                {covered.map(({ seed: h, by }) => (
+                  <ListRow
+                    key={`${h.date}-${h.name}`}
+                    title={h.name}
+                    subtitle={sameDay(h, by) ? when(h) : t('year.publicHolidays.coveredBy', { name: by.name, when: when(by) })}
+                  />
+                ))}
               </GroupedList>
             )}
             {failed.length > 0 && (

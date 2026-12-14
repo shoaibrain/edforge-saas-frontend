@@ -29,7 +29,7 @@ import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCal
 import { invalidateAfterBlockWrite } from '@/lib/scheduling/invalidate'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import { useTenant } from '@/lib/shell-context'
-import type { PlanYear } from './plan'
+import type { PlanTerm, PlanYear } from './plan'
 
 export const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
 
@@ -172,18 +172,6 @@ export function holidayBody(draft: HolidayDraft, original?: PlanDay | null): Hol
   }
 }
 
-/** The holiday as it was, to create it back. */
-export function restoreBody(holiday: PlanDay): HolidayBody {
-  return {
-    name: holiday.name,
-    date: holiday.date,
-    ...(holiday.endDate && holiday.endDate !== holiday.date ? { endDate: holiday.endDate } : {}),
-    descriptor: holiday.descriptor,
-    eventType: holiday.eventType,
-    ...(holiday.source ? { source: holiday.source } : {}),
-  }
-}
-
 /** POST /calendar-blocks for a holiday in the year. */
 export function blockBody(schoolId: string, yearId: string, body: HolidayBody): CreateCalendarBlockDto {
   return {
@@ -260,7 +248,11 @@ export function useYearHolidays(schoolId: string, yearId: string) {
   })
 }
 
-/** An edit whose create failed: whether the original holiday was created back. */
+/**
+ * An edit that did not finish. `restored` is true when the holiday is still
+ * there as it was (the new one could not be made); false when the new one was
+ * made but the old one could not be removed, so both are listed.
+ */
 export class HolidayReplaceError extends Error {
   constructor(
     readonly failure: unknown,
@@ -268,6 +260,40 @@ export class HolidayReplaceError extends Error {
   ) {
     super('holiday replace failed')
   }
+}
+
+const overlaps = (a: { date: string; endDate?: string }, b: { date: string; endDate?: string }) =>
+  a.date.slice(0, 10) <= (b.endDate ?? b.date).slice(0, 10) && b.date.slice(0, 10) <= (a.endDate ?? a.date).slice(0, 10)
+const sameName = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, ' ') === b.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/**
+ * Splits the seed list against the year's holidays (#1070): a seed holiday
+ * is already there when any holiday or break of the year shares one of its
+ * days, or has its name, so a moved, renamed or inside-a-break holiday is
+ * never added twice. Only the rest are offered, and only they are written.
+ */
+export function seedAgainstYear(seed: readonly HolidayBody[], holidays: readonly PlanHoliday[]) {
+  const add: HolidayBody[] = []
+  const covered: { seed: HolidayBody; by: PlanHoliday }[] = []
+  for (const body of seed) {
+    const by = holidays.find((h) => overlaps(h, body)) ?? holidays.find((h) => sameName(h.name, body.name))
+    if (by) covered.push({ seed: body, by })
+    else add.push(body)
+  }
+  return { add, covered }
+}
+
+/** Each term with the calendar's exam block inside it, when the term has no exam week of its own (#1070). */
+export function termsWithCalendarExams(terms: readonly PlanTerm[], blocks: readonly CalendarBlockListItemDto[]): PlanTerm[] {
+  const exams = blocks
+    .filter((b) => b.blockDescriptor === 'exam_block')
+    .map((b) => ({ start: b.startDate.slice(0, 10), end: b.endDate.slice(0, 10) }))
+    .sort((a, b) => a.start.localeCompare(b.start))
+  return terms.map((term) => {
+    if (term.examStart && term.examEnd) return term
+    const exam = exams.find((e) => e.start >= term.start.slice(0, 10) && e.end <= term.end.slice(0, 10))
+    return exam ? { ...term, examOnCalendar: exam } : term
+  })
 }
 
 /** Adds holidays one block each; stops at a refusal. Returns the ones that failed. `onEach` hears how many were tried. */
@@ -306,18 +332,19 @@ export function useHolidayWrites(schoolId: string, yearId: string) {
     mutationFn: async ({ original, body }: { original: PlanDay; body: HolidayBody }) => {
       const patch = patchBody(body, original)
       if (patch) return updateCalendarBlock(schoolId, original.holidayId, patch, REFUSAL_SHOWN)
-      await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
+      // The new block first: if it can't be made, the holiday is untouched.
+      let created
       try {
-        return await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+        created = await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
       } catch (failure) {
-        let restored = true
-        try {
-          await createCalendarBlock(blockBody(schoolId, yearId, restoreBody(original)), REFUSAL_SHOWN)
-        } catch {
-          restored = false
-        }
-        throw new HolidayReplaceError(failure, restored)
+        throw new HolidayReplaceError(failure, true)
       }
+      try {
+        await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
+      } catch (failure) {
+        throw new HolidayReplaceError(failure, false)
+      }
+      return created
     },
     onSettled: settle,
   })

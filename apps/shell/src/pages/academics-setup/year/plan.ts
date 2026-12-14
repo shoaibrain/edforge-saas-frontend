@@ -53,6 +53,8 @@ export interface PlanTerm {
   end: string
   examStart?: string
   examEnd?: string
+  /** An exam block on the calendar inside the term, shown when the term has no exam week of its own (#1070); never saved on the term. */
+  examOnCalendar?: { start: string; end: string }
   sequence?: number
   termType?: string
 }

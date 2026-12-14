@@ -25,7 +25,7 @@ import {
   type PlanYear,
 } from './plan'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
-import { eventsOf, holidaysOf, useYearHolidays } from './holidays'
+import { eventsOf, holidaysOf, termsWithCalendarExams, useYearHolidays } from './holidays'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 
@@ -94,7 +94,7 @@ export function usePlannerData(schoolId: string, calendar: PlanCalendar, request
     years,
     year,
     months,
-    terms: termsOf((Array.isArray(periods.data) ? periods.data : []) as PeriodLike[]),
+    terms: termsWithCalendarExams(termsOf((Array.isArray(periods.data) ? periods.data : []) as PeriodLike[]), blocks.data ?? []),
     ledger: ledger.data as Ledger | undefined,
     ledgerFailed: ledger.isError,
     names: closureNames(dateRows),

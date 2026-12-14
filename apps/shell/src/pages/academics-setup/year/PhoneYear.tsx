@@ -184,7 +184,7 @@ function PhoneYearList(props: PlannerProps) {
         )}
         {write && <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.holidays.addFull')}</span>} onPress={() => write.editHoliday('new')} accessory="none" />}
         {write?.addPublicHolidays && (
-          <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t('year.holidays.addPublic')}</span>} onPress={write.addPublicHolidays} accessory="none" />
+          <ListRow title={<span className="text-[rgb(var(--tint-ink))]">{t(props.holidays.length > 0 ? 'year.holidays.reviewPublic' : 'year.holidays.addPublic')}</span>} onPress={write.addPublicHolidays} accessory="none" />
         )}
       </GroupedList>
 
