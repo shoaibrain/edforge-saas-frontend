@@ -576,12 +576,13 @@ export async function getAcademicYear(
 export async function createAcademicYear(
   schoolId: string,
   data: CreateAcademicYearDto
-): Promise<AcademicYear> {
+): Promise<AcademicYear & { alreadyExisted?: boolean }> {
   const result = await apiPost<any, CreateAcademicYearDto>(
     `/schools/${schoolId}/academic-years`,
     data
   )
-  return mapApiAcademicYear(result, schoolId)
+  // The server returns the matching year instead of a second one when this setup ran before (#1723).
+  return { ...mapApiAcademicYear(result, schoolId), ...(result?.alreadyExisted === true && { alreadyExisted: true }) }
 }
 
 /**
@@ -767,13 +768,13 @@ export async function createGradingPeriod(
   yearId: string,
   data: CreateGradingPeriodDto,
   config?: ExtraConfig
-): Promise<GradingPeriod> {
+): Promise<GradingPeriod & { alreadyExisted?: boolean }> {
   const result = await apiPost<any, CreateGradingPeriodDto>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`,
     data,
     config
   )
-  return mapApiGradingPeriod(result)
+  return { ...mapApiGradingPeriod(result), ...(result?.alreadyExisted === true && { alreadyExisted: true }) }
 }
 
 /**

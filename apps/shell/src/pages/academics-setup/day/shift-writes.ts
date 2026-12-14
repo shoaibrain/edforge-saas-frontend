@@ -6,6 +6,7 @@
  * the periods already saved.
  */
 import type { BellScheduleResponseDto, ClassPeriodResponseDto, CreateBellScheduleDto, CreateClassPeriodDto, UpdateBellScheduleDto, UpdateClassPeriodDto } from '@edforge/types/scheduling'
+import { readDomainCode } from '@edforge/api-client/errors'
 import type { Release, ShiftSavePlan } from './shift-draft'
 
 export interface ShiftWriteApi {
@@ -14,6 +15,11 @@ export interface ShiftWriteApi {
   createBell: (body: CreateBellScheduleDto) => Promise<BellScheduleResponseDto>
   updateBell: (bellScheduleId: string, body: UpdateBellScheduleDto) => Promise<BellScheduleResponseDto>
   setDefault: (bellScheduleId: string) => Promise<unknown>
+  /**
+   * Asked when the server refuses the bell because it starts before today and
+   * would end other bells in the past (409 BELL_BACKDATED_SWAP); true resends it confirmed.
+   */
+  confirmBackdated?: (error: unknown) => Promise<boolean>
 }
 
 export type ShiftSaveResult =
@@ -45,7 +51,17 @@ export async function runShiftSave(plan: ShiftSavePlan, api: ShiftWriteApi): Pro
       released.push(r)
     }
     const body = plan.bell(made)
-    bell = 'create' in body ? await api.createBell(body.create) : await api.updateBell(body.id, body.update)
+    const write = (confirmed: boolean) => {
+      // shared-types on npm does not type confirmBackdatedSwap yet (backend PR 1745).
+      const flag = confirmed ? { confirmBackdatedSwap: true } : {}
+      return 'create' in body ? api.createBell({ ...body.create, ...flag }) : api.updateBell(body.id, { ...body.update, ...flag })
+    }
+    try {
+      bell = await write(false)
+    } catch (error) {
+      if (readDomainCode(error) !== 'BELL_BACKDATED_SWAP' || !api.confirmBackdated || !(await api.confirmBackdated(error))) throw error
+      bell = await write(true)
+    }
   } catch (error) {
     await putBack(api, released)
     return { ok: false, error, savedPeriods }

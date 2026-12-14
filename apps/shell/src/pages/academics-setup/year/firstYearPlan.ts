@@ -198,6 +198,8 @@ export type StepOutcome = 'saved' | 'failed' | 'skipped'
 
 export interface StartedFirstYear {
   yearId: string
+  /** Rows an earlier try had already saved; the server returned them instead of writing again (#1723). */
+  existed: number
   terms: { saved: number; total: number; error?: unknown }
   /** `skipped` when a term failed first. */
   holidays: { total: number; added: number; failed: { body: HolidayBody; error: unknown }[]; skipped: boolean }
@@ -221,12 +223,13 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
       setProgress({ step: 'year' })
       const year = await tenantService.createAcademicYear(schoolId, yearBody(plan.draft, calendar))
       const yearId = year.id
+      let existed = year.alreadyExisted ? 1 : 0
       const bodies = termBodies(plan.terms)
       const terms: StartedFirstYear['terms'] = { saved: 0, total: bodies.length }
       for (const body of bodies) {
         setProgress({ step: 'terms', done: terms.saved, total: bodies.length })
         try {
-          await tenantService.createGradingPeriod(schoolId, yearId, body, REFUSAL_SHOWN)
+          if ((await tenantService.createGradingPeriod(schoolId, yearId, body, REFUSAL_SHOWN)).alreadyExisted) existed++
           terms.saved++
         } catch (error) {
           terms.error = error
@@ -234,7 +237,7 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
         }
       }
       const skipped = !!terms.error
-      const failed = skipped || plan.holidays.length === 0 ? [] : await addHolidays(schoolId, yearId, plan.holidays, (done) => setProgress({ step: 'holidays', done, total: plan.holidays.length }))
+      const failed = skipped || plan.holidays.length === 0 ? [] : await addHolidays(schoolId, yearId, plan.holidays, (done) => setProgress({ step: 'holidays', done, total: plan.holidays.length }), () => existed++)
       // addHolidays stops at a refusal: the ones after it weren't tried.
       const last = failed[failed.length - 1]
       const stoppedAt = last && isRefusal(last.error) ? plan.holidays.indexOf(last.body) : -1
@@ -252,7 +255,7 @@ export function useStartFirstYear(schoolId: string, calendar: PlanCalendar) {
           }
         }
       }
-      return { yearId, terms, holidays: { total: plan.holidays.length, added, failed, skipped: skipped && plan.holidays.length > 0 }, week }
+      return { yearId, existed, terms, holidays: { total: plan.holidays.length, added, failed, skipped: skipped && plan.holidays.length > 0 }, week }
     },
     onSettled: () => {
       setProgress(null)

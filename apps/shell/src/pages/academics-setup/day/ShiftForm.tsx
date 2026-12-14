@@ -7,7 +7,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, CalendarX2, Check, Clock, PencilLine, Snowflake, Sunrise, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, CalendarX2, Check, Clock, History, PencilLine, Snowflake, Sunrise, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -158,6 +158,15 @@ function useDeleteShift({ schoolId, bell, today, onDone, onClearDates }: { schoo
   return { sheet, busy, start }
 }
 
+/** The start date and the bells a refused backdated swap would end (409 BELL_BACKDATED_SWAP meta). */
+function backdatedMeta(error: unknown): { effectiveDate: string; bellScheduleIds: string[] } {
+  const meta = (error as { response?: { data?: { meta?: { effectiveDate?: unknown; bellScheduleIds?: unknown } } } })?.response?.data?.meta
+  return {
+    effectiveDate: typeof meta?.effectiveDate === 'string' ? meta.effectiveDate.slice(0, 10) : '',
+    bellScheduleIds: Array.isArray(meta?.bellScheduleIds) ? meta.bellScheduleIds.filter((id): id is string => typeof id === 'string') : [],
+  }
+}
+
 /** The day after `date` (YYYY-MM-DD). */
 const dayAfter = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
 
@@ -199,6 +208,24 @@ function ShiftFormBody({
       cancelLabel: f('cancel'),
     })
 
+  const confirmBackdated = (error: unknown) => {
+    const meta = backdatedMeta(error)
+    const ended = data.bells.filter((b) => meta.bellScheduleIds.includes(b.bellScheduleId)).map((b) => b.bellScheduleName)
+    return confirm({
+      tier: 2,
+      icon: History,
+      title: f('backdated.title'),
+      body: (
+        <span className="flex flex-col gap-1.5">
+          <span>{f('backdated.body', { date: meta.effectiveDate })}</span>
+          {ended.length > 0 && <span>{f('backdated.ends', { names: ended.join(', '), count: ended.length })}</span>}
+        </span>
+      ),
+      confirmLabel: f('backdated.confirm'),
+      cancelLabel: f('cancel'),
+    })
+  }
+
   const toDay = () => void navigate({ to: DAY_ROUTE, search: {} } as never)
   const removal = useDeleteShift({ schoolId, bell, today: data.today, onDone: toDay, onClearDates })
   const startDelete = removal.start
@@ -212,6 +239,7 @@ function ShiftFormBody({
     today: data.today,
     names: text.names,
     confirmRenames,
+    confirmBackdated,
     onSaved: (result) => {
       toast.success(f(bell ? 'saved' : 'added', { name: result.bell.bellScheduleName }))
       // Read loosely: shared-types on npm doesn't type endedBellScheduleIds yet (backend PR 1713).

@@ -26,6 +26,13 @@ const cases: Array<[string, number, Record<string, unknown>, ReturnType<typeof s
   ['BLOCK_CONFLICTS_OPERATOR_DATES', 409, { errorCode: 'BLOCK_CONFLICTS_OPERATOR_DATES', details: { conflictingDates: ['2026-04-14', '2026-04-15'] } }, { key: 'scheduling:errors.operatorDates', values: { dates: '2026-04-14, 2026-04-15' } }],
   ['BLOCK_CONFLICTS_OPERATOR_DATES many', 409, { errorCode: 'BLOCK_CONFLICTS_OPERATOR_DATES', details: { conflictingDates: ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] } }, { key: 'scheduling:errors.operatorDatesMore', values: { dates: 'd1, d2, d3, d4, d5', count: 2 } }],
   ['BLOCK_CONFLICTS_OPERATOR_DATES raced', 409, { errorCode: 'BLOCK_CONFLICTS_OPERATOR_DATES' }, { key: 'scheduling:errors.operatorDatesRaced' }],
+  ['BELL_PERIOD_OUTSIDE_HOURS shift', 400, { code: 'BELL_PERIOD_OUTSIDE_HOURS', meta: { hoursOf: 'bell', startTime: '05:45', endTime: '10:30', periods: [{ classPeriodName: 'Morning 8', startTime: '10:15', endTime: '10:50' }] } }, { key: 'scheduling:errors.periodOutsideHours.bell', values: { periods: 'Morning 8 (10:15–10:50)', start: '05:45', end: '10:30', count: 1 } }],
+  ['BELL_PERIOD_OUTSIDE_HOURS school', 400, { code: 'BELL_PERIOD_OUTSIDE_HOURS', meta: { hoursOf: 'school', startTime: '10:00', endTime: '16:00', periods: [{ classPeriodName: 'P1', startTime: '09:00', endTime: '09:40' }, { classPeriodName: 'P8', startTime: '16:00', endTime: '16:40' }] } }, { key: 'scheduling:errors.periodOutsideHours.school', values: { periods: 'P1 (09:00–09:40), P8 (16:00–16:40)', start: '10:00', end: '16:00', count: 2 } }],
+  ['BELL_PERIOD_OUTSIDE_HOURS without meta', 400, { code: 'BELL_PERIOD_OUTSIDE_HOURS' }, { key: 'scheduling:errors.periodOutsideHours.unnamed' }],
+  ['BELL_NO_CLASS_PERIOD', 400, { code: 'BELL_NO_CLASS_PERIOD', meta: { hoursOf: 'school', periods: [] } }, { key: 'scheduling:errors.noClassPeriod' }],
+  ['BELL_NAME_TAKEN', 409, { code: 'BELL_NAME_TAKEN', meta: { bellScheduleId: 'b2' } }, { key: 'scheduling:errors.nameTaken' }],
+  ['BELL_WRITE_CONTENDED', 409, { code: 'BELL_WRITE_CONTENDED' }, { key: 'scheduling:errors.writeContended' }],
+  ['BELL_BACKDATED_SWAP', 409, { code: 'BELL_BACKDATED_SWAP', meta: { effectiveDate: '2026-12-10', bellScheduleIds: ['b1'] } }, { key: 'scheduling:errors.backdatedSwap', values: { date: '2026-12-10' } }],
   ['TIMETABLE_SCOPE', 403, { code: 'TIMETABLE_SCOPE' }, { key: 'scheduling:errors.timetableScope' }],
   ['TIMETABLE_STAFF_ONLY', 403, { code: 'TIMETABLE_STAFF_ONLY' }, { key: 'scheduling:errors.timetableStaffOnly' }],
   ['INVALID_TIMETABLE_QUERY', 400, { code: 'INVALID_TIMETABLE_QUERY', meta: { fields: ['view', 'cursor'] } }, { key: 'scheduling:errors.timetableQuery', values: { fields: 'view, cursor' } }],
@@ -43,7 +50,7 @@ describe('schedulingErrorKey', () => {
   it('every key it returns exists in en and ne', () => {
     const has = (lng: 'en' | 'ne', full: string) => {
       const [ns, path] = full.split(':')
-      const plural = path.endsWith('periodInUse') ? `${path}_other` : path
+      const plural = /periodInUse$|periodOutsideHours\.(bell|school)$/.test(path) ? `${path}_other` : path
       return plural.split('.').reduce<unknown>((node, k) => (node as Record<string, unknown> | undefined)?.[k], (I18N_RESOURCES[lng] as Record<string, unknown>)[ns])
     }
     for (const [, status, data] of cases) {

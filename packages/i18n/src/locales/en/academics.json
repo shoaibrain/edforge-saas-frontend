@@ -3251,7 +3251,12 @@
       },
       "errors": {
         "summaryTitle": "Fix these to continue: {{total}}",
-        "identifierTaken": "This identifier is already used by a classroom of this course. Choose another."
+        "identifierTaken": "This identifier is already used by a classroom of this course. Choose another.",
+        "stale": {
+          "title": "Someone else changed this classroom",
+          "body": "They saved it after you opened it, so your changes were not saved. Reload to see their version, then make your changes again.",
+          "reload": "Reload classroom"
+        }
       },
       "warnings": {
         "title": "Create with warnings ({{count}})?",

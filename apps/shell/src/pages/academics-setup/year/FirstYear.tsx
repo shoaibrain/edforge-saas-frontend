@@ -132,22 +132,30 @@ function useFirstYear(props: FirstYearProps) {
   const shown = tried ? problems : problems.filter((p) => p.problem === 'datesOrder' || p.problem === 'overlap' || p.problem === 'termsShort')
   const has = (...keys: FirstYearProblem[]) => shown.some((p) => keys.includes(p.problem))
 
-  const submit = () => {
-    setTried(true)
-    if (problems.length || start.isPending) return
+  const run = () =>
     start.mutate(
       { draft, terms, holidays: bodies, week: weekChanged ? draft.week : null },
       {
         onSuccess: (result) => {
           if (partlySaved(result)) return
-          toast.success(k('result.started', { year: yearName }))
+          toast.success(k('result.started', { year: yearName }), result.existed > 0 ? { description: k('result.kept', { count: result.existed, n: n(result.existed) }) } : undefined)
           props.onStarted(result.yearId)
         },
       },
     )
+
+  const submit = () => {
+    setTried(true)
+    if (problems.length || start.isPending) return
+    run()
   }
 
-  return { t, k, n, draft, set, setPreset, names, bsYear, seeds, seed, choices, chosen, bodies, terms, problems, shown, has, problemText, tooLong, days, yearName, start, submit, tried }
+  /** Runs the same setup again: what already saved comes back as it is, so only the missing parts are written (#1723). */
+  const retry = () => {
+    if (!start.isPending) run()
+  }
+
+  return { t, k, n, draft, set, setPreset, names, bsYear, seeds, seed, choices, chosen, bodies, terms, problems, shown, has, problemText, tooLong, days, yearName, start, submit, retry, tried }
 }
 
 type Form = ReturnType<typeof useFirstYear>
@@ -576,6 +584,7 @@ function Outcome({ props, form, outcome }: { props: FirstYearProps; form: Form; 
               </li>
             ))}
           {outcome.week && <li>{k(`result.week.${outcome.week.outcome}`)}</li>}
+          {outcome.existed > 0 && <li>{k('result.kept', { count: outcome.existed, n: n(outcome.existed) })}</li>}
         </ul>
       </InlineAlert>
       {outcome.terms.error !== undefined && <WriteError error={outcome.terms.error} />}
@@ -587,9 +596,14 @@ function Outcome({ props, form, outcome }: { props: FirstYearProps; form: Form; 
       {firstOther && <WriteError error={firstOther.error} />}
       {outcome.week?.error !== undefined && <WriteError error={outcome.week.error} />}
       <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('result.finish')}</p>
-      <Button className="min-h-11 self-start" onClick={() => props.onStarted(outcome.yearId)}>
-        {k('result.show', { year: yearName })}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button className="min-h-11" onClick={form.retry} isLoading={form.start.isPending} disabled={form.start.isPending}>
+          {k('result.retry')}
+        </Button>
+        <Button variant="secondary" className="min-h-11" onClick={() => props.onStarted(outcome.yearId)} disabled={form.start.isPending}>
+          {k('result.show', { year: yearName })}
+        </Button>
+      </div>
     </div>
   )
 }
