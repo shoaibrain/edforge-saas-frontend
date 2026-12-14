@@ -86,8 +86,14 @@ export default function ParentOverviewPage() {
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
   const { data: classwork, isLoading: classworkLoading } =
     useStudentClasswork(sectionIds, schoolId)
-  const { data: invoices, isLoading: invoicesLoading } =
-    useAllStudentInvoices(schoolId, studentId)
+  const {
+    data: invoices,
+    isLoading: invoicesLoading,
+    error: invoicesError,
+    refetch: refetchInvoices,
+    isPartialError: invoicesPartialError,
+  } = useAllStudentInvoices(schoolId, studentId)
+  const hasIncompleteBalance = invoicesLoading || Boolean(invoicesError) || invoicesPartialError
 
   // Guard: no child selected (parent has multiple children but none active)
   if (!activeChild) return <NoActiveChild />
@@ -156,12 +162,18 @@ export default function ParentOverviewPage() {
     },
     {
       label: 'Balance due',
-      value: invoicesLoading ? '—' : balanceInsight.display,
-      subtitle: invoicesLoading ? 'Loading…' : balanceInsight.subtitle,
+      value: hasIncompleteBalance ? '—' : balanceInsight.display,
+      subtitle: invoicesLoading
+        ? 'Loading…'
+        : invoicesError || invoicesPartialError
+          ? 'Could not load all invoices'
+          : balanceInsight.subtitle,
       icon: <Wallet size={18} />,
       iconBgColor: 'rgb(var(--state-danger-bg))',   // soft terracotta
       iconColor: 'rgb(var(--state-danger-fg))',
       loading: invoicesLoading,
+      error: Boolean(invoicesError) || invoicesPartialError,
+      onRetry: () => void refetchInvoices(),
     },
   ]
 
@@ -229,7 +241,7 @@ export default function ParentOverviewPage() {
       <WidgetErrorBoundaryV2>
         <BillingCallout
           invoices={allInvoices}
-          loading={invoicesLoading}
+          loading={hasIncompleteBalance}
           formatCurrency={formatCurrency}
           staggerIndex={4}
         />

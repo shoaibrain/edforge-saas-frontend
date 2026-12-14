@@ -15,11 +15,14 @@ export function useAllStudentInvoices(schoolId: string, studentId?: string) {
     }
   }, [hasMore, isFetchingNextPage, error, loadMore])
 
-  const draining = Boolean(hasMore) && !error
+  const incomplete = Boolean(hasMore)
+  const draining = incomplete && !error
 
   return {
     ...query,
+    data: incomplete ? undefined : query.data,
     isLoading: query.isLoading || draining,
     isDraining: draining,
+    isPartialError: incomplete && Boolean(error),
   }
 }

@@ -74,4 +74,17 @@ describe('useAllStudentInvoices (FE#1095)', () => {
     const balance = deriveBalanceInsight(result.current.data?.items, (n) => `NPR ${n}`)
     expect(balance.display).toBe('NPR 6000')
   })
+
+  it('withholds partial items and reports isPartialError if a later page fails mid-drain', () => {
+    mockState.items = makeInvoices(50, 100)
+    mockState.hasMore = true
+    mockState.error = new Error('Network error')
+
+    const { result } = renderHook(() => useAllStudentInvoices('school-1', 'stu-1'))
+
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.isDraining).toBe(false)
+    expect(result.current.isPartialError).toBe(true)
+    expect(result.current.data).toBeUndefined()
+  })
 })
