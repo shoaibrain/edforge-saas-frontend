@@ -551,6 +551,14 @@ describe('the teacher (T3)', () => {
     show('teacher')
     expect(within(card('Up next')).getByText('No classrooms yet')).toBeInTheDocument()
   })
+
+  it('a day off says there is no school, not that no classes are assigned', () => {
+    data.teacherSections = []
+    data.today = { status: 'no_school' }
+    show('teacher')
+    expect(within(card('Up next')).queryByText('No classrooms yet')).not.toBeInTheDocument()
+    expect(within(card('Up next')).getByText('No school')).toBeInTheDocument()
+  })
 })
 
 describe('the accountant (T4)', () => {

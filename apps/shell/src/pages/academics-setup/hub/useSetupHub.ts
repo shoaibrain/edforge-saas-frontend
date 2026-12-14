@@ -11,7 +11,7 @@ import { getAcademicsOverview, getCurrentAcademicYear } from '@/services/home.se
 import { setupStatus } from './status'
 
 /** Every figure the hub shows comes from these reads; one it cannot read is left out. */
-export function useSetupHub(schoolId: string) {
+export function useSetupHub(schoolId: string, canCheck = true) {
   const today = schoolToday(useSettings().timezone)
   const year = useQuery({
     queryKey: currentAcademicYearKey(schoolId),
@@ -40,7 +40,7 @@ export function useSetupHub(schoolId: string) {
   )
   const locations = useLocations(schoolId)
   // Not in `reads`: the hub shows its steps even when the problem check cannot answer.
-  const attention = useSetupAttention(schoolId)
+  const attention = useSetupAttention(schoolId, canCheck)
 
   const reads = [year, overview, profile, locations]
   const enabledGrades = grades.source === 'enabledGradeLevels' ? grades.options.map((o) => o.value) : []

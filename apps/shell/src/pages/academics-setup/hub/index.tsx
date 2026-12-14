@@ -128,13 +128,17 @@ function SetupHub({ schoolId, phone, isLeader }: { schoolId: string; phone: bool
   const navigate = useNavigate()
   const { activeSchool } = useActiveSchool()
   const { calendarSystem } = useSettings()
-  const data = useSetupHub(schoolId)
+  const data = useSetupHub(schoolId, isLeader)
   const yearName = data.year ? localDigits(academicYearLabel(data.year, calendarSystem) || data.year.name, language) : ''
   const caption = [activeSchool?.name, yearName ? t('setup.yearCaption', { year: yearName }) : null].filter(Boolean).join(' · ')
   const state = data.isLoading ? 'loading' : data.isError ? 'error' : 'ready'
   const body: ReactNode = (
     <>
-      <NeedsAttention schoolId={schoolId} attention={data.attention} text={text} />
+      {isLeader ? (
+        <NeedsAttention schoolId={schoolId} attention={data.attention} text={text} />
+      ) : (
+        <InlineAlert variant="info">{t('setup.attention.askLeader')}</InlineAlert>
+      )}
       <Progress data={data} />
       <StepList data={data} yearName={yearName} />
       {isLeader && (

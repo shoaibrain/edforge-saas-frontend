@@ -106,6 +106,13 @@ describe('access', () => {
     expect(svc.locations).not.toHaveBeenCalled()
   })
 
+  it('does not run the leader-only problem check for a teacher, and says to ask a principal', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText(/Ask a principal to check the problems/)).toBeInTheDocument()
+    expect(svc.attention).not.toHaveBeenCalled()
+  })
+
   it('opens for someone who can only change the calendar', async () => {
     perms.granted = new Set(['edit:calendar'])
     renderPage()
