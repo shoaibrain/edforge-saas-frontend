@@ -73,11 +73,13 @@ const editStudentFormSchema = z.object({
   // optional; the financial section is only submitted to the backend if
   // the operator changed at least one of them AND a BillingAccount
   // exists for this student.
-  openingBalance: z
-    .number({ invalid_type_error: 'Amount must be a number' })
-    .nonnegative('Amount must be ≥ 0')
-    .optional()
-    .or(z.literal('').transform(() => undefined)),
+  openingBalance: z.preprocess(
+    (v) => (v === '' || v === null || (typeof v === 'number' && Number.isNaN(v)) ? undefined : v),
+    z
+      .number({ invalid_type_error: 'Amount must be a number' })
+      .nonnegative('Amount must be ≥ 0')
+      .optional(),
+  ),
   openingBalanceAsOf: z.string().optional().or(z.literal('')),
   openingBalanceNote: z
     .string()
@@ -274,16 +276,18 @@ export function EditStudentModal({
   // PD.3.4 — detect a financial mutation. Comparing against the
   // prefilled BillingAccount values (NOT the local form's isDirty,
   // which fires on any field touch including non-financial).
+  const [partialSaveNotice, setPartialSaveNotice] = useState<string | null>(null)
+
   const isFinancialChanged = (data: EditStudentFormData): boolean => {
     if (!hasAccount) return false
-    const amtCurrent = typeof data.openingBalance === 'number' ? data.openingBalance : undefined
+    const amtCurrent = typeof data.openingBalance === 'number' && !Number.isNaN(data.openingBalance) ? data.openingBalance : undefined
     const amtOriginal = billingAccount?.openingBalance
     const asOfCurrent = data.openingBalanceAsOf || undefined
-    const asOfOriginal = billingAccount?.openingBalanceAsOf
+    const asOfOriginal = billingAccount?.openingBalanceAsOf || undefined
     const noteCurrent = data.openingBalanceNote || undefined
-    const noteOriginal = billingAccount?.openingBalanceNote
+    const noteOriginal = billingAccount?.openingBalanceNote || undefined
     return (
-      amtCurrent !== amtOriginal ||
+      (amtCurrent !== undefined && amtCurrent !== amtOriginal) ||
       asOfCurrent !== asOfOriginal ||
       noteCurrent !== noteOriginal
     )
@@ -292,7 +296,8 @@ export function EditStudentModal({
   const onSubmit = handleSubmit(async (data) => {
     const financialChanged = isFinancialChanged(data)
     setOpeningError(null)
-    const newAmount = typeof data.openingBalance === 'number' ? data.openingBalance : 0
+    setPartialSaveNotice(null)
+    const newAmount = typeof data.openingBalance === 'number' && !Number.isNaN(data.openingBalance) ? data.openingBalance : (billingAccount?.openingBalance ?? 0)
     // FIN-6.2: lowering a previous balance is a concession.
     if (
       financialChanged &&
@@ -310,6 +315,7 @@ export function EditStudentModal({
     const isRevision =
       financialChanged &&
       billingAccount?.openingBalance !== undefined &&
+      typeof data.openingBalance === 'number' &&
       data.openingBalance !== billingAccount.openingBalance
 
     // PD.3.4 revision confirmation — gated on the AMOUNT changing
@@ -371,8 +377,12 @@ export function EditStudentModal({
           await setOpeningBalanceMutation.mutateAsync({ accountId, idempotencyKey: openingKeyRef.current.key, payload })
         } catch (error) {
           const { code, params } = refusalOf(error)
-          // The profile part (if any) did save; say so, without claiming success.
-          if (profileSaved) toast.warning(t('studentsModule.previousDues.profileSavedBalanceNot'))
+          // The profile part (if any) did save; say so inside the dialog and keep it open.
+          if (profileSaved) {
+            const msg = t('studentsModule.previousDues.profileSavedBalanceNot')
+            setPartialSaveNotice(msg)
+            toast.warning(msg)
+          }
           switch (code) {
             case 'IDEMPOTENCY_KEY_REUSED':
               openingKeyRef.current = null
@@ -414,6 +424,8 @@ export function EditStudentModal({
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
           setError(field as keyof EditStudentFormData, { message })
         })
+      } else {
+        setPartialSaveNotice(parsed.message)
       }
     }
   })
@@ -427,6 +439,14 @@ export function EditStudentModal({
       size="2xl"
     >
       <form onSubmit={onSubmit} className="space-y-4">
+        {partialSaveNotice && (
+          <p
+            role="alert"
+            className="rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.18)] px-3 py-2 text-sm text-text-primary"
+          >
+            {partialSaveNotice}
+          </p>
+        )}
         {/* Student Number (read-only) */}
         {student.studentNumber && (
           <div>
@@ -579,7 +599,9 @@ export function EditStudentModal({
                     min="0"
                     placeholder="0"
                     disabled={isSubmitting}
-                    {...register('openingBalance', { valueAsNumber: true })}
+                    {...register('openingBalance', {
+                      setValueAs: (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+                    })}
                   />
                 </Field>
                 <Controller
