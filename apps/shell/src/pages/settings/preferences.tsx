@@ -15,7 +15,7 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { Button, SegmentedControl, Select } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
@@ -116,7 +116,7 @@ function DesktopPreferences() {
       queryClient.setQueryData(preferencesKey(user?.id), next)
       setSaved(true)
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   const write = (dto: UpdatePreferencesDto) => save.mutate(dto)
 

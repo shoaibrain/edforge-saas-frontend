@@ -20,6 +20,7 @@ import { AlertTriangle, Check, CheckCircle2, Clock, Eye, EyeOff, KeyRound, Lapto
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { readApiError } from '@edforge/api-client/errors'
 import { changePassword } from '@edforge/auth'
 import { Button, InlineAlert, Modal, ModalFooter, Skeleton, StatusBadge } from '@edforge/ui'
@@ -432,7 +433,7 @@ export default function SecurityPage() {
       if (done < total) toast.warning(t('security.v2.devices.signedOutSome', { count: done, total }))
       else toast.success(total > 1 ? t('security.v2.devices.signedOutGroup', { count: total }) : t('security.page.signedOutOne'))
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
     onSettled: invalidateSessions,
   })
 
@@ -443,7 +444,7 @@ export default function SecurityPage() {
       toast.success(t('security.page.signedOutOthers', { count: res.revokedCount }))
       invalidateSessions()
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
 
   const history = useInfiniteQuery({

@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Input, Modal, ModalFooter } from '@edforge/ui'
 import { edOrgKeys } from '@/hooks/useEducationOrgs'
@@ -29,7 +30,7 @@ export function DeleteDistrictDialog({ group, onClose, labels }: { group: Group 
       toast.success(t('organization.page.deleted', { name: group?.name }))
       close()
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   if (!group?.id) return null
   const linked = group.schools.length

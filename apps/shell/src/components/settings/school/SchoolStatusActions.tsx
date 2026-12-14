@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, Input, Modal, ModalFooter } from '@edforge/ui'
 import { localDigits } from '@edforge/date-utils'
@@ -123,7 +124,7 @@ export function useSchoolStatusMove(schoolId: string, from?: SchoolStatus) {
       void queryClient.invalidateQueries({ queryKey: ['activationRequirements', schoolId] })
       toast.success(t(`schoolProfile.moves.${from ? moveCopyKey(from, status) : status}.done`))
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
 }
 
@@ -148,7 +149,7 @@ export function useDeleteSchool(schoolId: string) {
       toast.success(t('schoolProfile.delete.done'))
       void navigate({ to: '/settings/organization' })
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
 }
 

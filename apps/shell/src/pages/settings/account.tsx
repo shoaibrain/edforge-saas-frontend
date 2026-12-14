@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react'
 import { useForm, FormProvider, useWatch, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
@@ -133,7 +134,7 @@ function EditPanel({ group, loaded, onClose }: { group: Group; loaded: UserProfi
         onClose()
         return
       }
-      toast.error(serverErrorMessage(err, t))
+      showErrorToast(serverErrorMessage(err, t), err)
     },
   })
 

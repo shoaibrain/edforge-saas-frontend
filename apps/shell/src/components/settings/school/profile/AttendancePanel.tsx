@@ -12,6 +12,7 @@
  */
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Modal, ModalFooter, RadioGroup, Skeleton } from '@edforge/ui'
 import type { AttendancePolicy } from '@aibrains/shared-types'
@@ -38,7 +39,7 @@ export function AttendancePanel({ schoolId, onClose }: { schoolId: string; onClo
         toast.success(t('schoolPages.attendance.saved', { mode: label(mode) }))
         onClose()
       },
-      onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+      onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
     })
   }
 

@@ -13,7 +13,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, Switch, useAccountBack } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
@@ -40,7 +40,7 @@ function useWritePreferences(onSaved: () => void) {
       queryClient.setQueryData(preferencesKey(user?.id), next)
       onSaved()
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   return (dto: UpdatePreferencesDto) => save.mutate(dto)
 }

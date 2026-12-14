@@ -12,6 +12,7 @@
  */
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Field, Input, Modal, ModalFooter, Select } from '@edforge/ui'
@@ -93,7 +94,7 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
       toast.success(t('schoolProfile.saved'))
       onClose()
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['school', schoolId] })
       void queryClient.invalidateQueries({ queryKey: schoolConfigurationKey(schoolId) })
