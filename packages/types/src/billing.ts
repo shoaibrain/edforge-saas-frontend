@@ -17,6 +17,8 @@ import type {
   BillingAgreementListCounts,
   FeeAssignmentMode,
   Invoice as SharedInvoice,
+  LedgerEntryType,
+  StatementLine,
 } from '@aibrains/shared-types'
 
 export type {
@@ -451,7 +453,7 @@ export interface UpdateInvoiceDto {
 // STUDENT ACCOUNT LEDGER
 // ============================================================================
 
-export type LedgerEntryType = 'invoice' | 'payment' | 'refund' | 'adjustment' | 'write_off' | 'discount'
+export type { LedgerEntryType, StatementLine }
 
 export interface StudentLedgerEntry {
   id: string
@@ -793,28 +795,6 @@ export interface InvoiceProvenance {
  * `previousBalance + periodCharges − periodPayments === closingBalance`
  * holds by construction.
  */
-export interface StatementLine {
-  /** The day the entry was recorded (UTC), not the date a payment was made. */
-  date: string
-  entryType: string
-  referenceId: string
-  description: string
-  /**
-   * Signed. `debit − credit` is the entry's effect on the balance: a refund or
-   * a voided payment is a negative credit, a write-off or a cancelled invoice
-   * a negative debit.
-   */
-  debit: number
-  credit: number
-  /** Running account balance after this entry. */
-  balance: number
-  /** Present once the backend lists lines in write order. */
-  entryId?: string
-  /** FIN-6.4: the day a previous balance applies from (its `asOf`), YYYY-MM-DD. */
-  effectiveDate?: string
-  createdAt?: string
-}
-
 export interface AccountStatement {
   accountId: string
   studentId: string
