@@ -246,10 +246,10 @@ describe('grade form (DeskGradeForm)', () => {
     expect(screen.queryByRole('radio', { name: /Nursery/ })).not.toBeInTheDocument()
   })
 
-  it('links Add a classroom to the new classroom form', async () => {
+  it('links Add a classroom to the new classroom form, on that grade (#1038)', async () => {
     route.search = { grade: 'NUR' }
     renderPage()
-    expect(await screen.findByRole('link', { name: 'Add a Nursery classroom, opens the new classroom form' })).toHaveAttribute('href', '/academics/classrooms/create')
+    expect(await screen.findByRole('link', { name: 'Add a Nursery classroom, opens the new classroom form' })).toHaveAttribute('href', '/academics/classrooms/create?grade=NUR')
   })
 })
 
