@@ -332,7 +332,9 @@
       "setupProblems_one": "{{n}} setup problem needs you",
       "setupProblems_other": "{{n}} setup problems need you",
       "marksLeft_one": "{{exam}}: {{n}} mark left to enter",
-      "marksLeft_other": "{{exam}}: {{n}} marks left to enter"
+      "marksLeft_other": "{{exam}}: {{n}} marks left to enter",
+      "staffNotSignedIn_one": "{{n}} staff member has not signed in today",
+      "staffNotSignedIn_other": "{{n}} staff have not signed in today"
     },
     "day": {
       "title": "Your day",

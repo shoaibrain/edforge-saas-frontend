@@ -311,8 +311,27 @@ export async function getSectionRoster(sectionId: string, schoolId: string): Pro
  * make. GET /staff/summary?schoolId= (TenantAdmin, or the school's
  * Principal/VicePrincipal; anyone else gets 403 STAFF_SUMMARY_RESTRICTED).
  */
-export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
-  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto & StaffTodayFields> {
+  return apiGet<StaffSummaryDto & StaffTodayFields>('/staff/summary', { schoolId })
+}
+
+/** edforge#1770: left out when staff attendance is off or today is not marked. */
+export interface StaffTodayFields {
+  awayToday?: number
+  notSignedInToday?: number
+}
+
+export interface UpcomingItem {
+  kind: 'holiday' | 'event' | 'exam'
+  title: string
+  startDate: string
+  endDate: string
+}
+
+/** GET /academics/attendance/school-calendar?view=upcoming (edforge#1770, behind acadPhoneReads). */
+export async function getUpcoming(schoolId: string, limit = 5): Promise<UpcomingItem[]> {
+  const res = await apiGet<{ items?: UpcomingItem[] }>('/academics/attendance/school-calendar', { schoolId, view: 'upcoming', limit })
+  return res.items ?? []
 }
 
 /**

@@ -30,6 +30,8 @@ import {
   useClassroomsWithoutClasswork,
   useCalendarAhead,
   useMarksToEnter,
+  useUpcoming,
+  useStaffToday,
 } from '../../hooks/useHomeData'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
@@ -45,6 +47,7 @@ import {
   comingUpOf,
   holidayOf,
   staffAwayOf,
+  upcomingOf,
   dueWeekOf,
   effectiveAttendanceMode,
   needsYouRows,
@@ -144,6 +147,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   // Teaching coverage (#1628 R4B-2): the same year classroom read attendance uses.
   const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId)
   const ahead = useCalendarAhead(schoolId, true, today)
+  const upcoming = useUpcoming(schoolId, true, today)
+  const staffToday = useStaffToday(schoolId, canStaff)
   const canSchedule = can('view', 'scheduling')
   const attention = useSetupAttention(schoolId, canSchedule)
   const { left: leftAsIs } = useLeftAsIs(schoolId)
@@ -171,8 +176,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       feesToday: fees.data ? { collected: fees.data.netCollected, payments: paid } : null,
       staffCantSignIn: canStaff ? staff : null,
       examResults: exams.data ?? null,
-      comingUp: comingUpOf(ahead.data, today),
-      staffAway: staffAwayOf(ahead.data, today),
+      comingUp: (upcoming.data && upcomingOf(upcoming.data, today)) || comingUpOf(ahead.data, today),
+      staffAway: staffToday?.away ?? staffAwayOf(ahead.data, today),
     },
     { wide },
   )
@@ -181,6 +186,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     ? needsYouRows(persona, {
         classesNotMarked: classesLeft(attendance),
         staffCantSignIn: staff,
+        staffNotSignedIn: staffToday?.notSignedIn,
         overdueAccounts: canMoney ? finance.data?.accountsOver30 : null,
         examResults: exams.data?.count,
         noClasswork,

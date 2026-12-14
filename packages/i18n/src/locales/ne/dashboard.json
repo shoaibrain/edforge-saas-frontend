@@ -332,7 +332,9 @@
       "setupProblems_one": "सेटअपको {{n}} समस्या हेर्नुपर्ने",
       "setupProblems_other": "सेटअपका {{n}} समस्या हेर्नुपर्ने",
       "marksLeft_one": "{{exam}}: भर्न बाँकी {{n}} अङ्क",
-      "marksLeft_other": "{{exam}}: भर्न बाँकी {{n}} अङ्क"
+      "marksLeft_other": "{{exam}}: भर्न बाँकी {{n}} अङ्क",
+      "staffNotSignedIn_one": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्",
+      "staffNotSignedIn_other": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्"
     },
     "day": {
       "title": "तपाईंको दिन",

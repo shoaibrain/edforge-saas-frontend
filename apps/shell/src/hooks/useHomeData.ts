@@ -34,6 +34,7 @@ import {
   currentAcademicYearKey,
   getStaffSummary,
   getExamsMarksProgress,
+  getUpcoming,
   getExamMarksSummary,
   getTeacherSections,
   getYearClassrooms,
@@ -986,4 +987,31 @@ export function useMarksToEnter(
   if (summary.isLoading) return undefined
   if (!summary.data) return { exam: top.examName, examId: top.examId, entered: 0, total: top.marksLeft ?? 0, left: top.marksLeft ?? 0 }
   return { exam: top.examName, examId: top.examId, entered: summary.data.marksEntered, total: summary.data.marksExpected, left: summary.data.marksLeft }
+}
+
+/** The next named days from the server's upcoming read (edforge#1770); off (undefined data) without acadPhoneReads or when it fails, so Today keeps the calendar-ahead read. */
+export function useUpcoming(schoolId: string | null, enabled: boolean, today: string) {
+  const on = useAcadFlag('acadPhoneReads') && enabled && !!schoolId
+  return useQuery({
+    queryKey: ['home', 'upcoming', schoolId, today] as const,
+    queryFn: () => getUpcoming(schoolId!),
+    enabled: on,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+  })
+}
+
+/** Staff away and not yet signed in today, from the staff summary Today already reads; undefined when the server does not send them. */
+export function useStaffToday(schoolId: string | null, enabled: boolean): { away?: number; notSignedIn?: number } | undefined {
+  const lead = isSchoolLead(useAuthStore((s) => s.user), schoolId)
+  const allowed = enabled && lead && !!schoolId
+  const data = useQuery({
+    queryKey: staffSummaryKey(schoolId!),
+    queryFn: () => getStaffSummary(schoolId!),
+    enabled: false,
+    select: (s) => ({ away: s.awayToday, notSignedIn: s.notSignedInToday }),
+  }).data
+  return allowed ? data : undefined
 }

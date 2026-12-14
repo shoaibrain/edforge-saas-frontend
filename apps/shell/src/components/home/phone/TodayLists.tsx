@@ -6,7 +6,7 @@
  * line under it, and a pill or an amount; a row whose time has passed is
  * struck through.
  */
-import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, TriangleAlert, UserX, type LucideIcon } from 'lucide-react'
 import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
@@ -58,6 +58,8 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
         return { key: `class:${row.sectionId}`, text: t('phoneToday.needs.classAttendance', { name: row.name }), icon: ClipboardCheck, tone: 'teal', href: classAttendanceHref(row.sectionId) }
       case 'signIns':
         return { key: 'signIns', text: t('phoneToday.needs.signIns', { count: row.count, n: num(row.count) }), icon: KeyRound, tone: 'orange', href: '/people' }
+      case 'staffNotSignedIn':
+        return { key: 'staffNotSignedIn', text: t('phoneToday.needs.staffNotSignedIn', { count: row.count, n: num(row.count) }), icon: UserX, tone: 'orange', href: '/people' }
       case 'examResults':
         return { key: 'examResults', text: t('phoneToday.needs.examsReady', { count: row.count, n: num(row.count) }), icon: ClipboardCheck, tone: 'violet', href: '/academics/exams' }
       case 'noClasswork':
