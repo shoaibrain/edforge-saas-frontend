@@ -134,7 +134,7 @@ function SetupHub({ schoolId, phone, isLeader }: { schoolId: string; phone: bool
   const state = data.isLoading ? 'loading' : data.isError ? 'error' : 'ready'
   const body: ReactNode = (
     <>
-      <NeedsAttention attention={data.attention} text={text} />
+      <NeedsAttention schoolId={schoolId} attention={data.attention} text={text} />
       <Progress data={data} />
       <StepList data={data} yearName={yearName} />
       {isLeader && (

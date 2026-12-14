@@ -593,7 +593,13 @@ const settingsEdOrgDetailRoute = createRoute({
 })
 
 // "This school": one School profile (C-04) on the school picked in the header; its old area pages are legacy entries.
-const settingsSchoolRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/school', component: SchoolOverviewPage })
+const settingsSchoolRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/school',
+  component: SchoolOverviewPage,
+  // ?edit=tax opens the receipt details with PAN focused (Needs your attention, #1068).
+  validateSearch: (search: Record<string, unknown>): { edit?: 'tax' } => (search.edit === 'tax' ? { edit: 'tax' } : {}),
+})
 
 // Old school links: switch the header to $schoolId, then the page that replaced the tab.
 const settingsOrgSchoolDetailRoute = createRoute({

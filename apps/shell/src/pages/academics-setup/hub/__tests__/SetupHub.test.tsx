@@ -231,46 +231,65 @@ describe('needs your attention (FE#1050)', () => {
     { kind: 'exam_not_ready', severity: 'blocker', examId: 'e1', examName: 'Third Term', startDate: '2027-01-05', papers: 0, status: 'scheduled', sections: [] },
   ]
 
-  it('lists each problem worst first, says why, and holds its step at To check', async () => {
+  beforeEach(() => window.localStorage.clear())
+
+  it('lists each problem worst first, blockers in their own group, and holds its step at To check', async () => {
     svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items, unchecked: [] })
     renderPage()
-    const list = await screen.findByRole('region', { name: 'Needs your attention · 7' })
-    const titles = within(list).getAllByRole('button').map((b) => b.querySelector('span > span')?.textContent)
+    const list = await screen.findByRole('region', { name: 'Needs your attention · 7 left' })
+    const titles = within(list).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(titles).toEqual([
+      'Do these first',
       'Anjali Yadav is resigned but still teaches 2 classes',
       'Period 2 is not on Regular Day',
       "The school's PAN number on receipts is not real",
       'Third Term starts Jan 5 and has no papers',
+      'Worth a check',
       '1 3A class has fewer students than the rest',
       'The school year has no holidays',
       "The school hasn't confirmed its grading and pass mark",
     ])
+    expect(within(list).getByText('0 of 7 done')).toBeInTheDocument()
     const bar = screen.getByRole('navigation', { name: 'Setup steps' })
     for (const name of ['School year, To check', 'Grades and classes, To check', 'School day, To check']) {
       expect(within(bar).getByRole('link', { name })).toBeInTheDocument()
     }
   })
 
-  it('opens a problem to its classes, each linking to the screen that fixes it', async () => {
+  it('gives each problem a next step that opens the screen or field that fixes it', async () => {
     svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items, unchecked: [] })
     renderPage()
-    const teacher = await screen.findByRole('button', { name: /Anjali Yadav is resigned/ })
-    expect(teacher).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(teacher)
-    expect(teacher).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: '1A Nepali' })).toHaveAttribute('href', '/academics/classrooms/s-1a/edit')
-    fireEvent.click(screen.getByRole('button', { name: /Period 2 is not on Regular Day/ }))
-    expect(screen.getByRole('link', { name: 'Open the bells' })).toHaveAttribute('href', '/academics/setup/day')
-    fireEvent.click(screen.getByRole('button', { name: /fewer students/ }))
-    expect(screen.getByRole('link', { name: /3A Computer/ })).toHaveAttribute('href', '/academics/classrooms/s-comp?tab=people&mode=add')
-    fireEvent.click(screen.getByRole('button', { name: /no holidays/ }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/year' })
-    fireEvent.click(screen.getByRole('button', { name: /PAN number/ }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/settings/school' })
-    fireEvent.click(screen.getByRole('button', { name: /grading and pass mark/ }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/academics/classrooms?tab=policies' })
-    fireEvent.click(screen.getByRole('button', { name: /Third Term/ }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/academics/exams/e1' })
+    const teachers = await screen.findByRole('link', { name: 'Choose teachers for 2 classes' })
+    expect(teachers).toHaveAttribute('href', '/academics/classrooms/s-1a/edit?focus=teachers&queue=s-1a,s-3b')
+    fireEvent.click(teachers)
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/classrooms/s-1a/edit', search: { focus: 'teachers', queue: 's-1a,s-3b' } })
+    expect(screen.getByRole('link', { name: 'Open Regular Day' })).toHaveAttribute('href', '/academics/setup/day')
+    expect(screen.getByRole('link', { name: 'Enter PAN and VAT' })).toHaveAttribute('href', '/settings/school?edit=tax')
+    expect(screen.getByRole('link', { name: 'Add papers to Third Term' })).toHaveAttribute('href', '/academics/exams/e1')
+    expect(screen.getByRole('link', { name: 'Add students to 3A Computer' })).toHaveAttribute('href', '/academics/classrooms/s-comp?tab=people&mode=add')
+    expect(screen.getByRole('link', { name: 'Add holidays' })).toHaveAttribute('href', '/academics/setup/year?panel=holidays&select=holiday:new')
+    expect(screen.getByRole('link', { name: 'Review grade bands and pass mark' })).toHaveAttribute('href', '/academics/classrooms?tab=policies')
+    const show = screen.getByRole('button', { name: /Show 2 classes/ })
+    fireEvent.click(show)
+    expect(show).toHaveAttribute('aria-expanded', 'true')
+    const classes = screen.getByRole('list', { name: /Anjali Yadav is resigned/ })
+    expect(within(classes).getAllByRole('link', { name: 'Change teacher' }).map((l) => l.getAttribute('href'))).toEqual([
+      '/academics/classrooms/s-1a/edit?focus=teachers',
+      '/academics/classrooms/s-3b/edit?focus=teachers',
+    ])
+  })
+
+  it('lets the school leave a check as is, counts it done, and puts it back on request', async () => {
+    svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items, unchecked: [] })
+    renderPage()
+    await screen.findByRole('region', { name: 'Needs your attention · 7 left' })
+    expect(screen.getAllByRole('button', { name: 'Leave as is' })).toHaveLength(3)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Leave as is' })[0]!)
+    expect(await screen.findByRole('region', { name: 'Needs your attention · 6 left' })).toBeInTheDocument()
+    expect(screen.getByText('1 of 7 done')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Left as is · 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put back on the list' }))
+    expect(await screen.findByRole('region', { name: 'Needs your attention · 7 left' })).toBeInTheDocument()
   })
 
   it('shows nothing when the school has no problems or the server cannot check yet', async () => {

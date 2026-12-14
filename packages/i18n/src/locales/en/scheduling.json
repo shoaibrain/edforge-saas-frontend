@@ -179,11 +179,8 @@
     "noSchool": "Pick a school in the header to see its setup.",
     "noAccess": "You can't see this school's setup. Ask a principal or an organization admin.",
     "attention": {
-      "header_one": "Needs your attention · {{n}}",
-      "header_other": "Needs your attention · {{n}}",
-      "footer": "Only the school can decide these. Each one leaves this list once it is fixed.",
-      "fix": "Fix",
-      "check": "Check",
+      "header_one": "Needs your attention · {{n}} left",
+      "header_other": "Needs your attention · {{n}} left",
       "show_one": "Show the class",
       "show_other": "Show {{n}} classes",
       "hide_one": "Hide the class",
@@ -231,7 +228,6 @@
         "of": "{{enrolled}} of {{size}} students"
       },
       "unchecked": "Some setup checks could not run just now. Open this page again in a minute.",
-      "openBells": "Open the bells",
       "taxIds": {
         "title": {
           "pan": "The school's PAN number on receipts is not real",
@@ -251,6 +247,38 @@
         "noPapersDetail": "Add each subject's paper with its full and pass marks, so marks can be entered.",
         "draft": "{{exam}} starts {{date}} and is still a draft",
         "draftDetail": "Check its dates and papers, then schedule it."
+      },
+      "progress": "{{done}} of {{total}} done",
+      "allDone": "Everything on this list is done",
+      "allDoneBody": "New problems show here as soon as the app finds them.",
+      "firstHeader": "Do these first",
+      "firstFooter": "Classes can't run as planned until these are fixed. Only the school can choose how.",
+      "checkHeader": "Worth a check",
+      "checkFooter": "These may be how the school planned it. Fix them, or choose Leave as is.",
+      "schoolDecides": "Your school decides",
+      "leave": "Leave as is",
+      "leftHeader_one": "Left as is · {{n}}",
+      "leftHeader_other": "Left as is · {{n}}",
+      "open": "Open",
+      "undoLeave": "Put back on the list",
+      "do": {
+        "chooseTeachers_one": "Choose a teacher",
+        "chooseTeachers_other": "Choose teachers for {{n}} classes",
+        "changeTeacher": "Change teacher",
+        "changeTime": "Change time",
+        "openBell": "Open {{bell}}",
+        "reviewClasses_one": "Review the class",
+        "reviewClasses_other": "Review the {{n}} classes",
+        "addPeriods_one": "Add periods",
+        "addPeriods_other": "Add periods to {{n}} classes",
+        "addPeriodsOne": "Add periods",
+        "addHolidays": "Add holidays",
+        "addStudents": "Add students to {{name}}",
+        "addStudentsOne": "Add students",
+        "enterTaxIds": "Enter PAN and VAT",
+        "reviewGrading": "Review grade bands and pass mark",
+        "addPapers": "Add papers to {{exam}}",
+        "openExam": "Open {{exam}}"
       }
     }
   },

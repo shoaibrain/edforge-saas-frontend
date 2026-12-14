@@ -28,10 +28,12 @@ interface BrandingPanelProps {
   part: BrandingPart
   schoolId: string
   data: BrandingResponse
+  /** Put the cursor in PAN (opened from Needs your attention). */
+  focusTax?: boolean
   onClose: () => void
 }
 
-export function BrandingPanel({ part, schoolId, data, onClose }: BrandingPanelProps) {
+export function BrandingPanel({ part, schoolId, data, focusTax, onClose }: BrandingPanelProps) {
   const { t } = useTranslation('branding')
   const { t: tS } = useTranslation('settings')
   const schema = useMemo(() => makeBrandingFormSchema(tS), [tS])
@@ -43,8 +45,12 @@ export function BrandingPanel({ part, schoolId, data, onClose }: BrandingPanelPr
     handleSubmit,
     watch,
     setValue,
+    setFocus,
     formState: { errors },
   } = methods
+  useEffect(() => {
+    if (focusTax && part === 'identity') requestAnimationFrame(() => setFocus('panNumber'))
+  }, [focusTax, part, setFocus])
   const mutation = useUpdateBranding(schoolId)
 
   // One document colour: the accent follows the stored one (or the primary), so

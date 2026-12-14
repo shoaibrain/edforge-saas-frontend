@@ -3311,7 +3311,15 @@
         "label": "Daily register",
         "help": "This classroom takes the daily register."
       },
-      "readOnlyCreate": "You can see classrooms but can't add one. Ask a principal or an organization admin to add a classroom."
+      "readOnlyCreate": "You can see classrooms but can't add one. Ask a principal or an organization admin to add a classroom.",
+      "guide": {
+        "title": "Class {{at}} of {{of}} from Needs your attention",
+        "bodyTeachers": "Choose who teaches this class, then save. The next class opens after you save.",
+        "bodyWeek": "Choose this class's periods, then save. The next class opens after you save.",
+        "skip": "Skip to the next class",
+        "skipLast": "Skip and go back to the list",
+        "backToList": "Back to the list"
+      }
     },
     "people": {
       "teachers": "Teachers",
