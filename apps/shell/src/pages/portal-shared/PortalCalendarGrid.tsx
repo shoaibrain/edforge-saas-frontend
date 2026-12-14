@@ -39,7 +39,7 @@ export function PortalCalendarGrid({
 
   // Calculate grid padding
   const [y, m] = yearMonth.split('-').map(Number)
-  const firstDay = new Date(y, m - 1, 1).getDay() // 0 = Sunday
+  const firstDay = new Date(Date.UTC(y, m - 1, 1)).getUTCDay() // 0 = Sunday
   
   const pads = Array.from({ length: firstDay }).map((_, i) => i)
 

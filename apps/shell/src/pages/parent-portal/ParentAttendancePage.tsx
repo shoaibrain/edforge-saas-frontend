@@ -6,10 +6,9 @@
 
 import { useState, useMemo } from 'react'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
-import type { HeatmapDay, HeatmapStatus } from '@edforge/ui'
 import { AlertCircle } from 'lucide-react'
 import { useAppStore } from '../../stores/app.store'
-import { useShell } from '../../lib/shell-context'
+import { useSettings, useShell } from '../../lib/shell-context'
 import { useParentPortal } from './ParentPortalLayout'
 import { usePortalAttendanceSummary, usePortalStudentAttendance } from '../../hooks/usePortalStudentAttendance'
 import { usePortalCalendarDates } from '../../hooks/usePortalCalendarDates'
@@ -19,7 +18,8 @@ import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
 import { PortalCalendarGrid } from '../portal-shared/PortalCalendarGrid'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
-import { schoolToday } from '@edforge/date-utils'
+import { buildHeatmapDays } from '../portal-shared/heatmap'
+import { formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // COMPONENT
@@ -56,22 +56,21 @@ function ParentAttendanceContent({
   childName: string
   academicYearId?: string
 }) {
+  const settings = useSettings()
+  const today = useSchoolToday()
   const { data: yearData } = usePortalCurrentAcademicYear(schoolId)
   const yearId = academicYearId ?? yearData?.id ?? ''
 
-  const now = new Date()
-  const [heatmapMonth, setHeatmapMonth] = useState(
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  )
+  const [heatmapMonth, setHeatmapMonth] = useState(() => today.slice(0, 7))
 
   const { startDate, endDate, monthLabel } = useMemo(() => {
     const [y, m] = heatmapMonth.split('-').map(Number)
-    const start = new Date(y, m - 1, 1)
-    const end = new Date(y, m, 0)
+    const start = new Date(Date.UTC(y, m - 1, 1))
+    const endDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
     return {
       startDate: `${heatmapMonth}-01`,
-      endDate: `${heatmapMonth}-${String(end.getDate()).padStart(2, '0')}`,
-      monthLabel: start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+      endDate: `${heatmapMonth}-${String(endDay).padStart(2, '0')}`,
+      monthLabel: new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start),
     }
   }, [heatmapMonth])
 
@@ -83,18 +82,18 @@ function ParentAttendanceContent({
     usePortalCalendarDates(schoolId, yearId, { from: startDate, to: endDate })
 
   const heatmapDays = useMemo(() => {
-    return buildHeatmapDays(heatmapMonth, records, calendarData?.items)
-  }, [heatmapMonth, records, calendarData])
+    return buildHeatmapDays(heatmapMonth, records, calendarData?.items, {
+      today,
+      timeZone: settings?.timezone,
+      calendarSystem: settings?.calendarSystem,
+    })
+  }, [heatmapMonth, records, calendarData, today, settings?.timezone, settings?.calendarSystem])
 
   // Look for any absences missing notes to trigger the unexplained action banner
   const unexplainedRecord = useMemo(() => {
-    if (!records) return null;
-    return records.find(r => r.status === 'absent' && !r.notes);
-  }, [records]);
-
-  function getDayName(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString(undefined, { weekday: 'long' });
-  }
+    if (!records) return null
+    return records.find((r) => r.status === 'absent' && !r.notes)
+  }, [records])
 
   return (
     <div className="fp-content">
@@ -108,8 +107,8 @@ function ParentAttendanceContent({
         <div className="fp-action-banner">
           <div className="fp-icon"><AlertCircle strokeWidth={2} /></div>
           <div style={{ flex: 1 }}>
-            <h3>{getDayName(unexplainedRecord.date)}'s absence is <em>unexplained.</em></h3>
-            <p>The front office marked {childName} absent on {new Date(unexplainedRecord.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} but no reason is on file. A quick note closes the loop and keeps the record clean.</p>
+            <h3>{formatSchoolDate(unexplainedRecord.date, 'weekday')}'s absence is <em>unexplained.</em></h3>
+            <p>The front office marked {childName} absent on {formatSchoolDate(unexplainedRecord.date, 'monthDay')} but no reason is on file. A quick note closes the loop and keeps the record clean.</p>
           </div>
           <div>
             <button className="fp-t-btn primary" style={{ background: 'var(--fp-ink)', color: 'var(--fp-paper)', padding: '12px 24px', fontSize: '13px' }} disabled>
@@ -157,48 +156,4 @@ function ParentAttendanceContent({
       </div>
     </div>
   )
-}
-
-// ============================================================================
-// HEATMAP BUILDER
-// ============================================================================
-
-function buildHeatmapDays(
-  yearMonth: string,
-  records?: Array<{ date: string; status: string }>,
-  holidays?: Array<{ date: string; isHoliday: boolean }>
-): HeatmapDay[] {
-  const [y, m] = yearMonth.split('-').map(Number)
-  const daysInMonth = new Date(y, m, 0).getDate()
-  const today = schoolToday()
-
-  const recordMap = new Map<string, string>()
-  if (records) {
-    for (const r of records) recordMap.set(r.date, r.status)
-  }
-
-  const holidaySet = new Set<string>()
-  if (holidays) {
-    for (const h of holidays) {
-      if (h.isHoliday) holidaySet.add(h.date)
-    }
-  }
-
-  const days: HeatmapDay[] = []
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${yearMonth}-${String(d).padStart(2, '0')}`
-    const dow = new Date(`${dateStr}T00:00:00Z`).getUTCDay()
-    const isWeekend = dow === 0 || dow === 6
-    const isFuture = dateStr > today
-
-    let status: HeatmapStatus = 'none'
-    if (isFuture) status = 'future'
-    else if (holidaySet.has(dateStr)) status = 'holiday'
-    else if (isWeekend) status = 'weekend'
-    else if (recordMap.has(dateStr)) status = recordMap.get(dateStr) as HeatmapStatus
-
-    days.push({ date: dateStr, dayNumber: d, status, isToday: dateStr === today })
-  }
-
-  return days
 }
