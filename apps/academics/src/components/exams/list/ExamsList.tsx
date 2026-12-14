@@ -129,7 +129,7 @@ export function ExamsList(p: ExamsListProps) {
 
   const allOn = sel?.page === 'all'
   return (
-    <div className="overflow-hidden rounded-2xl border-[0.5px] border-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))]">
+    <div className="overflow-x-auto rounded-2xl border-[0.5px] border-[rgb(var(--border-primary)/0.15)] bg-[rgb(var(--background-secondary))]">
       <Table className="w-full">
         <TableHeader className="bg-[rgb(var(--background-primary))]">
           <TableRow>

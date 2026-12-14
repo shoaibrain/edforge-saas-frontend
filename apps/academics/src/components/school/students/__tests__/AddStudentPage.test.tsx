@@ -21,7 +21,11 @@ const linkContact = vi.fn()
 const apiGet = vi.fn()
 const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
+let feeStructures: Array<Record<string, unknown>> = []
 
+vi.mock('@edforge/finance-services', () => ({
+  useFeeStructures: () => ({ data: feeStructures }),
+}))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   useSearch: () => search,
@@ -85,6 +89,7 @@ vi.mock('../useStudentsData', () => ({
 beforeEach(() => {
   search = {}
   flags = {}
+  feeStructures = []
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
@@ -368,5 +373,59 @@ describe('AddStudentPage', () => {
       expect(within(docs).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
       expect(FakeXhr.sent).toHaveLength(0)
     })
+  })
+
+  it('shows server field errors under the matching field instead of bare Validation failed (#1128)', async () => {
+    admitStudent.mockRejectedValueOnce(
+      new AxiosError('Validation failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: {} as never,
+        data: {
+          message: 'Validation failed',
+          details: [{ field: 'middleName', message: 'Middle name must be letters only' }],
+        },
+      } as AxiosResponse),
+    )
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+    await waitFor(() => expect(admit()).toBeEnabled())
+
+    await user.click(admit())
+    expect(await screen.findByText('Middle name must be letters only')).toBeInTheDocument()
+    expect(screen.queryByText('Validation failed')).not.toBeInTheDocument()
+  })
+
+  it('previews auto-created invoices (lines and total) before admitting when auto-apply fees exist (#1128)', async () => {
+    feeStructures = [
+      { id: 'f-1', schoolId: 'school-1', name: 'Admission Fee', academicYearId: 'y83', feeType: 'admission', amount: 5000, currency: 'NPR', taxRate: 0, taxType: 'none', frequency: 'one_time', gradeLevels: ['4'], isActive: true, autoApplyOnEnrollment: true, enrollmentTypes: ['new_admission'] },
+      { id: 'f-2', schoolId: 'school-1', name: 'Annual Fee', academicYearId: 'y83', feeType: 'annual', amount: 2500, currency: 'NPR', taxRate: 0, taxType: 'none', frequency: 'annual', gradeLevels: [], isActive: true, autoApplyOnEnrollment: true },
+      { id: 'f-3', schoolId: 'school-1', name: 'Bus Fee', academicYearId: 'y83', feeType: 'transport', amount: 1200, currency: 'NPR', taxRate: 0, taxType: 'none', frequency: 'monthly', gradeLevels: ['4'], isActive: true, autoApplyOnEnrollment: true, assignmentMode: 'opt_in' },
+    ]
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+    await waitFor(() => expect(admit()).toBeEnabled())
+
+    await user.click(admit())
+    expect(admitStudent).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog', { name: 'Invoices that will be created' })
+    expect(within(dialog).getByText('Admission Fee')).toBeInTheDocument()
+    expect(within(dialog).getByText('Annual Fee')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Bus Fee')).not.toBeInTheDocument()
+    expect(within(dialog).getByText('NPR 7,500')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm & admit' }))
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
   })
 })

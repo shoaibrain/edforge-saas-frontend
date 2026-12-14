@@ -19,10 +19,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Checkbox, DateInput, InlineAlert, Input, RadioGroup, Select, Textarea, bsYearsBefore, cn } from '@edforge/ui'
+import { Button, Checkbox, DateInput, InlineAlert, Input, Modal, ModalFooter, RadioGroup, Select, Textarea, bsYearsBefore, cn } from '@edforge/ui'
+import { useFeeStructures } from '@edforge/finance-services'
+import { useCurrency } from '@edforge/types/use-currency'
 import { useTenantContext } from '@edforge/forms'
 import { useAcadFlag } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { isCode, readApiError } from '@edforge/api-client/errors'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { DISABILITY_DESCRIPTOR_CATALOG, ETHNICITY_DESCRIPTOR_CATALOG, LANGUAGE_DESCRIPTOR_CATALOG, type StudentResponseDto } from '@aibrains/shared-types'
@@ -108,13 +111,14 @@ function Section({ id, n, done, title, body, optional, children }: { id: string;
   )
 }
 
-function Field({ label, hint, optional, full, children, htmlFor }: { label: string; hint?: ReactNode; optional?: string; full?: boolean; children: ReactNode; htmlFor?: string }) {
+function Field({ label, hint, error, optional, full, children, htmlFor }: { label: string; hint?: ReactNode; error?: string; optional?: string; full?: boolean; children: ReactNode; htmlFor?: string }) {
   return (
     <div className={cn('flex flex-col gap-1.5 text-sm', full && 'md:col-span-2')}>
       <label htmlFor={htmlFor} className="font-semibold text-[rgb(var(--text-primary))]">
         {label} {optional && <span className="font-medium text-[rgb(var(--text-tertiary))]">{optional}</span>}
       </label>
       {children}
+      {error && <span role="alert" className="text-xs font-medium text-[rgb(var(--state-danger-fg))]">{error}</span>}
       {hint}
     </div>
   )
@@ -133,7 +137,16 @@ export function AddStudentPage() {
   const finishing = useStudent({ studentId: search.finish ?? '', enabled: !!search.finish })
 
   const [draft, setDraft] = useState<AdmissionDraft>(() => ({ ...emptyDraft(data.today), siblingId: search.sibling ?? null }))
-  const set = (patch: Partial<AdmissionDraft>) => setDraft((d) => ({ ...d, ...patch }))
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const set = (patch: Partial<AdmissionDraft>) => {
+    setDraft((d) => ({ ...d, ...patch }))
+    setFieldErrors((prev) => {
+      if (Object.keys(prev).length === 0) return prev
+      const next = { ...prev }
+      for (const k of Object.keys(patch)) delete next[k]
+      return next
+    })
+  }
   const [query, setQuery] = useState('')
   const [peek, setPeek] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
@@ -143,6 +156,7 @@ export function AddStudentPage() {
   const [possible, setPossible] = useState<Array<{ studentId: string; status?: string }> | null>(null)
   const [reEnrolling, setReEnrolling] = useState<{ studentId: string; name: string } | null>(null)
   const [admitted, setAdmitted] = useState<AdmittedStudent | null>(null)
+  const [invoicePreviewOpen, setInvoicePreviewOpen] = useState(false)
   const [shareGuardians, setShareGuardians] = useState(false)
   const sharedContacts = useAcadFlag('acadSharedContacts')
   const linkContact = useLinkSharedContact(schoolId)
@@ -275,14 +289,64 @@ export function AddStudentPage() {
     }
   }
 
+  const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, currency: 'NPR', ...getSchoolContext().resolvedSettings })
+  const { data: feeStructures = [] } = useFeeStructures(schoolId)
+  const autoInvoices = useMemo(() => {
+    if (!draft.gradeLevel || !year) return { lines: [] as Array<{ id: string; name: string; amount: number }>, total: 0 }
+    const joinType = draft.joinedAs === 'new' ? 'new_admission' : draft.joinedAs === 'transfer_in' ? 'transfer' : 'returning'
+    const lines = feeStructures
+      .filter((f) => {
+        if (f.isActive === false) return false
+        if (!f.autoApplyOnEnrollment) return false
+        if (f.assignmentMode === 'opt_in') return false
+        if (f.academicYearId && f.academicYearId !== year.yearId) return false
+        if (!f.academicYearId && f.academicYear && f.academicYear !== year.name) return false
+        if (f.gradeLevels.length > 0 && !f.gradeLevels.includes(draft.gradeLevel)) return false
+        if (f.enrollmentTypes && f.enrollmentTypes.length > 0 && !f.enrollmentTypes.includes(joinType)) return false
+        return true
+      })
+      .map((f) => ({ id: f.id, name: f.name, amount: f.amount }))
+    const total = lines.reduce((sum, l) => sum + l.amount, 0)
+    return { lines, total }
+  }, [feeStructures, draft.gradeLevel, draft.joinedAs, year])
+
+  const normalizeFieldErrors = (err: unknown): Record<string, string> => {
+    const out: Record<string, string> = {}
+    const mapKey = (raw: string) => {
+      const k = raw.replace(/^(student|enrollment)\./, '')
+      if (k === 'middleName') return 'otherNames'
+      if (k === 'emisStudentId') return 'reportingId'
+      if (k === 'enrollmentDate') return 'startDate'
+      if (k === 'enrollmentType') return 'joinedAs'
+      if (k === 'previousSchoolName') return 'previousSchool'
+      return k
+    }
+    const parsed = parseApiError(err)
+    if (parsed.fieldErrors) {
+      for (const [k, v] of Object.entries(parsed.fieldErrors)) {
+        if (v) out[mapKey(k)] = v
+      }
+    }
+    const payload = readApiError(err).payload
+    if (Array.isArray(payload.details)) {
+      for (const item of payload.details as Array<{ field?: string; path?: string | string[]; message?: string }>) {
+        const raw = item.field ?? (Array.isArray(item.path) ? item.path.join('.') : item.path)
+        if (raw && item.message && !out[mapKey(raw)]) out[mapKey(raw)] = item.message
+      }
+    }
+    return out
+  }
+
   const savePending = async () => {
     if (busy) return
     setBusy(true)
+    setFieldErrors({})
     try {
       await createStudent.mutateAsync(studentPayload({ draft, schoolId, address }) as unknown as CreateStudentDto)
       navigate({ to: '/students', search: { tab: 'enrollments', stage: 'pending' } as never })
-    } catch {
-      // createStudent toasts its own error; nothing was saved.
+    } catch (err) {
+      const errs = normalizeFieldErrors(err)
+      if (Object.keys(errs).length > 0) setFieldErrors(errs)
     } finally {
       setBusy(false)
     }
@@ -305,6 +369,7 @@ export function AddStudentPage() {
     setBusy(true)
     setFailure(null)
     setRefusal(null)
+    setFieldErrors({})
     setPossible(null)
     try {
       if (search.finish && finishStudent) {
@@ -329,7 +394,14 @@ export function AddStudentPage() {
           const meta = readApiError(err).payload.meta as { matches?: Array<{ studentId: string; status?: string }> } | undefined
           setPossible(meta?.matches ?? [])
         } else {
-          setRefusal(studentRefusal(err, t).text)
+          const errs = normalizeFieldErrors(err)
+          if (Object.keys(errs).length > 0) {
+            setFieldErrors(errs)
+            const msg = studentRefusal(err, t).text
+            setRefusal(/^validation failed$/i.test(msg.trim()) ? null : msg)
+          } else {
+            setRefusal(studentRefusal(err, t).text)
+          }
         }
       }
     } finally {
@@ -431,22 +503,22 @@ export function AddStudentPage() {
       <div className="mt-4 flex flex-col gap-5 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <Section id="child" n={1} done={sectionDone.child} title={t('school.students.add.child')} body={t('school.students.add.childBody')}>
-            <Field label={t('school.students.add.firstName')} htmlFor="add-first">
+            <Field label={t('school.students.add.firstName')} htmlFor="add-first" error={fieldErrors.firstName}>
               <Input id="add-first" required aria-required="true" value={draft.firstName} onChange={(e) => set({ firstName: e.target.value, duplicateReason: null })} />
             </Field>
-            <Field label={t('school.students.add.lastName')} htmlFor="add-last">
+            <Field label={t('school.students.add.lastName')} htmlFor="add-last" error={fieldErrors.lastName}>
               <Input id="add-last" required aria-required="true" value={draft.lastName} onChange={(e) => set({ lastName: e.target.value, duplicateReason: null })} />
             </Field>
-            <Field label={t('school.students.add.otherNames')} optional={t('school.students.add.optional')} htmlFor="add-other">
+            <Field label={t('school.students.add.otherNames')} optional={t('school.students.add.optional')} htmlFor="add-other" error={fieldErrors.otherNames}>
               <Input id="add-other" value={draft.otherNames} onChange={(e) => set({ otherNames: e.target.value })} />
             </Field>
-            <Field label={t('school.students.add.gender')}>
+            <Field label={t('school.students.add.gender')} error={fieldErrors.gender}>
               <RadioGroup name="add-gender" direction="horizontal" value={draft.gender || undefined} onChange={(v) => set({ gender: v as AdmissionDraft['gender'] })} options={(['female', 'male', 'other'] as const).map((g) => ({ value: g, label: t(`school.students.gender.${g}`) }))} aria-label={t('school.students.add.gender')} />
             </Field>
-            <Field label={t('school.students.add.dob')} hint={age !== null ? <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.age', { count: age })}</span> : undefined}>
+            <Field label={t('school.students.add.dob')} error={fieldErrors.dateOfBirth} hint={age !== null ? <span className="text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.age', { count: age })}</span> : undefined}>
               <DateInput value={draft.dateOfBirth} onChange={(v) => set({ dateOfBirth: v, duplicateReason: null })} calendarSystem={calendarSystem} max={data.today} today={data.today} defaultYear={bsYearsBefore(data.today, STUDENT_DOB_YEARS_BACK)} />
             </Field>
-            <Field label={t('school.students.ql.reportingId')} optional={t('school.students.add.optional')} htmlFor="add-rid" hint={<span id="add-rid-h" className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.add.reportingHint')}</span>}>
+            <Field label={t('school.students.ql.reportingId')} optional={t('school.students.add.optional')} htmlFor="add-rid" error={fieldErrors.reportingId} hint={<span id="add-rid-h" className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.add.reportingHint')}</span>}>
               <Input id="add-rid" inputMode="numeric" aria-describedby="add-rid-h" value={draft.reportingId} onChange={(e) => set({ reportingId: e.target.value })} />
             </Field>
 
@@ -623,6 +695,7 @@ export function AddStudentPage() {
                   </button>
                 ))}
               </div>
+              {fieldErrors.gradeLevel && <span role="alert" className="text-xs font-medium text-[rgb(var(--state-danger-fg))]">{fieldErrors.gradeLevel}</span>}
               {range && (
                 <span aria-live="polite" className="text-xs text-[rgb(var(--text-secondary))]">
                   {t('school.students.add.usualAge', { grade: gradeName(draft.gradeLevel, t), from: range[0], to: range[1] })}
@@ -630,21 +703,21 @@ export function AddStudentPage() {
                 </span>
               )}
             </div>
-            <Field label={t('school.students.add.startsOn')}>
+            <Field label={t('school.students.add.startsOn')} error={fieldErrors.startDate}>
               <DateInput value={draft.startDate} onChange={(v) => set({ startDate: v })} calendarSystem={calendarSystem} today={data.today} />
             </Field>
-            <Field label={t('school.students.add.joiningAs')}>
+            <Field label={t('school.students.add.joiningAs')} error={fieldErrors.joinedAs}>
               <RadioGroup name="add-joined" direction="horizontal" value={draft.joinedAs} onChange={(v) => set({ joinedAs: v as AdmissionDraft['joinedAs'] })} options={(['new', 'returning', 'transfer_in'] as const).map((j) => ({ value: j, label: t(`school.students.enrollments.joined.${j}`) }))} />
             </Field>
-            <Field label={t('school.students.add.stays')}>
+            <Field label={t('school.students.add.stays')} error={fieldErrors.stay}>
               <RadioGroup name="add-stay" direction="horizontal" value={draft.stay} onChange={(v) => set({ stay: v as AdmissionDraft['stay'] })} options={[{ value: 'day', label: t('school.students.add.day') }, { value: 'boarder', label: t('school.students.add.boarder') }]} />
             </Field>
             {draft.joinedAs === 'transfer_in' && (
               <>
-                <Field label={t('school.students.add.previousSchool')} htmlFor="add-prev">
+                <Field label={t('school.students.add.previousSchool')} htmlFor="add-prev" error={fieldErrors.previousSchool}>
                   <Input id="add-prev" value={draft.previousSchool} onChange={(e) => set({ previousSchool: e.target.value })} placeholder={t('school.students.leave.schoolPlaceholder')} />
                 </Field>
-                <Field label={t('school.students.add.lastGrade')}>
+                <Field label={t('school.students.add.lastGrade')} error={fieldErrors.lastGradePassed}>
                   <Select value={draft.lastGradePassed} onChange={(v) => set({ lastGradePassed: v ?? '' })} clearable placeholder={t('school.students.add.choose')} aria-label={t('school.students.add.lastGrade')} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} />
                 </Field>
               </>
@@ -718,7 +791,7 @@ export function AddStudentPage() {
               <span className="h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
               </span>
-              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => admit()} className="w-full">
+              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => (autoInvoices.lines.length > 0 ? setInvoicePreviewOpen(true) : admit())} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
               </Button>
               {!search.finish && (
@@ -734,6 +807,44 @@ export function AddStudentPage() {
           </div>
         </aside>
       </div>
+
+      <Modal open={invoicePreviewOpen} onClose={() => setInvoicePreviewOpen(false)} title={t('school.students.add.invoicePreview.title')} size="sm">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-[rgb(var(--text-secondary))]">
+            {t('school.students.add.invoicePreview.body', {
+              count: autoInvoices.lines.length,
+              name: draft.firstName.trim() || t('school.students.add.student'),
+              total: formatWhole(autoInvoices.total),
+            })}
+          </p>
+          <ul className="divide-y divide-[rgb(var(--border-primary)/0.35)] rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))]">
+            {autoInvoices.lines.map((line) => (
+              <li key={line.id} className="flex items-center justify-between px-3.5 py-2 text-sm">
+                <span className="font-medium text-[rgb(var(--text-primary))]">{line.name}</span>
+                <span className="tabular-nums text-[rgb(var(--text-secondary))]">{formatWhole(line.amount)}</span>
+              </li>
+            ))}
+            <li className="flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
+              <span>{t('school.students.add.invoicePreview.total')}</span>
+              <span className="tabular-nums">{formatWhole(autoInvoices.total)}</span>
+            </li>
+          </ul>
+        </div>
+        <ModalFooter>
+          <Button variant="secondary" onClick={() => setInvoicePreviewOpen(false)} disabled={busy}>
+            {t('school.students.login.cancel')}
+          </Button>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setInvoicePreviewOpen(false)
+              void admit()
+            }}
+          >
+            {t('school.students.add.invoicePreview.confirm')}
+          </Button>
+        </ModalFooter>
+      </Modal>
 
       {reEnrolling && year?.yearId && (
         <ReEnrollDialog

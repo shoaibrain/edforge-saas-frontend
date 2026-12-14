@@ -212,7 +212,7 @@ export function ExamsPage() {
   const listState = listStateOf({ loading: year.isLoading || ctx.yearLoading, error: year.isError && !refused ? year.error ?? true : undefined, count: exams.length === 0 ? 0 : view.rows.length, filtered: exams.length > 0 && filtered })
 
   return (
-    <div className="flex min-h-full flex-col gap-5 p-6">
+    <div className="flex min-h-full min-w-0 flex-col gap-5 p-6 max-lg:p-4">
       <ExamsHead ctx={ctx} canCreate={abilities.create} onCreate={create} createHref="/academics/exams/new" onExport={exportRows} />
       <ExamsBand
         ctx={ctx}

@@ -156,4 +156,13 @@ describe('Exams list (wave 4)', () => {
     expect(await screen.findByText(/zzz/)).toBeInTheDocument()
     expect(document.querySelector('[data-list-state="filtered"]')).not.toBeNull()
   })
+
+  it('allows horizontal scroll on the table wrapper and min-w-0 on the page container so 768px does not clip (#1128)', async () => {
+    const { container } = renderAs(userAs('Principal', 'TenantAdmin'))
+    const table = await screen.findByRole('table')
+    const scrollWrapper = table.closest('.overflow-x-auto')
+    expect(scrollWrapper).not.toBeNull()
+    expect(scrollWrapper?.className).not.toContain('overflow-hidden')
+    expect(container.firstElementChild?.className).toContain('min-w-0')
+  })
 })

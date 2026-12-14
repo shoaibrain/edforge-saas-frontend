@@ -9,6 +9,7 @@ import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-libra
 
 const h = vi.hoisted(() => ({
   setOB: vi.fn(),
+  updateStudent: vi.fn(async () => ({})),
   approver: true,
   account: { id: 'acct-1', studentId: 'stu-1', openingBalance: 2000, openingBalanceAsOf: '2026-04-01', openingBalanceNote: '' },
 }))
@@ -26,7 +27,7 @@ vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
-vi.mock('../../../hooks', () => ({ useUpdateStudent: () => ({ mutateAsync: vi.fn(async () => ({})) }) }))
+vi.mock('../../../hooks', () => ({ useUpdateStudent: () => ({ mutateAsync: h.updateStudent }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: 'Grade 5' }] }) }))
 vi.mock('../../../services/academics.service', () => ({ parseApiError: () => ({}) }))
@@ -69,6 +70,7 @@ async function save(answer: 'revise' | 'cancel' = 'revise') {
 
 beforeEach(() => {
   h.setOB.mockReset()
+  h.updateStudent.mockReset().mockResolvedValue({})
   h.approver = true
   confirmsShown = 0
 })
@@ -246,5 +248,26 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     expect(screen.getByText('studentsModule.previousDues.title')).toBeTruthy()
     expect(screen.getByText('studentsModule.previousDues.amount')).toBeTruthy()
+  })
+
+  it('blank previous dues does not block saving other profile edits (#1128)', async () => {
+    const onClose = renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '' } })
+    fireEvent.change(field('firstName'), { target: { value: 'Bina' } })
+    await save()
+    await waitFor(() => expect(h.updateStudent).toHaveBeenCalledTimes(1))
+    expect(h.setOB).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('partial save keeps dialog open and states which part failed (#1128)', async () => {
+    h.setOB.mockRejectedValueOnce(new Error('network down'))
+    const onClose = renderModal()
+    fireEvent.change(field('firstName'), { target: { value: 'Bina' } })
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(h.updateStudent).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByText('studentsModule.previousDues.profileSavedBalanceNot')).toBeTruthy())
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
