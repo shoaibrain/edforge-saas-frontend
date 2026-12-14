@@ -8,12 +8,17 @@
 import { useTranslation } from '@edforge/i18n'
 import { Figure, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import type { OwedSummary } from '@edforge/finance-services'
+import type { StudentAccountSummary } from '@edforge/types'
 
-export function AccountsBand({ owed, accounts, money, short, loading }: {
+const TOP_GRADES = 3
+
+export function AccountsBand({ owed, accounts, extras, money, short, loading }: {
   /** The owed model; null while the year's summary is read. */
   owed: OwedSummary | null
   /** Children who owe, of all (the accounts summary); null when it is not in or is partial. */
   accounts: { owing: number; total: number } | null
+  /** edforge#1768: paid-ahead money and owed by grade, when the server sends them. */
+  extras?: Pick<StudentAccountSummary, 'advances' | 'byGrade'> | null
   money: (n: number) => string
   short: (n: number) => string
   loading: boolean
@@ -30,6 +35,8 @@ export function AccountsBand({ owed, accounts, money, short, loading }: {
         { id: 'previous', value: o.previousDues?.amount ?? 0, tone: 'violet' as const },
       ]
     : []
+  const advances = extras?.advances && extras.advances.amount > 0 ? extras.advances : null
+  const grades = (extras?.byGrade ?? []).filter((g) => g.owed > 0).sort((a, b) => b.owed - a.owed).slice(0, TOP_GRADES)
   return (
     <PulseBand label={k('band')}>
       <PulseSection
@@ -50,6 +57,30 @@ export function AccountsBand({ owed, accounts, money, short, loading }: {
           </>
         )}
       </PulseSection>
+      {grades.length > 0 && (
+        <PulseSection
+          tone="orange"
+          label={k('byGrade.label')}
+          caption={
+            <span className="flex flex-col gap-y-1">
+              {grades.map((g) => (
+                <span key={g.gradeLevel}>
+                  {g.gradeLevel} <b className="tabular-nums text-[rgb(var(--text-primary))]">{short(g.owed)}</b>
+                  {g.late > 0 && <span className="text-[rgb(var(--text-tertiary))]"> {k('byGrade.late', { amount: short(g.late) })}</span>}
+                </span>
+              ))}
+            </span>
+          }
+        />
+      )}
+      {advances && (
+        <PulseSection
+          tone="teal"
+          label={k('advances.label')}
+          value={money(advances.amount)}
+          unit={k('advances.unit', { count: advances.accounts })}
+        />
+      )}
     </PulseBand>
   )
 }
