@@ -264,3 +264,39 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
     },
   }
 }
+
+export interface LedClass {
+  sectionId: string
+  label: string
+}
+
+/**
+ * Open classes a staff member is the teacher of record on (#1736). The school
+ * decides who takes them over; the status dialog only warns. Null while unread
+ * or when the read fails.
+ */
+export function useLedOpenClasses(staffId: string, enabled: boolean) {
+  return useQuery<LedClass[] | null>({
+    queryKey: ['sections', 'teacher', staffId, 'open'],
+    queryFn: async () => {
+      const response = await apiGet<{ items?: LedSection[] } | LedSection[]>('/academics/sections', { teacherId: staffId })
+      const items = Array.isArray(response) ? response : response.items ?? []
+      return items
+        .filter((s) => s.isActive !== false && s.status !== 'closed' && s.primaryTeacherId === staffId)
+        .map((s) => ({ sectionId: s.sectionId, label: [s.courseName, s.sectionName || s.sectionNumber].filter(Boolean).join(' ') }))
+    },
+    enabled: enabled && !!staffId,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
+
+interface LedSection {
+  sectionId: string
+  sectionNumber: string
+  sectionName?: string
+  courseName?: string
+  primaryTeacherId?: string
+  isActive?: boolean
+  status?: string
+}

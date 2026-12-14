@@ -117,6 +117,28 @@ describe('EmploymentStatusDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('warns, without blocking, that the open classes Asha leads keep her until the school picks someone else (#1736)', async () => {
+    const user = userEvent.setup()
+    mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {
+      if (url === '/schools') return { items: [{ schoolId: 'school-hill', name: 'Hillside School', schoolCode: 'HS' }] }
+      if (url === '/academics/sections' && params?.teacherId === 'staff-1') {
+        return {
+          items: [
+            { sectionId: 'a', sectionNumber: '7A', courseName: 'Science 7', primaryTeacherId: 'staff-1' },
+            { sectionId: 'b', sectionNumber: '8B', sectionName: 'Grade 8 B', courseName: 'Science 8', primaryTeacherId: 'staff-1' },
+            { sectionId: 'c', sectionNumber: '9A', courseName: 'Science 9', primaryTeacherId: 'staff-1', status: 'closed' },
+          ],
+        }
+      }
+      return {}
+    })
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => (isDryRun(args) ? { outcome: 'planned', plan: plan() } : { ...STAFF, employmentStatus: 'resigned' }))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await choose(user, 'Resigned')
+    expect(await within(dialog).findByText(/Asha is the main teacher of 2 open classes: Science 7 7A, Science 8 Grade 8 B\./)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Asha resigns' })).toBeEnabled()
+  })
+
   it('schedules a change the plan dates later, with the date on the button and a gold note', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
