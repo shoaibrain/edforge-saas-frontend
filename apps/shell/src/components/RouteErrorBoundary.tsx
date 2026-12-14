@@ -16,6 +16,7 @@ import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { handleChunkLoadError, isChunkLoadError } from '@/lib/chunk-error-handler'
 import { buildId } from '@/lib/build-id'
+import { RequestIdRef, readRequestId } from './RequestIdRef'
 
 /** What the console gets: never the message or stack, which can carry data. */
 export function routeErrorLog(error: unknown, routeId: string | undefined): { name: string; routeId: string; build: string } {
@@ -27,6 +28,7 @@ export function RouteErrorBoundary({ error }: ErrorComponentProps) {
   const { t } = useTranslation('nav')
   const routeId = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.routeId })
   const stale = isChunkLoadError(error)
+  const requestId = readRequestId(error)
   const [reloading, setReloading] = useState(false)
 
   useEffect(() => {
@@ -47,6 +49,7 @@ export function RouteErrorBoundary({ error }: ErrorComponentProps) {
       <div className="flex max-w-md flex-col items-center gap-3 text-center">
         <h1 className="m-0 text-xl font-semibold text-[rgb(var(--text-primary))]">{stale ? t('routeError.newVersion') : t('routeError.failed')}</h1>
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{stale ? t('routeError.newVersionBody') : t('routeError.failedBody')}</p>
+        <RequestIdRef requestId={requestId} />
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
           <Button variant="outline" onClick={() => window.location.assign('/home')}>
             <Home className="h-4 w-4" aria-hidden="true" />
