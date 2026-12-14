@@ -476,11 +476,22 @@ export interface StudentListView {
 }
 
 /**
+ * edforge#1770, sent only behind acadPhoneReads: `status` and `sectionId` take comma-separated
+ * values (any of); `absentToday` and `backToday` read today's register (nothing before it is taken).
+ */
+export interface StudentPhoneReadFilters {
+  statuses?: readonly string[]
+  sectionIds?: readonly string[]
+  absentToday?: boolean
+  backToday?: boolean
+}
+
+/**
  * List students with optional filters and pagination
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & StudentListView & { total?: boolean; sort?: StudentListSort },
+  params: StudentFilterDto & StudentPhoneReadFilters & PaginationQuery & StudentListView & { total?: boolean; sort?: StudentListSort },
   signal?: AbortSignal,
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
@@ -493,7 +504,11 @@ export async function getStudents(
 
   if (params.schoolId) queryParams.schoolId = params.schoolId
   if (params.gradeLevel) queryParams.gradeLevel = params.gradeLevel
-  if (params.status) queryParams.status = params.status
+  if (params.statuses?.length) queryParams.status = params.statuses.join(',')
+  else if (params.status) queryParams.status = params.status
+  if (params.sectionIds?.length) queryParams.sectionId = params.sectionIds.join(',')
+  if (params.absentToday) queryParams.absentToday = true
+  if (params.backToday) queryParams.backToday = true
   if (params.searchTerm) queryParams.search = params.searchTerm
   if (params.hasIEP !== undefined) queryParams.hasIEP = params.hasIEP
   if (params.has504Plan !== undefined) queryParams.has504Plan = params.has504Plan
@@ -1014,6 +1029,32 @@ export async function createSection(
   data: CreateSectionBody
 ): Promise<SectionResponseDto> {
   return apiPost<SectionResponseDto>('/academics/sections', data)
+}
+
+export interface BulkSectionsBody {
+  schoolId: string
+  academicYearId: string
+  gradeLevel: string
+  /** 1 to 26: creates A, B, C...; re-runs skip letters that exist. */
+  count: number
+  courseId?: string
+  primaryTeacherId?: string
+  maxEnrollment?: number
+}
+
+export interface BulkSectionsResult {
+  courseId: string
+  gradeLevel: string
+  created: Array<{ sectionId: string; sectionNumber: string }>
+  existing: Array<{ sectionId: string; sectionNumber: string }>
+}
+
+/**
+ * Create a grade's sections in one call. POST /academics/sections?mode=bulk-by-grade
+ * (edforge#1770, behind acadSectionsSetup). 409 BULK_SECTIONS_COURSE_AMBIGUOUS asks for `courseId`.
+ */
+export async function createSectionsByGrade(data: BulkSectionsBody): Promise<BulkSectionsResult> {
+  return apiPost<BulkSectionsResult>('/academics/sections?mode=bulk-by-grade', data)
 }
 
 /**
@@ -1762,10 +1803,13 @@ export async function getEnrollments(
  */
 export async function getEnrollmentSummary(
   schoolId: string,
-  yearId: string
+  yearId: string,
+  /** YYYY-MM-DD: window recent enrollments and withdrawals from here (edforge#1770, behind acadSectionsSetup). */
+  since?: string,
 ): Promise<EnrollmentSummaryResponse> {
   return apiGet<EnrollmentSummaryResponse>(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/summary`
+    `/academics/schools/${schoolId}/years/${yearId}/enrollments/summary`,
+    since ? { since } : undefined,
   )
 }
 
@@ -2683,7 +2727,12 @@ export interface ExamListParams {
   isActive?: boolean
   limit?: number
   cursor?: string
+  /** edforge#1770, behind acadExamReads: adds `papersMarked` and `marksLeft` to non-draft exams. */
+  progress?: boolean
 }
+
+/** The progress fields `progress=true` adds; absent on a server without them. */
+export type ExamProgressFields = { papersMarked?: number; marksLeft?: number }
 
 /**
  * List exams. GET /academics/exams?schoolId=…
@@ -2697,7 +2746,27 @@ export async function getExams(params: ExamListParams): Promise<ExamListResponse
   if (params.isActive !== undefined) queryParams.isActive = params.isActive
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
+  if (params.progress) queryParams.progress = true
   return apiGet<ExamListResponseDto>('/academics/exams', queryParams)
+}
+
+export interface ExamSummary {
+  examId: string
+  schoolId: string
+  status: ExamStatus
+  papersTotal: number
+  papersMarked: number
+  marksExpected: number
+  marksEntered: number
+  marksLeft: number
+  scope: 'school' | 'mine'
+  papers: Array<{ examCourseId: string; courseId: string; courseName?: string; expected: number; entered: number; marksLeft: number; marked: boolean }>
+  resultCards?: { draft: number; published: number }
+}
+
+/** What is entered and what is left for an exam. GET /academics/exams/{examId}?view=summary (edforge#1770, behind acadExamReads). */
+export async function getExamSummary(examId: string, schoolId: string): Promise<ExamSummary> {
+  return apiGet<ExamSummary>(`/academics/exams/${examId}`, { schoolId, view: 'summary' })
 }
 
 /**
@@ -3009,6 +3078,18 @@ export async function publishResultCard(
     `/academics/result-cards/${cardId}/publish?enrollmentId=${encodeURIComponent(enrollmentId)}`,
     notes ? { notes } : {},
   )
+}
+
+export interface PublishResultCardsResult {
+  examId: string
+  published: number
+  alreadyPublished: number
+  failed: Array<{ cardId: string; errorCode: string }>
+}
+
+/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamReads). */
+export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
+  return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
 }
 
 // ============================================================================

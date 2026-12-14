@@ -21,6 +21,9 @@ import {
   getSections,
   getSection,
   createSection,
+  createSectionsByGrade,
+  type BulkSectionsBody,
+  type BulkSectionsResult,
   updateSection,
   deleteSection,
   getSectionRoster,
@@ -254,6 +257,17 @@ export function useCreateSection() {
     onError: (error) => {
       const parsed = parseApiError(error)
       toast.error(parsed.message)
+    },
+  })
+}
+
+/** A grade's sections A, B, C... in one call; the caller reports the result (created and already there). */
+export function useCreateSectionsByGrade() {
+  const queryClient = useQueryClient()
+  return useMutation<BulkSectionsResult, Error, BulkSectionsBody>({
+    mutationFn: (data) => createSectionsByGrade(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
     },
   })
 }

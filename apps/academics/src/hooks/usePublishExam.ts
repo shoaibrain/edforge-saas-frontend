@@ -16,11 +16,12 @@
  * step is read the same way. Running again with `acknowledgeIncompleteRemarks`
  * publishes and sends the acknowledgement.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
-import { getResultCard, getResultCards, publishResultCard, transitionExamStatus } from '../services/academics.service'
+import { useAcadFlag } from '@edforge/abac'
+import { getResultCard, getResultCards, publishExamResultCards, publishResultCard, transitionExamStatus, type PublishResultCardsResult } from '../services/academics.service'
 import { mapLimit, readAllPages } from '../lib/exams/paging'
 import { missingRemarks, transitionRefusal } from '../lib/exams/transition-guards'
 import { examKeys } from './useExams'
@@ -62,6 +63,8 @@ export interface PublishDeps {
   readCard: (card: ResultCardResponseDto) => Promise<ResultCardResponseDto>
   publishCard: (card: ResultCardResponseDto) => Promise<unknown>
   publishExam: (examId: string, schoolId: string, opts?: PublishOptions) => Promise<unknown>
+  /** One server call for every draft card (edforge#1770); set only behind acadExamReads. */
+  bulkPublish?: (examId: string, schoolId: string) => Promise<PublishResultCardsResult>
 }
 
 export const defaultPublishDeps: PublishDeps = {
@@ -83,8 +86,14 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
   }
   onProgress(done, total)
   let failed = false
+  if (deps.bulkPublish) {
+    const res = await deps.bulkPublish(exam.examId, exam.schoolId)
+    done = total - res.failed.length
+    onProgress(done, total)
+    failed = res.failed.length > 0
+  }
   await mapLimit(
-    cards.filter((c) => c.status !== 'published'),
+    deps.bulkPublish ? [] : cards.filter((c) => c.status !== 'published'),
     4,
     async (card) => {
       if (failed) return
@@ -112,7 +121,9 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
 
 const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null }
 
-export function usePublishExam(exam: ExamResponseDto | undefined, deps: PublishDeps = defaultPublishDeps) {
+export function usePublishExam(exam: ExamResponseDto | undefined, injected?: PublishDeps) {
+  const bulk = useAcadFlag('acadExamReads')
+  const deps = useMemo<PublishDeps>(() => injected ?? (bulk ? { ...defaultPublishDeps, bulkPublish: (examId, schoolId) => publishExamResultCards(schoolId, examId) } : defaultPublishDeps), [injected, bulk])
   const queryClient = useQueryClient()
   const [state, setState] = useState<PublishState>(IDLE)
   const run = useCallback(async (opts: PublishOptions = {}): Promise<PublishResult> => {

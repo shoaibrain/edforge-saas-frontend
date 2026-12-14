@@ -9,6 +9,7 @@ import { apiGet } from '../lib/api'
 export type AttentionKind =
   | 'inactive_teacher'
   | 'no_meetings'
+  | 'no_teacher'
   | 'untimed_period'
   | 'teacher_clash'
   | 'no_days_off'
@@ -33,6 +34,7 @@ interface Base {
 export type AttentionItem =
   | (Base & { kind: 'inactive_teacher'; staffId: string; staffName: string | null; employmentStatus: string })
   | (Base & { kind: 'no_meetings' })
+  | (Base & { kind: 'no_teacher' })
   | (Base & { kind: 'untimed_period'; classPeriodId: string; periodName: string | null; bellScheduleId: string | null; bellName: string | null; weekdays: number[] })
   | (Base & { kind: 'teacher_clash'; staffId: string; staffName: string | null; periodName: string | null; weekdays: number[] })
   | (Base & { kind: 'no_days_off'; academicYearId: string })

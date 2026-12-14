@@ -178,7 +178,7 @@ export type DeckCard =
   | { id: 'notMarked'; classes: ClassCount['notMarked'] }
   | { id: 'staffAway'; count: number }
   | { id: 'upNext'; card: UpNextCard }
-  | { id: 'marks'; entered: number; total: number; className: string; exam: string }
+  | { id: 'marks'; entered: number; total: number; exam: string; examId: string }
   | { id: 'yourDay'; classes: number; nextFree: string | null; lastEnd: string | null }
   | { id: 'yourStudents'; back: number }
   | { id: 'takePayment'; card: TakePaymentCard }
@@ -246,8 +246,8 @@ export interface DeckInput {
   /** Staff on approved leave today, from the calendar's leave layer (R4B-9). */
   staffAway?: number | null
   upNext?: UpNextCard
-  /** No source yet: a teacher's marks entered per exam. */
-  marks?: { entered: number; total: number; className: string; exam: string } | null
+  /** A teacher's marks entered for the exam with the most left (edforge#1770); null while the read is off. */
+  marks?: { entered: number; total: number; exam: string; examId: string } | null
   /** The teacher's classes today, when the next free period starts and when the last class ends ("HH:MM"). */
   yourDay?: { classes: number; nextFree: string | null; lastEnd: string | null } | null
   /** No source yet: students back today after an absence. */
@@ -319,23 +319,24 @@ export type NeedRow =
   /** A teacher's class still to mark, named. */
   | { id: 'classAttendance'; sectionId: string; name: string }
   | { id: 'signIns'; count: number }
+  | { id: 'staffNotSignedIn'; count: number }
   | { id: 'overdueAccounts'; count: number }
   | { id: 'examResults'; count: number }
   /** Classrooms with no classwork this term (#1628 R4B-2): the school's, or a teacher's own. */
   | { id: 'noClasswork'; count: number; mine: boolean }
-  | { id: 'marksLeft'; className: string; left: number }
+  | { id: 'marksLeft'; exam: string; examId: string; left: number }
   | { id: 'draftInvoices'; count: number }
   /** A freshly onboarded school's setup, the getting-started checklist as one row (S9-07): its next step. */
   | { id: 'setup'; done: number; total: number; href: string }
   /** Setup problems only the school can decide (FE#1050), listed on School setup. */
   | { id: 'setupProblems'; count: number }
 
-type NeedKind = 'setup' | 'setupProblems' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices'
+type NeedKind = 'setup' | 'setupProblems' | 'classes' | 'signIns' | 'overdueAccounts' | 'examResults' | 'noClasswork' | 'marksLeft' | 'draftInvoices' | 'staffNotSignedIn'
 
 /** Each role's Needs you rows, in order (boards T1 to T4). */
 export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
-  admin: ['setup', 'setupProblems', 'classes', 'signIns', 'overdueAccounts', 'examResults', 'noClasswork'],
-  principal: ['setupProblems', 'classes', 'examResults', 'signIns', 'noClasswork'],
+  admin: ['setup', 'setupProblems', 'classes', 'signIns', 'staffNotSignedIn', 'overdueAccounts', 'examResults', 'noClasswork'],
+  principal: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
   teacher: ['classes', 'noClasswork', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
 }
@@ -349,13 +350,14 @@ export interface NeedsInput {
   /** A teacher's own classes still to mark today. */
   myClassesNotMarked?: Array<{ sectionId: string; name: string }> | null
   staffCantSignIn?: number | null
+  /** On-staff people with no present, late or half-day mark yet today (staff summary `notSignedInToday`); null when not sent. */
+  staffNotSignedIn?: number | null
   /** Student accounts more than 30 days overdue (dashboard summary `overdueAccounts.over30`). */
   overdueAccounts?: number | null
   examResults?: number | null
   /** Classrooms with no classwork this term; null when not known. A teacher's are their own. */
   noClasswork?: number | null
-  /** No source yet. */
-  marksLeft?: { className: string; left: number } | null
+  marksLeft?: { exam: string; examId: string; left: number } | null
   draftInvoices?: number | null
   /** The school's setup while it is unfinished and not dismissed; null when not shown. */
   setup?: SetupProgress | null
@@ -378,6 +380,8 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
       }
       case 'signIns':
         return positive(input.staffCantSignIn) ? [{ id: 'signIns', count: input.staffCantSignIn }] : []
+      case 'staffNotSignedIn':
+        return positive(input.staffNotSignedIn) ? [{ id: 'staffNotSignedIn', count: input.staffNotSignedIn }] : []
       case 'overdueAccounts':
         return positive(input.overdueAccounts) ? [{ id: 'overdueAccounts', count: input.overdueAccounts }] : []
       case 'examResults':
@@ -474,6 +478,12 @@ export function comingUpOf(cal: CalendarAhead | undefined, today: string): { dat
   ].filter((x) => x.date > today && x.title)
   next.sort((a, b) => a.date.localeCompare(b.date) || a.rank - b.rank)
   return next[0] ? { date: next[0].date, title: next[0].title } : null
+}
+
+/** The next upcoming day after today from the upcoming read (edforge#1770); null when none. */
+export function upcomingOf(items: ReadonlyArray<{ title: string; startDate: string }> | undefined, today: string): { date: string; title: string } | null {
+  const next = (items ?? []).filter((i) => i.title && i.startDate.slice(0, 10) > today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
+  return next ? { date: next.startDate.slice(0, 10), title: next.title } : null
 }
 
 /** Staff on approved leave today; null when the leave layer is not readable or its read failed. */

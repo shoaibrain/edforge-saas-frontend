@@ -24,6 +24,7 @@ const EVERY_KIND: AttentionItem[] = [
   { kind: 'tax_ids', severity: 'blocker', pan: 'placeholder', vat: 'ok', sections: [] },
   { kind: 'grading_unconfirmed', severity: 'check', policyId: null, policyName: null, passMark: null, sections: [] },
   { kind: 'exam_not_ready', severity: 'check', examId: 'e', examName: 'Third Term', startDate: '2027-01-05', papers: 3, status: 'draft', sections: [] },
+  { kind: 'no_teacher', severity: 'check', sections: [sec('s5', '6B English')] },
 ] as AttentionItem[]
 
 let t: (key: string, values?: Record<string, unknown>) => string
@@ -42,6 +43,14 @@ describe('attentionRows (#1062)', () => {
     expect(rows).toHaveLength(EVERY_KIND.length)
     for (const row of rows) for (const text of [row.title, row.detail, ...row.children.map((c) => c.subtitle ?? '')]) expect(text).not.toMatch(/\{\{|\}\}/)
     await i18n.changeLanguage('en')
+  })
+
+  it('a class with no teacher is a check with a link to choose one (edforge#1770)', () => {
+    const row = attentionRows([EVERY_KIND.at(-1)!], t, String)[0]!
+    expect(row.kind).toBe('no_teacher')
+    expect(row.mayLeave).toBe(true)
+    expect(row.title).toBe('1 class has no teacher yet')
+    expect(row.action.href).toContain('s5')
   })
 
   it('names the class group in the small-class text', () => {
@@ -102,7 +111,7 @@ describe('the next step on each kind of problem (#1068)', () => {
   })
 
   it('lets the school leave only a check as is, never a blocker', () => {
-    expect(rows().filter((r) => r.mayLeave).map((r) => r.kind).sort()).toEqual(['exam_not_ready', 'grading_unconfirmed', 'no_days_off', 'small_roster', 'teacher_clash'])
+    expect(rows().filter((r) => r.mayLeave).map((r) => r.kind).sort()).toEqual(['exam_not_ready', 'grading_unconfirmed', 'no_days_off', 'no_teacher', 'small_roster', 'teacher_clash'])
   })
 
   it('keeps a problem the same while its classes are fixed one by one', () => {

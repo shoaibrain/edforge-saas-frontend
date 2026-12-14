@@ -284,6 +284,11 @@
         "reviewGrading": "Review grade bands and pass mark",
         "addPapers": "Add papers to {{exam}}",
         "openExam": "Open {{exam}}"
+      },
+      "noTeacher": {
+        "title_one": "{{n}} class has no teacher yet",
+        "title_other": "{{n}} classes have no teacher yet",
+        "detail": "They can run without one, but no teacher sees them on Today or is asked for their attendance. Choose a teacher when you know who it is."
       }
     }
   },

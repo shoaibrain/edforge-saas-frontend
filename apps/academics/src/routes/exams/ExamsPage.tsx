@@ -83,7 +83,7 @@ export function ExamsPage() {
     [navigate],
   )
 
-  const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
+  const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId, { progress: true })
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
   const refused = !ctx.perms.view || readApiError(year.error).status === 403
 

@@ -22,6 +22,7 @@ import {
   getContacts,
   type ContactListQuery,
   type StudentListView,
+  type StudentPhoneReadFilters,
   getStudent,
   getStudentProfile,
   createStudent,
@@ -119,7 +120,7 @@ export const studentKeys = {
 
 interface UseStudentsOptions {
   schoolId: string
-  filters?: Omit<StudentFilterDto, 'schoolId'>
+  filters?: Omit<StudentFilterDto, 'schoolId'> & StudentPhoneReadFilters
   /** The server orders the whole filtered roster before paging. */
   sort?: StudentListSort
   limit?: number
@@ -192,7 +193,7 @@ export function getTotalFromPages(
 }
 
 /** The server's count of student records matching the filters; null when it sends none. */
-export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto, 'schoolId'> = {}, options: { enabled?: boolean } = {}) {
+export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto, 'schoolId'> & StudentPhoneReadFilters = {}, options: { enabled?: boolean } = {}) {
   return useQuery<number | null, Error>({
     queryKey: [...studentKeys.list({ schoolId, ...filters }), 'total'],
     queryFn: async () => (await getStudents({ schoolId, ...filters, limit: 1, total: true })).total ?? null,

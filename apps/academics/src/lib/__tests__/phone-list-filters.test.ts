@@ -25,6 +25,14 @@ describe('Students', () => {
     expect(studentServerFilters({ class: ['7'] })).toEqual({ gradeLevel: '7', status: 'active' })
   })
 
+  it('with the phone reads: Left, Absent today and Back today (edforge#1770); without them the old values stay', () => {
+    expect(ids(studentGroups(t, ['5'], label, true))[1]).toEqual(['status', ['suspended', 'all', 'left', 'absentToday', 'backToday']])
+    expect(studentServerFilters({ status: 'left' }, true)).toEqual({ statuses: ['inactive', 'withdrawn', 'transferred', 'graduated'] })
+    expect(studentServerFilters({ status: 'absentToday' }, true)).toEqual({ status: 'active', absentToday: true })
+    expect(studentServerFilters({ class: '6', status: 'backToday' }, true)).toEqual({ gradeLevel: '6', status: 'active', backToday: true })
+    expect(studentServerFilters({ status: 'absentToday' })).toEqual({ status: 'active' })
+  })
+
   it('lists active students by default, and suspended or every student when Status says so', () => {
     expect(studentServerFilters({})).toEqual({ status: 'active' })
     expect(studentServerFilters({ status: 'suspended' })).toEqual({ status: 'suspended' })

@@ -29,6 +29,9 @@ import {
   useTodayAttendanceDetail,
   useClassroomsWithoutClasswork,
   useCalendarAhead,
+  useMarksToEnter,
+  useUpcoming,
+  useStaffToday,
 } from '../../hooks/useHomeData'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
@@ -44,6 +47,7 @@ import {
   comingUpOf,
   holidayOf,
   staffAwayOf,
+  upcomingOf,
   dueWeekOf,
   effectiveAttendanceMode,
   needsYouRows,
@@ -143,6 +147,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   // Teaching coverage (#1628 R4B-2): the same year classroom read attendance uses.
   const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId)
   const ahead = useCalendarAhead(schoolId, true, today)
+  const upcoming = useUpcoming(schoolId, true, today)
+  const staffToday = useStaffToday(schoolId, canStaff)
   const canSchedule = can('view', 'scheduling')
   const attention = useSetupAttention(schoolId, canSchedule)
   const { left: leftAsIs } = useLeftAsIs(schoolId)
@@ -170,8 +176,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       feesToday: fees.data ? { collected: fees.data.netCollected, payments: paid } : null,
       staffCantSignIn: canStaff ? staff : null,
       examResults: exams.data ?? null,
-      comingUp: comingUpOf(ahead.data, today),
-      staffAway: staffAwayOf(ahead.data, today),
+      comingUp: (upcoming.data && upcomingOf(upcoming.data, today)) || comingUpOf(ahead.data, today),
+      staffAway: staffToday?.away ?? staffAwayOf(ahead.data, today),
     },
     { wide },
   )
@@ -180,6 +186,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     ? needsYouRows(persona, {
         classesNotMarked: classesLeft(attendance),
         staffCantSignIn: staff,
+        staffNotSignedIn: staffToday?.notSignedIn,
         overdueAccounts: canMoney ? finance.data?.accountsOver30 : null,
         examResults: exams.data?.count,
         noClasswork,
@@ -281,6 +288,7 @@ export function useTeacherToday(
   const periods = useClassPeriods(schoolId)
   // The teacher's own classrooms with no classwork this term (#1628 R4B-2), from the same classroom read.
   const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId, mineSections.map((s) => s.sectionId))
+  const marks = useMarksToEnter(schoolId, yearId, true)
 
   return useMemo((): TeacherContent => {
     const loading = mineLoading || (mineSections.length > 0 && (attendance.isLoading || periods.isLoading))
@@ -328,8 +336,9 @@ export function useTeacherToday(
     const cards = todayDeck('teacher', {
       upNext,
       yourDay: day && day.classes > 0 && today.status !== 'no_school' ? { classes: day.classes, nextFree: day.nextFree, lastEnd: day.lastEnd } : null,
+      marks: marks ? { exam: marks.exam, examId: marks.examId, entered: marks.entered, total: marks.total } : null,
     })
-    const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })), noClasswork })
+    const needs = loading ? null : needsYouRows('teacher', { myClassesNotMarked: toMark.filter((s) => started(s.sectionId)).map(({ sectionId, name }) => ({ sectionId, name })), noClasswork, marksLeft: marks ? { exam: marks.exam, examId: marks.examId, left: marks.left } : null })
     const pill = { taken: { tone: 'success', label: t('phoneToday.day.taken') }, next: { tone: 'info', label: t('phoneToday.day.next') }, notTaken: { tone: 'warning', label: t('phoneToday.day.notTaken') } } as const
     const showDay = !!day && today.status !== 'no_school'
     // Cover from approved leave; with `coverUnavailable` the leave read failed, so cover is unknown.
@@ -363,7 +372,7 @@ export function useTeacherToday(
       classes: showDay && day.classes > 0 ? day.classes : null,
       needsComplete: needs !== null && (today.status === 'ready' || today.status === 'no_school'),
     }
-  }, [own?.timetable, mineLoading, mineSections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, t, num])
+  }, [own?.timetable, mineLoading, mineSections, attendance.isLoading, attendance.sections, detail.sections, mode, periods.isLoading, periods.data, today.status, weekday, now, noClasswork, marks, t, num])
 }
 
 /** The accountant (T4). */

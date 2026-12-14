@@ -303,6 +303,11 @@
         "figure_other": "{{n}} on leave",
         "caption": "approved leave today",
         "action": "See who"
+      },
+      "marks": {
+        "label": "Marks to enter",
+        "progress": "{{entered}} of {{total}} entered",
+        "action": "Enter marks"
       }
     },
     "needs": {
@@ -325,7 +330,11 @@
       "overdueAccounts_other": "{{n}} accounts late 31+ days",
       "setup": "Set up your school · {{done}} of {{total}} done",
       "setupProblems_one": "{{n}} setup problem needs you",
-      "setupProblems_other": "{{n}} setup problems need you"
+      "setupProblems_other": "{{n}} setup problems need you",
+      "marksLeft_one": "{{exam}}: {{n}} mark left to enter",
+      "marksLeft_other": "{{exam}}: {{n}} marks left to enter",
+      "staffNotSignedIn_one": "{{n}} staff member has not signed in today",
+      "staffNotSignedIn_other": "{{n}} staff have not signed in today"
     },
     "day": {
       "title": "Your day",

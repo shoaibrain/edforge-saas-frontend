@@ -303,6 +303,11 @@
         "figure_other": "{{n}} जना बिदामा",
         "caption": "आज स्वीकृत बिदा",
         "action": "को हुनुहुन्छ हेर्नुहोस्"
+      },
+      "marks": {
+        "label": "अङ्क भर्न बाँकी",
+        "progress": "{{total}} मध्ये {{entered}} भरियो",
+        "action": "अङ्क भर्नुहोस्"
       }
     },
     "needs": {
@@ -325,7 +330,11 @@
       "overdueAccounts_other": "{{n}} खाता ३१+ दिन ढिलो",
       "setup": "विद्यालय सेटअप गर्नुहोस् · {{total}} मध्ये {{done}} पूरा",
       "setupProblems_one": "सेटअपको {{n}} समस्या हेर्नुपर्ने",
-      "setupProblems_other": "सेटअपका {{n}} समस्या हेर्नुपर्ने"
+      "setupProblems_other": "सेटअपका {{n}} समस्या हेर्नुपर्ने",
+      "marksLeft_one": "{{exam}}: भर्न बाँकी {{n}} अङ्क",
+      "marksLeft_other": "{{exam}}: भर्न बाँकी {{n}} अङ्क",
+      "staffNotSignedIn_one": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्",
+      "staffNotSignedIn_other": "आज {{n}} कर्मचारी उपस्थित भएका छैनन्"
     },
     "day": {
       "title": "तपाईंको दिन",
