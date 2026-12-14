@@ -11,6 +11,7 @@
  * is the students' attendance over the last 30 days, which needs the roster's
  * ids; People reads the same keys.
  */
+import { namedGrade } from '../../../lib/grade-sections'
 import { useContext, useMemo } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CourseResponseDto, SectionResponseDto } from '@aibrains/shared-types'
@@ -23,6 +24,7 @@ import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance
 import { attendanceKeys } from '../../../hooks/useAttendance'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { useDayStatus } from '../../../hooks/useDayStatus'
 import { useClassworkItems } from '../../../hooks/useClasswork'
 import { useGradingPeriods } from '../../../hooks/useSchool'
 import { useSectionGrades } from '../../../hooks/useGrades'
@@ -62,8 +64,10 @@ export interface ClassroomGlance {
   isClassTeacher: boolean
   /** Names for the faces, in roster order; undefined while the roster loads, empty when it fails. */
   names: string[] | undefined
-  /** Today: marked, not marked, or not known yet (null). */
+  /** Today: marked, not marked, or not known yet (null). Null on a day off: nothing is owed. */
   taken: boolean | null
+  /** Today is not a school day (a holiday or the weekly day off): its name, if any. Null on a school day or when unknown. */
+  dayOff: { name: string | null } | null
   /** Today's marks could not be read: the row stops waiting and shows what is known. */
   attendanceFailed: boolean
   /** Students marked present today, once today's marks are in, or from the class list's overview before. */
@@ -102,6 +106,7 @@ export function seededDay(overviews: readonly CachedOverview[], today: string, s
 export function useClassroomGlance(section: SectionResponseDto, schoolId: string): ClassroomGlance {
   const client = useQueryClient()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
+  const day = useDayStatus(schoolId, today)
   const userId = useContext(ABACContext)?.user?.id
   const sectionId = section.sectionId
   const on = !!schoolId
@@ -162,16 +167,17 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   }
 
   return {
-    grade: courseData ? sortGradeCodes(courseData.gradeLevels ?? [])[0] ?? null : course.isLoading ? undefined : null,
+    grade: courseData ? namedGrade(section.sectionNumber ?? '', sortGradeCodes(courseData.gradeLevels ?? []), section.courseName ?? '') || null : course.isLoading ? undefined : null,
     grades: courseData ? sortGradeCodes(courseData.gradeLevels ?? []) : undefined,
     teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,
     names: roster.isError ? [] : students?.map((s) => s.studentName?.trim() || s.studentNumber || ''),
-    taken: takenToday(marked, seed?.recorded, students ? students.length : section.currentEnrollment ?? undefined),
+    taken: day?.school === false ? null : takenToday(marked, seed?.recorded, students ? students.length : section.currentEnrollment ?? undefined),
+    dayOff: day?.school === false ? { name: day.name } : null,
     attendanceFailed: records.isError,
     // The classroom's own marks once read; until then (or when they fail) the overview's count, when it has one.
     presentToday: marked ? summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present : seed && seed.recorded > 0 ? seed.present : undefined,
-    period: periods.isSuccess && !schoolDays.isLoading ? periodToday(meetings, periods.data?.items ?? [], dayIdOf(today)) : periods.isError ? { kind: 'unset' } : undefined,
+    period: day?.school === false ? { kind: 'notToday' } : periods.isSuccess && !schoolDays.isLoading ? periodToday(meetings, periods.data?.items ?? [], dayIdOf(today)) : periods.isError ? { kind: 'unset' } : undefined,
     topic: classwork.isSuccess ? currentTopic(classwork.data) : classwork.isError ? null : undefined,
     timetable: schoolDays.isLoading ? undefined : timetableOf(meetings),
     term,

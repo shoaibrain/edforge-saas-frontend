@@ -6,6 +6,7 @@
  * P-5 `classroom`, S11-01), Classwork, People, Progress (attendance and marks).
  */
 
+import { namedGrade } from '../../lib/grade-sections'
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -188,7 +189,8 @@ export function ClassroomDetailPage() {
     () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
     [queryClient, section?.courseId],
   )
-  const gradeCode = sortGradeCodes((course ?? listedCourse)?.gradeLevels ?? [])[0]
+  // A course over several grades: the grade the identifier names ("10A" under 9–10 is Grade 10, #1051).
+  const gradeCode = section ? namedGrade(section.sectionNumber ?? '', sortGradeCodes((course ?? listedCourse)?.gradeLevels ?? []), section.courseName ?? '') || undefined : undefined
   const subtitle = section
     ? classroomSubtitle({ grade: gradeCode ? gradeName(gradeCode, t) : null, subject: section.courseName, teacher: section.primaryTeacherName }, t('classrooms.card.noTeacherAssigned'))
     : ''

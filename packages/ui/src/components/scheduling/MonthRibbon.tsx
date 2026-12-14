@@ -139,7 +139,8 @@ export function MonthRibbon({ bsYear, terms, onChange, countSchoolDays, termNote
                 last && i === 11 && 'rounded-e-lg',
               )}
             >
-              <span aria-hidden className="truncate">{bsMonthName(m, lang, 'short')}</span>
+              {/* min-w-0: a flex item will not shrink below its text, so a long name spilled into the next month. */}
+              <span aria-hidden className="min-w-0 truncate px-px">{bsMonthName(m, lang, 'short')}</span>
               <span className="sr-only">
                 {ti >= 0
                   ? tt('monthTerm', '{{month}}, {{term}}', { month: month(m), term: termName(ti) })

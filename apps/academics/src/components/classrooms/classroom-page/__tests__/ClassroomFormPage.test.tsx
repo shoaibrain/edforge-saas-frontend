@@ -75,11 +75,14 @@ vi.mock('../../../../hooks/useStaff', async () => ({
     },
   }),
 }))
+const periodsMock = vi.hoisted(() => ({ none: false }))
 vi.mock('../../../../hooks/useScheduleResources', () => ({
   useSchoolLocations: () => ({ data: { items: [{ locationId: 'r-204', roomNumber: 'Room 204', capacity: 30, isActive: true }] } }),
+  useSchoolBellSchedules: () => ({ data: { items: [{ bellScheduleId: 'bell-1', classPeriods: [{ isAcademic: true }] }] } }),
   useSchoolClassPeriods: () => ({
+    isSuccess: true,
     data: {
-      items: [
+      items: periodsMock.none ? [] : [
         { periodId: 'early', classPeriodName: 'Early', startTime: '08:00', endTime: '08:45', sortOrder: 0, isAcademic: true },
         { periodId: 'p1', classPeriodName: 'Period 1', startTime: '10:00', endTime: '10:45', sortOrder: 1, isAcademic: true },
         { periodId: 'p2', classPeriodName: 'Period 2', startTime: '10:45', endTime: '11:30', sortOrder: 2, isAcademic: true },
@@ -133,10 +136,26 @@ describe('ClassroomFormPage', () => {
     vi.clearAllMocks()
     flags = {}
     courseList = COURSES
+    periodsMock.none = false
     schoolHours = { startTime: '10:00', endTime: '16:00' }
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
     serverReads()
+  })
+
+  it('opened on a grade, offers its courses and chooses the only one; Show every course widens the list (#1038)', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" grade="8" />)
+    expect(await screen.findByRole('button', { name: /Course/ })).toHaveTextContent('English')
+    await user.click(screen.getByRole('button', { name: 'Show every course' }))
+    expect(screen.queryByRole('button', { name: 'Show every course' })).toBeNull()
+  })
+
+  it('a bell with periods but no class periods says so, not "No class periods yet" (#1038)', () => {
+    periodsMock.none = true
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.getByText("The bell's periods aren't ready for classes")).toBeInTheDocument()
+    expect(screen.queryByText('No class periods yet')).toBeNull()
   })
 
   it('offers to add a course when the school has none', async () => {

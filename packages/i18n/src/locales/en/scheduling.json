@@ -814,6 +814,12 @@
     },
     "hubHeader": "Today at school",
     "hubTitle": "Whole-school timetable",
-    "hubSubtitle": "Every class today and each teacher's load"
+    "hubSubtitle": "Every class today and each teacher's load",
+    "dayLabel": "Day",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "noSchoolDay": "No school on this day.",
+    "emptyDay": "No classes are scheduled on this day."
   }
 }

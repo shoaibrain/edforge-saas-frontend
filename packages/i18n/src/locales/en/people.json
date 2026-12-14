@@ -1400,7 +1400,9 @@
       "dayOff": "Day off",
       "classes_one": "{{n}} class",
       "classes_other": "{{n}} classes",
-      "recorded": "recorded"
+      "recorded": "recorded",
+      "timetable": "Timetable",
+      "support": "Support"
     },
     "rooms": {
       "caption": "{{year}} · {{n}} classrooms, {{students}} students",

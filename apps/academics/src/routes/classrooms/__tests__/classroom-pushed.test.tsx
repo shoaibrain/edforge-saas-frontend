@@ -149,10 +149,10 @@ describe('the classroom held upright: one title rule (L-16, S3-20; was D7 #777 Q
     expect(screen.getByText('Grade 5 · Sita Rai')).toBeInTheDocument()
   })
 
-  it('a classroom without its own name is its course and section; the first grade of the course leads the subtitle', () => {
+  it('a classroom without its own name is its course and section; the grade its identifier names leads the subtitle (#1051)', () => {
     renderPage({ row: { ...listed, courseName: 'English', sectionName: '', sectionNumber: '10 A' } as SectionWave1, courseGrades: ['9', '10'] })
     expect(screen.getByRole('heading', { level: 1, name: 'English 10 A' })).toBeInTheDocument()
-    expect(screen.getByText('Grade 9 · Sita Rai')).toBeInTheDocument()
+    expect(screen.getByText('Grade 10 · Sita Rai')).toBeInTheDocument()
   })
 })
 

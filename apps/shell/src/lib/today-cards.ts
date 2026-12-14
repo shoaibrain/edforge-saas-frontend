@@ -96,7 +96,7 @@ export type AttendanceCard =
   | { state: 'loading' }
   /** The school has no current school year. */
   | { state: 'no_year' }
-  | { state: 'no_school' }
+  | { state: 'no_school'; holiday?: string | null }
   | { state: 'unavailable' }
   /** The year has no classrooms yet. */
   | { state: 'no_classes' }
@@ -241,9 +241,9 @@ export interface DeckInput {
   feesToday?: { collected: number; payments: number } | null
   staffCantSignIn?: number | null
   examResults?: { count: number; exam: string | null } | null
-  /** No source yet: the calendar is not part of Today's reads. */
+  /** The next exam or named day after today, from the school calendar (R4B-9). */
   comingUp?: { date: string; title: string } | null
-  /** No source yet: staff on leave or not signed in today. */
+  /** Staff on approved leave today, from the calendar's leave layer (R4B-9). */
   staffAway?: number | null
   upNext?: UpNextCard
   /** No source yet: a teacher's marks entered per exam. */
@@ -448,4 +448,42 @@ export function dueWeekOf(
   due: { count: number; accountCount: number; amount: number } | null | undefined,
 ): { amount: number; invoices: number; accounts: number } | null {
   return due ? { amount: due.amount, invoices: due.count, accounts: due.accountCount } : null
+}
+
+// ---------------------------------------------------------------------------
+// The calendar ahead (R4B-9): Coming up and Staff away
+// ---------------------------------------------------------------------------
+
+/** The part of the school-calendar read the two cards use; `exams` and `leave` are absent without access, null when failed. */
+export interface CalendarAhead {
+  blocks?: ReadonlyArray<{ blockName: string; startDate: string; endDate?: string }> | null
+  exams?: ReadonlyArray<{ examName: string; startDate: string; status: string }> | null
+  leave?: ReadonlyArray<{ date: string; count: number }> | null
+}
+
+/**
+ * The next named day after today: an exam (not a draft) or a calendar block
+ * (holiday, event, monthly test). On the same day an exam comes first. Null
+ * when nothing is ahead in the range read.
+ */
+export function comingUpOf(cal: CalendarAhead | undefined, today: string): { date: string; title: string } | null {
+  if (!cal) return null
+  const next: { date: string; title: string; rank: number }[] = [
+    ...(cal.exams ?? []).filter((e) => e.status !== 'draft' && e.status !== 'cancelled').map((e) => ({ date: e.startDate.slice(0, 10), title: e.examName, rank: 0 })),
+    ...(cal.blocks ?? []).map((b) => ({ date: b.startDate.slice(0, 10), title: b.blockName, rank: 1 })),
+  ].filter((x) => x.date > today && x.title)
+  next.sort((a, b) => a.date.localeCompare(b.date) || a.rank - b.rank)
+  return next[0] ? { date: next[0].date, title: next[0].title } : null
+}
+
+/** Staff on approved leave today; null when the leave layer is not readable or its read failed. */
+export function staffAwayOf(cal: CalendarAhead | undefined, today: string): number | null {
+  if (!cal || !Array.isArray(cal.leave)) return null
+  return cal.leave.find((d) => d.date.slice(0, 10) === today)?.count ?? 0
+}
+
+/** The name of the calendar block (a holiday, a break) that covers today, if any. */
+export function holidayOf(cal: CalendarAhead | undefined, today: string): string | null {
+  const block = (cal?.blocks ?? []).find((b) => b.startDate.slice(0, 10) <= today && today <= (b.endDate ?? b.startDate).slice(0, 10))
+  return block?.blockName ?? null
 }

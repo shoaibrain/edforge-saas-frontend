@@ -74,6 +74,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useHomeAcademicYear: () => data.year,
   useTodayAttendanceDetail: () => data.detail,
   useClassroomsWithoutClasswork: (_school: string, _year: string, own?: readonly string[]) => (own ? data.noClassworkMine : data.noClasswork),
+  useCalendarAhead: () => ({ data: (data as { ahead?: unknown }).ahead, isLoading: false }),
   useStaffOnStaff: () => undefined,
   useStaffCantSignIn: (_school: string, enabled: boolean) => (enabled ? data.staff : undefined),
   useExamResultsReady: (_school: string, _year: string, enabled: boolean) =>
