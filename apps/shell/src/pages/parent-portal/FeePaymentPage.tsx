@@ -24,7 +24,7 @@ import { WidgetErrorBoundaryV2, ContentSection } from '@edforge/ui'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { useParentPortal } from './ParentPortalLayout'
-import { useInvoices } from '../../hooks/usePayments'
+import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 
 import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
@@ -53,14 +53,12 @@ export default function FeePaymentPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
 
   // ---- Data hooks ----
-  // Single query for all invoices — the InvoiceLedger component handles tab filtering
+  // Single query for all invoices — drains all pages before totals are shown
   const {
     data: allInvoiceData,
     isLoading: allInvoicesLoading,
     error: invoicesError,
-  } = useInvoices(schoolId ?? '', {
-    studentId: activeChild?.studentId,
-  })
+  } = useAllStudentInvoices(schoolId ?? '', activeChild?.studentId)
 
   const allInvoices: Invoice[] = Array.isArray(allInvoiceData)
     ? allInvoiceData

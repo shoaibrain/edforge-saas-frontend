@@ -33,7 +33,7 @@ import { useStudentSections } from '../../hooks/useStudentSections'
 import { usePortalShiftDay } from '../../hooks/usePortalShiftDay'
 import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 import { useStudentClasswork } from '../../hooks/useStudentClasswork'
-import { useInvoices } from '../../hooks/usePayments'
+import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { nextReportCard } from '../../lib/shift-day'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { HeroGreeting } from '../portal-shared/HeroGreeting'
@@ -87,7 +87,7 @@ export default function ParentOverviewPage() {
   const { data: classwork, isLoading: classworkLoading } =
     useStudentClasswork(sectionIds, schoolId)
   const { data: invoices, isLoading: invoicesLoading } =
-    useInvoices(schoolId, { studentId })
+    useAllStudentInvoices(schoolId, studentId)
 
   // Guard: no child selected (parent has multiple children but none active)
   if (!activeChild) return <NoActiveChild />
@@ -156,8 +156,8 @@ export default function ParentOverviewPage() {
     },
     {
       label: 'Balance due',
-      value: balanceInsight.display,
-      subtitle: balanceInsight.subtitle,
+      value: invoicesLoading ? '—' : balanceInsight.display,
+      subtitle: invoicesLoading ? 'Loading…' : balanceInsight.subtitle,
       icon: <Wallet size={18} />,
       iconBgColor: 'rgb(var(--state-danger-bg))',   // soft terracotta
       iconColor: 'rgb(var(--state-danger-fg))',
