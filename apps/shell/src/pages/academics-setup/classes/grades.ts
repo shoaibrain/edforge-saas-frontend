@@ -35,7 +35,9 @@ export type Shift = GradeShift
 
 /**
  * One class of a grade (A, B, C), however many subject classrooms it has
- * (#1069): its roster is the largest of its classrooms, since they share it.
+ * (#1069). Its size is the count most of its subject classrooms share (ties
+ * go to the larger): one subject classroom holding extra students, such as a
+ * student placed in two classes, does not make the whole class look bigger.
  */
 export interface ClassGroup {
   key: string
@@ -44,6 +46,15 @@ export interface ClassGroup {
   /** Every subject classroom of the class has a class teacher. */
   hasTeacher: boolean
   sectionIds: string[]
+  /** Its subject classrooms do not all have the same students count. */
+  uneven: boolean
+}
+
+/** The count most often seen, the larger on a tie. */
+function usualCount(counts: readonly number[]): number {
+  const seen = new Map<number, number>()
+  for (const c of counts) seen.set(c, (seen.get(c) ?? 0) + 1)
+  return [...seen.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? 0
 }
 
 export interface GradeRow {
@@ -60,19 +71,19 @@ export interface GradeRow {
 
 /** A grade's subject classrooms gathered into its classes, in the order they first appear. */
 export function classGroups(classrooms: readonly Classroom[]): ClassGroup[] {
-  const byKey = new Map<string, ClassGroup>()
+  const byKey = new Map<string, { group: ClassGroup; counts: number[] }>()
   for (const c of classrooms) {
     const key = c.short.replace(/['"‘’“”]/g, '').trim().toUpperCase() || c.sectionId
-    const group = byKey.get(key)
-    if (!group) {
-      byKey.set(key, { key, short: c.short.replace(/['"‘’“”]/g, '').trim() || c.short, students: c.students, hasTeacher: c.hasTeacher, sectionIds: [c.sectionId] })
+    const entry = byKey.get(key)
+    if (!entry) {
+      byKey.set(key, { group: { key, short: c.short.replace(/['"‘’“”]/g, '').trim() || c.short, students: 0, hasTeacher: c.hasTeacher, sectionIds: [c.sectionId], uneven: false }, counts: [c.students] })
       continue
     }
-    group.students = Math.max(group.students, c.students)
-    group.hasTeacher &&= c.hasTeacher
-    group.sectionIds.push(c.sectionId)
+    entry.group.hasTeacher &&= c.hasTeacher
+    entry.group.sectionIds.push(c.sectionId)
+    entry.counts.push(c.students)
   }
-  return [...byKey.values()]
+  return [...byKey.values()].map(({ group, counts }) => ({ ...group, students: usualCount(counts), uneven: new Set(counts).size > 1 }))
 }
 
 export type CheckItem =

@@ -119,8 +119,7 @@ export function PhoneClasses({ data, state, caption, canOpen, canAdd, canAddClas
           <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('empty.body')}</p>
         </div>
       ) : (
-        // Room under the last grade for the floating Add a grade button (#1069).
-        <div className={cn('flex flex-col gap-2.5', canAdd && 'pb-20')}>
+        <div className="flex flex-col gap-2.5">
           <div className="flex gap-2">
             <Stat icon={Blocks} tone="bg-[linear-gradient(135deg,rgb(var(--crayon-red)),rgb(var(--crayon-red-ink)))]" value={n(data.rows.length)} label={k('stat.grades', { count: data.rows.length })} />
             {totals && (

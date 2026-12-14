@@ -83,10 +83,10 @@ describe('a grade of subject classrooms (#1069)', () => {
   it('counts each Nursery student once and shows one chip per class, not per subject', () => {
     const [row] = buildGradeRows({ codes: ['NUR'], nameOf: () => 'Nursery', classrooms: classroomsByGrade(nursery, courses), shifts })
     expect(row!.classrooms).toHaveLength(12)
-    expect(row!.groups!.map((g) => [g.short, g.students, g.sectionIds.length, g.hasTeacher])).toEqual([
-      ['A', 29, 4, true],
-      ['B', 28, 4, true],
-      ['C', 29, 4, false],
+    expect(row!.groups!.map((g) => [g.short, g.students, g.sectionIds.length, g.hasTeacher, g.uneven])).toEqual([
+      ['A', 29, 4, true, false],
+      ['B', 28, 4, true, false],
+      ['C', 29, 4, false, false],
     ])
     expect(row!.students).toBe(86)
     expect(totals([row!])).toEqual({ classrooms: 3, students: 86 })
@@ -96,6 +96,13 @@ describe('a grade of subject classrooms (#1069)', () => {
     const [row] = buildGradeRows({ codes: ['NUR'], nameOf: () => 'Nursery', classrooms: classroomsByGrade(nursery, courses), shifts, enrolled: { NUR: 84 } })
     expect(row!.students).toBe(84)
     expect(totals([row!], 612)).toEqual({ classrooms: 3, students: 612 })
+  })
+
+  it('sizes a class by the count most of its subject classrooms share, not by one with extra students', () => {
+    // The test tenant's Nursery 'NA2': Math 18 (8 students also in 'NA'), every other subject 10.
+    const room = (sectionId: string, students: number) => ({ sectionId, short: 'NA2', name: 'NA2', students, hasTeacher: true, teacherName: null })
+    const [group] = classGroups([room('m', 18), room('e', 10), room('n', 10), room('r', 10)])
+    expect(group).toMatchObject({ students: 10, uneven: true })
   })
 
   it('keeps classes with different letters apart', () => {

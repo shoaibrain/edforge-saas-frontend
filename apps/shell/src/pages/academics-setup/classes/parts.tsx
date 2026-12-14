@@ -65,12 +65,12 @@ export function Bubble({
   link,
   size = 'desk',
 }: {
-  classroom: { short: string; name: string; students: number; hasTeacher: boolean }
+  classroom: { short: string; name: string; students: number; hasTeacher: boolean; uneven?: boolean }
   link?: { to: string; search?: Record<string, string> }
   size?: 'desk' | 'phone'
 }) {
   const { k, n } = useClassesText()
-  const label = [k('bubble.label', { name: classroom.name, count: classroom.students, n: n(classroom.students) }), !classroom.hasTeacher && k('bubble.noTeacher')]
+  const label = [k('bubble.label', { name: classroom.name, count: classroom.students, n: n(classroom.students) }), !classroom.hasTeacher && k('bubble.noTeacher'), classroom.uneven && k('bubble.uneven')]
     .filter(Boolean)
     .join(', ')
   const desk = size === 'desk'
@@ -79,8 +79,9 @@ export function Bubble({
       <span
         aria-hidden="true"
         className={cn(
+          // A pill that grows with the label, so NA2, LKG or UKG never runs into the count (#1069).
           'grid flex-none place-items-center rounded-full bg-[rgb(var(--background-secondary))] font-bold text-[rgb(var(--text-primary))] shadow-[0_0_0_1px_rgb(var(--border-primary)/0.35)]',
-          desk ? 'h-5 w-5 text-xs' : 'h-4.5 w-4.5 text-2xs',
+          desk ? 'h-5 min-w-5 px-1 text-xs' : 'h-4.5 min-w-4.5 px-0.75 text-2xs',
         )}
       >
         {classroom.short}
@@ -103,13 +104,13 @@ export function Bubble({
   )
   if (!desk || !link) {
     return (
-      <span className={cls} aria-label={label} role="img">
+      <span className={cls} aria-label={label} title={label} role="img">
         {body}
       </span>
     )
   }
   return (
-    <Link to={link.to} search={link.search as never} aria-label={label} className={cn(cls, focusRing)}>
+    <Link to={link.to} search={link.search as never} aria-label={label} title={label} className={cn(cls, focusRing)}>
       {body}
     </Link>
   )

@@ -338,7 +338,8 @@
     "bubble": {
       "label_one": "{{name}}, {{n}} student",
       "label_other": "{{name}}, {{n}} students",
-      "noTeacher": "needs a class teacher"
+      "noTeacher": "needs a class teacher",
+      "uneven": "its subject classes don't all have the same students"
     },
     "noClassroomPhone": "No classroom yet",
     "addClassroomPill": "Add classroom",
