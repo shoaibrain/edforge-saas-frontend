@@ -32,6 +32,8 @@ describe('StudentWeek (#1051)', () => {
     render(<StudentWeek studentId="s1" schoolId="school-1" academicYearId="y1" />)
     const table = within(screen.getByTestId('student-week')).getByRole('table')
     expect(within(table).getAllByText('Mathematics')).toHaveLength(1)
+    expect(within(table).getByRole('columnheader', { name: 'Sun' })).toBeInTheDocument()
+    expect(within(table).getByText('10:00 AM–10:45 AM')).toBeInTheDocument()
     // A classroom with one period and no meetings meets on every school day.
     expect(within(table).getAllByText('Science')).toHaveLength(2)
   })

@@ -23,7 +23,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { useIsSchoolLead } from '@edforge/abac'
-import { periodClock } from '@edforge/date-utils'
+import { periodClockLabel } from '@edforge/date-utils'
 import {
   FilterSheet,
   GroupedList,
@@ -171,7 +171,7 @@ export function PhoneClassrooms() {
                   <ListRow
                     key={r.id}
                     title={className(r, t, n)}
-                    subtitle={[start ? digits(periodClock(start)) : '', room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
+                    subtitle={[start ? digits(periodClockLabel(start, i18n.language)) : '', room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
                     status={pill === 'taken' ? takenPill : pill === 'notTaken' ? notTakenPill : undefined}
                     accessory="none"
                     {...open(r.id)}

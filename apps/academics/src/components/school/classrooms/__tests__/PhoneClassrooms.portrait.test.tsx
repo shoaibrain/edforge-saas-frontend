@@ -211,10 +211,10 @@ describe('Classes on an upright phone', () => {
     const rows = within(today).getAllByRole('link')
     expect(rows.map((r) => r.querySelector('span span')?.textContent)).toEqual(['Class 7 A · Maths', 'Class 8 A · Maths'])
     // Started at 10:00 with no marks.
-    expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('10:00 · Room 12')
+    expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('10:00 AM · Room 12')
     expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('Not marked')
     // At 2:00, not started yet: nothing to say. They are 8 A's class teacher.
-    expect(rowOf(/Class 8 A · Maths/)).toHaveTextContent('2:00 · class teacher')
+    expect(rowOf(/Class 8 A · Maths/)).toHaveTextContent('2:00 PM · class teacher')
     expect(rowOf(/Class 8 A · Maths/)).not.toHaveTextContent('Not marked')
     const week = screen.getByRole('region', { name: 'Rest of the week' })
     expect(within(week).getByRole('link', { name: /Class 9 B · Science/ })).toHaveTextContent('Mon, Wed')

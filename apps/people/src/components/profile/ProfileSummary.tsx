@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import type { LeaveRequestResponseDto, PeopleAuditEventDto } from '@aibrains/shared-types'
 import { KeyRound } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import { localDigits, periodClockLabel, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar, WeekTimetable, cn, weekFromMeetings } from '@edforge/ui'
 import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, staffCode, workingDaysOff, type PersonRow } from '../../lib/people'
@@ -76,8 +76,8 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
     })),
     classPeriods,
     schoolDays,
-    (weekday) => format(addDays(first, (weekday - dow(first) + 7) % 7), 'weekday').split(',')[0],
-    (time) => localDigits(time, i18n.language),
+    (weekday) => weekdayName(weekday, i18n.language, 'short'),
+    (time) => localDigits(periodClockLabel(time, i18n.language), i18n.language),
   )
   const taken = leaves.filter((l) => isTaken(l.status))
   const timetabled = row.teaching.classrooms.some((c) => c.meetings?.length)

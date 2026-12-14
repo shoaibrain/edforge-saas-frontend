@@ -3,7 +3,7 @@
  */
 import { useTranslation } from 'react-i18next'
 import type { BreakRow } from '@edforge/date-utils'
-import { adMonthShort, bsMonthName, localDigits, periodClock, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthName, localDigits, periodClock, periodClockLabel, weekdayName } from '@edforge/date-utils'
 
 export function useCalendarText() {
   const { t, i18n } = useTranslation('common')
@@ -22,6 +22,7 @@ export function useCalendarText() {
     /** "Nov 16" / "नोभे १६" for an ISO AD day. */
     ad: (iso: string) => `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`,
     clock: (time: string) => n(periodClock(time)),
+    clockLabel: (time: string) => n(periodClockLabel(time, lang)),
     minLeft: (count: number) => tc('minLeft', '{{n}} min left', { count, n: n(count) }),
     minutes: (count: number) => tc('minutes', '{{n}} min', { count, n: n(count) }),
   }

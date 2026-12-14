@@ -59,7 +59,7 @@ export function PeriodList({ rows, now, onRowPress, detail, label, className }: 
     <ul aria-label={label} className={cn('overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))]', className)}>
       {rows.map((row, index) => {
         const time = (
-          <span className="w-12 shrink-0 text-sm tabular-nums text-[rgb(var(--text-secondary))]">{text.clock(row.startTime)}</span>
+          <span className="w-20 shrink-0 text-sm tabular-nums text-[rgb(var(--text-secondary))]">{text.clockLabel(row.startTime)}</span>
         )
         const divider = index > 0 ? 'border-t border-[rgb(var(--cal-separator))]' : ''
         if (row.kind === 'break') {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { WeekTimetable, weekFromMeetings } from '@edforge/ui'
-import { localDigits, periodClock } from '@edforge/date-utils'
+import { localDigits, periodClockLabel, weekdayName } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useStudentSections } from '../../../hooks/useSections'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
@@ -28,8 +28,8 @@ export function StudentWeek({ studentId, schoolId, academicYearId }: { studentId
         })),
         periods.data?.items ?? [],
         days.map((d) => DAY_IDS.indexOf(d)),
-        (weekday) => t(`classrooms.page.days.${DAY_IDS[weekday]}`),
-        (time) => localDigits(periodClock(time), i18n.language),
+        (weekday) => weekdayName(weekday, i18n.language, 'short'),
+        (time) => localDigits(periodClockLabel(time, i18n.language), i18n.language),
       ),
     [sections.data, periods.data, days, t, i18n.language],
   )

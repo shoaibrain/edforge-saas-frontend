@@ -91,6 +91,7 @@ export {
   schoolWeek,
   periodDay,
   periodClock,
+  periodClockLabel,
   minutesOf,
   nowPeriod,
 } from './calendar'

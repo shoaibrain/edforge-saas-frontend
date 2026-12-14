@@ -95,7 +95,7 @@ describe('ClassroomBand', () => {
   it('heads with today, the period and the topic; the strip says the class and room', () => {
     renderBand()
     const band = screen.getByRole('region', { name: 'Science today' })
-    expect(band).toHaveTextContent('Today· Sunday 21 Mangsir· Science 10:30· Light: shadows and reflection')
+    expect(band).toHaveTextContent('Today· Sunday 21 Mangsir· Science 10:30 AM· Light: shadows and reflection')
     expect(within(band).getByText('26 students · Room 12')).toBeInTheDocument()
   })
 
