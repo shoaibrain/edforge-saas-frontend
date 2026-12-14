@@ -33,6 +33,7 @@ const cases: Array<[string, number, Record<string, unknown>, ReturnType<typeof s
   ['BELL_NAME_TAKEN', 409, { code: 'BELL_NAME_TAKEN', meta: { bellScheduleId: 'b2' } }, { key: 'scheduling:errors.nameTaken' }],
   ['BELL_WRITE_CONTENDED', 409, { code: 'BELL_WRITE_CONTENDED' }, { key: 'scheduling:errors.writeContended' }],
   ['BELL_BACKDATED_SWAP', 409, { code: 'BELL_BACKDATED_SWAP', meta: { effectiveDate: '2026-12-10', bellScheduleIds: ['b1'] } }, { key: 'scheduling:errors.backdatedSwap', values: { date: '2026-12-10' } }],
+  ['BELL_SUPERSEDES', 409, { code: 'BELL_SUPERSEDES', meta: { effectiveDate: '2027-04-14', endDate: '2027-04-13', bellScheduleIds: ['b1', 'b2'] } }, { key: 'scheduling:errors.supersedes', values: { date: '2027-04-13' } }],
   ['TIMETABLE_SCOPE', 403, { code: 'TIMETABLE_SCOPE' }, { key: 'scheduling:errors.timetableScope' }],
   ['TIMETABLE_STAFF_ONLY', 403, { code: 'TIMETABLE_STAFF_ONLY' }, { key: 'scheduling:errors.timetableStaffOnly' }],
   ['INVALID_TIMETABLE_QUERY', 400, { code: 'INVALID_TIMETABLE_QUERY', meta: { fields: ['view', 'cursor'] } }, { key: 'scheduling:errors.timetableQuery', values: { fields: 'view, cursor' } }],

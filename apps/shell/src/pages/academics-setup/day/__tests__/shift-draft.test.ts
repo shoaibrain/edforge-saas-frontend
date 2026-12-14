@@ -226,6 +226,31 @@ describe('runShiftSave', () => {
     expect(impl.updateBell).toHaveBeenCalledTimes(1)
   })
 
+  it('asks before a school-wide bell ends shift bells, then before a backdated swap, sending both confirmations', async () => {
+    const supersedes = { response: { status: 409, data: { code: 'BELL_SUPERSEDES', meta: { effectiveDate: '2026-05-20', endDate: '2026-05-19', bellScheduleIds: ['bell-day'] } } } }
+    const { impl } = api()
+    vi.mocked(impl.updateBell).mockRejectedValueOnce(supersedes).mockRejectedValueOnce(backdated)
+    impl.confirmSupersede = vi.fn(async () => true)
+    impl.confirmBackdated = vi.fn(async () => true)
+    const result = await runShiftSave(planShiftSave(draftFromBell(MORNING), ctx()), impl)
+    expect(result.ok).toBe(true)
+    expect(impl.confirmSupersede).toHaveBeenCalledWith(supersedes)
+    expect(vi.mocked(impl.updateBell).mock.calls.map((c) => {
+      const body = c[1] as { confirmSupersede?: boolean; confirmBackdatedSwap?: boolean }
+      return [body.confirmSupersede, body.confirmBackdatedSwap]
+    })).toEqual([[undefined, undefined], [true, undefined], [true, true]])
+  })
+
+  it('leaves the bell unsaved when replacing the shift bells is declined', async () => {
+    const supersedes = { response: { status: 409, data: { code: 'BELL_SUPERSEDES', meta: {} } } }
+    const { impl } = api()
+    vi.mocked(impl.updateBell).mockRejectedValueOnce(supersedes)
+    impl.confirmSupersede = vi.fn(async () => false)
+    const result = await runShiftSave(planShiftSave(draftFromBell(MORNING), ctx()), impl)
+    expect(result).toMatchObject({ ok: false, error: supersedes })
+    expect(impl.updateBell).toHaveBeenCalledTimes(1)
+  })
+
   it('puts the grades back and names the saved periods when the bell is refused', async () => {
     const draft = { ...draftFromBell(MORNING), gradeLevels: ['PG', 'NUR', '9'] }
     draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks
