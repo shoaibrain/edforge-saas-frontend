@@ -288,6 +288,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         t,
         gradeLabel: (g) => gradeName(g, t),
         rates,
+        rateDetails: data.rateDetails,
         showRate: data.attendanceOn,
         classrooms,
         classroomsOf: data.classroomsOf,

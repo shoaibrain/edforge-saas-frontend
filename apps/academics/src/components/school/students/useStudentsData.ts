@@ -76,6 +76,8 @@ export interface StudentsData {
   yearFileLabel: string | null
   /** Term-to-date attendance by active student; a student with no recorded day has none. */
   rates: ReadonlyMap<string, number>
+  /** Term-to-date attendance details (markedRate, coveragePct, expectedDays, recordedDays) by student. */
+  rateDetails?: ReadonlyMap<string, StudentRateDetail>
   /** False for a reader without `attendance:view`: the list shows no attendance at all. */
   attendanceOn: boolean
   classrooms: ReadonlyMap<string, number> | null
@@ -97,6 +99,17 @@ export interface StudentsData {
   rosterError: unknown
   retryRoster: () => void
   loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean; duplicates: boolean }
+}
+
+export interface StudentRateDetail {
+  rate: number | null
+  presentDays?: number
+  recordedDays?: number
+  expectedDays?: number
+  attendedDays?: number
+  expectedRate?: number | null
+  markedRate?: number | null
+  coveragePct?: number | null
 }
 
 /** NET-5: how long the Students reads stay fresh before a revisit reads again. */
@@ -193,15 +206,18 @@ export function useStudentsData(schoolId: string): StudentsData {
   const { students, total, loading: rosterLoading } = roster
   const rows = students as unknown as StudentListItemDto[]
 
-  const rates = useMemo(() => {
+  const { rates, rateDetails } = useMemo(() => {
     const map = new Map<string, number>()
-    if (!canViewAttendance) return map
+    const details = new Map<string, StudentRateDetail>()
+    if (!canViewAttendance) return { rates: map, rateDetails: details }
     for (const r of rows) {
-      const ar = r.attendanceRate as { rate?: number | null; markedRate?: number | null; recordedDays?: number } | undefined
-      const rate = ar?.markedRate !== undefined ? ar.markedRate : ar?.rate
-      if (rate !== null && rate !== undefined && ar?.recordedDays !== 0 && statusGroup(r.status) === 'active') map.set(r.studentId, Math.min(100, rate))
+      const ar = r.attendanceRate as (StudentRateDetail & { studentId?: string }) | undefined
+      if (!ar || statusGroup(r.status) !== 'active') continue
+      const headline = ar.markedRate !== undefined ? ar.markedRate : ar.rate
+      details.set(r.studentId, { ...ar, markedRate: headline ?? null })
+      if (headline !== null && headline !== undefined) map.set(r.studentId, Math.min(100, headline))
     }
-    return map
+    return { rates: map, rateDetails: details }
   }, [rows, canViewAttendance])
   const classroomsOf = useMemo(() => {
     const map = new Map<string, ClassroomRef[]>()
@@ -276,6 +292,7 @@ export function useStudentsData(schoolId: string): StudentsData {
     yearLabel,
     yearFileLabel,
     rates,
+    rateDetails,
     attendanceOn: canViewAttendance,
     classrooms,
     classroomsOf,

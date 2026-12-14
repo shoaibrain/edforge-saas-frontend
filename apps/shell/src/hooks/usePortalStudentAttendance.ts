@@ -35,6 +35,11 @@ export interface AttendanceSummary {
   excusedDays: number
   /** `null` when no day in the range has a mark. */
   attendanceRate: number | null
+  expectedDays?: number
+  recordedDays?: number
+  expectedRate?: number | null
+  markedRate?: number | null
+  coveragePct?: number | null
 }
 
 export interface AttendanceRecord {

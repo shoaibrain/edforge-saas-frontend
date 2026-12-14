@@ -18,7 +18,7 @@ import type { ListSpec, FieldSpec } from '@edforge/ui'
 import { cn } from '@edforge/ui'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { attendanceBand, fullName, statusGroup, type StudentCheck } from '../../../lib/school/students'
-import type { ClassroomRef } from './useStudentsData'
+import type { ClassroomRef, StudentRateDetail } from './useStudentsData'
 import { GuardianCell } from '../../students/cells/GuardianCell'
 import { StudentStatusBadge } from './StudentStatusBadge'
 
@@ -39,6 +39,7 @@ export interface StudentsSpecContext {
   gradeLabel: (code: string) => string
   /** Term-to-date attendance; with `showRate` false the list has no attendance column. */
   rates?: ReadonlyMap<string, number>
+  rateDetails?: ReadonlyMap<string, StudentRateDetail>
   showRate?: boolean
   /** Classrooms by student, null while they load; left out on the phone. */
   classrooms?: ReadonlyMap<string, number> | null
@@ -131,20 +132,32 @@ export function studentsListSpec(ctx: StudentsSpecContext): ListSpec<StudentResp
             label: t('school.students.col.attendance'),
             value: (s: StudentResponseDto) => {
               const rate = ctx.rates?.get(s.studentId)
+              const detail = ctx.rateDetails?.get(s.studentId)
               const band = attendanceBand(rate)
+              if (rate === undefined) {
+                return (
+                  <span className="flex min-w-28 items-center justify-end gap-2">
+                    <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
+                      {detail ? t('school.students.notMarkedYet') : '—'}
+                    </span>
+                  </span>
+                )
+              }
               return (
-                <span className="flex min-w-28 items-center gap-2">
-                  {/* No recorded day: "—" and no bar, so it never reads as 0 % (S1-04). */}
-                  {rate === undefined ? (
-                    <span className="flex-1" aria-hidden="true" />
-                  ) : (
+                <span className="flex min-w-28 flex-col items-end gap-0.5">
+                  <span className="flex w-full items-center gap-2">
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                       <span className={cn('block h-full rounded-full', BAND_FILL[band])} style={{ width: `${Math.min(100, rate)}%` }} />
                     </span>
+                    <b className={cn('w-10 text-right text-xs font-semibold tabular-nums', band === 'low' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
+                      {`${Math.round(rate)}%`}
+                    </b>
+                  </span>
+                  {detail?.coveragePct != null && (
+                    <span className={cn('text-[11px]', detail.coveragePct < 100 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
+                      {t('school.students.coveragePct', { pct: Math.round(detail.coveragePct) })}
+                    </span>
                   )}
-                  <b className={cn('w-10 text-right text-xs font-semibold tabular-nums', band === 'low' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
-                    {rate === undefined ? '—' : `${Math.round(rate)}%`}
-                  </b>
                 </span>
               )
             },
