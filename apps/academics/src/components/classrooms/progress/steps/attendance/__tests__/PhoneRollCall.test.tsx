@@ -128,10 +128,10 @@ describe('Take attendance on a phone', () => {
 
     expect(persistLocally).toHaveBeenCalledTimes(1)
     expect(persistLocally).toHaveBeenCalledWith([
-      { studentId: 's3', status: 'late', notes: '', excuseReason: undefined },
-      { studentId: 's1', status: 'present', notes: '', excuseReason: undefined },
-      { studentId: 's2', status: 'absent', notes: '', excuseReason: 'medical' },
-      { studentId: 's4', status: 'absent', notes: '', excuseReason: 'other' },
+      { studentId: 's3', status: 'late', notes: '', excuseReason: undefined, expectedVersion: 0 },
+      { studentId: 's1', status: 'present', notes: '', excuseReason: undefined, expectedVersion: 0 },
+      { studentId: 's2', status: 'absent', notes: '', excuseReason: 'medical', expectedVersion: 0 },
+      { studentId: 's4', status: 'absent', notes: '', excuseReason: 'other', expectedVersion: 0 },
     ])
     expect(save).toHaveBeenCalledTimes(1)
   })

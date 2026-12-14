@@ -24,6 +24,7 @@ export interface RollServerRecord {
   excuseReason?: string
   notes?: string
   updatedAt?: string
+  version?: number
 }
 
 export interface RollStudent {

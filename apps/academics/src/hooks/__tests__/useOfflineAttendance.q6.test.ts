@@ -156,4 +156,96 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     expect(result.current.refusal).toBeNull()
     expect(result.current.pending).not.toBeNull()
   })
+
+  it('every retry of one save reuses its mutationId, and a new Save gets a new one (edforge#1659)', async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue({ errors: [] })
+    const { result, unmount } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    const first = onSave.mock.calls[0][1]
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(JSON.parse(localStorage.getItem(KEY) ?? '{}').mutationId).toBe(first)
+
+    // A reload keeps the queued save's id for the retry.
+    unmount()
+    const again = mount(onSave)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(onSave.mock.calls[1][1]).toBe(first)
+
+    act(() => again.result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await again.result.current.save()
+    })
+    expect(onSave.mock.calls[2][1]).not.toBe(first)
+  })
+
+  it('sends the loaded version with each row', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally([{ ...ENTRIES[0], expectedVersion: 3 }, { ...ENTRIES[1], expectedVersion: 0 }]))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(onSave.mock.calls[0][0].map((r: { expectedVersion?: number }) => r.expectedVersion)).toEqual([3, 0])
+  })
+
+  it('a mixed answer: saved rows are done, a conflict is not retried, a failed row is sent again as a new save', async () => {
+    const onSave = vi
+      .fn()
+      .mockResolvedValueOnce({
+        errors: [],
+        outcomes: [
+          { studentId: 's1', result: 'conflict', code: 'ATTENDANCE_VERSION_CONFLICT', currentVersion: 4 },
+          { studentId: 's2', result: 'failed', code: 'INTERNAL' },
+          { studentId: 's3', result: 'updated' },
+        ],
+      })
+      .mockResolvedValue({ errors: [], outcomes: [{ studentId: 's2', result: 'created' }] })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally([...ENTRIES, { studentId: 's3', status: 'late' as const, notes: '' }]))
+    await act(async () => {
+      await result.current.save()
+    })
+    const first = onSave.mock.calls[0][1]
+    expect(result.current.saveStatus).toBe('error')
+    expect(result.current.outcome?.saved).toEqual(['s3'])
+    expect(result.current.outcome?.conflict.map((o) => o.studentId)).toEqual(['s1'])
+    expect(result.current.pending?.map((e) => e.studentId)).toEqual(['s2'])
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(onSave.mock.calls[1][0].map((r: { studentId: string }) => r.studentId)).toEqual(['s2'])
+    expect(onSave.mock.calls[1][1]).not.toBe(first)
+    expect(result.current.saveStatus).toBe('saved')
+    expect(result.current.pending).toBeNull()
+  })
+
+  it('a refused or conflicting row alone leaves nothing queued', async () => {
+    const onSave = vi.fn().mockResolvedValue({
+      errors: [],
+      outcomes: [
+        { studentId: 's1', result: 'refused', code: 'ATTENDANCE_STUDENT_NOT_ON_ROSTER' },
+        { studentId: 's2', result: 'unchanged', replayed: true },
+      ],
+    })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(result.current.saveStatus).toBe('error')
+    expect(result.current.pending).toBeNull()
+    expect(unsentRollCallKeys()).toEqual([])
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
 })

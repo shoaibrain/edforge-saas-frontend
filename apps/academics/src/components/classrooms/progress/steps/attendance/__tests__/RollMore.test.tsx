@@ -148,7 +148,7 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
       await user.type(screen.getByRole('textbox', { name: 'Note for Aafrin Khatun' }), 'Came with a parent')
       await user.keyboard('{Escape}')
       await user.click(screen.getByRole('button', { name: 'Save attendance' }))
-      expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined }]))
+      expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined, expectedVersion: 0 }]))
     })
 
     it('a row another classroom holds can be Excused but not Remote', async () => {

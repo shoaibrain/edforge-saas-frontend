@@ -5,6 +5,7 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
+import type { BulkRowOutcome } from '../lib/attendance-outcomes'
 import { readApiError } from '@edforge/api-client/errors'
 import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
@@ -1399,6 +1400,8 @@ export interface BulkSectionAttendanceRecord {
   excuseType?: string
   excuseReason?: string
   notes?: string
+  /** The version of the mark the teacher saw; 0 when none was shown (edforge#1659). */
+  expectedVersion?: number
 }
 
 export interface BulkSectionAttendanceParams {
@@ -1407,6 +1410,8 @@ export interface BulkSectionAttendanceParams {
   schoolId: string
   academicYearId?: string
   records: BulkSectionAttendanceRecord[]
+  /** One per deliberate Save, reused on every retry of it (edforge#1659). */
+  mutationId?: string
 }
 
 export interface SectionAttendanceRecord {
@@ -1443,6 +1448,8 @@ export interface BulkSectionAttendanceResponse {
   recordsCreated: number
   recordsUpdated: number
   errors: Array<{ studentId: string; error: string }>
+  /** One per row, from servers with edforge#1659; typed here until shared-types is republished. */
+  outcomes?: BulkRowOutcome[]
 }
 
 /**
