@@ -64,18 +64,6 @@ export function AttendancePatterns({
       }
     }
 
-    // Consistent Rhythm Check (Dummy comparing to last term for prototype fidelity)
-    if (summary && summary.totalDays > 20) {
-        cards.push({
-          key: 'rhythm',
-          title: 'Similar rhythm',
-          message: 'About the same attendance rate as last term — no trend change.',
-          bg: 'var(--fp-sand)',
-          edge: 'var(--fp-sand)', // Flat card
-          topLabel: 'COMPARED TO Q4 LAST YEAR'
-        })
-    }
-
     // Upcoming holiday
     if (calendarDates) {
       const upcoming = calendarDates
