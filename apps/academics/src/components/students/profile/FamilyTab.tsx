@@ -49,18 +49,40 @@ export interface FamilyTabProps {
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
 type EmergencyContact = NonNullable<StudentProfileResponseDto['emergencyContacts']>[number]
 
+export function groupGuardianRows(guardians: Guardian[]): { guardian: Guardian; relationships: string[] }[] {
+  const groups = new Map<string, { guardian: Guardian; relationships: string[] }>()
+  for (const g of guardians) {
+    const person = personKey(g)
+    const key = g.guardianId || person
+    const existing = groups.get(key) ?? [...groups.values()].find((e) => personKey(e.guardian) === person)
+    if (!existing) {
+      groups.set(key, { guardian: g, relationships: g.relationship ? [g.relationship] : [] })
+      continue
+    }
+    if (g.relationship && !existing.relationships.includes(g.relationship)) existing.relationships.push(g.relationship)
+    if (g.isPrimary) existing.guardian = { ...existing.guardian, isPrimary: true }
+  }
+  return [...groups.values()]
+}
+
+function personKey(g: Guardian): string {
+  return g.email?.trim().toLowerCase() || g.phone?.replace(/\s+/g, '') || `${g.firstName} ${g.lastName}`.trim().toLowerCase()
+}
+
 // ============================================================================
 // GUARDIAN ROW
 // ============================================================================
 
 function GuardianRow({
   guardian,
+  relationships,
   onEdit,
   onRepairLink,
   repairing,
   canEdit,
 }: {
   guardian: Guardian
+  relationships: string[]
   onEdit?: () => void
   onRepairLink?: () => void
   repairing?: boolean
@@ -69,8 +91,10 @@ function GuardianRow({
   const [expanded, setExpanded] = useState(false)
   const { t } = useTranslation('academics')
 
-  // Map relationship keys to i18n keys (backend uses "guardian", i18n uses "legalGuardian")
-  const relationshipKey = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
+  // Backend uses "guardian", i18n uses "legalGuardian"
+  const relationshipLabel = relationships
+    .map((r) => t(`relationships.${r === 'guardian' ? 'legalGuardian' : r}`, { defaultValue: r }))
+    .join(' · ')
   const status = guardian.linkStatus
   // Linked and invited guardians need nothing; without an email there is nothing to link from.
   const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
@@ -92,7 +116,7 @@ function GuardianRow({
             )}
           </div>
           <p className="text-sm text-text-secondary mt-0.5">
-            {t(`relationships.${relationshipKey}`, { defaultValue: guardian.relationship })}
+            {relationshipLabel}
           </p>
 
           {/* Permission tags */}
@@ -242,9 +266,9 @@ export function FamilyTab({
   // Giving access may email the guardian an invitation, so it is confirmed first.
   const [confirming, setConfirming] = useState<Guardian | null>(null)
 
-  const sortedGuardians = [...guardians].sort((a, b) => {
-    if (a.isPrimary && !b.isPrimary) return -1
-    if (!a.isPrimary && b.isPrimary) return 1
+  const sortedGuardians = groupGuardianRows(guardians).sort((a, b) => {
+    if (a.guardian.isPrimary && !b.guardian.isPrimary) return -1
+    if (!a.guardian.isPrimary && b.guardian.isPrimary) return 1
     return 0
   })
 
@@ -260,9 +284,9 @@ export function FamilyTab({
           <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
             <Users className="w-4 h-4 text-[rgb(var(--state-info-fg))]" />
             {t('sections.guardians')}
-            {guardians.length > 0 && (
+            {sortedGuardians.length > 0 && (
               <span className="text-xs text-text-tertiary font-normal ml-1">
-                ({guardians.length})
+                ({sortedGuardians.length})
               </span>
             )}
           </h3>
@@ -290,10 +314,11 @@ export function FamilyTab({
           </div>
         ) : (
           <div>
-            {sortedGuardians.map((guardian, index) => (
+            {sortedGuardians.map(({ guardian, relationships }, index) => (
               <GuardianRow
                 key={guardian.guardianId || index}
                 guardian={guardian}
+                relationships={relationships}
                 onEdit={
                   guardian.guardianId
                     ? () => onEditGuardian?.(guardian.guardianId!)
