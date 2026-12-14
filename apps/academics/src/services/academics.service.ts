@@ -1031,6 +1031,32 @@ export async function createSection(
   return apiPost<SectionResponseDto>('/academics/sections', data)
 }
 
+export interface BulkSectionsBody {
+  schoolId: string
+  academicYearId: string
+  gradeLevel: string
+  /** 1 to 26: creates A, B, C...; re-runs skip letters that exist. */
+  count: number
+  courseId?: string
+  primaryTeacherId?: string
+  maxEnrollment?: number
+}
+
+export interface BulkSectionsResult {
+  courseId: string
+  gradeLevel: string
+  created: Array<{ sectionId: string; sectionNumber: string }>
+  existing: Array<{ sectionId: string; sectionNumber: string }>
+}
+
+/**
+ * Create a grade's sections in one call. POST /academics/sections?mode=bulk-by-grade
+ * (edforge#1770, behind acadSectionsSetup). 409 BULK_SECTIONS_COURSE_AMBIGUOUS asks for `courseId`.
+ */
+export async function createSectionsByGrade(data: BulkSectionsBody): Promise<BulkSectionsResult> {
+  return apiPost<BulkSectionsResult>('/academics/sections?mode=bulk-by-grade', data)
+}
+
 /**
  * Update section
  * PATCH /academics/sections/:id?schoolId=
@@ -1777,10 +1803,13 @@ export async function getEnrollments(
  */
 export async function getEnrollmentSummary(
   schoolId: string,
-  yearId: string
+  yearId: string,
+  /** YYYY-MM-DD: window recent enrollments and withdrawals from here (edforge#1770, behind acadSectionsSetup). */
+  since?: string,
 ): Promise<EnrollmentSummaryResponse> {
   return apiGet<EnrollmentSummaryResponse>(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/summary`
+    `/academics/schools/${schoolId}/years/${yearId}/enrollments/summary`,
+    since ? { since } : undefined,
   )
 }
 
