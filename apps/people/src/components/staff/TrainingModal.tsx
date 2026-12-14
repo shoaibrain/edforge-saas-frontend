@@ -9,6 +9,7 @@
 import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../lib/requestIdToast'
 import { useTranslation } from '@edforge/i18n'
 import {
   createStaffTrainingSchema,
@@ -159,7 +160,7 @@ export function TrainingModal({
           setError(field as keyof CreateStaffTrainingDto, { message })
         })
       } else {
-        toast.error(parsed.message)
+        showErrorToast(parsed.message, error)
       }
     }
   })

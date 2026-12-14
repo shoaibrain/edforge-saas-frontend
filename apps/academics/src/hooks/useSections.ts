@@ -17,6 +17,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import {
   getSections,
   getSection,
@@ -256,7 +257,7 @@ export function useCreateSection() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -293,7 +294,7 @@ export function useUpdateSection() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -314,7 +315,7 @@ export function useDeleteSection() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -504,7 +505,7 @@ export function useRemoveStudent() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }

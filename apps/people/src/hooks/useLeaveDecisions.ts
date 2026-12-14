@@ -12,6 +12,7 @@
  */
 import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import type { LeaveDurationType, LeaveType } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useApproveLeave, useCancelLeave, useCreateLeaveRequest, useRejectLeave } from './useStaff'
@@ -31,7 +32,7 @@ export function useLeaveDecisions() {
       toast.success(done)
       after?.()
     } catch (err) {
-      toast.error(parseApiError(err).message)
+      showErrorToast(parseApiError(err).message, err)
     } finally {
       setBusy(undefined)
     }
@@ -84,7 +85,7 @@ export function useRecordLeave() {
       toast.success(approveIt ? t('leaveBoard.done.recorded', { name: made.staffName }) : t('leaveBoard.phone.requested', { name: made.staffName }))
       return { leaveId: made.leaveId, staffName: made.staffName }
     } catch (err) {
-      toast.error(parseApiError(err).message)
+      showErrorToast(parseApiError(err).message, err)
       return null
     } finally {
       setBusy(false)

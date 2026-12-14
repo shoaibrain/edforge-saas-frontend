@@ -16,6 +16,7 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import { duplicateGroupsOf } from '../lib/school/students'
 import {
   getStudents,
@@ -393,7 +394,7 @@ export function useUpdateStudent() {
         return
       }
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -426,7 +427,7 @@ export function useUpdateStudentDescriptors() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -450,7 +451,7 @@ export function useCreateStudent() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -476,7 +477,7 @@ export function useCreateEnrollment() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -507,7 +508,7 @@ export function useDeleteStudent() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -555,7 +556,7 @@ export function useImportStudentsIemis() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -574,7 +575,7 @@ export function usePreviewIemisImport() {
     mutationFn: (data) => previewIemisImport(data),
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }
@@ -594,7 +595,7 @@ export function useStartIemisImport() {
     mutationFn: (data) => startIemisImport(data),
     onError: (error) => {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     },
   })
 }

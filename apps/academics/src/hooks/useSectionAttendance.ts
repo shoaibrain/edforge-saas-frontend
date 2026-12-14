@@ -12,6 +12,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import { i18n } from '@edforge/i18n'
 import { isCode } from '@edforge/api-client/errors'
 import {
@@ -101,7 +102,7 @@ export function useRecordSectionAttendance() {
       toast.success('Attendance recorded')
     },
     onError: (error) => {
-      toast.error(closedText(error) ?? parseApiError(error).message)
+      showErrorToast(closedText(error) ?? parseApiError(error).message, error)
     },
   })
 }
@@ -144,7 +145,7 @@ export function useRecordBulkSectionAttendance() {
       }
     },
     onError: (error, variables) => {
-      toast.error(closedText(error) ?? parseApiError(error).message)
+      showErrorToast(closedText(error) ?? parseApiError(error).message, error)
       // Revert UI by refetching server state
       queryClient.invalidateQueries({
         queryKey: sectionAttendanceKeys.records(variables.sectionId, variables.schoolId, variables.date),
@@ -192,11 +193,11 @@ export function useUpdateSectionAttendance() {
       const parsed = parseApiError(error)
       const closed = closedText(error)
       if (closed) {
-        toast.error(closed)
+        showErrorToast(closed, error)
       } else if (parsed.statusCode === 409) {
-        toast.error('Someone else updated this record. Refresh to see their changes.')
+        showErrorToast('Someone else updated this record. Refresh to see their changes.', error)
       } else {
-        toast.error(parsed.message)
+        showErrorToast(parsed.message, error)
       }
       // Revert UI by refetching server state
       queryClient.invalidateQueries({

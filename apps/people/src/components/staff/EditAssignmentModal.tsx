@@ -9,6 +9,7 @@ import { useEffect } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../lib/requestIdToast'
 import { Loader2, Save } from 'lucide-react'
 import { updateStaffAssignmentSchema, type UpdateStaffAssignmentDto, type StaffAssignmentResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
@@ -92,7 +93,7 @@ export function EditAssignmentModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     }
   })
 

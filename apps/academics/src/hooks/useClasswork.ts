@@ -6,6 +6,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import {
   getClassworkItems,
   createClassworkItem,
@@ -51,7 +52,7 @@ export function useCreateClassworkItem(sectionId: string) {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
       toast.success('Classwork item created')
     },
-    onError: () => toast.error('Failed to create classwork item'),
+    onError: (err) => showErrorToast('Failed to create classwork item', err),
   })
 }
 
@@ -73,7 +74,7 @@ export function useUpdateClassworkItem(sectionId: string) {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
       toast.success('Classwork item updated')
     },
-    onError: () => toast.error('Failed to update classwork item'),
+    onError: (err) => showErrorToast('Failed to update classwork item', err),
   })
 }
 
@@ -93,7 +94,7 @@ export function useDeleteClassworkItem(sectionId: string) {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
       toast.success('Classwork item deleted')
     },
-    onError: () => toast.error('Failed to delete classwork item'),
+    onError: (err) => showErrorToast('Failed to delete classwork item', err),
   })
 }
 
@@ -109,7 +110,7 @@ export function useCreateClassworkTopic(sectionId: string) {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
       toast.success('Topic created')
     },
-    onError: () => toast.error('Failed to create topic'),
+    onError: (err) => showErrorToast('Failed to create topic', err),
   })
 }
 
@@ -130,7 +131,7 @@ export function useUpdateClassworkTopic(sectionId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
     },
-    onError: () => toast.error('Failed to update topic'),
+    onError: (err) => showErrorToast('Failed to update topic', err),
   })
 }
 
@@ -150,7 +151,7 @@ export function useDeleteClassworkTopic(sectionId: string) {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
       toast.success('Topic deleted')
     },
-    onError: () => toast.error('Failed to delete topic'),
+    onError: (err) => showErrorToast('Failed to delete topic', err),
   })
 }
 
@@ -165,6 +166,6 @@ export function useReorderClassworkItems(sectionId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
     },
-    onError: () => toast.error('Failed to reorder items'),
+    onError: (err) => showErrorToast('Failed to reorder items', err),
   })
 }

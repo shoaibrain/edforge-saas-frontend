@@ -8,6 +8,7 @@
  * list) from the result.
  */
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client/errors'
@@ -34,11 +35,11 @@ export function useSaveStaffDay(schoolId: string | null | undefined, date: strin
       return 'saved'
     } catch (err) {
       if (isAttendanceConflict(err)) {
-        toast.error(t('attendance.conflict'))
+        showErrorToast(t('attendance.conflict'), err)
         void reread()
         return 'conflict'
       }
-      toast.error(parseApiError(err).message)
+      showErrorToast(parseApiError(err).message, err)
       return 'failed'
     }
   }

@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../lib/requestIdToast'
 import { useTranslation } from '@edforge/i18n'
 import {
   createCredentialSchema,
@@ -173,7 +174,7 @@ export function CredentialModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     }
   })
 

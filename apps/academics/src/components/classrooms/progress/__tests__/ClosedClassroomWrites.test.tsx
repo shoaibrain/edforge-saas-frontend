@@ -122,7 +122,7 @@ describe('SECTION_CLOSED on attendance writes', () => {
       await result.current.mutateAsync({ date: '2026-11-21', schoolId: SCHOOL, sectionId: 'sec-1', records: [{ studentId: 's1', status: 'present' }] }).catch(() => {})
     })
     expect(post).toHaveBeenCalledWith('/academics/section-attendance/bulk', expect.objectContaining({ sectionId: 'sec-1' }))
-    expect(toast.error).toHaveBeenCalledWith(CLOSED)
+    expect(toast.error).toHaveBeenCalledWith(CLOSED, expect.objectContaining({ description: expect.anything() }))
   })
 
   it('a refused single mark says the classroom is closed', async () => {
@@ -131,7 +131,7 @@ describe('SECTION_CLOSED on attendance writes', () => {
     await act(async () => {
       await result.current.mutateAsync({ date: '2026-11-21', schoolId: SCHOOL, sectionId: 'sec-1', studentId: 's1', status: 'present' } as never).catch(() => {})
     })
-    expect(toast.error).toHaveBeenCalledWith(CLOSED)
+    expect(toast.error).toHaveBeenCalledWith(CLOSED, expect.objectContaining({ description: expect.anything() }))
   })
 
   it('a refused correction says the classroom is closed, not that someone else changed it', async () => {
@@ -141,7 +141,7 @@ describe('SECTION_CLOSED on attendance writes', () => {
       await result.current.mutateAsync({ date: '2026-11-20', sectionId: 'sec-1', studentId: 's1', status: 'absent', schoolId: SCHOOL }).catch(() => {})
     })
     expect(patch).toHaveBeenCalledWith(`/academics/section-attendance/2026-11-20/sec-1/s1?schoolId=${SCHOOL}`, expect.objectContaining({ status: 'absent' }))
-    expect(toast.error).toHaveBeenCalledWith(CLOSED)
+    expect(toast.error).toHaveBeenCalledWith(CLOSED, expect.objectContaining({ description: expect.anything() }))
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/Someone else/))
   })
 })
