@@ -7,8 +7,8 @@
     },
     "unknownGrade": "This school does not have these grades: {{grades}}.",
     "gradeConflict": "Another bell already covers {{grades}} on these days.",
-    "leavesGradesUncovered": "That would leave {{grades}} with no bell on {{date}}. Put those grades in another shift first.",
-    "leavesSchoolUncovered": "That would leave the school with no bell on {{date}}. Add a school-wide bell, or shifts for every grade, first.",
+    "leavesGradesUncovered": "That would leave {{grades}} with no bell from {{date}}. Give those grades a bell first: put them in another shift, or open the earlier bell they had and clear its Last day. Then try this again.",
+    "leavesSchoolUncovered": "That would leave the school with no bell from {{date}}. Give every grade a bell first: open the earlier bell and clear its Last day, or add a school-wide bell. Then try this again.",
     "hoursInvalid": "The start time must be before the end time.",
     "periodDuplicate": "Two blocks use the same period. Pick a different period for one of them.",
     "periodUnknown": "A block uses a period this school does not have.",
@@ -165,7 +165,60 @@
     "rooms_other": "{{n}} rooms",
     "loadFailed": "School setup did not load",
     "noSchool": "Pick a school in the header to see its setup.",
-    "noAccess": "You can't see this school's setup. Ask a principal or an organization admin."
+    "noAccess": "You can't see this school's setup. Ask a principal or an organization admin.",
+    "attention": {
+      "header_one": "Needs your attention · {{n}}",
+      "header_other": "Needs your attention · {{n}}",
+      "footer": "Only the school can decide these. Each one leaves this list once it is fixed.",
+      "fix": "Fix",
+      "check": "Check",
+      "show_one": "Show the class",
+      "show_other": "Show {{n}} classes",
+      "hide_one": "Hide the class",
+      "hide_other": "Hide the classes",
+      "aTeacher": "A teacher",
+      "aPeriod": "A period",
+      "theBell": "today's bell",
+      "status": {
+        "resigned": "resigned",
+        "terminated": "no longer employed",
+        "retired": "retired",
+        "suspended": "suspended",
+        "on_leave": "on leave",
+        "inactive": "not active"
+      },
+      "inactive": {
+        "title_one": "{{name}} is {{status}} but still teaches {{n}} class",
+        "title_other": "{{name}} is {{status}} but still teaches {{n}} classes",
+        "detail": "Choose who teaches each class now, so attendance and marks have someone to take them."
+      },
+      "untimed": {
+        "title": "{{period}} is not on {{bell}}",
+        "detail_one": "{{n}} class meets in it, so it does not happen. Add the period to the bell, or move the class to a period the bell has.",
+        "detail_other": "{{n}} classes meet in it, so they do not happen. Add the period to the bell, or move the classes to periods the bell has."
+      },
+      "clash": {
+        "title": "{{name}} is in two classes at {{period}}",
+        "detail": "{{first}} and {{second}} meet at the same time. Keep one, and give the other a new teacher or time."
+      },
+      "noMeetings": {
+        "title_one": "{{n}} class has no weekly periods",
+        "title_other": "{{n}} classes have no weekly periods",
+        "detail": "They are not on the timetable and teachers are not asked for their attendance. Add their periods."
+      },
+      "noDaysOff": {
+        "title": "The school year has no holidays",
+        "detail": "Every school weekday counts as a school day. Add the holidays and breaks from the school calendar."
+      },
+      "smallRoster": {
+        "title_one": "{{n}} {{group}} class has fewer students than the rest",
+        "title_other": "{{n}} {{group}} classes have fewer students than the rest",
+        "detail": "Other {{group}} classes have {{size}}. Add any students who are missing, or leave it if the class is optional.",
+        "of": "{{enrolled}} of {{size}} students"
+      },
+      "unchecked": "Some setup checks could not run just now. Open this page again in a minute.",
+      "openBells": "Open the bells"
+    }
   },
   "classes": {
     "title": "Grades and classes",

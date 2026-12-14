@@ -1,4 +1,6 @@
-import type { SetupStatus, SetupStepState } from '@/components/scheduling/setup-steps'
+import type { SetupStatus, SetupStepId, SetupStepState } from '@/components/scheduling/setup-steps'
+import type { AttentionKind } from '@/services/setup-attention.service'
+import { STEP_OF } from './attention'
 
 export interface SetupFacts {
   hasCurrentYear: boolean
@@ -9,6 +11,8 @@ export interface SetupFacts {
   /** Today's shift profile; null when today has no calendar row. */
   profile: { bell?: unknown | null; gradeBells?: readonly { gradeLevels: readonly string[] }[] } | null
   rooms: number
+  /** The kinds of setup problem the school has open (FE#1050); each holds its step at "To check". */
+  problems?: readonly AttentionKind[]
 }
 
 /**
@@ -30,10 +34,13 @@ function dayState({ profile, enabledGrades }: SetupFacts): SetupStepState {
 }
 
 export function setupStatus(facts: SetupFacts): SetupStatus {
-  return {
+  const status: SetupStatus = {
     year: facts.hasCurrentYear ? 'done' : 'todo',
     classes: classesState(facts),
     day: dayState(facts),
     rooms: facts.rooms > 0 ? 'done' : 'todo',
   }
+  const held = new Set<SetupStepId>((facts.problems ?? []).map((k) => STEP_OF[k]))
+  for (const step of held) if (status[step] === 'done') status[step] = 'check'
+  return status
 }
