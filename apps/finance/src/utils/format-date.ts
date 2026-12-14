@@ -7,7 +7,7 @@
  * en-GB / DD/MM/YYYY behavior for backward compatibility.
  */
 
-import { isoDateInTimeZone, toBSString, type SchoolDateOptions } from '@edforge/date-utils'
+import { isoDateInTimeZone, schoolDateParts, toBSString, type SchoolDateOptions, type SchoolDateParts } from '@edforge/date-utils'
 import { i18n } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
@@ -85,6 +85,16 @@ export function tenantIsoDay(dateStr: string, settings: ResolvedSettings): strin
 /** The tenant's calendar, zone and date format for the shared school-date formatter. */
 export function schoolDateOptions(settings: ResolvedSettings, language?: string): SchoolDateOptions {
   return { calendar: settings.calendarSystem, timeZone: settings.timezone, dateFormat: settings.dateFormat, language }
+}
+
+/**
+ * A date as people read it, never numeric: "9 Jan 2027" on a Gregorian school,
+ * the school's own calendar first on Bikram Sambat with the Gregorian day as
+ * `secondary` when dual display is on. Empty parts for a missing or bad value.
+ */
+export function formatDateMedium(dateStr: string | null | undefined, settings: ResolvedSettings): SchoolDateParts {
+  const parts = dateStr ? schoolDateParts(dateStr, 'medium', { ...schoolDateOptions(settings), secondary: settings.enableDualDateDisplay }) : null
+  return parts ?? { primary: '\u2014', secondary: null }
 }
 
 /**

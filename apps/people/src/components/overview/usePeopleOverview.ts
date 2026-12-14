@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { usePeopleRoster, useSchoolConfig, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
+import { usePeopleRoster, useSchoolClosed, useSchoolConfig, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
 import { awayPeople, buildRegister, inToday, weekLeave } from '../../lib/people'
 
 export function usePeopleOverview() {
@@ -22,6 +22,7 @@ export function usePeopleOverview() {
   const summaryCantSignIn = useStaffCantSignIn(schoolId, isLead && isPhone)
   const { rows, leaves, today, leaveMissing } = roster
   const config = useSchoolConfig(schoolId)
+  const closed = useSchoolClosed(schoolId, today)
   const attendanceOn = isLead && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
   const day = attendanceOn ? attendance.data?.days.find((d) => d.date === today) : undefined
@@ -38,6 +39,7 @@ export function usePeopleOverview() {
     isLead,
     isAdmin,
     leaveKnown,
+    closed,
     loginsKnown,
     /** The Staff list's "Can't sign in yet" count once logins are read; on a phone the summary's, when it is exact. */
     cantSignIn: loginsKnown ? roster.counts.cantSignIn : summaryCantSignIn,

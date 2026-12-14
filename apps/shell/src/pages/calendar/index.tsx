@@ -15,7 +15,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, Layers } from 'lucide-react'
 import {
   CalendarShell,
@@ -35,7 +35,7 @@ import {
 } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
-import { addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
+import { academicYearLabel, addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
@@ -53,6 +53,7 @@ import { CALENDAR_LENSES, defaultLensFor, lensLayers, type CalendarLens } from '
 import { defaultViewFor } from '../../lib/calendar/presets'
 import { termFor, termsIn, type LayeredEvent } from '../../lib/calendar/source'
 import { createV1Source } from '../../lib/calendar/v1'
+import { currentAcademicYearKey, type getCurrentAcademicYear } from '../../services/home.service'
 import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsMonth } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
 import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
@@ -70,6 +71,16 @@ const pad = (n: number) => String(n).padStart(2, '0')
 function adOf(bs: { year: number; month: number; day: number }): string {
   const d = bsToAD(bs)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+type CurrentYear = Awaited<ReturnType<typeof getCurrentAcademicYear>>
+
+/** The school year the focused day falls in, when its dates are known. */
+function schoolYearAround(year: CurrentYear | undefined, iso: string) {
+  if (!year?.startDate || !year.endDate) return null
+  const start = year.startDate.slice(0, 10)
+  const end = year.endDate.slice(0, 10)
+  return start <= iso && iso <= end ? { name: year.name, startDate: start, endDate: end } : null
 }
 
 function EventSheet({ event, onClose }: { event: LayeredEvent | null; onClose: () => void }) {
@@ -155,6 +166,7 @@ export default function CalendarPage() {
     [view, month.year, month.month, weekKey],
   )
   const calendar = useCalendarMonths(source, schoolId, months, shown, text.words)
+  const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
   const first = view === 'year' ? yearRead.data : calendar.data[0]
@@ -244,13 +256,16 @@ export default function CalendarPage() {
   )
 
   const yearRange = bsRange(date.year)
+  const schoolYear = schoolYearAround(currentYear, selectedAd)
+  const schoolYearName = schoolYear ? academicYearLabel(schoolYear, 'bikram_sambat') || schoolYear.name : ''
+  const yearSpan = schoolYear ? text.weekTitle(schoolYear.startDate, schoolYear.endDate) : yearRange ? text.adSpan(yearRange.start, yearRange.end) : ''
   const heading =
     view === 'week'
       ? text.weekTitle(week[0], week[6])
       : view === 'day'
         ? text.bsDay(selectedAd)
         : view === 'year'
-          ? t('year.viewTitle', { year: text.n(date.year) })
+          ? t('year.viewTitle', { year: text.n(schoolYearName || date.year) })
           : view === 'schedule'
             ? (term?.name ?? t('views.schedule'))
             : text.monthYear(month.year, month.month)
@@ -260,7 +275,7 @@ export default function CalendarPage() {
       : view === 'day'
         ? [text.weekday(selectedAd, 'long'), text.adDay(selectedAd, true), termName].filter(Boolean).join(' · ')
         : view === 'year' && yearRange
-          ? text.adSpan(yearRange.start, yearRange.end)
+          ? yearSpan
           : view === 'schedule'
             ? [
                 term

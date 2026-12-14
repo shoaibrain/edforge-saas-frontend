@@ -30,6 +30,7 @@ import { staffKeys } from '../../../hooks/useStaff'
 import { getOwnStaffId } from '../../../services/staff.service'
 import { getAttendanceStudentTrends, type AttendanceOverviewResponse, type AttendanceStatus, type StudentAttendanceTrend } from '../../../services/academics.service'
 import { summarizeByBucket } from '../../attendance/attendanceStatus'
+import { sectionGrade } from '@edforge/types'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { meetingsOf } from '../../../lib/classroom-rules'
 import type { ProgressPeriod } from '../../../lib/progress'
@@ -162,7 +163,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   }
 
   return {
-    grade: courseData ? sortGradeCodes(courseData.gradeLevels ?? [])[0] ?? null : course.isLoading ? undefined : null,
+    grade: courseData ? sectionGrade(section.sectionName, courseData.gradeLevels ?? []) ?? null : course.isLoading ? undefined : null,
     grades: courseData ? sortGradeCodes(courseData.gradeLevels ?? []) : undefined,
     teaches: !!staffId && (section.primaryTeacherId === staffId || (section.coTeacherIds ?? []).includes(staffId)),
     isClassTeacher: !!staffId && section.primaryTeacherId === staffId,

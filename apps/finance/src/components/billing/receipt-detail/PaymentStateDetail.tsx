@@ -15,8 +15,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Payment, Receipt } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { FinanceStatusChip } from '../../shared'
-import { formatDate } from '../../../utils/format-date'
-import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { formatDate, formatDateMedium } from '../../../utils/format-date'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { ReceiptSharesCard } from './ReceiptSharesCard'
 import { paymentShareRows } from './receipt-shape'
@@ -147,7 +146,7 @@ interface PaymentStateDetailProps {
 export function PaymentStateDetail({ payment, schoolId, settings, format, notice }: PaymentStateDetailProps) {
   const { t } = useTranslation('payments')
   const paidOn = payment.paidAt ?? payment.createdAt
-  const paidBs = bsSubOf(paidOn, settings)
+  const paid = formatDateMedium(paidOn, settings)
   const refunded = refundedOf(payment)
   const held = Math.max(0, Math.round((payment.amount - refunded) * 100) / 100)
   const voidReason = voidReasonOf(payment)
@@ -161,9 +160,9 @@ export function PaymentStateDetail({ payment, schoolId, settings, format, notice
     },
     {
       label: t('receiptDetail.band.datePaid'),
-      value: formatDate(paidOn, settings),
+      value: paid.primary,
       icon: <Calendar className="h-4 w-4" />,
-      sub: paidBs ? `BS ${paidBs}` : undefined,
+      sub: paid.secondary ?? undefined,
     },
     {
       label: t('receiptDetail.band.method'),

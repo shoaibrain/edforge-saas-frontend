@@ -13,8 +13,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { FinanceStatusChip } from '../../shared'
-import { formatDate } from '../../../utils/format-date'
-import { bsSubOf } from './invoice-detail-utils'
+import { formatDate, formatDateMedium } from '../../../utils/format-date'
 import { InvoiceActivityTimeline } from './InvoiceActivityTimeline'
 import { AuditTrailCard } from '../audit/AuditTrailCard'
 import type { ReactNode } from 'react'
@@ -54,8 +53,8 @@ export function InvoiceDetailAside({
   format,
 }: InvoiceDetailAsideProps) {
   const { t } = useTranslation('payments')
-  const issuedBs = bsSubOf(invoice.issuedDate, settings)
-  const dueBs = bsSubOf(invoice.dueDate, settings)
+  const issued = formatDateMedium(invoice.issuedDate, settings)
+  const due = formatDateMedium(invoice.dueDate, settings)
   // `agreementApprovedBy` may be a bare user id; a person's name is the only thing worth showing.
   const approver =
     invoice.agreementApprovedBy && !UUID_RE.test(invoice.agreementApprovedBy.trim())
@@ -86,15 +85,15 @@ export function InvoiceDetailAside({
           label={t('invoiceDetail.aside.issued')}
           value={
             invoice.issuedDate
-              ? formatDate(invoice.issuedDate, settings)
+              ? issued.primary
               : t('invoiceDetail.aside.notIssuedYet')
           }
-          sub={invoice.issuedDate && issuedBs ? `BS ${issuedBs}` : null}
+          sub={invoice.issuedDate ? issued.secondary : null}
         />
         <KvRow
           label={t('invoiceDetail.aside.due')}
-          value={invoice.dueDate ? formatDate(invoice.dueDate, settings) : '—'}
-          sub={dueBs ? `BS ${dueBs}` : null}
+          value={due.primary}
+          sub={due.secondary}
         />
         {invoice.billingPeriod && (
           <KvRow label={t('invoiceDetail.aside.billingPeriod')} value={invoice.billingPeriod} />

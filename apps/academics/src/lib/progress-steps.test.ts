@@ -45,10 +45,11 @@ describe('roll call', () => {
     expect(sortRoll(students, entries, 'unmarked')[0].studentId).toBe('c')
   })
 
-  it('marks only the students shown, skipping presence a lock forbids', () => {
+  it('marks only the students shown, a row another class marked included (edforge#1748)', () => {
     const next = applyBulk({ a: e('absent', 'medical') }, ['a', 'b'], 'present', new Set(['b']))
     expect(next.a).toEqual(e('present'))
-    expect(next.b).toBeUndefined()
+    expect(next.b).toEqual(e('present'))
+    expect(applyBulk({}, ['c'], 'present', new Set(['b'])).c).toEqual(e('present'))
     expect(applyBulk({}, ['b'], 'late', new Set(['b'])).b?.status).toBe('late')
     expect(applyBulk({ a: e('present') }, ['a'], null, new Set()).a).toEqual(e(null))
   })

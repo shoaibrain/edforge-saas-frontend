@@ -47,7 +47,7 @@ export function AttendanceBacklog({ schoolId, enabled }: { schoolId: string; ena
   return (
     <OverviewPanel
       title={k('title')}
-      note={k('note', { count: backlog.missing, n: n(backlog.missing), days: n(backlog.windowDays) })}
+      note={k('note', { count: backlog.classrooms, n: n(backlog.classrooms), days: n(backlog.windowDays) })}
     >
       <ul aria-label={k('title')} className="m-0 flex list-none flex-col gap-3 p-0">
         {backlog.days.map((day) => {

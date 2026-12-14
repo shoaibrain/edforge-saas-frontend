@@ -27,7 +27,12 @@
     "notFound": "We could not find this item. Refresh the page.",
     "forbidden": "You do not have permission to do this.",
     "network": "Could not reach the server. Check your connection and try again.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "nameTaken": "Another shift already has this name. Choose a different name.",
+    "periodOutsideHours": "Every period and break must fit between {{start}} and {{end}}.",
+    "periodOutsideHoursPlain": "Every period and break must fit inside the school hours.",
+    "writeContended": "Someone else saved shifts at the same moment. Try again.",
+    "backdatedSwap": "This would end other shifts from {{date}}, which has already passed. Start the new timings today or later."
   },
   "bell": {
     "listLabel": "Bell times",

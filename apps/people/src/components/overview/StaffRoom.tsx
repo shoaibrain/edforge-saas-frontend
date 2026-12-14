@@ -85,7 +85,7 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
   const push = usePush()
   const n = (v: number) => localDigits(v, i18n.language)
   const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.room.${key}`, o)
-  const { counts, leaves, today, ready, isLead, leaveKnown, loginsKnown, attendanceOn, tally } = data
+  const { counts, leaves, today, ready, isLead, leaveKnown, closed, loginsKnown, attendanceOn, tally } = data
   const away = data.away.map((a) => a.row)
   const leaveType = (r: PersonRow) => (r.today.kind === 'leave' || r.today.kind === 'long' ? t(leaveTypeKey(r.today.leave.leaveType, archetype)).toLowerCase() : '')
   const awayNames = away.slice(0, 2).map((r) => (leaveType(r) ? k('awayName', { name: r.name, type: leaveType(r) }) : r.name))
@@ -94,7 +94,9 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
   const first = waiting[0]
   const login = counts.login
 
-  const working = attendanceOn ? (
+  const working = closed ? (
+    <PulseSection tone="teal" label={k('working')} value={k('closedToday')} caption={awayCaption} />
+  ) : attendanceOn ? (
     tally ? (
       <PulseSection
         tone="teal"

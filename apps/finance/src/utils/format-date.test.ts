@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { formatDate, formatDateDual, formatDateTime, formatTime, tenantIsoDay } from './format-date'
+import { formatDate, formatDateDual, formatDateMedium, formatDateTime, formatTime, tenantIsoDay } from './format-date'
 import { bsSubOf } from '../components/billing/invoice-detail/invoice-detail-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
@@ -185,5 +185,23 @@ describe('a date outside the BS range is never shown as a BS date (FIN-AG.13)', 
 
   it('still converts the last supported day', () => {
     expect(formatDateDual('2034-04-13', pabson)).toBe('2034-04-13 (BS: 2090/12/30)')
+  })
+})
+
+describe('formatDateMedium', () => {
+  it('spells the month out so day and month cannot be swapped', () => {
+    const ad = { ...BASE_SETTINGS, calendarSystem: 'gregorian', dateFormat: 'DD/MM/YYYY', enableDualDateDisplay: false } as ResolvedSettings
+    expect(formatDateMedium('2027-01-09', ad)).toEqual({ primary: 'Jan 9, 2027', secondary: null })
+  })
+
+  it('leads with the BS day on a BS school and keeps the AD day as the secondary text', () => {
+    const bs = { ...BASE_SETTINGS, calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY', enableDualDateDisplay: true } as ResolvedSettings
+    const shown = formatDateMedium('2027-01-09', bs)
+    expect(shown.primary).toMatch(/Poush 2083/)
+    expect(shown.secondary).toBe('Jan 9, 2027')
+  })
+
+  it('shows a dash for a missing date', () => {
+    expect(formatDateMedium(null, BASE_SETTINGS).primary).toBe('\u2014')
   })
 })

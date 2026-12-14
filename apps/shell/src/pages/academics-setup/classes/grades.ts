@@ -1,9 +1,10 @@
 /**
  * Grades and classes, worked out from the reads: each grade's classrooms
- * (a classroom belongs to the grades of its course), students, shift and
+ * (a classroom belongs to one grade of its course), students, shift and
  * what to check. Pure, so the figures are tested from fixtures.
  */
 import { GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
+import { sectionGrade } from '@edforge/types'
 import type { GradeShift, ShiftsByGrade } from '@/lib/scheduling/shifts'
 import type { CourseGrades } from '@/lib/school/course-grades'
 
@@ -72,8 +73,12 @@ const short = (c: SummaryClassroom): string => {
   return name.split(/\s+/).pop()?.slice(0, 3) ?? ''
 }
 
-/** Each grade's open classrooms, in the order the server lists them. */
-export function classroomsByGrade(items: readonly SummaryClassroom[], courses: readonly CourseGrades[]): Map<string, Classroom[]> {
+/** Each grade's open classrooms, in the order the server lists them; a classroom sits under one grade only. */
+export function classroomsByGrade(
+  items: readonly SummaryClassroom[],
+  courses: readonly CourseGrades[],
+  labelOf?: (code: string) => string | undefined,
+): Map<string, Classroom[]> {
   const gradesOf = new Map(courses.map((c) => [c.courseId, c.gradeLevels ?? []]))
   const byGrade = new Map<string, Classroom[]>()
   for (const item of items) {
@@ -86,7 +91,8 @@ export function classroomsByGrade(items: readonly SummaryClassroom[], courses: r
       hasTeacher: !!item.primaryTeacherId,
       teacherName: item.primaryTeacherName?.trim() || null,
     }
-    for (const code of new Set(grades)) byGrade.set(code, [...(byGrade.get(code) ?? []), classroom])
+    const code = sectionGrade(item.sectionName ?? item.sectionNumber, grades, labelOf)
+    if (code) byGrade.set(code, [...(byGrade.get(code) ?? []), classroom])
   }
   return byGrade
 }

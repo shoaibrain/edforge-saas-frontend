@@ -18,6 +18,7 @@ import {
   getSections,
   getAttendanceSummary,
   getAttendanceAlerts,
+  type AttendanceAlertsResult,
   type DashboardOverviewResponse,
   type EnrollmentSummaryResponse,
   type DailyAttendanceSummary,
@@ -294,7 +295,7 @@ export interface AttendanceTrendPoint {
 export function useAtRiskStudents(
   schoolId: string | null,
   academicYearId: string | undefined,
-): { students: AttendanceAlert[]; isLoading: boolean } {
+): { students: AttendanceAlert[]; totalAtRiskCount?: number; isLoading: boolean } {
   const today = useSchoolToday()
   const enabled = !!schoolId && !!academicYearId
   const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
@@ -302,7 +303,7 @@ export function useAtRiskStudents(
   const yearStart = useCurrentAcademicYear(schoolId ?? '', enabled).data?.startDate
   const span = periods.isPending ? null : atRiskWindow(today, periods.data, yearStart)
 
-  const { data, isLoading } = useQuery<AttendanceAlert[], Error>({
+  const { data, isLoading } = useQuery<AttendanceAlertsResult, Error>({
     queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId, span?.from],
     queryFn: () => getAttendanceAlerts(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, span!.from, span!.to),
     enabled: enabled && canViewAttendance && !!span,
@@ -310,6 +311,6 @@ export function useAtRiskStudents(
     refetchOnWindowFocus: false,
   })
 
-  const students = useMemo(() => (data ? [...data].sort((a, b) => a.attendanceRate - b.attendanceRate) : []), [data])
-  return { students, isLoading }
+  const students = useMemo(() => (data ? [...data.alerts].sort((a, b) => a.attendanceRate - b.attendanceRate) : []), [data])
+  return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading }
 }

@@ -153,7 +153,7 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
       students: noSchool ? null : students,
       classrooms: !noSchool && counts ? { taken: counts.taken, total: counts.classrooms } : null,
     },
-    atRisk: atRiskKnown ? { count: alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD).length, thisTerm: termBegun } : null,
+    atRisk: atRiskKnown ? { count: alerts.totalAtRiskCount ?? alerts.students.filter((s) => s.attendanceRate < LOW_ATTENDANCE_THRESHOLD).length, thisTerm: termBegun } : null,
     exams: exams && examRead.data ? { ready: buckets.readyIds.length, cards: buckets.cards } : null,
     students: canStudents ? dashboard.totalEnrolled : null,
     grades,

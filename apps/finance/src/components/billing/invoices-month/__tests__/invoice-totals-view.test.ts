@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { bsRange } from '@edforge/date-utils'
 import type { InvoiceTotals } from '@edforge/finance-services'
 import { yearMonths } from '../../../../lib/finance'
-import { bandMonths, monthRange, wholeTotals } from '../invoice-view'
+import { allYearFigures, bandMonths, monthRange, wholeTotals } from '../invoice-view'
 
 const fig = (count: number, billed: number, collected: number, owed: number) => ({ count, billed, collected, owed })
 const totals = (o: Partial<InvoiceTotals> = {}): InvoiceTotals => ({
@@ -64,5 +64,22 @@ describe('monthRange', () => {
     expect(monthRange(undefined, 'ad')).toBeNull()
     expect(monthRange('all', 'ad')).toBeNull()
     expect(monthRange('2083-13', 'bs')).toBeNull()
+  })
+})
+
+describe('allYearFigures', () => {
+  const year = fig(10, 3120000, 500000, 2000000)
+
+  it("takes the owed model's billed and collected share when it is there, so Invoices agrees with the Finance overview", () => {
+    const owed = { ok: true as const, paidSoFar: { billed: 2660000, collected: 290000, rate: (290000 / 2660000) * 100 } }
+    expect(allYearFigures(year, owed)).toEqual({ billed: 2660000, percent: 11 })
+  })
+
+  it('has no share when nothing is billed in the owed model', () => {
+    expect(allYearFigures(year, { ok: true, paidSoFar: { billed: 0, collected: 0, rate: null } })).toEqual({ billed: 0, percent: 0 })
+  })
+
+  it("falls back to the totals' own year figures while the owed model is not in", () => {
+    expect(allYearFigures(year, null)).toEqual({ billed: 3120000, percent: 16 })
   })
 })

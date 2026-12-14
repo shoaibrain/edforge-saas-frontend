@@ -15,7 +15,7 @@
  */
 import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Lock, PenLine } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Info, Lock, PenLine } from 'lucide-react'
 import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -410,7 +410,7 @@ function RollRow({
         </span>
         {lock && (
           <span className="inline-flex h-6 flex-none items-center gap-1 rounded-full bg-[rgb(var(--state-info-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-info-fg))]" title={t('classrooms.progress.roll.lockTitle', { where: lock.where })}>
-            <Lock className="h-3 w-3" aria-hidden="true" />{t('classrooms.progress.roll.locked')}
+            <Info className="h-3 w-3" aria-hidden="true" />{t('classrooms.progress.roll.locked')}
           </span>
         )}
         {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}

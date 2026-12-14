@@ -20,6 +20,9 @@ import {
   validateStaffSearch,
   workingDaysOff,
   familyOf,
+  isSchoolClosed,
+  knownHireDate,
+  normalizeSchoolDays,
 } from '..'
 
 const SCHOOL = 'sch-1'
@@ -93,6 +96,38 @@ describe('leave helpers', () => {
     expect(workingDaysOff({ startDate: '2026-11-27', endDate: '2026-11-27', durationType: 'half_day_pm' }, sunFri)).toBe(0.5)
     expect(workingDaysOff({ startDate: '2026-11-20', endDate: '2026-12-10' }, sunFri, '2026-12-01', '2026-12-31')).toBe(9)
     expect(defaultSchoolDays('GENERIC')).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('counts a leave on the weekly day off as no working day', () => {
+    const sunFri = normalizeSchoolDays([0, 1, 2, 3, 4, 5])
+    expect(workingDaysOff({ startDate: '2026-11-28', endDate: '2026-11-28' }, sunFri)).toBe(0)
+    expect(workingDaysOff({ startDate: '2026-11-28', endDate: '2026-11-28' }, normalizeSchoolDays(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday']))).toBe(0)
+  })
+
+  it('reads school days as 0 = Sunday, from numbers, 7 or day names', () => {
+    expect(normalizeSchoolDays(['Monday', 'friday', 7, 3, 3, 'nope'])).toEqual([0, 1, 3, 5])
+    expect(normalizeSchoolDays(undefined)).toEqual([])
+  })
+
+  it('is closed on the weekly day off, a holiday or a non-instructional day', () => {
+    const sunFri = defaultSchoolDays('PABSON')
+    expect(isSchoolClosed('2026-11-28', sunFri)).toBe(true)
+    expect(isSchoolClosed('2026-11-27', sunFri)).toBe(false)
+    expect(isSchoolClosed('2026-11-27', sunFri, { isHoliday: true })).toBe(true)
+    expect(isSchoolClosed('2026-11-27', sunFri, { isInstructionalDay: false })).toBe(true)
+    expect(isSchoolClosed('2026-11-27', sunFri, { isHoliday: false, isInstructionalDay: true })).toBe(false)
+  })
+})
+
+describe('hire date', () => {
+  it('treats a hire date on the day the record was created as unknown, so not new', () => {
+    const imported = staff({ hireDate: '2026-11-20', createdAt: '2026-11-20T08:00:00.000Z' })
+    const real = staff({ hireDate: '2026-10-01', createdAt: '2026-11-20T08:00:00.000Z' })
+    expect(knownHireDate(imported)).toBeUndefined()
+    expect(knownHireDate(real)).toBe('2026-10-01')
+    const rows = buildRoster({ staff: [imported, real], schoolId: SCHOOL, today: TODAY, yearStart: '2026-04-01' })
+    expect(rows.find((r) => r.id === imported.staffId)!.isNew).toBe(false)
+    expect(rows.find((r) => r.id === real.staffId)!.isNew).toBe(true)
   })
 })
 

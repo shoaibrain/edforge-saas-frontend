@@ -73,7 +73,7 @@ import { apiGet } from '../../lib/api'
 import { invalidatePeople, retryNewLogin, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
+import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
@@ -574,16 +574,41 @@ function AssignmentsTab({
     staffId,
     schoolMap,
     sections,
-    sectionsLoading,
+    teaching,
+    yearName,
+    schoolId,
 }: {
     assignments: StaffAssignmentResponseDto[] | undefined
     isLoading: boolean
     staffId: string
     schoolMap: Map<string, string>
     sections: SectionData[] | undefined
-    sectionsLoading: boolean
+    teaching: Teaching
+    yearName?: string
+    schoolId: string | null
 }) {
-    const { t } = useTranslation('people')
+    const { t, i18n } = useTranslation('people')
+    const rooms = useMemo(() => {
+        const detail = new Map((sections ?? []).map((x) => [x.sectionId, x]))
+        return teaching.classrooms.map((c): SectionData => {
+            const d = detail.get(c.sectionId)
+            return {
+                sectionId: c.sectionId,
+                courseId: d?.courseId ?? '',
+                courseName: d?.courseName ?? c.courseName,
+                courseCode: d?.courseCode ?? c.courseCode,
+                sectionNumber: d?.sectionNumber ?? c.sectionIdentifier ?? c.sectionNumber ?? '',
+                sectionName: d?.sectionName,
+                schoolId: d?.schoolId ?? schoolId ?? '',
+                primaryTeacherId: d?.primaryTeacherId ?? c.primaryTeacherId ?? '',
+                periodName: d?.periodName,
+                locationRoomNumber: d?.locationRoomNumber,
+                currentEnrollment: c.currentEnrollment ?? c.enrolledCount ?? c.studentCount ?? 0,
+                maxEnrollment: c.maxEnrollment ?? d?.maxEnrollment ?? 0,
+                isActive: true,
+            }
+        })
+    }, [sections, teaching.classrooms, schoolId])
     const removeAssignment = useRemoveAssignment()
     const [removingId, setRemovingId] = useState<string | null>(null)
     const [editingAssignment, setEditingAssignment] = useState<StaffAssignmentResponseDto | null>(null)
@@ -751,28 +776,18 @@ function AssignmentsTab({
             />
 
             {/* Teaching Sections */}
-            {sectionsLoading ? (
-                <motion.div variants={fadeInUp} className="mt-6">
-                    <div className="space-y-2">
-                        {[1, 2].map((i) => (
-                            <div key={i} className="animate-pulse h-10 bg-[rgb(var(--background-secondary))] rounded-lg" />
-                        ))}
-                    </div>
-                </motion.div>
-            ) : sections && sections.length > 0 ? (
+            {rooms.length > 0 ? (
                 <motion.div variants={fadeInUp} className="mt-6 space-y-3">
                     <div className="flex items-center justify-between">
                         <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('assignments.teachingSections')}</h3>
                         <div className="flex items-center gap-3 text-xs text-[rgb(var(--text-tertiary))]">
-                            <span>{t('assignments.sectionsCount', { count: sections.length })}</span>
-                            <span className="text-[rgb(var(--border-secondary))]">&middot;</span>
-                            <span>{t('assignments.studentsCount', { count: sections.reduce((sum, s) => sum + (s.currentEnrollment ?? 0), 0) })}</span>
+                            <span>{yearName ? t('profile.rooms.caption', { year: yearName, n: localDigits(rooms.length, i18n.language), students: localDigits(teaching.students, i18n.language) }) : t('profile.rooms.captionNoYear', { n: localDigits(rooms.length, i18n.language), students: localDigits(teaching.students, i18n.language) })}</span>
                         </div>
                     </div>
 
                     {/* Sections grouped by school */}
                     {Object.entries(
-                        sections.reduce<Record<string, SectionData[]>>((acc, section) => {
+                        rooms.reduce<Record<string, SectionData[]>>((acc, section) => {
                             const key = schoolMap.get(section.schoolId) || section.schoolId || 'Unknown School'
                             if (!acc[key]) acc[key] = []
                             acc[key].push(section)
@@ -1067,7 +1082,7 @@ function DesktopStaffDetail() {
         // An admin reads them on every tab: a missing primary assignment is flagged above the tabs.
         enabled: tab === 'work' || isTenantAdmin,
     })
-    const { data: sections, isLoading: isLoadingSections } = useQuery<SectionData[]>({
+    const { data: sections } = useQuery<SectionData[]>({
         queryKey: ['sections', 'teacher', staffId],
         queryFn: async () => {
             try {
@@ -1218,7 +1233,7 @@ function DesktopStaffDetail() {
                                 </Button>
                             </div>
                         )}
-                        <AssignmentsTab assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} sectionsLoading={isLoadingSections} />
+                        <AssignmentsTab assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
                     </div>
                 )}
                 {tab === 'leave' && <LeaveManagement staffId={staffId} staffName={row.name} />}

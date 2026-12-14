@@ -9,8 +9,8 @@ import { Calendar, CreditCard, FileText, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
-import { bsSubOf, overdueDaysOf } from './invoice-detail-utils'
+import { formatDateMedium } from '../../../utils/format-date'
+import { overdueDaysOf } from './invoice-detail-utils'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatPaymentGateway } from './gateway-label'
 
@@ -38,7 +38,7 @@ export function InvoiceSummaryBand({
   const amountCredited = invoice.amountCredited ?? 0
   const lastGateway = payments[0]?.gateway
 
-  const dueBs = bsSubOf(invoice.dueDate, settings)
+  const due = formatDateMedium(invoice.dueDate, settings)
 
   const metrics: StatMetric[] = [
     {
@@ -77,18 +77,18 @@ export function InvoiceSummaryBand({
     late
       ? {
           label: t('invoiceDetail.band.dueDate'),
-          value: invoice.dueDate ? formatDate(invoice.dueDate, settings) : '—',
+          value: due.primary,
           icon: <Calendar className="h-4 w-4" />,
           state: lateState,
-          sub: dueBs ? `BS ${dueBs}` : undefined,
+          sub: due.secondary ?? undefined,
           pill: { tone: lateState, text: t('invoiceDetail.band.daysLate', { days: overdueDays }) },
         }
       : {
           label: t('invoiceDetail.band.dueDate'),
-          value: invoice.dueDate ? formatDate(invoice.dueDate, settings) : '—',
+          value: due.primary,
           icon: <Calendar className="h-4 w-4" />,
           state: 'normal',
-          sub: dueBs ? `BS ${dueBs}` : undefined,
+          sub: due.secondary ?? undefined,
         },
   ]
 

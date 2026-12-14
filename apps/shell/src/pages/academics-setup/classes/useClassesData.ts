@@ -63,7 +63,7 @@ export function useClassesData(schoolId: string) {
   const codes = useMemo(() => (grades.source === 'fallback' ? [] : grades.options.map((o) => o.value)), [grades.options, grades.source])
   const nameOf = useMemo(() => (code: string) => ownGradeName(grades.labels, code, language) ?? gradeLabel(t, code), [grades.labels, language, t])
   const rows = useMemo(() => {
-    const byGrade = classrooms.data && courses.data ? classroomsByGrade(classrooms.data, courses.data) : null
+    const byGrade = classrooms.data && courses.data ? classroomsByGrade(classrooms.data, courses.data, nameOf) : null
     return buildGradeRows({ codes, nameOf, classrooms: byGrade, shifts: shiftMap })
   }, [codes, nameOf, classrooms.data, courses.data, shiftMap])
   const options = useMemo(() => shiftOptions(bells.data?.items ?? [], today), [bells.data, today])

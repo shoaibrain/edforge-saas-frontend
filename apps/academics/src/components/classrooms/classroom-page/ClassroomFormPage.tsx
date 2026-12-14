@@ -16,6 +16,7 @@
  * opens the classroom's close step. The daily-register toggle shows and
  * saves only under acadRegisterSections.
  */
+import { readDomainCode } from '@edforge/api-client/errors'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -431,6 +432,10 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
   // A refused save marks the field it was refused for; the mutation hook also says it in a toast.
   const markRefusal = (err: unknown) => {
+    if (readDomainCode(err) === 'SECTION_VERSION_CONFLICT') {
+      setSaveRefused(tp('errors.versionConflict'))
+      return
+    }
     const refusal = sectionSaveRefusal(err)
     if (refusal.kind === 'closed') setSaveRefused(tp('checks.sectionClosed'))
     if (refusal.kind !== 'rule') return
@@ -458,6 +463,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
             maxEnrollment: Number(data.maxEnrollment),
             ...fields,
             ...(datedChanges && { effectiveDate }),
+            ...(typeof (section as { version?: number }).version === 'number' && { expectedVersion: (section as { version?: number }).version }),
           },
         })
         goBack()

@@ -717,7 +717,7 @@
         "clear": "Clear this mark"
       },
       "lockedMeta": "{{status}} in {{where}}",
-      "lockedReason": "Already marked in {{where}}",
+      "lockedReason": "Also marked in {{where}}",
       "more": {
         "label": "More actions",
         "allPresent": "Mark everyone present",
@@ -3251,7 +3251,8 @@
       },
       "errors": {
         "summaryTitle": "Fix these to continue: {{total}}",
-        "identifierTaken": "This identifier is already used by a classroom of this course. Choose another."
+        "identifierTaken": "This identifier is already used by a classroom of this course. Choose another.",
+        "versionConflict": "Someone else changed this classroom since you opened it. Reload to see their changes, then save again."
       },
       "warnings": {
         "title": "Create with warnings ({{count}})?",
@@ -3649,7 +3650,7 @@
       },
       "attendance": {
         "title": "Attendance",
-        "presentAtSchool": "present at school, 30 days",
+        "presentAtSchool": "present at school, last 30 days (all classes)",
         "under": "{{count}} under the {{pct}}% line",
         "under_other": "{{count}} under the {{pct}}% line",
         "tenDays": "This classroom, last ten school days",
@@ -3730,11 +3731,11 @@
         "holidayTitle": "Not a school day.",
         "holidayBody": "The school calendar marks this day off, so attendance reads only.",
         "readOnly": "You can see this day's attendance. Taking it needs the attendance permission.",
-        "lockOne": "{{name}} is already marked attending in {{where}} today. Only Late or Excused can change here.",
-        "lockMany": "{{count}} students are already marked attending in another classroom today. Only Late or Excused can change for them here.",
+        "lockOne": "{{name}} is already marked attending in {{where}} today. You can still record this class's own mark.",
+        "lockMany": "{{count}} students are already marked attending in another class today. You can still record this class's own marks.",
         "anotherClassroom": "another classroom",
-        "lockTitle": "Already attending in {{where}}",
-        "locked": "Locked",
+        "lockTitle": "Already marked today in {{where}}",
+        "locked": "Also in another class",
         "refused": {
           "future": "No attendance yet: this day hasn't come.",
           "outsideYear": "No attendance that day: it isn't in this classroom's school year.",

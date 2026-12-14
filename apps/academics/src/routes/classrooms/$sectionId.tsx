@@ -33,7 +33,7 @@ import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActio
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
 import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
-import { sortGradeCodes } from '../../schemas/course.form'
+import { sectionGrade } from '@edforge/types'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -188,7 +188,7 @@ export function ClassroomDetailPage() {
     () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
     [queryClient, section?.courseId],
   )
-  const gradeCode = sortGradeCodes((course ?? listedCourse)?.gradeLevels ?? [])[0]
+  const gradeCode = section ? sectionGrade(section.sectionName, (course ?? listedCourse)?.gradeLevels ?? [], (code) => gradeName(code, t)) : undefined
   const subtitle = section
     ? classroomSubtitle({ grade: gradeCode ? gradeName(gradeCode, t) : null, subject: section.courseName, teacher: section.primaryTeacherName }, t('classrooms.card.noTeacherAssigned'))
     : ''

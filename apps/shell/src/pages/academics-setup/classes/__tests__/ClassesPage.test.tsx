@@ -116,7 +116,7 @@ describe('desktop (DeskClasses)', () => {
     expect(await screen.findByRole('heading', { level: 2, name: /Early years/ })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Early yearsNursery',
-      '2 to check',
+      '3 to check',
       'PrimaryGrade 1 to Grade 2',
       'Higher secondaryGrade 11',
     ])
@@ -126,15 +126,16 @@ describe('desktop (DeskClasses)', () => {
     expect(within(nursery).getByText('41 students')).toBeInTheDocument()
     expect(within(nursery).getByRole('link', { name: 'Nursery B, 20 students, needs a class teacher' })).toHaveAttribute('href', '/academics/classrooms/s-nb')
     expect(within(card('Grade 1')).getByRole('img', { name: 'Day shift' })).toBeInTheDocument()
-    expect(screen.getByText('No class yet, so no one can enrol')).toBeInTheDocument()
+    expect(screen.getAllByText('No class yet, so no one can enrol')).toHaveLength(2)
     expect(screen.getByRole('navigation', { name: 'Setup steps' }).querySelector('[aria-current="step"]')).toHaveAttribute('href', '/academics/setup/classes')
   })
 
   it('lists what to check with where to fix it', async () => {
     renderPage()
-    const aside = await screen.findByRole('complementary', { name: '2 to check' })
+    const aside = await screen.findByRole('complementary', { name: '3 to check' })
     expect(within(aside).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ["Nursery B has no class teacherAttendance can't be takenAssign", '/academics/classrooms/s-nb/edit'],
+      ['Grade 2 has no classNeeded before enrolmentAdd', '/academics/classrooms/create'],
       ['Grade 11 has no classNeeded before enrolmentAdd', '/academics/classrooms/create'],
     ])
   })

@@ -20,7 +20,7 @@ export interface BacklogDay {
 
 export type Backlog =
   /** The window was read: `days` is empty when every classroom is marked. */
-  | { state: 'ready'; days: BacklogDay[]; missing: number; windowDays: number }
+  | { state: 'ready'; days: BacklogDay[]; missing: number; classrooms: number; windowDays: number }
   /** The server said the window could not be read right now (503 ATTENDANCE_BACKLOG_UNAVAILABLE). */
   | { state: 'unavailable' }
   /** Not asked, still answering, refused, or a server without the view: nothing is shown. */
@@ -42,6 +42,8 @@ export function backlogOf(data: AttendanceBacklogResponseDto | undefined, error:
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
     }))
     .sort((a, b) => b.date.localeCompare(a.date))
+  /** Classroom-days, each classroom once per day; `classrooms` counts each classroom once overall. */
   const missing = days.reduce((sum, d) => sum + d.rooms.length, 0)
-  return { state: 'ready', days, missing, windowDays: data.windowDays }
+  const classrooms = new Set(days.flatMap((d) => d.rooms.map((r) => r.sectionId))).size
+  return { state: 'ready', days, missing, classrooms, windowDays: data.windowDays }
 }

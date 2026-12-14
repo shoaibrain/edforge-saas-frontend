@@ -268,7 +268,7 @@ export function useUpdateSection() {
   return useMutation<
     SectionResponseDto,
     Error,
-    { sectionId: string; schoolId: string; data: UpdateSectionBody }
+    { sectionId: string; schoolId: string; data: UpdateSectionBody & { expectedVersion?: number } }
   >({
     mutationFn: ({ sectionId, schoolId, data }) =>
       updateSection(sectionId, schoolId, data),

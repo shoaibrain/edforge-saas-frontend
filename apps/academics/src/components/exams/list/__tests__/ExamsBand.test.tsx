@@ -56,3 +56,18 @@ describe('ExamsBand term count (HQ QA)', () => {
     expect(screen.getByRole('img', { name: '2 drafts, 1 scheduled, 1 in progress, 1 closed, 1 published' })).toBeInTheDocument()
   })
 })
+
+describe('ExamsBand all-year count', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
+  it('counts exams outside every term in the All year tile', () => {
+    const terms = [{ id: 't1', name: 'Term 1', sequence: 1, startDate: '2026-04-14', endDate: '2026-07-31' }]
+    const view = buildExamsView({ exams, terms, draftsWithoutPapers: new Set(), draftCards: new Map(), search: { term: 'all' }, today: '2026-12-06' })
+    expect(view.unplaced).toBe(3)
+    expect(view.strip[0]!.exams).toHaveLength(0)
+    render(<ExamsBand ctx={ctx} view={view} exams={exams} loading={false} onTerm={vi.fn()} onFlag={vi.fn()} onOpenMarks={vi.fn()} />)
+    expect(screen.getAllByText('3 exams').length).toBeGreaterThanOrEqual(2)
+  })
+})

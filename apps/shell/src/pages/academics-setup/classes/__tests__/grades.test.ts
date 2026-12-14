@@ -42,17 +42,26 @@ describe('counts per grade', () => {
     expect(rows.map((r) => [r.code, r.classrooms?.map((c) => c.short), r.students])).toEqual([
       ['NUR', ['A', 'B'], 41],
       ['1', ['A'], 27],
-      ['2', ['A'], 27],
+      ['2', [], 0],
       ['11', [], 0],
     ])
   })
 
-  it('totals distinct classrooms once, even one shared by two grades', () => {
+  it('puts a classroom of a multi-grade course under one grade, so the grades sum to the totals', () => {
+    expect(rows.reduce((n, r) => n + (r.students ?? 0), 0)).toBe(68)
     expect(totals(rows)).toEqual({ classrooms: 3, students: 68 })
   })
 
+  it('picks the grade named in the section, else the lowest grade of the course', () => {
+    const courses = [{ courseId: 'c-910', gradeLevels: ['9', '10'] }]
+    const rooms = ['10A', 'Grade 9 B', 'Section C'].map((sectionName, i) => ({ sectionId: `s${i}`, sectionName, courseId: 'c-910', studentCount: 10 }))
+    const by = classroomsByGrade(rooms, courses)
+    expect(by.get('10')?.map((c) => c.name)).toEqual(['10A'])
+    expect(by.get('9')?.map((c) => c.name)).toEqual(['Grade 9 B', 'Section C'])
+  })
+
   it('lists a classroom without a class teacher, then a grade without a classroom', () => {
-    expect(checksFor(rows).map((c) => (c.kind === 'noTeacher' ? `teacher:${c.classroom.name}` : `room:${c.code}`))).toEqual(['teacher:Nursery B', 'room:11'])
+    expect(checksFor(rows).map((c) => (c.kind === 'noTeacher' ? `teacher:${c.classroom.name}` : `room:${c.code}`))).toEqual(['teacher:Nursery B', 'room:2', 'room:11'])
   })
 
   it('leaves the figures out when the classrooms could not be read', () => {

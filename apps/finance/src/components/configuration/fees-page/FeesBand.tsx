@@ -99,6 +99,7 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
         <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
           {shares.map((g) => <Key key={g.group} tone={GROUP_TONE[g.group]}>{k(`groups.${g.group}`)} {b.billed > 0 ? Math.round((g.billed / b.billed) * 100) : 0}% · {short(g.billed)}</Key>)}
         </span>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('billed.scope')}</span>
         {known && <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('billed.estimate')}</span>}
       </PulseSection>
       <PulseSection tone="orange" label={k('flags.label')} caption={loading ? undefined : flags.length ? k('flags.caption') : k('flags.none')}>

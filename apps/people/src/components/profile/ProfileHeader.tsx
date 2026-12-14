@@ -9,7 +9,7 @@ import { CalendarPlus, Check, KeyRound, MoreHorizontal, Send } from 'lucide-reac
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { Avatar, cn } from '@edforge/ui'
-import { jobKey, staffCode, teaches, type PersonRow, type Readiness } from '../../lib/people'
+import { jobKey, knownHireDate, staffCode, teaches, type PersonRow, type Readiness } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
 import { Chip, TodayChip } from '../people-ui/parts'
 import { TileButton } from '../people-ui/kit'
@@ -56,7 +56,8 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
   const s = row.staff
   const job = t(jobKey(s.role), { defaultValue: s.role })
   const facts = FACTS.filter((k) => row.readiness[k] !== null)
-  const ten = s.hireDate ? tenure(s.hireDate, today) : null
+  const hired = knownHireDate(s)
+  const ten = hired ? tenure(hired, today) : null
   const tenureText = ten ? [ten.y > 0 && t('staffLook.years', { count: ten.y, n: n(ten.y) }), (ten.m > 0 || ten.y === 0) && t('staffLook.months', { count: ten.m, n: n(ten.m) })].filter(Boolean).join(' ') : ''
 
   const factText = (k: keyof Readiness): string => {
@@ -85,7 +86,7 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
           <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">
             {[job, teaches(s.role) ? s.title : undefined].filter(Boolean).join(' · ')}
             {staffCode(s) && <> · <b className="font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{staffCode(s)}</b></>}
-            {s.hireDate && <> · {t('profile.since', { date: format(s.hireDate, 'medium'), tenure: tenureText })}</>}
+            {hired && <> · {t('profile.since', { date: format(hired, 'medium'), tenure: tenureText })}</>}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {row.today.kind !== 'working' && <TodayChip today={row.today} joined />}

@@ -47,6 +47,19 @@ function fromCode(code: string, payload: Record<string, unknown>): SchedulingErr
       const date = typeof meta.date === 'string' ? meta.date.slice(0, 10) : ''
       return grades.length ? { key: `${NS}leavesGradesUncovered`, values: { grades: grades.join(', '), date } } : { key: `${NS}leavesSchoolUncovered`, values: { date } }
     }
+    case 'BELL_NAME_TAKEN':
+      return { key: `${NS}nameTaken` }
+    case 'BELL_PERIOD_OUTSIDE_HOURS': {
+      const start = typeof meta.startTime === 'string' ? meta.startTime : ''
+      const end = typeof meta.endTime === 'string' ? meta.endTime : ''
+      return start && end ? { key: `${NS}periodOutsideHours`, values: { start, end } } : { key: `${NS}periodOutsideHoursPlain` }
+    }
+    case 'BELL_WRITE_CONTENDED':
+      return { key: `${NS}writeContended` }
+    case 'BELL_BACKDATED_SWAP': {
+      const date = typeof meta.effectiveDate === 'string' ? meta.effectiveDate.slice(0, 10) : ''
+      return { key: `${NS}backdatedSwap`, values: { date } }
+    }
     case 'BELL_HOURS_INVALID':
       return { key: `${NS}hoursInvalid` }
     case 'BELL_PERIOD_DUPLICATE_CLASS_PERIOD':
