@@ -180,7 +180,7 @@ export type DeckCard =
   | { id: 'upNext'; card: UpNextCard }
   | { id: 'marks'; entered: number; total: number; exam: string; examId: string }
   | { id: 'yourDay'; classes: number; nextFree: string | null; lastEnd: string | null }
-  | { id: 'yourStudents'; back: number }
+  | { id: 'yourStudents'; count: number }
   | { id: 'takePayment'; card: TakePaymentCard }
   | { id: 'collected'; amount: number; payments: number; split?: CashBankSplit | null }
   | { id: 'overdue'; amount: number; invoices: number; accountsOver30: number | null }
@@ -250,8 +250,8 @@ export interface DeckInput {
   marks?: { entered: number; total: number; exam: string; examId: string } | null
   /** The teacher's classes today, when the next free period starts and when the last class ends ("HH:MM"). */
   yourDay?: { classes: number; nextFree: string | null; lastEnd: string | null } | null
-  /** No source yet: students back today after an absence. */
-  studentsBack?: number | null
+  /** The students of the teacher's own classrooms (the server scopes the students list to them). */
+  yourStudents?: number | null
   takePayment?: TakePaymentCard
   collectedToday?: { amount: number; payments: number; split?: CashBankSplit | null } | null
   /** The year's overdue money and invoices; `accountsOver30` is the server's account count, null when not sent. */
@@ -290,7 +290,7 @@ function candidate(id: DeckId, input: DeckInput): DeckCard | null {
     case 'yourDay':
       return input.yourDay && positive(input.yourDay.classes) ? { id, ...input.yourDay } : null
     case 'yourStudents':
-      return positive(input.studentsBack) ? { id, back: input.studentsBack } : null
+      return positive(input.yourStudents) ? { id, count: input.yourStudents } : null
     case 'collected':
       return input.collectedToday && positive(input.collectedToday.amount) ? { id, ...input.collectedToday } : null
     case 'overdue':

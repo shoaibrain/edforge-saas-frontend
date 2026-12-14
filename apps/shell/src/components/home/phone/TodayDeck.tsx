@@ -5,7 +5,7 @@
  * remainder of the figure (T-3).
  */
 import type { ReactNode } from 'react'
-import { CalendarClock, CalendarDays, CircleAlert, UserX, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt } from 'lucide-react'
+import { CalendarClock, CalendarDays, CircleAlert, UserX, ClipboardCheck, Clock, Coins, KeyRound, Presentation, Receipt, Users } from 'lucide-react'
 import { Figure, TodayCard, TodayCardRow, type TodayCardProps } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -300,9 +300,14 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           subtitle: t('phoneToday.deck.marks.progress', { entered: num(card.entered), total: num(card.total) }),
           action: link(t('phoneToday.deck.marks.action'), `/academics/exams/${card.examId}?tab=marks`),
         }
-      // No source yet (see today-cards): never built, so never drawn.
       case 'yourStudents':
-        return null
+        return {
+          variant: 'blue',
+          icon: Users,
+          eyebrow: t('phoneToday.deck.yourStudents.label'),
+          title: t('phoneToday.deck.yourStudents.figure', { count: card.count, n: num(card.count) }),
+          action: link(t('phoneToday.deck.yourStudents.action'), '/academics/students'),
+        }
     }
   }
 }

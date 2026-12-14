@@ -34,6 +34,7 @@ import {
   currentAcademicYearKey,
   getStaffSummary,
   getExamsMarksProgress,
+  getMyStudentsTotal,
   getUpcoming,
   getExamMarksSummary,
   getTeacherSections,
@@ -948,6 +949,19 @@ export function useAccountsOverdue30Count(schoolId: string | null, enabled: bool
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const summary = useDashboardSummary(schoolId ?? '', { academicYear: year?.name }, { enabled: false }).data
   return enabled ? summary?.overdueAccounts?.over30 : undefined
+}
+
+export function useMyStudentsTotal(schoolId: string | null, enabled: boolean): number | null {
+  const q = useQuery({
+    queryKey: ['home', 'my-students-total', schoolId] as const,
+    queryFn: () => getMyStudentsTotal(schoolId!),
+    enabled: enabled && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+  })
+  return q.data ?? null
 }
 
 /**
