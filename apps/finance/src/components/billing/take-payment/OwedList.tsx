@@ -6,6 +6,7 @@
  * The ledger under it: to collect, paying now, left after this.
  */
 import { Fragment, useState } from 'react'
+import { personPicture } from '@edforge/ui/avatar'
 import { AlertTriangle, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, Checkbox, Table, cn } from '@edforge/ui'
@@ -156,7 +157,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
                 <tr>
                   <td colSpan={7} className="px-3 pb-1 pt-4">
                     <span className="flex items-center gap-2">
-                      <Avatar decorative name={c.name} size="xs" />
+                      <Avatar decorative name={c.name} size="xs" src={personPicture('student', c.studentId)} />
                       <b className="text-[rgb(var(--text-primary))]">{c.name}</b>
                       <span className="text-[rgb(var(--text-secondary))]">{k('childLine', { owes: money(owes), paying: money(allocation.byChild.get(c.studentId) ?? 0) })}</span>
                     </span>

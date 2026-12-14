@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { fireEvent, render } from '@testing-library/react'
-import { avatarUrl, sha256Hex } from '../avatar'
+import { avatarUrl, personPicture, sha256Hex } from '../avatar'
 import { Avatar } from '../components/Avatar'
 import { IdentityCell } from '../components/IdentityCell'
 
@@ -46,6 +46,25 @@ describe('avatarUrl', () => {
     ['null', null],
   ])('rejects %s', (_label, id) => {
     expect(avatarUrl('student', id as string | undefined)).toBeUndefined()
+  })
+})
+
+describe('personPicture', () => {
+  it('prefers photoUrl when non-empty', () => {
+    expect(personPicture('student', STUDENT, 'https://cdn.example.com/photo.jpg')).toBe('https://cdn.example.com/photo.jpg')
+    expect(personPicture('staff', 'not-a-uuid', 'https://cdn.example.com/staff.jpg')).toBe('https://cdn.example.com/staff.jpg')
+  })
+
+  it('falls back to avatarUrl for a UUID when photoUrl is absent or blank', () => {
+    expect(personPicture('student', STUDENT)).toBe(avatarUrl('student', STUDENT))
+    expect(personPicture('staff', STAFF, null)).toBe(avatarUrl('staff', STAFF))
+    expect(personPicture('user', STAFF, '   ')).toBe(avatarUrl('user', STAFF))
+  })
+
+  it('returns undefined for a name or empty id when there is no photo', () => {
+    expect(personPicture('student', 'Sita Rai')).toBeUndefined()
+    expect(personPicture('staff', '')).toBeUndefined()
+    expect(personPicture('user', undefined)).toBeUndefined()
   })
 })
 

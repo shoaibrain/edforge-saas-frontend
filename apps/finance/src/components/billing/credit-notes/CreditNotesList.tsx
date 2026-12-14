@@ -4,6 +4,7 @@
  * quick look by click or Enter; "Show more" reads the next page.
  */
 import type { KeyboardEvent } from 'react'
+import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, cn } from '@edforge/ui'
 import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
@@ -101,7 +102,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
                 >
                   <td className={TD}>
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Avatar decorative name={name || '?'} size="sm" />
+                      <Avatar decorative name={name || '?'} size="sm" src={personPicture('student', n.studentId)} />
                       <span className="min-w-0">
                         <span className={cn('block truncate font-semibold', live ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>{name ?? k('table.unnamed')}</span>
                         <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{n.description}</span>

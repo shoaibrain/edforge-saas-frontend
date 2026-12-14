@@ -4,6 +4,7 @@
  * be left out. A child with no family can still bring another student.
  */
 import { useState } from 'react'
+import { personPicture } from '@edforge/ui/avatar'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, Checkbox, cn } from '@edforge/ui'
@@ -42,7 +43,7 @@ export function Payer(p: PayerProps) {
       <div className="flex items-center gap-4">
         <span className="flex -space-x-3">
           {p.children.slice(0, 3).map((c) => (
-            <Avatar key={c.studentId} name={c.name} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+            <Avatar key={c.studentId} name={c.name} src={personPicture('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
           ))}
         </span>
         <div className="min-w-0 flex-1">

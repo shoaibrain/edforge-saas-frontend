@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { personPicture } from '@edforge/ui/avatar'
 import { useSchoolDate } from '@edforge/date-utils'
 import { Avatar, DateInput, Field, Input, Modal, cn } from '@edforge/ui'
 import { CalendarClock, CircleOff, LogOut, PauseCircle, RotateCcw, Sunset } from 'lucide-react'
@@ -163,7 +164,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
       onClose={close}
       title={opened === 'change' ? t('lifecycle.title', { name: fullName }) : t(`statusChange.title.${opened}`, { name: fullName })}
       description={sub}
-      icon={<Avatar decorative name={fullName || '?'} size="lg" />}
+      icon={<Avatar decorative name={fullName || '?'} size="lg" src={personPicture('staff', staff.staffId)} />}
       footer={
         <>
           {note && <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{note}</span>}

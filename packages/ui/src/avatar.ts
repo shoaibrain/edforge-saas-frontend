@@ -100,3 +100,12 @@ export function avatarUrl(kind: AvatarKind, id: string | null | undefined): stri
   cache.set(key, url)
   return url
 }
+
+export function personPicture(
+  kind: AvatarKind,
+  id: string | null | undefined,
+  photoUrl?: string | null,
+): string | undefined {
+  const photo = typeof photoUrl === 'string' ? photoUrl.trim() : ''
+  return photo || avatarUrl(kind, id)
+}

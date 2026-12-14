@@ -5,6 +5,7 @@
  * the read Take a payment makes), never for the whole list (S4-07).
  */
 import { Link } from '@tanstack/react-router'
+import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, QuickLookPanel, StackBar } from '@edforge/ui'
 import { useStudentFamily, useStudentPayables } from '@edforge/finance-services'
@@ -41,7 +42,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       top={
         <>
           <span className="flex items-center gap-3">
-            <Avatar decorative name={row.name || '?'} size="md" />
+            <Avatar decorative name={row.name || '?'} size="md" src={personPicture('student', row.account.studentId)} />
             <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
               {row.grade ? gradeLabel(row.grade) : ''}
             </span>

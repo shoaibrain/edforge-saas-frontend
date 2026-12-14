@@ -19,6 +19,7 @@ import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
+import { personPicture } from '@edforge/ui/avatar'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
@@ -211,7 +212,7 @@ function DesktopLeave() {
               <span className="flex -space-x-1">
                 {board.awayIds.slice(0, 6).map((id) => {
                   const p = personOf(id)
-                  return <Avatar key={id} name={p?.name ?? '?'} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
+                  return <Avatar key={id} name={p?.name ?? '?'} src={personPicture('staff', id)} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
                 })}
               </span>
             )}

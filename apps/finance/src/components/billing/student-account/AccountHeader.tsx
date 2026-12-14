@@ -16,6 +16,7 @@ import type { FamilySummaryResponse } from '@edforge/types'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
+import { personPicture } from '@edforge/ui/avatar'
 import { StatementDownload } from './StatementDownload'
 import type { PeriodKey } from './statement-periods'
 
@@ -75,7 +76,7 @@ export function AccountHeader({
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar decorative name={name} size="lg" />
+      <Avatar decorative name={name} size="lg" src={personPicture('student', studentId)} />
       <div className="min-w-64 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
