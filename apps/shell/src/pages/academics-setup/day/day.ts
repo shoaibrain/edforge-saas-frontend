@@ -194,3 +194,18 @@ export function clockIn(timeZone: string | null | undefined, at: Date = new Date
     return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
   }
 }
+
+/** The usual lesson length of the live regular bells on a date, or null when they list no lessons. A tie goes to the shorter length. */
+export function usualPeriodMinutes(bells: readonly BellScheduleResponseDto[], date: string): number | null {
+  const counts = new Map<number, number>()
+  for (const b of bells) {
+    if (b.isActive === false || dayTypeOf(b) !== 'regular' || !bellInEffect(b, date)) continue
+    for (const p of b.classPeriods ?? []) {
+      if (p.isAcademic === false || (p.periodType && p.periodType !== 'instructional')) continue
+      const minutes = toMinutes(p.endTime) - toMinutes(p.startTime)
+      if (minutes > 0) counts.set(minutes, (counts.get(minutes) ?? 0) + 1)
+    }
+  }
+  const ranked = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])
+  return ranked[0]?.[0] ?? null
+}

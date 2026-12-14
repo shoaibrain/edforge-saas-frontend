@@ -9,17 +9,22 @@
  * periodDuration }. The server refuses an end at or before the start, and a
  * school-wide bell whose periods fall outside them.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Clock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import type { TFunction } from 'i18next'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { readApiError } from '@edforge/api-client'
 import { Button, GroupedList, InlineAlert, ListRow, Sheet, cn } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
+import { useBellSchedules } from '@/hooks/useBellSchedules'
+import { schoolToday } from '@edforge/date-utils'
+import { useSettings } from '@/lib/shell-context'
 import { clock } from '../classes/parts'
+import { usualPeriodMinutes } from './day'
 
 const DURATIONS = [30, 35, 40, 45, 50, 55, 60] as const
 
@@ -44,6 +49,18 @@ export function hoursProblem(values: SchoolHoursValues): 'order' | 'empty' | nul
   return values.startTime >= values.endTime ? 'order' : null
 }
 
+/** The lesson length the live bells run today, or null when none lists a lesson: what the hours line states first. */
+export function useUsualPeriodMinutes(schoolId: string): number | null {
+  const bells = useBellSchedules(schoolId)
+  const today = schoolToday(useSettings().timezone)
+  return useMemo(() => usualPeriodMinutes(bells.data?.items ?? [], today), [bells.data, today])
+}
+
+function hoursLine(t: TFunction, at: (value: string) => string, values: SchoolHoursValues, usual: number | null): string {
+  const range = { from: at(values.startTime), to: at(values.endTime) }
+  return usual === null ? t('day.schoolHours.value', { ...range, minutes: values.periodDuration }) : t('day.schoolHours.valueBells', { ...range, minutes: usual })
+}
+
 export function useSchoolHours(schoolId: string) {
   return useQuery({
     queryKey: schoolConfigurationKey(schoolId),
@@ -62,6 +79,7 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
   const config = useSchoolHours(schoolId)
+  const usual = useUsualPeriodMinutes(schoolId)
   const [open, setOpen] = useState(false)
   const at = (value: string) => clock(value, i18n.language)
   const values: SchoolHoursValues = {
@@ -69,7 +87,7 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
     endTime: config.data?.endTime ?? '16:00',
     periodDuration: config.data?.periodDuration ?? 45,
   }
-  const value = config.isLoading ? t('day.schoolHours.loading') : t('day.schoolHours.value', { from: at(values.startTime), to: at(values.endTime), minutes: values.periodDuration })
+  const value = config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)
   return (
     <>
       <GroupedList footer={t('day.schoolHours.body')}>
@@ -91,6 +109,7 @@ export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; clas
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
   const config = useSchoolHours(schoolId)
+  const usual = useUsualPeriodMinutes(schoolId)
   const [open, setOpen] = useState(false)
   const at = (value: string) => clock(value, i18n.language)
   const values: SchoolHoursValues = {
@@ -113,7 +132,7 @@ export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; clas
           )}
         </div>
         <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          {config.isLoading ? t('day.schoolHours.loading') : t('day.schoolHours.value', { from: at(values.startTime), to: at(values.endTime), minutes: values.periodDuration })}
+          {config.isLoading ? t('day.schoolHours.loading') : hoursLine(t, at, values, usual)}
         </p>
       </section>
       {open && schoolId && <SchoolHoursSheet schoolId={schoolId} values={values} onClose={() => setOpen(false)} />}
@@ -123,6 +142,7 @@ export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; clas
 
 function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; values: SchoolHoursValues; onClose: () => void }) {
   const { t } = useTranslation('scheduling')
+  const usual = useUsualPeriodMinutes(schoolId)
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<SchoolHoursValues>(values)
   const problem = hoursProblem(draft)
@@ -157,6 +177,7 @@ function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; val
             ))}
           </select>
         </label>
+        {usual !== null && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.periodFromBells', { minutes: usual })}</p>}
         {problem && <InlineAlert variant="warning">{t(`day.schoolHours.problem.${problem}`)}</InlineAlert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" className="min-h-11" onClick={onClose}>{t('common:cancel')}</Button>

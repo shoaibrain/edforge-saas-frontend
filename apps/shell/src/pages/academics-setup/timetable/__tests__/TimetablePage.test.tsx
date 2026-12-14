@@ -135,10 +135,10 @@ describe('the day', () => {
   it("lists each period in order with its classes, then the server's teacher load", () => {
     render(<SchoolTimetable schoolId="school-hill" back={back} />)
     expect(screen.getByText('Morning shift · School default')).toBeInTheDocument()
-    const first = screen.getByRole('region', { name: 'Period 1 · 10:00 – 10:45' })
+    const first = screen.getByRole('region', { name: 'Period 1 · 10:00 AM – 10:45 AM' })
     expect(within(first).getByText('Class 6 A')).toBeInTheDocument()
     expect(within(first).getByText('English · Anita Rai · 8')).toBeInTheDocument()
-    const second = screen.getByRole('region', { name: 'Period 2 · 10:45 – 11:30' })
+    const second = screen.getByRole('region', { name: 'Period 2 · 10:45 AM – 11:30 AM' })
     expect(within(second).getByText('Class 7 B')).toBeInTheDocument()
     expect(within(first).getByText('1 class')).toBeInTheDocument()
     const load = screen.getByRole('region', { name: 'Teacher load' })

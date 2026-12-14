@@ -222,8 +222,8 @@
         "detail": "Every school weekday counts as a school day. Add the holidays and breaks from the school calendar."
       },
       "smallRoster": {
-        "title_one": "{{n}} {{group}} class has fewer students than the rest",
-        "title_other": "{{n}} {{group}} classes have fewer students than the rest",
+        "title_one": "{{n}} class in {{group}} has fewer students than the rest",
+        "title_other": "{{n}} classes in {{group}} have fewer students than the rest",
         "detail": "Other {{group}} classes have {{size}}. Add any students who are missing, or leave it if the class is optional.",
         "of": "{{enrolled}} of {{size}} students"
       },
@@ -714,6 +714,8 @@
       "title": "School hours",
       "edit": "Edit",
       "value": "{{from}} – {{to}} · {{minutes}} min periods",
+      "valueBells": "{{from}} – {{to}} · periods run {{minutes}} min, read from the bells",
+      "periodFromBells": "The bells in use run {{minutes}} minute periods. This setting is only the default length for a new shift.",
       "loading": "Reading the school's hours…",
       "body": "The hours every school-wide bell is checked against. A shift with its own hours (a bell with grades) is checked against those instead.",
       "from": "Starts",

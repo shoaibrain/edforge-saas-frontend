@@ -20,7 +20,7 @@ import { useSchoolTimetable } from '@/hooks/useSchoolTimetable'
 import { useShiftProfile } from '@/hooks/useShiftProfile'
 import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
 import { ownGradeName } from '../classes/grades'
-import { shortClock } from '@/lib/teacher-day'
+import { clock as clock12 } from '../classes/parts'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
 import { shiftRows, teacherLoadRows, teacherNames, timetableBlocks } from './timetable'
@@ -73,7 +73,7 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
     [profile.data, gradeNames.labels, i18n.language, t],
   )
   const n = (value: number) => localDigits(value, i18n.language)
-  const clock = (time: string) => localDigits(shortClock(time), i18n.language)
+  const clock = (time: string) => clock12(time, i18n.language)
   const date = formatSchoolDate(day, 'long', { calendar: settings.calendarSystem, language: i18n.language })
   const dayPicker = (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('timetable.dayLabel')}>

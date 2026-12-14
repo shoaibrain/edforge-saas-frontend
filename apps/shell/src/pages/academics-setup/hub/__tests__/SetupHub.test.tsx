@@ -245,7 +245,7 @@ describe('needs your attention (FE#1050)', () => {
       "The school's PAN number on receipts is not real",
       'Third Term starts Jan 5 and has no papers',
       'Worth a check',
-      '1 3A class has fewer students than the rest',
+      '1 class in 3A has fewer students than the rest',
       'The school year has no holidays',
       "The school hasn't confirmed its grading and pass mark",
     ])

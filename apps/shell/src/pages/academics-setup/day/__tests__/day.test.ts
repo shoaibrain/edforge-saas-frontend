@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnsFromBells, columnsFromProfile, kindOf, missingKinds, overlapOf, rightNow, shiftCards, specialDays } from '../day'
+import { columnsFromBells, columnsFromProfile, kindOf, missingKinds, overlapOf, rightNow, shiftCards, specialDays, usualPeriodMinutes } from '../day'
 import { BELLS, EXAM_DAY, GRADED, HOLIDAY } from './fixtures'
 
 const TODAY = '2026-06-01'
@@ -98,5 +98,22 @@ describe('shiftGrades', () => {
     expect(shiftGrades(school, cards, ['NUR', '1', '2'], (c) => c, k as never)).toBe('fallbackCovered')
     expect(shiftGrades(school, cards, ['NUR', '1', '2', '3'], (c) => c, k as never)).toBe('everyOtherGrade')
     expect(shiftGrades(school, [school], ['NUR'], (c) => c, k as never)).toBe('wholeSchool')
+  })
+})
+
+describe('usualPeriodMinutes', () => {
+  const lesson = (start: string, end: string) => ({ classPeriodName: 'P', startTime: start, endTime: end, periodType: 'instructional', isAcademic: true })
+  const bell = (periods: ReturnType<typeof lesson>[], over = {}) => ({ ...BELLS[0]!, dayType: 'regular', isActive: true, effectiveDate: '2026-01-01', endDate: undefined, classPeriods: periods, ...over }) as (typeof BELLS)[number]
+
+  it('is the most common lesson length of the live bells, not the setting', () => {
+    const seven = ['10:00', '10:35', '11:10', '11:45', '12:20', '12:55', '13:30'].map((s, i, a) => lesson(s, i === 6 ? '14:10' : a[i + 1]!))
+    expect(usualPeriodMinutes([bell(seven)], TODAY)).toBe(35)
+  })
+
+  it('ignores breaks, ended bells and special days, and is null with no lessons', () => {
+    const brk = { ...lesson('10:00', '10:45'), periodType: 'lunch', isAcademic: false }
+    expect(usualPeriodMinutes([bell([brk])], TODAY)).toBeNull()
+    expect(usualPeriodMinutes([bell([lesson('10:00', '10:30')], { endDate: '2026-02-01' }), bell([lesson('10:00', '11:00')], { dayType: 'testing' })], TODAY)).toBeNull()
+    expect(usualPeriodMinutes([], TODAY)).toBeNull()
   })
 })

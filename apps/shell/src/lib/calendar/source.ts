@@ -123,6 +123,14 @@ export function closureRuns(
   return runs.map((e) => (e.end === e.start ? { ...e, end: undefined } : e))
 }
 
+const examStem = (title: string) => title.toLowerCase().replace(/exam week\s*·/g, '').replace(/\bexams?\b/g, '').replace(/\s+/g, ' ').trim()
+
+function sameExamName(a: string, b: string): boolean {
+  const x = examStem(a)
+  const y = examStem(b)
+  return x !== '' && y !== '' && (x === y || x.includes(y) || y.includes(x))
+}
+
 /** The answers of one range's reads, joined for the layers shown. */
 export function mergeRange(
   chunks: readonly SourceChunk[],
@@ -153,6 +161,15 @@ export function mergeRange(
     const sameAs = e.role === 'exam' ? `exam|${e.start}|${endOf(e)}` : e.id
     if (seen.has(sameAs)) continue
     seen.add(sameAs)
+    if (e.role === 'exam') {
+      // The term's block and the exam itself carry one name over spans that meet: one row, the wider span.
+      const twin = events.findIndex((o) => o.role === 'exam' && sameExamName(o.title, e.title) && o.start <= endOf(e) && e.start <= endOf(o))
+      if (twin >= 0) {
+        const o = events[twin]!
+        if (endOf(e) > endOf(o) || e.start < o.start) events[twin] = { ...o, start: e.start < o.start ? e.start : o.start, ...(endOf(e) > endOf(o) ? { end: endOf(e) } : {}) }
+        continue
+      }
+    }
     events.push(e)
   }
 
