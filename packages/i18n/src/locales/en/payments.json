@@ -4483,5 +4483,10 @@
       "grade": "Grade",
       "title": "Accounts"
     }
+  },
+  "requestRef": {
+    "label": "Ref: {{id}}",
+    "copy": "Copy reference",
+    "copied": "Copied"
   }
 }
