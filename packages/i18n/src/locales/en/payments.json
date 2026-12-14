@@ -1871,7 +1871,8 @@
       "collected": "Collected on it",
       "percent": "% collected",
       "labelIssued": "Billed in month",
-      "ariaIssued": "Billed in {{month}}: {{billed}}, {{percent}}% collected"
+      "ariaIssued": "Billed in {{month}}: {{billed}}, {{percent}}% collected",
+      "monthsNote": "Months count every status; the year counts issued, part-paid, paid and overdue bills"
     },
     "view": {
       "label": "Place each invoice by",
@@ -1918,11 +1919,12 @@
       "online": "Online",
       "count": "payments",
       "aria_one": "{{month}}: {{kept}} collected on {{count}} payment",
-      "allAria_one": "All year: {{kept}} collected on {{count}} payment"
+      "allAria_one": "All year: {{kept}} collected on {{count}} payment",
+      "receivedHint": "Money received on these dates, including earlier years' dues"
     },
     "collected": {
       "label": "Collected in {{month}}",
-      "labelYear": "Collected in {{year}}",
+      "labelYear": "Received in {{year}}",
       "unit_one": "on {{count}} payment, after refunds",
       "unit_other": "on {{count}} payments, after refunds",
       "caption": "Cash {{cash}} · bank {{bank}} · cheque {{cheque}}",
@@ -2559,7 +2561,7 @@
     },
     "money": {
       "label": "Agreed money, in force",
-      "unit": "{{billed}} billed so far",
+      "unit": "{{billed}} billed so far, under agreements only",
       "caption": "Collected {{collected}} · owed {{owed}} · not billed yet {{notBilled}}",
       "bar": "Collected {{collected}}, owed {{owed}}, not billed yet {{notBilled}}"
     },
@@ -3128,7 +3130,8 @@
     },
     "showing": {
       "search": "Searching every account",
-      "chip": "Showing {{what}}"
+      "chip": "Showing {{what}}",
+      "owes": "Showing everyone who owes anything, including opening balances"
     },
     "empty": {
       "error": "Student accounts could not load.",
@@ -3462,7 +3465,8 @@
       "label": "Billed from these fees",
       "unit": "this year · {{pct}}% paid",
       "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
-      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees"
+      "estimate": "Paid per fee is an estimate: each payment is spread over its invoice's fees",
+      "scope": "Counts only the fees listed here, not every invoice"
     }
   },
   "feeForm": {
@@ -3730,7 +3734,7 @@
         "go": "Open drafts"
       },
       "dueWeek": {
-        "label": "Due this week",
+        "label": "Due in the next 7 days",
         "unit_one": "account",
         "unit_other": "accounts",
         "go": "See them"
@@ -3754,7 +3758,7 @@
     },
     "charts": {
       "collected": {
-        "start": "Collected {{amount}}",
+        "start": "Collected on this year's bills {{amount}}",
         "end": "of {{amount}} billed this year"
       },
       "ages": {
@@ -3814,7 +3818,8 @@
       "left": {
         "label": "Left to apply",
         "unit": "of {{granted}} granted",
-        "bar": "Applied {{applied}}, left {{left}}"
+        "bar": "Applied {{applied}}, left {{left}}",
+        "nudge": "{{amount}} of credit not applied yet. Open a credit note to apply it to an open invoice."
       },
       "applied": {
         "label": "Applied",

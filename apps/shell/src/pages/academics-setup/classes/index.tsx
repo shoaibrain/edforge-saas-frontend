@@ -51,7 +51,7 @@ export default function ClassesPage() {
       </SettingsFrame>
     )
   }
-  return <Classes key={activeSchoolId} schoolId={activeSchoolId!} grade={search.grade} canEditGrades={canEditGrades} canEditShift={access.canEditBell} />
+  return <Classes key={activeSchoolId} schoolId={activeSchoolId!} grade={search.grade} canEditGrades={canEditGrades} canEditShift={access.canEditBell} canAddClassroom={access.canCreateBell} />
 }
 
 /** Every grade has a classroom and nothing to check: ready; otherwise to check. Unknown classrooms say nothing. */
@@ -61,7 +61,7 @@ function stepStateOf(data: ClassesData): SetupStepState | undefined {
   return data.checks.length === 0 ? 'done' : 'check'
 }
 
-function Classes({ schoolId, grade, canEditGrades, canEditShift }: { schoolId: string; grade?: string; canEditGrades: boolean; canEditShift: boolean }) {
+function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom }: { schoolId: string; grade?: string; canEditGrades: boolean; canEditShift: boolean; canAddClassroom: boolean }) {
   const { k, n, language } = useClassesText()
   const navigate = useNavigate()
   const back = useBack()
@@ -84,6 +84,8 @@ function Classes({ schoolId, grade, canEditGrades, canEditShift }: { schoolId: s
     caption,
     canOpen: canEdit,
     canAdd: canEditGrades,
+    canAddClassroom,
+    canEditShift,
     stepState: stepStateOf(data),
     onOpen: (code: string) => go(code),
     onAdd: () => go(NEW_GRADE),

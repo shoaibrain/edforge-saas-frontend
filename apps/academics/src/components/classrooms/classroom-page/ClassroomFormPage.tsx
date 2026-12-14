@@ -175,7 +175,23 @@ export interface ClassroomFormPageProps {
   grade?: string
 }
 
-export function ClassroomFormPage({ mode, section, grade }: ClassroomFormPageProps) {
+export function ClassroomFormPage(props: ClassroomFormPageProps) {
+  const { t } = useAcademicsI18n()
+  const canCreate = useResourcePermissions('scheduling').create
+  if (props.mode === 'create' && !canCreate) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-6 py-6">
+        <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{t('classrooms.page.createTitle')}</h1>
+        <InlineAlert variant="info" className="mt-4">
+          {t('classrooms.page.readOnlyCreate')}
+        </InlineAlert>
+      </div>
+    )
+  }
+  return <ClassroomForm {...props} />
+}
+
+function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback((key: string, values?: Record<string, unknown>) => t(`classrooms.page.${key}`, values), [t])
   const navigate = useNavigate()

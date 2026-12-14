@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   schoolId: 'school-sm' as string | null,
   /** Grading periods to serve instead of the one Term 3. */
   terms: null as Record<string, string>[] | null,
+  /** The current school year the read serves, in place of one with no name or dates. */
+  currentYear: null as Record<string, string> | null,
 }))
 const navigate = vi.hoisted(() => vi.fn())
 const apiGet = vi.hoisted(() => vi.fn())
@@ -76,7 +78,7 @@ function respond(url: string, params?: Record<string, string>) {
     ]
     return { items: all.filter((b) => b.startDate <= params!.to && b.endDate >= params!.from), hasMore: false }
   }
-  if (url.endsWith('/academic-years/current')) return { yearId: 'y1' }
+  if (url.endsWith('/academic-years/current')) return state.currentYear ?? { yearId: 'y1' }
   if (url.endsWith('/grading-periods')) {
     return {
       items: state.terms ?? [{ termId: 't3', name: 'Term 3', startDate: '2026-11-01', endDate: '2027-01-31', examStartDate: '2026-11-17', examEndDate: '2026-11-21', gradesDueDate: '2026-12-02' }],
@@ -108,6 +110,7 @@ beforeEach(() => {
   state.user = person('Principal')
   state.schoolId = SCHOOL
   state.terms = null
+  state.currentYear = null
 })
 
 afterEach(() => resetViewport())
@@ -435,6 +438,20 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Baishakh 2084' })).toBeInTheDocument()
     page.to({ view: 'week', date: '2084-01-01' })
     expect(screen.getByRole('heading', { level: 1, name: /Chaitra 2083 – \d+ Baishakh 2084$/ })).toBeInTheDocument()
+  })
+
+  it('titles Year with the school year when it holds the day, not the civil BS year', async () => {
+    state.currentYear = { yearId: 'y1', name: '2083', startDate: '2026-04-28', endDate: '2027-04-14' }
+    show({ view: 'year', date: '2083-08-15' })
+    expect(await screen.findByText('15 Baishakh 2083 – 1 Baishakh 2084')).toBeInTheDocument()
+    expect(screen.queryByText('Apr 14, 2026 – Apr 13, 2027')).toBeNull()
+  })
+
+  it('keeps the civil BS span in Year when the school year does not hold the day', async () => {
+    state.currentYear = { yearId: 'y1', name: '2082', startDate: '2025-04-14', endDate: '2026-04-13' }
+    show({ view: 'year', date: '2083-08-15' })
+    await screen.findByRole('region', { name: 'Mangsir 2083' })
+    expect(screen.getByText('Apr 14, 2026 – Apr 13, 2027')).toBeInTheDocument()
   })
 
   it('titles Poush 2084 with its AD span and its 29 days (§10.2)', () => {

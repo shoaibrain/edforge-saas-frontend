@@ -115,6 +115,28 @@ export function covers(leave: { startDate: string; endDate: string }, day: strin
   return leave.startDate.slice(0, 10) <= day && leave.endDate.slice(0, 10) >= day
 }
 
+const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+/** The school's open days as 0 = Sunday .. 6 = Saturday, whether the API sends numbers (7 for Sunday) or day names. */
+export function normalizeSchoolDays(days: ReadonlyArray<number | string> | null | undefined): number[] {
+  const out = new Set<number>()
+  for (const d of days ?? []) {
+    const n = typeof d === 'number' ? d : DAY_NAMES.indexOf(String(d).trim().toLowerCase())
+    if (Number.isInteger(n) && n >= 0 && n <= 7) out.add(n % 7)
+  }
+  return [...out].sort((a, b) => a - b)
+}
+
+/** True on the weekly day off, a holiday, or a day the calendar says is not instructional. */
+export function isSchoolClosed(
+  day: string,
+  schoolDays: readonly number[],
+  calendar?: { isHoliday?: boolean; isInstructionalDay?: boolean } | null,
+): boolean {
+  if (!schoolDays.includes(weekdayOf(day))) return true
+  return !!calendar && (calendar.isHoliday === true || calendar.isInstructionalDay === false)
+}
+
 /** Open days when the school says nothing: Sunday to Friday for PABSON, Monday to Friday otherwise. */
 export function defaultSchoolDays(archetype: string | null | undefined): number[] {
   return archetype === 'PABSON' ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]

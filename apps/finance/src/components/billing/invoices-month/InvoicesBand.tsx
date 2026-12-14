@@ -31,7 +31,7 @@ import {
 import type { OwedSummary } from '@edforge/finance-services'
 import { type ActionsMenuItem } from '../../shared'
 import { collectedPercent, monthName, monthShort, percentLabel, type InvoicesSearch, type MonthView } from '../../../lib/finance'
-import type { BandMonths } from './invoice-view'
+import { allYearFigures, type BandMonths } from './invoice-view'
 
 export interface InvoicesBandProps {
   /** The owed model of the year's dashboard summary; null while it loads. */
@@ -165,7 +165,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
         }
       })
     : []
-  const yearPercent = m ? collectedPercent(m.year) : 0
+  const allYear = m ? allYearFigures(m.year, o) : null
   const f = picked?.figures
   const pct = f ? collectedPercent(f) : 0
 
@@ -200,6 +200,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
               <MonthStripKey tone="gold">{p.by === 'due' ? k('strip.fallsDue') : k('strip.issuedKey')}</MonthStripKey>
               <MonthStripKey tone="teal">{k('strip.collected')}</MonthStripKey>
               <span>{k('strip.percent')}</span>
+              <span>{k('strip.monthsNote')}</span>
             </span>
           )}
         </>
@@ -214,9 +215,9 @@ export function InvoicesBand(p: InvoicesBandProps) {
             nowLabel={k('strip.now')}
             all={{
               label: k('strip.allYear'),
-              value: <span className="lg:whitespace-nowrap">{p.short(m.year.billed)}</span>,
-              sub: `${yearPercent}%`,
-              ariaLabel: k('strip.allAria', { billed: p.money(m.year.billed), percent: yearPercent }),
+              value: <span className="lg:whitespace-nowrap">{p.short(allYear!.billed)}</span>,
+              sub: `${allYear!.percent}%`,
+              ariaLabel: k('strip.allAria', { billed: p.money(allYear!.billed), percent: allYear!.percent }),
             }}
           />
         ) : undefined

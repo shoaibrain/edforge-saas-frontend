@@ -12,7 +12,6 @@ import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
 import { useResourcePermissions, usePermission } from '@edforge/abac'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Button, Input, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -55,12 +54,11 @@ const TONE: Record<Tone, { tile: string; act: string }> = {
 }
 
 export function ProgressTab({ section, closed = false }: { section: SectionResponseDto; closed?: boolean }) {
-  const { t, formatNumber } = useAcademicsI18n()
+  const { t, formatNumber, locale } = useAcademicsI18n()
   const isPhone = useIsPhone()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as ProgressSearch
-  const locale = getSchoolContext().resolvedSettings?.locale ?? 'en-US'
   const gradePerms = useResourcePermissions('grades')
   const canTakeAttendance = usePermission('create', 'attendance')
   const isOnStaff = useClassroomStaffWrite()

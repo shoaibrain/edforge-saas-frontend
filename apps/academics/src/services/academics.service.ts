@@ -2346,14 +2346,20 @@ export async function getAttendanceAlerts(
   threshold: number = 90,
   startDate: string,
   endDate: string,
-): Promise<AttendanceAlert[]> {
+): Promise<AttendanceAlertsResult> {
   if (DEBUG) console.debug('[Academics Service] getAttendanceAlerts', { threshold, academicYearId })
-  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount: number } | AttendanceAlert[]>(
+  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount?: number } | AttendanceAlert[]>(
     '/academics/attendance/alerts',
     { schoolId, academicYearId, threshold, startDate, endDate },
   )
-  // Backend returns { alerts, totalAtRiskCount } — unwrap to array
-  return Array.isArray(res) ? res : res.alerts
+  if (Array.isArray(res)) return { alerts: res }
+  return { alerts: res.alerts, totalAtRiskCount: res.totalAtRiskCount }
+}
+
+/** The listed students, and how many are below the threshold in all when the list is capped. */
+export interface AttendanceAlertsResult {
+  alerts: AttendanceAlert[]
+  totalAtRiskCount?: number
 }
 
 export interface StudentAttendanceTrend {

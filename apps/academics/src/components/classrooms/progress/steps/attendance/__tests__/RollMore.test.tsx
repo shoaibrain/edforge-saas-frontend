@@ -151,12 +151,12 @@ describe('Roll call: P, A, L on the row; Excused, Remote and a note behind ⋯ (
       expect(persistLocally).toHaveBeenCalledWith(expect.arrayContaining([{ studentId: 's1', status: 'present', notes: 'Came with a parent', excuseReason: undefined, expectedVersion: 0 }]))
     })
 
-    it('a row another classroom holds can be Excused but not Remote', async () => {
+    it('a row another class marked can take any mark here, Remote included (edforge#1748)', async () => {
       locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
       const user = userEvent.setup()
       render(<Harness />)
       await user.click(more('Bikash Gurung'))
-      expect(screen.getByRole('menuitemradio', { name: /Remote/ })).toBeDisabled()
+      expect(screen.getByRole('menuitemradio', { name: /Remote/ })).toBeEnabled()
       expect(screen.getByRole('menuitemradio', { name: /Excused/ })).toBeEnabled()
     })
   })

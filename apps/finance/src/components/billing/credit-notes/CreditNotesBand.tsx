@@ -66,6 +66,7 @@ export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, 
         label={k('left.label')}
         value={loading ? '—' : money(b.left)}
         unit={`${k('left.unit', { granted: money(b.granted) })}${soFar}`}
+        caption={!loading && b.left > 0 ? k('left.nudge', { amount: money(b.left) }) : undefined}
       >
         <StackBar label={k('left.bar', { applied: money(applied), left: money(b.left) })} parts={[{ value: applied, tone: 'done' }, { value: b.left, tone: 'part' }]} />
       </PulseSection>

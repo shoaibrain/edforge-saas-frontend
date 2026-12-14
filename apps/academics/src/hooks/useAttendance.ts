@@ -26,6 +26,7 @@ import {
   type AttendanceRange,
   type CalendarDateInfo,
   type AttendanceAlert,
+  type AttendanceAlertsResult,
   type AttendanceOverviewResponse,
 } from '../services/academics.service'
 import type {
@@ -204,9 +205,10 @@ export function useAttendanceAlerts({
   endDate: string
   enabled?: boolean
 }) {
-  return useQuery<AttendanceAlert[], Error>({
+  return useQuery<AttendanceAlertsResult, Error, AttendanceAlert[]>({
     queryKey: attendanceKeys.alerts(schoolId),
     queryFn: () => getAttendanceAlerts(schoolId, academicYearId, threshold, startDate, endDate),
+    select: (result) => result.alerts,
     enabled: enabled && !!schoolId && !!academicYearId,
     staleTime: 5 * 60 * 1000,
   })

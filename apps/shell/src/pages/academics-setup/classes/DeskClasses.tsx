@@ -22,6 +22,10 @@ export interface ClassesViewProps {
   canOpen: boolean
   /** May add a grade (`gradelevels:edit`). */
   canAdd: boolean
+  /** May add a classroom (`scheduling:create`). */
+  canAddClassroom: boolean
+  /** May change shifts and classrooms (`scheduling:edit`). */
+  canEditShift: boolean
   stepState: SetupStepState | undefined
   onOpen: (code: string) => void
   onAdd: () => void
@@ -31,7 +35,7 @@ const SPAN = ['', 'lg:col-span-1', 'lg:col-span-2', 'lg:col-span-3', 'lg:col-spa
 const COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-6'] as const
 const CARD = 'flex min-h-28 flex-col gap-2 rounded-[14px] p-3'
 
-export function DeskClasses({ data, state, caption, canOpen, canAdd, stepState, onOpen, onAdd }: ClassesViewProps) {
+export function DeskClasses({ data, state, caption, canOpen, canAdd, canAddClassroom, canEditShift, stepState, onOpen, onAdd }: ClassesViewProps) {
   const { t, k } = useClassesText()
   const groups = groupByStage(data.rows, (r) => r.code)
   const lastStage = groups[groups.length - 1]?.stage.id
@@ -57,7 +61,7 @@ export function DeskClasses({ data, state, caption, canOpen, canAdd, stepState, 
         <>
           {!canOpen && <InlineAlert variant="info">{k('readOnly')}</InlineAlert>}
           {data.gradesFromRange && <InlineAlert variant="info">{k('fromRange')}</InlineAlert>}
-          <Legend shifts={data.shifts} />
+          <Legend shifts={data.shifts} canMove={canEditShift} />
           <div className="grid grid-flow-row-dense grid-cols-1 gap-x-2.5 gap-y-4 lg:grid-cols-6">
             {groups.map((group, i) => {
               const withAdd = canAdd && group.stage.id === lastStage
@@ -72,12 +76,12 @@ export function DeskClasses({ data, state, caption, canOpen, canAdd, stepState, 
                   </h2>
                   <div className={cn('grid grid-cols-2 gap-2.5', COLS[span])}>
                     {group.items.map((row) => (
-                      <GradeCard key={row.code} row={row} canEdit={canOpen} onOpen={onOpen} />
+                      <GradeCard key={row.code} row={row} canEdit={canOpen} canAddClassroom={canAddClassroom} onOpen={onOpen} />
                     ))}
                     {withAdd && <AddGradeTile onAdd={onAdd} />}
                   </div>
                 </section>,
-                i === 0 && data.checks.length > 0 ? <ToCheck key="checks" checks={data.checks} /> : null,
+                i === 0 && data.checks.length > 0 ? <ToCheck key="checks" checks={data.checks} canAddClassroom={canAddClassroom} canEditShift={canEditShift} /> : null,
               ]
             })}
           </div>
@@ -87,7 +91,7 @@ export function DeskClasses({ data, state, caption, canOpen, canAdd, stepState, 
   )
 }
 
-function Legend({ shifts }: { shifts: Shift[] }) {
+function Legend({ shifts, canMove }: { shifts: Shift[]; canMove: boolean }) {
   const { k, language } = useClassesText()
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[rgb(var(--text-secondary))]">
@@ -107,7 +111,7 @@ function Legend({ shifts }: { shifts: Shift[] }) {
         <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-warning-mark))]" />
         {k('legend.noTeacher')}
       </span>
-      {shifts.length > 0 && (
+      {shifts.length > 0 && canMove && (
         <Link to={SCHOOL_DAY_HREF} className={cn('ml-auto inline-flex min-h-11 items-center gap-1 font-semibold text-[rgb(var(--tint-ink))]', focusRing)}>
           <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
           {k('legend.move')}
@@ -117,7 +121,7 @@ function Legend({ shifts }: { shifts: Shift[] }) {
   )
 }
 
-function GradeCard({ row, canEdit, onOpen }: { row: GradeRow; canEdit: boolean; onOpen: (code: string) => void }) {
+function GradeCard({ row, canEdit, canAddClassroom, onOpen }: { row: GradeRow; canEdit: boolean; canAddClassroom: boolean; onOpen: (code: string) => void }) {
   const { k, n } = useClassesText()
   const name = canEdit ? (
     <button
@@ -142,14 +146,16 @@ function GradeCard({ row, canEdit, onOpen }: { row: GradeRow; canEdit: boolean; 
       <div className={cn(CARD, 'border-[1.5px] border-dashed border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]')}>
         {head}
         <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('noClassroomYet')}</span>
-        <Link
-          to={NEW_CLASSROOM_HREF}
-          search={newClassroomSearch(row.code) as never}
-          className={cn('mt-auto inline-flex min-h-11 items-center gap-1 self-start rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]', focusRing)}
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          {k('addFirstClass')}
-        </Link>
+        {canAddClassroom && (
+          <Link
+            to={NEW_CLASSROOM_HREF}
+            search={newClassroomSearch(row.code) as never}
+            className={cn('mt-auto inline-flex min-h-11 items-center gap-1 self-start rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]', focusRing)}
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            {k('addFirstClass')}
+          </Link>
+        )}
       </div>
     )
   }
@@ -167,14 +173,16 @@ function GradeCard({ row, canEdit, onOpen }: { row: GradeRow; canEdit: boolean; 
           {row.classrooms.map((c) => (
             <Bubble key={c.sectionId} classroom={c} />
           ))}
-          <Link
-            to={NEW_CLASSROOM_HREF}
-            search={newClassroomSearch(row.code) as never}
-            aria-label={k('addClassTo', { name: row.name })}
-            className={cn('grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-dashed border-[rgb(var(--border-primary))] text-[rgb(var(--text-tertiary))]', focusRing)}
-          >
-            <Plus className="h-3.25 w-3.25" aria-hidden="true" />
-          </Link>
+          {canAddClassroom && (
+            <Link
+              to={NEW_CLASSROOM_HREF}
+              search={newClassroomSearch(row.code) as never}
+              aria-label={k('addClassTo', { name: row.name })}
+              className={cn('grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-dashed border-[rgb(var(--border-primary))] text-[rgb(var(--text-tertiary))]', focusRing)}
+            >
+              <Plus className="h-3.25 w-3.25" aria-hidden="true" />
+            </Link>
+          )}
         </span>
       )}
     </div>
@@ -215,7 +223,13 @@ export function checkText(check: CheckItem, k: (key: string, v?: Record<string, 
 
 export const checkHref = (check: CheckItem) => (check.kind === 'noTeacher' ? `${classroomHref(check.classroom.sectionId)}/edit` : NEW_CLASSROOM_HREF)
 
-function ToCheck({ checks }: { checks: CheckItem[] }) {
+export const checkSearch = (check: CheckItem) => (check.kind === 'noClassroom' ? ({ grade: check.code } as never) : undefined)
+
+/** Whether the viewer may do what the check asks: assign a teacher, or add the grade's first class. */
+export const canActOnCheck = (check: CheckItem, access: { canAddClassroom: boolean; canEditShift: boolean }) =>
+  check.kind === 'noTeacher' ? access.canEditShift : access.canAddClassroom
+
+function ToCheck({ checks, canAddClassroom, canEditShift }: { checks: CheckItem[]; canAddClassroom: boolean; canEditShift: boolean }) {
   const { k, n } = useClassesText()
   return (
     <aside aria-labelledby="classes-to-check" className="flex flex-col gap-2 lg:col-span-2">
@@ -228,19 +242,29 @@ function ToCheck({ checks }: { checks: CheckItem[] }) {
       <ul className="m-0 flex flex-1 list-none flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-[14px] bg-[rgb(var(--background-secondary))] p-0 shadow-[0_0_0_1px_rgb(var(--border-primary)/0.22)]">
         {checks.map((check) => {
           const text = checkText(check, k)
+          const actionable = canActOnCheck(check, { canAddClassroom, canEditShift })
+          const content = (
+            <>
+              <span
+                aria-hidden="true"
+                className={cn('h-2.5 w-2.5 flex-none rounded-full', check.kind === 'noTeacher' ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--state-neutral-mark))]')}
+              />
+              <span className="flex-1 text-phone-footnote leading-4.25 text-[rgb(var(--text-primary))]">
+                <b>{text.title}</b>
+                <span className="block text-[rgb(var(--text-tertiary))]">{text.body}</span>
+              </span>
+              {actionable && <span className="text-phone-footnote font-semibold text-[rgb(var(--tint-ink))]">{text.action}</span>}
+            </>
+          )
           return (
             <li key={check.kind === 'noTeacher' ? check.classroom.sectionId : check.code}>
-              <Link to={checkHref(check)} className={cn('flex min-h-11 items-center gap-2.5 px-3.5 py-3', focusRing)}>
-                <span
-                  aria-hidden="true"
-                  className={cn('h-2.5 w-2.5 flex-none rounded-full', check.kind === 'noTeacher' ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--state-neutral-mark))]')}
-                />
-                <span className="flex-1 text-phone-footnote leading-4.25 text-[rgb(var(--text-primary))]">
-                  <b>{text.title}</b>
-                  <span className="block text-[rgb(var(--text-tertiary))]">{text.body}</span>
-                </span>
-                <span className="text-phone-footnote font-semibold text-[rgb(var(--tint-ink))]">{text.action}</span>
-              </Link>
+              {actionable ? (
+                <Link to={checkHref(check)} search={checkSearch(check)} className={cn('flex min-h-11 items-center gap-2.5 px-3.5 py-3', focusRing)}>
+                  {content}
+                </Link>
+              ) : (
+                <div className="flex min-h-11 items-center gap-2.5 px-3.5 py-3">{content}</div>
+              )}
             </li>
           )
         })}

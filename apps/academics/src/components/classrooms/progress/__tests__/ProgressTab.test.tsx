@@ -13,6 +13,7 @@ import {
   summarizeMarks,
   type ProgressGrade,
 } from '../../../../lib/progress'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { ProgressTab } from '../ProgressTab'
 
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
@@ -281,6 +282,17 @@ describe('ProgressTab', () => {
     final = true
     renderTab()
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
+  })
+
+  it('writes the weekday labels in the UI language, not the school locale', () => {
+    broadcastSchoolChange(SCHOOL, 'active', { locale: 'ne-NP' } as never)
+    try {
+      renderTab()
+      expect(screen.getAllByText('Mon').length).toBeGreaterThan(0)
+      expect(screen.queryByText('सोम')).not.toBeInTheDocument()
+    } finally {
+      resetSchoolContext()
+    }
   })
 
   it('switches to the Register lens with the last school days', async () => {

@@ -35,8 +35,12 @@ export interface RollStudent {
   roll?: string | null
 }
 
-/** Statuses a row locked by another classroom's daily presence can still take. */
-export const LOCK_ALLOWED: readonly RollStatus[] = ['late', 'excused']
+/**
+ * Statuses a row another classroom already marked can take. Since edforge#1748
+ * every classroom records its own mark (the day's status comes from the first
+ * attending one), so the other mark is a hint and nothing is held back.
+ */
+export const LOCK_ALLOWED: readonly RollStatus[] = ['present', 'absent', 'late', 'excused', 'remote', 'half_day', 'early_departure']
 const NEEDS_REASON: readonly RollStatus[] = ['absent', 'excused']
 
 export function emptyEntry(): RollEntry {

@@ -175,14 +175,14 @@ describe('TakeAttendanceStep', () => {
     expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('holds presence for a row another classroom locked, but allows Late', async () => {
+  it('a row another class marked takes this class\'s own mark (edforge#1748)', async () => {
     locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
     const user = userEvent.setup()
     render(<Harness />)
-    expect(screen.getByText('Bikash Gurung is already marked attending in Science 7A today. Only Late or Excused can change here.')).toBeInTheDocument()
-    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Present' })).toBeDisabled()
-    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' }))
-    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText("Bikash Gurung is already marked attending in Science 7A today. You can still record this class's own mark.")).toBeInTheDocument()
+    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Present' })).toBeEnabled()
+    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' }))
+    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('corrects a past day: badges changes, counts them on the button, and sends the version it loaded', async () => {

@@ -1934,6 +1934,7 @@
       "takeAttendance": "Take attendance",
       "working": "Working today",
       "workingBar": "{{working}} of {{of}} working today",
+      "closedToday": "School closed today",
       "cant": "Can't sign in",
       "staffUnit_one": "person",
       "staffUnit_other": "people",

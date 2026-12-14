@@ -35,7 +35,6 @@ import {
   StatusBadge,
   type StatusTone,
 } from '@edforge/ui'
-import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { FamilyResponse, FamilySibling } from '@edforge/types'
 import {
@@ -468,7 +467,6 @@ export function FamilyGroupPanel({ studentId, schoolId, canEdit = true }: Family
                 )}
               </p>
             </div>
-            <UuidBadge value={family.id} />
           </div>
 
           <div>

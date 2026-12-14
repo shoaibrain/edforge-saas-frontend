@@ -81,7 +81,7 @@ function routes(s = school(10, 1, 6), over: (url: string, params?: Record<string
     if (url === '/academics/sections') return s.list
     if (url === '/academics/dashboard/overview') return DASHBOARD
     if (url === '/academics/attendance/alerts')
-      return { alerts: [{ studentId: 'st1', attendanceRate: 72 }, { studentId: 'st2', attendanceRate: 81 }, { studentId: 'st3', attendanceRate: 93 }], totalAtRiskCount: 3 }
+      return { alerts: [{ studentId: 'st1', attendanceRate: 72 }, { studentId: 'st2', attendanceRate: 81 }, { studentId: 'st3', attendanceRate: 93 }], totalAtRiskCount: 7 }
     if (url === '/calendar-blocks')
       return { items: [{ blockId: 'b1', blockName: 'Sports day', startDate: day(5), endDate: day(5) }], hasMore: false }
     return undefined
@@ -166,9 +166,9 @@ describe('Academics overview (S10-01)', () => {
     expect(figure(container, 'classroomsTaken')).toHaveAttribute('data-value', '6/10')
     expect(screen.getByText('6 of 10 classrooms taken')).toBeInTheDocument()
     expect(screen.getByText('6 absent')).toBeInTheDocument()
-    // At risk counts the students below 90%, term to date.
+    // At risk is the server's count of students below 90%, term to date, not the capped list.
     expect(await screen.findByText('below 90% this term')).toBeInTheDocument()
-    expect(within(screen.getByText('At risk').closest('section') ?? document.body).getByText('2')).toBeInTheDocument()
+    expect(within(screen.getByText('At risk').closest('section') ?? document.body).getByText('7')).toBeInTheDocument()
     expect(figure(container, 'students')).toHaveAttribute('data-value', '214')
     await vi.waitFor(() => expect(figure(container, 'readyToPublish')).not.toBeNull())
   })

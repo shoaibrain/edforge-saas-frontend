@@ -11,7 +11,7 @@
  *   9:42, or kept on this phone until the internet is back.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CloudDownload, Lock, PenLine } from 'lucide-react'
+import { ChevronDown, CloudDownload, PenLine } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -38,7 +38,7 @@ import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-ut
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/classroom-title'
-import { LOCK_ALLOWED, filterRoll, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
+import { filterRoll, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
@@ -172,16 +172,12 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const dateText = formatSchoolDate(day, 'weekday', { calendar, language })
   const isToday = day === today
 
-  const options = (s: RollCallStudent): StatusChoiceOption<Choice>[] => {
-    const lock = locked.get(s.studentId)
-    const reason = lock ? t('attendance.phone.lockedReason', { where: lock.where || t('classrooms.progress.roll.anotherClassroom') }) : undefined
+  const options = (): StatusChoiceOption<Choice>[] => {
     return CHOICES.map((c) => ({
       value: c,
       short: t(`attendance.status.${c}.short`),
       label: t(`attendance.status.${c}.label`),
       tone: TONE[c],
-      disabled: !!lock && !LOCK_ALLOWED.includes(c),
-      disabledReason: lock && !LOCK_ALLOWED.includes(c) ? reason : undefined,
     }))
   }
 
@@ -189,9 +185,8 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     const lock = locked.get(s.studentId)
     const parts: string[] = []
     if (s.roll) parts.push(t('attendance.phone.roll', { roll: s.roll }))
-    if (lock && e.status === null) {
-      parts.push(t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`).toLowerCase() }))
-    } else if (e.status && e.status !== 'present') {
+    if (lock) parts.push(t('attendance.phone.lockedMeta', { where: lock.where || t('classrooms.progress.roll.anotherClassroom'), status: t(`attendance.status.${lock.status}.label`).toLowerCase() }))
+    if (e.status && e.status !== 'present') {
       parts.push(t(`attendance.status.${e.status}.label`))
       if (e.reason) parts.push(t(`classrooms.progress.roll.reason.${e.reason}`))
     }
@@ -350,17 +345,12 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                     control={
                       saved ? (
                         <RollPill status={e.status} t={t} />
-                      ) : locked.has(s.studentId) && e.status === null ? (
-                        <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-3 text-base font-semibold text-[rgb(var(--text-secondary))]">
-                          <Lock className="h-4 w-4" aria-hidden="true" />
-                          {t('attendance.phone.marked')}
-                        </span>
                       ) : (
                         <span className="relative flex items-center gap-1">
                           <StatusChoice
                             value={value}
                             onChange={(c) => roll.choose(s.studentId, c)}
-                            options={options(s)}
+                            options={options()}
                             disabled={readOnly}
                             aria-label={t('classrooms.progress.roll.rowLabel', { name: s.name })}
                           />

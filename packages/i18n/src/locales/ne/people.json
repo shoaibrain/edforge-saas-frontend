@@ -1934,6 +1934,7 @@
       "takeAttendance": "हाजिरी लिनुहोस्",
       "working": "आज काममा",
       "workingBar": "{{of}} मध्ये {{working}} आज काममा",
+      "closedToday": "आज विद्यालय बन्द",
       "cant": "साइन इन गर्न सक्दैन",
       "staffUnit_one": "जना",
       "staffUnit_other": "जना",

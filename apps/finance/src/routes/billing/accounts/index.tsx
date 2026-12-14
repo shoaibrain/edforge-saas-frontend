@@ -97,7 +97,7 @@ function DesktopStudentAccounts() {
   const filtered = searching || !!search.grade || chip !== 'owes' || !enrolledOnly
   // Grade narrows the loaded pages only: say so while there are more to load.
   const gradeOnLoaded = !!search.grade && list.hasMore
-  const showing = searching ? k('showing.search') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
+  const showing = searching ? k('showing.search') : chip === 'owes' ? k('showing.owes') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const emptyText = ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
   // One declaration of the list (S8-05): the table's columns here, the card slots on a phone.

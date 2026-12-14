@@ -11,7 +11,7 @@ import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
-import { addDays, buildRoster, defaultSchoolDays, rosterCounts } from '../lib/people'
+import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
 import { useIsSchoolLead } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
@@ -106,7 +106,24 @@ export function useSchoolConfig(schoolId: string | null | undefined) {
 export function useSchoolDays(schoolId: string | null | undefined): number[] {
   const config = useSchoolConfig(schoolId).data
   const archetype = useTenantContext().archetype ?? null
-  return config?.schoolDays?.length ? config.schoolDays : defaultSchoolDays(archetype)
+  const days = normalizeSchoolDays(config?.schoolDays)
+  return days.length ? days : defaultSchoolDays(archetype)
+}
+
+/** Whether the school is shut on `day`: its weekly day off, or a holiday or closure on its calendar. */
+export function useSchoolClosed(schoolId: string | null | undefined, day: string): boolean {
+  const schoolDays = useSchoolDays(schoolId)
+  const calendar = useQuery<{ isHoliday?: boolean; isInstructionalDay?: boolean } | null>({
+    queryKey: ['calendar-dates', schoolId ?? '', 'range', day, day],
+    enabled: !!schoolId && !!day,
+    staleTime: SCHOOL_READ_STALE_MS,
+    retry: false,
+    queryFn: async () => {
+      const page = await apiGet<{ items?: Array<{ date: string; isHoliday?: boolean; isInstructionalDay?: boolean }> }>(`/schools/${schoolId}/calendar-dates`, { startDate: day, endDate: day, limit: 100 })
+      return page.items?.find((d) => d.date.slice(0, 10) === day) ?? null
+    },
+  })
+  return isSchoolClosed(day, schoolDays, calendar.data)
 }
 
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {

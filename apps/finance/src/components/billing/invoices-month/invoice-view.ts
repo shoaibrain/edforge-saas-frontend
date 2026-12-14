@@ -214,6 +214,16 @@ export interface BandMonths {
 }
 
 /**
+ * The "All year" cell's billed and collected: the owed model's `paidSoFar`
+ * (issued to overdue, net of credits, as the Finance overview counts it) when
+ * it is there, else the totals' own year figures, which count every status.
+ */
+export function allYearFigures(year: InvoiceTotalsFigure, owed: { ok: true; paidSoFar: { billed: number; collected: number; rate: number | null } } | null): { billed: number; percent: number } {
+  if (owed) return { billed: owed.paidSoFar.billed, percent: owed.paidSoFar.rate !== null ? Math.round(owed.paidSoFar.rate) : 0 }
+  return { billed: year.billed, percent: collectedPercent(year) }
+}
+
+/**
  * The totals when they are whole: none while they load, when the read
  * failed or answered without its figures, or when `truncated` says every
  * figure is partial.

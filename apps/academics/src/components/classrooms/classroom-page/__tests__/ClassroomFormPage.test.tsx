@@ -18,10 +18,11 @@ const never = () => new Promise(() => {})
 
 let flags: Record<string, boolean> = {}
 let canDelete = true
+let canCreate = true
 vi.mock('@edforge/abac', async () => ({
   ...(await vi.importActual<object>('@edforge/abac')),
   useAcadFlag: (flag: string) => flags[flag] ?? false,
-  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: canDelete }),
+  useResourcePermissions: () => ({ view: true, create: canCreate, edit: true, delete: canDelete }),
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/config/school-context-channel', () => ({
@@ -136,6 +137,7 @@ describe('ClassroomFormPage', () => {
     vi.clearAllMocks()
     flags = {}
     courseList = COURSES
+    canCreate = true
     periodsMock.none = false
     schoolHours = { startTime: '10:00', endTime: '16:00' }
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
@@ -241,6 +243,14 @@ describe('ClassroomFormPage', () => {
     schoolHours = null
     render(<ClassroomFormPage mode="create" />)
     expect(screen.getAllByText('Early').length).toBeGreaterThan(0)
+  })
+
+  it('shows the read-only notice instead of the form to someone who may not create classrooms', () => {
+    canCreate = false
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.getByText(/can't add one/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Create classroom/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
   })
 
   it('labels a period row with its period set', () => {

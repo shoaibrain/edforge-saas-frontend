@@ -150,14 +150,13 @@ describe('Take attendance on a phone', () => {
     expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('locks a row another classroom marked, says where, and counts it as marked elsewhere', () => {
+  it('a row another class marked says where, and still takes this class\'s own mark (edforge#1748)', () => {
     locks = [{ studentId: 's2', lockedBySectionId: 'other', lockedBySectionName: 'Science 7A', status: 'present' }]
     render(<Harness />)
     expect(screen.getByText('Roll 2 · present in Science 7A')).toBeInTheDocument()
-    expect(screen.queryByRole('radiogroup', { name: 'Attendance for Bikash Gurung' })).not.toBeInTheDocument()
-    expect(screen.getByText('Marked')).toBeInTheDocument()
-    expect(screen.getByText('3 present · 0 absent · 0 late · 1 marked elsewhere')).toBeInTheDocument()
-    expect(saveBar()).toHaveTextContent('Save 3 marks')
+    expect(screen.getByRole('radiogroup', { name: 'Attendance for Bikash Gurung' })).toBeInTheDocument()
+    expect(screen.getByText('4 present · 0 absent · 0 late')).toBeInTheDocument()
+    expect(saveBar()).toHaveTextContent('Save 4 marks')
   })
 
   it('loads a saved day exactly as saved, with nothing to send', () => {

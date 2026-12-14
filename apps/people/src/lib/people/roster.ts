@@ -111,6 +111,12 @@ export function teachingByStaff(sections: readonly SectionLite[]): Map<string, T
   return out
 }
 
+/** The start date, unless it is just the day the record was imported (then it says nothing about when they started). */
+export function knownHireDate(s: Pick<StaffResponseDto, 'hireDate' | 'createdAt'>): string | undefined {
+  const hired = s.hireDate?.slice(0, 10)
+  return hired && hired !== s.createdAt?.slice(0, 10) ? hired : undefined
+}
+
 function todayOf(staff: StaffResponseDto, leaves: readonly LeaveRequestResponseDto[], day: string): Today {
   if (ENDED.has(staff.employmentStatus)) return { kind: 'left', status: staff.employmentStatus, on: staff.terminationDate }
   if (staff.employmentStatus === 'suspended') return { kind: 'suspended' }
@@ -202,7 +208,7 @@ export function buildRoster(input: RosterInput): PersonRow[] {
       name,
       sameName: (names.get(name.toLowerCase()) ?? 1) - 1,
       onStaff: today.kind !== 'left',
-      isNew: !!staff.hireDate && staff.hireDate.slice(0, 10) >= yearStart && today.kind !== 'left',
+      isNew: (knownHireDate(staff) ?? '') >= yearStart && today.kind !== 'left',
       today,
       login,
       readiness,
