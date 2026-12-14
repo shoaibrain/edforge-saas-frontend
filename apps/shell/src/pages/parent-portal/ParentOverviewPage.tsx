@@ -124,7 +124,7 @@ export default function ParentOverviewPage() {
   // ---- Build stat strip items with icons, colored chips, contextual subtitles ----
   const statItems: StatStripItem[] = [
     {
-      label: 'GPA · Term 1',
+      label: 'Overall GPA',
       value: gpaInsight.display,
       subtitle: gpaInsight.subtitle,
       icon: <GraduationCap size={18} />,
