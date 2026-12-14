@@ -476,11 +476,22 @@ export interface StudentListView {
 }
 
 /**
+ * edforge#1770, sent only behind acadPhoneReads: `status` and `sectionId` take comma-separated
+ * values (any of); `absentToday` and `backToday` read today's register (nothing before it is taken).
+ */
+export interface StudentPhoneReadFilters {
+  statuses?: readonly string[]
+  sectionIds?: readonly string[]
+  absentToday?: boolean
+  backToday?: boolean
+}
+
+/**
  * List students with optional filters and pagination
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & StudentListView & { total?: boolean; sort?: StudentListSort },
+  params: StudentFilterDto & StudentPhoneReadFilters & PaginationQuery & StudentListView & { total?: boolean; sort?: StudentListSort },
   signal?: AbortSignal,
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
@@ -493,7 +504,11 @@ export async function getStudents(
 
   if (params.schoolId) queryParams.schoolId = params.schoolId
   if (params.gradeLevel) queryParams.gradeLevel = params.gradeLevel
-  if (params.status) queryParams.status = params.status
+  if (params.statuses?.length) queryParams.status = params.statuses.join(',')
+  else if (params.status) queryParams.status = params.status
+  if (params.sectionIds?.length) queryParams.sectionId = params.sectionIds.join(',')
+  if (params.absentToday) queryParams.absentToday = true
+  if (params.backToday) queryParams.backToday = true
   if (params.searchTerm) queryParams.search = params.searchTerm
   if (params.hasIEP !== undefined) queryParams.hasIEP = params.hasIEP
   if (params.has504Plan !== undefined) queryParams.has504Plan = params.has504Plan

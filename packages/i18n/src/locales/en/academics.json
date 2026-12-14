@@ -6944,7 +6944,8 @@
       "roll": "Roll {{value}}",
       "absentToday": "Absent today",
       "status": "Status",
-      "noneYours": "No students in your classes yet."
+      "noneYours": "No students in your classes yet.",
+      "backToday": "Back today"
     },
     "classes": {
       "list": "classrooms",

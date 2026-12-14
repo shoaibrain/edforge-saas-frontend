@@ -36,8 +36,12 @@ export interface StudentLike {
  */
 const STUDENT_STATUSES = ['suspended', 'all'] as const
 
+/** With the multi-status and register reads (edforge#1770, acadPhoneReads): Left spans four statuses; Absent and Back today read today's register. */
+const STUDENT_READ_STATUSES = ['left', 'absentToday', 'backToday'] as const
+const LEFT_STATUSES = ['inactive', 'withdrawn', 'transferred', 'graduated'] as const
+
 /** Class: the school's grades, one at a time · Status (the list filters on the server). */
-export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code: string) => string): FilterGroup<StudentLike>[] {
+export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code: string) => string, phoneReads = false): FilterGroup<StudentLike>[] {
   return [
     {
       id: 'class',
@@ -50,8 +54,17 @@ export function studentGroups(t: T, grades: readonly string[], gradeLabel: (code
       id: 'status',
       label: t('phoneLists.students.status'),
       type: 'single',
-      options: STUDENT_STATUSES.map((v) => ({ value: v, label: t(`school.students.status.${v}`) })),
-      match: (s, status) => status === 'all' || s.status === status,
+      options: [
+        ...STUDENT_STATUSES.map((v) => ({ value: v, label: t(`school.students.status.${v}`) })),
+        ...(phoneReads
+          ? [
+              { value: 'left', label: t('school.students.status.left') },
+              { value: 'absentToday', label: t('phoneLists.students.absentToday') },
+              { value: 'backToday', label: t('phoneLists.students.backToday') },
+            ]
+          : []),
+      ],
+      match: (s, status) => status === 'all' || s.status === status || (status === 'left' && (LEFT_STATUSES as readonly string[]).includes(s.status ?? '')) || status === 'absentToday' || status === 'backToday',
     },
   ]
 }
@@ -62,13 +75,20 @@ export function legacyStudentStatus(status: string | undefined): string | undefi
 }
 
 /** The server parameters a Students value asks for: the school's active students unless Status says otherwise. */
-export function studentServerFilters(value: Readonly<FilterValue>): { gradeLevel?: string; status?: 'active' | 'suspended' } {
+export function studentServerFilters(value: Readonly<FilterValue>, phoneReads = false): { gradeLevel?: string; status?: 'active' | 'suspended'; statuses?: readonly string[]; absentToday?: boolean; backToday?: boolean } {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   const grade = one(value.class)
   const status = one(value.status)
+  const read = phoneReads && (STUDENT_READ_STATUSES as readonly string[]).includes(status ?? '') ? status : undefined
   return {
     ...(grade ? { gradeLevel: grade } : {}),
-    ...(status === 'all' ? {} : { status: status === 'suspended' ? 'suspended' : 'active' }),
+    ...(read === 'left'
+      ? { statuses: LEFT_STATUSES }
+      : status === 'all'
+        ? {}
+        : { status: status === 'suspended' ? 'suspended' : 'active' }),
+    ...(read === 'absentToday' ? { absentToday: true } : {}),
+    ...(read === 'backToday' ? { backToday: true } : {}),
   }
 }
 

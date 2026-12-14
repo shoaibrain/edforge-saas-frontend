@@ -39,7 +39,7 @@ import {
   type FilterValue,
 } from '@edforge/ui'
 import { House, Plus, UserPlus } from 'lucide-react'
-import { useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useStudentTotal, useStudents } from '../../../hooks/useStudents'
 import { useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
@@ -93,9 +93,10 @@ function SchoolStudents() {
     const decoded = decodeFilters(search.filters)
     return legacyStatus && decoded.status === undefined ? { ...decoded, status: legacyStatus } : decoded
   }, [search.filters, legacyStatus])
-  const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => digits(gradeName(code, t))), [t, gradeCodes, digits])
+  const phoneReads = useAcadFlag('acadPhoneReads')
+  const groups = useMemo(() => studentGroups(t, gradeCodes, (code) => digits(gradeName(code, t)), phoneReads), [t, gradeCodes, digits, phoneReads])
   const filters = useListFilters(groups, value, (next) => setSearch({ filters: encodeFilters(next), status: undefined }))
-  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v) })
+  const serverFilters = (v: Readonly<FilterValue>) => ({ ...(term.length >= 2 ? { searchTerm: term } : {}), ...studentServerFilters(v, phoneReads) })
 
   // A class in the link is only offered once the grades are known: until then the list waits, rather than reading every student first.
   const held = value.class !== undefined && (profile.isLoading || grades.isLoading)
@@ -143,7 +144,7 @@ function SchoolStudents() {
   const listName = t('phoneLists.students.list')
   // Upright, the line says what the server counted: active students by default, not the Academics tile's
   // "enrolled this year" (#777 QA 6a). On its side it keeps "N students".
-  const listedStatus = studentServerFilters(filters.value).status
+  const listedStatus = studentServerFilters(filters.value, phoneReads).status
   const totalKey = !portrait ? 'studentsModule.phone.total' : listedStatus === 'active' ? 'studentsModule.phone.totalActive' : listedStatus === 'suspended' ? 'studentsModule.phone.totalSuspended' : 'studentsModule.phone.total'
 
   return (
