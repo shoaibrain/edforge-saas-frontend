@@ -37,6 +37,7 @@ vi.mock('@edforge/date-utils', async () => ({
 }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a> }))
 vi.mock('../StudentWeek', () => ({ StudentWeek: () => null }))
+vi.mock('../DayConflictNotice', () => ({ DayConflictNotices: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks/useAttendance', () => ({
   useStudentAttendance: ({ enabled }: { enabled?: boolean }) => ({ data: enabled === false ? undefined : m.marks, isLoading: false, error: null }),

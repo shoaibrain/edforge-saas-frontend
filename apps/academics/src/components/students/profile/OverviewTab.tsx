@@ -41,6 +41,7 @@ import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useStudentAttendance } from '../../../hooks/useAttendance'
+import { DayConflictNotices } from './DayConflictNotice'
 import { RecordGlance } from './RecordGlance'
 import { StudentWeek } from './StudentWeek'
 import { useRecordGlance } from './useRecordGlance'
@@ -263,7 +264,7 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
 // ATTENDANCE DAILY STATUS STRIP
 // ============================================================================
 
-function AttendanceDailyStrip({ studentId }: { studentId: string }) {
+function AttendanceDailyStrip({ studentId, schoolId }: { studentId: string; schoolId: string }) {
   const language = useTranslation().i18n?.language
   const today = useSchoolToday()
   const thirtyDaysAgo = addIsoDays(today, -30)
@@ -299,6 +300,7 @@ function AttendanceDailyStrip({ studentId }: { studentId: string }) {
 
   return (
     <div className="mt-3">
+      <DayConflictNotices records={records} studentId={studentId} schoolId={schoolId} />
       <div className="flex items-center gap-1.5 flex-wrap">
         {days.map((day) => (
           <div
@@ -695,7 +697,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
           </Link>
         </div>
         <AttendanceTrendChart studentId={student.studentId} />
-        <AttendanceDailyStrip studentId={student.studentId} />
+        <AttendanceDailyStrip studentId={student.studentId} schoolId={schoolId} />
         {attendanceRate != null && attendanceRate < 90 && (
           <div className="mt-3 p-3 rounded-lg bg-[rgb(var(--state-warning-bg))] border border-[rgb(var(--state-warning-border))]">
             <p className="text-sm text-[rgb(var(--state-warning-fg))] flex items-center gap-2">

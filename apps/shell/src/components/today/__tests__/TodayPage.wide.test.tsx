@@ -81,6 +81,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useExamResultsReady: (_school: string, _year: string, enabled: boolean) => ({ data: enabled ? data.exams : undefined, isLoading: false }),
   useFinanceSummary: (schoolId: string | null) => ({ data: schoolId ? data.finance : null, isLoading: false }),
   useDraftInvoiceCount: () => data.drafts,
+  useMyStudentsTotal: () => null,
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,

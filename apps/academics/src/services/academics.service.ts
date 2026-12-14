@@ -1315,6 +1315,8 @@ export interface AttendanceRecord {
   status: AttendanceStatus
   notes?: string
   sectionId?: string
+  legacyConflict?: 'DIRECT_WITH_SECTIONS'
+  version?: number
   createdAt?: string
   updatedAt?: string
 }

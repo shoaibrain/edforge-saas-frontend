@@ -181,7 +181,7 @@ function DesktopStudentAccounts() {
           />
         }
       />
-      <AccountsBand owed={owed} accounts={accounts} money={money} short={short} loading={!settingsReady} />
+      <AccountsBand owed={owed} accounts={accounts} extras={contract && summary && !summary.truncated ? summary : null} money={money} short={short} loading={!settingsReady} />
 
       <ListToolbar
         layout="desktop"

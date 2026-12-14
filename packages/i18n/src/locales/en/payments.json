@@ -2024,22 +2024,22 @@
       "retry": "Try again",
       "exportFailed": "The payments could not be exported. Try again."
     },
-      "closeDrawer": {
-        "title": "Close the drawer for {{day}}",
-        "lead": "The page counts {{amount}} cash in the drawer today. Count the cash and type what is there; the school's records decide what was expected.",
-        "countedLabel": "Cash counted",
-        "noteLabel": "Note (optional)",
-        "cancel": "Not now",
-        "confirm": "Close the day",
-        "failed": "The drawer could not be closed. Try again.",
-        "expected": "Expected",
-        "counted": "Counted",
-        "matches": "Matches",
-        "over": "Over by",
-        "short": "Short by",
-        "closed": "Drawer closed on {{count}} cash payments.",
-        "done": "Done"
-      },
+    "closeDrawer": {
+      "title": "Close the drawer for {{day}}",
+      "lead": "The page counts {{amount}} cash in the drawer today. Count the cash and type what is there; the school's records decide what was expected.",
+      "countedLabel": "Cash counted",
+      "noteLabel": "Note (optional)",
+      "cancel": "Not now",
+      "confirm": "Close the day",
+      "failed": "The drawer could not be closed. Try again.",
+      "expected": "Expected",
+      "counted": "Counted",
+      "matches": "Matches",
+      "over": "Over by",
+      "short": "Short by",
+      "closed": "Drawer closed on {{count}} cash payments.",
+      "done": "Done"
+    },
     "quick": {
       "label": "Payment quick look",
       "close": "Close quick look",
@@ -3237,6 +3237,15 @@
       "named": "{{name}} ({{relationship}})",
       "call": "Call {{name}}, {{phone}}",
       "noPhone": "No phone recorded"
+    },
+    "byGrade": {
+      "label": "Owed, biggest grades",
+      "late": "({{amount}} late)"
+    },
+    "advances": {
+      "label": "Paid ahead",
+      "unit_one": "by {{count}} account",
+      "unit_other": "by {{count}} accounts"
     }
   },
   "accountPage": {

@@ -308,6 +308,12 @@
         "label": "Marks to enter",
         "progress": "{{entered}} of {{total}} entered",
         "action": "Enter marks"
+      },
+      "yourStudents": {
+        "label": "Your students",
+        "figure_one": "{{n}} student",
+        "figure_other": "{{n}} students",
+        "action": "See students"
       }
     },
     "needs": {
@@ -469,6 +475,10 @@
       "call": "Call {{name}} about {{student}}",
       "noPhone": "No phone number",
       "noGuardian": "No guardian on file"
+    },
+    "routines": {
+      "title": "Today's routine",
+      "time": "{{start}} to {{end}}"
     }
   }
 }

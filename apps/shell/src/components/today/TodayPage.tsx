@@ -37,6 +37,7 @@ import { DayPanel, NeedsPanel, TodayBand, TodayFrame } from './WideToday'
 import { PaymentStrip, PeriodStrip } from './TodayStrips'
 import { FollowUpSection } from './FollowUp'
 import { RemindersSection } from './Reminders'
+import { RoutinesSection } from './Routines'
 
 type Own = Parameters<typeof useTeacherToday>[1]
 
@@ -163,6 +164,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
   const facts = useFacts(parts, schoolId, !phone)
   const { lead, teach, money } = parts
   const remindersOn = useAcadFlag('acadStaffReminders') && !!teach
+  const routinesOn = useAcadFlag('acadDayRoutines')
   // Students to follow up (R4B-3): once some of the day is marked; the list itself is read on request.
   const detail = useTodayAttendanceDetail(lead ? schoolId : null, year.data?.yearId)
   const followUp = lead && detail.status === 'ready' && (detail.students?.marked ?? 0) > 0 ? { absent: detail.students?.absent ?? null } : null
@@ -188,6 +190,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
           {lead && byGrade.length > 0 && <ByGrade grades={byGrade} phone />}
           {followUp && <FollowUpSection schoolId={schoolId} absent={followUp.absent} phone />}
           {remindersOn && <RemindersSection schoolId={schoolId} phone />}
+          {routinesOn && <RoutinesSection schoolId={schoolId} phone />}
           {yourDay && <DayList title={t('todayPage.yourClasses')} items={yourDay} />}
           {payments && money?.day && <DayList title={money.day.title} items={payments} />}
         </div>
@@ -204,6 +207,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
     lead && byGrade.length > 0 ? <ByGrade key="grades" grades={byGrade} phone={false} /> : null,
     followUp ? <FollowUpSection key="follow-up" schoolId={schoolId} absent={followUp.absent} phone={false} /> : null,
     remindersOn ? <RemindersSection key="reminders" schoolId={schoolId} phone={false} /> : null,
+    routinesOn ? <RoutinesSection key="routines" schoolId={schoolId} phone={false} /> : null,
     yourDay ? <DayPanel key="classes" title={t('todayPage.yourClasses')} items={yourDay} /> : null,
     payments && money?.day ? <DayPanel key="payments" title={money.day.title} items={payments} /> : null,
   ].filter(Boolean)

@@ -24,6 +24,17 @@ export function useDayRoutines(schoolId: string, enabled: boolean) {
   })
 }
 
+export function useDayRoutinesOn(schoolId: string, date: string, enabled: boolean) {
+  return useQuery<DayRoutine[], Error>({
+    queryKey: dayRoutineKeys.on(schoolId, date),
+    queryFn: () => getDayRoutines(schoolId, date),
+    enabled: enabled && !!schoolId && !!date,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+}
+
 export function useDayRoutineWrites(schoolId: string) {
   const qc = useQueryClient()
   const done = () => qc.invalidateQueries({ queryKey: dayRoutineKeys.school(schoolId) })

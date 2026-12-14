@@ -34,6 +34,7 @@ const data = vi.hoisted(() => ({
   collected: null as Record<string, unknown> | null,
   finance: null as Record<string, unknown> | null,
   drafts: undefined as number | undefined,
+  myStudents: null as number | null,
   teacherSections: [] as unknown[],
   attendanceItems: [] as unknown[],
   today: { status: 'ready', taken: 0, total: 0, rate: null } as Record<string, unknown>,
@@ -86,6 +87,7 @@ vi.mock('../../../hooks/useHomeData', () => ({
   useFinanceSummary: (schoolId: string | null) =>
     data.financeLoading ? { data: null, isLoading: true } : { data: schoolId ? data.finance : null, isLoading: false },
   useDraftInvoiceCount: () => data.drafts,
+  useMyStudentsTotal: (_school: string | null, enabled: boolean) => (enabled ? data.myStudents : null),
   useHomeTeacherSections: () => ({ sections: data.teacherSections, isLoading: false }),
   useSectionAttendanceItems: () => ({ sections: data.attendanceItems, isLoading: false }),
   useTodayAttendance: () => data.today,
@@ -150,6 +152,7 @@ beforeEach(() => {
   data.policy = undefined
   data.archetype = 'GENERIC'
   data.denied = new Set()
+  data.myStudents = null
   data.user = null
   data.mine = { state: 'unknown', sections: [] }
   data.byGrade = null
@@ -478,6 +481,14 @@ describe('the teacher (T3)', () => {
     expect(within(next).getByRole('link', { name: 'Take attendance' })).toHaveAttribute('href', '/academics/classrooms/7b?tab=progress&mode=attendance')
     expect(within(card('Your day')).getByText('4 classes')).toBeInTheDocument()
     expect(within(card('Your day')).getByText('Next free period at 1:15')).toBeInTheDocument()
+  })
+
+  it("shows 'Your students' with the count and a link to the list, and nothing without a count", () => {
+    data.myStudents = 87
+    show('teacher')
+    const students = card('Your students')
+    expect(within(students).getByText('87 students')).toBeInTheDocument()
+    expect(within(students).getByRole('link', { name: 'See students' })).toHaveAttribute('href', '/academics/students')
   })
 
   it('Needs you names only the classes that have begun; the day lists the timetable with its pills', () => {

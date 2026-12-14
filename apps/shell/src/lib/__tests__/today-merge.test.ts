@@ -13,7 +13,7 @@ describe('mergeToday', () => {
   it('joins the lead and teach jobs: each card once, in job order', () => {
     const merged = mergeToday([
       ['lead', part({ cards: [{ id: 'signIns', staff: 2 }, { id: 'exams', results: 1, exam: null }] })],
-      ['teach', part({ cards: [{ id: 'yourStudents', back: 3 }, { id: 'exams', results: 1, exam: null }] })],
+      ['teach', part({ cards: [{ id: 'yourStudents', count: 3 }, { id: 'exams', results: 1, exam: null }] })],
     ])
     expect(merged.cards.map((c) => c.id)).toEqual(['signIns', 'exams', 'yourStudents'])
   })

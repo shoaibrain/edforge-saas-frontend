@@ -350,6 +350,12 @@ export interface ExamMarksProgress {
   marksLeft?: number
 }
 
+/** GET /academics/students?limit=1&total=true: a teacher is scoped server-side to the students of their own classrooms. */
+export async function getMyStudentsTotal(schoolId: string): Promise<number | null> {
+  const res = await apiGet<{ total?: number }>('/academics/students', { schoolId, limit: 1, total: true })
+  return typeof res.total === 'number' ? res.total : null
+}
+
 /** GET /academics/exams?status=in_progress&progress=true: a teacher's marksLeft covers their own sections only. */
 export async function getExamsMarksProgress(schoolId: string, academicYearId: string): Promise<ExamMarksProgress[]> {
   const res = await apiGet<{ items?: ExamMarksProgress[] }>('/academics/exams', { schoolId, academicYearId, status: 'in_progress', progress: true, limit: 100 })

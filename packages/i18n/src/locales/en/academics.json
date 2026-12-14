@@ -784,6 +784,14 @@
         "label": "Early Dep.",
         "short": "ED"
       }
+    },
+    "conflict": {
+      "title": "{{date}}: the daily mark and the subject-class marks disagree",
+      "body": "This day was marked for the whole school, and subject classes now show something else. Choose which one to keep.",
+      "keep": "Keep the daily mark",
+      "use": "Use the subject-class marks",
+      "stale": "Someone changed this day. The list is refreshed; check it and try again.",
+      "failed": "Could not save the choice. Try again."
     }
   },
   "common": {
