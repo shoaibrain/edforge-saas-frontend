@@ -210,8 +210,10 @@
         "detail_other": "{{n}} classes meet in it, so they do not happen. Add the period to the bell, or move the classes to periods the bell has."
       },
       "clash": {
-        "title": "{{name}} is in two classes at {{period}}",
-        "detail": "{{first}} and {{second}} meet at the same time. Keep one, and give the other a new teacher or time."
+        "title_one": "{{name}} is in {{n}} class at {{period}}",
+        "title_other": "{{name}} is in {{n}} classes at {{period}}",
+        "detail": "{{list}} meet at the same time, and {{name}} leads them. Keep one, and give the others a new teacher or time.",
+        "detailCheck": "{{name}} is listed in {{list}} at the same time. If that is the plan, such as team teaching or a support teacher, leave it. If not, give one class another teacher or time."
       },
       "noMeetings": {
         "title_one": "{{n}} class has no weekly periods",

@@ -10,6 +10,11 @@ export interface SetupFacts {
   classrooms: number | null
   /** Today's shift profile; null when today has no calendar row. */
   profile: { bell?: unknown | null; gradeBells?: readonly { gradeLevels: readonly string[] }[] } | null
+  /**
+   * The school's regular bells live today, whether or not today is a school
+   * day: on a holiday the profile has no bell, but the bells still run (#1062).
+   */
+  liveBells?: readonly { gradeLevels?: readonly string[] | null }[]
   rooms: number
   /** The kinds of setup problem the school has open (FE#1050); each holds its step at "To check". */
   problems?: readonly AttentionKind[]
@@ -25,9 +30,9 @@ function classesState({ enabledGrades, classrooms }: SetupFacts): SetupStepState
 }
 
 /** The bell covers each grade today: the school-wide bell, or a shift for every enabled grade. */
-function dayState({ profile, enabledGrades }: SetupFacts): SetupStepState {
-  if (profile?.bell) return 'done'
-  const shifts = profile?.gradeBells ?? []
+function dayState({ profile, liveBells = [], enabledGrades }: SetupFacts): SetupStepState {
+  if (profile?.bell || liveBells.some((b) => !b.gradeLevels?.length)) return 'done'
+  const shifts = [...(profile?.gradeBells ?? []), ...liveBells.map((b) => ({ gradeLevels: b.gradeLevels ?? [] }))]
   if (shifts.length === 0) return 'todo'
   const covered = new Set(shifts.flatMap((s) => s.gradeLevels))
   return enabledGrades.length > 0 && enabledGrades.every((g) => covered.has(g)) ? 'done' : 'check'
