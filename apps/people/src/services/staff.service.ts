@@ -117,8 +117,11 @@ export async function updateStaff(
  * DELETE /staff/:staffId. Employment must have ended (409 STAFF_EMPLOYMENT_NOT_ENDED);
  * `terminate` ends it today first (`?terminate=true`).
  */
-export async function archiveStaff(staffId: string, options: { terminate?: boolean } = {}): Promise<void> {
-  return apiDelete(`/staff/${staffId}`, options.terminate ? { params: { terminate: 'true' } } : undefined)
+export async function archiveStaff(staffId: string, options: { terminate?: boolean; confirmOpenClasses?: boolean } = {}): Promise<void> {
+  const params: Record<string, string> = {}
+  if (options.terminate) params.terminate = 'true'
+  if (options.confirmOpenClasses) params.confirmOpenClasses = 'true'
+  return apiDelete(`/staff/${staffId}`, Object.keys(params).length ? { params } : undefined)
 }
 
 /**
@@ -276,9 +279,12 @@ export function isLifecycleResult(result: EmploymentStatusChangeResult): result 
   return typeof (result as Partial<StaffLifecycleResultDto>).outcome === 'string'
 }
 
+// Moves to @aibrains/shared-types in the next publish.
+export type EndEmploymentRequest = UpdateEmploymentStatusDto & { confirmOpenClasses?: boolean }
+
 export async function updateEmploymentStatus(
   staffId: string,
-  data: UpdateEmploymentStatusDto,
+  data: EndEmploymentRequest,
 ): Promise<EmploymentStatusChangeResult> {
   return apiPatch<EmploymentStatusChangeResult>(`/staff/${staffId}/employment-status`, data)
 }

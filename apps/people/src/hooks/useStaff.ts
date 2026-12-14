@@ -43,7 +43,7 @@ import type {
 } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import type { QueryClient } from '@tanstack/react-query'
-import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
+import { staffService, type EmploymentStatusChangeResult, type EndEmploymentRequest } from '../services/staff.service'
 import { peopleService } from '../services/people.service'
 import { isLoginMovePending, rememberMovedLogin, withMovedLogin } from '../lib/moved-logins'
 
@@ -198,8 +198,8 @@ export function useUpdateStaff() {
 export function useArchiveStaff() {
   const queryClient = useQueryClient()
 
-  return useMutation<void, Error, { staffId: string; terminate?: boolean }>({
-    mutationFn: ({ staffId, terminate }) => staffService.archiveStaff(staffId, { terminate }),
+  return useMutation<void, Error, { staffId: string; terminate?: boolean; confirmOpenClasses?: boolean }>({
+    mutationFn: ({ staffId, terminate, confirmOpenClasses }) => staffService.archiveStaff(staffId, { terminate, confirmOpenClasses }),
     onSettled: () => invalidatePeople(queryClient),
   })
 }
@@ -379,7 +379,7 @@ export function useUpdateEmploymentStatus() {
   return useMutation<
     EmploymentStatusChangeResult,
     Error,
-    { staffId: string; data: UpdateEmploymentStatusDto }
+    { staffId: string; data: EndEmploymentRequest }
   >({
     mutationFn: ({ staffId, data }) =>
       staffService.updateEmploymentStatus(staffId, data),

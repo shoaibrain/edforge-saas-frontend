@@ -14,7 +14,7 @@ import { useSchoolDate } from '@edforge/date-utils'
 import { Button, Modal, ModalFooter, PreviewApply } from '@edforge/ui'
 import type { StaffResponseDto, UpdateEmploymentStatusDto } from '@aibrains/shared-types'
 import { useArchiveStaff, useEmploymentStatusPlan, useSchools } from '../../hooks'
-import { ENDED_EMPLOYMENT, planLines, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
+import { ENDED_EMPLOYMENT, isClassesUnknownError, openClassesFromRefusal, planLines, statusLabel, takesAccess } from '../../lib/staff-lifecycle'
 import { Archive } from 'lucide-react'
 import { cn } from '@edforge/ui'
 import { jobKey } from '../../lib/people'
@@ -24,6 +24,7 @@ import { SOFT } from '../people-ui/tones'
 
 const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 import { useStaffRefusal } from './useStaffRefusal'
+import { OpenClassesCallout, type OpenClassesPrompt } from './OpenClassesCallout'
 
 export interface ArchiveStaffDialogProps {
   staff: StaffResponseDto
@@ -43,6 +44,7 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
   const archive = useArchiveStaff()
   const { fail, alert, clear } = useStaffRefusal({ staff, onReloaded: onClose })
   const [employed, setEmployed] = useState(!ENDED_EMPLOYMENT.has(staff.employmentStatus))
+  const [openClassesPrompt, setOpenClassesPrompt] = useState<OpenClassesPrompt | null>(null)
   const name = `${staff.firstName} ${staff.lastSurname}`
 
   // `?terminate=true` terminates on the server's (UTC) day, so the plan is asked for that day.
@@ -52,10 +54,11 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
   )
   const plan = useEmploymentStatusPlan(staff.staffId, terminateToday)
 
-  const submit = (terminate: boolean) => {
+  const submit = (terminate: boolean, confirmOpenClasses?: boolean) => {
     clear()
+    setOpenClassesPrompt(null)
     archive.mutate(
-      { staffId: staff.staffId, terminate },
+      { staffId: staff.staffId, terminate, ...(confirmOpenClasses ? { confirmOpenClasses: true } : {}) },
       {
         onSuccess: () => {
           toast.success(t(terminate ? 'archive.doneTerminated' : 'archive.done', { name }))
@@ -63,6 +66,15 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
           onClose()
         },
         onError: (err) => {
+          const sections = openClassesFromRefusal(err)
+          if (sections) {
+            setOpenClassesPrompt({ kind: 'confirm', sections })
+            return
+          }
+          if (isClassesUnknownError(err)) {
+            setOpenClassesPrompt({ kind: 'unknown' })
+            return
+          }
           if (readApiError(err).code === 'STAFF_EMPLOYMENT_NOT_ENDED') setEmployed(true)
           fail(err)
         },
@@ -73,6 +85,18 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
   const close = () => {
     if (!archive.isPending) onClose()
   }
+
+  const openClassesCallout = (
+    <OpenClassesCallout
+      prompt={openClassesPrompt}
+      name={staff.firstName}
+      schoolMap={schoolMap}
+      busy={archive.isPending}
+      onConfirm={() => submit(true, true)}
+      onRetry={() => submit(true, false)}
+      onCancel={close}
+    />
+  )
 
   if (!employed) {
     const lastSeen = lastLoginAt ? daysAgo(t, lastLoginAt, today, i18n.language) : undefined
@@ -93,6 +117,7 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
       >
         <div className="flex flex-col gap-3.5">
         {alert}
+        {openClassesCallout}
         <WhatHappens
           title={t('archive.whatNow')}
           lines={[
@@ -117,7 +142,7 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
           failed={{ message: t('lifecycle.plan.failed'), retryLabel: t('lifecycle.plan.retry'), onRetry: () => void plan.refetch() }}
           lines={plan.data ? planLines(plan.data, { t, schoolName: (id) => schoolMap.get(id), formatDate: (day) => format(day, 'medium', { secondary: true }) }) : []}
           empty={t('lifecycle.plan.empty')}
-          refusal={alert}
+          refusal={openClassesPrompt ? openClassesCallout : alert}
           confirm={plan.data && takesAccess(plan.data) ? { label: t('archive.confirm', { name: staff.firstName }) } : undefined}
           back={{ label: t('actions.cancel'), onClick: close }}
           secondary={{ label: t('archive.endFirst'), onClick: () => onEndEmployment(staff) }}
