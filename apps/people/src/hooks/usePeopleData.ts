@@ -279,8 +279,23 @@ export function useLedOpenClasses(staffId: string, enabled: boolean) {
   return useQuery<LedClass[] | null>({
     queryKey: ['sections', 'teacher', staffId, 'open'],
     queryFn: async () => {
-      const response = await apiGet<{ items?: LedSection[] } | LedSection[]>('/academics/sections', { teacherId: staffId })
-      const items = Array.isArray(response) ? response : response.items ?? []
+      const items: LedSection[] = []
+      let cursor: string | undefined
+      let pages = 0
+      do {
+        const page = await apiGet<{ items?: LedSection[]; lastEvaluatedKey?: string; hasMore?: boolean } | LedSection[]>('/academics/sections', {
+          teacherId: staffId,
+          limit: 200,
+          ...(cursor && { cursor }),
+        })
+        if (Array.isArray(page)) {
+          items.push(...page)
+          break
+        }
+        items.push(...(page.items ?? []))
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+        pages += 1
+      } while (cursor && pages < 10)
       return items
         .filter((s) => s.isActive !== false && s.status !== 'closed' && s.primaryTeacherId === staffId)
         .map((s) => ({ sectionId: s.sectionId, label: [s.courseName, s.sectionName || s.sectionNumber].filter(Boolean).join(' ') }))

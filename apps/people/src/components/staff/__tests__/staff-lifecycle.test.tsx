@@ -117,18 +117,22 @@ describe('EmploymentStatusDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('warns, without blocking, that the open classes Asha leads keep her until the school picks someone else (#1736)', async () => {
+  it('warns, without blocking, that the open classes Asha leads (every page) keep her until the school picks someone else (#1736)', async () => {
     const user = userEvent.setup()
     mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {
       if (url === '/schools') return { items: [{ schoolId: 'school-hill', name: 'Hillside School', schoolCode: 'HS' }] }
-      if (url === '/academics/sections' && params?.teacherId === 'staff-1') {
+      if (url === '/academics/sections' && params?.teacherId === 'staff-1' && !params.cursor) {
         return {
           items: [
             { sectionId: 'a', sectionNumber: '7A', courseName: 'Science 7', primaryTeacherId: 'staff-1' },
-            { sectionId: 'b', sectionNumber: '8B', sectionName: 'Grade 8 B', courseName: 'Science 8', primaryTeacherId: 'staff-1' },
             { sectionId: 'c', sectionNumber: '9A', courseName: 'Science 9', primaryTeacherId: 'staff-1', status: 'closed' },
           ],
+          hasMore: true,
+          lastEvaluatedKey: 'page-2',
         }
+      }
+      if (url === '/academics/sections' && params?.teacherId === 'staff-1' && params.cursor === 'page-2') {
+        return { items: [{ sectionId: 'b', sectionNumber: '8B', sectionName: 'Grade 8 B', courseName: 'Science 8', primaryTeacherId: 'staff-1' }], hasMore: false }
       }
       return {}
     })
