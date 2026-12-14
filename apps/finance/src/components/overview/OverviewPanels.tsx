@@ -13,6 +13,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { FileMinus, FileSignature, Files, Percent, Receipt, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, GroupedList, GroupedListSkeleton, IconChip, ListRow, OverviewLinks, OverviewPanel, RowInitials, encodeFilters, type OverviewLink } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { paymentMoment, type PaymentMethod } from '../../lib/finance'
 import { phoneMethodLabel } from '../../lib/phone-list-filters'
@@ -57,7 +58,7 @@ export function TodayPanel({ data }: { data: FinanceOverview }) {
             return (
               <ListRow
                 key={pay.id}
-                leading={who ? <RowInitials name={who} /> : <IconChip icon={Receipt} tone="teal" />}
+                leading={who ? <RowInitials name={who} src={personPicture('student', pay.targets?.length === 1 ? pay.targets[0]?.studentId : undefined)} /> : <IconChip icon={Receipt} tone="teal" />}
                 title={title}
                 subtitle={meta.join(' · ')}
                 value={<span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(pay.amount)}</span>}

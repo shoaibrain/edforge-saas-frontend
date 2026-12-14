@@ -9,6 +9,7 @@ import { MailX, MoreHorizontal, UserCheck, UserCog, UserX, type LucideIcon } fro
 import type { AccountStatus } from '@aibrains/shared-types'
 import { formatSchoolDate, schoolDateParts } from '@edforge/date-utils'
 import { Avatar, Button, cn, focusRing } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import {
   PERSON_DRAWER_ID,
   accountNote,
@@ -45,7 +46,7 @@ export function PersonCell({ user, open, onOpen }: { user: UserListItem; open: b
       onClick={() => onOpen(user)}
       className={cn('flex w-full min-w-0 items-center gap-3 rounded-lg text-left', focusRing)}
     >
-      <Avatar name={name} src={user.avatarUrl} size="sm" className="flex-shrink-0" aria-hidden />
+      <Avatar name={name} src={personPicture('user', user.userId, user.avatarUrl)} size="sm" className="flex-shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
         <span className="truncate text-xs text-[rgb(var(--text-secondary))]" title={user.email}>{user.email}</span>

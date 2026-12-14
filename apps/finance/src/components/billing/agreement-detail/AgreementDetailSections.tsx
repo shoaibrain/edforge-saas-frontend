@@ -10,6 +10,7 @@ import { Avatar, cn, lateSeverity } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion } from '@edforge/types'
+import { personPicture } from '@edforge/ui/avatar'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatDate, formatDateTime } from '../../../utils/format-date'
@@ -89,7 +90,7 @@ export function StudentIdentity({
   }
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar decorative name={student.name} size="md" />
+      <Avatar decorative name={student.name} size="md" src={personPicture('student', studentId)} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/accounts/$studentId" params={{ studentId }} className="text-base font-semibold text-[rgb(var(--text-primary))] hover:underline">

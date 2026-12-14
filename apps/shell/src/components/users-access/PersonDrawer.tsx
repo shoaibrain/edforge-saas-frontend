@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { Avatar, Button, InlineAlert, QuickLookPanel } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useUser, useUsers } from '@/hooks/useUsers'
 import { accountStatusOf } from '@/lib/person-access'
 import {
@@ -100,7 +101,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
         top={
           <>
             <span className="flex items-center gap-3">
-              <Avatar name={name} src={person.avatarUrl} size="md" aria-hidden />
+              <Avatar name={name} src={personPicture('user', person.userId, person.avatarUrl)} size="md" aria-hidden />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <h2 className="truncate text-lg font-semibold text-[rgb(var(--text-primary))]">{name}</h2>
                 <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{person.email}</span>

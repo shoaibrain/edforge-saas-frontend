@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { personPicture } from '@edforge/ui/avatar'
 import { useAuthStore } from '../stores/auth.store'
 import { usersService, type UserResponseDto } from '../services/users.service'
 import { useApiImage } from './useApiImage'
@@ -14,19 +15,19 @@ export function useCurrentUserProfile() {
   })
 }
 
-/**
- * The signed-in user's own picture if they set one (an uploaded photo, read
- * with the token, R4B-6; else an older avatar link); otherwise undefined and
- * the avatar shows initials, like every other person in the app (#752 UI-06).
- */
 export function useCurrentUserAvatar(): string | undefined {
   const userId = useAuthStore((s) => s.user?.id)
   const { data, isPending, isError } = useCurrentUserProfile()
   const photo = useApiImage(data?.photoUrl)
   if (!userId || (isPending && !isError)) return undefined
-  return photo ?? userAvatarSrc(data)
+  return photo ?? userAvatarSrc(data, userId)
 }
 
-export function userAvatarSrc(profile: Pick<UserResponseDto, 'avatarUrl'> | undefined): string | undefined {
-  return profile?.avatarUrl || undefined
+export function userAvatarSrc(
+  profile: Pick<UserResponseDto, 'avatarUrl' | 'staffId' | 'userId'> | undefined,
+  fallbackUserId?: string,
+): string | undefined {
+  return profile?.staffId
+    ? personPicture('staff', profile.staffId, profile.avatarUrl)
+    : personPicture('user', profile?.userId || fallbackUserId, profile?.avatarUrl)
 }

@@ -11,6 +11,7 @@ import { CalendarPlus, Check, MessageSquare, Phone } from 'lucide-react'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import { personPicture } from '@edforge/ui/avatar'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
 import { useStaffLeaveRequests } from '../../hooks'
@@ -105,7 +106,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     <MobilePageFrame
       title={row.name}
       chrome="pushed"
-      leading={<Avatar decorative name={row.name || '?'} size="xl" className="ring-0" />}
+      leading={<Avatar decorative name={row.name || '?'} size="xl" className="ring-0" src={personPicture('staff', row.id)} />}
       subtitle={
         <span className="flex flex-col items-start gap-1.5">
           <span>{[job, since].filter(Boolean).join(' · ')}</span>

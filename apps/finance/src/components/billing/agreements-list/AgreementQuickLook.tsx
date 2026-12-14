@@ -4,6 +4,7 @@
  * way into the agreement, a payment or a bill.
  */
 import { useTranslation } from '@edforge/i18n'
+import { personPicture } from '@edforge/ui/avatar'
 import { Avatar, Button, QuickLookPanel, cn } from '@edforge/ui'
 import { sharesOf, dayLabel, type CalendarKind } from '../../../lib/finance'
 import { feeTypeLabel } from '../../shared/fee-types'
@@ -53,7 +54,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
           <span className="flex items-center gap-3">
             <span className="flex -space-x-2">
               {row.kids.slice(0, 3).map((kid) => (
-                <Avatar decorative key={kid.studentId} name={kid.name || '?'} size="md" />
+                <Avatar decorative key={kid.studentId} name={kid.name || '?'} size="md" src={personPicture('student', kid.studentId)} />
               ))}
             </span>
             <span className="min-w-0">

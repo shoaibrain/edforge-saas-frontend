@@ -51,6 +51,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { YEAR_INVOICE_PAGE, useAcademicYears, useFeeStructures, useInvoicesInfinite } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -237,7 +238,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             pageSize={portrait && !more ? Math.min(PAGE, leftLoaded) : PAGE}
             renderRow={(inv) => (
               <MobileCardRow
-                leading={<RowInitials name={inv.studentName} />}
+                leading={<RowInitials name={inv.studentName} src={personPicture('student', inv.studentId)} />}
                 {...cardSlots(spec.fields, inv)}
                 href={`/finance/invoices/${inv.id}`}
                 onPress={() => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: inv.id } })}

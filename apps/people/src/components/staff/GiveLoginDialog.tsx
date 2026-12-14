@@ -8,6 +8,7 @@
 import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { personPicture } from '@edforge/ui/avatar'
 import { localDigits } from '@edforge/date-utils'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
 import { Link } from '@tanstack/react-router'
@@ -74,7 +75,7 @@ export function GiveLoginDialog({ staff, row, onClose }: GiveLoginDialogProps) {
       onClose={() => !mutation.isPending && onClose()}
       title={t('giveLogin.title', { name })}
       description={[job, staff.role && teaches(staff.role) ? staff.title : undefined, t('giveLogin.noLoginYet')].filter(Boolean).join(' · ')}
-      icon={<Avatar decorative name={name || '?'} size="lg" />}
+      icon={<Avatar decorative name={name || '?'} size="lg" src={personPicture('staff', staff.staffId)} />}
       footer={<>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
           <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={mutation.isPending || placeholder}>{t('giveLogin.submit')}</button>

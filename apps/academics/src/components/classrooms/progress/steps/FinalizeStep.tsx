@@ -181,7 +181,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
                   <tr key={r.studentId} className="border-t border-[rgb(var(--border-secondary))]">
                     <th scope="row" className="py-2 font-normal">
                       <span className="flex items-center gap-2.5">
-                        <UserAvatar userName={r.name} size="sm" />
+                        <UserAvatar userId={r.studentId} userName={r.name} size="sm" />
                         <span className="font-semibold text-[rgb(var(--text-primary))]">{r.name}</span>
                       </span>
                     </th>

@@ -12,6 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsTenantAdmin } from '@edforge/abac'
+import { personPicture } from '@edforge/ui/avatar'
 import { Avatar, EmptyState, FormSection, GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, StickySaveBar } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -85,7 +86,7 @@ export function PhoneRecordLeave() {
           value={
             person ? (
               <span className="inline-flex items-center gap-2 text-base text-[rgb(var(--text-primary))]">
-                <Avatar decorative name={person.name} size="sm" className="ring-0" />
+                <Avatar decorative name={person.name} size="sm" className="ring-0" src={personPicture('staff', person.id)} />
                 {person.name}
               </span>
             ) : (

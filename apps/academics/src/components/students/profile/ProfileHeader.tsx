@@ -13,6 +13,7 @@
 import { useState } from 'react'
 import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, UserX } from 'lucide-react'
 import { Button, Avatar, cn } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { statusGroup, type StatusGroup } from '../../../lib/school/students'
 import { StudentStatusBadge } from '../../school/students/StudentStatusBadge'
@@ -177,6 +178,7 @@ export function ProfileHeader({
           decorative
           size="xl"
           name={student.fullName}
+          src={personPicture('student', student.studentId)}
           shape="circle"
           className="w-16 h-16 ring-4 ring-[rgb(var(--border-inverse))] dark:ring-[rgb(var(--background-primary))] shadow-sm bg-[rgb(var(--background-secondary))]"
         />

@@ -261,7 +261,7 @@ function StudentList({ t, items }: { t: Translate; items: { id: string; name: st
     <ul className="flex flex-col gap-2.5">
       {items.map((s) => (
         <li key={s.id} className="flex items-center gap-3 text-sm">
-          <UserAvatar userName={s.name} size="sm" />
+          <UserAvatar userId={s.id.split(':').pop() ?? s.id} userName={s.name} size="sm" />
           <span className="min-w-0 flex-1">
             <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</b>
             <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{s.line}</span>

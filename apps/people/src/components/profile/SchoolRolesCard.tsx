@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react'
 import { BookOpen, Building2, Calculator, Crown, HandHeart, HeartPulse, UserRoundCog } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { personPicture } from '@edforge/ui/avatar'
 import { isCode, readApiError } from '@edforge/api-client/errors'
 import { Avatar, InlineAlert, Modal, cn } from '@edforge/ui'
 import type { StaffResponseDto } from '@aibrains/shared-types'
@@ -139,7 +140,7 @@ export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClo
       onClose={() => !mutation.isPending && onClose()}
       title={t('profile.rolesCard.addTitle', { name })}
       description={schoolName ? t('profile.rolesCard.addSub', { school: schoolName }) : undefined}
-      icon={<Avatar decorative name={name || '?'} size="lg" />}
+      icon={<Avatar decorative name={name || '?'} size="lg" src={personPicture('staff', staff.staffId)} />}
       footer={
         <>
           <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('profile.rolesCard.addNote')}</span>

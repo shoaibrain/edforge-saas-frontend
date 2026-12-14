@@ -16,6 +16,7 @@ import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-action'
 import { TodayChip } from '../people-ui/parts'
+import { personPicture } from '@edforge/ui/avatar'
 import { SOFT, tonal } from '../people-ui/tones'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
@@ -88,7 +89,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       }
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar decorative name={row.name || '?'} size="xl" />
+          <Avatar decorative name={row.name || '?'} size="xl" src={personPicture('staff', row.id)} />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">

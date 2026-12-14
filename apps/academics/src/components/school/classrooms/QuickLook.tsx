@@ -122,14 +122,14 @@ export function QuickLook({
 
       <Block title={t('school.classrooms.ql.teachers')}>
         <div className="flex items-center gap-2.5 text-sm">
-          <UserAvatar userName={row.teacherName} size="sm" />
+          <UserAvatar userId={row.teacherId} role="staff" userName={row.teacherName} size="sm" />
           <b className="font-semibold text-[rgb(var(--text-primary))]">{row.teacherName}</b>
           <span className="flex-1" />
           <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.classrooms.ql.lead')}</span>
         </div>
         {row.coTeacherIds.map((id) => (
           <div key={id} className="flex items-center gap-2.5 text-sm">
-            <UserAvatar userName={staffName(id)} size="sm" />
+            <UserAvatar userId={id} role="staff" userName={staffName(id)} size="sm" />
             <span className="text-[rgb(var(--text-primary))]">{staffName(id)}</span>
             <span className="flex-1" />
             <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.classrooms.ql.co')}</span>

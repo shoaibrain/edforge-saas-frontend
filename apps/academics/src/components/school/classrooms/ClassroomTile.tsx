@@ -61,7 +61,7 @@ export function ClassroomTile({
           {course && <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{course}</span>}
         </Link>
         <div className="flex items-center gap-2 text-sm text-[rgb(var(--text-primary))]">
-          <UserAvatar userName={row.teacherName} size="sm" />
+          <UserAvatar userId={row.teacherId} role="staff" userName={row.teacherName} size="sm" />
           <span className="truncate">{row.teacherName}</span>
           <span className="flex-1" />
           {meets && <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{meets}</span>}

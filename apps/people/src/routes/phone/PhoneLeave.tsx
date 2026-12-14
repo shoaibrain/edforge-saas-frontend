@@ -41,6 +41,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useBoardLeave } from '../../hooks/useBoardLeave'
@@ -183,7 +184,7 @@ export function PhoneLeave() {
             return (
               <MobileCardRow
                 key={l.leaveId}
-                leading={<RowInitials name={l.staffName} />}
+                leading={<RowInitials name={l.staffName} src={personPicture('staff', l.staffId)} />}
                 title={l.staffName}
                 meta={
                   <>

@@ -12,6 +12,7 @@
  */
 import type { ReactNode } from 'react'
 import { Avatar, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 import { gradeOf, type InvoiceSignals } from './invoice-view'
@@ -78,7 +79,7 @@ export function invoicesListSpec(c: InvoicesSpecContext): ListSpec<Invoice> {
         const notes = [c.signals.repeats.has(inv.id) ? k('table.sameFee') : '', c.signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
         return (
           <span className="flex items-center gap-2.5">
-            <Avatar decorative name={inv.studentName} size="sm" />
+            <Avatar decorative name={inv.studentName} src={personPicture('student', inv.studentId)} size="sm" />
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
               <span className="block text-xs text-[rgb(var(--text-secondary))]">

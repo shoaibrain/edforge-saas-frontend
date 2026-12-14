@@ -121,7 +121,7 @@ export function Face({ row, size }: { row: PeopleRow; size: 'lg' | 'xl' }) {
   const dot = DOT[row.today]
   return (
     <span className={cn('relative inline-flex flex-none rounded-full', RING[row.today])} aria-hidden="true">
-      <UserAvatar userName={row.name} size={size} />
+      <UserAvatar userId={row.studentId} userName={row.name} size={size} />
       {dot && (
         <span
           className={cn(
@@ -277,7 +277,7 @@ export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teach
             key={x.staffId}
             className="flex min-w-64 max-w-md flex-1 items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3"
           >
-            <UserAvatar userName={x.name || '?'} size="lg" />
+            <UserAvatar userId={x.staffId} role="staff" userName={x.name || '?'} size="lg" />
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{x.name || t('classrooms.people.unknownTeacher')}</span>
               <span className="text-xs text-[rgb(var(--text-tertiary))]">

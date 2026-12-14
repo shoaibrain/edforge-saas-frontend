@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { fireEvent, render } from '@testing-library/react'
-import { avatarUrl, sha256Hex } from '../avatar'
+import { avatarUrl, personPicture, sha256Hex } from '../avatar'
 import { Avatar } from '../components/Avatar'
+import { RowInitials } from '../components/hig/GroupedList'
 import { IdentityCell } from '../components/IdentityCell'
 
 const STUDENT = '6f1c2a3e-1b2c-4d5e-8f90-123456789abc'
@@ -46,6 +47,25 @@ describe('avatarUrl', () => {
     ['null', null],
   ])('rejects %s', (_label, id) => {
     expect(avatarUrl('student', id as string | undefined)).toBeUndefined()
+  })
+})
+
+describe('personPicture', () => {
+  it('prefers photoUrl when non-empty', () => {
+    expect(personPicture('student', STUDENT, 'https://cdn.example.com/photo.jpg')).toBe('https://cdn.example.com/photo.jpg')
+    expect(personPicture('staff', 'not-a-uuid', 'https://cdn.example.com/staff.jpg')).toBe('https://cdn.example.com/staff.jpg')
+  })
+
+  it('falls back to avatarUrl for a UUID when photoUrl is absent or blank', () => {
+    expect(personPicture('student', STUDENT)).toBe(avatarUrl('student', STUDENT))
+    expect(personPicture('staff', STAFF, null)).toBe(avatarUrl('staff', STAFF))
+    expect(personPicture('user', STAFF, '   ')).toBe(avatarUrl('user', STAFF))
+  })
+
+  it('returns undefined for a name or empty id when there is no photo', () => {
+    expect(personPicture('student', 'Sita Rai')).toBeUndefined()
+    expect(personPicture('staff', '')).toBeUndefined()
+    expect(personPicture('user', undefined)).toBeUndefined()
   })
 })
 
@@ -120,5 +140,19 @@ describe('<Avatar> names (R1)', () => {
       expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
       unmount()
     }
+  })
+
+  it('RowInitials renders an image when src is given and falls back to Monogram on error', () => {
+    const { container, rerender } = render(<RowInitials name="Asha Rai" src="/avatar/v1/staff/abc" />)
+    const img = container.querySelector('img')
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('src', '/avatar/v1/staff/abc')
+    fireEvent.error(img!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="AR"]')).not.toBeNull()
+
+    rerender(<RowInitials name="Bikram Thapa" />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="BT"]')).not.toBeNull()
   })
 })

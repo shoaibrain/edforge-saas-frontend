@@ -28,6 +28,7 @@ import {
   cn,
   useIsPhone,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../hooks/useExamDetail'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
@@ -168,7 +169,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   <TableRow key={e.enrollmentId} className="hover:bg-transparent">
                     <TableCell className="px-3 py-2.5">
                       <span className="flex items-center gap-2.5">
-                        <Avatar decorative name={name} size="sm" />
+                        <Avatar decorative name={name} src={personPicture('student', e.studentId)} size="sm" />
                         <span className="min-w-0">
                           <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
                           <span className="block text-xs text-[rgb(var(--text-secondary))]">

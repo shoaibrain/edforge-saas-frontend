@@ -387,7 +387,7 @@ function RollRow({
       className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-3 py-2 first:border-t-0 lg:gap-3"
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
-        <UserAvatar userName={student.name} size="sm" />
+        <UserAvatar userId={student.studentId} userName={student.name} size="sm" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">

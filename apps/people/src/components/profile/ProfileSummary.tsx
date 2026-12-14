@@ -12,6 +12,7 @@ import { KeyRound } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, periodClockLabel, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
+import { personPicture } from '@edforge/ui/avatar'
 import { Avatar, WeekTimetable, cn, weekFromMeetings } from '@edforge/ui'
 import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, staffCode, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
@@ -280,7 +281,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                   const actor = rows.find((r) => r.staff.userId === e.actor.userId)
                   return (
                     <li key={e.auditId} className="flex items-center gap-3 px-4 py-3">
-                      <Avatar decorative name={actor?.name ?? '?'} size="sm" />
+                      <Avatar decorative name={actor?.name ?? '?'} src={actor ? personPicture('staff', actor.id) : undefined} size="sm" />
                       <span className="min-w-0 flex-1 text-[rgb(var(--text-primary))]">{eventText(e, rows, t)}</span>
                       <span className="shrink-0 text-xs text-[rgb(var(--text-tertiary))]">{format(e.occurredAt, 'monthDay')}</span>
                     </li>

@@ -24,6 +24,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
@@ -298,7 +299,7 @@ export default function AgreementDetailPage() {
         <div className="flex min-w-0 flex-[1_1_520px] items-center gap-3.5">
           <span className="flex flex-none -space-x-3">
             {standard.children.slice(0, 3).map((c) => (
-              <Avatar key={c.studentId} name={c.name || '?'} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+              <Avatar key={c.studentId} name={c.name || '?'} src={personPicture('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
             ))}
           </span>
           <div className="min-w-0">

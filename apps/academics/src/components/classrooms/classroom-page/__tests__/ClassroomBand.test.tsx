@@ -63,10 +63,19 @@ const loading: ClassroomGlance = {
   month: undefined,
 }
 
+const STU_1 = '11111111-1111-4111-8111-111111111111'
+const STU_2 = '22222222-2222-4222-8222-222222222222'
+const STU_3 = '33333333-3333-4333-8333-333333333333'
+
 const full: ClassroomGlance = {
   ...loading,
   grade: '7',
   names: ['Aarav Shrestha', 'Anisha Gurung', 'Bina Rai'],
+  faces: [
+    { id: STU_1, name: 'Aarav Shrestha' },
+    { id: STU_2, name: 'Anisha Gurung' },
+    { id: STU_3, name: 'Bina Rai' },
+  ],
   taken: false,
   period: { kind: 'today', start: '10:30' },
   topic: 'Light: shadows and reflection',

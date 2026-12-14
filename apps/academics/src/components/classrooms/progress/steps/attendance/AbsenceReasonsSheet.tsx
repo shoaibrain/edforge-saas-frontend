@@ -6,6 +6,7 @@
  */
 import { useState } from 'react'
 import { Avatar, Button, Sheet, cn, focusRing } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { EXCUSE_TYPES } from '../../../../attendance/roster/excuseTypes'
 import type { RollCall } from './useRollCall'
 
@@ -54,7 +55,7 @@ export function AbsenceReasonsSheet({ open, onClose, roll, summary, saveLabel, o
           return (
             <li key={id} className="flex flex-col gap-3 rounded-xl bg-[rgb(var(--background-secondary))] p-4">
               <div className="flex items-center gap-3">
-                <Avatar decorative name={name} size="sm" className="ring-0" />
+                <Avatar decorative name={name} src={personPicture('student', id)} size="sm" className="ring-0" />
                 <span className="min-w-0 flex-1 text-base font-semibold leading-snug text-[rgb(var(--text-primary))]">{name}</span>
                 <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{t(`attendance.status.${entry?.status ?? 'absent'}.label`)}</span>
               </div>

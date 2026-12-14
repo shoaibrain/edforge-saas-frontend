@@ -6,6 +6,7 @@
  */
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { Avatar, MobileCardList, MobileCardRow, StatusBadge } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import type { MarkRow } from '../../../lib/progress'
 import type { PeopleRow } from '../../../lib/people-insights'
 
@@ -38,7 +39,7 @@ export function PhoneProgressStudents({ rows, people, loading, formatNumber, t }
         const rate = people.get(r.studentId)?.attendance?.rate
         return (
           <MobileCardRow
-            leading={<Avatar decorative name={r.name} size="md" className="ring-0" />}
+            leading={<Avatar decorative name={r.name} src={personPicture('student', r.studentId)} size="md" className="ring-0" />}
             title={r.name}
             meta={rate != null ? t('classrooms.phone.attendanceRate', { rate: formatNumber(Math.round(rate)) }) : undefined}
             trailing={

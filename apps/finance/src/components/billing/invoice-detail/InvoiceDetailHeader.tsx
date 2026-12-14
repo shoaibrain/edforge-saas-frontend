@@ -15,6 +15,7 @@ import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
+import { personPicture } from '@edforge/ui/avatar'
 import { FinanceStatusChip, ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { isPayable } from './invoice-detail-utils'
 
@@ -94,7 +95,7 @@ export function InvoiceDetailHeader({
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {invoice.studentName && (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar decorative name={invoice.studentName} size="xs" />
+              <Avatar decorative name={invoice.studentName} size="xs" src={personPicture('student', invoice.studentId)} />
               {invoice.studentName}
             </span>
           )}

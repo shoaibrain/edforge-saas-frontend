@@ -16,6 +16,7 @@
 import { useMemo } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { AvatarStack, OverviewPanel, PulseBand, PulseSection, WeekTimetable, cn, weekFromMeetings, type CrayonHue } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { localDigits, periodClockLabel, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useSectionRoster } from '../../../hooks/useSections'
@@ -172,11 +173,21 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
         }
         strip={
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            {glance.names && glance.names.length > 0 && (
+            {(glance.faces?.length || glance.names?.length) ? (
               <span aria-hidden="true">
-                <AvatarStack people={glance.names.map((name) => ({ name }))} total={Math.max(enrolled, glance.names.length)} on="page" tones={FACE_TONES} label="" />
+                <AvatarStack
+                  people={
+                    glance.faces
+                      ? glance.faces.map((f) => ({ name: f.name, src: personPicture('student', f.id) }))
+                      : glance.names!.map((name) => ({ name }))
+                  }
+                  total={Math.max(enrolled, (glance.faces ?? glance.names!).length)}
+                  on="page"
+                  tones={FACE_TONES}
+                  label=""
+                />
               </span>
-            )}
+            ) : null}
             <span className="text-phone-footnote tabular-nums text-[rgb(var(--text-secondary))]">
               {[count('students', enrolled), room ? k('room', { room }) : null].filter(Boolean).join(' · ')}
             </span>

@@ -231,7 +231,7 @@ export function FamiliesTab() {
                       <span className="flex -space-x-2" aria-hidden="true">
                         {kids.slice(0, 3).map((k) => (
                           <span key={k.studentId} className="rounded-full ring-2 ring-[rgb(var(--background-secondary))]">
-                            <UserAvatar userName={`${k.firstName} ${k.lastName}`} size="sm" />
+                            <UserAvatar userId={k.studentId} userName={`${k.firstName} ${k.lastName}`} size="sm" />
                           </span>
                         ))}
                       </span>
@@ -344,7 +344,7 @@ export function FamiliesTab() {
                     <ul className="flex flex-col gap-1.5" aria-label={t('school.students.families.childrenOf', { family: f.name })}>
                       {f.children.map((c) => (
                         <li key={c.studentId} className="flex items-center gap-2.5 text-sm">
-                          <UserAvatar userName={`${c.firstName} ${c.lastName}`} size="sm" />
+                          <UserAvatar userId={c.studentId} userName={`${c.firstName} ${c.lastName}`} size="sm" />
                           <Link to="/students/$studentId" params={{ studentId: c.studentId }} search={{ tab: 'family' }} className="min-w-0 flex-1 truncate font-medium text-[rgb(var(--text-primary))] hover:underline">
                             {c.firstName} {c.lastName}
                           </Link>
@@ -377,7 +377,7 @@ export function FamiliesTab() {
           <ul className="flex flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-2xl bg-[rgb(var(--background-secondary))]">
             {toCheck.map((s) => (
               <li key={s.studentId} className="flex items-center gap-2.5 px-4 py-2.5 text-sm">
-                <UserAvatar userName={`${s.firstName} ${s.lastName}`} size="sm" />
+                <UserAvatar userId={s.studentId} userName={`${s.firstName} ${s.lastName}`} size="sm" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{s.firstName} {s.lastName}</b>
                   <span className="text-xs text-[rgb(var(--text-tertiary))]">{s.studentNumber}</span>

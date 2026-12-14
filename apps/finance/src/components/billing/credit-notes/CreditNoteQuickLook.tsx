@@ -4,6 +4,7 @@
  * ways to apply it, open the student's account or cancel it.
  */
 import { Link } from '@tanstack/react-router'
+import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, QuickLookBlock, QuickLookLine, QuickLookPanel, StackBar, cn } from '@edforge/ui'
 import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
@@ -56,7 +57,7 @@ export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNu
       top={
         <>
           <span className="flex items-center gap-3">
-            <Avatar decorative name={studentName || '?'} size="md" />
+            <Avatar decorative name={studentName || '?'} size="md" src={personPicture('student', note.studentId)} />
             <span className="min-w-0">
               <b className="block truncate text-[rgb(var(--text-primary))]">{studentName ?? k('table.unnamed')}</b>
               <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{note.description}</span>
