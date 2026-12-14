@@ -9,6 +9,9 @@
  * (NG) sit outside the 0–100 scale and are never matched by percent.
  */
 
+import { roundPercent } from '@aibrains/shared-types'
+
+export { roundPercent }
 export type RoundingRule = 'nearest' | 'up' | 'down'
 
 export interface PolicyLetter {
@@ -41,15 +44,6 @@ export interface LetterBand {
 export function defaultPolicy<P extends { isDefault?: boolean }>(policies: readonly P[] | undefined | null): P | null {
   if (!policies || policies.length === 0) return null
   return policies.find((p) => p.isDefault) ?? policies[0]
-}
-
-/** A percent rounded to two decimals by the policy's rule. */
-export function roundPercent(value: number, rule: RoundingRule = 'nearest'): number {
-  const scaled = value * 100
-  // Guard against binary noise: 79.995 * 100 is 7999.499999… in floating point.
-  const fixed = Math.round(scaled * 1e6) / 1e6
-  const rounded = rule === 'up' ? Math.ceil(fixed) : rule === 'down' ? Math.floor(fixed) : Math.round(fixed)
-  return rounded / 100
 }
 
 export function passMark(policy: PolicyLike | null | undefined): number | null {
