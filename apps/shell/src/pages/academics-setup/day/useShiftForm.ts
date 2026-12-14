@@ -51,6 +51,8 @@ export interface UseShiftFormArgs {
   names: BlockNames
   /** Asked before a save that renames periods; false cancels the save. */
   confirmRenames: (renames: Rename[]) => Promise<boolean>
+  /** Asked when the bell would end other bells in the past; false keeps it unsaved. */
+  confirmBackdated: (error: unknown) => Promise<boolean>
   onSaved: (result: Extract<ShiftSaveResult, { ok: true }>) => void
   /** A new shift was made from the school's preset. */
   onStarted: (bell: BellScheduleResponseDto) => void
@@ -58,7 +60,7 @@ export interface UseShiftFormArgs {
 
 const periodUseKey = (schoolId: string, date: string) => ['academics-setup', 'day', 'period-use', schoolId, date] as const
 
-export function useShiftForm({ schoolId, bell, initial, bells, today, names, confirmRenames, onSaved, onStarted }: UseShiftFormArgs) {
+export function useShiftForm({ schoolId, bell, initial, bells, today, names, confirmRenames, confirmBackdated, onSaved, onStarted }: UseShiftFormArgs) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<ShiftDraft>(() => initial ?? draftFromBell(bell))
   const [tried, setTried] = useState(false)
@@ -77,6 +79,7 @@ export function useShiftForm({ schoolId, bell, initial, bells, today, names, con
     createBell: (body) => (body.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, body, REFUSAL_SHOWN)) : createBellSchedule(schoolId, body, REFUSAL_SHOWN)),
     updateBell: (id, body) => updateBellSchedule(schoolId, id, body, REFUSAL_SHOWN),
     setDefault: (id) => retrySingleHolder(() => setDefaultBellSchedule(schoolId, id, REFUSAL_SHOWN)),
+    confirmBackdated,
   }
 
   const save = useMutation({

@@ -605,6 +605,27 @@ describe('ClassroomFormPage, edit', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('sends the version it read, and says plainly when someone else saved first (#1720)', async () => {
+    updateSection.mockRejectedValueOnce(envelope(409, { code: 'SECTION_VERSION_CONFLICT', message: 'changed', meta: { sectionId: 'sci-7a', currentVersion: 4 } }))
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={{ ...stored, version: 3 }} />)
+    await user.type(screen.getByLabelText(/Display name/), 'Science lab')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Someone else changed this classroom')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reload classroom' })).toBeInTheDocument()
+    expect(updateSection).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ expectedVersion: 3 }) }))
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('sends no version for a classroom read before the server had one', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    await user.type(screen.getByLabelText(/Display name/), 'Science lab')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateSection).toHaveBeenCalled())
+    expect(updateSection.mock.calls[0]![0].data).not.toHaveProperty('expectedVersion')
+  })
+
   it('reads the stored single period as every school day, and never clashes with itself', () => {
     render(<ClassroomFormPage mode="edit" section={stored} />)
     for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {

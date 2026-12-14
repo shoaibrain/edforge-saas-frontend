@@ -27,7 +27,18 @@
     "notFound": "We could not find this item. Refresh the page.",
     "forbidden": "You do not have permission to do this.",
     "network": "Could not reach the server. Check your connection and try again.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "periodOutsideHours": {
+      "bell_one": "{{periods}} is outside this shift’s hours, {{start}} to {{end}}. Move it inside those hours, or change the shift’s start or end.",
+      "bell_other": "{{periods}} are outside this shift’s hours, {{start}} to {{end}}. Move them inside those hours, or change the shift’s start or end.",
+      "school_one": "{{periods}} is outside the school’s hours, {{start}} to {{end}}. Move it inside those hours, or change the school’s hours first.",
+      "school_other": "{{periods}} are outside the school’s hours, {{start}} to {{end}}. Move them inside those hours, or change the school’s hours first.",
+      "unnamed": "Some periods are outside the hours this bell can use. Move them inside the hours."
+    },
+    "noClassPeriod": "A bell needs at least one class period, not only breaks.",
+    "nameTaken": "Another bell already has this name. Pick a different name.",
+    "writeContended": "Someone else changed the bells at the same moment. Nothing was saved. Try again.",
+    "backdatedSwap": "This bell starts on {{date}}, before today, so it would end other bells in the past. Nothing was saved."
   },
   "bell": {
     "listLabel": "Bell times",
@@ -647,7 +658,14 @@
       "endsOnHelp": "Empty runs it on with no end. To end it, another shift or the school-wide bell must time its grades after this day.",
       "noEnd": "No end",
       "endedOthers_one": "{{names}} now ends the day before this one starts.",
-      "endedOthers_other": "{{names}} now end the day before this one starts."
+      "endedOthers_other": "{{names}} now end the day before this one starts.",
+      "backdated": {
+        "title": "Change bells in the past?",
+        "body": "This bell starts on {{date}}, which is before today. Saving it rewrites the bell times of school days that already happened.",
+        "ends_one": "It ends {{names}} on the day before.",
+        "ends_other": "It ends {{names}} on the day before.",
+        "confirm": "Save anyway"
+      }
     },
     "hours": "Open {{from}} to {{to}}",
     "schoolHours": {

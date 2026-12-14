@@ -271,12 +271,14 @@ export class HolidayReplaceError extends Error {
 }
 
 /** Adds holidays one block each; stops at a refusal. Returns the ones that failed. `onEach` hears how many were tried. */
-export async function addHolidays(schoolId: string, yearId: string, bodies: readonly HolidayBody[], onEach?: (tried: number) => void) {
+export async function addHolidays(schoolId: string, yearId: string, bodies: readonly HolidayBody[], onEach?: (tried: number) => void, onExisted?: () => void) {
   const failed: { body: HolidayBody; error: unknown }[] = []
   for (const [i, body] of bodies.entries()) {
     onEach?.(i)
     try {
-      await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+      const block = await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+      // shared-types on npm does not type alreadyExisted yet (backend PR 1745).
+      if ((block as { alreadyExisted?: unknown } | undefined)?.alreadyExisted === true) onExisted?.()
     } catch (error) {
       failed.push({ body, error })
       if (isRefusal(error)) break

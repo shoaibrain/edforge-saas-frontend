@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
@@ -317,6 +318,26 @@ describe('what did not save', () => {
     expect(screen.getByText("Holidays and breaks weren't added, because a term didn't save.")).toBeInTheDocument()
     expect(screen.getByText('Terms cannot overlap')).toBeInTheDocument()
     expect(api.writes.map((w) => w.path)).toEqual([YEARS_PATH, TERMS_PATH, TERMS_PATH])
+  })
+})
+
+describe('trying again (#1723)', () => {
+  it('runs the same setup again, keeps what already saved and finishes the rest', async () => {
+    const api = serve()
+    api.answer('POST', YEARS_PATH, { status: 201, body: { yearId: NEW_ID, name: '2083', startDate: Y2083.start, endDate: Y2083.end, status: 'planning', isCurrent: true, alreadyExisted: true } })
+    api.answer('POST', TERMS_PATH, { status: 201, body: { termId: 'gp-1' } })
+    api.answer('POST', TERMS_PATH, { status: 400, body: { statusCode: 400, message: 'Terms cannot overlap' } })
+    api.answer('POST', TERMS_PATH, { status: 201, body: { termId: 'gp-1', alreadyExisted: true } })
+    api.answer('POST', TERMS_PATH, { status: 201, body: { termId: 'gp-n' } })
+    renderPage()
+    await screen.findByRole('group', { name: 'Holidays and breaks from the list' })
+    start()
+    expect(await screen.findByText('1 of 4 terms saved.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { year: NEW_ID } })))
+    expect(toast.success).toHaveBeenCalledWith('School year 2083 is set up.', { description: '2 parts were already saved by an earlier try and were kept as they are.' })
+    expect(api.writes.filter((w) => w.path === YEARS_PATH)).toHaveLength(2)
+    expect(api.writes.filter((w) => w.path === TERMS_PATH)).toHaveLength(6)
   })
 })
 

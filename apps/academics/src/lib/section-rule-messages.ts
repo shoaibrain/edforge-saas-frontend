@@ -96,12 +96,14 @@ export function sectionIssueText(issue: SectionRuleIssue, t: Translate, ctx: Sec
 export type SectionSaveRefusal =
   | { kind: 'rule'; issue: SectionRuleIssue }
   | { kind: 'closed' }
+  | { kind: 'stale' }
   | { kind: 'other'; message: string }
 
 /** Why a create or an edit was refused, read from the error envelope. */
 export function sectionSaveRefusal(err: unknown): SectionSaveRefusal {
   const { status, code, message, payload } = readApiError(err)
   if (code === 'SECTION_CLOSED') return { kind: 'closed' }
+  if (code === 'SECTION_VERSION_CONFLICT') return { kind: 'stale' }
   // A 409 without a code is the identifier refusal from before the rules carried codes.
   const ruleCode = code && RULE_CODES.has(code) ? code : status === 409 && !code ? 'SECTION_IDENTIFIER_TAKEN' : undefined
   if (!ruleCode) return { kind: 'other', message }
