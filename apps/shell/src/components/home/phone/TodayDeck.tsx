@@ -75,7 +75,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           action: abilities.setUpClasses ? link(t('phoneToday.deck.attendance.setUpClasses'), '/academics/setup/classes') : undefined,
         }
       case 'no_school':
-        return { ...base, title: t('phoneToday.deck.noSchool'), subtitle: t('phoneToday.noSchoolSub') }
+        return { ...base, title: card.holiday ?? t('phoneToday.deck.noSchool'), subtitle: card.holiday ? t('phoneToday.deck.noSchool') : t('phoneToday.noSchoolSub') }
       case 'unavailable':
         return { ...base, title: t('phoneToday.unavailable'), subtitle: t('phoneToday.attendanceUnavailable'), action: board }
       case 'quiet':

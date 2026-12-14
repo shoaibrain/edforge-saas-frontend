@@ -6943,7 +6943,8 @@
       "head": {
         "today": "Today",
         "at": "{{subject}} {{time}}",
-        "notToday": "No period today"
+        "notToday": "No period today",
+        "noSchool": "No school today"
       },
       "students_one": "{{value}} student",
       "students_other": "{{value}} students",
@@ -6953,7 +6954,8 @@
         "notMarked": "Not marked",
         "take": "Take attendance",
         "of": "of {{total}} present",
-        "register": "See the register"
+        "register": "See the register",
+        "noSchool": "No school"
       },
       "month": {
         "label": "This month",

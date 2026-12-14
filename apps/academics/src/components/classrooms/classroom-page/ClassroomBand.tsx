@@ -70,14 +70,17 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
 
   // Head row: Today · Sunday 21 Mangsir · Science 10:30 · the topic.
   const headParts: string[] = [format(today, 'weekday')]
-  if (period?.kind === 'today') headParts.push(subject ? k('head.at', { subject, time: localDigits(periodClock(period.start), language) }) : localDigits(periodClock(period.start), language))
+  if (glance.dayOff) headParts.push(glance.dayOff.name ?? k('head.noSchool'))
+  else if (period?.kind === 'today') headParts.push(subject ? k('head.at', { subject, time: localDigits(periodClock(period.start), language) }) : localDigits(periodClock(period.start), language))
   else if (period?.kind === 'notToday') headParts.push(k('head.notToday'))
   if (glance.topic) headParts.push(glance.topic)
 
   const columns = []
 
-  // Attendance today: Not marked (with Take attendance), or how many came.
-  if (glance.taken === false) {
+  // Attendance today: none owed on a day off; Not marked (with Take attendance), or how many came.
+  if (glance.dayOff) {
+    columns.push(<PulseSection key="today" tone="blue" label={k('attendance.label')} value={k('attendance.noSchool')} caption={glance.dayOff.name ?? undefined} />)
+  } else if (glance.taken === false) {
     columns.push(
       <PulseSection
         key="today"

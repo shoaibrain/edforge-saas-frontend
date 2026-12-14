@@ -96,7 +96,7 @@ export type AttendanceCard =
   | { state: 'loading' }
   /** The school has no current school year. */
   | { state: 'no_year' }
-  | { state: 'no_school' }
+  | { state: 'no_school'; holiday?: string | null }
   | { state: 'unavailable' }
   /** The year has no classrooms yet. */
   | { state: 'no_classes' }
@@ -450,7 +450,7 @@ export function dueWeekOf(
 
 /** The part of the school-calendar read the two cards use; `exams` and `leave` are absent without access, null when failed. */
 export interface CalendarAhead {
-  blocks?: ReadonlyArray<{ blockName: string; startDate: string }> | null
+  blocks?: ReadonlyArray<{ blockName: string; startDate: string; endDate?: string }> | null
   exams?: ReadonlyArray<{ examName: string; startDate: string; status: string }> | null
   leave?: ReadonlyArray<{ date: string; count: number }> | null
 }
@@ -474,4 +474,10 @@ export function comingUpOf(cal: CalendarAhead | undefined, today: string): { dat
 export function staffAwayOf(cal: CalendarAhead | undefined, today: string): number | null {
   if (!cal || !Array.isArray(cal.leave)) return null
   return cal.leave.find((d) => d.date.slice(0, 10) === today)?.count ?? 0
+}
+
+/** The name of the calendar block (a holiday, a break) that covers today, if any. */
+export function holidayOf(cal: CalendarAhead | undefined, today: string): string | null {
+  const block = (cal?.blocks ?? []).find((b) => b.startDate.slice(0, 10) <= today && today <= (b.endDate ?? b.startDate).slice(0, 10))
+  return block?.blockName ?? null
 }

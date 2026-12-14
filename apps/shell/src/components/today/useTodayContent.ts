@@ -39,6 +39,7 @@ import {
   cashBankSplit,
   classesLeft,
   comingUpOf,
+  holidayOf,
   staffAwayOf,
   dueWeekOf,
   effectiveAttendanceMode,
@@ -145,7 +146,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     students: detail.studentsInYear,
   })
 
-  const attendance = attendanceCard({
+  const card = attendanceCard({
     status: year.isError ? 'failed' : detail.status,
     yearMissing: year.isSuccess && !year.data,
     classroomsInYear: detail.classroomsInYear,
@@ -153,6 +154,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     students: detail.students,
     mode,
   })
+  // On a day off, name the holiday (#1051).
+  const attendance: typeof card = card.state === 'no_school' ? { ...card, holiday: holidayOf(ahead.data, today) } : card
   const paid = fees.data ? fees.data.completed.count + fees.data.partiallyRefunded.count : 0
   const cards = todayDeck(
     persona,

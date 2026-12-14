@@ -18,6 +18,8 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { LOW_ATTENDANCE_THRESHOLD } from '../../../lib/school/students'
 import { ABSENT_RUN_DAYS, markTone, relationshipLabel } from '../../../lib/school/studentRecord'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useDayStatus } from '../../../hooks/useDayStatus'
+import { gradeLabel } from '../../classrooms/people/PeopleViews'
 import type { AttendanceStatus } from '../../../services/academics.service'
 import { RECORD_MARK_DAYS, type RecordGlance as Glance } from './useRecordGlance'
 import { useFeesDue } from './useFeesDue'
@@ -58,8 +60,11 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
   const { today, format } = useSchoolDate()
   const g = (key: string, o?: Record<string, unknown>) => t(`studentProfile.glance.${key}`, o)
   const { mark, absentRun, trend, report, home } = glance
+  const day = useDayStatus(schoolId, today, glance.canViewAttendance && !mark)
   const rate = trend ? Math.min(100, Math.round(trend.rate)) : null
   const guardians = student.guardians ?? []
+  const classCount = student.classrooms?.length ?? 0
+  const grade = student.currentEnrollment?.gradeLevel ?? student.currentGradeLevel
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="record-glance">
@@ -69,8 +74,9 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
             {glance.canViewAttendance && mark !== undefined && (
               <Row
                 label={g('attendance')}
-                value={mark ? attendanceStatusLabel(mark as AttendanceStatus) : g('notMarked')}
+                value={mark ? attendanceStatusLabel(mark as AttendanceStatus) : day?.school === false ? (day.name ?? t('p5.classroom.attendance.noSchool')) : g('notMarked')}
                 tone={mark ? markTone(mark) : MUTED}
+                caption={!mark && day?.school === false && day.name ? t('p5.classroom.attendance.noSchool') : undefined}
               />
             )}
             {home?.teacherName && <Row label={g('classTeacher')} value={home.teacherName} />}
@@ -112,6 +118,12 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
             <div className="py-2">
               <p className="text-base font-semibold text-text-primary">{home.name}</p>
               {home.teacherName && <p className="text-sm text-text-secondary">{g('teacherLine', { name: home.teacherName })}</p>}
+            </div>
+          ) : classCount > 0 ? (
+            // Subject classes only: no one classroom to name, so the grade and the classes, never "not in a classroom" (#1051).
+            <div className="py-2">
+              {grade && <p className="text-base font-semibold text-text-primary">{gradeLabel(grade, t)}</p>}
+              <p className="text-sm text-text-secondary">{t('studentsModule.phone.student.classCount', { count: classCount, value: formatNumber(classCount) })}</p>
             </div>
           ) : (
             <p className="py-2 text-sm text-text-secondary">{t('studentsModule.phone.student.noClasses')}</p>

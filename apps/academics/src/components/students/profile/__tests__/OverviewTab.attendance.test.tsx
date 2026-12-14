@@ -162,10 +162,11 @@ describe('Student record, today first (S8-10)', () => {
     expect(within(region('This term')).getByText('Not published yet')).toBeInTheDocument()
   })
 
-  it('names no class teacher or classroom from subject classes alone', () => {
+  it('names no class teacher from subject classes alone, and counts the classes instead of saying none (#1051)', () => {
     renderTab({ ...(student as object), classrooms: [{ classroomId: 'a', name: '5 A Maths', subject: 'Maths', teacherName: 'Hari KC' }, { classroomId: 'b', name: '5 A English', subject: 'English' }] } as never)
     expect(within(region('Today')).queryByText('Class teacher')).not.toBeInTheDocument()
-    expect(within(region('Classroom')).getByText('Not in a classroom yet')).toBeInTheDocument()
+    expect(within(region('Classroom')).queryByText('Not in a classroom yet')).not.toBeInTheDocument()
+    expect(within(region('Classroom')).getByText('2 classes')).toBeInTheDocument()
   })
 
   it('shows fees due today to a billing role only, never a made-up 0', () => {

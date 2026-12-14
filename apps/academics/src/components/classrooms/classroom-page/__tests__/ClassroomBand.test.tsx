@@ -47,6 +47,7 @@ const loading: ClassroomGlance = {
   isClassTeacher: false,
   names: undefined,
   taken: null,
+  dayOff: null,
   attendanceFailed: false,
   presentToday: undefined,
   period: undefined,
@@ -111,6 +112,14 @@ describe('ClassroomBand', () => {
     expect(go).toHaveBeenLastCalledWith({ tab: 'progress', mode: 'marks' })
     await userEvent.click(within(band).getByRole('link', { name: 'See who' }))
     expect(go).toHaveBeenLastCalledWith({ tab: 'people' })
+  })
+
+  it('on a holiday names it and offers no attendance (#1051)', () => {
+    glance = { ...full, taken: null, dayOff: { name: 'Bibah Panchami' }, period: { kind: 'notToday' } }
+    renderBand()
+    expect(screen.getAllByText(/Bibah Panchami/).length).toBeGreaterThan(0)
+    expect(screen.getByText('No school')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).toBeNull()
   })
 
   it('once today is taken, says how many came and links to the register', () => {

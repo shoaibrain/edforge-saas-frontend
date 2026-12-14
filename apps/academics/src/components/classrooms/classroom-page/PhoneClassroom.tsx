@@ -11,6 +11,7 @@
  *   today's attendance, the class, and progress. No cover image (no pictures
  *   on phone screens).
  */
+import { useDayStatus } from '../../../hooks/useDayStatus'
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -93,6 +94,7 @@ function TodayGroup({ section, schoolId, onTake }: { section: SectionResponseDto
   const { t, formatNumber } = useAcademicsI18n()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const records = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: !!schoolId })
+  const dayStatus = useDayStatus(schoolId, today)
   const marked = records.data ?? []
   const present = summarizeByBucket(marked.map((r) => r.status as AttendanceStatus)).present
   // Taken only once every student on the roster is marked (S3-02); part way shows how far.
@@ -104,6 +106,14 @@ function TodayGroup({ section, schoolId, onTake }: { section: SectionResponseDto
       : day.state === 'in_progress'
         ? { tone: 'warning' as const, label: t('classrooms.phone.ofMarked', { recorded: formatNumber(day.recorded), total: formatNumber(day.total) }) }
         : { tone: 'warning' as const, label: t('classrooms.phone.notTaken') }
+  // A day off owes no attendance: name it, and offer nothing to take (#1051).
+  if (dayStatus?.school === false) {
+    return (
+      <GroupedList header={t('classrooms.phone.todayGroup')}>
+        <ListRow icon={ClipboardCheck} title={dayStatus.name ?? t('p5.classroom.head.noSchool')} status={{ tone: 'neutral' as const, label: t('p5.classroom.attendance.noSchool') }} />
+      </GroupedList>
+    )
+  }
   return (
     <GroupedList header={t('classrooms.phone.todayGroup')}>
       <ListRow icon={ClipboardCheck} title={t('classrooms.progress.takeAttendance')} status={status} onPress={onTake} />
