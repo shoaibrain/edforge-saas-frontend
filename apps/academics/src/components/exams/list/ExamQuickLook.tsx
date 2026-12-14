@@ -34,7 +34,7 @@ const BTN = 'inline-flex h-10 items-center justify-center rounded-xl px-3.5 text
 export function ExamQuickLook({ ctx, exam, draftCards, readOnly, canDelete, staffName, onClose, returnFocus, onOpen, onDelete }: ExamQuickLookProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.list.quick.${key}`, o)
-  const papers = useExamCourses(exam.examId)
+  const papers = useExamCourses(exam.examId, ctx.schoolId)
   const items = papers.data?.items ?? []
   const day = (d: string) => formatSchoolDate(d, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })
   const term = termOf(exam, ctx.terms)

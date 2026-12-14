@@ -32,11 +32,11 @@ export const examCourseKeys = {
   list: (examId: string) => [...examCourseKeys.all, examId] as const,
 }
 
-export function useExamCourses(examId: string, enabled = true) {
+export function useExamCourses(examId: string, schoolId: string, enabled = true) {
   return useQuery<ExamCourseListResult, Error>({
     queryKey: examCourseKeys.list(examId),
-    queryFn: () => getExamCourses(examId),
-    enabled: enabled && !!examId,
+    queryFn: () => getExamCourses(examId, schoolId),
+    enabled: enabled && !!examId && !!schoolId,
     staleTime: 30 * 1000,
   })
 }
@@ -47,12 +47,12 @@ export function useExamCourses(examId: string, enabled = true) {
  * only, or exams past Draft). Shared keys with `useExamCourses`, so pages
  * never read the same exam twice.
  */
-export function useExamCoursesFor(examIds: readonly string[], enabled = true) {
+export function useExamCoursesFor(examIds: readonly string[], schoolId: string, enabled = true) {
   return useQueries({
     queries: examIds.map((examId) => ({
       queryKey: examCourseKeys.list(examId),
-      queryFn: () => getExamCourses(examId),
-      enabled: enabled && !!examId,
+      queryFn: () => getExamCourses(examId, schoolId),
+      enabled: enabled && !!examId && !!schoolId,
       staleTime: 5 * 60 * 1000,
     })),
     combine: (results) => ({
