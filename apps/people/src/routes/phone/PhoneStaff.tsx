@@ -45,6 +45,7 @@ import {
   focusRing,
   useListFilters,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSendInvitation } from '../../hooks/useStaff'
@@ -206,7 +207,7 @@ export function PhoneStaff() {
               return (
                 <MobileCardRow
                   key={r.id}
-                  leading={<RowInitials name={r.name} />}
+                  leading={<RowInitials name={r.name} src={personPicture('staff', r.id)} />}
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
                   trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}

@@ -34,6 +34,7 @@ import {
   useHigToast,
   type StatusChoiceOption,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { formatSchoolDate, formatSchoolTime, addIsoDays } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../../lib/i18n'
@@ -291,7 +292,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                   const e = entries[s.studentId]
                   const tone = e.status === 'absent' ? 'danger' : e.status === 'excused' || e.status === 'remote' ? 'info' : 'warning'
                   const label = [t(`attendance.status.${e.status}.label`), e.reason ? t(`classrooms.progress.roll.reason.${e.reason}`) : ''].filter(Boolean).join(' · ')
-                  return <ListRow key={s.studentId} title={s.name} leading={<Avatar decorative name={s.name} size="md" className="ring-0" />} status={{ tone, label }} />
+                  return <ListRow key={s.studentId} title={s.name} leading={<Avatar decorative name={s.name} src={personPicture('student', s.studentId)} size="md" className="ring-0" />} status={{ tone, label }} />
                 })}
               </GroupedList>
             )}
@@ -331,7 +332,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
                 return (
                   <MobileCardRow
                     className="relative"
-                    leading={<RollAvatar name={s.name} status={e.status} />}
+                    leading={<RollAvatar studentId={s.studentId} name={s.name} status={e.status} />}
                     title={
                       <button
                         type="button"
@@ -433,11 +434,11 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
 }
 
 /** Initials (no pictures in lists: the bandwidth rule) with a dot for an exception. */
-function RollAvatar({ name, status }: { name: string; status: RollStatus | null }) {
+function RollAvatar({ studentId, name, status }: { studentId: string; name: string; status: RollStatus | null }) {
   const dot = status ? DOT[status] : undefined
   return (
     <span className="relative block">
-      <Avatar decorative name={name} size="md" className="ring-0" />
+      <Avatar decorative name={name} src={personPicture('student', studentId)} size="md" className="ring-0" />
       {dot && <span aria-hidden="true" className={cn('absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-[rgb(var(--background-secondary))]', dot)} />}
     </span>
   )

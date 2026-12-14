@@ -10,7 +10,8 @@
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
-import { FilterSheet, GroupedList, ListFilterEmpty, ListRow, ListToolbar, MobileCardList, MobileCardRow, MobilePageFrame, decodeFilters, encodeFilters, useListFilters } from '@edforge/ui'
+import { Avatar, FilterSheet, GroupedList, ListFilterEmpty, ListRow, ListToolbar, MobileCardList, MobileCardRow, MobilePageFrame, decodeFilters, encodeFilters, useListFilters } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useAcademicsI18n, usePhoneNumber } from '../../../../lib/i18n'
 import { teacherStudentGroups, type TaughtStudentLike } from '../../../../lib/phone-list-filters'
 import type { StudentsModuleSearch } from '../../../../lib/school/students-search'
@@ -94,7 +95,7 @@ export function TeacherStudents({ fallback }: { fallback: ReactNode }) {
             {s.students.map((x) => (
               <ListRow
                 key={x.key}
-                initials={x.name}
+                leading={<Avatar decorative name={x.name} src={personPicture('student', x.studentId)} size="md" className="ring-0" />}
                 title={x.name}
                 subtitle={x.roll ? t('phoneLists.students.roll', { value: x.roll }) : undefined}
                 status={x.absent ? { tone: 'danger', label: t('phoneLists.students.absentToday') } : undefined}

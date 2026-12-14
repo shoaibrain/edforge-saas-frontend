@@ -38,6 +38,7 @@ import {
   cardSlots,
   type FilterValue,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { House, Plus, UserPlus } from 'lucide-react'
 import { useAcadFlag, useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -198,7 +199,7 @@ function SchoolStudents() {
           <GroupedList key={`${g.grade}-${i}`} header={gradeLabel(g.grade)}>
             {g.rows.map((s) => {
               const slots = cardSlots(spec.fields, s)
-              return <MobileCardRow key={s.studentId} leading={<RowInitials name={studentName(s)} />} title={slots.title} meta={slots.meta} {...open(s.studentId)} />
+              return <MobileCardRow key={s.studentId} leading={<RowInitials name={studentName(s)} src={personPicture('student', s.studentId)} />} title={slots.title} meta={slots.meta} {...open(s.studentId)} />
             })}
           </GroupedList>
         ))

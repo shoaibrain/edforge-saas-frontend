@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { FileDown, ListOrdered, UserPlus } from 'lucide-react'
 import { Avatar, GroupedList, ListRow, MobileCardList, MobileCardRow, SearchBar, StatusBadge } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { PeopleRow, TodayStatus } from '../../../lib/people-insights'
 
@@ -49,7 +50,7 @@ export function PhonePeople({ rows, loading, canAdd, canNumber, onStep }: PhoneP
         header={rows.length > 0 ? t('classrooms.phone.studentsCount', { count: rows.length, value: formatNumber(rows.length) }) : undefined}
         renderRow={(r) => (
           <MobileCardRow
-            leading={<Avatar decorative name={r.name} size="md" className="ring-0" />}
+            leading={<Avatar decorative name={r.name} src={personPicture('student', r.studentId)} size="md" className="ring-0" />}
             title={r.name}
             meta={r.number ? t('classrooms.phone.number', { number: r.number }) : undefined}
             trailing={TODAY_TONE[r.today] ? <StatusBadge tone={TODAY_TONE[r.today]}>{t(`attendance.status.${r.today === 'partial' ? 'half_day' : r.today}.label`)}</StatusBadge> : undefined}

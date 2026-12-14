@@ -43,6 +43,7 @@ import {
   encodeFilters,
   useListFilters,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolConfig, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
 import { buildRegister, calendarKindOf, dayStatusOf, inToday, jobKey, schoolMonthOf, type AttendanceSearch, type DayStatus, type RegisterLine } from '../../lib/people'
@@ -194,7 +195,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
         {rows.map((l) => (
           <MobileCardRow
             key={l.row.id}
-            leading={<RowInitials name={l.row.name} />}
+            leading={<RowInitials name={l.row.name} src={personPicture('staff', l.row.id)} />}
             title={l.row.name}
             meta={meta(l)}
             trailing={pill(l)}

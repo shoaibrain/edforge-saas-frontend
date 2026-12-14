@@ -46,6 +46,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { owedSummary, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
@@ -217,7 +218,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
               const row = accountRow(a)
               return (
                 <MobileCardRow
-                  leading={<RowInitials name={nameOf(a)} />}
+                  leading={<RowInitials name={nameOf(a)} src={personPicture('student', a.studentId)} />}
                   {...cardSlots(spec.fields, row)}
                   href={spec.rowHref(row)}
                   onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: a.studentId }, search: {} as never })}

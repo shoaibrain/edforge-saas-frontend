@@ -527,7 +527,7 @@ export function AddStudentPage() {
                           <span className="flex flex-wrap gap-2.5">
                             {h.children.map((c) => (
                               <span key={c.studentId} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
-                                <UserAvatar userName={`${c.firstName} ${c.lastName}`} size="sm" />
+                                <UserAvatar userId={c.studentId} userName={`${c.firstName} ${c.lastName}`} size="sm" />
                                 {c.firstName} {c.lastName}
                                 <span className="inline-flex h-5 items-center rounded-md bg-[rgb(var(--tint-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(c.currentGradeLevel, t)}</span>
                               </span>

@@ -25,6 +25,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
 import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { appLinkClick } from '@edforge/config/school-context-channel'
@@ -213,7 +214,7 @@ function DesktopStudentAccount() {
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar decorative name={name} size="lg" />
+          <Avatar decorative name={name} src={personPicture('student', studentId)} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">

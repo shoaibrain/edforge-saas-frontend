@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { Avatar, BandAction, CursorPager, EmptyState, Flag, InlineAlert, Pager, PillSelect, PulseBand, PulseSection, QuickLookBlock, QuickLookLine, QuickLookPanel, SearchPill, StackBar, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { Input, Textarea } from '@edforge/ui/forms'
 import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -173,7 +174,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
                     >
                       <TableCell className="px-3 py-2.5">
                         <span className="flex items-center gap-2.5">
-                          <Avatar decorative name={name} size="sm" />
+                          <Avatar decorative name={name} src={personPicture('student', c.studentId)} size="sm" />
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
                             {c.studentIdentity?.emisStudentId && <span className="block text-xs text-[rgb(var(--text-secondary))]">{k('emis', { id: c.studentIdentity.emisStudentId })}</span>}

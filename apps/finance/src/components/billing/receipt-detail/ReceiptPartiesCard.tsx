@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, FileText } from 'lucide-react'
 import { Avatar } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import type { Receipt } from '@edforge/types'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
@@ -51,7 +52,7 @@ export function ReceiptPartiesCard({ receipt, showAccountLink = true }: ReceiptP
 
   const child = (
     <>
-      <Avatar decorative name={receipt.studentName} size="sm" />
+      <Avatar decorative name={receipt.studentName} src={personPicture('student', receipt.studentId)} size="sm" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{receipt.studentName}</span>
         {receipt.studentNumber && (

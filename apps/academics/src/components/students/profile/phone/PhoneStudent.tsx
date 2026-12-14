@@ -16,6 +16,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { CreditCard, House, Phone } from 'lucide-react'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, Sparkline, lateSeverity, type MoreMenuItem } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useResourcePermissions } from '@edforge/abac'
 import { useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
@@ -80,7 +81,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
     <MobilePageFrame
       title={student.fullName}
       subtitle={line}
-      leading={<Avatar decorative name={student.fullName} size="xl" className="ring-0" />}
+      leading={<Avatar decorative name={student.fullName} src={personPicture('student', student.studentId)} size="xl" className="ring-0" />}
       chrome="pushed"
       back={back}
       trailing={more.length ? <MoreMenu label={k('more')} items={more} /> : undefined}

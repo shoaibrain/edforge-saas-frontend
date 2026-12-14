@@ -8,6 +8,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { Avatar } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { isHalfDay, leaveTypeKey, type LeaveRow } from '../../lib/people'
 import { Chip } from '../people-ui/parts'
 import { daysAgo } from '../staff-list/quick-action'
@@ -19,7 +20,7 @@ export function LeavePerson({ row }: { row: LeaveRow }) {
   const l = row.leave
   return (
     <span className="flex items-center gap-3">
-      <Avatar decorative name={l.staffName || '?'} size="sm" />
+      <Avatar decorative name={l.staffName || '?'} src={personPicture('staff', l.staffId)} size="sm" />
       <span className="min-w-0">
         <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{l.staffName}</b>
         {l.reason && <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">“{l.reason}”</span>}

@@ -5,8 +5,8 @@
 import type { Locator, Page, Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, payment, SCHOOL_ID } from '../../fixtures/finance'
-import { mockPeopleApi, staff } from '../../fixtures/people'
-import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
+import { mockPeopleApi, PEOPLE_LEAVE, staff } from '../../fixtures/people'
+import { mockAcademicsApi, ACADEMICS_ROSTER, ACADEMICS_SECTION_ID } from '../../fixtures/academics'
 import { avatarUrl } from '../../../packages/ui/src/avatar'
 
 const STU_A = 'a1a1a1a1-0000-4000-8000-000000000001'
@@ -91,6 +91,9 @@ test.describe('Avatars: finance (Accountant)', () => {
     await expectPicture(pictureOf(page, 'Aarav Sharma'), avatarUrl('student', STU_A))
     await expectPicture(pictureOf(page, 'Bhavna Poudel'), avatarUrl('student', STU_B))
     await expect(page.locator('img[alt="Chandra Thapa"]')).toHaveCount(0)
+
+    await page.goto('/finance/payments/pay-ob/receipt')
+    await expectPicture(pictureOf(page, 'Aarav Sharma'), avatarUrl('student', STU_A))
   })
 })
 
@@ -102,6 +105,7 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
         staff({ staffId: STAFF_A, firstName: 'Anita', lastSurname: 'Gurung', email: 'anita.gurung@e2e.edforge.test', userId: 'e2e-tenant-admin' }),
         staff({ staffId: STAFF_B, firstName: 'Bikash', lastSurname: 'Rai', email: 'bikash.rai@e2e.edforge.test', role: 'principal' }),
       ],
+      leave: [{ ...PEOPLE_LEAVE[0], staffId: STAFF_A, staffName: 'Anita Gurung' }],
     })
     // The signed-in user is linked to Anita's staff record.
     await page.route('**/api/users/e2e-tenant-admin', (route) =>
@@ -113,6 +117,10 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
 
   test('People overview, staff directory and staff detail show staff pictures @smoke', async ({ page }) => {
     await page.goto('/people')
+    await expectPicture(pictureOf(page, 'Anita Gurung'), avatarUrl('staff', STAFF_A))
+    await expectPicture(page.locator(`img[src="${avatarUrl('staff', STAFF_A)}"]`).first(), avatarUrl('staff', STAFF_A))
+
+    await page.goto('/people/leave')
     await expectPicture(pictureOf(page, 'Anita Gurung'), avatarUrl('staff', STAFF_A))
 
     await page.goto('/people/staff')
@@ -139,7 +147,7 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
     await expect(page.locator(`main img[src="${mine}"]`).first()).toBeVisible()
   })
 
-  test('Academics students list shows student pictures @smoke', async ({ page }) => {
+  test('Academics students list and classroom People tab show student pictures @smoke', async ({ page }) => {
     await mockAcademicsApi(page, {
       students: [
         { ...ACADEMICS_ROSTER[0], id: STU_A, studentId: STU_A },
@@ -149,5 +157,8 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
     await page.goto('/academics/students')
     await expectPicture(pictureOf(page, 'Aarav Sharma'), avatarUrl('student', STU_A))
     await expectPicture(pictureOf(page, 'Bhavna Poudel'), avatarUrl('student', STU_B))
+
+    await page.goto(`/academics/classrooms/${ACADEMICS_SECTION_ID}?tab=people`)
+    await expectPicture(pictureOf(page, 'Aarav Sharma'), avatarUrl('student', STU_A))
   })
 })

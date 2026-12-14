@@ -17,6 +17,7 @@ import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@
 import { useTranslation } from '@edforge/i18n'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { personPicture } from '@edforge/ui/avatar'
 import {
   Avatar,
   Button,
@@ -316,7 +317,7 @@ export default function PeopleSettingsPage() {
           peek={
             single ? (
               <span className="flex min-w-0 items-center gap-2">
-                <Avatar name={personName(single)} src={single.avatarUrl} size="sm" aria-hidden />
+                <Avatar name={personName(single)} src={personPicture('user', single.userId, single.avatarUrl)} size="sm" aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{personName(single)}</span>
                   <span className="block truncate text-2xs text-[rgb(var(--text-tertiary))]">

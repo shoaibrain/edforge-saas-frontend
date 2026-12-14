@@ -35,6 +35,7 @@ import {
   StickySaveBar,
   cn,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { markSavedLine } from './saved-line'
@@ -302,7 +303,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                   <MobileCardRow
                     key={e.enrollmentId}
                     className={cn(focused === e.enrollmentId && 'bg-[rgb(var(--tint-soft)/0.4)]')}
-                    leading={<Avatar decorative name={name} size="md" className="ring-0" />}
+                    leading={<Avatar decorative name={name} src={personPicture('student', e.studentId)} size="md" className="ring-0" />}
                     title={name}
                     meta={meta}
                     control={field}

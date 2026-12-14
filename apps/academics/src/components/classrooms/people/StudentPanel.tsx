@@ -146,7 +146,7 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
-      <UserAvatar userName={name} size="sm" />
+      <UserAvatar userId={guardian.guardianId} userName={name} size="sm" />
       <span className="min-w-0 flex-1">
         <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>{' '}
         <span className="text-[rgb(var(--text-tertiary))]">

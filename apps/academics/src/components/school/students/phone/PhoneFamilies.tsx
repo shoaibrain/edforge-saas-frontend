@@ -11,6 +11,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Avatar, AvatarStack, Button, EmptyState, GroupedList, ListRow, MobilePageFrame, SearchBar } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useAcademicsI18n, usePhoneNumber } from '../../../../lib/i18n'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { useCanListFamilies, useFamilies, useFamilySearch } from '../../../../hooks/useFamily'
@@ -71,7 +72,7 @@ export function PhoneFamilies() {
               {hits.map((f) => (
                 <ListRow
                   key={f.familyId}
-                  leading={<AvatarStack people={f.children.map((c) => ({ name: `${c.firstName} ${c.lastName}` }))} max={2} label={f.name} />}
+                  leading={<AvatarStack people={f.children.map((c) => ({ name: `${c.firstName} ${c.lastName}`, src: personPicture('student', c.studentId) }))} max={2} label={f.name} />}
                   title={f.name}
                   subtitle={
                     f.inFamily === false

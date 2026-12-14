@@ -68,7 +68,7 @@ export function classroomsListSpec(ctx: ClassroomsSpecContext): ListSpec<Classro
       value: (r) =>
         r.teacherName && r.teacherName !== '—' ? (
           <span className="flex min-w-0 items-center gap-2">
-            <UserAvatar userName={r.teacherName} size="sm" />
+            <UserAvatar userId={r.teacherId} role="staff" userName={r.teacherName} size="sm" />
             <span className="truncate font-medium text-[rgb(var(--text-primary))]">{r.teacherName}</span>
           </span>
         ) : (

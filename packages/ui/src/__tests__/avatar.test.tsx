@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { fireEvent, render } from '@testing-library/react'
 import { avatarUrl, personPicture, sha256Hex } from '../avatar'
 import { Avatar } from '../components/Avatar'
+import { RowInitials } from '../components/hig/GroupedList'
 import { IdentityCell } from '../components/IdentityCell'
 
 const STUDENT = '6f1c2a3e-1b2c-4d5e-8f90-123456789abc'
@@ -139,5 +140,19 @@ describe('<Avatar> names (R1)', () => {
       expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
       unmount()
     }
+  })
+
+  it('RowInitials renders an image when src is given and falls back to Monogram on error', () => {
+    const { container, rerender } = render(<RowInitials name="Asha Rai" src="/avatar/v1/staff/abc" />)
+    const img = container.querySelector('img')
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('src', '/avatar/v1/staff/abc')
+    fireEvent.error(img!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="AR"]')).not.toBeNull()
+
+    rerender(<RowInitials name="Bikram Thapa" />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="BT"]')).not.toBeNull()
   })
 })

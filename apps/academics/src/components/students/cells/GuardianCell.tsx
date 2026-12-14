@@ -105,7 +105,7 @@ export function GuardianCell({ guardians }: { guardians?: GuardianDto[] }) {
                 boxShadow: `0 0 0 2px rgb(var(--background-secondary))${g.isPrimary ? ', 0 0 0 3px rgb(var(--accent-enrollment))' : ''}`,
               }}
             >
-              <UserAvatar userName={`${g.firstName} ${g.lastName}`} size="sm" />
+              <UserAvatar userId={g.guardianId} userName={`${g.firstName} ${g.lastName}`} size="sm" />
             </span>
           ))}
           {extra > 0 && (
@@ -150,7 +150,7 @@ export function GuardianCell({ guardians }: { guardians?: GuardianDto[] }) {
             <ul>
               {sorted.map((g) => (
                 <li key={guardianSeed(g)} className="flex items-center gap-2.5 px-3 py-2 border-b last:border-b-0 border-[rgb(var(--border-secondary)/0.4)]">
-                  <UserAvatar userName={`${g.firstName} ${g.lastName}`} size="sm" />
+                  <UserAvatar userId={g.guardianId} userName={`${g.firstName} ${g.lastName}`} size="sm" />
                   <div className="min-w-0">
                     <div className="text-xs font-medium truncate text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</div>
                     <div className="flex items-center gap-2 flex-wrap mt-0.5">

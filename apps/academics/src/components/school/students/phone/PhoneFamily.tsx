@@ -12,6 +12,7 @@ import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Phone } from 'lucide-react'
 import { Avatar, EmptyState, GroupedList, ListRow, MobilePageFrame, MoreMenu, buttonVariants, lateSeverity } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useResourcePermissions } from '@edforge/abac'
 import { useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { appLinkClick } from '@edforge/config/school-context-channel'
@@ -109,7 +110,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
               return (
                 <ListRow
                   key={c.studentId}
-                  leading={<Avatar decorative name={c.name} size="md" className="ring-0" />}
+                  leading={<Avatar decorative name={c.name} src={personPicture('student', c.studentId)} size="md" className="ring-0" />}
                   title={c.name}
                   subtitle={[c.grade ? gradeName(c.grade, t) : '', c.number ? t('studentsModule.phone.number', { number: c.number }) : ''].filter(Boolean).join(' · ') || undefined}
                   status={group === 'left' || group === 'pending' || group === 'suspended' ? { tone: group === 'suspended' ? 'danger' : group === 'pending' ? 'warning' : 'neutral', label: t(`school.students.status.${group}`) } : undefined}

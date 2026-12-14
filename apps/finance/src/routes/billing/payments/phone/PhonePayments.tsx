@@ -47,6 +47,7 @@ import {
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
+import { personPicture } from '@edforge/ui/avatar'
 import { useAcademicYears, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -208,7 +209,7 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   const row = (p: Payment) => (
     <MobileCardRow
       key={p.id}
-      leading={<RowInitials name={who(p)} />}
+      leading={<RowInitials name={who(p)} src={personPicture('student', p.studentId)} />}
       {...cardSlots(spec.fields, p)}
       href={spec.rowHref(p)}
       onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } })}

@@ -5,6 +5,7 @@
  * one request per receipt with its idempotency key kept on retry.
  */
 import { useState } from 'react'
+import { personPicture } from '@edforge/ui/avatar'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -119,7 +120,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
       >
         <GroupedList aria-label={k('payer')}>
           <ListRow
-            leading={<Avatar decorative name={name || '?'} size="lg" className="ring-0" />}
+            leading={<Avatar decorative name={name || '?'} src={personPicture('student', child?.studentId ?? p.payerAccount?.studentId)} size="lg" className="ring-0" />}
             title={<b className="font-semibold">{name}</b>}
             subtitle={child?.grade ? gradeLabelOf(child.grade, t) : undefined}
             value={
@@ -304,7 +305,7 @@ function FindStudent({ schoolId, onPick }: { schoolId: string; onPick: (s: { stu
           onRetry={() => void results.refetch()}
           renderRow={(s) => (
             <MobileCardRow
-              leading={<Avatar decorative name={s.fullName} size="md" className="ring-0" />}
+              leading={<Avatar decorative name={s.fullName} src={personPicture('student', s.studentId)} size="md" className="ring-0" />}
               title={s.fullName}
               meta={[s.currentGradeLevel ? gradeLabelOf(s.currentGradeLevel, t) : '', s.studentNumber ? k('number', { number: s.studentNumber }) : ''].filter(Boolean).join(' · ')}
               onPress={() => onPick(s)}
