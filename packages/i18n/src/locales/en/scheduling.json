@@ -36,6 +36,8 @@
       "unnamed": "Some periods are outside the hours this bell can use. Move them inside the hours."
     },
     "noClassPeriod": "A bell needs at least one class period, not only breaks.",
+    "periodsOverlap": "{{first}} ({{firstTime}}) and {{second}} ({{secondTime}}) overlap. Change their times so they do not overlap.",
+    "periodsOverlapUnnamed": "Two periods in this bell overlap. Change their times so they do not overlap.",
     "nameTaken": "Another bell already has this name. Pick a different name.",
     "writeContended": "Someone else changed the bells at the same moment. Nothing was saved. Try again.",
     "backdatedSwap": "This bell starts on {{date}}, before today, so it would end other bells in the past. Nothing was saved.",

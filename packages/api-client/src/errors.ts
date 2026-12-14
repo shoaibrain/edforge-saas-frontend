@@ -52,7 +52,7 @@ export function readApiError(err: unknown): ApiErrorInfo {
 }
 
 /** The few `errorCode` values that are domain codes rather than the HTTP status name. */
-export const DOMAIN_ERROR_CODES: readonly string[] = ['BLOCK_CONFLICTS_OPERATOR_DATES', 'NO_CURRENT_AY', 'SCHOOL_ID_MISMATCH']
+export const DOMAIN_ERROR_CODES: readonly string[] = ['BLOCK_CONFLICTS_OPERATOR_DATES', 'NO_CURRENT_AY', 'SCHOOL_ID_MISMATCH', 'PAPER_SITTING_INVALID', 'BLOCK_VERSION_CONFLICT']
 
 /** The domain code: `code`, else an allow-listed `errorCode`, else null. */
 export function readDomainCode(err: unknown): string | null {

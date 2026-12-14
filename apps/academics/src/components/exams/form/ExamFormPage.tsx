@@ -10,6 +10,7 @@
  * applies the paper diff (a parts change creates the new paper first, then
  * deletes the old one, carrying its learning standards; B8).
  */
+import { readDomainCode } from '@edforge/api-client/errors'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -203,12 +204,14 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   }
   const failureItem = (p: PaperDraft, error: unknown): ErrorSummaryItem => {
     const parsed = parseApiError(error)
-    const known = parsed.code ? t(`examModule.errors.${parsed.code}`, { defaultValue: '' }) : ''
+    const code = parsed.code ?? readDomainCode(error)
+    const known = code ? t(`examModule.errors.${code}`, { defaultValue: '' }) : ''
     return { fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: p.courseName, reason: known || parsed.message }) }
   }
   const examError = (error: unknown) => {
     const parsed = parseApiError(error)
-    const known = parsed.code ? t(`examModule.errors.${parsed.code}`, { defaultValue: '' }) : ''
+    const code = parsed.code ?? readDomainCode(error)
+    const known = code ? t(`examModule.errors.${code}`, { defaultValue: '' }) : ''
     setServerErrors([{ fieldId: 'sec-type', message: known || parsed.message }])
   }
 

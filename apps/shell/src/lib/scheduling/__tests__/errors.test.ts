@@ -30,6 +30,8 @@ const cases: Array<[string, number, Record<string, unknown>, ReturnType<typeof s
   ['BELL_PERIOD_OUTSIDE_HOURS school', 400, { code: 'BELL_PERIOD_OUTSIDE_HOURS', meta: { hoursOf: 'school', startTime: '10:00', endTime: '16:00', periods: [{ classPeriodName: 'P1', startTime: '09:00', endTime: '09:40' }, { classPeriodName: 'P8', startTime: '16:00', endTime: '16:40' }] } }, { key: 'scheduling:errors.periodOutsideHours.school', values: { periods: 'P1 (09:00–09:40), P8 (16:00–16:40)', start: '10:00', end: '16:00', count: 2 } }],
   ['BELL_PERIOD_OUTSIDE_HOURS without meta', 400, { code: 'BELL_PERIOD_OUTSIDE_HOURS' }, { key: 'scheduling:errors.periodOutsideHours.unnamed' }],
   ['BELL_NO_CLASS_PERIOD', 400, { code: 'BELL_NO_CLASS_PERIOD', meta: { hoursOf: 'school', periods: [] } }, { key: 'scheduling:errors.noClassPeriod' }],
+  ['BELL_PERIODS_OVERLAP', 409, { code: 'BELL_PERIODS_OVERLAP', meta: { periods: [{ classPeriodName: 'P1', startTime: '09:00', endTime: '09:40' }, { classPeriodName: 'P2', startTime: '09:30', endTime: '10:10' }] } }, { key: 'scheduling:errors.periodsOverlap', values: { first: 'P1', firstTime: '09:00–09:40', second: 'P2', secondTime: '09:30–10:10' } }],
+  ['BELL_PERIODS_OVERLAP without meta', 409, { code: 'BELL_PERIODS_OVERLAP' }, { key: 'scheduling:errors.periodsOverlapUnnamed' }],
   ['BELL_NAME_TAKEN', 409, { code: 'BELL_NAME_TAKEN', meta: { bellScheduleId: 'b2' } }, { key: 'scheduling:errors.nameTaken' }],
   ['BELL_WRITE_CONTENDED', 409, { code: 'BELL_WRITE_CONTENDED' }, { key: 'scheduling:errors.writeContended' }],
   ['BELL_BACKDATED_SWAP', 409, { code: 'BELL_BACKDATED_SWAP', meta: { effectiveDate: '2026-12-10', bellScheduleIds: ['b1'] } }, { key: 'scheduling:errors.backdatedSwap', values: { date: '2026-12-10' } }],

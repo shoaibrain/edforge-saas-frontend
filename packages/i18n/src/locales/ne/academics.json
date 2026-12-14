@@ -3243,6 +3243,7 @@
         "teacherClashPending": "घण्टी राखेपछि शिक्षक ठोक्किने जाँच हुन्छ",
         "teacherFree": "राखिएका घण्टीमा शिक्षकहरू खाली छन्",
         "teacherClash": "{{teacher}} ले {{day}}, {{period}} मा {{classroom}} पढाउँछन्।",
+        "periodOutsideBell": "यो घण्टी {{bell}} मा छैन। त्यही तालिकाको घण्टी छान्नुहोस्, वा पहिले तालिकामा थप्नुहोस्।",
         "roomClashPending": "कोठा र घण्टी छानेपछि कोठा ठोक्किने जाँच हुन्छ",
         "roomFree": "राखिएका घण्टीमा कोठा खाली छ",
         "roomClash": "{{day}}, {{period}} मा कोठामा {{classroom}} छ।",

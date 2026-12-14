@@ -3243,6 +3243,7 @@
         "teacherClashPending": "Teacher clashes are checked once periods are placed",
         "teacherFree": "Teachers are free at the placed periods",
         "teacherClash": "{{teacher}} teaches {{classroom}} on {{day}}, {{period}}.",
+        "periodOutsideBell": "{{bell}} does not include this period. Choose a period from that bell, or add it to the bell first.",
         "roomClashPending": "Room clashes are checked once a room and periods are chosen",
         "roomFree": "The room is free at the placed periods",
         "roomClash": "The room has {{classroom}} on {{day}}, {{period}}.",

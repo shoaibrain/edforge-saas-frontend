@@ -24,7 +24,7 @@ const auth = vi.hoisted(() => ({ admin: true }))
 
 vi.mock('@edforge/abac', () => {
   const allowed = (_action: string, _resource: string) => true
-  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+  return { useAcadFlag: () => false, usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
 })
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),

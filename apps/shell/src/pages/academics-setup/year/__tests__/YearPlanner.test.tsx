@@ -32,7 +32,7 @@ vi.mock('@edforge/abac', () => {
       : resource === 'calendar' || resource === 'grades' || resource === 'enrollment'
         ? perms[resource]
         : true
-  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+  return { useAcadFlag: () => false, usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
 })
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
