@@ -7,6 +7,8 @@ import type * as UI from '@edforge/ui'
 import { StudentReportsPage } from '../StudentReportsPage'
 
 let archetype = 'PABSON'
+let calendar = 'gregorian'
+let yearName = '2083'
 let snapshots: unknown[] = []
 const create = vi.fn()
 const preflight = vi.fn()
@@ -26,7 +28,7 @@ vi.mock('@edforge/ui', async (importOriginal) => {
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: calendar } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
@@ -34,7 +36,7 @@ vi.mock('../../YearChip', () => ({ YearChip: () => <span>year chip</span> }))
 vi.mock('../../../reports/government-reports.helpers', () => ({ triggerBrowserDownload: vi.fn() }))
 vi.mock('../../../../hooks/useSchool', () => ({
   useSchoolProfile: () => ({ data: { emisSchoolCode: '123456789' } }),
-  useAcademicYears: () => ({ data: [{ yearId: 'y83', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y83', name: yearName, isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083', isCurrent: true } }),
 }))
 let moves: { items: unknown[]; counts: { entries: number; exits: number } | null; isLoading: boolean; error: unknown } = { items: [], counts: null, isLoading: false, error: null }
@@ -73,6 +75,8 @@ vi.mock('../useStudentsData', () => ({
 
 beforeEach(() => {
   archetype = 'PABSON'
+  calendar = 'gregorian'
+  yearName = '2083'
   snapshots = []
   for (const m of [create, preflight, getDownload, transition, download, apiGet, movementsAsked, classroomsAsked]) m.mockReset()
   moves = { items: [], counts: null, isLoading: false, error: null }
@@ -94,6 +98,14 @@ describe('StudentReportsPage', () => {
     await user.click(within(census).getByRole('button', { name: 'Make it' }))
     expect(create).toHaveBeenCalledWith({ templateId: 'IEMIS_NPL_CEHRD_FLASH_I', academicYearBs: '2083', schoolId: 'school-1' })
     expect(within(card(/Outcomes and attendance, 2083/)).getByRole('button', { name: 'Make it' })).toBeEnabled()
+  })
+
+  it('names the return for the school year in BS, not the AD year in the academic year name', () => {
+    calendar = 'bikram_sambat'
+    yearName = '2026 Academic Year'
+    render(<StudentReportsPage />)
+    expect(card(/Enrollment census, 2083/)).toBeInTheDocument()
+    expect(card(/Outcomes and attendance, 2083/)).toBeInTheDocument()
   })
 
   it('shows the latest version with its status, actions and the submissions list', async () => {

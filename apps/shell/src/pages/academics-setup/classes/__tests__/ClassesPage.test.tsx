@@ -277,6 +277,14 @@ describe('grade form (DeskGradeForm)', () => {
     renderPage()
     expect(await screen.findByRole('link', { name: 'Add a Nursery classroom, opens the new classroom form' })).toHaveAttribute('href', '/academics/classrooms/create?grade=NUR')
   })
+
+  it('leaves Add a classroom off the grade form for someone who may edit grades but not create classrooms', async () => {
+    perms.granted = new Set(['view:scheduling', 'edit:gradelevels'])
+    route.search = { grade: 'NUR' }
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Add a Nursery classroom/ })).not.toBeInTheDocument()
+  })
 })
 
 describe('phone (PhoneClasses)', () => {
@@ -302,6 +310,14 @@ describe('phone (PhoneClasses)', () => {
     expect(screen.queryByRole('link', { name: /Grade 11/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /to check/i })).not.toBeInTheDocument()
     expect(screen.getAllByText('No classroom yet')).toHaveLength(2)
+  })
+
+  it('leaves Add a classroom off the grade sheet for someone who may not create classrooms', async () => {
+    perms.granted = new Set(['view:scheduling', 'edit:gradelevels'])
+    route.search = { grade: 'NUR' }
+    renderPage()
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).queryByRole('link', { name: 'Add a classroom' })).not.toBeInTheDocument()
   })
 
   it('opens the grade sheet and saves from it', async () => {

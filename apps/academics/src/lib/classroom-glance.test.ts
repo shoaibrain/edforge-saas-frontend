@@ -10,6 +10,8 @@ import {
   periodToday,
   takenToday,
   termMarks,
+  termExamPaper,
+  examMarksSearch,
   termOf,
   timetableOf,
 } from './classroom-glance'
@@ -186,5 +188,44 @@ describe('Progress', () => {
       { studentId: 'b', termId: 't3', isFinal: true, assignments: [{ earnedPoints: 7 }] },
     ]
     expect(termMarks(grades, 't3', ['a', 'b']).allFinal).toBe(true)
+  })
+})
+
+describe('termExamPaper', () => {
+  const exams = [
+    { examId: 'e1', termId: 't3', gradeLevels: ['6', '7'] },
+    { examId: 'e2', termId: 't2', gradeLevels: ['7'] },
+  ]
+  const papers = new Map([
+    ['e1', [{ examCourseId: 'ec-sci', courseId: 'c-sci' }]],
+    ['e2', [{ examCourseId: 'ec-old', courseId: 'c-math' }]],
+  ])
+
+  it('finds the course paper in the term exam for the class grade', () => {
+    const found = termExamPaper(exams, papers, { termId: 't3', courseId: 'c-sci', grade: '7' })
+    expect(found).toEqual({ kind: 'paper', examId: 'e1', examCourseId: 'ec-sci', grade: '7' })
+    expect(examMarksSearch(found as Extract<typeof found, { kind: 'paper' }>, 'sec-1')).toEqual({ tab: 'marks', paper: 'ec-sci', section: 'sec-1', grade: '7' })
+  })
+
+  it('prefers the final exam when the term has more than one', () => {
+    const two = [{ examId: 'unit', termId: 't3', examType: 'unit_test' }, { examId: 'final', termId: 't3', examType: 'final' }]
+    const both = new Map([
+      ['unit', [{ examCourseId: 'ec-u', courseId: 'c-sci' }]],
+      ['final', [{ examCourseId: 'ec-f', courseId: 'c-sci' }]],
+    ])
+    expect(termExamPaper(two, both, { termId: 't3', courseId: 'c-sci', grade: null })).toMatchObject({ examId: 'final' })
+  })
+
+  it('says noPaper when the term exam has none for this course, and ignores other terms', () => {
+    expect(termExamPaper(exams, papers, { termId: 't3', courseId: 'c-math', grade: '7' })).toEqual({ kind: 'noPaper' })
+  })
+
+  it('says noExam when no exam covers the term and grade', () => {
+    expect(termExamPaper(exams, papers, { termId: 't3', courseId: 'c-sci', grade: '9' })).toEqual({ kind: 'noExam' })
+    expect(termExamPaper(exams, papers, { termId: 't1', courseId: 'c-sci', grade: '7' })).toEqual({ kind: 'noExam' })
+  })
+
+  it('waits while the exam papers are still loading', () => {
+    expect(termExamPaper(exams, new Map(), { termId: 't3', courseId: 'c-sci', grade: '7' })).toBeUndefined()
   })
 })

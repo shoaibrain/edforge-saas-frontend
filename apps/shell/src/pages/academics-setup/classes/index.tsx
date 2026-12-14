@@ -95,11 +95,11 @@ function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom
     return (
       <>
         <PhoneClasses {...view} back={back} />
-        {open !== undefined && <Sheet data={data} schoolId={schoolId} code={open} yearName={yearName} onClose={() => go()} />}
+        {open !== undefined && <Sheet data={data} schoolId={schoolId} code={open} yearName={yearName} canAddClassroom={canAddClassroom} onClose={() => go()} />}
       </>
     )
   }
-  if (open !== undefined) return <Form data={data} schoolId={schoolId} code={open} yearName={yearName} onClose={() => go()} />
+  if (open !== undefined) return <Form data={data} schoolId={schoolId} code={open} yearName={yearName} canAddClassroom={canAddClassroom} onClose={() => go()} />
   return <DeskClasses {...view} />
 }
 
@@ -115,12 +115,12 @@ function summaryParts(data: ClassesData, k: Text['k'], n: Text['n']): string[] {
   return parts
 }
 
-function Form({ data, schoolId, code, yearName, onClose }: { data: ClassesData; schoolId: string; code: string | null; yearName: string; onClose: () => void }) {
+function Form({ data, schoolId, code, yearName, canAddClassroom, onClose }: { data: ClassesData; schoolId: string; code: string | null; yearName: string; canAddClassroom: boolean; onClose: () => void }) {
   const draft = useGradeDraft(data, schoolId, code, onClose)
-  return <GradeForm data={data} draft={draft} yearName={yearName} onCancel={onClose} />
+  return <GradeForm data={data} draft={draft} yearName={yearName} canAddClassroom={canAddClassroom} onCancel={onClose} />
 }
 
-function Sheet({ data, schoolId, code, yearName, onClose }: { data: ClassesData; schoolId: string; code: string | null; yearName: string; onClose: () => void }) {
+function Sheet({ data, schoolId, code, yearName, canAddClassroom, onClose }: { data: ClassesData; schoolId: string; code: string | null; yearName: string; canAddClassroom: boolean; onClose: () => void }) {
   const draft = useGradeDraft(data, schoolId, code, onClose)
-  return <GradeSheet data={data} draft={draft} yearName={yearName} onClose={onClose} />
+  return <GradeSheet data={data} draft={draft} yearName={yearName} canAddClassroom={canAddClassroom} onClose={onClose} />
 }

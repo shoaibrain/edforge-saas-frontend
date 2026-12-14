@@ -39,6 +39,11 @@ vi.mock('../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../services/academics.service')),
   recordGrade: (...a: unknown[]) => recordGrade(...a),
 }))
+let policyMode: string | undefined
+vi.mock('../../../../hooks/useAttendance', async () => ({
+  ...(await vi.importActual<object>('../../../../hooks/useAttendance')),
+  useAttendancePolicy: () => ({ data: policyMode ? { effectiveMode: policyMode } : undefined }),
+}))
 vi.mock('../steps/TakeAttendanceStep', () => ({
   TakeAttendanceStep: ({ day, onBack, closed }: { day: string; onBack: () => void; closed?: boolean }) => (
     <div>
@@ -162,6 +167,7 @@ function renderTab(closed = false) {
 describe('ProgressTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    policyMode = undefined
     search = {}
     todayTaken = false
     final = false
@@ -292,6 +298,25 @@ describe('ProgressTab', () => {
       expect(screen.queryByText('सोम')).not.toBeInTheDocument()
     } finally {
       resetSchoolContext()
+    }
+  })
+
+  it('does not show the register count as missing for a class that is not the daily register while the school takes attendance once a day', () => {
+    policyMode = 'daily_presence'
+    renderTab()
+    expect(screen.getByText('This school takes attendance once a day, in the homeroom class.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Taken on \d+ of \d+/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the register count for the class that keeps the daily register', () => {
+    policyMode = 'daily_presence'
+    ;(section as { keepsDailyRegister?: boolean }).keepsDailyRegister = true
+    try {
+      renderTab()
+      expect(screen.getByText(/^Taken on \d+ of \d+/)).toBeInTheDocument()
+      expect(screen.queryByText('This school takes attendance once a day, in the homeroom class.')).not.toBeInTheDocument()
+    } finally {
+      delete (section as { keepsDailyRegister?: boolean }).keepsDailyRegister
     }
   })
 

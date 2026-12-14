@@ -15,6 +15,7 @@ import { useResourcePermissions, usePermission } from '@edforge/abac'
 import { Button, Input, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useAttendancePolicy } from '../../../hooks/useAttendance'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { periodId, type MarkRow, type ProgressFocus } from '../../../lib/progress'
@@ -64,6 +65,8 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const isOnStaff = useClassroomStaffWrite()
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
+  const policy = useAttendancePolicy(schoolId)
+  const takenElsewhere = policy.data?.effectiveMode === 'daily_presence' && section.keepsDailyRegister !== true
   const data = useProgressData(section, schoolId, search.term, { step: search.mode })
   const { people, marks, term, termId } = data
   const lens = search.lens === 'register' || !data.hasYear ? 'register' : 'marks'
@@ -311,6 +314,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
             calendar={data.calendarSystem}
             locale={locale}
             onOpenDay={canTakeAttendance ? openDay : undefined}
+            takenElsewhere={takenElsewhere}
             t={t}
           />
           <MarksCard

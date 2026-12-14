@@ -27,6 +27,8 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { useDayStatus } from '../../../hooks/useDayStatus'
 import { useClassworkItems } from '../../../hooks/useClasswork'
 import { useGradingPeriods } from '../../../hooks/useSchool'
+import { useYearExams } from '../../../hooks/useExams'
+import { useExamCoursesFor } from '../../../hooks/useExamCourses'
 import { useSectionGrades } from '../../../hooks/useGrades'
 import { staffKeys } from '../../../hooks/useStaff'
 import { getOwnStaffId } from '../../../services/staff.service'
@@ -45,6 +47,8 @@ import {
   takenToday,
   termMarks,
   termOf,
+  termExamPaper,
+  type TermExamPaper,
   timetableOf,
   type PeriodToday,
   type Timetable,
@@ -80,6 +84,8 @@ export interface ClassroomGlance {
   timetable: Timetable | undefined
   /** The term marks are entered for; undefined while the terms load. */
   term: { id: string; name: string | null } | null | undefined
+  /** The term exam's paper for this class; undefined while it loads. */
+  examPaper: TermExamPaper | undefined
   /** Undefined while the marks or the roster load; null when they could not be read. */
   marks: { entered: number; total: number; allFinal: boolean } | null | undefined
   /** Undefined while the students' attendance loads; null when it could not be read. */
@@ -158,6 +164,17 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   const students = roster.data?.students
   const marked = records.data
   const term = terms.isSuccess ? termOf((terms.data ?? []) as ProgressPeriod[], today, section.academicYearId) : terms.isError ? null : undefined
+  const gradeCode = courseData ? namedGrade(section.sectionNumber ?? '', sortGradeCodes(courseData.gradeLevels ?? []), section.courseName ?? '') || null : null
+  const termId = term?.id ?? ''
+  const yearExams = useYearExams(schoolId, section.academicYearId ?? '', on && !!termId)
+  const termExams = useMemo(
+    () => (yearExams.data?.items ?? []).filter((e) => e.termId === termId && (!gradeCode || !e.gradeLevels?.length || e.gradeLevels.includes(gradeCode))),
+    [yearExams.data, termId, gradeCode],
+  )
+  const examPapers = useExamCoursesFor(
+    useMemo(() => termExams.map((e) => e.examId), [termExams]),
+    on && !!courseData,
+  )
   let month: ClassroomGlance['month']
   if (roster.isError || trends.some((q) => q.isError)) month = null
   else if (roster.isSuccess && trends.every((q) => q.isSuccess)) {
@@ -181,6 +198,12 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
     topic: classwork.isSuccess ? currentTopic(classwork.data) : classwork.isError ? null : undefined,
     timetable: schoolDays.isLoading ? undefined : timetableOf(meetings),
     term,
+    examPaper:
+      term && yearExams.isSuccess && courseData
+        ? termExamPaper(yearExams.data.items, examPapers.byExam, { termId, courseId: section.courseId, grade: gradeCode })
+        : term === null || yearExams.isError
+          ? { kind: 'noExam' }
+          : undefined,
     marks:
       term === null || grades.isError || roster.isError
         ? null
