@@ -19,6 +19,7 @@ const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate
 const svc = vi.hoisted(() => ({ profile: vi.fn(), bells: vi.fn(), year: vi.fn(), dates: vi.fn() }))
 
 vi.mock('@edforge/abac', () => ({
+  useAcadFlag: () => false,
   usePermission: (action: string, resource: string) => perms.granted.has(`${action}:${resource}`),
   usePermissionCheck: () => (ctx: { action: string; resource: string }) => perms.granted.has(`${ctx.action}:${ctx.resource}`),
 }))

@@ -5,6 +5,7 @@
  * what is on right now, the shift cards and the special days.
  */
 import type { ReactNode } from 'react'
+import { useAcadFlag } from '@edforge/abac'
 import { CalendarOff, Plus, Users } from 'lucide-react'
 import { Button, ErrorState, InlineAlert, PageHero, SegmentedControl, StatusBadge, cn } from '@edforge/ui'
 import { SettingsSkeleton } from '@/components/settings/SettingsShared'
@@ -14,6 +15,7 @@ import { overlapOf, DAY_KINDS, type DayColumn, type DayKind } from './day'
 import type { DayData } from './useDayData'
 import { PinnedBell, RightNowCard, SPECIAL_TONE, ShiftCardLink, Timeline, dayTypeName, pinnedBell, specialLine, useDayText } from './parts'
 import { SchoolHoursCard } from './SchoolHours'
+import { RoutinesCard } from './RoutinesCard'
 
 export interface DayViewProps {
   data: DayData
@@ -29,6 +31,8 @@ export interface DayViewProps {
   now?: string
   canCreate: boolean
   canEdit: boolean
+  schoolId?: string
+  canDelete?: boolean
   canEditCalendar: boolean
   stepState: SetupStepState | undefined
   onAdd: () => void
@@ -88,7 +92,8 @@ export function KindControl({ kind, onKind, missing }: Pick<DayViewProps, 'kind'
 }
 
 export function DeskDay(props: DayViewProps) {
-  const { data, state, caption, kind, columns, preview, now, canCreate, canEdit, canEditCalendar, stepState, onAdd, onUseOnDates } = props
+  const { data, state, caption, kind, columns, preview, now, canCreate, canEdit, canDelete = false, schoolId, canEditCalendar, stepState, onAdd, onUseOnDates } = props
+  const routinesOn = useAcadFlag('acadDayRoutines')
   const { t, k, time } = useDayText()
   const both = overlapOf(columns)
   const source = !preview ? (data.profile?.bell?.source ?? data.profile?.gradeBells?.[0]?.bell.source) : undefined
@@ -157,6 +162,7 @@ export function DeskDay(props: DayViewProps) {
               </div>
             )}
             <SchoolHoursCard canEdit={canEdit} />
+            {routinesOn && schoolId && <RoutinesCard schoolId={schoolId} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} today={data.today} />}
             {data.special.length > 0 && <SpecialDays data={data} canEditCalendar={canEditCalendar} onUseOnDates={onUseOnDates} />}
           </aside>
         )}

@@ -28,6 +28,7 @@ vi.mock('sonner', () => {
   return { toast: fn, Toaster: () => null }
 })
 vi.mock('@edforge/abac', () => ({
+  useAcadFlag: () => false,
   usePermission: (action: string, resource: string) => perms.granted.has(`${action}:${resource}`),
   usePermissionCheck: () => (ctx: { action: string; resource: string }) => perms.granted.has(`${ctx.action}:${ctx.resource}`),
 }))
