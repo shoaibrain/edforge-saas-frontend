@@ -54,4 +54,12 @@ describe('setupStatus (SET-B1)', () => {
     expect(setupStatus({ ...ready, rooms: 0 }).rooms).toBe('todo')
     expect(setupStatus({ ...ready, hasCurrentYear: false }).year).toBe('todo')
   })
+
+  it('reads the live bells on a holiday, when today\'s profile has no bell (#1062)', () => {
+    const holiday = { ...ready, profile: { bell: null, gradeBells: [] } }
+    expect(setupStatus(holiday).day).toBe('todo')
+    expect(setupStatus({ ...holiday, liveBells: [{ gradeLevels: ['1', '2'] }, { gradeLevels: ['3'] }] }).day).toBe('done')
+    expect(setupStatus({ ...holiday, liveBells: [{ gradeLevels: ['1'] }] }).day).toBe('check')
+    expect(setupStatus({ ...holiday, liveBells: [{ gradeLevels: [] }] }).day).toBe('done')
+  })
 })

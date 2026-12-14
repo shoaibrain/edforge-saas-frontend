@@ -46,7 +46,7 @@ export function attentionRows(
 ): AttentionRow[] {
   const count = (sections: readonly AttentionSection[]) => ({ count: sections.length, n: n(sections.length) })
   const edit = (s: AttentionSection, subtitle?: string): AttentionChild => ({ key: s.sectionId, title: s.name, href: classroomEditHref(s.sectionId), ...(subtitle && { subtitle }) })
-  const rows = items.map((item, i): AttentionRow => {
+  const rows = groupClashes(items).map((item, i): AttentionRow => {
     const key = `${item.kind}-${i}`
     const base = { key, kind: item.kind, severity: item.severity }
     switch (item.kind) {
@@ -67,13 +67,17 @@ export function attentionRows(
           href: SCHOOL_DAY_HREF,
           children: item.sections.map((s) => edit(s)),
         }
-      case 'teacher_clash':
+      case 'teacher_clash': {
+        const name = item.staffName ?? t('setup.attention.aTeacher')
+        const list = item.sections.map((s) => s.name).join(', ')
         return {
           ...base,
-          title: t('setup.attention.clash.title', { name: item.staffName ?? t('setup.attention.aTeacher'), period: item.periodName ?? t('setup.attention.aPeriod') }),
-          detail: t('setup.attention.clash.detail', { first: item.sections[0]?.name ?? '', second: item.sections[1]?.name ?? '' }),
+          title: t('setup.attention.clash.title', { name, period: item.periodName ?? t('setup.attention.aPeriod'), ...count(item.sections) }),
+          // A co-teacher or support teacher in two classes may be how the school planned it: ask, don't tell (#1062).
+          detail: t(item.severity === 'blocker' ? 'setup.attention.clash.detail' : 'setup.attention.clash.detailCheck', { name, list }),
           children: item.sections.map((s) => edit(s)),
         }
+      }
       case 'no_meetings':
         return {
           ...base,
@@ -87,7 +91,7 @@ export function attentionRows(
         return {
           ...base,
           title: t('setup.attention.smallRoster.title', { group: item.sectionNumber, ...count(item.sections) }),
-          detail: t('setup.attention.smallRoster.detail', { size: n(item.groupSize) }),
+          detail: t('setup.attention.smallRoster.detail', { group: item.sectionNumber, size: n(item.groupSize) }),
           children: item.sections.map((s) => ({
             key: s.sectionId,
             title: s.name,
@@ -127,6 +131,35 @@ export function attentionRows(
     }
   })
   return rows.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'blocker' ? -1 : 1))
+}
+
+type Clash = Extract<AttentionItem, { kind: 'teacher_clash' }>
+
+/**
+ * The server reports a clash per pair of classes; one teacher in three
+ * classes at one period is one problem, so pairs with the same teacher,
+ * period and days become one item listing every class (#1062).
+ */
+export function groupClashes(items: readonly AttentionItem[]): AttentionItem[] {
+  const groups = new Map<string, Clash>()
+  const out: AttentionItem[] = []
+  for (const item of items) {
+    if (item.kind !== 'teacher_clash') {
+      out.push(item)
+      continue
+    }
+    const key = `${item.staffId}|${item.periodName ?? ''}|${[...item.weekdays].sort().join(',')}`
+    const group = groups.get(key)
+    if (!group) {
+      const copy: Clash = { ...item, sections: [...item.sections] }
+      groups.set(key, copy)
+      out.push(copy)
+      continue
+    }
+    for (const s of item.sections) if (!group.sections.some((g) => g.sectionId === s.sectionId)) group.sections.push(s)
+    if (item.severity === 'blocker') group.severity = 'blocker'
+  }
+  return out
 }
 
 /** The setup step a problem belongs to, so the step reads "To check" while it is open; money and exams belong to none. */

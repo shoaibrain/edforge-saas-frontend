@@ -4,6 +4,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useSettings } from '@/lib/shell-context'
 import { homeKeys } from '@/hooks/useHomeData'
 import { useLocations } from '@/hooks/useLocations'
+import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { useShiftProfile } from '@/hooks/useShiftProfile'
 import { useSetupAttention } from '@/hooks/useSetupAttention'
 import { getAcademicsOverview, getCurrentAcademicYear } from '@/services/home.service'
@@ -28,6 +29,15 @@ export function useSetupHub(schoolId: string) {
     refetchOnWindowFocus: false,
   })
   const profile = useShiftProfile(schoolId, today)
+  // Not in `reads`: without it the step falls back to today's profile.
+  const bells = useBellSchedules(schoolId)
+  const liveBells = (bells.data?.items ?? []).filter(
+    (b) =>
+      b.isActive !== false &&
+      (b.dayType ?? 'regular') === 'regular' &&
+      (!b.effectiveDate || b.effectiveDate.slice(0, 10) <= today) &&
+      (!b.endDate || b.endDate.slice(0, 10) >= today),
+  )
   const locations = useLocations(schoolId)
   // Not in `reads`: the hub shows its steps even when the problem check cannot answer.
   const attention = useSetupAttention(schoolId)
@@ -43,13 +53,13 @@ export function useSetupHub(schoolId: string) {
     isError: reads.some((r) => r.isError),
     retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
     year: year.data ?? null,
-    status: setupStatus({ hasCurrentYear: !!year.data, enabledGrades, classrooms, profile: profile.data ?? null, rooms, problems: attention.data?.items.map((i) => i.kind) ?? [] }),
+    status: setupStatus({ hasCurrentYear: !!year.data, enabledGrades, classrooms, profile: profile.data ?? null, liveBells, rooms, problems: attention.data?.items.map((i) => i.kind) ?? [] }),
     attention: attention.data ?? null,
     counts: {
       grades: enabledGrades.length,
       classrooms: yearId ? (overview.data?.activeSectionsCount ?? null) : null,
-      bell: profile.data?.bell?.name ?? null,
-      shifts: profile.data?.gradeBells?.length ?? 0,
+      bell: profile.data?.bell?.name ?? liveBells.find((b) => !b.gradeLevels?.length)?.bellScheduleName ?? null,
+      shifts: profile.data?.gradeBells?.length || liveBells.filter((b) => b.gradeLevels?.length).length,
       rooms: roomCount,
     },
   }
