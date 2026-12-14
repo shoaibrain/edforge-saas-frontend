@@ -67,6 +67,8 @@ function fromCode(code: string, payload: Record<string, unknown>): SchedulingErr
       const date = typeof meta.effectiveDate === 'string' ? meta.effectiveDate.slice(0, 10) : ''
       return { key: `${NS}backdatedSwap`, values: { date } }
     }
+    case 'BELL_SUPERSEDES':
+      return { key: `${NS}supersedes`, values: { date: typeof meta.endDate === 'string' ? meta.endDate.slice(0, 10) : '' } }
     case 'BELL_HOURS_INVALID':
       return { key: `${NS}hoursInvalid` }
     case 'BELL_PERIOD_DUPLICATE_CLASS_PERIOD':

@@ -12,7 +12,7 @@ import type { SetupStepState } from '@/components/scheduling/setup-steps'
 import type { ClassesData } from './useClassesData'
 import type { CheckItem, GradeRow, Shift } from './grades'
 import { groupByStage } from './stages'
-import { Bubble, NEW_CLASSROOM_HREF, SCHOOL_DAY_HREF, SHIFT_TONE, ShiftIcon, StageIcon, classroomHref, hoursText, stageSpan, useClassesText } from './parts'
+import { Bubble, NEW_CLASSROOM_HREF, newClassroomSearch, SCHOOL_DAY_HREF, SHIFT_TONE, ShiftIcon, StageIcon, classroomHref, hoursText, stageSpan, useClassesText } from './parts'
 
 export interface ClassesViewProps {
   data: ClassesData
@@ -149,7 +149,7 @@ function GradeCard({ row, canEdit, canAddClassroom, onOpen }: { row: GradeRow; c
         {canAddClassroom && (
           <Link
             to={NEW_CLASSROOM_HREF}
-            search={{ grade: row.code } as never}
+            search={newClassroomSearch(row.code) as never}
             className={cn('mt-auto inline-flex min-h-11 items-center gap-1 self-start rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]', focusRing)}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -176,7 +176,7 @@ function GradeCard({ row, canEdit, canAddClassroom, onOpen }: { row: GradeRow; c
           {canAddClassroom && (
             <Link
               to={NEW_CLASSROOM_HREF}
-              search={{ grade: row.code } as never}
+              search={newClassroomSearch(row.code) as never}
               aria-label={k('addClassTo', { name: row.name })}
               className={cn('grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-dashed border-[rgb(var(--border-primary))] text-[rgb(var(--text-tertiary))]', focusRing)}
             >

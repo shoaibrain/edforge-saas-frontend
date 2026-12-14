@@ -6,6 +6,7 @@
  * P-5 `classroom`, S11-01), Classwork, People, Progress (attendance and marks).
  */
 
+import { namedGrade } from '../../lib/grade-sections'
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -33,7 +34,7 @@ import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActio
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
 import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
-import { sectionGrade } from '@edforge/types'
+import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -188,7 +189,8 @@ export function ClassroomDetailPage() {
     () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
     [queryClient, section?.courseId],
   )
-  const gradeCode = section ? sectionGrade(section.sectionName, (course ?? listedCourse)?.gradeLevels ?? [], (code) => gradeName(code, t)) : undefined
+  // A course over several grades: the grade the identifier names ("10A" under 9–10 is Grade 10, #1051).
+  const gradeCode = section ? namedGrade(section.sectionNumber ?? '', sortGradeCodes((course ?? listedCourse)?.gradeLevels ?? []), section.courseName ?? '') || undefined : undefined
   const subtitle = section
     ? classroomSubtitle({ grade: gradeCode ? gradeName(gradeCode, t) : null, subject: section.courseName, teacher: section.primaryTeacherName }, t('classrooms.card.noTeacherAssigned'))
     : ''

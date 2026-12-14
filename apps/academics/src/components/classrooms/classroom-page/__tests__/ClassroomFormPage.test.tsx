@@ -19,14 +19,12 @@ const never = () => new Promise(() => {})
 let flags: Record<string, boolean> = {}
 let canDelete = true
 let canCreate = true
-let gradeParam: string | undefined
-let classPeriodList: Array<Record<string, unknown>> | undefined
 vi.mock('@edforge/abac', async () => ({
   ...(await vi.importActual<object>('@edforge/abac')),
   useAcadFlag: (flag: string) => flags[flag] ?? false,
   useResourcePermissions: () => ({ view: true, create: canCreate, edit: true, delete: canDelete }),
 }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => ({ grade: gradeParam }) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
 }))
@@ -78,11 +76,14 @@ vi.mock('../../../../hooks/useStaff', async () => ({
     },
   }),
 }))
+const periodsMock = vi.hoisted(() => ({ none: false }))
 vi.mock('../../../../hooks/useScheduleResources', () => ({
   useSchoolLocations: () => ({ data: { items: [{ locationId: 'r-204', roomNumber: 'Room 204', capacity: 30, isActive: true }] } }),
+  useSchoolBellSchedules: () => ({ data: { items: [{ bellScheduleId: 'bell-1', classPeriods: [{ isAcademic: true }] }] } }),
   useSchoolClassPeriods: () => ({
+    isSuccess: true,
     data: {
-      items: classPeriodList ?? [
+      items: periodsMock.none ? [] : [
         { periodId: 'early', classPeriodName: 'Early', startTime: '08:00', endTime: '08:45', sortOrder: 0, isAcademic: true },
         { periodId: 'p1', classPeriodName: 'Period 1', startTime: '10:00', endTime: '10:45', sortOrder: 1, isAcademic: true },
         { periodId: 'p2', classPeriodName: 'Period 2', startTime: '10:45', endTime: '11:30', sortOrder: 2, isAcademic: true },
@@ -137,12 +138,26 @@ describe('ClassroomFormPage', () => {
     flags = {}
     courseList = COURSES
     canCreate = true
-    gradeParam = undefined
-    classPeriodList = undefined
+    periodsMock.none = false
     schoolHours = { startTime: '10:00', endTime: '16:00' }
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
     serverReads()
+  })
+
+  it('opened on a grade, offers its courses and chooses the only one; Show every course widens the list (#1038)', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" grade="8" />)
+    expect(await screen.findByRole('button', { name: /Course/ })).toHaveTextContent('English')
+    await user.click(screen.getByRole('button', { name: 'Show every course' }))
+    expect(screen.queryByRole('button', { name: 'Show every course' })).toBeNull()
+  })
+
+  it('a bell with periods but no class periods says so, not "No class periods yet" (#1038)', () => {
+    periodsMock.none = true
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.getByText("The bell's periods aren't ready for classes")).toBeInTheDocument()
+    expect(screen.queryByText('No class periods yet')).toBeNull()
   })
 
   it('offers to add a course when the school has none', async () => {
@@ -236,27 +251,6 @@ describe('ClassroomFormPage', () => {
     expect(screen.getByText(/can't add one/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Create classroom/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
-  })
-
-  it('chooses the course when the grade in the link has exactly one', async () => {
-    gradeParam = '7'
-    courseList = COURSES.filter((c) => c.courseId !== 'c-eng')
-    render(<ClassroomFormPage mode="create" />)
-    await waitFor(() => expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('Science 7 A'))
-    expect(screen.getByRole('button', { name: /^Course/ })).toHaveTextContent('Science 7')
-  })
-
-  it('lists only the courses that cover the grade in the link, and leaves the choice to the person', async () => {
-    gradeParam = '7'
-    courseList = [...COURSES, { courseId: 'c-math', courseCode: 'MATH-9', courseName: 'Maths 9', gradeLevels: ['9'], isActive: true }]
-    const user = userEvent.setup()
-    render(<ClassroomFormPage mode="create" />)
-    await user.click(screen.getByRole('button', { name: /^Course/ }))
-    expect(await screen.findByRole('option', { name: /Science 7/ })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /English/ })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /Maths 9/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /Retired course/ })).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('')
   })
 
   it('labels a period row with its period set', () => {

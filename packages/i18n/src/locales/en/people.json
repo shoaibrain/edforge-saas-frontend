@@ -1400,7 +1400,9 @@
       "dayOff": "Day off",
       "classes_one": "{{n}} class",
       "classes_other": "{{n}} classes",
-      "recorded": "recorded"
+      "recorded": "recorded",
+      "timetable": "Timetable",
+      "support": "Support"
     },
     "rooms": {
       "caption": "{{year}} · {{n}} classrooms, {{students}} students",
@@ -1872,7 +1874,11 @@
     "notSame": "Not the same person? Add someone new instead.",
     "job": "Job",
     "asBefore": "{{job}}, as before",
-    "working": "Working out what changes…"
+    "working": "Working out what changes…",
+    "leadsClasses_one": "{{name}} is the main teacher of {{count}} open class: {{list}}. It keeps {{name}} as its teacher until the school picks someone else. Change the teacher on the class; Setup lists it under Needs your attention.",
+    "leadsClasses_other": "{{name}} is the main teacher of {{count}} open classes: {{list}}. They keep {{name}} as their teacher until the school picks someone else. Change the teacher on each class; Setup lists them under Needs your attention.",
+    "classesMore_one": "{{list}} and {{count}} more",
+    "classesMore_other": "{{list}} and {{count}} more"
   },
   "peopleOverview": {
     "phone": {

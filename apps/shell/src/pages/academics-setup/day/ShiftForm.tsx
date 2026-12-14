@@ -158,11 +158,12 @@ function useDeleteShift({ schoolId, bell, today, onDone, onClearDates }: { schoo
   return { sheet, busy, start }
 }
 
-/** The start date and the bells a refused backdated swap would end (409 BELL_BACKDATED_SWAP meta). */
-function backdatedMeta(error: unknown): { effectiveDate: string; bellScheduleIds: string[] } {
-  const meta = (error as { response?: { data?: { meta?: { effectiveDate?: unknown; bellScheduleIds?: unknown } } } })?.response?.data?.meta
+/** The dates and the bells a refused swap would end (409 BELL_BACKDATED_SWAP or BELL_SUPERSEDES meta). */
+function endingMeta(error: unknown): { effectiveDate: string; endDate: string; bellScheduleIds: string[] } {
+  const meta = (error as { response?: { data?: { meta?: { effectiveDate?: unknown; endDate?: unknown; bellScheduleIds?: unknown } } } })?.response?.data?.meta
   return {
     effectiveDate: typeof meta?.effectiveDate === 'string' ? meta.effectiveDate.slice(0, 10) : '',
+    endDate: typeof meta?.endDate === 'string' ? meta.endDate.slice(0, 10) : '',
     bellScheduleIds: Array.isArray(meta?.bellScheduleIds) ? meta.bellScheduleIds.filter((id): id is string => typeof id === 'string') : [],
   }
 }
@@ -209,7 +210,7 @@ function ShiftFormBody({
     })
 
   const confirmBackdated = (error: unknown) => {
-    const meta = backdatedMeta(error)
+    const meta = endingMeta(error)
     const ended = data.bells.filter((b) => meta.bellScheduleIds.includes(b.bellScheduleId)).map((b) => b.bellScheduleName)
     return confirm({
       tier: 2,
@@ -222,6 +223,31 @@ function ShiftFormBody({
         </span>
       ),
       confirmLabel: f('backdated.confirm'),
+      cancelLabel: f('cancel'),
+    })
+  }
+
+  const confirmSupersede = (error: unknown) => {
+    const meta = endingMeta(error)
+    const ending = data.bells.filter((b) => meta.bellScheduleIds.includes(b.bellScheduleId))
+    return confirm({
+      tier: 2,
+      icon: Users,
+      title: f('supersede.title'),
+      body: (
+        <span className="flex flex-col gap-1.5">
+          <span>{f('supersede.body', { date: meta.effectiveDate, count: ending.length || meta.bellScheduleIds.length })}</span>
+          {ending.length > 0 && (
+            <span className="flex flex-col gap-0.5">
+              {ending.map((b) => (
+                <span key={b.bellScheduleId}>{b.gradeLevels?.length ? f('supersede.line', { name: b.bellScheduleName, grades: gradeSpan(b.gradeLevels, data.nameOf, text.k) }) : b.bellScheduleName}</span>
+              ))}
+            </span>
+          )}
+          <span>{f('supersede.ends', { date: meta.endDate })}</span>
+        </span>
+      ),
+      confirmLabel: f('supersede.confirm'),
       cancelLabel: f('cancel'),
     })
   }
@@ -240,6 +266,7 @@ function ShiftFormBody({
     names: text.names,
     confirmRenames,
     confirmBackdated,
+    confirmSupersede,
     onSaved: (result) => {
       toast.success(f(bell ? 'saved' : 'added', { name: result.bell.bellScheduleName }))
       // Read loosely: shared-types on npm doesn't type endedBellScheduleIds yet (backend PR 1713).

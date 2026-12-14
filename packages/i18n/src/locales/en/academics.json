@@ -3159,7 +3159,10 @@
         "effectiveDate": "Teacher, room and timetable changes start",
         "effectiveDateHelp": "Earlier attendance keeps the teacher and periods it was taken under.",
         "identifierTip": "Name it the way people will find it on reports and timetables, such as \"Grade 6 English A\". Up to 20 characters.",
-        "identifierVague": "\"{{identifier}}\" alone is hard to recognise on a report. Add the grade or subject, such as \"Grade 6 English A\"."
+        "identifierVague": "\"{{identifier}}\" alone is hard to recognise on a report. Add the grade or subject, such as \"Grade 6 English A\".",
+        "coursesForGrade": "Courses for {{grade}}",
+        "noCoursesForGrade": "No course for {{grade}} yet",
+        "allCourses": "Show every course"
       },
       "environments": {
         "classroom": "Classroom",
@@ -3194,7 +3197,11 @@
         "help": "Click a free period to place this classroom; click it again to remove it. Arrow keys move around the timetable.",
         "noPeriodsTitle": "No class periods yet",
         "noPeriodsBody": "Set up the school's bell schedule first, then come back to place this classroom's periods.",
-        "setUpPeriods": "Set up periods"
+        "setUpPeriods": "Set up periods",
+        "bellNotLinkedTitle": "The bell's periods aren't ready for classes",
+        "bellNotLinkedBody": "The school has a bell schedule, but its periods are not set up as class periods yet. Open the school day and save the bell once, then come back.",
+        "noPeriodsInHoursTitle": "No period falls inside school hours",
+        "noPeriodsInHoursBody": "Every class period starts or ends outside the school's hours. Check the hours and the bell on the school day."
       },
       "summary": {
         "label": "Summary",
@@ -6964,7 +6971,8 @@
       "head": {
         "today": "Today",
         "at": "{{subject}} {{time}}",
-        "notToday": "No period today"
+        "notToday": "No period today",
+        "noSchool": "No school today"
       },
       "students_one": "{{value}} student",
       "students_other": "{{value}} students",
@@ -6974,7 +6982,8 @@
         "notMarked": "Not marked",
         "take": "Take attendance",
         "of": "of {{total}} present",
-        "register": "See the register"
+        "register": "See the register",
+        "noSchool": "No school"
       },
       "month": {
         "label": "This month",
@@ -7000,6 +7009,9 @@
         "note_other": "first {{value}} by roll",
         "all": "All {{value}}",
         "roll": "Roll {{roll}}"
+      },
+      "week": {
+        "title": "This week"
       }
     },
     "roll": {

@@ -15,10 +15,13 @@
  */
 import { useMemo } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
-import { AvatarStack, OverviewPanel, PulseBand, PulseSection, cn, type CrayonHue } from '@edforge/ui'
+import { AvatarStack, OverviewPanel, PulseBand, PulseSection, WeekTimetable, cn, weekFromMeetings, type CrayonHue } from '@edforge/ui'
 import { localDigits, periodClock, useSchoolDate } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useSectionRoster } from '../../../hooks/useSections'
+import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
+import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { DAY_IDS, meetingsOf, type DayId } from '../../../lib/classroom-rules'
 import type { ClassroomGlance } from './useClassroomGlance'
 
 /** The faces' crayons, in the board's order. */
@@ -70,14 +73,17 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
 
   // Head row: Today · Sunday 21 Mangsir · Science 10:30 · the topic.
   const headParts: string[] = [format(today, 'weekday')]
-  if (period?.kind === 'today') headParts.push(subject ? k('head.at', { subject, time: localDigits(periodClock(period.start), language) }) : localDigits(periodClock(period.start), language))
+  if (glance.dayOff) headParts.push(glance.dayOff.name ?? k('head.noSchool'))
+  else if (period?.kind === 'today') headParts.push(subject ? k('head.at', { subject, time: localDigits(periodClock(period.start), language) }) : localDigits(periodClock(period.start), language))
   else if (period?.kind === 'notToday') headParts.push(k('head.notToday'))
   if (glance.topic) headParts.push(glance.topic)
 
   const columns = []
 
-  // Attendance today: Not marked (with Take attendance), or how many came.
-  if (glance.taken === false) {
+  // Attendance today: none owed on a day off; Not marked (with Take attendance), or how many came.
+  if (glance.dayOff) {
+    columns.push(<PulseSection key="today" tone="blue" label={k('attendance.label')} value={k('attendance.noSchool')} caption={glance.dayOff.name ?? undefined} />)
+  } else if (glance.taken === false) {
     columns.push(
       <PulseSection
         key="today"
@@ -177,8 +183,33 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
       >
         {columns.length > 0 ? columns : undefined}
       </PulseBand>
+      <ClassroomWeek section={section} schoolId={schoolId} />
       <ClassroomStudents section={section} schoolId={schoolId} go={go} />
     </div>
+  )
+}
+
+/** The classroom's week (#1051): its meetings by day and period, with the bell's times. Left out until there is one. */
+function ClassroomWeek({ section, schoolId }: { section: SectionResponseDto; schoolId: string }) {
+  const { k, language } = useBandText()
+  const { t } = useAcademicsI18n()
+  const periods = useSchoolClassPeriods(schoolId)
+  const { days } = useSchoolDays(schoolId)
+  const week = useMemo(() => {
+    const meetings = meetingsOf(section, days).map((m) => ({ dayOfWeek: DAY_IDS.indexOf(m.dayId as DayId), classPeriodId: m.periodId }))
+    return weekFromMeetings(
+      [{ title: section.courseName?.trim() || section.courseCode || '', meetings }],
+      periods.data?.items ?? [],
+      days.map((d) => DAY_IDS.indexOf(d)),
+      (weekday) => t(`classrooms.page.days.${DAY_IDS[weekday]}`),
+      (time) => localDigits(periodClock(time), language),
+    )
+  }, [section, days, periods.data, t, language])
+  if (week.cells.length === 0) return null
+  return (
+    <OverviewPanel title={k('week.title')}>
+      <WeekTimetable label={k('week.title')} {...week} />
+    </OverviewPanel>
   )
 }
 

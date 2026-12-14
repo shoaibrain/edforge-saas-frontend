@@ -26,6 +26,10 @@ vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch' 
 vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => false }))
 vi.mock('../../../../hooks/useSections', () => ({ useSectionRoster: () => ({ data: { students: roster } }) }))
 vi.mock('../useClassroomGlance', () => ({ useClassroomGlance: () => glance }))
+vi.mock('../../../../hooks/useScheduleResources', () => ({
+  useSchoolClassPeriods: () => ({ data: { items: [{ periodId: 'p1', classPeriodName: 'First', startTime: '10:00', endTime: '10:45', sortOrder: 1 }] } }),
+}))
+vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'], hours: null, isLoading: false }) }))
 
 const section = {
   sectionId: 'sec',
@@ -47,6 +51,7 @@ const loading: ClassroomGlance = {
   isClassTeacher: false,
   names: undefined,
   taken: null,
+  dayOff: null,
   attendanceFailed: false,
   presentToday: undefined,
   period: undefined,
@@ -111,6 +116,14 @@ describe('ClassroomBand', () => {
     expect(go).toHaveBeenLastCalledWith({ tab: 'progress', mode: 'marks' })
     await userEvent.click(within(band).getByRole('link', { name: 'See who' }))
     expect(go).toHaveBeenLastCalledWith({ tab: 'people' })
+  })
+
+  it('on a holiday names it and offers no attendance (#1051)', () => {
+    glance = { ...full, taken: null, dayOff: { name: 'Bibah Panchami' }, period: { kind: 'notToday' } }
+    renderBand()
+    expect(screen.getAllByText(/Bibah Panchami/).length).toBeGreaterThan(0)
+    expect(screen.getByText('No school')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).toBeNull()
   })
 
   it('once today is taken, says how many came and links to the register', () => {

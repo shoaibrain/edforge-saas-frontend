@@ -18,7 +18,7 @@
  */
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import {
   FormProvider,
   SelectField,
@@ -63,7 +63,8 @@ import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useAllSchoolSections, useCreateSection, useUpdateSection } from '../../../hooks/useSections'
 import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
 import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
-import { useSchoolClassPeriods, useSchoolLocations } from '../../../hooks/useScheduleResources'
+import { useSchoolBellSchedules, useSchoolClassPeriods, useSchoolLocations } from '../../../hooks/useScheduleResources'
+import { gradeLabel } from '../people/PeopleViews'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -170,6 +171,8 @@ export interface ClassroomFormPageProps {
   mode: 'create' | 'edit'
   /** The stored classroom, on edit. */
   section?: SectionWave1
+  /** On create, the grade the person came from ("Add first class" on a grade): its courses are offered first. */
+  grade?: string
 }
 
 export function ClassroomFormPage(props: ClassroomFormPageProps) {
@@ -188,7 +191,7 @@ export function ClassroomFormPage(props: ClassroomFormPageProps) {
   return <ClassroomForm {...props} />
 }
 
-function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
+function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback((key: string, values?: Record<string, unknown>) => t(`classrooms.page.${key}`, values), [t])
   const navigate = useNavigate()
@@ -198,8 +201,8 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
   const yearLabel = useYearLabel()
   const { data: staffData, isSuccess: staffLoaded } = useSchoolStaff(schoolId)
   const { data: roomData } = useSchoolLocations(schoolId)
-  const { data: periodData } = useSchoolClassPeriods(schoolId)
-  const { grade: forGrade } = useSearch({ strict: false }) as { grade?: string }
+  const { data: periodData, isSuccess: periodsLoaded } = useSchoolClassPeriods(schoolId)
+  const { data: bellData } = useSchoolBellSchedules(schoolId)
   const { days, hours } = useSchoolDays(schoolId)
   const createMutation = useCreateSection()
   const updateMutation = useUpdateSection()
@@ -302,18 +305,20 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
   const periodLabels = useMemo(() => Object.fromEntries(gridPeriods.map((p) => [p.id, p.label])), [gridPeriods])
   const dayLabels = useMemo(() => Object.fromEntries(days.map((d) => [d, tp(`days.${d}`)])), [days, tp])
 
-  const activeCourses = useMemo(() => courses.filter((c) => c.isActive !== false), [courses])
-  const gradeCourses = useMemo(
-    () => (forGrade && !isEdit ? activeCourses.filter((c) => c.gradeLevels?.includes(forGrade)) : []),
-    [activeCourses, forGrade, isEdit],
-  )
-  const courseChoices = gradeCourses.length > 0 ? gradeCourses : activeCourses
-  const gradeApplied = useRef(false)
+  // A grade the person came from narrows the courses to that grade's, until they ask for all of them.
+  const [gradeFilter, setGradeFilter] = useState(isEdit ? undefined : grade)
+  const activeCourses = useMemo(() => {
+    const live = courses.filter((c) => c.isActive !== false)
+    return gradeFilter ? live.filter((c) => (c.gradeLevels ?? []).includes(gradeFilter)) : live
+  }, [courses, gradeFilter])
+  // One course for the grade: choose it, as the person would.
   useEffect(() => {
-    if (gradeApplied.current || gradeCourses.length === 0) return
-    gradeApplied.current = true
-    if (gradeCourses.length === 1 && !getValues('courseId')) setValue('courseId', gradeCourses[0]!.courseId, { shouldDirty: false })
-  }, [gradeCourses, getValues, setValue])
+    if (!gradeFilter || coursesLoading || getValues('courseId') || activeCourses.length !== 1) return
+    setValue('courseId', activeCourses[0].courseId, { shouldDirty: false })
+  }, [gradeFilter, coursesLoading, activeCourses, getValues, setValue])
+  // The bell has periods but none is a class period yet (a preset bell, never saved from the school day).
+  const bellHasPeriods = (bellData?.items ?? []).some((b) => (b.classPeriods ?? []).some((p) => p.isAcademic !== false))
+  const periodsMissing = periodsLoaded && allPeriods.length === 0
   const course = courses.find((c) => c.courseId === values.courseId)
   const year = years.find((y) => y.yearId === values.academicYearId)
   const yearName = yearLabel(year)
@@ -726,11 +731,13 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
                   name="courseId"
                   label={tp('fields.course')}
                   placeholder={tp('fields.coursePlaceholder')}
-                  options={courseChoices.map((c) => ({ value: c.courseId, label: `${c.courseName} · ${c.courseCode}` }))}
-                  emptyMessage={tp('fields.noCourses')}
+                  options={activeCourses.map((c) => ({ value: c.courseId, label: `${c.courseName} · ${c.courseCode}` }))}
+                  emptyMessage={gradeFilter ? tp('fields.noCoursesForGrade', { grade: gradeLabel(gradeFilter, t) }) : tp('fields.noCourses')}
                   emptyAction={coursesLoading ? undefined : { label: tp('fields.addCourse'), onSelect: () => leave(() => navigate({ to: '/curriculum/create' })) }}
                   helperText={
-                    course
+                    !course && gradeFilter
+                      ? tp('fields.coursesForGrade', { grade: gradeLabel(gradeFilter, t) })
+                      : course
                       ? [
                           courseGrades.length ? tp('summary.grades', { grades: courseGrades.join(', ') }) : null,
                           course.periodsPerWeek ? tp('fields.periodsPerWeek', { count: course.periodsPerWeek }) : null,
@@ -741,6 +748,15 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
                   }
                   required
                 />
+                {gradeFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setGradeFilter(undefined)}
+                    className="-mt-2 self-start text-sm font-semibold text-[rgb(var(--tint-ink))] underline"
+                  >
+                    {tp('fields.allCourses')}
+                  </button>
+                )}
                 <div className="grid gap-4 md:grid-cols-2">
                   <SelectField
                     name="academicYearId"
@@ -998,8 +1014,11 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
               </div>
 
               {gridPeriods.length === 0 ? (
-                <InlineAlert variant="warning" title={tp('week.noPeriodsTitle')}>
-                  {tp('week.noPeriodsBody')}{' '}
+                <InlineAlert
+                  variant="warning"
+                  title={tp(periodsMissing && bellHasPeriods ? 'week.bellNotLinkedTitle' : periodsMissing ? 'week.noPeriodsTitle' : 'week.noPeriodsInHoursTitle')}
+                >
+                  {tp(periodsMissing && bellHasPeriods ? 'week.bellNotLinkedBody' : periodsMissing ? 'week.noPeriodsBody' : 'week.noPeriodsInHoursBody')}{' '}
                   <button type="button" className="font-semibold underline" onClick={() => leave(() => navigateApp('/academics/setup/day'))}>
                     {tp('week.setUpPeriods')}
                   </button>
