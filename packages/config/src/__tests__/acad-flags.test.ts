@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { ACAD_UI_FLAGS, internalTenantIds, isAcadFlagOn, withFlagOverrides, type AcadFlag, type AcadFlagState } from '../acad-flags'
 
 describe('acad flag allowlist', () => {
-  it('starts with every flag off', () => {
-    expect(Object.entries(ACAD_UI_FLAGS).every(([, v]) => v === 'off')).toBe(true)
+  it('is internal-only until the tenant list names a school', () => {
+    expect(Object.entries(ACAD_UI_FLAGS).every(([, v]) => v === 'internal')).toBe(true)
+    expect(isAcadFlagOn('acadRollNumbers', 't-1', [])).toBe(false)
+    expect(isAcadFlagOn('acadRollNumbers', 't-1', ['t-1'])).toBe(true)
   })
 
   it('no longer carries the retired wave-4 rollout flags (S2-10)', () => {
@@ -12,7 +14,7 @@ describe('acad flag allowlist', () => {
   })
 
   it('internal means only the tenants listed in the env', () => {
-    const flags = { ...ACAD_UI_FLAGS, acadSectionClosedLock: 'internal' } as Record<AcadFlag, AcadFlagState>
+    const flags = { ...ACAD_UI_FLAGS, acadCourseArchive: 'off' } as Record<AcadFlag, AcadFlagState>
     const ids = internalTenantIds(' t-1, t-2 ,,')
     expect(ids).toEqual(['t-1', 't-2'])
     expect(isAcadFlagOn('acadSectionClosedLock', 't-1', ids, flags)).toBe(true)
