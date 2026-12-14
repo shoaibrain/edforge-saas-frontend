@@ -59,7 +59,7 @@ function ChartTooltip({ active, payload }: any) {
         })}
       </p>
       <p className="font-semibold mt-0.5 text-[rgb(var(--text-primary))]">
-        {point.rate.toFixed(1)}%
+        {point.rate != null ? `${point.rate.toFixed(1)}%` : '—'}
       </p>
       <p className="mt-0.5 text-[rgb(var(--text-tertiary))]">
         {t('moduleOverview.attendanceTrend.tooltipPresent', {

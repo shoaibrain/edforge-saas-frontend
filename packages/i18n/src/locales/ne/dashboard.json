@@ -367,6 +367,7 @@
     "alerts": {
       "overdueTitle": "ढिलो बिल — {{amount}} उठ्न बाँकी",
       "overdueDescription": "सङ्कलन दर {{rate}}% छ। ढिलो रकम पछ्याउनुपर्छ।",
+      "overdueNoRate": "सङ्कलन दर अझै थाहा छैन। ढिलो रकम पछ्याउनुपर्छ।",
       "lowAttendance_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
       "lowAttendance_other": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
       "lowAttendanceAtLeast_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका कम्तीमा {{students}} विद्यार्थी",

@@ -243,7 +243,7 @@ export interface GradeTally {
   total: number
   present: number
   absent: number
-  rate: number
+  rate: number | null
   /** Students of the grade with a mark today; 0 means none yet (#1612 B6). Absent on older servers. */
   recordedCount?: number
 }

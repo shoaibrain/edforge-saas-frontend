@@ -144,8 +144,9 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       week: (trends[i]?.data ?? [])
         .filter((d) => d.date !== today || dayComplete)
         .filter(hasMarks)
-        .slice(-WEEK)
-        .map((d) => d.attendanceRate),
+        .map((d) => d.attendanceRate)
+        .filter((r): r is number => r != null)
+        .slice(-WEEK),
       money: withMoney && owed?.ok ? { ...owed.paidSoFar, late: owed.late.amount } : null,
       moment: attendance.status === 'loading' ? null : topMoment({ attendance }),
       settled: !!noYear || attendance.status !== 'loading',

@@ -277,7 +277,7 @@ export function useEnrolledThisYear(schoolId: string | null): EnrolledThisYear {
 export interface AttendanceTrendPoint {
   date: string
   displayDate: string
-  rate: number
+  rate: number | null
   present: number
   absent: number
   total: number
@@ -311,6 +311,17 @@ export function useAtRiskStudents(
     refetchOnWindowFocus: false,
   })
 
-  const students = useMemo(() => (data ? [...data.alerts].sort((a, b) => a.attendanceRate - b.attendanceRate) : []), [data])
+  const students = useMemo(
+    () =>
+      data
+        ? [...data.alerts].sort((a, b) => {
+            if (a.attendanceRate == null && b.attendanceRate == null) return 0
+            if (a.attendanceRate == null) return 1
+            if (b.attendanceRate == null) return -1
+            return a.attendanceRate - b.attendanceRate
+          })
+        : [],
+    [data],
+  )
   return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading }
 }
