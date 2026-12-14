@@ -111,4 +111,22 @@ describe('RouteErrorBoundary (S1-13)', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(screen.queryByText(/Loading chunk/)).not.toBeInTheDocument()
   })
+
+  it('shows Ref: <requestId> with a copy button when the error carries requestId, and omits it otherwise', async () => {
+    renderThrowingRoute()
+    await screen.findByRole('heading', { name: "This page didn't open" })
+    expect(screen.queryByText(/^Ref:/)).not.toBeInTheDocument()
+
+    cleanup()
+    thrown = Object.assign(new Error('API failed'), { response: { data: { requestId: 'req-route-77' } } })
+    renderThrowingRoute()
+    expect(await screen.findByText('Ref: req-route-77')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy reference' })).toBeInTheDocument()
+
+    cleanup()
+    await i18n.changeLanguage('ne')
+    renderThrowingRoute()
+    expect(await screen.findByText('सन्दर्भ: req-route-77')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'सन्दर्भ प्रतिलिपि गर्नुहोस्' })).toBeInTheDocument()
+  })
 })

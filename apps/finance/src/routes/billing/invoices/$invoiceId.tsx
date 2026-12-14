@@ -11,6 +11,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../../lib/requestIdToast'
 import { MobilePageFrame, Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { AlertTriangle, FileText } from 'lucide-react'
@@ -101,7 +102,7 @@ export default function InvoiceDetailPage() {
         setCoversDraft(covers)
         return
       }
-      toast.error(financeErrorMessage(err, t) ?? t('invoices.issueFailed'))
+      showErrorToast(financeErrorMessage(err, t) ?? t('invoices.issueFailed'), err)
       if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') setCoversDraft(null)
     }
   }
@@ -113,7 +114,7 @@ export default function InvoiceDetailPage() {
       setShowCancelDialog(false)
     } catch (err) {
       // The payments card on this page lists what the invoice holds.
-      toast.error(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'))
+      showErrorToast(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'), err)
       if (extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS') setShowCancelDialog(false)
     }
   }

@@ -8,6 +8,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import type { ResultCardListResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { readAllPages } from '../lib/exams/paging'
 import { useAcademicsI18n } from '../lib/i18n'
@@ -87,7 +88,7 @@ export function useUpdateResultCardConduct(opts: { quiet?: boolean } = {}) {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
       if (!opts.quiet) toast.success(t('examModule.toasts.conduct'))
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => showErrorToast(parseApiError(error).message, error),
   })
 }
 
@@ -107,7 +108,7 @@ export function useUpdateResultCardRemark(opts: { quiet?: boolean } = {}) {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
       if (!opts.quiet) toast.success(t('examModule.toasts.remark'))
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => showErrorToast(parseApiError(error).message, error),
   })
 }
 

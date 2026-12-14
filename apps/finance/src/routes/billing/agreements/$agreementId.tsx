@@ -22,6 +22,7 @@ import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../../lib/requestIdToast'
 import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
@@ -146,10 +147,11 @@ export default function AgreementDetailPage() {
       const kind = conflictKindFromError(err)
       if (kind) throw err
       const refusal = agreementDateRefusalFromError(err)
-      toast.error(
+      showErrorToast(
         refusal
           ? t(refusal.key, { max: AGREEMENT_MAX_TERM_DAYS })
           : (financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreement.activateDialog.failed')),
+        err,
       )
       setShowActivate(false)
     }
@@ -165,7 +167,7 @@ export default function AgreementDetailPage() {
       toast.success(t('agreement.cancelDialog.success'))
       setShowCancel(false)
     } catch (err) {
-      toast.error(extractApiMessage(err) ?? t('agreement.cancelDialog.failed'))
+      showErrorToast(extractApiMessage(err) ?? t('agreement.cancelDialog.failed'), err)
     }
   }
 
@@ -180,7 +182,7 @@ export default function AgreementDetailPage() {
         toast.success(t(result.scheduled ? 'agreementEnd.scheduled' : 'agreementEnd.success'))
         setShowEnd(false)
       } catch (err) {
-        toast.error(financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreementEnd.failed'))
+        showErrorToast(financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreementEnd.failed'), err)
       }
       return
     }
@@ -193,7 +195,7 @@ export default function AgreementDetailPage() {
       toast.success(t('agreementEnd.success'))
       setShowEnd(false)
     } catch (err) {
-      toast.error(extractApiMessage(err) ?? t('agreementEnd.failed'))
+      showErrorToast(extractApiMessage(err) ?? t('agreementEnd.failed'), err)
     }
   }
 

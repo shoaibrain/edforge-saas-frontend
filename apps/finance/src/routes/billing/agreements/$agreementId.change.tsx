@@ -11,6 +11,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../../lib/requestIdToast'
 import { ArrowRight, Check, Loader2, X } from 'lucide-react'
 import { Button, DateInput, Input, Skeleton, Textarea, buttonVariants, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -113,13 +114,14 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
     } catch (err) {
       const code = extractApiErrorCode(err)
       const validation = extractValidationErrors(err)
-      toast.error(
+      showErrorToast(
         code === 'AGREEMENT_VERSION_TOO_LARGE' ? c('errors.tooLarge')
           : code === 'AGREEMENT_REVERSION_AFTER_BILLING' ? c('errors.afterBilling')
           : code === 'CONCURRENT_UPDATE' ? c('errors.concurrent')
             : code === 'AGREEMENT_OVERLAP' ? t('agreement.wizard.overlapConflict')
               : validation.length > 0 ? validation.map((v) => v.message).join(' · ')
                 : (financeErrorMessage(err, t) ?? extractApiMessage(err) ?? c('errors.failed')),
+        err,
       )
     }
   }

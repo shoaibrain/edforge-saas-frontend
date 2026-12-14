@@ -26,6 +26,7 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../../lib/requestIdToast'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useCreateRefund, useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
@@ -97,7 +98,7 @@ export default function FinanceReceiptPage() {
       toast.success(t('paymentsList.voidSuccess'))
       setVoidOpen(false)
     } catch (err) {
-      toast.error(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'))
+      showErrorToast(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'), err)
     }
   }
 

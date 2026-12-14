@@ -9,6 +9,7 @@ import { useMemo } from 'react'
 import { ArrowLeft, Building2, MapPin, Users, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useTranslation } from '@edforge/i18n'
 import { WizardContainer } from '@edforge/wizard'
 import type { WizardStep, WizardSubmitResult } from '@edforge/wizard'
@@ -242,7 +243,7 @@ export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: Scho
         return { serverErrors, targetStepIndex: fieldPathToStepIndex(paths[0]) }
       }
 
-      toast.error(serverErrorMessage(error, t))
+      showErrorToast(serverErrorMessage(error, t), error)
       throw error
     }
   }

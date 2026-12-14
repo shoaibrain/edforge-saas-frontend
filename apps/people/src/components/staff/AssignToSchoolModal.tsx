@@ -15,6 +15,7 @@ import { useEffect, useRef } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { friendlyZodResolver } from '../../lib/form-validation'
 import { toast } from 'sonner'
+import { showErrorToast } from '../../lib/requestIdToast'
 import { assignStaffToSchoolSchema, type AssignStaffToSchoolDto } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, CheckboxField } from '@edforge/forms'
 import { useTranslation } from '@edforge/i18n'
@@ -115,7 +116,7 @@ export function AssignToSchoolModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      showErrorToast(parsed.message, error)
     }
   })
 

@@ -6,6 +6,7 @@
  */
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
@@ -28,7 +29,7 @@ export function BacklogPanel({ schoolId, days, onClose }: { schoolId: string; da
       toast.success(t('schoolPages.backlog.saved', { count: n, n: localDigits(String(n), i18n.language === 'ne' ? 'ne' : 'en') }))
       onClose()
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   return (
     <Modal

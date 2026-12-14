@@ -6,6 +6,7 @@
  */
 import { useRef } from 'react'
 import { toast } from 'sonner'
+import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button } from '@edforge/ui'
@@ -32,7 +33,7 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
       void refresh()
       toast.success(t('account.page.photo.saved'))
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
   const remove = useMutation({
     mutationFn: () => usersService.removePhoto(profile.userId),
@@ -40,7 +41,7 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
       void refresh()
       toast.success(t('account.page.photo.removed'))
     },
-    onError: (err: unknown) => toast.error(serverErrorMessage(err, t)),
+    onError: (err: unknown) => showErrorToast(serverErrorMessage(err, t), err),
   })
 
   const pick = (file: File | undefined) => {

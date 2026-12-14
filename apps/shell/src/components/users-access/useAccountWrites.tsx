@@ -8,6 +8,7 @@ import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
+import { RequestIdRef, readRequestId, showErrorToast } from '@/components/RequestIdRef'
 import { readApiError } from '@edforge/api-client/errors'
 import { InlineAlert, onVersionConflict } from '@edforge/ui'
 import { useUpdateUserStatus, userKeys } from '@/hooks/useUsers'
@@ -29,7 +30,7 @@ export interface AccessRefusalOptions {
 
 export function useAccessRefusal({ person, t, onReloaded, goneKey }: AccessRefusalOptions) {
   const queryClient = useQueryClient()
-  const [shown, setShown] = useState<Pick<Refusal, 'text' | 'tone'> | null>(null)
+  const [shown, setShown] = useState<(Pick<Refusal, 'text' | 'tone'> & { requestId?: string }) | null>(null)
   const fail = (err: unknown) => {
     const refusal = accessRefusal(err, t, firstNameOf(person))
     const reload = refusal?.tone === 'info' ? refusal.text : goneKey && readApiError(err).status === 404 ? t(goneKey) : null
@@ -38,9 +39,17 @@ export function useAccessRefusal({ person, t, onReloaded, goneKey }: AccessRefus
       onReloaded()
       return
     }
-    setShown(refusal ?? { text: serverErrorMessage(err, t), tone: 'danger' })
+    const base = refusal ?? { text: serverErrorMessage(err, t), tone: 'danger' as const }
+    setShown({ ...base, requestId: readRequestId(err) })
   }
-  const alert = shown && <InlineAlert variant={shown.tone}>{shown.text}</InlineAlert>
+  const alert = shown && (
+    <InlineAlert variant={shown.tone}>
+      <div className="flex flex-col gap-1">
+        <span>{shown.text}</span>
+        <RequestIdRef requestId={shown.requestId} />
+      </div>
+    </InlineAlert>
+  )
   return { fail, alert, clear: () => setShown(null) }
 }
 
@@ -52,7 +61,7 @@ export function useRefusalToast(t: Translate) {
   return useCallback(
     (err: unknown, person: Person) => {
       const refusal = accessRefusal(err, t, firstNameOf(person))
-      if (!refusal) toast.error(serverErrorMessage(err, t))
+      if (!refusal) showErrorToast(serverErrorMessage(err, t), err)
       else if (refusal.tone === 'info') void onVersionConflict(queryClient, personKeys(person.userId), refusal.text)
       else toast[TOAST[refusal.tone]](refusal.text)
     },

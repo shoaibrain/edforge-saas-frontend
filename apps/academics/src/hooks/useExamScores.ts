@@ -9,6 +9,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { showErrorToast } from '../lib/requestIdToast'
 import type {
   BulkExamScoreDto,
   BulkExamScoreResponseDto,
@@ -138,7 +139,7 @@ export function useSaveMarks(examId: string, schoolId: string) {
             if (resp.totalFailed === 0) ids.current.delete(signature)
           } catch (error) {
             result.errored = true
-            toast.error(parseApiError(error).message)
+            showErrorToast(parseApiError(error).message, error)
             return result
           }
         }
@@ -203,7 +204,7 @@ export function useCreateExamScore(examId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => showErrorToast(parseApiError(error).message, error),
   })
 }
 
@@ -219,7 +220,7 @@ export function useUpdateExamScore(examId: string, schoolId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => showErrorToast(parseApiError(error).message, error),
   })
 }
 
@@ -238,6 +239,6 @@ export function useBulkExamScores(examId: string, schoolId: string) {
         toast.success(t('examModule.marks.saved', { count: resp.totalCreated }))
       }
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => showErrorToast(parseApiError(error).message, error),
   })
 }

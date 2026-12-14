@@ -322,6 +322,11 @@
     "failedBody": "Reload to try again, or go to Today.",
     "today": "Go to Today"
   },
+  "requestRef": {
+    "label": "Ref: {{id}}",
+    "copy": "Copy reference",
+    "copied": "Copied"
+  },
   "backToToday": "Back to Today",
   "sidebarToggle": {
     "hide": "Hide sidebar",
