@@ -138,8 +138,3 @@ export const STEP_OF: Partial<Record<AttentionItem['kind'], SetupStepId>> = {
   untimed_period: 'day',
   no_days_off: 'year',
 }
-
-/** Problems that stop classes from running as planned; the count Today shows. */
-export function blockerCount(items: readonly AttentionItem[] | undefined | null): number {
-  return (items ?? []).filter((i) => i.severity === 'blocker').length
-}
