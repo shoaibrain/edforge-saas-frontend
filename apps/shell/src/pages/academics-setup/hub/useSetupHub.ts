@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { SCHOOL_READ_STALE_MS, currentAcademicYearKey, useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { schoolToday } from '@edforge/date-utils'
 import { useSettings } from '@/lib/shell-context'
-import { homeKeys } from '@/hooks/useHomeData'
+import { homeKeys, useYearClassroomCount } from '@/hooks/useHomeData'
 import { useLocations } from '@/hooks/useLocations'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { useShiftProfile } from '@/hooks/useShiftProfile'
@@ -42,9 +42,11 @@ export function useSetupHub(schoolId: string, canCheck = true) {
   // Not in `reads`: the hub shows its steps even when the problem check cannot answer.
   const attention = useSetupAttention(schoolId, canCheck)
 
+  // The overview counts closed classes too; Today counts the open ones, so the hub does as well.
+  const openClassrooms = useYearClassroomCount(schoolId, yearId)
   const reads = [year, overview, profile, locations]
   const enabledGrades = grades.source === 'enabledGradeLevels' ? grades.options.map((o) => o.value) : []
-  const classrooms = yearId ? (overview.data?.activeSectionsCount ?? null) : 0
+  const classrooms = yearId ? (openClassrooms ?? overview.data?.activeSectionsCount ?? null) : 0
   const rooms = locations.data?.items.length ?? 0
   const roomCount = locations.data ? (locations.data.total ?? (locations.data.hasMore ? null : rooms)) : null
 
@@ -57,7 +59,7 @@ export function useSetupHub(schoolId: string, canCheck = true) {
     attention: attention.data ?? null,
     counts: {
       grades: enabledGrades.length,
-      classrooms: yearId ? (overview.data?.activeSectionsCount ?? null) : null,
+      classrooms: yearId ? (openClassrooms ?? overview.data?.activeSectionsCount ?? null) : null,
       bell: profile.data?.bell?.name ?? liveBells.find((b) => !b.gradeLevels?.length)?.bellScheduleName ?? null,
       shifts: profile.data?.gradeBells?.length || liveBells.filter((b) => b.gradeLevels?.length).length,
       rooms: roomCount,

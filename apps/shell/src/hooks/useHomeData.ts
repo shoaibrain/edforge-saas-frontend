@@ -514,6 +514,12 @@ function useYearClassrooms(
   return useQuery({ ...yearClassroomsQuery(schoolId, academicYearId), enabled: !!schoolId && !!academicYearId })
 }
 
+/** The year's open classrooms, the rule Today counts by; null until read or when the read failed. */
+export function useYearClassroomCount(schoolId: string | null, academicYearId: string | undefined): number | null {
+  const { data } = useYearClassrooms(schoolId, academicYearId)
+  return data ? data.length : null
+}
+
 /**
  * Classrooms with no classwork this term (#1628 R4B-2), from the same year
  * classroom read attendance uses: no request of its own. `own` narrows it to

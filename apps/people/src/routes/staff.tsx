@@ -25,7 +25,7 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, cn } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
-import { usePeopleRoster } from '../hooks/usePeopleData'
+import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
 import { invalidatePeople } from '../hooks/useStaff'
 import { staffService } from '../services/staff.service'
 import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
@@ -59,6 +59,7 @@ function DesktopStaff() {
   const isLead = useIsSchoolLead(schoolId)
   const { format, calendar } = useSchoolDate()
   const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
+  const closed = useSchoolClosed(schoolId, today)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const [statusFor, setStatusFor] = useState<{ row: PersonRow; back?: boolean } | null>(null)
@@ -194,6 +195,7 @@ function DesktopStaff() {
         <StaffBand
           counts={counts}
           loading={!ready}
+          closed={closed}
           flag={search.flag}
           onFlag={(f: StaffFlag) => set({ flag: search.flag === f ? undefined : f, q: undefined, sel: undefined })}
           onSeeAway={() => set({ chip: 'leave', flag: undefined, q: undefined, sel: undefined })}

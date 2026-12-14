@@ -3758,7 +3758,7 @@
     },
     "charts": {
       "collected": {
-        "start": "Collected on this year's bills {{amount}}",
+        "start": "Collected on this year's bills, not earlier dues {{amount}}",
         "end": "of {{amount}} billed this year"
       },
       "ages": {
@@ -3782,13 +3782,13 @@
         "method": "Method",
         "amount": "Collected",
         "share": "Share",
-        "note_one": "this year · {{count}} payment",
-        "note_other": "this year · {{count}} payments",
-        "noteYear": "this year",
+        "note_one": "all payments this year, earlier dues too · {{count}} payment",
+        "note_other": "all payments this year, earlier dues too · {{count}} payments",
+        "noteYear": "all payments this year, earlier dues too",
         "more": "Payments"
       },
       "months": {
-        "title": "Collected by month",
+        "title": "Collected by month (all payments, earlier dues too)",
         "month": "Month",
         "collected": "Collected",
         "billed": "Billed",
