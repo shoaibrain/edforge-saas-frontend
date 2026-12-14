@@ -140,7 +140,8 @@ export function termLine(term: PlanTerm, months: readonly PlanMonth[], calendar:
         ? monthName(from, calendar, language)
         : t('year.terms.monthRange', { from: monthName(from, calendar, language), to: monthName(to, calendar, language) })
       : formatSchoolDateRange(term.start, term.end, 'monthDay', { calendar, language })
-  const exams = term.examStart && term.examEnd ? t('year.terms.exams', { range: formatSchoolDateRange(term.examStart, term.examEnd, 'monthDay', { calendar, language }) }) : null
+  const week = term.examStart && term.examEnd ? { start: term.examStart, end: term.examEnd } : term.examOnCalendar
+  const exams = week ? t('year.terms.exams', { range: formatSchoolDateRange(week.start, week.end, 'monthDay', { calendar, language }) }) : null
   return { months: span, exams }
 }
 

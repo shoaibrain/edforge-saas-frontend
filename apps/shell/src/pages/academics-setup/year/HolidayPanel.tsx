@@ -207,8 +207,8 @@ function HolidayForm({ mode = 'closure', schoolId, year, holiday, holidays, ledg
         {replaceError ? (
           <>
             <WriteError error={replaceError.failure} />
-            <InlineAlert variant={replaceError.restored ? 'info' : 'warning'}>
-              {t(replaceError.restored ? 'year.holiday.restored' : 'year.holiday.notRestored', { name: holiday?.name })}
+            <InlineAlert variant={replaceError.outcome === 'unchanged' || replaceError.outcome === 'restored' ? 'info' : 'warning'}>
+              {t(`year.holiday.replace.${replaceError.outcome}`, { name: holiday?.name })}
             </InlineAlert>
           </>
         ) : (

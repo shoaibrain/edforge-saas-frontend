@@ -85,7 +85,7 @@ export function HolidaysCard({ holidays, holidaysRead, calendar, language, write
       action={
         write?.addPublicHolidays && (
           <Button variant="ghost" size="sm" className="min-h-11 text-[rgb(var(--tint-ink))]" onClick={write.addPublicHolidays}>
-            {t('year.holidays.addPublic')}
+            {t(holidays.length > 0 ? 'year.holidays.reviewPublic' : 'year.holidays.addPublic')}
           </Button>
         )
       }

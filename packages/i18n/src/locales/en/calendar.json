@@ -172,7 +172,8 @@
       "all_other": "All {{n}} holidays and breaks",
       "inDays_one": "in {{n}} day",
       "inDays_other": "in {{n}} days",
-      "now": "on now"
+      "now": "on now",
+      "reviewPublic": "Compare with Nepal's public holidays"
     },
     "event": {
       "title": "Events and tests",
@@ -212,13 +213,17 @@
       "saved": "{{name}} saved.",
       "added": "{{name}} added.",
       "deleted": "{{name}} deleted.",
-      "restored": "{{name}} was put back as it was.",
-      "notRestored": "{{name}} was deleted and couldn't be put back. Add it again.",
       "problems": {
         "nameRequired": "Give it a name.",
         "datesRequired": "Pick the day it starts.",
         "datesOrder": "It ends before it starts.",
         "outsideYear": "These dates are outside the school year."
+      },
+      "replace": {
+        "unchanged": "{{name}} is unchanged: the new dates couldn't be saved.",
+        "both": "The new dates were saved, but the old {{name}} couldn't be removed, so both are listed. Delete the old one.",
+        "restored": "{{name}} was put back as it was.",
+        "lost": "{{name}} was deleted and couldn't be put back. Add it again."
       }
     },
     "publicHolidays": {
@@ -234,7 +239,13 @@
       "status": {
         "provisional": "Provisional dates",
         "confirmed": "Confirmed dates"
-      }
+      },
+      "fallback": "This is the country's general list, not one made for your schools. Check each date before adding.",
+      "alreadyIn_one": "{{n}} public holiday is already in this year and will not be added again.",
+      "alreadyIn_other": "{{n}} public holidays are already in this year and will not be added again.",
+      "alreadyHeader_one": "Already in the year · {{n}}",
+      "alreadyHeader_other": "Already in the year · {{n}}",
+      "coveredBy": "Covered by {{name}}, {{when}}"
     },
     "open": {
       "status": "Year status",

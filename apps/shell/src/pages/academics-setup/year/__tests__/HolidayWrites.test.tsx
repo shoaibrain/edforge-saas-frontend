@@ -267,7 +267,7 @@ describe('edit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('moves Dashain’s last day with DELETE then POST, in that order, keeping its descriptor', async () => {
+  it('shortens Dashain with DELETE then POST, since the server keeps a block’s days from a new block (#1070 review)', async () => {
     const api = servePlanner({ blocks: blocks2083() })
     renderPage()
     const panel = await openHoliday('Dashain')
@@ -293,7 +293,29 @@ describe('edit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('puts the original back when the create fails, and says so', async () => {
+  it('turns Dashain into a break on the same days without a 409 from the server', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Break' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.writes.map((w) => w.method)).toEqual(['DELETE', 'POST'])
+  })
+
+  it('moves Dashain to days it does not touch with POST then DELETE, so the days are never without it', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(7, 20) } })
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 22) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.writes.map((w) => w.method)).toEqual(['POST', 'DELETE'])
+    expect(api.writes[0].body).toMatchObject({ startDate: bs(7, 20), endDate: bs(7, 22) })
+  })
+
+  it('puts Dashain back when the create after the delete fails, and says so', async () => {
     const api = servePlanner({ blocks: blocks2083() })
     api.answer('POST', BLOCKS, { status: 500, body: { message: 'down' } })
     api.answer('POST', BLOCKS, { status: 201, body: { blockId: 'hol-dashain-2' } })
@@ -303,17 +325,32 @@ describe('edit', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
     expect(await within(panel).findByText('Dashain was put back as it was.')).toBeInTheDocument()
     expect(api.writes.map((w) => `${w.method} ${w.path}`)).toEqual([`DELETE ${BLOCKS}/hol-dashain?schoolId=${SCHOOL}`, `POST ${BLOCKS}`, `POST ${BLOCKS}`])
-    expect(api.writes[1].body).toMatchObject({ blockDescriptor: 'school_vacation', childEventType: 'break' })
-    expect(api.writes[2].body).toEqual({
-      schoolId: SCHOOL,
-      academicYearId: YEAR_ID,
-      blockName: 'Dashain',
-      blockDescriptor: 'religious_festival',
-      startDate: bs(7, 1),
-      endDate: bs(7, 10),
-      childEventType: 'holiday',
-    })
+    expect(api.writes[2].body).toMatchObject({ blockName: 'Dashain', blockDescriptor: 'religious_festival', startDate: bs(7, 1), endDate: bs(7, 10), childEventType: 'holiday' })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('leaves Dashain untouched when its new, separate days cannot be saved', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('POST', BLOCKS, { status: 500, body: { message: 'down' } })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(7, 20) } })
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 22) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(await within(panel).findByText("Dashain is unchanged: the new dates couldn't be saved.")).toBeInTheDocument()
+    expect(api.writes.map((w) => w.method)).toEqual(['POST'])
+  })
+
+  it('says both are listed when the old one cannot be removed after the new one is made', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('DELETE', `${BLOCKS}/hol-dashain.*`, { status: 500, body: { message: 'down' } })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(7, 20) } })
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 22) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(await within(panel).findByText(/The new dates were saved, but the old Dashain couldn't be removed/)).toBeInTheDocument()
+    expect(api.writes.map((w) => w.method)).toEqual(['POST', 'DELETE'])
   })
 
   it('saves nothing when nothing changed', async () => {
@@ -354,19 +391,22 @@ describe('school days it closes (#976 QA P2)', () => {
 })
 
 describe('Nepal’s public holidays (holiday-seeds)', () => {
-  it('reads the PABSON list for BS 2083, shows it is provisional, and adds what the year lacks as blocks', async () => {
+  it('reviews the PABSON list for BS 2083 against the year: a holiday on a day the year already closes is never added (#1070)', async () => {
     broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
     const api = servePlanner({ blocks: blocks2083(), seed: SEED })
     renderPage()
-    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: "Add Nepal's public holidays" }))
+    fireEvent.click(await within(await holidaysList()).findByRole('button', { name: "Compare with Nepal's public holidays" }))
     const panel = await screen.findByRole('dialog', { name: "Nepal's public holidays for 2083" })
     expect(await within(panel).findByText('Provisional dates')).toBeInTheDocument()
     expect(api.reads).toContain('holiday-seeds?archetype=PABSON&region=NPL&year=2083')
-    // Buddha Jayanti is already in the year.
-    expect(within(panel).queryByText('Buddha Jayanti')).not.toBeInTheDocument()
-    expect(within(panel).getByText('Dashain break')).toBeInTheDocument()
-    fireEvent.click(within(panel).getByRole('button', { name: 'Add 3 holidays' }))
-    await waitFor(() => expect(api.writes).toHaveLength(3))
+    // Buddha Jayanti is already in the year, and the Dashain break overlaps the year's Dashain: both listed as already there.
+    const already = within(panel).getByRole('region', { name: 'Already in the year · 2' })
+    expect(within(already).getByText('Buddha Jayanti')).toBeInTheDocument()
+    expect(within(already).getByText('Dashain break')).toBeInTheDocument()
+    expect(within(already).getByText(/^Covered by Dashain/)).toBeInTheDocument()
+    expect(within(panel).getByText('2 public holidays are already in this year and will not be added again.')).toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add 2 holidays' }))
+    await waitFor(() => expect(api.writes).toHaveLength(2))
     const block = { schoolId: SCHOOL, academicYearId: YEAR_ID, source: SOURCE }
     expect(api.writes).toEqual([
       { method: 'POST', path: BLOCKS, body: { ...block, blockName: 'New Year', blockDescriptor: 'national_observance', startDate: bs(1, 1), endDate: bs(1, 1), childEventType: 'holiday' } },
@@ -375,7 +415,6 @@ describe('Nepal’s public holidays (holiday-seeds)', () => {
         path: BLOCKS,
         body: { ...block, blockName: 'Loktantra Diwas', blockDescriptor: 'national_observance', startDate: bs(1, 11), endDate: bs(1, 11), childEventType: 'holiday' },
       },
-      { method: 'POST', path: BLOCKS, body: { ...block, blockName: 'Dashain break', blockDescriptor: 'religious_festival', startDate: bs(6, 15), endDate: bs(7, 2), childEventType: 'break' } },
     ])
   })
 

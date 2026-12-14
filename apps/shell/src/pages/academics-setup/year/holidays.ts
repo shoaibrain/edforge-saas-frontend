@@ -8,9 +8,13 @@
  * day, listed apart (`eventsOf`); exam weeks are blocks too and stay off both.
  *
  * A block's PATCH changes its name and descriptor only. An edit that moves
- * the dates or changes who it closes for deletes the block and creates it
- * again in one action, and when the create fails the original is created
- * back (rollback). The PABSON seed list for the year's BS year
+ * the dates or changes who it closes for replaces the block. When the new
+ * days don't touch the old ones, the new block is made first and the old one
+ * deleted only once it exists (#1070), so a failure never leaves the days
+ * without their holiday. When they overlap, the server refuses a block on
+ * days another block's rows already hold (409 BLOCK_CONFLICTS_OPERATOR_DATES),
+ * so the old block is deleted first and, if the create fails, created back.
+ * The PABSON seed list for the year's BS year
  * (`GET /holiday-seeds?archetype=&region=&year=`) adds the public holidays, with the
  * seed's provenance (`source`) kept on each block.
  */
@@ -29,7 +33,7 @@ import { createCalendarBlock, deleteCalendarBlock, listCalendarBlocks, updateCal
 import { invalidateAfterBlockWrite } from '@/lib/scheduling/invalidate'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import { useTenant } from '@/lib/shell-context'
-import type { PlanYear } from './plan'
+import type { PlanTerm, PlanYear } from './plan'
 
 export const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
 
@@ -260,14 +264,53 @@ export function useYearHolidays(schoolId: string, yearId: string) {
   })
 }
 
-/** An edit whose create failed: whether the original holiday was created back. */
+/**
+ * An edit that did not finish, and where it left the holiday: `unchanged`
+ * (the new block could not be made; nothing was touched), `both` (the new one
+ * was made, the old one could not be removed), `restored` (the old one was
+ * removed first and put back), `lost` (removed first and could not be put back).
+ */
 export class HolidayReplaceError extends Error {
   constructor(
     readonly failure: unknown,
-    readonly restored: boolean,
+    readonly outcome: 'unchanged' | 'both' | 'restored' | 'lost',
   ) {
     super('holiday replace failed')
   }
+}
+
+const overlaps = (a: { date: string; endDate?: string }, b: { date: string; endDate?: string }) =>
+  a.date.slice(0, 10) <= (b.endDate ?? b.date).slice(0, 10) && b.date.slice(0, 10) <= (a.endDate ?? a.date).slice(0, 10)
+const sameName = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, ' ') === b.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/**
+ * Splits the seed list against the year's holidays (#1070): a seed holiday
+ * is already there when any holiday or break of the year shares one of its
+ * days, or has its name, so a moved, renamed or inside-a-break holiday is
+ * never added twice. Only the rest are offered, and only they are written.
+ */
+export function seedAgainstYear(seed: readonly HolidayBody[], holidays: readonly PlanHoliday[]) {
+  const add: HolidayBody[] = []
+  const covered: { seed: HolidayBody; by: PlanHoliday }[] = []
+  for (const body of seed) {
+    const by = holidays.find((h) => overlaps(h, body)) ?? holidays.find((h) => sameName(h.name, body.name))
+    if (by) covered.push({ seed: body, by })
+    else add.push(body)
+  }
+  return { add, covered }
+}
+
+/** Each term with the calendar's exam block inside it, when the term has no exam week of its own (#1070). */
+export function termsWithCalendarExams(terms: readonly PlanTerm[], blocks: readonly CalendarBlockListItemDto[]): PlanTerm[] {
+  const exams = blocks
+    .filter((b) => b.blockDescriptor === 'exam_block')
+    .map((b) => ({ start: b.startDate.slice(0, 10), end: b.endDate.slice(0, 10) }))
+    .sort((a, b) => a.start.localeCompare(b.start))
+  return terms.map((term) => {
+    if (term.examStart && term.examEnd) return term
+    const exam = exams.find((e) => e.start >= term.start.slice(0, 10) && e.end <= term.end.slice(0, 10))
+    return exam ? { ...term, examOnCalendar: exam } : term
+  })
 }
 
 /** Adds holidays one block each; stops at a refusal. Returns the ones that failed. `onEach` hears how many were tried. */
@@ -306,18 +349,34 @@ export function useHolidayWrites(schoolId: string, yearId: string) {
     mutationFn: async ({ original, body }: { original: PlanDay; body: HolidayBody }) => {
       const patch = patchBody(body, original)
       if (patch) return updateCalendarBlock(schoolId, original.holidayId, patch, REFUSAL_SHOWN)
-      await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
-      try {
-        return await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
-      } catch (failure) {
-        let restored = true
+      if (overlaps(body, original)) {
+        // The server keeps the old block's days from a new block: free them first, and put the old one back if the new one fails.
+        await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
         try {
-          await createCalendarBlock(blockBody(schoolId, yearId, restoreBody(original)), REFUSAL_SHOWN)
-        } catch {
-          restored = false
+          return await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+        } catch (failure) {
+          let restored = true
+          try {
+            await createCalendarBlock(blockBody(schoolId, yearId, restoreBody(original)), REFUSAL_SHOWN)
+          } catch {
+            restored = false
+          }
+          throw new HolidayReplaceError(failure, restored ? 'restored' : 'lost')
         }
-        throw new HolidayReplaceError(failure, restored)
       }
+      // Separate days: the new block first, so a failure leaves the holiday as it was.
+      let created
+      try {
+        created = await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+      } catch (failure) {
+        throw new HolidayReplaceError(failure, 'unchanged')
+      }
+      try {
+        await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
+      } catch (failure) {
+        throw new HolidayReplaceError(failure, 'both')
+      }
+      return created
     },
     onSettled: settle,
   })
