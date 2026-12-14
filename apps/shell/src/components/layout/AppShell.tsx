@@ -11,6 +11,7 @@ import { TabBar } from './TabBar'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
+import { PhoneInstallBanner } from './PhoneInstallBanner'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarCollapseStore } from '../../stores/sidebar-collapse.store'
@@ -157,6 +158,7 @@ export function AppShell({ children }: AppShellProps) {
         {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] mb-2 rounded-xl" />}
         <div className={isPhone ? 'h-full' : 'flex-1 min-h-0 pt-0 px-[var(--shell-cp-gap)] pb-[var(--shell-cp-gap)]'}>{main}</div>
       </div>
+      {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showTabBar} />}
       {showTabBar && <TabBar layout="bar" />}
     </div>
   )
