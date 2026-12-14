@@ -194,7 +194,7 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     expect(onSave.mock.calls[0][0].map((r: { expectedVersion?: number }) => r.expectedVersion)).toEqual([3, 0])
   })
 
-  it('a mixed answer: saved rows are done, a conflict is not retried, a failed row is sent again as a new save', async () => {
+  it('a mixed answer: saved rows are done, a conflict is not retried, a failed row is sent again unchanged under the same id', async () => {
     const onSave = vi
       .fn()
       .mockResolvedValueOnce({
@@ -222,7 +222,8 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     })
     expect(onSave).toHaveBeenCalledTimes(2)
     expect(onSave.mock.calls[1][0].map((r: { studentId: string }) => r.studentId)).toEqual(['s2'])
-    expect(onSave.mock.calls[1][1]).not.toBe(first)
+    expect(onSave.mock.calls[1][0][0]).toEqual(onSave.mock.calls[0][0][1])
+    expect(onSave.mock.calls[1][1]).toBe(first)
     expect(result.current.saveStatus).toBe('saved')
     expect(result.current.pending).toBeNull()
   })

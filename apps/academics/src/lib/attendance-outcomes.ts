@@ -29,7 +29,7 @@ export interface SortedOutcomes {
   conflict: BulkRowOutcome[]
   /** Refused for good (closed classroom, not on the roster): sending again won't help. */
   refused: BulkRowOutcome[]
-  /** Not saved for a passing reason: sent again as a new save. */
+  /** Not saved, or not known to be, for a passing reason: sent again unchanged under the same id. */
   retry: string[]
 }
 

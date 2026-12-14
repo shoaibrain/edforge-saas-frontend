@@ -14,8 +14,9 @@
  * edforge#1659: each deliberate Save gets a mutationId, kept with the queue and
  * reused on every retry of that save (timer, reconnect, reload, sign-out), so the
  * server can replay it instead of saving twice. Rows that failed in passing are
- * sent again as a new save; rows changed elsewhere or refused stay with the
- * teacher (their draft), never retried on their own.
+ * sent again, byte for byte, under the same id (the server keys it per student);
+ * rows changed elsewhere or refused stay with the teacher (their draft), never
+ * retried on their own.
  * Task 5.1: localStorage cleanup + quota handling
  */
 
@@ -167,7 +168,7 @@ export async function sendStoredRollCalls(): Promise<void> {
       const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records, mutationId })
       const retry = new Set(sortOutcomes(records.map((r) => r.studentId), result).retry)
       saveToStorage(key, retry.size > 0
-        ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId: newMutationId() }
+        ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId }
         : { entries: state.entries, lastSavedAt: Date.now(), dirty: false })
     } catch {
       // Still offline or refused: it stays kept, and sign-out asks.
@@ -244,11 +245,11 @@ export function useOfflineAttendance({
       setOutcome(sorted)
 
       if (sorted.retry.length > 0) {
-        // Only the rows that failed in passing stay queued, as a new save of their own.
+        // Only the rows that failed in passing stay queued, unchanged and under the same id: the server
+        // keys a save per student, so a row that did commit replays its outcome instead of saving twice.
         const retry = new Set(sorted.retry)
         const failedEntries = entriesRef.current.filter((e) => retry.has(e.studentId))
         entriesRef.current = failedEntries
-        mutationRef.current = newMutationId()
         saveToStorage(storageKey, { entries: failedEntries, lastSavedAt: Date.now(), dirty: true, mutationId: mutationRef.current })
         dirtyRef.current = true
         setPending(failedEntries)
