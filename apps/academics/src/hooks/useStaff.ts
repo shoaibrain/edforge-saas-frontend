@@ -26,6 +26,8 @@ import {
 // QUERY KEYS
 // ============================================================================
 
+export const ENDED_EMPLOYMENT: ReadonlySet<string> = new Set(['terminated', 'resigned', 'retired'])
+
 export const staffKeys = {
   all: ['staff'] as const,
   schoolStaff: (schoolId: string) => [...staffKeys.all, 'school', schoolId] as const,

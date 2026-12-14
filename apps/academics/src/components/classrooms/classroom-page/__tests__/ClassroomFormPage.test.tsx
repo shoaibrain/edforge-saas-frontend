@@ -64,15 +64,19 @@ vi.mock('../../../../hooks/useSchool', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083-academic-year', isCurrent: true, status: 'active' }] }),
   useGradingPeriods: () => ({ data: [] }),
 }))
+const staffMock = vi.hoisted(() => ({
+  items: [
+    { staffId: 't-sharma', firstName: 'Sita', lastSurname: 'Sharma', employmentStatus: 'active' },
+    { staffId: 't-gurung', firstName: 'Anita', lastSurname: 'Gurung', employmentStatus: 'active' },
+    { staffId: 't-thapa', firstName: 'Bikash', lastSurname: 'Thapa', employmentStatus: 'active' },
+  ] as Array<{ staffId: string; firstName: string; lastSurname: string; employmentStatus?: string }>,
+}))
 vi.mock('../../../../hooks/useStaff', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useStaff')),
   useSchoolStaff: () => ({
+    isSuccess: true,
     data: {
-      items: [
-        { staffId: 't-sharma', firstName: 'Sita', lastSurname: 'Sharma' },
-        { staffId: 't-gurung', firstName: 'Anita', lastSurname: 'Gurung' },
-        { staffId: 't-thapa', firstName: 'Bikash', lastSurname: 'Thapa' },
-      ],
+      items: staffMock.items,
     },
   }),
 }))
@@ -785,5 +789,57 @@ describe('ClassroomFormPage, edit', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
     expect(updateSection.mock.calls[0][0].data).not.toHaveProperty('keepsDailyRegister')
+  })
+
+  it('picker excludes resigned and terminated staff and keeps on_leave staff (#1130)', async () => {
+    staffMock.items = [
+      { staffId: 't-sharma', firstName: 'Sita', lastSurname: 'Sharma', employmentStatus: 'active' },
+      { staffId: 't-leave', firstName: 'Maya', lastSurname: 'Lama', employmentStatus: 'on_leave' },
+      { staffId: 't-resigned', firstName: 'Ram', lastSurname: 'Karki', employmentStatus: 'resigned' },
+      { staffId: 't-terminated', firstName: 'Hari', lastSurname: 'Poudel', employmentStatus: 'terminated' },
+    ]
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await user.click(screen.getByRole('button', { name: /^Teacher of record/ }))
+    expect(screen.getByRole('option', { name: 'Sita Sharma' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Maya Lama' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Ram Karki/ })).toBeNull()
+    expect(screen.queryByRole('option', { name: /Hari Poudel/ })).toBeNull()
+  })
+
+  it('edit mode keeps resigned current teacher as Left <name> and saves other fields (#1130)', async () => {
+    staffMock.items = [
+      { staffId: 't-sharma', firstName: 'Sita', lastSurname: 'Sharma', employmentStatus: 'active' },
+      { staffId: 't-thapa', firstName: 'Bikash', lastSurname: 'Thapa', employmentStatus: 'resigned' },
+    ]
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    expect(screen.getByRole('button', { name: /^Teacher of record/ })).toHaveTextContent('Left Bikash Thapa')
+    const name = screen.getByLabelText(/Display name/)
+    await user.clear(name)
+    await user.type(name, 'Science lab')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
+    expect(updateSection.mock.calls[0][0].data).toMatchObject({ primaryTeacherId: 't-thapa', sectionName: 'Science lab' })
+  })
+
+  it('409 STAFF_EMPLOYMENT_ENDED shows field error on teacher picker (#1130)', async () => {
+    staffMock.items = [
+      { staffId: 't-sharma', firstName: 'Sita', lastSurname: 'Sharma', employmentStatus: 'active' },
+      { staffId: 't-thapa', firstName: 'Bikash', lastSurname: 'Thapa', employmentStatus: 'active' },
+    ]
+    updateSection.mockRejectedValueOnce(
+      envelope(409, {
+        code: 'STAFF_EMPLOYMENT_ENDED',
+        staffId: 't-sharma',
+        employmentStatus: 'resigned',
+        message: 'Staff employment has ended',
+      }),
+    )
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    await choose(user, /^Teacher of record/, 'Sita Sharma')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect((await screen.findAllByText('Sita Sharma has left and cannot be given a classroom')).length).toBeGreaterThanOrEqual(1)
   })
 })
