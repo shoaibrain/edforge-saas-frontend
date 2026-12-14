@@ -34,6 +34,8 @@ import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
 import { useSetupAttention } from '../../hooks/useSetupAttention'
+import { useLeftAsIs } from '../../lib/setup-attention-store'
+import { openAttention } from '../../pages/academics-setup/hub/attention'
 import { classroomName, type TeacherSectionItem } from '../../services/home.service'
 import {
   attendanceCard,
@@ -143,6 +145,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const ahead = useCalendarAhead(schoolId, true, today)
   const canSchedule = can('view', 'scheduling')
   const attention = useSetupAttention(schoolId, canSchedule)
+  const { left: leftAsIs } = useLeftAsIs(schoolId)
   const setup = useSchoolSetup(persona, {
     hasYear: year.isSuccess ? !!year.data : year.isError ? true : null,
     classrooms: detail.classroomsInYear,
@@ -181,7 +184,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
         examResults: exams.data?.count,
         noClasswork,
         setup,
-        setupProblems: attention.data?.items.length ?? null,
+        // The same cards the setup list shows: clashes grouped, problems the school left as is not counted (#1065).
+        setupProblems: attention.data ? openAttention(attention.data.items, leftAsIs).length : null,
       })
     : null
   // The row waits for each card's first answer, not for a refetch of one it already has.

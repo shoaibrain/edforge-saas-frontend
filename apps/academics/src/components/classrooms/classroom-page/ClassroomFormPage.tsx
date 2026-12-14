@@ -69,6 +69,7 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import type { ClassroomGuide } from '../../../lib/school/classroom-guide'
 import { schoolToday } from '@edforge/date-utils'
 import { isWithinSchoolHours } from '@aibrains/shared-types'
 
@@ -167,12 +168,17 @@ function formValuesFrom(section: SectionWave1): ClassroomFormData {
   }
 }
 
+/** The setup list a walk from Needs your attention returns to (a shell page). */
+const SETUP_LIST_HREF = '/academics/setup'
+
 export interface ClassroomFormPageProps {
   mode: 'create' | 'edit'
   /** The stored classroom, on edit. */
   section?: SectionWave1
   /** On create, the grade the person came from ("Add first class" on a grade): its courses are offered first. */
   grade?: string
+  /** On edit, opened from the setup list's Needs your attention (#1068). */
+  guide?: ClassroomGuide
 }
 
 export function ClassroomFormPage(props: ClassroomFormPageProps) {
@@ -191,7 +197,7 @@ export function ClassroomFormPage(props: ClassroomFormPageProps) {
   return <ClassroomForm {...props} />
 }
 
-function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
+function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback((key: string, values?: Record<string, unknown>) => t(`classrooms.page.${key}`, values), [t])
   const navigate = useNavigate()
@@ -460,6 +466,20 @@ function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
 
   const goBack = () =>
     isEdit ? navigate({ to: `/classrooms/${section.sectionId}` }) : navigate({ to: '/classrooms', search: { tab: undefined } })
+  // In a walk from Needs your attention, a save or skip opens the next class, and the last returns to the list.
+  const goOn = () => {
+    if (!guide) return goBack()
+    if (guide.next) return navigate({ to: `/classrooms/${guide.next}/edit`, search: { focus: guide.focus, queue: guide.queue } as never })
+    navigateApp(SETUP_LIST_HREF)
+  }
+  const focusReady = staffLoaded && periodsLoaded
+  useEffect(() => {
+    if (!guide?.focus || !focusReady) return
+    const step = document.getElementById(`classroom-step-${guide.focus}`)
+    if (!step) return
+    step.scrollIntoView({ block: 'start' })
+    step.querySelector<HTMLElement>('input, select, button, [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true })
+  }, [guide?.focus, focusReady])
   const leave = (go: () => void) => (isDirty ? setLeaveTo(() => go) : go())
   const cancel = () => leave(goBack)
   const openClose = () => leave(() => navigate({ to: `/classrooms/${section?.sectionId}`, search: { mode: 'close' } as never }))
@@ -498,7 +518,7 @@ function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
             ...(typeof section.version === 'number' && { expectedVersion: section.version }),
           },
         })
-        goBack()
+        goOn()
       } catch (err) {
         markRefusal(err)
       }
@@ -690,6 +710,19 @@ function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
               />
             }
           >
+            {guide?.position && (
+              <InlineAlert variant="info" title={tp('guide.title', { at: guide.position.at, of: guide.position.of })}>
+                <p>{tp(guide.focus === 'week' ? 'guide.bodyWeek' : 'guide.bodyTeachers')}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button type="button" variant="secondary" size="sm" onClick={() => leave(goOn)} disabled={saving}>
+                    {tp(guide.next ? 'guide.skip' : 'guide.skipLast')}
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => leave(() => navigateApp(SETUP_LIST_HREF))} disabled={saving}>
+                    {tp('guide.backToList')}
+                  </Button>
+                </div>
+              </InlineAlert>
+            )}
             {saveRefused && <InlineAlert variant="danger" title={saveRefused} />}
             {stale && (
               <InlineAlert variant="warning" title={tp('errors.stale.title')}>
@@ -902,7 +935,8 @@ function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
 
             <FormStep
               number={3}
-             
+              id="classroom-step-teachers"
+              className="scroll-mt-20"
               title={tp('steps.teachers.title')}
               description={tp('steps.teachers.description')}
               state={stepState(STEP_FIELDS.teachers)}
@@ -977,7 +1011,8 @@ function ClassroomForm({ mode, section, grade }: ClassroomFormPageProps) {
 
             <FormStep
               number={4}
-             
+              id="classroom-step-week"
+              className="scroll-mt-20"
               title={tp('steps.week.title')}
               description={tp('steps.week.description')}
               state={stepState(STEP_FIELDS.week)}

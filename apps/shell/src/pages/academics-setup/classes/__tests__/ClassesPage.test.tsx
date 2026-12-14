@@ -115,8 +115,9 @@ describe('desktop (DeskClasses)', () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 2, name: /Early years/ })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'Early yearsNursery',
+      // What to check comes before the cards, so it never squeezes them (#1069).
       '3 to check',
+      'Early yearsNursery',
       'PrimaryGrade 1 to Grade 2',
       'Higher secondaryGrade 11',
     ])

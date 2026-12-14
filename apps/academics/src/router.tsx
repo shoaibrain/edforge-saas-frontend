@@ -52,6 +52,7 @@ import { ClassroomDetailPage } from './routes/classrooms/$sectionId'
 import { parseClassroomSearch } from './lib/classroom-search'
 import { SectionCreatePage } from './routes/classrooms/create'
 import { SectionEditPage } from './routes/classrooms/$sectionId.edit'
+import { parseClassroomGuide } from './lib/school/classroom-guide'
 
 // ============================================================================
 // ROOT ROUTE
@@ -179,6 +180,7 @@ const classroomEditRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/$sectionId/edit',
     component: SectionEditPage,
+    validateSearch: parseClassroomGuide,
 })
 
 // Old academics URLs (scheduling, gradebooks, courses…) are answered by the

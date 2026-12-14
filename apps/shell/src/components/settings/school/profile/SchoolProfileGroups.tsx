@@ -11,7 +11,7 @@
  * shell's cache (never fetched here). A value the school has not given reads
  * "Not added" or "Not set", never a made-up one.
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
@@ -85,6 +85,14 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
   })
   const year = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId), enabled: false }).data
   const [editing, setEditing] = useState<Editing>(null)
+  // Needs your attention links here with ?edit=tax: open the PAN and VAT once the branding is in (#1068).
+  const [openPanel] = useState(() => (new URLSearchParams(window.location.search).get('edit') === 'tax' ? 'tax' : null))
+  const openedTax = useRef(false)
+  useEffect(() => {
+    if (openPanel !== 'tax' || openedTax.current || !canConfigureBranding || !branding.data) return
+    openedTax.current = true
+    setEditing({ kind: 'branding', part: 'identity' })
+  }, [openPanel, canConfigureBranding, branding.data])
   // The backlog window is the one setting a principal may change (#1628 R4B-4).
   const user = useAuthStore((s) => s.user)
   const mayEditBacklog = isAdmin || rolesAt(user, schoolId).includes('Principal')
@@ -252,7 +260,7 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
       )}
       {editing?.kind === 'record' && <SchoolRecordPanel part={editing.part} schoolId={schoolId} school={school} day={day} onClose={() => setEditing(null)} />}
       {editing?.kind === 'branding' && branding.data && (
-        <BrandingPanel part={editing.part} schoolId={schoolId} data={branding.data as BrandingResponse} onClose={() => setEditing(null)} />
+        <BrandingPanel part={editing.part} schoolId={schoolId} data={branding.data as BrandingResponse} focusTax={openPanel === 'tax'} onClose={() => setEditing(null)} />
       )}
       {editing?.kind === 'attendance' && <AttendancePanel schoolId={schoolId} onClose={() => setEditing(null)} />}
       {editing?.kind === 'backlog' && <BacklogPanel schoolId={schoolId} days={backlogDaysOf(c)} onClose={() => setEditing(null)} />}

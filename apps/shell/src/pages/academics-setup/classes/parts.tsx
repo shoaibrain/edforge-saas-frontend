@@ -6,7 +6,7 @@ import { readApiError, readDomainCode } from '@edforge/api-client'
 import { Button, InlineAlert, cn, focusRing } from '@edforge/ui'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
-import type { Classroom, Shift } from './grades'
+import type { ClassGroup, Shift } from './grades'
 import { STAGE_TONE, type Stage } from './stages'
 
 export const SCHOOL_DAY_HREF = '/academics/setup/day'
@@ -55,10 +55,22 @@ export function ShiftIcon({ shift, size = 24, className }: { shift: Shift; size?
   )
 }
 
-/** A classroom: its letter and students; a dot when it has no class teacher. */
-export function Bubble({ classroom, size = 'desk' }: { classroom: Classroom; size?: 'desk' | 'phone' }) {
+/** Where a class's chip goes: its classroom when it has one, else the grade's classrooms with every subject (#1069). */
+export const groupLink = (group: ClassGroup, grade: string) =>
+  group.sectionIds.length === 1 ? { to: classroomHref(group.sectionIds[0]!) } : { to: '/academics/classrooms', search: { grade } }
+
+/** A class: its letter and students; a dot when a classroom of it has no class teacher. */
+export function Bubble({
+  classroom,
+  link,
+  size = 'desk',
+}: {
+  classroom: { short: string; name: string; students: number; hasTeacher: boolean; uneven?: boolean }
+  link?: { to: string; search?: Record<string, string> }
+  size?: 'desk' | 'phone'
+}) {
   const { k, n } = useClassesText()
-  const label = [k('bubble.label', { name: classroom.name, count: classroom.students, n: n(classroom.students) }), !classroom.hasTeacher && k('bubble.noTeacher')]
+  const label = [k('bubble.label', { name: classroom.name, count: classroom.students, n: n(classroom.students) }), !classroom.hasTeacher && k('bubble.noTeacher'), classroom.uneven && k('bubble.uneven')]
     .filter(Boolean)
     .join(', ')
   const desk = size === 'desk'
@@ -67,8 +79,9 @@ export function Bubble({ classroom, size = 'desk' }: { classroom: Classroom; siz
       <span
         aria-hidden="true"
         className={cn(
+          // A pill that grows with the label, so NA2, LKG or UKG never runs into the count (#1069).
           'grid flex-none place-items-center rounded-full bg-[rgb(var(--background-secondary))] font-bold text-[rgb(var(--text-primary))] shadow-[0_0_0_1px_rgb(var(--border-primary)/0.35)]',
-          desk ? 'h-5 w-5 text-xs' : 'h-4.5 w-4.5 text-2xs',
+          desk ? 'h-5 min-w-5 px-1 text-xs' : 'h-4.5 min-w-4.5 px-0.75 text-2xs',
         )}
       >
         {classroom.short}
@@ -89,15 +102,15 @@ export function Bubble({ classroom, size = 'desk' }: { classroom: Classroom; siz
     'relative inline-flex items-center gap-1 rounded-full bg-[rgb(var(--background-tertiary))] tabular-nums text-xs text-[rgb(var(--text-secondary))]',
     desk ? 'h-7 pl-1 pr-2.25' : 'h-6 pl-0.75 pr-1.75',
   )
-  if (!desk) {
+  if (!desk || !link) {
     return (
-      <span className={cls} aria-label={label} role="img">
+      <span className={cls} aria-label={label} title={label} role="img">
         {body}
       </span>
     )
   }
   return (
-    <Link to={classroomHref(classroom.sectionId)} aria-label={label} className={cn(cls, focusRing)}>
+    <Link to={link.to} search={link.search as never} aria-label={label} title={label} className={cn(cls, focusRing)}>
       {body}
     </Link>
   )

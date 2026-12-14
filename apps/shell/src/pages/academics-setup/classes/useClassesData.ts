@@ -8,7 +8,7 @@ import { useSettings } from '@/lib/shell-context'
 import { useShiftsByGrade } from '@/lib/scheduling/shifts'
 import { getCourseGrades } from '@/lib/school/course-grades'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
-import { getCurrentAcademicYear } from '@/services/home.service'
+import { getCurrentAcademicYear, getEnrollmentSummary } from '@/services/home.service'
 import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
 import {
   buildGradeRows,
@@ -56,6 +56,14 @@ export function useClassesData(schoolId: string) {
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+  // Students per grade, each counted once: the same server count as the Students page (#1069).
+  const enrolment = useQuery({
+    queryKey: ['academics-setup', 'classes', 'enrolment', schoolId, yearId ?? ''],
+    queryFn: () => getEnrollmentSummary(schoolId, yearId!),
+    enabled: !!yearId,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
   const shiftMap = useShiftsByGrade(schoolId).data
   const bells = useBellSchedules(schoolId)
 
@@ -64,20 +72,20 @@ export function useClassesData(schoolId: string) {
   const nameOf = useMemo(() => (code: string) => ownGradeName(grades.labels, code, language) ?? gradeLabel(t, code), [grades.labels, language, t])
   const rows = useMemo(() => {
     const byGrade = classrooms.data && courses.data ? classroomsByGrade(classrooms.data, courses.data, nameOf) : null
-    return buildGradeRows({ codes, nameOf, classrooms: byGrade, shifts: shiftMap })
-  }, [codes, nameOf, classrooms.data, courses.data, shiftMap])
+    return buildGradeRows({ codes, nameOf, classrooms: byGrade, shifts: shiftMap, enrolled: enrolment.data?.byGradeLevel ?? null })
+  }, [codes, nameOf, classrooms.data, courses.data, shiftMap, enrolment.data])
   const options = useMemo(() => shiftOptions(bells.data?.items ?? [], today), [bells.data, today])
 
   const reads = [year, ...(yearId ? [classrooms, courses] : []), bells]
   return {
-    isLoading: grades.isLoading || reads.some((r) => r.isLoading),
+    isLoading: grades.isLoading || reads.some((r) => r.isLoading) || (!!yearId && enrolment.isLoading),
     isError: reads.some((r) => r.isError),
     retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
     today,
     year: year.data ?? null,
     rows,
     checks: checksFor(rows),
-    totals: totals(rows),
+    totals: totals(rows, enrolment.data?.totalEnrolled ?? null),
     shifts: shiftMap.shifts,
     shiftOptions: options,
     shiftOptionsLoading: bells.isLoading,

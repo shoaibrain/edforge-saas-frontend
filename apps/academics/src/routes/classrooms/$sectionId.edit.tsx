@@ -2,13 +2,14 @@
  * Edit classroom — /classrooms/:sectionId/edit.
  */
 import { useMemo } from 'react'
-import { useParams, useNavigate } from '@tanstack/react-router'
+import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { z } from 'zod'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSection } from '../../hooks/useSections'
 import { ClassroomFormPage } from '../../components/classrooms/classroom-page/ClassroomFormPage'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { classroomGuide, type ClassroomGuideSearch } from '../../lib/school/classroom-guide'
 
 export function SectionEditPage() {
   const params = useParams({ strict: false }) as { sectionId?: string }
@@ -16,6 +17,7 @@ export function SectionEditPage() {
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || ''
   const { t } = useAcademicsI18n()
+  const search = useSearch({ strict: false }) as ClassroomGuideSearch
 
   const isValidId = useMemo(() => z.string().uuid().safeParse(sectionId).success, [sectionId])
 
@@ -62,5 +64,5 @@ export function SectionEditPage() {
     )
   }
 
-  return <ClassroomFormPage key={section.sectionId} mode="edit" section={section} />
+  return <ClassroomFormPage key={section.sectionId} mode="edit" section={section} guide={classroomGuide(search, section.sectionId)} />
 }

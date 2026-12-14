@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import type { AttentionItem } from '@/services/setup-attention.service'
-import { attentionRows, groupClashes } from '../attention'
+import { attentionKey, attentionRows, groupClashes, openAttention } from '../attention'
 
 const sec = (sectionId: string, name: string, enrolled?: number) => ({ sectionId, name, gradeLevels: ['3'], ...(enrolled !== undefined && { enrolled }) })
 const clash = (severity: 'blocker' | 'check', a: string, b: string): AttentionItem => ({
@@ -63,5 +63,59 @@ describe('attentionRows (#1062)', () => {
     const [row] = attentionRows(items.slice(0, 1), t, String)
     expect(row!.title).toBe('Sunil Jha is in 3 classes at Morning 3')
     expect(row!.children.map((c) => c.key)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('the next step on each kind of problem (#1068)', () => {
+  const rows = () => attentionRows(EVERY_KIND, t, String)
+  const of = (kind: AttentionItem['kind']) => rows().find((r) => r.kind === kind)!
+
+  it.each([
+    ['inactive_teacher', 'Choose a teacher', '/academics/classrooms/s1/edit?focus=teachers'],
+    ['untimed_period', 'Open Day shift', '/academics/setup/day'],
+    ['teacher_clash', 'Review the 2 classes', '/academics/classrooms/7sci/edit?focus=teachers&queue=7sci,9eng'],
+    ['no_meetings', 'Add periods', '/academics/classrooms/s3/edit?focus=week'],
+    ['no_days_off', 'Add holidays', '/academics/setup/year?panel=holidays&select=holiday:new'],
+    ['small_roster', 'Add students to 3A Computer', '/academics/classrooms/s4?tab=people&mode=add'],
+    ['tax_ids', 'Enter PAN and VAT', '/settings/school?edit=tax'],
+    ['grading_unconfirmed', 'Review grade bands and pass mark', '/academics/classrooms?tab=policies'],
+    ['exam_not_ready', 'Open Third Term', '/academics/exams/e'],
+  ] as const)('%s: "%s" opens the screen that fixes it', (kind, label, href) => {
+    expect(of(kind).action).toEqual({ label, href })
+  })
+
+  it('walks through every class a resigned teacher still leads, the teacher step first', () => {
+    const item = { ...EVERY_KIND[0]!, sections: [sec('a', 'Nur A'), sec('b', 'Nur B'), sec('c', 'LKG A')] } as AttentionItem
+    const [row] = attentionRows([item], t, String)
+    expect(row!.action).toEqual({ label: 'Choose teachers for 3 classes', href: '/academics/classrooms/a/edit?focus=teachers&queue=a,b,c' })
+    expect(row!.children.map((c) => c.actions.map((a) => a.href))).toEqual([
+      ['/academics/classrooms/a/edit?focus=teachers'],
+      ['/academics/classrooms/b/edit?focus=teachers'],
+      ['/academics/classrooms/c/edit?focus=teachers'],
+    ])
+  })
+
+  it('offers each clashing class a teacher change and a time change', () => {
+    const row = of('teacher_clash')
+    expect(row.children[0]!.actions.map((a) => a.label)).toEqual(['Change teacher', 'Change time'])
+    expect(row.children[0]!.actions[1]!.href).toBe('/academics/classrooms/7sci/edit?focus=week')
+  })
+
+  it('lets the school leave only a check as is, never a blocker', () => {
+    expect(rows().filter((r) => r.mayLeave).map((r) => r.kind).sort()).toEqual(['exam_not_ready', 'grading_unconfirmed', 'no_days_off', 'small_roster', 'teacher_clash'])
+  })
+
+  it('keeps a problem the same while its classes are fixed one by one', () => {
+    const before = EVERY_KIND[0]!
+    const after = { ...before, sections: [] } as AttentionItem
+    expect(attentionKey(after)).toBe(attentionKey(before))
+  })
+
+  it('counts the cards the list shows: clashes grouped, left-as-is checks out, blockers always in', () => {
+    const items = [clash('check', 'a', 'b'), clash('check', 'a', 'c'), EVERY_KIND[0]!, EVERY_KIND[5]!]
+    expect(items).toHaveLength(4)
+    expect(openAttention(items, new Set())).toHaveLength(3)
+    const left = new Set([attentionKey(groupClashes(items)[0]!), attentionKey(EVERY_KIND[0]!)])
+    expect(openAttention(items, left).map((i) => i.kind)).toEqual(['inactive_teacher', 'small_roster'])
   })
 })
