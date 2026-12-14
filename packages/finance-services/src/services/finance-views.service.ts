@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost } from '@edforge/api-client'
+import type { AgreementsSummary, CloseDrawerDto, DrawerClose, FeeCleanupReportResponse, PossibleDuplicate } from '@aibrains/shared-types'
 import type { EndAgreementDto, EndAgreementResult, FeeStructure } from '@edforge/types'
 
 export interface AccountFamily {
@@ -23,23 +24,9 @@ export async function getAccountFamilies(
   return apiGet(`/finance/schools/${schoolId}/student-accounts`, { ...params, view: 'families' })
 }
 
-export interface FeeDuplicate {
-  studentId: string
-  studentName: string
-  familyId?: string
-  feeName: string
-  reason: 'same_period' | 'one_time_repeat'
-  billingPeriod?: string
-  invoiceIds: string[]
-  invoiceNumbers: string[]
-  amount: number
-}
+export type FeeDuplicate = PossibleDuplicate
 
-export interface FeeCleanup {
-  sameNameCopies: Array<{ name: string; feeStructureIds: string[] }>
-  testRecords: Array<{ feeStructureId: string; name: string }>
-  gradesWithoutTuition: string[]
-}
+export type FeeCleanup = FeeCleanupReportResponse
 
 export async function getFeeDuplicates(schoolId: string, year: { academicYear?: string; academicYearId?: string }): Promise<{ items: FeeDuplicate[]; truncated: boolean }> {
   return apiGet(`/finance/schools/${schoolId}/fee-structures/usage`, { ...year, view: 'duplicates' })
@@ -95,15 +82,7 @@ export async function getInvoicesForecast(schoolId: string, range: { from: strin
   return apiGet(`/finance/schools/${schoolId}/invoices/totals`, { by: 'forecast', ...range })
 }
 
-export interface AgreementsSummary {
-  asOf: string
-  inForce: { agreements: number; students: number; families: number }
-  money: { agreed: number; billed: number; collected: number; outstanding: number; notYetBilled: number }
-  counts: { draft: number; behind: number; notBilledYet: number; endingIn30Days: number; studentLeftSchool: number; ended: number }
-  byMonth: unknown[]
-  arrears: { total: number; agreements: unknown[] }
-  belowStandard: { total: number; agreements: unknown[] }
-}
+export type { AgreementsSummary }
 
 export async function getAgreementsSummary(schoolId: string): Promise<AgreementsSummary> {
   return apiGet(`/finance/schools/${schoolId}/agreements`, { view: 'summary' })
@@ -127,20 +106,10 @@ export async function endAgreement(schoolId: string, agreementId: string, body: 
   return apiPost<EndAgreementResult, EndAgreementDto>(`/finance/schools/${schoolId}/agreements/${agreementId}/cancel`, body)
 }
 
-export interface DrawerClose {
-  schoolId: string
-  day: string
-  cashierId: string
-  expectedCash: number
-  countedCash: number
-  difference: number
-  paymentCount: number
-  note?: string
-  closedAt: string
-}
+export type { DrawerClose }
 
 /** `POST …/payments?action=drawer-close`: 409 `DRAWER_ALREADY_CLOSED`, 400 `DRAWER_DAY_IN_FUTURE`. */
-export async function closeDrawer(schoolId: string, body: { day: string; countedCash: number; note?: string }): Promise<DrawerClose> {
+export async function closeDrawer(schoolId: string, body: CloseDrawerDto): Promise<DrawerClose> {
   return apiPost(`/finance/schools/${schoolId}/payments?action=drawer-close`, body)
 }
 

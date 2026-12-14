@@ -34,7 +34,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.115.0",
+    "@aibrains/shared-types": "^0.116.0",
     "@edforge/config": "workspace:*",
     "@edforge/ui": "workspace:*",
     "@hookform/resolvers": "^3.9.0",

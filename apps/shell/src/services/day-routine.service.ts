@@ -1,26 +1,11 @@
+import { DAY_ROUTINE_BLOCK_KINDS, type DayRoutineBlockDto, type DayRoutineResponseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/api'
 
-export const ROUTINE_BLOCK_KINDS = ['wake', 'prayer', 'study', 'meal', 'rest', 'games', 'school', 'sleep', 'other'] as const
-export type RoutineBlockKind = (typeof ROUTINE_BLOCK_KINDS)[number]
+export const ROUTINE_BLOCK_KINDS = DAY_ROUTINE_BLOCK_KINDS
+export type RoutineBlockKind = DayRoutineBlockDto['kind']
 
-export interface RoutineBlock {
-  name: string
-  startTime: string
-  endTime: string
-  kind: RoutineBlockKind
-}
-
-export interface DayRoutine {
-  routineId: string
-  schoolId: string
-  name: string
-  scope: 'hostel' | 'school'
-  gradeLevels?: string[]
-  weekdays?: number[]
-  effectiveDate: string
-  endDate?: string
-  blocks: RoutineBlock[]
-}
+export type RoutineBlock = DayRoutineBlockDto
+export type DayRoutine = DayRoutineResponseDto
 
 export interface DayRoutineInput {
   name: string

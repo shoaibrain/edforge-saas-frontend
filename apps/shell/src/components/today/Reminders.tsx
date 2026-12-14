@@ -7,16 +7,11 @@ import { useQuery } from '@tanstack/react-query'
 import { GroupedList, ListRow, OverviewPanel } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate } from '@edforge/date-utils'
+import type { MessageInboxItemDto } from '@aibrains/shared-types'
 import { apiGet } from '../../lib/api'
 import { useSettings } from '../../lib/shell-context'
 
-export interface ReminderItem {
-  sendId: string
-  subject: string
-  body: string
-  sentAt: string
-  reminder?: { reason: string; date: string }
-}
+export type ReminderItem = Pick<MessageInboxItemDto, 'sendId' | 'subject' | 'body' | 'sentAt' | 'reminder'>
 
 export const remindersKey = (schoolId: string) => ['home', 'my-reminders', schoolId] as const
 

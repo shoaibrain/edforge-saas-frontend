@@ -7,7 +7,7 @@
  */
 
 import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
-import type { AttendanceListResponseDto, AttendancePolicy, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import type { AttendanceListResponseDto, AttendancePolicy, DailyAttendanceSummaryDto, ExamSummaryResponseDto, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -29,7 +29,7 @@ export interface LowAttendanceCount {
   partial: boolean
 }
 
-export interface DailyAttendanceSummary {
+export interface DailyAttendanceSummary extends Pick<DailyAttendanceSummaryDto, 'dayState' | 'expectedRate' | 'markedRate'> {
   date: string
   totalStudents: number
   totalRecorded: number
@@ -38,10 +38,6 @@ export interface DailyAttendanceSummary {
   late: number
   excused: number
   attendanceRate: number
-  /** edforge#1769, absent on older servers: a day with no record is not a 0% day. */
-  dayState?: 'recorded' | 'unmarked' | 'unavailable'
-  expectedRate?: number | null
-  markedRate?: number | null
   /** Today by grade code; `recordedCount` is absent on older servers. */
   byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number; recordedCount?: number }>
 }
@@ -311,14 +307,8 @@ export async function getSectionRoster(sectionId: string, schoolId: string): Pro
  * make. GET /staff/summary?schoolId= (TenantAdmin, or the school's
  * Principal/VicePrincipal; anyone else gets 403 STAFF_SUMMARY_RESTRICTED).
  */
-export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto & StaffTodayFields> {
-  return apiGet<StaffSummaryDto & StaffTodayFields>('/staff/summary', { schoolId })
-}
-
-/** edforge#1770: left out when staff attendance is off or today is not marked. */
-export interface StaffTodayFields {
-  awayToday?: number
-  notSignedInToday?: number
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
 }
 
 export interface UpcomingItem {
@@ -362,11 +352,7 @@ export async function getExamsMarksProgress(schoolId: string, academicYearId: st
   return res.items ?? []
 }
 
-export interface ExamMarksSummary {
-  marksExpected: number
-  marksEntered: number
-  marksLeft: number
-}
+export type ExamMarksSummary = Pick<ExamSummaryResponseDto, 'marksExpected' | 'marksEntered' | 'marksLeft'>
 
 /** GET /academics/exams/:id?view=summary (scope mine for a teacher). */
 export async function getExamMarksSummary(schoolId: string, examId: string): Promise<ExamMarksSummary> {

@@ -14,11 +14,10 @@ import { mayHaveStopped, termOf } from '../../../lib/exams/list-view'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { DetailTab } from '../../../lib/exams/search'
-import type { ExamProgressFields } from '../../../services/academics.service'
 
 export interface ExamQuickLookProps {
   ctx: ExamsContext
-  exam: ExamResponseDto & ExamProgressFields
+  exam: ExamResponseDto
   draftCards?: { drafts: number; capped: boolean }
   readOnly: boolean
   canDelete: boolean

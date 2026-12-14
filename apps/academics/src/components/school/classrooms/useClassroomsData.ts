@@ -261,7 +261,7 @@ export function useClassroomsData(
         subjectArea: s.subjectArea ?? course?.subjectArea,
         grades: gradeLevels,
         teacherId: s.primaryTeacherId,
-        teacherName: s.primaryTeacherName || item?.primaryTeacherName || staffById.get(s.primaryTeacherId) || '—',
+        teacherName: s.primaryTeacherName || item?.primaryTeacherName || (s.primaryTeacherId ? staffById.get(s.primaryTeacherId) : undefined) || '—',
         coTeacherIds: s.coTeacherIds ?? [],
         enrolled: s.currentEnrollment,
         max: s.maxEnrollment,
@@ -306,6 +306,7 @@ export function useClassroomsData(
   const teachers = useMemo(() => {
     const ids = new Set(rows.flatMap((r) => [r.teacherId, ...r.coTeacherIds]))
     return [...ids]
+      .filter((staffId): staffId is string => Boolean(staffId))
       .map((staffId) => ({ staffId, name: rows.find((r) => r.teacherId === staffId)?.teacherName ?? staffById.get(staffId) ?? '—' }))
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [rows, staffById])
