@@ -2828,10 +2828,10 @@ export interface ExamCourseListResult {
 
 /**
  * List the subjects (courses) attached to an exam.
- * GET /academics/exams/{examId}/courses
+ * GET /academics/exams/{examId}/courses?schoolId=
  */
-export async function getExamCourses(examId: string): Promise<ExamCourseListResult> {
-  return apiGet<ExamCourseListResult>(`/academics/exams/${examId}/courses`)
+export async function getExamCourses(examId: string, schoolId: string): Promise<ExamCourseListResult> {
+  return apiGet<ExamCourseListResult>(`/academics/exams/${examId}/courses`, { schoolId })
 }
 
 /**

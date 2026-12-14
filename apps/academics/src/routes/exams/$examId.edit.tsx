@@ -22,7 +22,7 @@ export function ExamEditPage() {
   const { examId } = useParams({ strict: false }) as { examId: string }
   const ctx = useExamsContext()
   const exam = useExam(examId, ctx.schoolId, ctx.perms.view)
-  const papers = useExamCourses(examId, ctx.perms.view)
+  const papers = useExamCourses(examId, ctx.schoolId, ctx.perms.view)
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view)
   const scheduled = exam.data?.status === 'scheduled'
   const scores = useExamScoresAll(examId, ctx.schoolId, ctx.perms.view && scheduled)

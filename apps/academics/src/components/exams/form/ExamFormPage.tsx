@@ -162,7 +162,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     if (!sourceExam) return
     setCopying(true)
     try {
-      const src = await getExamCourses(sourceExam.examId)
+      const src = await getExamCourses(sourceExam.examId, ctx.schoolId)
       const copied = papersFromSource(src.items, eligible, passPct)
       set({ papers: [...draft.papers, ...copied] })
       toast.success(k('papers.copied', { count: copied.length }))

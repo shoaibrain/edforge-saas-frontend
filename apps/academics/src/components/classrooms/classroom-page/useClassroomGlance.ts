@@ -173,6 +173,7 @@ export function useClassroomGlance(section: SectionResponseDto, schoolId: string
   )
   const examPapers = useExamCoursesFor(
     useMemo(() => termExams.map((e) => e.examId), [termExams]),
+    schoolId,
     on && !!courseData,
   )
   let month: ClassroomGlance['month']

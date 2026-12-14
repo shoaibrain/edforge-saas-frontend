@@ -26,7 +26,7 @@ export interface PaperProgress extends SubjectProgress {
 
 export function useExamDetail(exam: ExamResponseDto | undefined, schoolId: string, canView: boolean) {
   const examId = exam?.examId ?? ''
-  const papersQuery = useExamCourses(examId, canView && !!exam)
+  const papersQuery = useExamCourses(examId, schoolId, canView && !!exam)
   const papers = useMemo(() => papersQuery.data?.items ?? [], [papersQuery.data])
   const coursesQuery = useAllSchoolCourses(schoolId, {}, canView && !!exam)
   const courseKey = coursesQuery.courses.map((c) => c.courseId).join(',')
