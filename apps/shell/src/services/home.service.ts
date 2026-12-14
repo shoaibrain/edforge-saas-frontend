@@ -323,3 +323,27 @@ export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto
 export async function getClosedExams(schoolId: string, academicYearId: string): Promise<ExamListResponseDto> {
   return apiGet<ExamListResponseDto>('/academics/exams', { schoolId, academicYearId, status: 'closed', limit: 100 })
 }
+
+/** An exam in progress with the marks still to enter (edforge#1770, behind acadExamReads). */
+export interface ExamMarksProgress {
+  examId: string
+  examName: string
+  marksLeft?: number
+}
+
+/** GET /academics/exams?status=in_progress&progress=true: a teacher's marksLeft covers their own sections only. */
+export async function getExamsMarksProgress(schoolId: string, academicYearId: string): Promise<ExamMarksProgress[]> {
+  const res = await apiGet<{ items?: ExamMarksProgress[] }>('/academics/exams', { schoolId, academicYearId, status: 'in_progress', progress: true, limit: 100 })
+  return res.items ?? []
+}
+
+export interface ExamMarksSummary {
+  marksExpected: number
+  marksEntered: number
+  marksLeft: number
+}
+
+/** GET /academics/exams/:id?view=summary (scope mine for a teacher). */
+export async function getExamMarksSummary(schoolId: string, examId: string): Promise<ExamMarksSummary> {
+  return apiGet<ExamMarksSummary>(`/academics/exams/${examId}`, { schoolId, view: 'summary' })
+}

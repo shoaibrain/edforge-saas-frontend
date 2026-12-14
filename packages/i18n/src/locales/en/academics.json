@@ -2432,7 +2432,11 @@
         "created": "Created",
         "changed": "Last changed",
         "someone": "a staff member",
-        "ended": "ended {{date}}"
+        "ended": "ended {{date}}",
+        "marked": "{{marked}} of {{total}} papers marked",
+        "marksLeft_one": "{{count}} mark left to enter",
+        "marksLeft_other": "{{count}} marks left to enter",
+        "allEntered": "all entered"
       }
     },
     "form": {
@@ -2857,7 +2861,8 @@
         "conduct": "Conduct",
         "remark": "Class teacher's remark",
         "lockedPublished": "Published cards can't change.",
-        "lockedRole": "Only staff who may edit result cards change these."
+        "lockedRole": "Only staff who may edit result cards change these.",
+        "policyPass": "{{name}} · pass from {{min}}"
       },
       "publishTogether_one": "The card publishes together with the exam",
       "publishTogether_other": "All {{value}} cards publish together with the exam"

@@ -178,7 +178,7 @@ export type DeckCard =
   | { id: 'notMarked'; classes: ClassCount['notMarked'] }
   | { id: 'staffAway'; count: number }
   | { id: 'upNext'; card: UpNextCard }
-  | { id: 'marks'; entered: number; total: number; className: string; exam: string }
+  | { id: 'marks'; entered: number; total: number; exam: string; examId: string }
   | { id: 'yourDay'; classes: number; nextFree: string | null; lastEnd: string | null }
   | { id: 'yourStudents'; back: number }
   | { id: 'takePayment'; card: TakePaymentCard }
@@ -246,8 +246,8 @@ export interface DeckInput {
   /** Staff on approved leave today, from the calendar's leave layer (R4B-9). */
   staffAway?: number | null
   upNext?: UpNextCard
-  /** No source yet: a teacher's marks entered per exam. */
-  marks?: { entered: number; total: number; className: string; exam: string } | null
+  /** A teacher's marks entered for the exam with the most left (edforge#1770); null while the read is off. */
+  marks?: { entered: number; total: number; exam: string; examId: string } | null
   /** The teacher's classes today, when the next free period starts and when the last class ends ("HH:MM"). */
   yourDay?: { classes: number; nextFree: string | null; lastEnd: string | null } | null
   /** No source yet: students back today after an absence. */
@@ -323,7 +323,7 @@ export type NeedRow =
   | { id: 'examResults'; count: number }
   /** Classrooms with no classwork this term (#1628 R4B-2): the school's, or a teacher's own. */
   | { id: 'noClasswork'; count: number; mine: boolean }
-  | { id: 'marksLeft'; className: string; left: number }
+  | { id: 'marksLeft'; exam: string; examId: string; left: number }
   | { id: 'draftInvoices'; count: number }
   /** A freshly onboarded school's setup, the getting-started checklist as one row (S9-07): its next step. */
   | { id: 'setup'; done: number; total: number; href: string }
@@ -355,7 +355,7 @@ export interface NeedsInput {
   /** Classrooms with no classwork this term; null when not known. A teacher's are their own. */
   noClasswork?: number | null
   /** No source yet. */
-  marksLeft?: { className: string; left: number } | null
+  marksLeft?: { exam: string; examId: string; left: number } | null
   draftInvoices?: number | null
   /** The school's setup while it is unfinished and not dismissed; null when not shown. */
   setup?: SetupProgress | null

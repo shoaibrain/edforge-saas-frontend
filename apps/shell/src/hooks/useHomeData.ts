@@ -13,7 +13,7 @@ import { useEffect, useMemo } from 'react'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
 import { readApiError } from '@edforge/api-client'
-import { isSchoolLead } from '@edforge/abac'
+import { isSchoolLead, useAcadFlag } from '@edforge/abac'
 import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
@@ -33,6 +33,8 @@ import {
   getCurrentAcademicYear,
   currentAcademicYearKey,
   getStaffSummary,
+  getExamsMarksProgress,
+  getExamMarksSummary,
   getTeacherSections,
   getYearClassrooms,
   type AcademicsOverviewResponse,
@@ -945,4 +947,43 @@ export function useAccountsOverdue30Count(schoolId: string | null, enabled: bool
   const year = useQuery({ ...currentYearQuery(schoolId), enabled: false }).data
   const summary = useDashboardSummary(schoolId ?? '', { academicYear: year?.name }, { enabled: false }).data
   return enabled ? summary?.overdueAccounts?.over30 : undefined
+}
+
+/**
+ * The teacher's marks to enter (edforge#1770): the in-progress exam with the
+ * most marks left, from the exam list's progress and its own summary. Null
+ * while acadExamReads is off, the read failed, or nothing is left; undefined
+ * while reading.
+ */
+export function useMarksToEnter(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+  enabled: boolean,
+): { exam: string; examId: string; entered: number; total: number; left: number } | null | undefined {
+  const on = useAcadFlag('acadExamReads') && enabled && !!schoolId && !!academicYearId
+  const list = useQuery({
+    queryKey: ['home', 'marks-progress', schoolId, academicYearId] as const,
+    queryFn: () => getExamsMarksProgress(schoolId!, academicYearId!),
+    enabled: on,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+  })
+  const top = list.data?.filter((e) => (e.marksLeft ?? 0) > 0).sort((a, b) => (b.marksLeft ?? 0) - (a.marksLeft ?? 0))[0]
+  const summary = useQuery({
+    queryKey: ['home', 'marks-summary', schoolId, top?.examId] as const,
+    queryFn: () => getExamMarksSummary(schoolId!, top!.examId),
+    enabled: on && !!top,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+  })
+  if (!on || list.isError) return null
+  if (list.isLoading) return undefined
+  if (!top) return null
+  if (summary.isLoading) return undefined
+  if (!summary.data) return { exam: top.examName, examId: top.examId, entered: 0, total: top.marksLeft ?? 0, left: top.marksLeft ?? 0 }
+  return { exam: top.examName, examId: top.examId, entered: summary.data.marksEntered, total: summary.data.marksExpected, left: summary.data.marksLeft }
 }

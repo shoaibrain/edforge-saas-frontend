@@ -67,7 +67,7 @@ export function PhoneExams() {
   const [picking, setPicking] = useState(false)
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.list.${key}`, o)
 
-  const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId)
+  const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId, { progress: true })
   const exams = useMemo(() => year.data?.items ?? [], [year.data])
   // Draft-card counts come on the list items: no result cards are read (#976 QA P1-1).
   const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.perms)

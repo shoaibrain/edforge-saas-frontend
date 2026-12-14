@@ -72,9 +72,14 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
         return { key: 'draftInvoices', text: t('phoneToday.needs.draftInvoices', { count: row.count, n: num(row.count) }), icon: FileText, tone: 'blue', href: DRAFT_INVOICES_HREF }
       case 'overdueAccounts':
         return { key: 'overdueAccounts', text: t('phoneToday.needs.overdueAccounts', { count: row.count, n: num(row.count) }), icon: CircleAlert, tone: 'red', href: '/finance/accounts' }
-      // No source yet (see today-cards): never built, so never drawn.
       case 'marksLeft':
-        return null
+        return {
+          key: 'marksLeft',
+          text: t('phoneToday.needs.marksLeft', { exam: row.exam, count: row.left, n: num(row.left) }),
+          icon: ClipboardCheck,
+          tone: 'blue',
+          href: `/academics/exams/${row.examId}?tab=marks`,
+        }
     }
   }
 }

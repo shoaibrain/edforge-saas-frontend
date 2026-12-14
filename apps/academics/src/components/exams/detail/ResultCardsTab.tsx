@@ -227,9 +227,13 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
   )
 }
 
+/** Written by the result run since edforge#1770; older cards lack them. */
+type CardPolicyFields = { gradingPolicyName?: string; minimumPassingGrade?: number }
+
 function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: { ctx: ExamsContext; exam: ExamResponseDto; card: ResultCardResponseDto; canEdit: boolean; schoolName?: string; onClose: () => void }) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.cards.quick.${key}`, o)
+  const policyLine = (c: ResultCardResponseDto & CardPolicyFields) => (c.gradingPolicyName ? (typeof c.minimumPassingGrade === 'number' ? k('policyPass', { name: c.gradingPolicyName, min: c.minimumPassingGrade }) : c.gradingPolicyName) : '')
   const [conduct, setConduct] = useState(card.conduct ?? '')
   const [remark, setRemark] = useState(card.classTeacherRemark ?? '')
   const conductM = useUpdateResultCardConduct({ quiet: true })
@@ -276,7 +280,7 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
           </button>
         </>
       }
-      footer={<span className="text-xs text-[rgb(var(--text-tertiary))]">{card.status === 'published' ? k('published', { date: card.publishedAt ? formatSchoolDate(card.publishedAt, 'medium', { calendar: ctx.calendar, language: ctx.lang }) : '' }) : k('withExam')}</span>}
+      footer={<span className="text-xs text-[rgb(var(--text-tertiary))]">{[card.status === 'published' ? k('published', { date: card.publishedAt ? formatSchoolDate(card.publishedAt, 'medium', { calendar: ctx.calendar, language: ctx.lang }) : '' }) : k('withExam'), policyLine(card)].filter(Boolean).join(' · ')}</span>}
     >
       {ngSubjects(card).map((c) => {
         const r = ngReason(c)

@@ -2683,7 +2683,12 @@ export interface ExamListParams {
   isActive?: boolean
   limit?: number
   cursor?: string
+  /** edforge#1770, behind acadExamReads: adds `papersMarked` and `marksLeft` to non-draft exams. */
+  progress?: boolean
 }
+
+/** The progress fields `progress=true` adds; absent on a server without them. */
+export type ExamProgressFields = { papersMarked?: number; marksLeft?: number }
 
 /**
  * List exams. GET /academics/exams?schoolId=…
@@ -2697,7 +2702,27 @@ export async function getExams(params: ExamListParams): Promise<ExamListResponse
   if (params.isActive !== undefined) queryParams.isActive = params.isActive
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
+  if (params.progress) queryParams.progress = true
   return apiGet<ExamListResponseDto>('/academics/exams', queryParams)
+}
+
+export interface ExamSummary {
+  examId: string
+  schoolId: string
+  status: ExamStatus
+  papersTotal: number
+  papersMarked: number
+  marksExpected: number
+  marksEntered: number
+  marksLeft: number
+  scope: 'school' | 'mine'
+  papers: Array<{ examCourseId: string; courseId: string; courseName?: string; expected: number; entered: number; marksLeft: number; marked: boolean }>
+  resultCards?: { draft: number; published: number }
+}
+
+/** What is entered and what is left for an exam. GET /academics/exams/{examId}?view=summary (edforge#1770, behind acadExamReads). */
+export async function getExamSummary(examId: string, schoolId: string): Promise<ExamSummary> {
+  return apiGet<ExamSummary>(`/academics/exams/${examId}`, { schoolId, view: 'summary' })
 }
 
 /**
@@ -3009,6 +3034,18 @@ export async function publishResultCard(
     `/academics/result-cards/${cardId}/publish?enrollmentId=${encodeURIComponent(enrollmentId)}`,
     notes ? { notes } : {},
   )
+}
+
+export interface PublishResultCardsResult {
+  examId: string
+  published: number
+  alreadyPublished: number
+  failed: Array<{ cardId: string; errorCode: string }>
+}
+
+/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamReads). */
+export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
+  return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
 }
 
 // ============================================================================

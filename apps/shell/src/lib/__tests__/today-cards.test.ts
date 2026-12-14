@@ -256,3 +256,13 @@ describe('the calendar ahead (R4B-9)', () => {
     expect(ids({ staffAway: 0, comingUp: null })).toEqual(['attendance'])
   })
 })
+
+describe('marks to enter (edforge#1770)', () => {
+  it('a teacher gets the marks card and row only while marks are left', () => {
+    const marks = { exam: 'Term 2', examId: 'e1', entered: 10, total: 24 }
+    expect(todayDeck('teacher', { marks }).map((c) => c.id)).toContain('marks')
+    expect(todayDeck('teacher', { marks: { ...marks, entered: 24 } }).map((c) => c.id)).not.toContain('marks')
+    expect(needsYouRows('teacher', { marksLeft: { exam: 'Term 2', examId: 'e1', left: 14 } })).toEqual([{ id: 'marksLeft', exam: 'Term 2', examId: 'e1', left: 14 }])
+    expect(needsYouRows('teacher', { marksLeft: null })).toEqual([])
+  })
+})

@@ -9,6 +9,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { useAcadFlag } from '@edforge/abac'
 import { readAllPages } from '../lib/exams/paging'
 import { useAcademicsI18n } from '../lib/i18n'
 import type {
@@ -21,6 +22,7 @@ import type {
 import {
   getExams,
   getExam,
+  getExamSummary,
   getExamPattern,
   createExam,
   updateExam,
@@ -28,6 +30,7 @@ import {
   transitionExamStatus,
   parseApiError,
   type ExamListParams,
+  type ExamSummary,
 } from '../services/academics.service'
 import { transitionRefusal } from '../lib/exams/transition-guards'
 
@@ -38,7 +41,8 @@ export const examKeys = {
   details: () => [...examKeys.all, 'detail'] as const,
   detail: (examId: string, schoolId: string) => [...examKeys.details(), examId, schoolId] as const,
   pattern: (schoolId: string) => [...examKeys.all, 'pattern', schoolId] as const,
-  year: (schoolId: string, academicYearId: string) => [...examKeys.all, 'year', schoolId, academicYearId] as const,
+  year: (schoolId: string, academicYearId: string, progress = false) => [...examKeys.all, 'year', schoolId, academicYearId, ...(progress ? ['progress'] : [])] as const,
+  summary: (examId: string, schoolId: string) => [...examKeys.all, 'summary', examId, schoolId] as const,
 }
 
 /** Pages read for the year's exams before the list says some may be missing. */
@@ -55,15 +59,28 @@ export interface YearExams {
  * exams (applied after the page limit), so pages can be short or empty; the
  * read follows the cursor to the end, capped at 10 pages of 100.
  */
-export function useYearExams(schoolId: string, academicYearId: string, enabled = true) {
+export function useYearExams(schoolId: string, academicYearId: string, enabled = true, opts: { progress?: boolean } = {}) {
+  const progressOn = useAcadFlag('acadExamReads')
+  const progress = !!opts.progress && progressOn
   return useQuery<YearExams, Error>({
-    queryKey: examKeys.year(schoolId, academicYearId),
+    queryKey: examKeys.year(schoolId, academicYearId, progress),
     queryFn: async () => {
-      const read = await readAllPages<ExamResponseDto>((cursor) => getExams({ schoolId, academicYearId, limit: 100, cursor }), YEAR_EXAM_PAGES)
+      const read = await readAllPages<ExamResponseDto>((cursor) => getExams({ schoolId, academicYearId, limit: 100, cursor, ...(progress && { progress: true }) }), YEAR_EXAM_PAGES)
       return { items: read.items, complete: read.complete }
     },
     enabled: enabled && !!schoolId && !!academicYearId,
     staleTime: 60 * 1000,
+  })
+}
+
+/** What is entered and left for one exam (a teacher sees their own sections only). Off without acadExamReads. */
+export function useExamSummary(examId: string, schoolId: string, enabled = true) {
+  const on = useAcadFlag('acadExamReads')
+  return useQuery<ExamSummary, Error>({
+    queryKey: examKeys.summary(examId, schoolId),
+    queryFn: () => getExamSummary(examId, schoolId),
+    enabled: on && enabled && !!examId && !!schoolId,
+    staleTime: 30 * 1000,
   })
 }
 
