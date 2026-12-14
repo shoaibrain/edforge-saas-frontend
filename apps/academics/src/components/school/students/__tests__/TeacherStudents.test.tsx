@@ -118,7 +118,7 @@ describe('A teacher’s Students on an upright phone (A6)', () => {
     show()
     const own = await screen.findByRole('region', { name: 'Class 7 B · you are the class teacher' })
     expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Class 7 B · you are the class teacher', 'Class 8 A · Maths'])
-    const names = within(own).getAllByRole('link').map((l) => l.querySelector('span span')?.textContent)
+    const names = within(own).getAllByRole('link').map((l) => within(l).getByText(/^Student /).textContent)
     expect(names).toEqual(['Student One', 'Student Two', 'Student Three'])
     const two = within(own).getByRole('link', { name: /Student Two/ })
     expect(two).toHaveTextContent('Roll 2')

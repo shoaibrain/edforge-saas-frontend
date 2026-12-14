@@ -177,6 +177,8 @@ export interface HouseholdGuardian {
   billed: boolean
   /** A child whose record holds this guardian. */
   studentId: string
+  /** The guardian's own UUID, when the record has one. */
+  guardianId?: string
 }
 
 /** Each guardian of a family's children once, primary contact first. */
@@ -208,6 +210,7 @@ export function householdGuardians(
         hasPortalAccess: !!g.hasPortalAccess,
         billed: payerContactId ? (g as { contactId?: string }).contactId === payerContactId : !!contact && normalizeName(name) === contact,
         studentId: child.studentId,
+        guardianId: g.guardianId,
       })
     }
   }

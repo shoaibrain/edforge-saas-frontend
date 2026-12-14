@@ -124,7 +124,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
             {guardians.map((g) => (
               <ListRow
                 key={g.key}
-                leading={<Avatar decorative name={g.name} size="md" className="ring-0" />}
+                leading={<Avatar decorative name={g.name} src={personPicture('user', g.guardianId)} size="md" className="ring-0" />}
                 title={g.name}
                 subtitle={
                   <>
