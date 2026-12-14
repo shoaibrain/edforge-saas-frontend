@@ -77,6 +77,7 @@ export function MethodsChart({ data }: { data: FinanceOverview }) {
   const methods = data.methods
   if (!methods) return null
   const short = data.currency.formatShort
+  const methodsTotal = methods.reduce((sum, m) => sum + m.amount, 0)
   const bars: ChartBar[] = methods.map((m) => ({
     id: m.method,
     label: t(`overviewPage.methods.${m.method}`),
@@ -90,6 +91,7 @@ export function MethodsChart({ data }: { data: FinanceOverview }) {
       title={c('methods.title')}
       takeaway={data.payments !== null ? c('methods.note', { count: data.payments }) : c('methods.noteYear')}
       more={{ label: c('methods.more'), href: '/finance/payments', onClick: () => void navigate({ to: '/payments' }) }}
+      foot={c('methods.total', { amount: data.currency.formatWhole(methodsTotal) })}
       table={{
         caption: c('methods.title'),
         head: [c('methods.method'), c('methods.amount'), c('methods.share')],

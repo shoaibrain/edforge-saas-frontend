@@ -237,8 +237,8 @@ function DesktopPayments() {
           <PaymentsBand
             view={view}
             received={{
-              year: yearSummary.data ? receivedOf(yearSummary.data) : undefined,
-              period: pickedSummary.data ? receivedOf(pickedSummary.data) : undefined,
+              year: yearSummary.data ? { ...receivedOf(yearSummary.data), refundedCount: yearSummary.data.refunded.count } : undefined,
+              period: pickedSummary.data ? { ...receivedOf(pickedSummary.data), refundedCount: pickedSummary.data.refunded.count } : undefined,
               failed: summaryFailed,
               onRetry: () => {
                 if (yearSummary.isError) void yearSummary.refetch()

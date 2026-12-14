@@ -438,11 +438,16 @@ export function setupProgress(facts: {
 // Exams and money
 // ---------------------------------------------------------------------------
 
-/** Results ready to publish: closed exams whose results are generated (the Exams list's "Ready to publish"). */
+/** Results ready to publish: closed exams whose results are generated and still have draft cards (the Exams list's "Ready to publish"). */
 export function examResultsReady(
-  exams: ReadonlyArray<{ examName: string; status: string; resultGenerationStatus?: string }>,
+  exams: ReadonlyArray<{ examName: string; status: string; resultGenerationStatus?: string; resultCardsDraftCount?: number }>,
 ): { count: number; exam: string | null } {
-  const ready = exams.filter((e) => e.status === 'closed' && e.resultGenerationStatus === 'generated')
+  const ready = exams.filter(
+    (e) =>
+      e.status === 'closed' &&
+      e.resultGenerationStatus === 'generated' &&
+      (typeof e.resultCardsDraftCount === 'number' ? e.resultCardsDraftCount > 0 : true),
+  )
   const names = new Set(ready.map((e) => e.examName))
   return { count: ready.length, exam: names.size === 1 ? ready[0].examName : null }
 }

@@ -200,6 +200,13 @@ describe('exams and money', () => {
     ]
     expect(examResultsReady(exams)).toEqual({ count: 1, exam: 'Term 3' })
     expect(examResultsReady([...exams, { examName: 'Unit 2', status: 'closed', resultGenerationStatus: 'generated' }])).toEqual({ count: 2, exam: null })
+    expect(
+      examResultsReady([
+        { examName: 'Term 1', status: 'closed', resultGenerationStatus: 'generated', resultCardsDraftCount: 12 },
+        { examName: 'Term 2', status: 'closed', resultGenerationStatus: 'generated', resultCardsDraftCount: 0 },
+        { examName: 'Term 3', status: 'closed', resultGenerationStatus: 'generated', resultCardsDraftCount: 5 },
+      ]),
+    ).toEqual({ count: 2, exam: null })
   })
 
 })

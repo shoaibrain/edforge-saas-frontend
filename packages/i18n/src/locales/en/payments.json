@@ -1926,6 +1926,7 @@
       "label": "Month",
       "now": "Now",
       "allYear": "All year",
+      "allYearIncludingRefunded": "All year (including refunded)",
       "aria": "{{month}}: {{kept}} collected on {{count}} payments",
       "allAria": "All year: {{kept}} collected on {{count}} payments",
       "cash": "Cash",
@@ -1942,6 +1943,8 @@
       "labelYear": "Received in {{year}}",
       "unit_one": "on {{count}} payment, after refunds",
       "unit_other": "on {{count}} payments, after refunds",
+      "unitWithRefunded_one": "on {{count}} payment, including {{refunded}} refunded",
+      "unitWithRefunded_other": "on {{count}} payments, including {{refunded}} refunded",
       "caption": "Cash {{cash}} · bank {{bank}} · cheque {{cheque}}",
       "report": "Month report",
       "bar": "Collected by method"
@@ -3843,6 +3846,7 @@
         "note_one": "all payments this year, earlier dues too · {{count}} payment",
         "note_other": "all payments this year, earlier dues too · {{count}} payments",
         "noteYear": "all payments this year, earlier dues too",
+        "total": "Total {{amount}}",
         "more": "Payments"
       },
       "months": {
