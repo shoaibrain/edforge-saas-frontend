@@ -15,13 +15,13 @@ import { appLinkClick } from '@edforge/config/school-context-channel'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { LOW_ATTENDANCE_THRESHOLD } from '../../../lib/school/students'
+import { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '../../../lib/school/students'
 import { ABSENT_RUN_DAYS, markTone, relationshipLabel } from '../../../lib/school/studentRecord'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useDayStatus } from '../../../hooks/useDayStatus'
 import { gradeLabel } from '../../classrooms/people/PeopleViews'
 import type { AttendanceStatus } from '../../../services/academics.service'
-import { RECORD_MARK_DAYS, type RecordGlance as Glance } from './useRecordGlance'
+import { type RecordGlance as Glance } from './useRecordGlance'
 import { useFeesDue } from './useFeesDue'
 
 const OK = 'text-[rgb(var(--state-success-fg))]'
@@ -59,9 +59,10 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
   const settings = useSchoolSettings()
   const { today, format } = useSchoolDate()
   const g = (key: string, o?: Record<string, unknown>) => t(`studentProfile.glance.${key}`, o)
-  const { mark, absentRun, trend, report, home } = glance
+  const { mark, absentRun, trend, report, home, window } = glance
   const day = useDayStatus(schoolId, today, glance.canViewAttendance && !mark)
   const rate = trend ? Math.min(100, Math.round(trend.rate)) : null
+  const windowRange = window?.isTerm ? `${format(window.from, 'monthDay')} – ${format(window.to, 'monthDay')}` : null
   const guardians = student.guardians ?? []
   const classCount = student.classrooms?.length ?? 0
   const grade = student.currentEnrollment?.gradeLevel ?? student.currentGradeLevel
@@ -90,7 +91,16 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
                 label={g('attendance')}
                 value={rate != null ? `${formatNumber(rate)}%` : g('noAttendance')}
                 tone={rate == null ? MUTED : rate < LOW_ATTENDANCE_THRESHOLD ? WARN : OK}
-                caption={rate != null ? g(rate < LOW_ATTENDANCE_THRESHOLD ? 'belowMark' : 'atMark', { days: formatNumber(RECORD_MARK_DAYS), target: formatNumber(LOW_ATTENDANCE_THRESHOLD) }) : undefined}
+                caption={
+                  rate != null
+                    ? windowRange
+                      ? `${windowRange} · ${rate < LOW_ATTENDANCE_THRESHOLD ? `below ${formatNumber(LOW_ATTENDANCE_THRESHOLD)}%` : `at or above ${formatNumber(LOW_ATTENDANCE_THRESHOLD)}%`}`
+                      : g(rate < LOW_ATTENDANCE_THRESHOLD ? 'belowMark' : 'atMark', {
+                          days: formatNumber(ATTENDANCE_TREND_DAYS),
+                          target: formatNumber(LOW_ATTENDANCE_THRESHOLD),
+                        })
+                    : undefined
+                }
               />
             )}
             {report !== undefined && (
@@ -106,7 +116,7 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
                 label={g('absentRun', { days: formatNumber(ABSENT_RUN_DAYS) })}
                 value={absentRun >= ABSENT_RUN_DAYS ? g('yesDays', { count: absentRun, value: formatNumber(absentRun) }) : g('no')}
                 tone={absentRun >= ABSENT_RUN_DAYS ? DANGER : undefined}
-                caption={g('lastDays', { days: formatNumber(RECORD_MARK_DAYS) })}
+                caption={windowRange ?? g('lastDays', { days: formatNumber(ATTENDANCE_TREND_DAYS) })}
               />
             )}
           </dl>

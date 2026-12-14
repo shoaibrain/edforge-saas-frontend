@@ -27,6 +27,10 @@ vi.mock('@edforge/date-utils', async () => ({
 vi.mock('../../../../../hooks/useAttendance', () => ({
   useStudentAttendance: ({ enabled }: { enabled: boolean }) => ({ data: enabled ? m.marks : undefined }),
 }))
+vi.mock('../../../../../hooks', () => ({
+  useCurrentAcademicYear: () => ({ data: { yearId: 'y83' } }),
+  useGradingPeriods: () => ({ data: [], isPending: false }),
+}))
 vi.mock('../../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { family: m.family, siblings: [] } }) }))
 vi.mock('../../../../school/gradebook/useStudentRates', () => ({
