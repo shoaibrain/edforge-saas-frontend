@@ -15,11 +15,15 @@ import { Button, DateInput, ErrorState, GroupedList, InlineAlert, ListRow, Statu
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { schedulingErrorKey, schedulingErrorMessage } from '@/lib/scheduling/errors'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useSchoolTimetable } from '@/hooks/useSchoolTimetable'
+import { useShiftProfile } from '@/hooks/useShiftProfile'
+import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
+import { ownGradeName } from '../classes/grades'
 import { shortClock } from '@/lib/teacher-day'
 import { SettingsFrame, SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
-import { teacherLoadRows, teacherNames, timetableBlocks } from './timetable'
+import { shiftRows, teacherLoadRows, teacherNames, timetableBlocks } from './timetable'
 import type { MobilePageBack } from '@edforge/ui'
 
 const SETUP_HREF = '/academics/setup'
@@ -62,6 +66,12 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
   const day = search.date ?? today
   const setDay = (next: string) => void navigate({ to: '.', search: next === today ? {} : { date: next }, replace: true } as never)
   const query = useSchoolTimetable(schoolId, day)
+  const profile = useShiftProfile(schoolId, day)
+  const gradeNames = useSchoolEnabledGradeOptions(schoolId)
+  const shifts = useMemo(
+    () => shiftRows(profile.data).map((row) => ({ ...row, label: row.grades.map((g) => ownGradeName(gradeNames.labels, g, i18n.language) ?? gradeLabel(t, g)).join(', ') })),
+    [profile.data, gradeNames.labels, i18n.language, t],
+  )
   const n = (value: number) => localDigits(value, i18n.language)
   const clock = (time: string) => localDigits(shortClock(time), i18n.language)
   const date = formatSchoolDate(day, 'long', { calendar: settings.calendarSystem, language: i18n.language })
@@ -125,6 +135,13 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
             {bell.name}
             {bell.source && ` · ${t(`day.source.${bell.source}`)}`}
           </p>
+        )}
+        {shifts.length > 0 && (
+          <GroupedList header={t('timetable.shifts.title')} footer={t('timetable.shifts.footer')}>
+            {shifts.map((row) => (
+              <ListRow key={row.key} title={row.shift} subtitle={row.label} accessory="none" />
+            ))}
+          </GroupedList>
         )}
         {query.data?.pages[0]?.coverUnavailable && <InlineAlert variant="info">{t('timetable.coverUnavailable')}</InlineAlert>}
 

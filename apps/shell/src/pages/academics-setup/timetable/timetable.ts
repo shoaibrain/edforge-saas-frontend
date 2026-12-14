@@ -5,7 +5,7 @@
  * a period name, so a renamed period cannot split a block. The teacher load is
  * the server's (covering counted once), not a second client-side count.
  */
-import type { TimetablePeriodDto, TeacherLoadDto } from '@edforge/types/scheduling'
+import type { TimetablePeriodDto, TeacherLoadDto, ShiftProfileResponseDto } from '@edforge/types/scheduling'
 
 export interface TimetableBlock {
   key: string
@@ -53,4 +53,17 @@ export function teacherNames(period: Pick<TimetablePeriodDto, 'staff'>): string 
     .sort((a, b) => (a.role === 'primary' ? -1 : b.role === 'primary' ? 1 : 0))
     .flatMap((s) => (s.name ? [s.name] : []))
     .join(', ')
+}
+
+export interface ShiftRow {
+  key: string
+  shift: string
+  grades: string[]
+}
+
+/** The shift each grade group follows on the day: a row per graded bell, in the profile's order. */
+export function shiftRows(profile: ShiftProfileResponseDto | null | undefined): ShiftRow[] {
+  return (profile?.gradeBells ?? []).flatMap((g, i) =>
+    g.bell.name && g.gradeLevels.length > 0 ? [{ key: g.bell.bellScheduleId ?? `graded-${i}`, shift: g.bell.name, grades: g.gradeLevels }] : [],
+  )
 }

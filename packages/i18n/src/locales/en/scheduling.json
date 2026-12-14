@@ -853,6 +853,10 @@
     "nextDay": "Next day",
     "today": "Today",
     "noSchoolDay": "No school on this day.",
-    "emptyDay": "No classes are scheduled on this day."
+    "emptyDay": "No classes are scheduled on this day.",
+    "shifts": {
+      "title": "Shift for each grade group",
+      "footer": "From the school day settings for this date."
+    }
   }
 }

@@ -29,6 +29,17 @@ describe('weekFromMeetings (#1051)', () => {
     ])
   })
 
+  it('names the shift (period set) on each row only when the week crosses more than one', () => {
+    const sets = [
+      { periodId: 'a', classPeriodName: 'One', startTime: '07:00', endTime: '07:40', periodSet: 'Morning' },
+      { periodId: 'b', classPeriodName: 'Two', startTime: '10:00', endTime: '10:40', periodSet: 'Day' },
+    ]
+    const both = weekFromMeetings([{ title: 'X', meetings: [{ dayOfWeek: 0, classPeriodId: 'a' }, { dayOfWeek: 0, classPeriodId: 'b' }] }], sets, [0], (d) => DAY[d])
+    expect(both.periods.map((p) => p.note)).toEqual(['Morning', 'Day'])
+    const one = weekFromMeetings([{ title: 'X', meetings: [{ dayOfWeek: 0, classPeriodId: 'a' }] }], sets, [0], (d) => DAY[d])
+    expect(one.periods[0]!.note).toBeUndefined()
+  })
+
   it('draws a table a screen reader can walk, with the support role in words', () => {
     const week = weekFromMeetings([{ title: 'Science 9A', support: true, meetings: [{ dayOfWeek: 1, classPeriodId: 'p1' }] }], PERIODS, [0, 1], (d) => DAY[d])
     render(<WeekTimetable label="Timetable" {...week} supportLabel="Support" />)
