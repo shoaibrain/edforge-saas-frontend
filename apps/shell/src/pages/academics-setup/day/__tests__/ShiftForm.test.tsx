@@ -167,6 +167,15 @@ describe('gate', () => {
   })
 })
 
+describe('the summary rail header', () => {
+  it('says Not ready yet while a fix is listed, and Ready to save once none is', async () => {
+    await open('new')
+    const rail = screen.getByRole('complementary', { name: 'Shift summary' })
+    expect(within(rail).getByText('Not ready yet')).toBeInTheDocument()
+    expect(within(rail).queryByText('Ready to save')).not.toBeInTheDocument()
+  })
+})
+
 describe('hours and the default', () => {
   it('shows the hours only with grades, and Make default only without', async () => {
     await open('new')

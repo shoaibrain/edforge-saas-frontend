@@ -556,6 +556,7 @@
       "breakName": "Break",
       "periodsOf": "{{periods}} of {{min}} min",
       "noBlocks": "No periods yet. Start from a layout above, or add a period.",
+      "makeNewPeriods": "Make new periods for this shift",
       "periodsFailed": "Couldn't load the school's periods, so this shift can't be saved yet. Try again.",
       "starter": "Or start from the school's preset:",
       "starters": {
@@ -623,7 +624,7 @@
         "periodNameLong": "Keep {{name}} to 60 characters.",
         "periodNameTwice": "Two periods are called {{name}}. Give each its own name.",
         "periodTwice": "Two blocks use {{name}}. Pick a different period for one of them.",
-        "setOverlap": "{{a}} would overlap {{b}}, another period of this shift. Pick {{b}} for that block, or change the times.",
+        "setOverlap": "{{a}} would overlap {{b}} ({{from}} to {{to}}), a period already in the set {{set}}. Pick {{b}} for that block, change the times, or make new periods for this shift.",
         "startsInPast": "Pick today or a later date.",
         "endsBeforeStart": "The last day must be on or after the first."
       },
@@ -646,6 +647,7 @@
         "students": "{{grades}}, {{students}}",
         "stillValid": "Still valid",
         "ready": "Ready to save",
+        "notReady": "Not ready yet",
         "changes": "Changes",
         "noChanges": "Nothing changed yet",
         "was": "was",

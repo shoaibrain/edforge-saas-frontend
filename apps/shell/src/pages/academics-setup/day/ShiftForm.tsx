@@ -443,6 +443,9 @@ function Rail({
   ]
   const changes = bell ? candidates.filter(([changed]) => changed).map(([, row]) => row) : []
 
+  const checkItems = railChecks(form, text)
+  const checksLabel = checkItems.some((c) => c.status === 'error') ? f('rail.notReady') : bell ? f('rail.stillValid') : f('rail.ready')
+
   return (
     <SummaryRail
       label={f('rail.label')}
@@ -482,8 +485,8 @@ function Rail({
           )}
         </>
       }
-      checksTitle={bell ? f('rail.stillValid') : f('rail.ready')}
-      checks={<CheckList label={bell ? f('rail.stillValid') : f('rail.ready')} items={railChecks(form, text)} statusLabels={statusLabels} />}
+      checksTitle={checksLabel}
+      checks={<CheckList label={checksLabel} items={checkItems} statusLabels={statusLabels} />}
       {...(bell && { changesTitle: f('rail.changes'), changes: <ChangeDiff rows={changes} emptyLabel={f('rail.noChanges')} wasLabel={f('rail.was')} nowLabel={f('rail.now')} /> })}
       recordTitle={f('rail.record')}
       record={
