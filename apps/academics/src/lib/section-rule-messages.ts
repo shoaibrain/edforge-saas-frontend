@@ -99,6 +99,7 @@ export function sectionIssueText(issue: SectionRuleIssue, t: Translate, ctx: Sec
 
 export type SectionSaveRefusal =
   | { kind: 'rule'; issue: SectionRuleIssue }
+  | { kind: 'staffEnded'; staffId?: string; employmentStatus?: string; message: string }
   | { kind: 'closed' }
   | { kind: 'stale' }
   | { kind: 'other'; message: string }
@@ -108,6 +109,10 @@ export function sectionSaveRefusal(err: unknown): SectionSaveRefusal {
   const { status, code, message, payload } = readApiError(err)
   if (code === 'SECTION_CLOSED') return { kind: 'closed' }
   if (code === 'SECTION_VERSION_CONFLICT') return { kind: 'stale' }
+  if (code === 'STAFF_EMPLOYMENT_ENDED') {
+    const p = payload as { staffId?: string; employmentStatus?: string }
+    return { kind: 'staffEnded', staffId: p.staffId, employmentStatus: p.employmentStatus, message }
+  }
   // A 409 without a code is the identifier refusal from before the rules carried codes.
   const ruleCode = code && RULE_CODES.has(code) ? code : status === 409 && !code ? 'SECTION_IDENTIFIER_TAKEN' : undefined
   if (!ruleCode) return { kind: 'other', message }

@@ -62,7 +62,7 @@ import { sectionWriteFields, useClassroomServerChecks, type ImpactState } from '
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useAllSchoolSections, useCreateSection, useUpdateSection } from '../../../hooks/useSections'
 import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
-import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
+import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
 import { useSchoolBellSchedules, useSchoolClassPeriods, useSchoolLocations } from '../../../hooks/useScheduleResources'
 import { gradeLabel } from '../people/PeopleViews'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
@@ -489,6 +489,14 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
     const refusal = sectionSaveRefusal(err)
     if (refusal.kind === 'closed') setSaveRefused(tp('checks.sectionClosed'))
     setStale(refusal.kind === 'stale')
+    if (refusal.kind === 'staffEnded') {
+      const name = refusal.staffId ? (staffNames[refusal.staffId] || refusal.staffId) : tp('fields.teacherOfRecord')
+      const message = tp('errors.staffEmploymentEnded', { name })
+      const coIndex = refusal.staffId ? values.coTeachers.findIndex((c) => c.staffId === refusal.staffId) : -1
+      const field = coIndex >= 0 ? (`coTeachers.${coIndex}.staffId` as keyof ClassroomFormData) : 'primaryTeacherId'
+      setError(field, { type: 'server', message })
+      return
+    }
     if (refusal.kind !== 'rule') return
     const { issue } = refusal
     const message = issue.code === 'SECTION_IDENTIFIER_TAKEN' ? tp('errors.identifierTaken') : sectionIssueText(issue, t, issueContext)
@@ -572,7 +580,23 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
   }
 
   const stateLabels = { done: tp('stepState.done'), error: tp('stepState.error') }
-  const staffOptions = staff.map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
+  const initialTeacherIds = useMemo(() => {
+    if (!isEdit || !section) return new Set<string>()
+    return new Set([section.primaryTeacherId, ...(section.coTeacherIds ?? [])].filter((id): id is string => Boolean(id)))
+  }, [isEdit, section])
+  const staffOptions = useMemo(() => {
+    const opts = staff
+      .filter((s) => !s.employmentStatus || !ENDED_EMPLOYMENT.has(s.employmentStatus))
+      .map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
+    const included = new Set(opts.map((o) => o.value))
+    for (const id of initialTeacherIds) {
+      if (included.has(id)) continue
+      const found = staff.find((s) => s.staffId === id)
+      const name = found ? getStaffDisplayName(found) : (id === section?.primaryTeacherId ? section.primaryTeacherName : undefined) ?? id
+      opts.unshift({ value: id, label: tp('fields.leftTeacher', { name }) })
+    }
+    return opts
+  }, [staff, initialTeacherIds, section, tp])
   const teacherName = values.primaryTeacherId ? staffNames[values.primaryTeacherId] : undefined
   // Schools name classrooms "7A" or "Grade 10 Section B"; only a short one fits the tile and the timetable cells.
   const shortIdentifier = identifier && identifier.length <= 4 ? identifier : undefined
