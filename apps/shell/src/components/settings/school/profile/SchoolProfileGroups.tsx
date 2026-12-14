@@ -12,7 +12,6 @@
  * "Not added" or "Not set", never a made-up one.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
@@ -87,7 +86,7 @@ export function SchoolProfileGroups({ school, schoolId, isAdmin }: { school: Sch
   const year = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId), enabled: false }).data
   const [editing, setEditing] = useState<Editing>(null)
   // Needs your attention links here with ?edit=tax: open the PAN and VAT once the branding is in (#1068).
-  const { edit: openPanel } = useSearch({ strict: false }) as { edit?: 'tax' }
+  const [openPanel] = useState(() => (new URLSearchParams(window.location.search).get('edit') === 'tax' ? 'tax' : null))
   const openedTax = useRef(false)
   useEffect(() => {
     if (openPanel !== 'tax' || openedTax.current || !canConfigureBranding || !branding.data) return
