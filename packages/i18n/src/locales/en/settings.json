@@ -1925,7 +1925,11 @@
     "unreachable": "We couldn't reach EdForge. Check your connection and try again.",
     "failed": "Something went wrong. Try again.",
     "archived": "This school is archived, so it can't be changed. An organization admin can restore it.",
-    "purgeSetup": "Only a school still being set up can be deleted. Archive this one instead."
+    "purgeSetup": "Only a school still being set up can be deleted. Archive this one instead.",
+    "shortNameTaken": "Another school already uses this short name. Choose a different one.",
+    "leaHasSchools": "This district still has active schools. Move or close them first.",
+    "leaHasSchoolsCount_one": "This district still has {{count}} active school. Move or close it first.",
+    "leaHasSchoolsCount_other": "This district still has {{count}} active schools. Move or close them first."
   },
   "root": {
     "phone": {

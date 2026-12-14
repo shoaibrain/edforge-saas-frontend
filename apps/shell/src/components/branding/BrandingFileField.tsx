@@ -216,6 +216,10 @@ function BrandingFileFieldInner({
   const handlePick = useCallback(
     async (file: File) => {
       setLocalError(null)
+      if (file.type === 'image/svg+xml') {
+        setLocalError(t('form.upload.svgNotSupported'))
+        return
+      }
       if (!allowlist.includes(file.type)) {
         setLocalError(
           t('form.upload.mimeError', {
@@ -238,7 +242,9 @@ function BrandingFileFieldInner({
         })
       } catch (e) {
         const code = (e as { code?: string }).code
-        if (code === 'mime') {
+        if ((e as { response?: { status?: number } }).response?.status === 415) {
+          setLocalError(t('form.upload.svgNotSupported'))
+        } else if (code === 'mime') {
           setLocalError(
             t('form.upload.mimeError', {
               allowed: allowlist.join(', '),

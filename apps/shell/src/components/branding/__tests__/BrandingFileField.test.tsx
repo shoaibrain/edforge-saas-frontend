@@ -191,6 +191,28 @@ describe('BrandingFileField (M3 phase 2)', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/form\.upload\.mimeError/)
   })
 
+  it('says SVG logos are not supported, without uploading, and maps a server 415 the same way', async () => {
+    const mutateAsync = vi.fn().mockRejectedValue({ response: { status: 415 } })
+    usePresignedAssetUploadMock.mockReturnValue({ mutate: vi.fn(), mutateAsync, isPending: false, isError: false, isSuccess: false, data: undefined, error: null, reset: vi.fn() })
+    render(
+      <Harness>
+        <BrandingFileField name="logoS3Key" assetType="logo" schoolId="s-1" label="Logo" />
+      </Harness>,
+    )
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput.accept).not.toMatch(/svg/)
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [makeFile({ type: 'image/svg+xml' })] } })
+    })
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/form\.upload\.svgNotSupported/))
+    expect(mutateAsync).not.toHaveBeenCalled()
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [makeFile({ type: 'image/png' })] } })
+    })
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
+    expect(screen.getByRole('alert').textContent).toMatch(/form\.upload\.svgNotSupported/)
+  })
+
   it('shows the inline size error when the upload mutateAsync rejects with code:"size"', async () => {
     const mutateAsync = vi
       .fn()
