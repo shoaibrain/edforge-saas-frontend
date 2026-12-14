@@ -44,4 +44,13 @@ describe('AttendanceTrendChart target (S3-01)', () => {
     expect(screen.getByText(`${ATTENDANCE_TARGET}% target`)).toBeInTheDocument()
     expect(screen.getByTestId('target-line')).toHaveAttribute('data-y', String(ATTENDANCE_TARGET))
   })
+
+  it('renders cleanly when a day has rate: null (#1116)', () => {
+    const withGap = [
+      ...DATA,
+      { date: '2026-11-22', displayDate: 'Nov 22', rate: null, present: 0, absent: 0, total: 25 },
+    ]
+    render(<AttendanceTrendChart chartData={withGap as never} summary={{ min: 88, max: 96, avg: 92 }} isLoading={false} bare />)
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument()
+  })
 })

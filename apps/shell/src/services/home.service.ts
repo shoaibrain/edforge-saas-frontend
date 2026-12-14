@@ -37,9 +37,9 @@ export interface DailyAttendanceSummary extends Pick<DailyAttendanceSummaryDto, 
   absent: number
   late: number
   excused: number
-  attendanceRate: number
+  attendanceRate: number | null
   /** Today by grade code; `recordedCount` is absent on older servers. */
-  byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number; recordedCount?: number }>
+  byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number | null; recordedCount?: number }>
 }
 
 export interface AcademicYearResponse {

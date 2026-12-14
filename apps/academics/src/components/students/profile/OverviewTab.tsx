@@ -151,7 +151,7 @@ function TrendTooltip({ active, payload }: any) {
   return (
     <div className="bg-surface-primary border border-border-secondary rounded-lg shadow-lg px-3 py-2">
       <p className="text-xs text-text-tertiary">{point.displayDate}</p>
-      <p className="text-sm font-semibold text-text-primary">{point.rate.toFixed(1)}%</p>
+      <p className="text-sm font-semibold text-text-primary">{point.rate != null ? `${point.rate.toFixed(1)}%` : '—'}</p>
       <p className="text-xs text-text-tertiary mt-0.5">
         {point.present} of {point.total} present
       </p>

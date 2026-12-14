@@ -445,7 +445,7 @@ export interface DashboardAttendanceSummary {
   excused: number
   halfDay: number
   remote: number
-  attendanceRate: number
+  attendanceRate: number | null
 }
 
 export interface DashboardOverviewResponse {
@@ -1351,12 +1351,12 @@ export interface DailyAttendanceSummary
   excused: number
   halfDay: number
   remote?: number
-  attendanceRate: number
+  attendanceRate: number | null
   byGradeLevel?: Record<string, {
     total: number
     present: number
     absent: number
-    rate: number
+    rate: number | null
     /** Students of the grade with a mark for the day; 0 means the grade has no marks yet. Absent on older servers. */
     recordedCount?: number
   }>
@@ -2361,7 +2361,7 @@ export interface AttendanceAlert {
   studentId: string
   studentName: string
   gradeLevel?: string
-  attendanceRate: number
+  attendanceRate: number | null
   totalDays: number
   absentDays: number
   trend: 'improving' | 'declining' | 'stable'
@@ -2398,9 +2398,9 @@ export interface AttendanceOverviewResponse {
   effectiveMode?: AttendancePolicy
   trend: DailyAttendanceSummary[]
   periodAverages: {
-    last7Days: number
-    last30Days: number
-    academicYear: number
+    last7Days: number | null
+    last30Days: number | null
+    academicYear: number | null
   }
   atRiskStudents: AttendanceAlert[]
   totalAtRiskCount: number

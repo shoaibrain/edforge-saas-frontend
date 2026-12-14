@@ -213,7 +213,7 @@ export function useHomeAlerts(
   academicYearId: string | undefined,
   financeSummary: {
     overdue?: number
-    collectionRate?: number
+    collectionRate?: number | null
     overdueCount?: number
   } | undefined,
   todayAttendanceRate: number | null,
@@ -251,7 +251,7 @@ export function useHomeAlerts(
         id: 'finance-overdue',
         severity: 'critical',
         title: t('homeV2.alerts.overdueTitle', { amount: formatShort(financeSummary.overdue) }),
-        description: t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate ?? 0, language) }),
+        description: financeSummary.collectionRate != null ? t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate, language) }) : '',
         href: '/finance/payments',
         module: 'finance',
       })
@@ -296,7 +296,7 @@ export function useHomeAlerts(
 export interface TrendPoint {
   date: string
   displayDate: string
-  rate: number
+  rate: number | null
   present: number
   absent: number
   total: number
@@ -334,8 +334,8 @@ export function useHomeAttendanceTrend(
   }, [query.data, language, timeZone])
 
   const summary = useMemo(() => {
-    if (chartData.length === 0) return null
-    const rates = chartData.map((d) => d.rate)
+    const rates = chartData.map((d) => d.rate).filter((r): r is number => r != null)
+    if (rates.length === 0) return null
     return {
       min: Math.min(...rates),
       max: Math.max(...rates),
@@ -366,7 +366,7 @@ export interface FinanceSummaryData {
   totalCollected: number
   outstanding: number
   overdue: number
-  collectionRate: number
+  collectionRate: number | null
   byFeeType?: Record<string, FeeTypeBreakdown>
   /** The year's invoices owed, by how long past due; `minDays` 1 and up are overdue. */
   aging: Array<{ minDays: number; count: number; amount: number; accountCount?: number }>
@@ -406,7 +406,7 @@ export function useFinanceSummary(schoolId: string | null, academicYear: string 
       totalCollected: d.totalCollected ?? 0,
       outstanding: d.outstanding ?? 0,
       overdue: d.overdue ?? 0,
-      collectionRate: d.collectionRate ?? 0,
+      collectionRate: d.collectionRate ?? null,
       byFeeType: Array.isArray(d.byFeeType)
         ? Object.fromEntries(
             d.byFeeType.map((f) => [
@@ -599,7 +599,7 @@ export interface TodayAttendance {
  */
 export function markedRate(summary: Pick<DailyAttendanceSummary, 'attendanceRate' | 'totalStudents' | 'totalRecorded' | 'markedRate'>): number | null {
   if (summary.markedRate !== undefined) return summary.markedRate
-  if (!(summary.totalRecorded > 0)) return null
+  if (!(summary.totalRecorded > 0) || summary.attendanceRate == null) return null
   const raw = (summary.attendanceRate * summary.totalStudents) / 100
   const half = Math.round(raw * 2) / 2
   const attending = Math.abs(raw - half) <= summary.totalStudents / 20000 ? half : raw
