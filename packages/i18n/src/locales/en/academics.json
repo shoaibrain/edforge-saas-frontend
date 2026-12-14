@@ -6981,6 +6981,9 @@
         "note_other": "first {{value}} by roll",
         "all": "All {{value}}",
         "roll": "Roll {{roll}}"
+      },
+      "week": {
+        "title": "This week"
       }
     },
     "roll": {

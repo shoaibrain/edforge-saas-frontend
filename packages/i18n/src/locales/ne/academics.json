@@ -6981,6 +6981,9 @@
         "note_other": "रोल अनुसार पहिला {{value}}",
         "all": "सबै {{value}}",
         "roll": "रोल {{roll}}"
+      },
+      "week": {
+        "title": "यो हप्ता"
       }
     },
     "roll": {

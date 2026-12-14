@@ -26,6 +26,10 @@ vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch' 
 vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => false }))
 vi.mock('../../../../hooks/useSections', () => ({ useSectionRoster: () => ({ data: { students: roster } }) }))
 vi.mock('../useClassroomGlance', () => ({ useClassroomGlance: () => glance }))
+vi.mock('../../../../hooks/useScheduleResources', () => ({
+  useSchoolClassPeriods: () => ({ data: { items: [{ periodId: 'p1', classPeriodName: 'First', startTime: '10:00', endTime: '10:45', sortOrder: 1 }] } }),
+}))
+vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'], hours: null, isLoading: false }) }))
 
 const section = {
   sectionId: 'sec',

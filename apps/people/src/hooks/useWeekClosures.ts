@@ -31,3 +31,25 @@ export function useWeekClosures(schoolId: string | null | undefined, from: strin
 }
 
 const EMPTY: ReadonlyMap<string, string | null> = new Map()
+
+interface ClassPeriodLite {
+  periodId: string
+  classPeriodName: string
+  startTime?: string
+  endTime?: string
+  sortOrder?: number
+}
+
+/** The school's class periods, for the times on a teacher's week; empty until read. */
+export function useClassPeriods(schoolId: string | null | undefined): readonly ClassPeriodLite[] {
+  const query = useQuery({
+    queryKey: ['class-periods', 'list', schoolId ?? ''],
+    queryFn: () => apiGet<{ items: ClassPeriodLite[] }>(`/schools/${schoolId}/class-periods`),
+    enabled: !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+  return query.data?.items ?? NO_PERIODS
+}
+
+const NO_PERIODS: readonly ClassPeriodLite[] = []

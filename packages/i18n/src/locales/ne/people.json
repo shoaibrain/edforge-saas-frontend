@@ -1400,7 +1400,9 @@
       "dayOff": "बिदा",
       "classes_one": "{{n}} कक्षा",
       "classes_other": "{{n}} कक्षा",
-      "recorded": "राखिएको"
+      "recorded": "राखिएको",
+      "timetable": "समय तालिका",
+      "support": "सहयोगी"
     },
     "rooms": {
       "caption": "{{year}} · {{n}} कक्षा, {{students}} विद्यार्थी",

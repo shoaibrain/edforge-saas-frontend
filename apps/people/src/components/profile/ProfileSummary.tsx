@@ -12,10 +12,10 @@ import { KeyRound } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, cn } from '@edforge/ui'
+import { Avatar, WeekTimetable, cn, weekFromMeetings } from '@edforge/ui'
 import { addDays, covers, isTaken, leaveSeries, leaveTypeKey, staffCode, workingDaysOff, type PersonRow } from '../../lib/people'
 import { daysAgo } from '../staff-list/quick-action'
-import { useWeekClosures } from '../../hooks/useWeekClosures'
+import { useClassPeriods, useWeekClosures } from '../../hooks/useWeekClosures'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { Chip, Tile } from '../people-ui/parts'
 import { HeadLink, Legend, PCard, SeriesBar } from '../people-ui/kit'
@@ -64,7 +64,21 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
   const first = addDays(today, -((dow(today) - weekStart + 7) % 7))
   const week = Array.from({ length: 7 }, (_, i) => addDays(first, i))
   // A holiday in the week is a day off too, by its name (#1051).
-  const closed = useWeekClosures(useActiveSchoolId(), week[0], week[6])
+  const schoolId = useActiveSchoolId()
+  const closed = useWeekClosures(schoolId, week[0], week[6])
+  const classPeriods = useClassPeriods(row.teaching.classrooms.some((c) => c.meetings?.length) ? schoolId : null)
+  // Every classroom this person teaches by day and period; one they support is marked (#1051).
+  const teachingWeek = weekFromMeetings(
+    row.teaching.classrooms.map((c) => ({
+      title: [c.courseName, c.sectionNumber ?? c.sectionIdentifier].filter(Boolean).join(' '),
+      support: !!c.primaryTeacherId && c.primaryTeacherId !== row.id,
+      meetings: c.meetings ?? [],
+    })),
+    classPeriods,
+    schoolDays,
+    (weekday) => format(addDays(first, (weekday - dow(first) + 7) % 7), 'weekday').split(',')[0],
+    (time) => localDigits(time, i18n.language),
+  )
   const taken = leaves.filter((l) => isTaken(l.status))
   const timetabled = row.teaching.classrooms.some((c) => c.meetings?.length)
   const classesOn = (d: string) => row.teaching.classrooms.reduce((sum, c) => sum + (c.meetings ?? []).filter((m) => m.dayOfWeek === dow(d)).length, 0)
@@ -117,6 +131,12 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                 )
               })}
             </ol>
+          </PCard>
+        )}
+
+        {row.onStaff && teachingWeek.cells.length > 0 && (
+          <PCard title={t('profile.week.timetable')} bodyClassName="p-3">
+            <WeekTimetable label={t('profile.week.timetable')} {...teachingWeek} supportLabel={t('profile.week.support')} />
           </PCard>
         )}
 
