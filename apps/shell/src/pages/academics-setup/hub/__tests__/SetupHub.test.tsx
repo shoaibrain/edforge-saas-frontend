@@ -226,18 +226,24 @@ describe('needs your attention (FE#1050)', () => {
     { kind: 'inactive_teacher', severity: 'blocker', staffId: 'anjali', staffName: 'Anjali Yadav', employmentStatus: 'resigned', sections: [sec('s-1a', '1A Nepali'), sec('s-3b', '3B Nepali')] },
     { kind: 'untimed_period', severity: 'blocker', classPeriodId: 'p2', periodName: 'Period 2', bellScheduleId: 'b1', bellName: 'Regular Day', weekdays: [0, 1], sections: [sec('s-3a', '3A Math')] },
     { kind: 'no_days_off', severity: 'check', academicYearId: 'y-1', sections: [] },
+    { kind: 'tax_ids', severity: 'blocker', pan: 'placeholder', vat: 'missing', sections: [] },
+    { kind: 'grading_unconfirmed', severity: 'check', policyId: 'p', policyName: 'PABSON', passMark: 35, sections: [] },
+    { kind: 'exam_not_ready', severity: 'blocker', examId: 'e1', examName: 'Third Term', startDate: '2027-01-05', papers: 0, status: 'scheduled', sections: [] },
   ]
 
   it('lists each problem worst first, says why, and holds its step at To check', async () => {
     svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items, unchecked: [] })
     renderPage()
-    const list = await screen.findByRole('region', { name: 'Needs your attention · 4' })
+    const list = await screen.findByRole('region', { name: 'Needs your attention · 7' })
     const titles = within(list).getAllByRole('button').map((b) => b.querySelector('span > span')?.textContent)
     expect(titles).toEqual([
       'Anjali Yadav is resigned but still teaches 2 classes',
       'Period 2 is not on Regular Day',
+      "The school's PAN number on receipts is not real",
+      'Third Term starts Jan 5 and has no papers',
       '1 3A class has fewer students than the rest',
       'The school year has no holidays',
+      "The school hasn't confirmed its grading and pass mark",
     ])
     const bar = screen.getByRole('navigation', { name: 'Setup steps' })
     for (const name of ['School year, To check', 'Grades and classes, To check', 'School day, To check']) {
@@ -259,6 +265,12 @@ describe('needs your attention (FE#1050)', () => {
     expect(screen.getByRole('link', { name: /3A Computer/ })).toHaveAttribute('href', '/academics/classrooms/s-comp?tab=people&mode=add')
     fireEvent.click(screen.getByRole('button', { name: /no holidays/ }))
     expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/year' })
+    fireEvent.click(screen.getByRole('button', { name: /PAN number/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/settings/school' })
+    fireEvent.click(screen.getByRole('button', { name: /grading and pass mark/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/classrooms?tab=policies' })
+    fireEvent.click(screen.getByRole('button', { name: /Third Term/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/exams/e1' })
   })
 
   it('shows nothing when the school has no problems or the server cannot check yet', async () => {

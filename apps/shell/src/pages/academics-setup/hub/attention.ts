@@ -3,6 +3,11 @@ import type { SetupStepId } from '@/components/scheduling/setup-steps'
 
 export const SCHOOL_DAY_HREF = '/academics/setup/day'
 export const SCHOOL_YEAR_HREF = '/academics/setup/year'
+/** Where the school's PAN and VAT (printed on receipts) are set. */
+export const SCHOOL_PROFILE_HREF = '/settings/school'
+/** Where the school's grading policies and pass mark are set. */
+export const GRADING_POLICIES_HREF = '/academics/classrooms?tab=policies'
+export const examHref = (examId: string) => `/academics/exams/${examId}`
 
 /** Where a classroom's teacher, staff and weekly periods are changed. */
 export const classroomEditHref = (sectionId: string) => `/academics/classrooms/${sectionId}/edit`
@@ -33,7 +38,12 @@ export interface AttentionRow {
 const STATUSES = new Set(['resigned', 'terminated', 'retired', 'suspended', 'on_leave'])
 
 /** Every row the admin sees, blockers first, each saying what is wrong, why it matters and where it is fixed. */
-export function attentionRows(items: readonly AttentionItem[], t: Translate, n: (value: number) => string): AttentionRow[] {
+export function attentionRows(
+  items: readonly AttentionItem[],
+  t: Translate,
+  n: (value: number) => string,
+  date: (iso: string) => string = (iso) => iso,
+): AttentionRow[] {
   const count = (sections: readonly AttentionSection[]) => ({ count: sections.length, n: n(sections.length) })
   const edit = (s: AttentionSection, subtitle?: string): AttentionChild => ({ key: s.sectionId, title: s.name, href: classroomEditHref(s.sectionId), ...(subtitle && { subtitle }) })
   const rows = items.map((item, i): AttentionRow => {
@@ -85,13 +95,42 @@ export function attentionRows(items: readonly AttentionItem[], t: Translate, n: 
             href: classroomAddStudentsHref(s.sectionId),
           })),
         }
+      case 'tax_ids': {
+        const which = item.pan !== 'ok' && item.vat === 'placeholder' ? 'both' : item.pan !== 'ok' ? 'pan' : 'vat'
+        return {
+          ...base,
+          title: t(`setup.attention.taxIds.title.${which}`),
+          detail: t(item.pan === 'missing' ? 'setup.attention.taxIds.detailMissing' : 'setup.attention.taxIds.detail'),
+          href: SCHOOL_PROFILE_HREF,
+          children: [],
+        }
+      }
+      case 'grading_unconfirmed':
+        return {
+          ...base,
+          title: t('setup.attention.grading.title'),
+          detail:
+            item.passMark === null
+              ? t('setup.attention.grading.detailNone')
+              : t('setup.attention.grading.detail', { mark: n(item.passMark) }),
+          href: GRADING_POLICIES_HREF,
+          children: [],
+        }
+      case 'exam_not_ready':
+        return {
+          ...base,
+          title: t(item.papers === 0 ? 'setup.attention.exam.noPapers' : 'setup.attention.exam.draft', { exam: item.examName, date: date(item.startDate) }),
+          detail: t(item.papers === 0 ? 'setup.attention.exam.noPapersDetail' : 'setup.attention.exam.draftDetail'),
+          href: examHref(item.examId),
+          children: [],
+        }
     }
   })
   return rows.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'blocker' ? -1 : 1))
 }
 
-/** The setup step each problem belongs to, so the step reads "To check" while it is open. */
-export const STEP_OF: Record<AttentionItem['kind'], SetupStepId> = {
+/** The setup step a problem belongs to, so the step reads "To check" while it is open; money and exams belong to none. */
+export const STEP_OF: Partial<Record<AttentionItem['kind'], SetupStepId>> = {
   inactive_teacher: 'classes',
   no_meetings: 'classes',
   teacher_clash: 'classes',

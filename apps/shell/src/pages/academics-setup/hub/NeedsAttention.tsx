@@ -6,12 +6,12 @@
  */
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarDays, CalendarOff, ChevronDown, Clock, UserPlus, UserX, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarOff, ChevronDown, ClipboardList, Clock, Percent, Receipt, UserPlus, UserX, Users, type LucideIcon } from 'lucide-react'
 import { GroupedList, IconChip, InlineAlert, ListRow, StatusBadge, cn } from '@edforge/ui'
 import type { SetupAttention } from '@/services/setup-attention.service'
 import { attentionRows, type AttentionRow } from './attention'
 
-type Text = { t: (key: string, values?: Record<string, unknown>) => string; n: (value: number) => string }
+type Text = { t: (key: string, values?: Record<string, unknown>) => string; n: (value: number) => string; date?: (iso: string) => string }
 
 const ICON: Record<AttentionRow['kind'], LucideIcon> = {
   inactive_teacher: UserX,
@@ -20,6 +20,9 @@ const ICON: Record<AttentionRow['kind'], LucideIcon> = {
   no_meetings: CalendarOff,
   no_days_off: CalendarDays,
   small_roster: UserPlus,
+  tax_ids: Receipt,
+  grading_unconfirmed: Percent,
+  exam_not_ready: ClipboardList,
 }
 
 function ProblemRow({ row, text }: { row: AttentionRow; text: Text }) {
@@ -70,7 +73,7 @@ function ProblemRow({ row, text }: { row: AttentionRow; text: Text }) {
 export function NeedsAttention({ attention, text }: { attention: SetupAttention | null | undefined; text: Text }) {
   const { t, n } = text
   if (!attention) return null
-  const rows = attentionRows(attention.items, t, n)
+  const rows = attentionRows(attention.items, t, n, text.date)
   const unchecked = attention.unchecked.length > 0
   if (rows.length === 0 && !unchecked) return null
   return (

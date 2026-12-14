@@ -6,7 +6,16 @@ import { apiGet } from '../lib/api'
  * `GET /academics/sections?schoolId=&view=attention`. Mirrors the backend's
  * `SectionAttentionResponseDto` until the shared-types release that carries it.
  */
-export type AttentionKind = 'inactive_teacher' | 'no_meetings' | 'untimed_period' | 'teacher_clash' | 'no_days_off' | 'small_roster'
+export type AttentionKind =
+  | 'inactive_teacher'
+  | 'no_meetings'
+  | 'untimed_period'
+  | 'teacher_clash'
+  | 'no_days_off'
+  | 'small_roster'
+  | 'tax_ids'
+  | 'grading_unconfirmed'
+  | 'exam_not_ready'
 
 export interface AttentionSection {
   sectionId: string
@@ -28,6 +37,11 @@ export type AttentionItem =
   | (Base & { kind: 'teacher_clash'; staffId: string; staffName: string | null; periodName: string | null; weekdays: number[] })
   | (Base & { kind: 'no_days_off'; academicYearId: string })
   | (Base & { kind: 'small_roster'; sectionNumber: string; groupSize: number })
+  | (Base & { kind: 'tax_ids'; pan: TaxIdState; vat: TaxIdState })
+  | (Base & { kind: 'grading_unconfirmed'; policyId: string | null; policyName: string | null; passMark: number | null })
+  | (Base & { kind: 'exam_not_ready'; examId: string; examName: string; startDate: string; papers: number; status: string })
+
+export type TaxIdState = 'missing' | 'placeholder' | 'ok'
 
 export interface SetupAttention {
   schoolId: string

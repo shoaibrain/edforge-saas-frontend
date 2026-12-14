@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { academicYearLabel, localDigits } from '@edforge/date-utils'
+import { academicYearLabel, formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { Button, ErrorState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, cn } from '@edforge/ui'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useShellLayout } from '@/hooks/useShellLayout'
@@ -32,8 +32,10 @@ function usePhone() {
 
 function useHubText() {
   const { t, i18n } = useTranslation('scheduling')
+  const { calendarSystem, timezone } = useSettings()
   const n = (value: number) => localDigits(String(value), i18n.language)
-  return { t, n, language: i18n.language }
+  const date = (iso: string) => formatSchoolDate(iso, 'monthDay', { calendar: calendarSystem, timeZone: timezone, language: i18n.language })
+  return { t, n, date, language: i18n.language }
 }
 
 function useHubBack() {

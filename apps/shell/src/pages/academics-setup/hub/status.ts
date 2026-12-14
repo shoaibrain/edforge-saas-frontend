@@ -40,7 +40,7 @@ export function setupStatus(facts: SetupFacts): SetupStatus {
     day: dayState(facts),
     rooms: facts.rooms > 0 ? 'done' : 'todo',
   }
-  const held = new Set<SetupStepId>((facts.problems ?? []).map((k) => STEP_OF[k]))
+  const held = new Set<SetupStepId>((facts.problems ?? []).flatMap((k) => STEP_OF[k] ?? []))
   for (const step of held) if (status[step] === 'done') status[step] = 'check'
   return status
 }
