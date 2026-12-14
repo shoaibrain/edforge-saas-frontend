@@ -8,8 +8,10 @@
  */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
-import { Button, ErrorState, GroupedList, InlineAlert, ListRow, StatusBadge } from '@edforge/ui'
+import { addIsoDays, formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button, DateInput, ErrorState, GroupedList, InlineAlert, ListRow, StatusBadge } from '@edforge/ui'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { schedulingErrorKey, schedulingErrorMessage } from '@/lib/scheduling/errors'
@@ -54,10 +56,31 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
   const { t, i18n } = useTranslation('scheduling')
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
-  const query = useSchoolTimetable(schoolId, today)
+  // Any day, not only today (#1051): `?date=` in the URL, so a chosen day survives a reload or a shared link.
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as { date?: string }
+  const day = search.date ?? today
+  const setDay = (next: string) => void navigate({ to: '.', search: next === today ? {} : { date: next }, replace: true } as never)
+  const query = useSchoolTimetable(schoolId, day)
   const n = (value: number) => localDigits(value, i18n.language)
   const clock = (time: string) => localDigits(shortClock(time), i18n.language)
-  const date = formatSchoolDate(today, 'long', { calendar: settings.calendarSystem, language: i18n.language })
+  const date = formatSchoolDate(day, 'long', { calendar: settings.calendarSystem, language: i18n.language })
+  const dayPicker = (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('timetable.dayLabel')}>
+      <Button variant="outline" size="sm" className="min-h-11" aria-label={t('timetable.prevDay')} onClick={() => setDay(addIsoDays(day, -1))}>
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      <DateInput value={day} onChange={(iso) => iso && setDay(iso)} calendarSystem={settings.calendarSystem} label={t('timetable.dayLabel')} compact today={today} className="w-48" />
+      <Button variant="outline" size="sm" className="min-h-11" aria-label={t('timetable.nextDay')} onClick={() => setDay(addIsoDays(day, 1))}>
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      {day !== today && (
+        <Button variant="ghost" size="sm" className="min-h-11" onClick={() => setDay(today)}>
+          {t('timetable.today')}
+        </Button>
+      )}
+    </div>
+  )
 
   const bell = query.data?.pages[0]?.bell ?? null
   const blocks = useMemo(() => timetableBlocks(query.periods), [query.periods])
@@ -96,6 +119,7 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
   return (
     <SettingsFrame title={t('timetable.title')} lead={date} back={back}>
       <div className="flex flex-col gap-4.5">
+        {dayPicker}
         {bell?.name && (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {bell.name}
@@ -105,7 +129,7 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
         {query.data?.pages[0]?.coverUnavailable && <InlineAlert variant="info">{t('timetable.coverUnavailable')}</InlineAlert>}
 
         {blocks.length === 0 ? (
-          <InlineAlert variant="info">{t('timetable.empty')}</InlineAlert>
+          <InlineAlert variant="info">{query.data?.pages[0]?.isSchoolDay === false ? t('timetable.noSchoolDay') : day === today ? t('timetable.empty') : t('timetable.emptyDay')}</InlineAlert>
         ) : (
           blocks.map((block) => {
             const range = block.start && block.end ? `${clock(block.start)} – ${clock(block.end)}` : null

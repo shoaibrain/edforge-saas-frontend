@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -9,10 +9,13 @@ const state = vi.hoisted(() => ({
   leader: true,
   schoolId: 'school-hill' as string | null,
   calls: 0,
+  date: undefined as string | undefined,
+  asked: [] as string[],
+  navigate: vi.fn(),
   query: {} as Record<string, unknown>,
 }))
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate, useSearch: () => (state.date ? { date: state.date } : {}) }))
 vi.mock('@/lib/scheduling/access', () => ({
   useSchedulingAccess: () => ({ isLeader: state.leader, canViewScheduling: true, canEditCalendar: true }),
 }))
@@ -21,8 +24,9 @@ vi.mock('@/lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' }),
 }))
 vi.mock('@/hooks/useSchoolTimetable', () => ({
-  useSchoolTimetable: () => {
+  useSchoolTimetable: (_school: string, date: string) => {
     state.calls += 1
+    state.asked.push(date)
     return state.query
   },
 }))
@@ -75,6 +79,9 @@ beforeEach(() => {
   state.leader = true
   state.schoolId = 'school-hill'
   state.calls = 0
+  state.date = undefined
+  state.asked = []
+  state.navigate = vi.fn()
   state.query = service()
   setDesktop({ width: 1440, height: 900 })
 })
@@ -139,6 +146,17 @@ describe('the day', () => {
     render(<SchoolTimetable schoolId="school-hill" back={back} />)
     expect(screen.getByText('No classes are scheduled today.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Teacher load' })).not.toBeInTheDocument()
+  })
+
+  it('reads the day in the URL and moves a day at a time; a closed day says so (#1051)', () => {
+    state.date = '2020-01-01'
+    state.query = service({ periods: [], teacherLoad: [] })
+    ;(state.query.data as { pages: Array<Record<string, unknown>> }).pages[0].isSchoolDay = false
+    render(<SchoolTimetable schoolId="school-hill" back={back} />)
+    expect(state.asked).toContain('2020-01-01')
+    expect(screen.getByText('No school on this day.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+    expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { date: '2020-01-02' } }))
   })
 
   it('is a pushed phone screen under the same title', () => {
