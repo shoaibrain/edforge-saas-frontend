@@ -27,7 +27,8 @@ import { useAttendancePolicy, useCalendarDate, usePresenceLocks } from '../../..
 import { useClearSectionAttendance, useRecordBulkSectionAttendance, useSectionAttendanceRecords } from '../../../../../hooks/useSectionAttendance'
 import { useOfflineAttendance } from '../../../../../hooks/useOfflineAttendance'
 import { clearMarkRefusal } from '../../../../../lib/grade-refusals'
-import { hasProblems, outcomeLines, ownedElsewhere, sortOutcomes } from '../../../../../lib/attendance-outcomes'
+import { useAcadFlag } from '@edforge/abac'
+import { hasProblems, newMutationId, outcomeLines, ownedElsewhere, sortOutcomes } from '../../../../../lib/attendance-outcomes'
 import {
   LOCK_ALLOWED,
   applyBulk,
@@ -86,6 +87,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   const locksQuery = usePresenceLocks(daily ? schoolId : undefined, daily ? day : undefined)
   const bulk = useRecordBulkSectionAttendance()
   const clear = useClearSectionAttendance()
+  const versioned = useAcadFlag('acadSectionAttendanceVersioning')
 
   // Policy, locks and the calendar load after the roll paints; they only hold Save back,
   // so a defaulted row is never sent for a student another classroom already holds.
@@ -311,7 +313,13 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
       let cleared = 0
       for (const studentId of studentIds) {
         try {
-          await clear.mutateAsync({ date: day, sectionId, studentId, schoolId })
+          await clear.mutateAsync({
+            date: day,
+            sectionId,
+            studentId,
+            schoolId,
+            ...(versioned ? { expectedVersion: expectedVersionOf(server.get(studentId)), mutationId: newMutationId() } : {}),
+          })
           cleared += 1
         } catch (err) {
           const refused = clearMarkRefusal(err, t)
@@ -327,7 +335,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
       }
       saveMarks()
     },
-    [clear, day, sectionId, schoolId, t, nameOf, saveMarks],
+    [clear, versioned, server, day, sectionId, schoolId, t, nameOf, saveMarks],
   )
 
   return {

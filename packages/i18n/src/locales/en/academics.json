@@ -3855,6 +3855,7 @@
           "title_other": "Saved {{saved}}. {{count}} students weren't saved",
           "owned": "Already marked attending in another classroom today: {{names}}. Here you can only add Late or Excused.",
           "notOnRoster": "Not in this classroom on this day: {{names}}.",
+          "notMeeting": "This classroom does not meet on this day, so these were not saved: {{names}}.",
           "refused": "Not saved: {{names}}.",
           "retrying": "Not saved yet: {{names}}. Trying again shortly."
         }
@@ -4006,7 +4007,8 @@
         "pointsBelowMark": "Some saved marks are higher than the new points. Lower those marks first, or keep the points higher.",
         "pointsBelowMarkNames": "Saved marks are higher than the new points for {{names}}. Lower those marks first, or keep the points higher.",
         "refRequired": "The classroom, course or term is missing. The marks are refreshed; try again.",
-        "markChanged": "Someone changed this mark since you opened the day. Check it and try again."
+        "markChanged": "Someone changed this mark since you opened the day. Check it and try again.",
+        "sectionNotMeeting": "This classroom does not meet on that day, so attendance cannot be taken for it."
       }
     },
     "cw": {

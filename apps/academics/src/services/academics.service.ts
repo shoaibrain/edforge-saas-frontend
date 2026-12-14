@@ -1387,6 +1387,9 @@ export interface CreateSectionAttendanceParams {
   checkInTime?: string
   notes?: string
   excuseReason?: string
+  /** edforge#1767: sent only behind acadSectionAttendanceVersioning. */
+  expectedVersion?: number
+  mutationId?: string
 }
 
 export interface BulkSectionAttendanceRecord {
@@ -1519,7 +1522,7 @@ export async function updateSectionAttendance(
   date: string,
   sectionId: string,
   studentId: string,
-  data: { status?: AttendanceStatus; notes?: string; excuseReason?: string; expectedVersion?: number },
+  data: { status?: AttendanceStatus; notes?: string; excuseReason?: string; expectedVersion?: number; mutationId?: string },
   schoolId?: string,
 ): Promise<SectionAttendanceRecord> {
   const url = schoolId
@@ -1532,8 +1535,34 @@ export async function updateSectionAttendance(
  * Clear one student's saved mark for a date, audited
  * DELETE /academics/section-attendance/:date/:sectionId/:studentId?schoolId=
  */
-export async function clearSectionAttendance(date: string, sectionId: string, studentId: string, schoolId: string): Promise<void> {
-  await apiDelete(`/academics/section-attendance/${date}/${sectionId}/${studentId}?schoolId=${encodeURIComponent(schoolId)}`)
+export async function clearSectionAttendance(
+  date: string,
+  sectionId: string,
+  studentId: string,
+  schoolId: string,
+  opts: { expectedVersion?: number; mutationId?: string } = {},
+): Promise<void> {
+  const query = new URLSearchParams({ schoolId })
+  if (opts.expectedVersion !== undefined) query.set('expectedVersion', String(opts.expectedVersion))
+  if (opts.mutationId) query.set('mutationId', opts.mutationId)
+  await apiDelete(`/academics/section-attendance/${date}/${sectionId}/${studentId}?${query.toString()}`)
+}
+
+export interface ResolveSchoolDayParams {
+  schoolId: string
+  resolution: 'keep_direct' | 'use_sections'
+  /** The school-day row's `version` as loaded. */
+  expectedVersion: number
+  reason?: string
+}
+
+/**
+ * Decide a school day recorded directly that section attendance now disagrees with
+ * (`legacyConflict: 'DIRECT_WITH_SECTIONS'`). Call only behind acadAttendanceConflictResolve (edforge#1767).
+ * PATCH /academics/attendance/:date/:studentId
+ */
+export async function resolveSchoolDay(date: string, studentId: string, body: ResolveSchoolDayParams): Promise<unknown> {
+  return apiPatch<unknown>(`/academics/attendance/${date}/${studentId}`, body)
 }
 
 /**
