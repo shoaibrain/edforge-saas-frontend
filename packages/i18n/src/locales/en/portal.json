@@ -118,6 +118,7 @@
     "free": "Free period",
     "now": "Now",
     "done": "Done",
+    "datedWeek": "This week's timetable",
     "noTimetable": "No timetable for this day.",
     "loadFailed": "Couldn't load today's timetable.",
     "resultsIn_one": "Results in {{n}} day",
