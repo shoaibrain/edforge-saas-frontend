@@ -15,6 +15,9 @@ export interface ReportRow {
   absentDays: number
   excusedDays: number
   totalSchoolDays: number
+  /** edforge#1769: the school days the student was expected on; absent on older servers. */
+  schoolDays?: number
+  coveragePct?: number | null
 }
 
 export interface Totals {

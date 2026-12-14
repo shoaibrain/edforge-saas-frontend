@@ -5033,6 +5033,22 @@
       "retry": "Try again",
       "through": "Counted through",
       "toCheck": "To check before you send it",
+      "partial": {
+        "title": "This month's figures are not complete",
+        "body": "Some records or students could not be placed in the month, so these figures may be short. Check the items below, then open the report again.",
+        "orphanRecords": "Attendance records for students who are not enrolled this year: {{count}}",
+        "outOfSpanRecords": "Attendance records outside a student's dates at the school: {{count}}",
+        "offCalendarRecords": "Attendance records on days that are not school days: {{count}}",
+        "pendingStudents": "Students whose admission is still pending: {{count}}",
+        "undatedExitStudents": "Students who left without an exit date: {{count}}"
+      },
+      "totals": {
+        "attended": "Days attended",
+        "expectedRate": "Attendance of school days",
+        "markedRate": "Attendance of marked days",
+        "coverage": "School days marked",
+        "daysOf": "{{recorded}} of {{expected}}"
+      },
       "missingClassroomDays": "School days with a classroom register not marked: {{count}}",
       "reportingIdMissing": "No reporting ID: {{count}} students",
       "reportingGradeUnmapped": "Grades with no reporting grade: {{count}} students",

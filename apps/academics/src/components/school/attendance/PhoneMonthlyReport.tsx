@@ -19,6 +19,7 @@ import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/
 import { gradesLabel } from '../../../lib/school/classrooms'
 import { groupByGrade, type ReportRow } from '../../../lib/school/monthly-report'
 import type { YearInfo } from '../classrooms/useClassroomsData'
+import { ReportIncomplete } from './ReportIncomplete'
 import { NOT_READY_CODES, downloadMonthlyReport } from './report-download'
 
 export interface PhoneMonthlyReportProps {
@@ -106,6 +107,8 @@ export function PhoneMonthlyReport({ schoolId, year, today, calendarSystem, onBa
           )}
         />
       )}
+
+      {report.data && <ReportIncomplete report={report.data} />}
 
       {report.data && (report.data.missingClassroomDays.length > 0 || report.data.reportingIdMissingCount > 0 || report.data.reportingGradeUnmappedCount > 0) && (
         <InlineAlert variant="warning" title={t('school.report.toCheck')}>

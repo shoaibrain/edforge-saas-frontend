@@ -593,7 +593,8 @@ export interface TodayAttendance {
  * count. The server rounds its rate to two decimals, so a count of whole and
  * half days is snapped back to the one it came from.
  */
-export function markedRate(summary: Pick<DailyAttendanceSummary, 'attendanceRate' | 'totalStudents' | 'totalRecorded'>): number | null {
+export function markedRate(summary: Pick<DailyAttendanceSummary, 'attendanceRate' | 'totalStudents' | 'totalRecorded' | 'markedRate'>): number | null {
+  if (summary.markedRate !== undefined) return summary.markedRate
   if (!(summary.totalRecorded > 0)) return null
   const raw = (summary.attendanceRate * summary.totalStudents) / 100
   const half = Math.round(raw * 2) / 2

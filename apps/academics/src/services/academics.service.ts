@@ -1300,6 +1300,12 @@ export interface DailyAttendanceSummary {
   halfDay: number
   remote?: number
   attendanceRate: number
+  /** edforge#1769, absent on older servers. */
+  expectedStudents?: number
+  recordedStudents?: number
+  expectedRate?: number | null
+  markedRate?: number | null
+  dayState?: 'recorded' | 'unmarked' | 'unavailable'
   byGradeLevel?: Record<string, {
     total: number
     present: number
@@ -1603,6 +1609,32 @@ export interface MonthlyAttendanceReportRow {
   schoolDays: number
   reportingId: string
   reportingGradeLevel?: string
+  /** edforge#1769, absent on older servers. Percent to one decimal; null when not computable. */
+  attendedDays?: number
+  halfDays?: number
+  expectedRate?: number | null
+  markedRate?: number | null
+  coveragePct?: number | null
+}
+
+/** edforge#1769: what the report left out or could not place. */
+export interface MonthlyAttendanceAnomalies {
+  orphanRecords: number
+  outOfSpanRecords: number
+  offCalendarRecords: number
+  pendingStudents: number
+  undatedExitStudents: number
+  items?: Array<{ studentId: string; kind: 'orphan' | 'out_of_span' | 'off_calendar' | 'pending' | 'undated_exit'; dates?: string[] }>
+}
+
+export interface MonthlyAttendanceTotals {
+  schoolDays?: number
+  totalSchoolDays?: number
+  attendedDays?: number
+  iemisAttendanceDays?: number
+  expectedRate?: number | null
+  markedRate?: number | null
+  coveragePct?: number | null
 }
 
 export interface MonthlyAttendanceReport {
@@ -1621,6 +1653,10 @@ export interface MonthlyAttendanceReport {
   reportingGradeUnmappedCount: number
   rowCount: number
   rows: MonthlyAttendanceReportRow[]
+  totals?: MonthlyAttendanceTotals
+  anomalies?: MonthlyAttendanceAnomalies
+  /** False when records or students could not be placed; the figures are then partial. */
+  complete?: boolean
   file?: { templateId: string; fileName: string; contentType: 'text/csv'; content: string }
 }
 
