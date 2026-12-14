@@ -5,6 +5,7 @@
  */
 
 import { useMemo } from 'react'
+import { addIsoDays, schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { ContentSection, StatusPill, DashedDivider, Skeleton } from '@edforge/ui'
 import type { StatusPillVariant } from '@edforge/ui'
@@ -22,13 +23,13 @@ export interface AssignmentListProps {
   emptyMessage?: { line1: string; line2?: string }
 }
 
-function getAssignmentStatus(dueDate?: string): { variant: StatusPillVariant; label: string } {
-  if (!dueDate) return { variant: 'pending', label: 'No due date' }
+function getAssignmentStatus(todayIso: string, dueDate?: string): { variant: StatusPillVariant; label: string } {
+  const dueDay = schoolDayOf(dueDate)
+  if (!dueDay) return { variant: 'pending', label: 'No due date' }
 
-  const now = new Date()
-  const due = new Date(dueDate)
-  const diffMs = due.getTime() - now.getTime()
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+  const diffDays = Math.round(
+    (Date.parse(`${dueDay}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / (1000 * 60 * 60 * 24)
+  )
 
   if (diffDays < 0) return { variant: 'overdue', label: 'Overdue' }
   if (diffDays === 0) return { variant: 'upcoming', label: 'Due today' }
@@ -36,16 +37,13 @@ function getAssignmentStatus(dueDate?: string): { variant: StatusPillVariant; la
   return { variant: 'pending', label: `Due in ${diffDays}d` }
 }
 
-function isThisWeek(dateStr?: string): boolean {
-  if (!dateStr) return false
-  const date = new Date(dateStr)
-  const now = new Date()
-  const startOfWeek = new Date(now)
-  startOfWeek.setDate(now.getDate() - now.getDay())
-  startOfWeek.setHours(0, 0, 0, 0)
-  const endOfWeek = new Date(startOfWeek)
-  endOfWeek.setDate(startOfWeek.getDate() + 7)
-  return date >= startOfWeek && date < endOfWeek
+function isThisWeek(todayIso: string, dateStr?: string): boolean {
+  const dueDay = schoolDayOf(dateStr)
+  if (!dueDay) return false
+  const dow = new Date(`${todayIso}T00:00:00Z`).getUTCDay()
+  const startOfWeekIso = addIsoDays(todayIso, -dow)
+  const endOfWeekIso = addIsoDays(startOfWeekIso, 7)
+  return dueDay >= startOfWeekIso && dueDay < endOfWeekIso
 }
 
 export function AssignmentList({
@@ -57,13 +55,14 @@ export function AssignmentList({
   emptyMessage,
 }: AssignmentListProps) {
   const { t } = useTranslation('portal')
+  const today = useSchoolToday()
 
   const thisWeekItems = useMemo(() => {
     if (!items) return []
     return items
-      .filter((item) => isThisWeek(item.dueDate))
+      .filter((item) => isThisWeek(today, item.dueDate))
       .slice(0, limit)
-  }, [items, limit])
+  }, [items, limit, today])
 
   if (loading) {
     return (
@@ -125,7 +124,7 @@ export function AssignmentList({
           }}
         >
           {thisWeekItems.map((item, i) => {
-            const status = getAssignmentStatus(item.dueDate)
+            const status = getAssignmentStatus(today, item.dueDate)
             return (
               <div key={item.id}>
                 {i > 0 && <DashedDivider className="my-0" />}

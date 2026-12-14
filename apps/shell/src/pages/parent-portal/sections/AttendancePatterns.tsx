@@ -4,6 +4,7 @@
  */
 
 import { useMemo } from 'react'
+import { formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { AttendanceSummary, AttendanceRecord } from '../../../hooks/usePortalStudentAttendance'
 import type { CalendarDate } from '../../../hooks/usePortalCalendarDates'
 
@@ -29,6 +30,8 @@ export function AttendancePatterns({
   calendarDates,
   childName = 'Your child',
 }: AttendancePatternsProps) {
+  const today = useSchoolToday()
+
   const insights = useMemo(() => {
     const cards: InsightCard[] = []
 
@@ -45,8 +48,7 @@ export function AttendancePatterns({
 
     // Absences this month
     if (records) {
-      const now = new Date()
-      const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+      const thisMonth = today.slice(0, 7)
       const monthAbsences = records.filter(
         (r) => r.status === 'absent' && r.date.startsWith(thisMonth)
       ).length
@@ -76,14 +78,13 @@ export function AttendancePatterns({
 
     // Upcoming holiday
     if (calendarDates) {
-      const now = new Date()
       const upcoming = calendarDates
-        .filter((cd) => cd.isHoliday && new Date(cd.date) > now)
+        .filter((cd) => cd.isHoliday && cd.date.slice(0, 10) > today)
         .sort((a, b) => a.date.localeCompare(b.date))
       
       if (upcoming.length > 0) {
         const next = upcoming[0]
-        const dateLab = new Date(next.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        const dateLab = formatSchoolDate(next.date, 'monthDay')
         const label = next.name
           ? `Next holiday: ${dateLab} (${next.name})`
           : `Next holiday: ${dateLab}`
@@ -100,7 +101,7 @@ export function AttendancePatterns({
     }
 
     return cards
-  }, [summary, records, calendarDates, childName])
+  }, [summary, records, calendarDates, childName, today])
 
   if (insights.length === 0) return null
 

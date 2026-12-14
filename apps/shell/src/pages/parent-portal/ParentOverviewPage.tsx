@@ -97,7 +97,11 @@ export default function ParentOverviewPage() {
   const courseCount = sections?.length ?? 0
   const gradedCount = grades?.grades?.filter((g) => g.letterGrade != null).length ?? 0
   const allInvoices = Array.isArray(invoices) ? invoices : (invoices?.items ?? [])
-  const isWeekendDay = isWeekend()
+  const isWeekendDay = isWeekend({
+    timeZone: settings?.timezone,
+    calendarSystem: settings?.calendarSystem,
+    today: today.date,
+  })
 
   const gpaInsight = deriveGpaInsight(
     grades?.gpa?.cumulativeGpa,
@@ -174,7 +178,7 @@ export default function ParentOverviewPage() {
       <WidgetErrorBoundaryV2>
         <HeroGreeting
           name={parentFirstName}
-          eyebrow={timeOfDayGreeting()}
+          eyebrow={timeOfDayGreeting(settings?.timezone)}
           contextLineEmphasis={heroNarrative}
           contextLine={
             courseCount > 0
@@ -209,7 +213,11 @@ export default function ParentOverviewPage() {
           today={today.date}
           resultDate={resultDate}
           heading={`Today for ${childName}`}
-          emptyMessage={todayEmptyMessage(childName)}
+          emptyMessage={todayEmptyMessage(childName, {
+            timeZone: settings?.timezone,
+            calendarSystem: settings?.calendarSystem,
+            today: today.date,
+          })}
           staggerIndex={2}
         />
       </WidgetErrorBoundaryV2>

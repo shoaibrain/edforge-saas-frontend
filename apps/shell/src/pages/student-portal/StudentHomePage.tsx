@@ -8,6 +8,7 @@
  * New page — no inline apiGet calls to migrate.
  */
 
+import { schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
 import { StatStrip, type StatStripItem } from '@edforge/ui'
@@ -126,9 +127,10 @@ function StatStripSection({
   const { data: classwork, isLoading: classworkLoading } =
     useStudentClasswork(sectionIds, schoolId)
 
+  const today = useSchoolToday()
   const openAssignments = classwork?.filter((item) => {
-    if (!item.dueDate) return false
-    return new Date(item.dueDate) >= new Date()
+    const dueDay = schoolDayOf(item.dueDate)
+    return dueDay != null && dueDay >= today
   }).length ?? 0
 
   const items: StatStripItem[] = [

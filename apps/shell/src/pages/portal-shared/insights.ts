@@ -9,24 +9,33 @@
  * All helpers gracefully degrade when data is missing or partial.
  */
 
-import { addIsoDays, formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, schoolDayOf, schoolPartOfDay, schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
-// TIME OF DAY
+// TIME OF DAY & SCHOOL WEEK
 // ============================================================================
 
-export function timeOfDayGreeting(): string {
-  const hour = new Date().getHours()
-  if (hour < 5) return 'Late evening'
-  if (hour < 12) return 'Good morning'
-  if (hour < 17) return 'Good afternoon'
-  if (hour < 21) return 'Good evening'
-  return 'Late evening'
+export interface SchoolClockOptions {
+  timeZone?: string | null
+  calendarSystem?: string | null
+  today?: string
 }
 
-export function isWeekend(): boolean {
-  const dow = new Date().getDay()
-  return dow === 0 || dow === 6
+export function weekendDays(calendarSystem?: string | null): number[] {
+  return calendarSystem === 'bikram_sambat' ? [6] : [0, 6]
+}
+
+export function timeOfDayGreeting(timeZone?: string | null): string {
+  const part = schoolPartOfDay(timeZone)
+  if (part === 'morning') return 'Good morning'
+  if (part === 'afternoon') return 'Good afternoon'
+  return 'Good evening'
+}
+
+export function isWeekend(options?: SchoolClockOptions): boolean {
+  const todayIso = options?.today ?? schoolToday(options?.timeZone)
+  const dow = new Date(`${todayIso.slice(0, 10)}T00:00:00Z`).getUTCDay()
+  return weekendDays(options?.calendarSystem).includes(dow)
 }
 
 // ============================================================================
@@ -304,16 +313,18 @@ export function deriveHeroNarrative(args: HeroNarrativeArgs): string {
 // EMPTY STATE MESSAGES (humanized, contextual)
 // ============================================================================
 
-export function todayEmptyMessage(childName?: string): { line1: string; line2?: string } {
-  const isWeekendDay = isWeekend()
+export function todayEmptyMessage(
+  childName?: string,
+  options?: SchoolClockOptions
+): { line1: string; line2?: string } {
+  const isWeekendDay = isWeekend(options)
   if (isWeekendDay) {
     return {
       line1: childName ? `It's the weekend — no classes for ${childName} today.` : `It's the weekend — no classes today.`,
       line2: 'Enjoy the break.',
     }
   }
-  const hour = new Date().getHours()
-  if (hour >= 17) {
+  if (schoolPartOfDay(options?.timeZone) === 'evening') {
     return {
       line1: childName ? `${childName}'s school day is wrapped up.` : `School day is wrapped up.`,
       line2: 'Tomorrow\'s schedule will appear here in the morning.',

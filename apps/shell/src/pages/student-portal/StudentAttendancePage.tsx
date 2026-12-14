@@ -7,9 +7,8 @@
 
 import { useState, useMemo } from 'react'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
-import type { HeatmapDay, HeatmapStatus } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
-import { useShell } from '../../lib/shell-context'
+import { useSettings, useShell } from '../../lib/shell-context'
 import { useStudentPortal } from './StudentPortalLayout'
 import { usePortalAttendanceSummary, usePortalStudentAttendance } from '../../hooks/usePortalStudentAttendance'
 import { usePortalCalendarDates } from '../../hooks/usePortalCalendarDates'
@@ -19,7 +18,8 @@ import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
 import { PortalCalendarGrid } from '../portal-shared/PortalCalendarGrid'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from '../parent-portal/sections/AttendancePatterns'
-import { schoolToday } from '@edforge/date-utils'
+import { buildHeatmapDays } from '../portal-shared/heatmap'
+import { useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // COMPONENT
@@ -52,24 +52,23 @@ function StudentAttendanceContent({
   academicYearId?: string
   studentName: string
 }) {
+  const settings = useSettings()
+  const today = useSchoolToday()
   const { data: yearData } = usePortalCurrentAcademicYear(schoolId)
   const yearId = academicYearId ?? yearData?.id ?? ''
 
   // Month state for heatmap
-  const now = new Date()
-  const [heatmapMonth, setHeatmapMonth] = useState(
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  )
+  const [heatmapMonth, setHeatmapMonth] = useState(() => today.slice(0, 7))
 
   // Date range for the heatmap month
   const { startDate, endDate, monthLabel } = useMemo(() => {
     const [y, m] = heatmapMonth.split('-').map(Number)
-    const start = new Date(y, m - 1, 1)
-    const end = new Date(y, m, 0)
+    const start = new Date(Date.UTC(y, m - 1, 1))
+    const endDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
     return {
       startDate: `${heatmapMonth}-01`,
-      endDate: `${heatmapMonth}-${String(end.getDate()).padStart(2, '0')}`,
-      monthLabel: start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+      endDate: `${heatmapMonth}-${String(endDay).padStart(2, '0')}`,
+      monthLabel: new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start),
     }
   }, [heatmapMonth])
 
@@ -83,8 +82,12 @@ function StudentAttendanceContent({
 
   // Build heatmap days
   const heatmapDays = useMemo(() => {
-    return buildHeatmapDays(heatmapMonth, records, calendarData?.items)
-  }, [heatmapMonth, records, calendarData])
+    return buildHeatmapDays(heatmapMonth, records, calendarData?.items, {
+      today,
+      timeZone: settings?.timezone,
+      calendarSystem: settings?.calendarSystem,
+    })
+  }, [heatmapMonth, records, calendarData, today, settings?.timezone, settings?.calendarSystem])
 
   return (
     <div className="fp-content">
@@ -134,48 +137,4 @@ function StudentAttendanceContent({
 
     </div>
   )
-}
-
-// ============================================================================
-// HEATMAP BUILDER
-// ============================================================================
-
-function buildHeatmapDays(
-  yearMonth: string,
-  records?: Array<{ date: string; status: string }>,
-  holidays?: Array<{ date: string; isHoliday: boolean }>
-): HeatmapDay[] {
-  const [y, m] = yearMonth.split('-').map(Number)
-  const daysInMonth = new Date(y, m, 0).getDate()
-  const today = schoolToday()
-
-  const recordMap = new Map<string, string>()
-  if (records) {
-    for (const r of records) recordMap.set(r.date, r.status)
-  }
-
-  const holidaySet = new Set<string>()
-  if (holidays) {
-    for (const h of holidays) {
-      if (h.isHoliday) holidaySet.add(h.date)
-    }
-  }
-
-  const days: HeatmapDay[] = []
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${yearMonth}-${String(d).padStart(2, '0')}`
-    const dow = new Date(`${dateStr}T00:00:00Z`).getUTCDay()
-    const isWeekend = dow === 0 || dow === 6
-    const isFuture = dateStr > today
-
-    let status: HeatmapStatus = 'none'
-    if (isFuture) status = 'future'
-    else if (holidaySet.has(dateStr)) status = 'holiday'
-    else if (isWeekend) status = 'weekend'
-    else if (recordMap.has(dateStr)) status = recordMap.get(dateStr) as HeatmapStatus
-
-    days.push({ date: dateStr, dayNumber: d, status, isToday: dateStr === today })
-  }
-
-  return days
 }
