@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { CourseResponseDto, CreateExamCourseDto, ExamCourseResponseDto, ExamResponseDto, UpdateExamDto } from '@aibrains/shared-types'
+import type { CourseResponseDto, CreateExamCourseDto, ExamCourseResponseDto, ExamResponseDto, UpdateExamCourseDto, UpdateExamDto } from '@aibrains/shared-types'
 import {
   Button,
   ChangeDiff,
@@ -46,7 +46,7 @@ import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { defaultTerm, examLength, findOverlaps } from '../../../lib/exams/dates'
 import { archetypePassPct, gradeListLabel } from '../../../lib/exams/grades'
 import { suggestExamName } from '../../../lib/exams/name'
-import { diffPapers, eligibleCourses, paperDraftFromSaved, papersFromSource, paperStandards, paperTotals, pickCopySource, type PaperDraft } from '../../../lib/exams/papers'
+import { diffPapers, eligibleCourses, paperDraftFromSaved, papersFromSource, paperStandards, paperTotals, pickCopySource, sittingOf, type PaperDraft } from '../../../lib/exams/papers'
 import { dateProblem, formRules, type ExamDraft } from '../../../lib/exams/readiness'
 import { deleteAllowed } from '../../../lib/exams/abilities'
 import { mapLimit } from '../../../lib/exams/paging'
@@ -198,6 +198,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       ...(p.creditHours !== undefined ? { creditHours: p.creditHours } : {}),
       ...(tot.components ? { components: tot.components } : {}),
       ...(p.learningStandardIds?.length ? ({ learningStandardIds: p.learningStandardIds } as object) : {}),
+      ...(sittingOf(p) as object),
     }
   }
   const failureItem = (p: PaperDraft, error: unknown): ErrorSummaryItem => {
@@ -294,7 +295,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       })
       for (const u of diff.update) {
         try {
-          await updateExamCourse(exam.examId, u.examCourseId, u.data)
+          await updateExamCourse(exam.examId, u.examCourseId, u.data as UpdateExamCourseDto)
         } catch (error) {
           failures.push(failureItem(u.draft, error))
         }
@@ -578,6 +579,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 gradeOrder={ctx.gradeOrder}
                 gradeLabel={ctx.gradeLabel}
                 passPct={passPct}
+                exam={draft.startDate && draft.endDate ? { startDate: draft.startDate, endDate: draft.endDate } : undefined}
+                dayLabel={day}
                 withMarks={withMarks ?? new Set()}
                 copySource={sourceExam && draft.grades.length > 0 ? { name: sourceExam.examName, onCopy: copyPapers, busy: copying } : undefined}
               />

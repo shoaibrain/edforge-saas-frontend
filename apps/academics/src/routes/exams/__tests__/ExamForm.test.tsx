@@ -63,7 +63,7 @@ describe('Create exam', () => {
     expect(screen.queryByRole('button', { name: /Grade 12/ })).not.toBeInTheDocument()
   })
 
-  it('blocks a course not taught in every grade, saves a draft without scheduling, then papers', async () => {
+  it('offers a course taught in only some grades as their paper, saves a draft without scheduling, then papers', async () => {
     apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => {
       if (url === '/academics/exams') return { ...body, examId: 'new-1', status: 'draft', version: 1 }
       return { examCourseId: 'p1', ...body }
@@ -72,8 +72,7 @@ describe('Create exam', () => {
     await fillBasics()
     expect(screen.getByRole('button', { name: 'Save and schedule' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: /Add a course/ }))
-    expect(screen.getByText(/is taught only in/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Opt\. Mathematics/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Opt\. Mathematics.*Sat by 10/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Mathematics/ }))
     expect(screen.getByLabelText('Mathematics full marks')).toHaveValue('100')
     expect(screen.getByLabelText('Mathematics pass marks')).toHaveValue('35')
