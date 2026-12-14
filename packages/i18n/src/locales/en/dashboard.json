@@ -448,6 +448,10 @@
     "coveredBy": "Covered by {{name}}",
     "covered": "Covered",
     "coverUnavailable": "Cover unavailable",
+    "reminders": {
+      "title": "Reminders",
+      "forDay": "About {{date}}"
+    },
     "followUp": {
       "title": "Students to follow up",
       "absent_one": "{{n}} absent",

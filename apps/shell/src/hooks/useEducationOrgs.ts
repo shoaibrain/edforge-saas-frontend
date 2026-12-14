@@ -12,6 +12,8 @@ import {
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@edforge/api-client'
+import { isCode } from '@edforge/api-client/errors'
+import { i18n } from '@edforge/i18n'
 import type {
   CreateStateEducationAgencyDto,
   SeaResponseDto,
@@ -185,6 +187,14 @@ export function useUpdateLea() {
   })
 }
 
+/** The refusal for a district that still has schools, in the user's language; undefined for any other error. */
+export function leaDeleteMessage(error: unknown): string | undefined {
+  if (!isCode(error, 'LEA_HAS_ACTIVE_SCHOOLS')) return undefined
+  const meta = (error as { response?: { data?: { meta?: { schoolCount?: unknown } } } }).response?.data?.meta
+  const count = typeof meta?.schoolCount === 'number' ? meta.schoolCount : undefined
+  return count === undefined ? i18n.t('settings:serverErrors.leaHasSchools') : i18n.t('settings:serverErrors.leaHasSchoolsCount', { count })
+}
+
 export function useDeleteLea() {
   const queryClient = useQueryClient()
 
@@ -197,7 +207,7 @@ export function useDeleteLea() {
       toast.success('District removed successfully')
     },
     onError: (error) => {
-      toast.error(extractApiErrorMessage(error))
+      toast.error(leaDeleteMessage(error) ?? extractApiErrorMessage(error))
     },
   })
 }

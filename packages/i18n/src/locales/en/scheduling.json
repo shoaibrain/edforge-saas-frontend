@@ -41,7 +41,9 @@
     "nameTaken": "Another bell already has this name. Pick a different name.",
     "writeContended": "Someone else changed the bells at the same moment. Nothing was saved. Try again.",
     "backdatedSwap": "This bell starts on {{date}}, before today, so it would end other bells in the past. Nothing was saved.",
-    "supersedes": "This school-wide bell would end the shift bells on {{date}}. Nothing was saved."
+    "supersedes": "This school-wide bell would end the shift bells on {{date}}. Nothing was saved.",
+    "routineBlocksOverlap": "A routine block overlaps another. Change the times so the blocks follow one another.",
+    "routineNotFound": "That routine no longer exists. Reload the page."
   },
   "bell": {
     "listLabel": "Bell times",
@@ -739,7 +741,62 @@
       }
     },
     "fallbackLabel": "School day (fallback)",
-    "fallbackCovered": "Fallback: the shifts cover every grade"
+    "fallbackCovered": "Fallback: the shifts cover every grade",
+    "routines": {
+      "title": "Day routines",
+      "add": "Add routine",
+      "empty": "No routines yet. Add assembly, tiffin, study or hostel timings here.",
+      "loadFailed": "Couldn't load the day routines.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "keep": "Keep",
+      "deleteLabel": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "It will no longer show on any day.",
+      "addTitle": "Add routine",
+      "editTitle": "Edit routine",
+      "save": "Save routine",
+      "name": "Name",
+      "scopeLabel": "Applies to",
+      "scope": {
+        "hostel": "Hostel",
+        "school": "Whole school"
+      },
+      "grades": "Grades",
+      "gradesHelp": "Grade codes separated by commas. Leave empty for the whole school.",
+      "weekdays": "Days",
+      "weekdaysHelp": "Leave all unticked for every day.",
+      "from": "From",
+      "until": "Until",
+      "blocks": "Blocks",
+      "blockName": "Block name",
+      "blockStart": "Starts",
+      "blockEnd": "Ends",
+      "blockKind": "Kind",
+      "addBlock": "Add block",
+      "removeBlock": "Remove block",
+      "blockCount_one": "{{count}} block",
+      "blockCount_other": "{{count}} blocks",
+      "kind": {
+        "wake": "Wake up",
+        "prayer": "Prayer",
+        "study": "Study",
+        "meal": "Meal",
+        "rest": "Rest",
+        "games": "Games",
+        "school": "School",
+        "sleep": "Sleep",
+        "other": "Other"
+      },
+      "problem": {
+        "name": "Give the routine a name.",
+        "effectiveDate": "Choose the start date.",
+        "endBeforeStart": "The end date is before the start date.",
+        "noBlocks": "Add at least one block.",
+        "blockIncomplete": "Every block needs a name, a start and an end.",
+        "blockZero": "A block cannot start and end at the same time."
+      }
+    }
   },
   "rooms": {
     "title": "Rooms",

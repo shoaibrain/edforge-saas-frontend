@@ -56,6 +56,7 @@ vi.mock('@edforge/abac', () => ({
   isSchoolLead: (user: { globalRole?: string; schoolRoles?: Record<string, string[]> } | null, schoolId: string) =>
     !!user && (user.globalRole === 'TenantAdmin' || (user.schoolRoles?.[schoolId] ?? []).some((r) => r === 'Principal' || r === 'VicePrincipal')),
   usePermissionCheck: () => (ctx: { resource: string }) => !data.denied.has(ctx.resource),
+  useAcadFlag: () => false,
   useCanAccess: () => true,
 }))
 vi.mock('@edforge/finance-services', async () => ({

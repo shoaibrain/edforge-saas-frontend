@@ -13,6 +13,8 @@ describe('serverErrorKey', () => {
     ['EMAIL_IN_USE', 409, 'emailInUse'],
     ['DELEGATION_DENIED', 403, 'delegation'],
     ['VERSION_CONFLICT', 409, 'conflict'],
+    ['SHORT_NAME_DUPLICATE', 409, 'shortNameTaken'],
+    ['LEA_HAS_ACTIVE_SCHOOLS', 409, 'leaHasSchools'],
   ])('maps %s to its copy', (code, status, key) => {
     expect(serverErrorKey(fail(status, code))).toBe(key)
   })

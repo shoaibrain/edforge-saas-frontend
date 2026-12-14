@@ -28,6 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('@edforge/abac', () => ({
+  useAcadFlag: () => false,
   usePermission: () => perms.take,
   useResourcePermissions: (resource: string) =>
     resource === 'grades' ? { create: perms.record, edit: perms.record } : { create: perms.create, edit: perms.edit, delete: false },

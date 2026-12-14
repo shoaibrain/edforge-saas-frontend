@@ -258,7 +258,6 @@ export interface SchoolConfiguration {
   /** Location & Contact */
   location: {
     address: SchoolAddress
-    timezone?: string // Override workspace timezone if different
     phone?: string
     email?: string
     fax?: string

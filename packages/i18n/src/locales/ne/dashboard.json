@@ -448,6 +448,10 @@
     "coveredBy": "{{name}} ले पढाउँदै",
     "covered": "अर्को शिक्षकले पढाउँदै",
     "coverUnavailable": "कभर उपलब्ध छैन",
+    "reminders": {
+      "title": "सम्झनाहरू",
+      "forDay": "{{date}} बारेमा"
+    },
     "followUp": {
       "title": "सम्पर्क गर्नुपर्ने विद्यार्थी",
       "absent_one": "{{n}} अनुपस्थित",

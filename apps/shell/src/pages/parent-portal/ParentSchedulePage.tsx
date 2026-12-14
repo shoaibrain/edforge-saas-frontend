@@ -10,6 +10,7 @@ import { useMemo } from 'react'
 import { WidgetErrorBoundaryV2, type TimetableSlot, type TimetableClassBlock } from '@edforge/ui'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import { Printer } from 'lucide-react'
+import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../stores/app.store'
 import { useShell } from '../../lib/shell-context'
 import { useParentPortal } from './ParentPortalLayout'
@@ -18,6 +19,8 @@ import { usePortalBellSchedule, type BellSchedulePeriod } from '../../hooks/useP
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { PortalPickupInfo } from '../portal-shared/PortalPickupInfo'
 import { PortalWeekTimetable } from '../portal-shared/PortalWeekTimetable'
+import { PortalDatedWeek } from '../portal-shared/PortalDatedWeek'
+import { itemsForStudent, usePortalTimetable } from '../../hooks/usePortalTimetable'
 import { PortalScheduleCourseCard } from '../portal-shared/PortalScheduleCourseCard'
 
 const DAY_LABELS: Record<number, string> = {
@@ -138,6 +141,12 @@ function ParentScheduleContent({
     return addIsoDays(todayIso, offsetToMonday)
   }, [])
 
+  const datedOn = useAcadFlag('acadPortalTimetable')
+  const weekDates = useMemo(() => Array.from({ length: 7 }, (_, i) => addIsoDays(weekStartDate, i)), [weekStartDate])
+  const dated = usePortalTimetable(schoolId, weekDates[0], weekDates[6], { academicYearId, enabled: datedOn })
+  const datedItems = useMemo(() => itemsForStudent(dated.data?.items ?? [], studentId), [dated.data, studentId])
+  const showDated = datedOn && datedItems.length > 0
+
   const summaryLine = useMemo(() => {
     if (loading) return 'Loading schedule...'
     const courseCount = sections?.length ?? 0
@@ -218,7 +227,9 @@ function ParentScheduleContent({
       </div>
 
       <WidgetErrorBoundaryV2>
-        {!loading && hasTimetableContent ? (
+        {showDated ? (
+          <PortalDatedWeek items={datedItems} weekDates={weekDates} nonSchoolDates={dated.data?.nonSchoolDates ?? []} />
+        ) : !loading && hasTimetableContent ? (
           <PortalWeekTimetable
             periods={timetableSlots}
             blocks={timetableBlocks}

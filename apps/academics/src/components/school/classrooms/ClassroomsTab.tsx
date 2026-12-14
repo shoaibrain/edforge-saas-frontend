@@ -18,9 +18,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { usePermission, useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { ChevronRight, Download, FileText, MessageSquare } from 'lucide-react'
+import { Bell, ChevronRight, Download, FileText, MessageSquare } from 'lucide-react'
+import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
 import {
   Button,
   Checkbox,
@@ -279,6 +280,22 @@ export function ClassroomsTab() {
   const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: compact })
   const subField = spec.fields.find((f) => f.id === 'sub')!
 
+  const remindOn = useAcadFlag('acadStaffReminders')
+  const reminders = useAttendanceReminders(schoolId)
+  const unmarkedIds = selectedRows.filter((r) => r.isActive && r.today.state === 'not_taken').map((r) => r.id)
+  const remind = () => {
+    reminders.mutate(
+      { sectionIds: unmarkedIds, date: data.day, text: { subject: t('school.classrooms.remind.subject'), body: t('school.classrooms.remind.body') } },
+      {
+        onSuccess: (r) => {
+          if (r.sent > 0) toast.success(t('school.classrooms.remind.sent', { count: r.sent }))
+          if (r.limited > 0) toast.info(t('school.classrooms.remind.limited', { count: r.limited }))
+          if (r.forbidden) toast.error(t('school.classrooms.remind.leaderOnly'))
+          if (r.failed > 0) toast.error(t('school.classrooms.remind.failed', { count: r.failed }))
+        },
+      },
+    )
+  }
   const rosterPdf = useDownloadRosterPdf()
   const printRosters = async () => {
     const printedOn = schoolToday(getSchoolContext().resolvedSettings?.timezone)
@@ -671,6 +688,9 @@ export function ClassroomsTab() {
           aria-label={t('school.classrooms.selectionLabel')}
           actions={[
             { id: 'rosters', label: t('school.classrooms.rosterPdfs'), icon: <FileText className="h-4 w-4" aria-hidden="true" />, applicableIds: selectedRows.map((r) => r.id), onAction: () => void printRosters() },
+            ...(remindOn && todayKind === 'school'
+              ? [{ id: 'remind', label: t('school.classrooms.remind.action'), icon: <Bell className="h-4 w-4" aria-hidden="true" />, applicableIds: unmarkedIds, onAction: remind }]
+              : []),
             { id: 'export', label: t('school.classrooms.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, applicableIds: selectedRows.map((r) => r.id), onAction: () => exportRows(selectedRows) },
             {
               id: 'message',

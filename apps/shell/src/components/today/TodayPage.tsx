@@ -16,7 +16,7 @@
  * (useTodayContent), the one source for every width.
  */
 import type { ReactNode } from 'react'
-import { isSchoolLead, usePermissionCheck } from '@edforge/abac'
+import { isSchoolLead, useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { GroupedList, ListRow, MobilePageFrame, OfflineBanner, OverviewPanel } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
@@ -36,6 +36,7 @@ import { useAccountantToday, useLeaderToday, useTeacherToday, type AccountantCon
 import { DayPanel, NeedsPanel, TodayBand, TodayFrame } from './WideToday'
 import { PaymentStrip, PeriodStrip } from './TodayStrips'
 import { FollowUpSection } from './FollowUp'
+import { RemindersSection } from './Reminders'
 
 type Own = Parameters<typeof useTeacherToday>[1]
 
@@ -161,6 +162,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
   const byGrade = attendanceByGrade(useTodayByGrade(parts.lead ? schoolId : null, year.data?.yearId))
   const facts = useFacts(parts, schoolId, !phone)
   const { lead, teach, money } = parts
+  const remindersOn = useAcadFlag('acadStaffReminders') && !!teach
   // Students to follow up (R4B-3): once some of the day is marked; the list itself is read on request.
   const detail = useTodayAttendanceDetail(lead ? schoolId : null, year.data?.yearId)
   const followUp = lead && detail.status === 'ready' && (detail.students?.marked ?? 0) > 0 ? { absent: detail.students?.absent ?? null } : null
@@ -185,6 +187,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
           <NeedsYou rows={merged.needs} />
           {lead && byGrade.length > 0 && <ByGrade grades={byGrade} phone />}
           {followUp && <FollowUpSection schoolId={schoolId} absent={followUp.absent} phone />}
+          {remindersOn && <RemindersSection schoolId={schoolId} phone />}
           {yourDay && <DayList title={t('todayPage.yourClasses')} items={yourDay} />}
           {payments && money?.day && <DayList title={money.day.title} items={payments} />}
         </div>
@@ -200,6 +203,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
   const sections = [
     lead && byGrade.length > 0 ? <ByGrade key="grades" grades={byGrade} phone={false} /> : null,
     followUp ? <FollowUpSection key="follow-up" schoolId={schoolId} absent={followUp.absent} phone={false} /> : null,
+    remindersOn ? <RemindersSection key="reminders" schoolId={schoolId} phone={false} /> : null,
     yourDay ? <DayPanel key="classes" title={t('todayPage.yourClasses')} items={yourDay} /> : null,
     payments && money?.day ? <DayPanel key="payments" title={money.day.title} items={payments} /> : null,
   ].filter(Boolean)

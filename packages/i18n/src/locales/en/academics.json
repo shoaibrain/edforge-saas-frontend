@@ -4642,6 +4642,18 @@
       "showingAll_other": "Showing all {{count}} classrooms",
       "showAll": "Show all",
       "rosterPdfs": "Roster PDFs",
+      "remind": {
+        "action": "Remind to mark attendance",
+        "subject": "Attendance not marked",
+        "body": "Attendance has not been marked for your class yet. Please mark it when you can.",
+        "sent_one": "Reminder sent for {{count}} class.",
+        "sent_other": "Reminder sent for {{count}} classes.",
+        "limited_one": "{{count}} class already got a reminder today.",
+        "limited_other": "{{count}} classes already got a reminder today.",
+        "leaderOnly": "Only school leaders can send reminders.",
+        "failed_one": "Couldn't send {{count}} reminder. Try again.",
+        "failed_other": "Couldn't send {{count}} reminders. Try again."
+      },
       "messageTeachers": "Message their teachers",
       "emptyTitle": "No classrooms in {{year}} yet",
       "newClassroom": "New classroom",

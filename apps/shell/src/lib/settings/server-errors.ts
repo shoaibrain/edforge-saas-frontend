@@ -27,6 +27,8 @@ export const SERVER_ERROR_KEYS: Readonly<Record<string, ServerErrorKey>> = {
   SCHOOL_PURGE_REQUIRES_SETUP: 'purgeSetup',
   CONFIG_FIELD_ADMIN_ONLY: 'refused',
   CONFIG_EDIT_FORBIDDEN: 'refused',
+  SHORT_NAME_DUPLICATE: 'shortNameTaken',
+  LEA_HAS_ACTIVE_SCHOOLS: 'leaHasSchools',
 }
 
 export type ServerErrorKey =
@@ -41,6 +43,8 @@ export type ServerErrorKey =
   | 'notFound'
   | 'archived'
   | 'purgeSetup'
+  | 'shortNameTaken'
+  | 'leaHasSchools'
   | 'conflict'
   | 'unreachable'
   | 'failed'

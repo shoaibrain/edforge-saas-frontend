@@ -98,6 +98,10 @@ function fromCode(code: string, payload: Record<string, unknown>): SchedulingErr
         ? { key: `${NS}operatorDatesMore`, values: { dates: shown, count: dates.length - MAX_DATES } }
         : { key: `${NS}operatorDates`, values: { dates: shown } }
     }
+    case 'ROUTINE_BLOCKS_OVERLAP':
+      return { key: `${NS}routineBlocksOverlap` }
+    case 'ROUTINE_NOT_FOUND':
+      return { key: `${NS}routineNotFound` }
     case 'TIMETABLE_SCOPE':
       return { key: `${NS}timetableScope` }
     case 'TIMETABLE_STAFF_ONLY':

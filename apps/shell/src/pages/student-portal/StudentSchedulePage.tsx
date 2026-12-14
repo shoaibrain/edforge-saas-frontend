@@ -8,12 +8,15 @@
 import { useMemo } from 'react'
 import { WidgetErrorBoundaryV2, type TimetableSlot, type TimetableClassBlock } from '@edforge/ui'
 import { addIsoDays, formatSchoolDateRange, schoolToday } from '@edforge/date-utils'
+import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../stores/app.store'
 import { useShell } from '../../lib/shell-context'
 import { useStudentPortal } from './StudentPortalLayout'
 import { useStudentSections } from '../../hooks/useStudentSections'
 import { usePortalBellSchedule, type BellSchedulePeriod } from '../../hooks/usePortalBellSchedule'
 import { PortalWeekTimetable } from '../portal-shared/PortalWeekTimetable'
+import { PortalDatedWeek } from '../portal-shared/PortalDatedWeek'
+import { itemsForStudent, usePortalTimetable } from '../../hooks/usePortalTimetable'
 import { PortalScheduleCourseCard } from '../portal-shared/PortalScheduleCourseCard'
 
 const DAY_LABELS: Record<number, string> = {
@@ -108,6 +111,12 @@ export default function StudentSchedulePage() {
     }
   }, [])
 
+  const datedOn = useAcadFlag('acadPortalTimetable')
+  const weekDates = useMemo(() => Array.from({ length: 7 }, (_, i) => addIsoDays(weekStartDate, i)), [weekStartDate])
+  const dated = usePortalTimetable(schoolId, weekDates[0], weekDates[6], { academicYearId: activeSchoolYear?.id, enabled: datedOn })
+  const datedItems = useMemo(() => itemsForStudent(dated.data?.items ?? [], studentId), [dated.data, studentId])
+  const showDated = datedOn && datedItems.length > 0
+
   const courseCount = sections?.length ?? 0
   const hasTimetableContent = timetableSlots.length > 0 && timetableBlocks.length > 0
 
@@ -148,7 +157,9 @@ export default function StudentSchedulePage() {
       </div>
 
       <WidgetErrorBoundaryV2>
-        {!loading && hasTimetableContent ? (
+        {showDated ? (
+          <PortalDatedWeek items={datedItems} weekDates={weekDates} nonSchoolDates={dated.data?.nonSchoolDates ?? []} />
+        ) : !loading && hasTimetableContent ? (
           <PortalWeekTimetable
             periods={timetableSlots}
             blocks={timetableBlocks}

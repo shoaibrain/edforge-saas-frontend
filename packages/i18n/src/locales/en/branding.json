@@ -24,6 +24,7 @@
       "uploading": "Uploading…",
       "uploaded": "Uploaded — Save to apply",
       "constraints": "Allowed: {{allowed}} · Max {{max}}",
+      "svgNotSupported": "SVG logos aren't supported. Save the logo as PNG or JPEG and upload that.",
       "mimeError": "Unsupported file type. Allowed: {{allowed}}",
       "sizeError": "File too large. Max: {{max}}",
       "serverError": "Upload failed. Please try again."

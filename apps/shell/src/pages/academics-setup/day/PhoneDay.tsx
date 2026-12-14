@@ -12,6 +12,8 @@ import type { DayViewProps } from './DeskDay'
 import { DayNotice } from './DeskDay'
 import { DAY_ROUTE, PinnedBell, columnName, dayTypeName, pinnedBell, shiftGrades, specialLine, useDayText } from './parts'
 import { SchoolHoursRow } from './SchoolHours'
+import { RoutinesCard } from './RoutinesCard'
+import { useAcadFlag } from '@edforge/abac'
 
 const BAR: Record<DayColumn['tone'], string> = {
   morning: 'bg-[rgb(var(--crayon-gold-soft))]',
@@ -66,9 +68,10 @@ function Overview({ columns }: { columns: DayColumn[] }) {
   )
 }
 
-export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, canEditCalendar, onAdd, onUseOnDates, back }: DayViewProps & { back: MobilePageBack }) {
+export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, canDelete = false, schoolId, canEditCalendar, onAdd, onUseOnDates, back }: DayViewProps & { back: MobilePageBack }) {
   const text = useDayText()
   const { k, n, hours } = text
+  const routinesOn = useAcadFlag('acadDayRoutines')
   const navigate = useNavigate()
   const open = (shift: string) => void navigate({ to: DAY_ROUTE, search: { shift } } as never)
   const href = (shift: string) => `${DAY_ROUTE}?shift=${encodeURIComponent(shift)}`
@@ -149,6 +152,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
             </GroupedList>
           )}
           <SchoolHoursRow canEdit={canEdit} />
+          {routinesOn && schoolId && <RoutinesCard schoolId={schoolId} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} today={data.today} />}
         </div>
       )}
     </MobilePageFrame>
