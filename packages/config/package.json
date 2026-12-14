@@ -19,6 +19,7 @@
     "./resolved-settings": "./src/resolved-settings.ts",
     "./env": "./src/env.ts",
     "./acad-flags": "./src/acad-flags.ts",
+    "./finance-flags": "./src/finance-flags.ts",
     "./attendance": "./src/attendance.ts",
     "./carried-name": "./src/carried-name.ts",
     "./user-storage": "./src/user-storage.ts"

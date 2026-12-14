@@ -48,6 +48,11 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   FEE_NOT_OPT_IN: 'financeErrors.feeNotOptIn',
   FEE_NOT_ASSIGNED: 'financeErrors.feeNotAssigned',
   FEE_ASSIGNMENT_NOT_FOUND: 'financeErrors.feeAssignmentNotFound',
+  FEE_STRUCTURE_BILLED: 'financeErrors.feeStructureBilled',
+  BILLING_HISTORY_TOO_LARGE: 'financeErrors.billingHistoryTooLarge',
+  DUE_DATE_REQUIRED: 'financeErrors.dueDateRequired',
+  INVALID_TARGET_KIND: 'financeErrors.invalidTargetKind',
+  PAYMENT_REFUND_PREVIOUS_BALANCE_UNSUPPORTED: 'financeErrors.refundPreviousBalanceUnsupported',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */

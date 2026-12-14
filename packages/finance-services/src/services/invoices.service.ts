@@ -111,6 +111,22 @@ export async function getInvoiceTotals(schoolId: string, params: InvoiceTotalsPa
   return apiGet<InvoiceTotals>(`/finance/schools/${schoolId}/invoices/totals`, query)
 }
 
+/** `GET …/invoices/totals?by=dueDate` (edforge#1766): open money by due date for a range. */
+export interface InvoicesDueResponse {
+  schoolId: string
+  from: string
+  to: string
+  asOf: string
+  items: Array<{ dueDate: string; openAmount: number; invoiceCount: number; studentCount: number }>
+  totalOpen: number
+  truncated: boolean
+}
+
+/** Send only with finS5Contracts: a server without it ignores `by` and answers the ordinary totals. */
+export async function getInvoicesDue(schoolId: string, range: { from: string; to: string }): Promise<InvoicesDueResponse> {
+  return apiGet<InvoicesDueResponse>(`/finance/schools/${schoolId}/invoices/totals`, { by: 'dueDate', from: range.from, to: range.to })
+}
+
 export async function getInvoice(
   schoolId: string,
   invoiceId: string,

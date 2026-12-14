@@ -7,6 +7,7 @@
 import { useCarriedName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { useFinanceFlag } from '@edforge/abac'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
@@ -77,6 +78,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   }, [linked.data, tokens.length])
 
   const families = useSchoolFamilies(phone ? '' : schoolId)
+  const multiLeg = useFinanceFlag('finS5Contracts')
   const payer = tokens[0]
   const firstStudent = payer?.kind === 'student' ? payer.studentId : null
   const family = useStudentFamily(schoolId, firstStudent)
@@ -156,7 +158,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const [notes, setNotes] = useState('')
   const amount = parseAmountInput(received)
   const allocation = allocate(lines, included, amount, paymentMethod(method))
-  const plan = receiptPlan(lines, allocation.paying)
+  const plan = receiptPlan(lines, allocation.paying, multiLeg)
 
   const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: !phone })
   // "Already paid today", on both counters (S3-11, W2-D1): the payer's account, from the read that
@@ -199,7 +201,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     if (blocked || busy) return
     setBusy(true)
     setError(null)
-    const requests = requestsFor(lines, allocation.paying, active)
+    const requests = requestsFor(lines, allocation.paying, active, multiLeg)
     const recorded: Payment[] = []
     let failed: PayResult['failed']
     for (const [i, req] of requests.entries()) {

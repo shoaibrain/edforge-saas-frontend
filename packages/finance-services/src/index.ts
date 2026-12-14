@@ -9,6 +9,7 @@
 export {
   getInvoices,
   getInvoiceTotals,
+  getInvoicesDue,
   getInvoice,
   getInvoiceProvenance,
   generateInvoice,
@@ -35,6 +36,7 @@ export {
 export type {
   InvoiceListParams,
   InvoiceTotals,
+  InvoicesDueResponse,
   InvoiceTotalsFigure,
   InvoiceTotalsParams,
   BulkGenerateInvoiceResponse,
@@ -243,6 +245,7 @@ export {
   usePaymentsOfStudents,
   usePayerPayments,
   useInvoiceTotals,
+  useInvoicesDue,
   useRereadInvoice,
   useFamilyOpenInvoices,
   useFamilySummary,

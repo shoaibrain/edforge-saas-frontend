@@ -111,7 +111,7 @@ export function allocate(lines: readonly OwedLine[], included: ReadonlySet<strin
  * An invoice with a counter discount goes with its request even when no money
  * is applied to it (the discount clears it), and carries its discount lines.
  */
-export function requestsFor(lines: readonly OwedLine[], paying: ReadonlyMap<string, number>, discounts: Discounts = new Map()): PaymentRequest[] {
+export function requestsFor(lines: readonly OwedLine[], paying: ReadonlyMap<string, number>, discounts: Discounts = new Map(), multiLeg = false): PaymentRequest[] {
   const discounted = (l: OwedLine) => !!l.invoiceId && !!discountPayload(discounts.get(l.invoiceId))
   const entries: PaymentEntry[] = lines
     .filter((l) => (paying.get(l.key) ?? 0) > 0 || discounted(l))
@@ -121,7 +121,7 @@ export function requestsFor(lines: readonly OwedLine[], paying: ReadonlyMap<stri
         : { kind: 'opening_balance', studentId: l.studentId, amount: paying.get(l.key)! },
     )
   return planRequests(entries)
-    .flatMap((req) => splitForeignBalances(req, lines))
+    .flatMap((req) => (multiLeg ? [req] : splitForeignBalances(req, lines)))
     .map((req) => withDiscountLines(req, discounts))
 }
 
@@ -144,6 +144,7 @@ function withDiscountLines(req: PaymentRequest, discounts: Discounts): PaymentRe
  * The server keeps a payment of one invoice as that student's payment, so it
  * can't also settle a brother's or sister's earlier balance. Such a request
  * becomes two: the invoice on its own, and the other balances on their own.
+ * A server with edforge#1766 takes the mix as one payment (`multiLeg`).
  */
 function splitForeignBalances(req: PaymentRequest, lines: readonly OwedLine[]): PaymentRequest[] {
   if (!('applications' in req)) return [req]
@@ -162,10 +163,10 @@ function splitForeignBalances(req: PaymentRequest, lines: readonly OwedLine[]): 
 
 export type ReceiptPlan = { kind: 'none' } | { kind: 'own'; studentId: string } | { kind: 'one'; children: number; invoices: number } | { kind: 'several'; count: number }
 
-export function receiptPlan(lines: readonly OwedLine[], paying: ReadonlyMap<string, number>): ReceiptPlan {
+export function receiptPlan(lines: readonly OwedLine[], paying: ReadonlyMap<string, number>, multiLeg = false): ReceiptPlan {
   const paid = lines.filter((l) => (paying.get(l.key) ?? 0) > 0)
   if (paid.length === 0) return { kind: 'none' }
-  const requests = requestsFor(lines, paying)
+  const requests = requestsFor(lines, paying, new Map(), multiLeg)
   if (requests.length > 1) return { kind: 'several', count: requests.length }
   const children = new Set(paid.map((l) => l.studentId))
   if (children.size === 1) return paid.length === 1 ? { kind: 'own', studentId: paid[0]!.studentId } : { kind: 'one', children: 1, invoices: paid.length }

@@ -39,6 +39,7 @@ import {
   getBulkPreviewByGrade,
   getStudentAccountSummary,
   getInvoiceTotals,
+  getInvoicesDue,
   getAccountStatement,
   downloadStatementPdf,
   StatementTooLongError,
@@ -526,6 +527,16 @@ export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, 
     queryKey: paymentKeys.invoiceTotals(schoolId, params),
     queryFn: () => getInvoiceTotals(schoolId, params),
     enabled: !!schoolId && (options.enabled ?? true),
+    staleTime: 60_000,
+  })
+}
+
+/** Open money by due date for a range (edforge#1766). Pass `enabled: false` until the backend is live. */
+export function useInvoicesDue(schoolId: string, range: { from: string; to: string }, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...paymentKeys.invoices(schoolId), 'due', range] as const,
+    queryFn: () => getInvoicesDue(schoolId, range),
+    enabled: !!schoolId && (options.enabled ?? false),
     staleTime: 60_000,
   })
 }

@@ -1535,7 +1535,12 @@
     },
     "feeNotOptIn": "This fee bills by grade, so students cannot be assigned to it. Set it to apply only to assigned students first.",
     "feeNotAssigned": "This student is not assigned to an optional fee on this bill for the billing date. Assign them, or leave the fee off.",
-    "feeAssignmentNotFound": "That student is not assigned to this fee."
+    "feeAssignmentNotFound": "That student is not assigned to this fee.",
+    "feeStructureBilled": "This fee has already been billed on invoices, so it cannot be deleted. Retire it instead: set it inactive.",
+    "billingHistoryTooLarge": "The year's invoices are too many to check right now, so the fee was not deleted. Retire it by setting it inactive.",
+    "dueDateRequired": "Pick a due date. None of the fees being billed has a due-date rule to fill it in.",
+    "invalidTargetKind": "That payment filter is not recognised. Choose invoice or previous balance.",
+    "refundPreviousBalanceUnsupported": "A payment that paid a previous balance cannot be refunded. Void it instead."
   },
   "auditTrail": {
     "title": "Audit trail",
@@ -2014,6 +2019,8 @@
       "close": "Close quick look",
       "words": "Amount in words",
       "when": "{{date}} · {{time}}",
+      "paidBy": "Paid by",
+      "receivedBy": "Received by",
       "where": "Where the money went",
       "received": "Received",
       "pdf": "Receipt PDF",
