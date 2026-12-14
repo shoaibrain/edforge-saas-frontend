@@ -33,13 +33,46 @@ export interface Classroom {
 
 export type Shift = GradeShift
 
+/**
+ * One class of a grade (A, B, C), however many subject classrooms it has
+ * (#1069): its roster is the largest of its classrooms, since they share it.
+ */
+export interface ClassGroup {
+  key: string
+  short: string
+  students: number
+  /** Every subject classroom of the class has a class teacher. */
+  hasTeacher: boolean
+  sectionIds: string[]
+}
+
 export interface GradeRow {
   code: string
   name: string
   /** Null when the classrooms could not be read (no current year). */
   classrooms: Classroom[] | null
+  /** The grade's classes, one per group of subject classrooms. */
+  groups: ClassGroup[] | null
+  /** Students enrolled in the grade, each counted once. */
   students: number | null
   shift: Shift | null
+}
+
+/** A grade's subject classrooms gathered into its classes, in the order they first appear. */
+export function classGroups(classrooms: readonly Classroom[]): ClassGroup[] {
+  const byKey = new Map<string, ClassGroup>()
+  for (const c of classrooms) {
+    const key = c.short.replace(/['"‘’“”]/g, '').trim().toUpperCase() || c.sectionId
+    const group = byKey.get(key)
+    if (!group) {
+      byKey.set(key, { key, short: c.short.replace(/['"‘’“”]/g, '').trim() || c.short, students: c.students, hasTeacher: c.hasTeacher, sectionIds: [c.sectionId] })
+      continue
+    }
+    group.students = Math.max(group.students, c.students)
+    group.hasTeacher &&= c.hasTeacher
+    group.sectionIds.push(c.sectionId)
+  }
+  return [...byKey.values()]
 }
 
 export type CheckItem =
@@ -97,24 +130,33 @@ export function classroomsByGrade(
   return byGrade
 }
 
+/**
+ * Each grade's row. Students come from the year's enrolments by grade (the
+ * Students page's count); without them, the sum of the grade's class rosters,
+ * never of its subject classrooms, which counts a student once per subject (#1069).
+ */
 export function buildGradeRows({
   codes,
   nameOf,
   classrooms,
   shifts,
+  enrolled = null,
 }: {
   codes: readonly string[]
   nameOf: (code: string) => string
   classrooms: Map<string, Classroom[]> | null
   shifts: ShiftsByGrade
+  enrolled?: Record<string, number> | null
 }): GradeRow[] {
   return codes.map((code) => {
     const rooms = classrooms ? (classrooms.get(code) ?? []) : null
+    const groups = rooms ? classGroups(rooms) : null
     return {
       code,
       name: nameOf(code),
       classrooms: rooms,
-      students: rooms ? rooms.reduce((n, r) => n + r.students, 0) : null,
+      groups,
+      students: groups ? (enrolled?.[code] ?? groups.reduce((n, g) => n + g.students, 0)) : null,
       shift: shifts.shifts.length ? (shifts.byGrade.get(code) ?? shifts.rest) : null,
     }
   })
@@ -129,9 +171,14 @@ export function checksFor(rows: readonly GradeRow[]): CheckItem[] {
   return [...unique, ...noClassroom]
 }
 
-/** The distinct open classrooms and their students; a classroom of two grades counts once. */
-export function totals(rows: readonly GradeRow[]): { classrooms: number; students: number } | null {
-  if (rows.some((r) => r.classrooms === null)) return null
-  const byId = new Map(rows.flatMap((r) => r.classrooms!).map((c) => [c.sectionId, c.students]))
-  return { classrooms: byId.size, students: [...byId.values()].reduce((n, s) => n + s, 0) }
+/**
+ * The school's classes (A, B, C of each grade) and students. Students are the
+ * year's enrolled total when known, else the grades' rosters added once (#1069).
+ */
+export function totals(rows: readonly GradeRow[], enrolledTotal: number | null = null): { classrooms: number; students: number } | null {
+  if (rows.some((r) => r.groups === null)) return null
+  return {
+    classrooms: rows.reduce((n, r) => n + r.groups!.length, 0),
+    students: enrolledTotal ?? rows.reduce((n, r) => n + (r.students ?? 0), 0),
+  }
 }

@@ -12,7 +12,7 @@ import type { SetupStepState } from '@/components/scheduling/setup-steps'
 import type { ClassesData } from './useClassesData'
 import type { CheckItem, GradeRow, Shift } from './grades'
 import { groupByStage } from './stages'
-import { Bubble, NEW_CLASSROOM_HREF, newClassroomSearch, SCHOOL_DAY_HREF, SHIFT_TONE, ShiftIcon, StageIcon, classroomHref, hoursText, stageSpan, useClassesText } from './parts'
+import { Bubble, groupLink, NEW_CLASSROOM_HREF, newClassroomSearch, SCHOOL_DAY_HREF, SHIFT_TONE, ShiftIcon, StageIcon, classroomHref, hoursText, stageSpan, useClassesText } from './parts'
 
 export interface ClassesViewProps {
   data: ClassesData
@@ -31,9 +31,9 @@ export interface ClassesViewProps {
   onAdd: () => void
 }
 
-const SPAN = ['', 'lg:col-span-1', 'lg:col-span-2', 'lg:col-span-3', 'lg:col-span-4', 'lg:col-span-5', 'lg:col-span-6'] as const
-const COLS = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-6'] as const
-const CARD = 'flex min-h-28 flex-col gap-2 rounded-[14px] p-3'
+// Cards keep a usable width and wrap to fewer per row instead of shrinking (#1069).
+const CARDS = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,12.5rem),1fr))] items-start gap-2.5'
+const CARD = 'flex min-w-0 flex-col gap-2 rounded-[14px] p-3'
 
 export function DeskClasses({ data, state, caption, canOpen, canAdd, canAddClassroom, canEditShift, stepState, onOpen, onAdd }: ClassesViewProps) {
   const { t, k } = useClassesText()
@@ -61,28 +61,27 @@ export function DeskClasses({ data, state, caption, canOpen, canAdd, canAddClass
         <>
           {!canOpen && <InlineAlert variant="info">{k('readOnly')}</InlineAlert>}
           {data.gradesFromRange && <InlineAlert variant="info">{k('fromRange')}</InlineAlert>}
+          {data.checks.length > 0 && <ToCheck checks={data.checks} canAddClassroom={canAddClassroom} canEditShift={canEditShift} />}
           <Legend shifts={data.shifts} canMove={canEditShift} />
-          <div className="grid grid-flow-row-dense grid-cols-1 gap-x-2.5 gap-y-4 lg:grid-cols-6">
-            {groups.map((group, i) => {
+          <div className="flex flex-col gap-4">
+            {groups.map((group) => {
               const withAdd = canAdd && group.stage.id === lastStage
-              const span = Math.min(group.items.length + (withAdd ? 1 : 0), i === 0 && data.checks.length > 0 ? 4 : 6)
               const names = group.items.map((r) => r.name)
-              return [
-                <section key={group.stage.id} aria-labelledby={`stage-${group.stage.id}`} className={cn('flex flex-col gap-2', SPAN[span])}>
-                  <h2 id={`stage-${group.stage.id}`} className="m-0 flex items-center gap-2 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
+              return (
+                <section key={group.stage.id} aria-labelledby={`stage-${group.stage.id}`} className="flex flex-col gap-2">
+                  <h2 id={`stage-${group.stage.id}`} className="m-0 flex flex-wrap items-center gap-2 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
                     <StageIcon stage={group.stage} />
                     {k(`stages.${group.stage.id}`)}
                     {group.stage.id !== 'other' && <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{stageSpan(names, k)}</span>}
                   </h2>
-                  <div className={cn('grid grid-cols-2 gap-2.5', COLS[span])}>
+                  <div className={CARDS}>
                     {group.items.map((row) => (
                       <GradeCard key={row.code} row={row} canEdit={canOpen} canAddClassroom={canAddClassroom} onOpen={onOpen} />
                     ))}
                     {withAdd && <AddGradeTile onAdd={onAdd} />}
                   </div>
-                </section>,
-                i === 0 && data.checks.length > 0 ? <ToCheck key="checks" checks={data.checks} canAddClassroom={canAddClassroom} canEditShift={canEditShift} /> : null,
-              ]
+                </section>
+              )
             })}
           </div>
         </>
@@ -128,15 +127,16 @@ function GradeCard({ row, canEdit, canAddClassroom, onOpen }: { row: GradeRow; c
       type="button"
       onClick={() => onOpen(row.code)}
       aria-label={k('editGrade', { name: row.name })}
-      className={cn('min-h-6 rounded text-left text-phone-subhead font-bold text-[rgb(var(--text-primary))] hover:underline', focusRing)}
+      title={row.name}
+      className={cn('min-h-6 min-w-0 truncate rounded text-left text-phone-subhead font-bold text-[rgb(var(--text-primary))] hover:underline', focusRing)}
     >
       {row.name}
     </button>
   ) : (
-    <span className="text-phone-subhead font-bold text-[rgb(var(--text-primary))]">{row.name}</span>
+    <span title={row.name} className="min-w-0 truncate text-phone-subhead font-bold text-[rgb(var(--text-primary))]">{row.name}</span>
   )
   const head = (
-    <span className="flex items-center justify-between gap-1.5">
+    <span className="flex min-w-0 items-center justify-between gap-1.5">
       {name}
       {row.shift && <ShiftIcon shift={row.shift} />}
     </span>
@@ -150,7 +150,7 @@ function GradeCard({ row, canEdit, canAddClassroom, onOpen }: { row: GradeRow; c
           <Link
             to={NEW_CLASSROOM_HREF}
             search={newClassroomSearch(row.code) as never}
-            className={cn('mt-auto inline-flex min-h-11 items-center gap-1 self-start rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]', focusRing)}
+            className={cn('inline-flex min-h-11 items-center gap-1 self-start rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]', focusRing)}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {k('addFirstClass')}
@@ -168,10 +168,10 @@ function GradeCard({ row, canEdit, canAddClassroom, onOpen }: { row: GradeRow; c
           {k('studentsCount', { count: row.students, n: n(row.students) })}
         </span>
       )}
-      {row.classrooms && (
-        <span className="mt-auto flex flex-wrap gap-1.25">
-          {row.classrooms.map((c) => (
-            <Bubble key={c.sectionId} classroom={c} />
+      {row.groups && (
+        <span className="flex flex-wrap gap-1.25">
+          {row.groups.map((g) => (
+            <Bubble key={g.key} classroom={{ ...g, name: `${row.name} ${g.short}` }} link={groupLink(g, row.code)} />
           ))}
           {canAddClassroom && (
             <Link
@@ -232,7 +232,7 @@ export const canActOnCheck = (check: CheckItem, access: { canAddClassroom: boole
 function ToCheck({ checks, canAddClassroom, canEditShift }: { checks: CheckItem[]; canAddClassroom: boolean; canEditShift: boolean }) {
   const { k, n } = useClassesText()
   return (
-    <aside aria-labelledby="classes-to-check" className="flex flex-col gap-2 lg:col-span-2">
+    <aside aria-labelledby="classes-to-check" className="flex flex-col gap-2">
       <h2 id="classes-to-check" className="m-0 flex items-center gap-2 text-phone-subhead font-bold text-[rgb(var(--text-primary))]">
         <span aria-hidden="true" className={cn('grid h-6.5 w-6.5 place-items-center rounded-lg', SHIFT_TONE.early)}>
           <TriangleAlert className="h-3.75 w-3.75" />

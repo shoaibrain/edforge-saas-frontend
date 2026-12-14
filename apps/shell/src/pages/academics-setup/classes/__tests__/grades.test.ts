@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { STAGES, groupByStage, stageOf } from '../stages'
 import { shiftsFromBells } from '@/lib/scheduling/shifts'
-import { buildGradeRows, checksFor, classroomsByGrade, ownGradeName, totals } from '../grades'
+import { buildGradeRows, checksFor, classGroups, classroomsByGrade, ownGradeName, totals } from '../grades'
 import { currentShift, planShiftMove, runShiftMove, shiftOptions } from '../shift-move'
 import { nextLabels } from '../useGradeWrites'
 import { addableCodes } from '../useGradeDraft'
@@ -69,6 +69,37 @@ describe('counts per grade', () => {
     expect(unknown[0]).toMatchObject({ classrooms: null, students: null })
     expect(totals(unknown)).toBeNull()
     expect(checksFor(unknown)).toEqual([])
+  })
+})
+
+describe('a grade of subject classrooms (#1069)', () => {
+  const shifts = shiftsFromBells([], '2026-06-01')
+  const courses = ['math', 'english', 'nepali', 'rhymes'].map((s) => ({ courseId: `c-${s}`, gradeLevels: ['NUR'] }))
+  // Nursery: 3 classes ('A' 29, 'B' 28, 'C' 29) x 4 subjects = 12 subject classrooms; one Math 'C' classroom has no teacher.
+  const nursery = (['A', 'B', 'C'] as const).flatMap((g, gi) =>
+    courses.map((c, ci) => ({ sectionId: `${g}-${ci}`, sectionNumber: `'${g}'`, sectionName: `Nur '${g}' ${c.courseId}`, courseId: c.courseId, studentCount: [29, 28, 29][gi]!, ...(g === 'C' && ci === 0 ? {} : { primaryTeacherId: 't' }) })),
+  )
+
+  it('counts each Nursery student once and shows one chip per class, not per subject', () => {
+    const [row] = buildGradeRows({ codes: ['NUR'], nameOf: () => 'Nursery', classrooms: classroomsByGrade(nursery, courses), shifts })
+    expect(row!.classrooms).toHaveLength(12)
+    expect(row!.groups!.map((g) => [g.short, g.students, g.sectionIds.length, g.hasTeacher])).toEqual([
+      ['A', 29, 4, true],
+      ['B', 28, 4, true],
+      ['C', 29, 4, false],
+    ])
+    expect(row!.students).toBe(86)
+    expect(totals([row!])).toEqual({ classrooms: 3, students: 86 })
+  })
+
+  it('takes students from the year’s enrolments when the server has them', () => {
+    const [row] = buildGradeRows({ codes: ['NUR'], nameOf: () => 'Nursery', classrooms: classroomsByGrade(nursery, courses), shifts, enrolled: { NUR: 84 } })
+    expect(row!.students).toBe(84)
+    expect(totals([row!], 612)).toEqual({ classrooms: 3, students: 612 })
+  })
+
+  it('keeps classes with different letters apart', () => {
+    expect(classGroups([{ sectionId: 'x', short: 'A', name: 'A', students: 3, hasTeacher: true, teacherName: null }, { sectionId: 'y', short: '’B’', name: 'B', students: 4, hasTeacher: true, teacherName: null }]).map((g) => g.short)).toEqual(['A', 'B'])
   })
 })
 

@@ -40,8 +40,9 @@ export interface CompactBarProps {
 /** The bar's height: the safe area plus 44. Content below a sticky bar sticks at this offset. */
 export const COMPACT_BAR_HEIGHT = 'calc(var(--safe-top) + 44px)'
 
+// Capped at the title's inset so a long back label truncates instead of running under the title (#1069).
 const BACK =
-  'pointer-events-auto flex h-11 min-w-11 items-center gap-0.5 rounded-lg border-0 bg-transparent px-2 text-phone-body font-normal text-[rgb(var(--tint))] no-underline'
+  'pointer-events-auto flex h-11 min-w-11 max-w-24 items-center gap-0.5 rounded-lg border-0 bg-transparent px-2 text-phone-body font-normal text-[rgb(var(--tint))] no-underline'
 
 export function CompactBar({ title, collapsed, back, overlay = false, hairline = true, trailing, className }: CompactBarProps) {
   const onBack = back?.onPress

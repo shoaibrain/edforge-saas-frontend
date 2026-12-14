@@ -31,23 +31,29 @@ function Stat({ icon: Icon, tone, value, label }: { icon: LucideIcon; tone: stri
 function Row({ row, first, canEdit, canAddClassroom, onOpen }: { row: GradeRow; first: boolean; canEdit: boolean; canAddClassroom: boolean; onOpen: (code: string) => void }) {
   const { k, n } = useClassesText()
   const sub = row.classrooms === null ? '' : row.classrooms.length === 0 ? k('noClassroomPhone') : k('studentsCount', { count: row.students ?? 0, n: n(row.students ?? 0) })
+  // The name and count on one line, the classes wrapping under them, so a long name or many classes never clip (#1069).
   const body = (
     <>
       {row.shift && <ShiftIcon shift={row.shift} size={26} />}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{row.name}</span>
-        {sub && <span className="text-xs text-[rgb(var(--text-tertiary))]">{sub}</span>}
-      </span>
-      <span className="flex flex-none flex-wrap justify-end gap-1">
-        {row.classrooms?.length === 0 ? (
-          canAddClassroom && <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--tint))] px-2.25 text-xs font-semibold text-[rgb(var(--text-inverted))]">{k('addClassroomPill')}</span>
-        ) : (
-          row.classrooms?.map((c) => <Bubble key={c.sectionId} classroom={c} size="phone" />)
-        )}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="min-w-0 truncate text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{row.name}</span>
+          {sub && <span className="flex-none text-xs text-[rgb(var(--text-tertiary))]">{sub}</span>}
+        </span>
+        {row.classrooms?.length === 0
+          ? canAddClassroom && <span className="inline-flex h-6 items-center self-start rounded-full bg-[rgb(var(--tint))] px-2.25 text-xs font-semibold text-[rgb(var(--text-inverted))]">{k('addClassroomPill')}</span>
+          : row.groups &&
+            row.groups.length > 0 && (
+              <span className="flex flex-wrap gap-1">
+                {row.groups.map((g) => (
+                  <Bubble key={g.key} classroom={{ ...g, name: `${row.name} ${g.short}` }} size="phone" />
+                ))}
+              </span>
+            )}
       </span>
     </>
   )
-  const cls = cn('flex min-h-13 w-full items-center gap-2.5 px-3 py-1.5 text-left', !first && 'border-t border-[rgb(var(--separator))]')
+  const cls = cn('flex min-h-13 w-full items-start gap-2.5 px-3 py-2 text-left', !first && 'border-t border-[rgb(var(--separator))]')
   if (!canEdit) {
     return row.classrooms?.length === 0 && canAddClassroom ? (
       <Link to={NEW_CLASSROOM_HREF} search={newClassroomSearch(row.code) as never} className={cn(cls, focusRing)}>
@@ -113,7 +119,8 @@ export function PhoneClasses({ data, state, caption, canOpen, canAdd, canAddClas
           <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('empty.body')}</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        // Room under the last grade for the floating Add a grade button (#1069).
+        <div className={cn('flex flex-col gap-2.5', canAdd && 'pb-20')}>
           <div className="flex gap-2">
             <Stat icon={Blocks} tone="bg-[linear-gradient(135deg,rgb(var(--crayon-red)),rgb(var(--crayon-red-ink)))]" value={n(data.rows.length)} label={k('stat.grades', { count: data.rows.length })} />
             {totals && (
