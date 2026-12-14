@@ -110,12 +110,15 @@ export function useSchoolDays(schoolId: string | null | undefined): number[] {
   return days.length ? days : defaultSchoolDays(archetype)
 }
 
-/** Whether the school is shut on `day`: its weekly day off, or a holiday or closure on its calendar. */
-export function useSchoolClosed(schoolId: string | null | undefined, day: string): boolean {
+/**
+ * Whether the school is shut on `day`: its weekly day off, or a holiday or closure on its calendar.
+ * `readCalendar: false` uses the calendar only when it is already cached, so the page makes no request for it.
+ */
+export function useSchoolClosed(schoolId: string | null | undefined, day: string, readCalendar = true): boolean {
   const schoolDays = useSchoolDays(schoolId)
   const calendar = useQuery<{ isHoliday?: boolean; isInstructionalDay?: boolean } | null>({
     queryKey: ['calendar-dates', schoolId ?? '', 'range', day, day],
-    enabled: !!schoolId && !!day,
+    enabled: readCalendar && !!schoolId && !!day,
     staleTime: SCHOOL_READ_STALE_MS,
     retry: false,
     queryFn: async () => {
