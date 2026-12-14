@@ -7,6 +7,7 @@
 
 import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { readDomainCode } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../lib/i18n'
 import type {
   CreateExamCourseDto,
@@ -21,6 +22,10 @@ import {
   parseApiError,
   type ExamCourseListResult,
 } from '../services/academics.service'
+
+function paperRefusalText(error: unknown, t: (key: string) => string): string {
+  return readDomainCode(error) === 'PAPER_SITTING_INVALID' ? t('examModule.errors.PAPER_SITTING_INVALID') : parseApiError(error).message
+}
 
 export const examCourseKeys = {
   all: ['exam-courses'] as const,
@@ -66,7 +71,7 @@ export function useCreateExamCourse(examId: string, opts: { quiet?: boolean } = 
       queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
       if (!opts.quiet) toast.success(t('examModule.toasts.paperAdded'))
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => toast.error(paperRefusalText(error, t)),
   })
 }
 
@@ -84,7 +89,7 @@ export function useUpdateExamCourse(examId: string, opts: { quiet?: boolean } = 
       queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
       if (!opts.quiet) toast.success(t('examModule.toasts.paperUpdated'))
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => toast.error(paperRefusalText(error, t)),
   })
 }
 
@@ -97,6 +102,6 @@ export function useDeleteExamCourse(examId: string, opts: { quiet?: boolean } = 
       queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
       if (!opts.quiet) toast.success(t('examModule.toasts.paperRemoved'))
     },
-    onError: (error) => toast.error(parseApiError(error).message),
+    onError: (error) => toast.error(paperRefusalText(error, t)),
   })
 }

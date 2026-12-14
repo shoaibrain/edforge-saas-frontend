@@ -58,6 +58,8 @@ describe('sectionSaveRefusal', () => {
       err(400, { code: 'SECTION_TEACHER_CLASH', message: 'A teacher already teaches 9B English at this time.', meta: { dayOfWeek: 1, classPeriodId: 'p1', staffId: 't-sharma', sectionId: 'eng-9b' } }),
     )
     expect(refusal).toMatchObject({ kind: 'rule', issue: { code: 'SECTION_TEACHER_CLASH', field: 'meetings', meta: { staffId: 't-sharma' } } })
+    expect(sectionSaveRefusal(err(400, { code: 'SECTION_PERIOD_OUTSIDE_BELL', message: 'x', meta: { bellScheduleName: 'Morning' } }))).toMatchObject({ kind: 'rule', issue: { field: 'meetings' } })
+    expect(sectionIssueText(issue({ code: 'SECTION_PERIOD_OUTSIDE_BELL', meta: { bellScheduleName: 'Morning' } }), t, ctx)).toBe('classrooms.page.checks.periodOutsideBell {"bell":"Morning"}')
     expect(sectionSaveRefusal(err(400, { code: 'SECTION_ROOM_CLASH', message: 'x', meta: {} }))).toMatchObject({ kind: 'rule', issue: { field: 'locationId' } })
     expect(sectionSaveRefusal(err(400, { code: 'SECTION_EFFECTIVE_DATE_IN_FUTURE', message: 'x', meta: {} }))).toMatchObject({ kind: 'rule', issue: { field: 'effectiveDate' } })
   })

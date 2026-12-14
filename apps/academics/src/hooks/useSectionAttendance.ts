@@ -34,7 +34,10 @@ import { summarizeByBucket } from '../components/attendance/attendanceStatus'
 
 /** A closed classroom refuses every attendance write (409 SECTION_CLOSED), whatever the flag here. */
 function closedText(error: unknown): string | null {
-  return isCode(error, 'SECTION_CLOSED') ? String(i18n.t('academics:classrooms.progress.refusal.sectionClosed')) : null
+  if (isCode(error, 'SECTION_CLOSED')) return String(i18n.t('academics:classrooms.progress.refusal.sectionClosed'))
+  if (isCode(error, 'ATTENDANCE_SECTION_NOT_MEETING')) return String(i18n.t('academics:classrooms.progress.refusal.sectionNotMeeting'))
+  if (isCode(error, 'ATTENDANCE_VERSION_CONFLICT')) return String(i18n.t('academics:classrooms.progress.refusal.markChanged'))
+  return null
 }
 
 // ============================================================================
@@ -169,10 +172,11 @@ export function useUpdateSectionAttendance() {
       excuseReason?: string
       schoolId: string
       expectedVersion?: number
+      mutationId?: string
     }
   >({
-    mutationFn: ({ date, sectionId, studentId, status, notes, excuseReason, expectedVersion, schoolId }) =>
-      updateSectionAttendance(date, sectionId, studentId, { status, notes, excuseReason, expectedVersion }, schoolId),
+    mutationFn: ({ date, sectionId, studentId, status, notes, excuseReason, expectedVersion, mutationId, schoolId }) =>
+      updateSectionAttendance(date, sectionId, studentId, { status, notes, excuseReason, expectedVersion, mutationId }, schoolId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: sectionAttendanceKeys.records(variables.sectionId, variables.schoolId, variables.date),
@@ -232,8 +236,8 @@ export function useStudentSectionAttendance({
 /** Clears one saved mark; the caller words the outcome and any refusal. */
 export function useClearSectionAttendance() {
   const queryClient = useQueryClient()
-  return useMutation<void, Error, { date: string; sectionId: string; studentId: string; schoolId: string }>({
-    mutationFn: ({ date, sectionId, studentId, schoolId }) => clearSectionAttendance(date, sectionId, studentId, schoolId),
+  return useMutation<void, Error, { date: string; sectionId: string; studentId: string; schoolId: string; expectedVersion?: number; mutationId?: string }>({
+    mutationFn: ({ date, sectionId, studentId, schoolId, expectedVersion, mutationId }) => clearSectionAttendance(date, sectionId, studentId, schoolId, { expectedVersion, mutationId }),
     onSettled: (_, __, v) => {
       queryClient.invalidateQueries({ queryKey: sectionAttendanceKeys.records(v.sectionId, v.schoolId, v.date) })
       queryClient.invalidateQueries({ queryKey: attendanceKeys.all })

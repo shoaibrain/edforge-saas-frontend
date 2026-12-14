@@ -51,6 +51,7 @@ export function clearMarkRefusal(err: unknown, t: T): { gone: boolean; text: str
   const { code, status, message } = readApiError(err)
   if (code === 'SECTION_ATTENDANCE_NOT_FOUND') return { gone: true, text: '' }
   if (code === 'SECTION_CLOSED') return { gone: false, text: t('classrooms.progress.refusal.sectionClosed') }
+  if (code === 'ATTENDANCE_SECTION_NOT_MEETING') return { gone: false, text: t('classrooms.progress.refusal.sectionNotMeeting') }
   if (status === 409) return { gone: false, text: t('classrooms.progress.refusal.markChanged') }
   return { gone: false, text: message }
 }

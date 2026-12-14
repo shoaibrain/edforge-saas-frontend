@@ -159,6 +159,7 @@
       }
     },
     "write": {
+      "stale": "Someone else changed this holiday. Reload the page to see the latest, then make your change again.",
       "refused": "Your role can't make this change.",
       "conflict": "The server refused this change.",
       "failed": "This change wasn't saved. Try again."

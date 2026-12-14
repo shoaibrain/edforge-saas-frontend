@@ -12,6 +12,7 @@
  * so every closure is for the whole school.
  */
 import { useState } from 'react'
+import { useAcadFlag } from '@edforge/abac'
 import { Check, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
@@ -83,7 +84,8 @@ function HolidayForm({ mode = 'closure', schoolId, year, holiday, holidays, ledg
   const event = mode === 'event'
   const kinds = event ? EVENT_KINDS : HOLIDAY_KINDS
   const k = (key: string) => (event ? `year.event.${key}` : `year.holiday.${key}`)
-  const { create, remove, replace } = useHolidayWrites(schoolId, year.id)
+  const atomicEdit = useAcadFlag('acadCalendarBlockPatch')
+  const { create, remove, replace } = useHolidayWrites(schoolId, year.id, atomicEdit)
   const [draft, setDraft] = useState<HolidayDraft>(() => holidayDraftOf(holiday, event ? 'event' : 'federal'))
   const [tried, setTried] = useState(false)
   const { confirm, sheet } = useConfirm()

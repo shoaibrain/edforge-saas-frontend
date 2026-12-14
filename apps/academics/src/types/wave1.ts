@@ -320,6 +320,7 @@ export type SectionRuleIssue =
   | SectionIssue<'SECTION_STAFF_CONFLICT', 'error', { fields: Array<'primaryTeacherId' | 'coTeacherIds'> }>
   | SectionIssue<'SECTION_MEETING_DUPLICATE', 'error', MeetingMeta>
   | SectionIssue<'SECTION_MEETING_NOT_SCHOOL_DAY', 'error', MeetingMeta & { schoolDays: number[] }>
+  | SectionIssue<'SECTION_PERIOD_OUTSIDE_BELL', 'error', { classPeriodIds?: string[]; bellScheduleName?: string }>
   | SectionIssue<'SECTION_TEACHER_CLASH', 'error' | 'warning', MeetingMeta & { staffId: string; sectionId: string }>
   | SectionIssue<'SECTION_ROOM_CLASH', 'error', MeetingMeta & { locationId: string; sectionId: string }>
   | SectionIssue<'SECTION_CAPACITY_BELOW_ENROLLMENT', 'error', { maxEnrollment: number; enrolled: number }>

@@ -89,6 +89,8 @@ export interface PlanDay<K extends DayKind = DayKind> {
   descriptor: CalendarBlockDescriptor
   eventType: CalendarEventDescriptor
   source?: HolidaySource
+  /** The block's `version`, when the server sends it (edforge#1765). */
+  version?: number
 }
 
 export type PlanHoliday = PlanDay<HolidayKind>
@@ -103,6 +105,8 @@ export interface HolidayBody {
   eventType: CalendarEventDescriptor
   source?: HolidaySource
 }
+
+const versionOf = (b: object): number | undefined => (b as { version?: number }).version
 
 function daysOf(blocks: readonly CalendarBlockListItemDto[], keep: (kind: DayKind) => boolean): PlanDay[] {
   const out: PlanDay[] = []
@@ -120,6 +124,7 @@ function daysOf(blocks: readonly CalendarBlockListItemDto[], keep: (kind: DayKin
       descriptor: b.blockDescriptor,
       eventType: b.childEventType,
       ...(b.source ? { source: b.source } : {}),
+      ...(typeof versionOf(b) === 'number' ? { version: versionOf(b) } : {}),
     })
   }
   return out.sort((a, b) => a.date.localeCompare(b.date))
@@ -209,6 +214,18 @@ export function patchBody(body: HolidayBody, original: PlanDay): UpdateCalendarB
     ...(body.name !== original.name ? { blockName: body.name } : {}),
     ...(body.descriptor !== original.descriptor ? { blockDescriptor: body.descriptor } : {}),
   }
+}
+
+/** The single PATCH that moves a block's dates or event type (edforge#1765); the server rewrites the block and its days in one transaction. */
+export function atomicBody(body: HolidayBody, original: PlanDay): UpdateCalendarBlockDto {
+  return {
+    ...(body.name !== original.name ? { blockName: body.name } : {}),
+    ...(body.descriptor !== original.descriptor ? { blockDescriptor: body.descriptor } : {}),
+    startDate: body.date,
+    endDate: body.endDate ?? body.date,
+    childEventType: body.eventType,
+    ...(original.version !== undefined ? { expectedVersion: original.version } : {}),
+  } as UpdateCalendarBlockDto
 }
 
 export function unchanged(draft: HolidayDraft, holiday: PlanDay): boolean {
@@ -330,7 +347,7 @@ export async function addHolidays(schoolId: string, yearId: string, bodies: read
   return failed
 }
 
-export function useHolidayWrites(schoolId: string, yearId: string) {
+export function useHolidayWrites(schoolId: string, yearId: string, atomicEdit = false) {
   const queryClient = useQueryClient()
   const settle = () => {
     void queryClient.invalidateQueries({ queryKey: holidaysKey(schoolId, yearId) })
@@ -349,6 +366,7 @@ export function useHolidayWrites(schoolId: string, yearId: string) {
     mutationFn: async ({ original, body }: { original: PlanDay; body: HolidayBody }) => {
       const patch = patchBody(body, original)
       if (patch) return updateCalendarBlock(schoolId, original.holidayId, patch, REFUSAL_SHOWN)
+      if (atomicEdit) return updateCalendarBlock(schoolId, original.holidayId, atomicBody(body, original), REFUSAL_SHOWN)
       if (overlaps(body, original)) {
         // The server keeps the old block's days from a new block: free them first, and put the old one back if the new one fails.
         await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)

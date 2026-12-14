@@ -251,6 +251,7 @@ function rowOf(issue: SectionRuleIssue): string {
       return 'staff'
     case 'SECTION_MEETING_DUPLICATE':
     case 'SECTION_MEETING_NOT_SCHOOL_DAY':
+    case 'SECTION_PERIOD_OUTSIDE_BELL':
     case 'SECTION_MEETINGS_DIFFER_FROM_COURSE':
       return 'meetings'
     case 'SECTION_TEACHER_CLASH':
