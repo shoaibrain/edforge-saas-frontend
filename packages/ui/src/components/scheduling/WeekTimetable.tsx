@@ -31,7 +31,7 @@ export function WeekTimetable({ label, days, periods, cells, supportLabel = 'Sup
   }
   return (
     <div className={cn('overflow-x-auto', className)}>
-      <table aria-label={label} className="w-full min-w-[36rem] border-separate border-spacing-1 text-sm">
+      <table aria-label={label} className="w-full min-w-xl border-separate border-spacing-1 text-sm">
         <thead>
           <tr>
             <th scope="col" className="w-28" />
