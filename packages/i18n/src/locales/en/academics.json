@@ -335,6 +335,8 @@
       "classTeacher": "Class teacher",
       "feesDue": "Fees due",
       "noAttendance": "No attendance yet",
+      "coveragePct": "marked on {{pct}}% of school days",
+      "coverageDays": "{{recorded}} of {{expected}} school days marked",
       "atMark": "Last {{days}} days · at or above {{target}}%",
       "belowMark": "Last {{days}} days · below {{target}}%",
       "reportCard": "Report card",
@@ -6863,7 +6865,9 @@
       "listNoun": "students",
       "continuesOn": "continues on page {{page}}",
       "selectionLabel": "Selected students",
-      "activeToday": "{{count}} active · {{date}}"
+      "activeToday": "{{count}} active · {{date}}",
+      "notMarkedYet": "Not marked yet",
+      "coveragePct": "marked on {{pct}}% of school days"
     },
     "promotionRules": {
       "title": "Promotion rules",

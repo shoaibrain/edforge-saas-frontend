@@ -335,6 +335,8 @@
       "classTeacher": "कक्षा शिक्षक",
       "feesDue": "तिर्न बाँकी शुल्क",
       "noAttendance": "अहिलेसम्म हाजिरी छैन",
+      "coveragePct": "विद्यालय दिनमध्ये {{pct}}% मा हाजिरी लिइएको",
+      "coverageDays": "{{expected}} मध्ये {{recorded}} विद्यालय दिनमा हाजिरी लिइएको",
       "atMark": "पछिल्ला {{days}} दिन · {{target}}% वा सोभन्दा माथि",
       "belowMark": "पछिल्ला {{days}} दिन · {{target}}% भन्दा कम",
       "reportCard": "रिपोर्ट कार्ड",
@@ -6863,7 +6865,9 @@
       "listNoun": "विद्यार्थी",
       "continuesOn": "पृष्ठ {{page}} मा जारी",
       "selectionLabel": "छानिएका विद्यार्थी",
-      "activeToday": "{{count}} सक्रिय · {{date}}"
+      "activeToday": "{{count}} सक्रिय · {{date}}",
+      "notMarkedYet": "अहिलेसम्म हाजिरी लिइएको छैन",
+      "coveragePct": "विद्यालय दिनमध्ये {{pct}}% मा हाजिरी लिइएको"
     },
     "promotionRules": {
       "title": "कक्षा चढाउने नियम",

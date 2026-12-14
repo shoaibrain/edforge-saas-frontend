@@ -125,6 +125,28 @@ describe('Student Overview, this term', () => {
     expect(within(region('This term')).getByText('Last 30 days · below 90%')).toBeInTheDocument()
     expect(screen.getByText('alerts.lowAttendance')).toBeInTheDocument()
   })
+
+  it('headlines markedRate with coveragePct in warning tone when below 100% (#1146)', async () => {
+    trends = {
+      s1: {
+        rate: 92,
+        markedRate: 92,
+        expectedRate: 46,
+        coveragePct: 50,
+        expectedDays: 20,
+        recordedDays: 10,
+        series: [92],
+        trend: 'stable',
+        totalDays: 10,
+        absentDays: 1,
+      },
+    }
+    renderTab()
+    expect(await within(region('This term')).findByText('92%')).toBeInTheDocument()
+    expect(within(region('This term')).queryByText('46%')).not.toBeInTheDocument()
+    const cov = within(region('This term')).getByText('marked on 50% of school days')
+    expect(cov).toHaveClass('text-[rgb(var(--state-warning-fg))]')
+  })
 })
 
 describe('Student record, today first (S8-10)', () => {
