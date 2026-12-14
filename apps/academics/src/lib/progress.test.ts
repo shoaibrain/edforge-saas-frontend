@@ -195,3 +195,21 @@ describe('register', () => {
     expect(classRate([])).toBeNull()
   })
 })
+
+describe('term percent matches the server rounding', () => {
+  const one = (numericGrade: number) =>
+    buildMarkRows({
+      roster: [{ studentId: 'a', studentName: 'A', studentNumber: '1' }],
+      grades: [{ studentId: 'a', numericGrade, letterGrade: 'X', assignments: [{ assignmentId: 'q1', earnedPoints: 1, possiblePoints: 2 }] }] as never,
+      columns: [],
+      passMark: 35,
+    })[0]
+
+  it('keeps two decimals and guards float noise', () => {
+    expect(one(34.995).term?.percent).toBe(35)
+    expect(one(34.994).term?.percent).toBe(34.99)
+    expect(one(34.994).belowPass).toBe(true)
+    expect(one(34.995).belowPass).toBe(false)
+    expect(one((69.995 / 200) * 100).term?.percent).toBe(35)
+  })
+})

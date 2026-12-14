@@ -10,7 +10,7 @@
  * The term percent and letter are the server's (`numericGrade`, `letterGrade`).
  */
 import { addIsoDays, weekdayName } from '@edforge/date-utils'
-import { gregorianToBs } from '@aibrains/shared-types'
+import { gregorianToBs, roundPercent } from '@aibrains/shared-types'
 import { latestByStudent } from './people-insights'
 import { atSchool, type CountingPolicy } from './school/attendance'
 
@@ -144,7 +144,7 @@ function cellFor(a: ProgressAssignment | undefined, possible: number, passMark: 
   if (a.isMissing) return { kind: 'missing', possible: a.possiblePoints || possible }
   if (typeof a.earnedPoints !== 'number') return { kind: 'blank' }
   const max = a.possiblePoints || possible
-  const below = passMark !== null && max > 0 && (a.earnedPoints / max) * 100 < passMark
+  const below = passMark !== null && max > 0 && roundPercent((a.earnedPoints / max) * 100) < passMark
   return { kind: 'mark', earned: a.earnedPoints, possible: max, below }
 }
 
@@ -168,7 +168,7 @@ export function buildMarkRows(input: {
       cells[c.id] = cell
     }
     const counted = (g?.assignments ?? []).some((a) => typeof a.earnedPoints === 'number' || a.isMissing)
-    const term = g && counted ? { percent: Math.round(g.numericGrade * 10) / 10, letter: g.letterGrade } : null
+    const term = g && counted ? { percent: roundPercent(g.numericGrade), letter: g.letterGrade } : null
     return {
       studentId,
       name,
@@ -214,7 +214,7 @@ export function summarizeMarks(rows: readonly MarkRow[], columns: readonly Progr
   return {
     assessments: columns.length,
     graded: withTerm.length,
-    classAverage: withTerm.length > 0 ? Math.round((sum / withTerm.length) * 10) / 10 : null,
+    classAverage: withTerm.length > 0 ? roundPercent(sum / withTerm.length) : null,
     entered: cells - blanks,
     cells,
     blanks,
