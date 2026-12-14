@@ -8,9 +8,13 @@
  * day, listed apart (`eventsOf`); exam weeks are blocks too and stay off both.
  *
  * A block's PATCH changes its name and descriptor only. An edit that moves
- * the dates or changes who it closes for deletes the block and creates it
- * again in one action, and when the create fails the original is created
- * back (rollback). The PABSON seed list for the year's BS year
+ * the dates or changes who it closes for replaces the block. When the new
+ * days don't touch the old ones, the new block is made first and the old one
+ * deleted only once it exists (#1070), so a failure never leaves the days
+ * without their holiday. When they overlap, the server refuses a block on
+ * days another block's rows already hold (409 BLOCK_CONFLICTS_OPERATOR_DATES),
+ * so the old block is deleted first and, if the create fails, created back.
+ * The PABSON seed list for the year's BS year
  * (`GET /holiday-seeds?archetype=&region=&year=`) adds the public holidays, with the
  * seed's provenance (`source`) kept on each block.
  */
@@ -172,6 +176,18 @@ export function holidayBody(draft: HolidayDraft, original?: PlanDay | null): Hol
   }
 }
 
+/** The holiday as it was, to create it back. */
+export function restoreBody(holiday: PlanDay): HolidayBody {
+  return {
+    name: holiday.name,
+    date: holiday.date,
+    ...(holiday.endDate && holiday.endDate !== holiday.date ? { endDate: holiday.endDate } : {}),
+    descriptor: holiday.descriptor,
+    eventType: holiday.eventType,
+    ...(holiday.source ? { source: holiday.source } : {}),
+  }
+}
+
 /** POST /calendar-blocks for a holiday in the year. */
 export function blockBody(schoolId: string, yearId: string, body: HolidayBody): CreateCalendarBlockDto {
   return {
@@ -249,14 +265,15 @@ export function useYearHolidays(schoolId: string, yearId: string) {
 }
 
 /**
- * An edit that did not finish. `restored` is true when the holiday is still
- * there as it was (the new one could not be made); false when the new one was
- * made but the old one could not be removed, so both are listed.
+ * An edit that did not finish, and where it left the holiday: `unchanged`
+ * (the new block could not be made; nothing was touched), `both` (the new one
+ * was made, the old one could not be removed), `restored` (the old one was
+ * removed first and put back), `lost` (removed first and could not be put back).
  */
 export class HolidayReplaceError extends Error {
   constructor(
     readonly failure: unknown,
-    readonly restored: boolean,
+    readonly outcome: 'unchanged' | 'both' | 'restored' | 'lost',
   ) {
     super('holiday replace failed')
   }
@@ -332,17 +349,32 @@ export function useHolidayWrites(schoolId: string, yearId: string) {
     mutationFn: async ({ original, body }: { original: PlanDay; body: HolidayBody }) => {
       const patch = patchBody(body, original)
       if (patch) return updateCalendarBlock(schoolId, original.holidayId, patch, REFUSAL_SHOWN)
-      // The new block first: if it can't be made, the holiday is untouched.
+      if (overlaps(body, original)) {
+        // The server keeps the old block's days from a new block: free them first, and put the old one back if the new one fails.
+        await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
+        try {
+          return await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
+        } catch (failure) {
+          let restored = true
+          try {
+            await createCalendarBlock(blockBody(schoolId, yearId, restoreBody(original)), REFUSAL_SHOWN)
+          } catch {
+            restored = false
+          }
+          throw new HolidayReplaceError(failure, restored ? 'restored' : 'lost')
+        }
+      }
+      // Separate days: the new block first, so a failure leaves the holiday as it was.
       let created
       try {
         created = await createCalendarBlock(blockBody(schoolId, yearId, body), REFUSAL_SHOWN)
       } catch (failure) {
-        throw new HolidayReplaceError(failure, true)
+        throw new HolidayReplaceError(failure, 'unchanged')
       }
       try {
         await deleteCalendarBlock(schoolId, original.holidayId, REFUSAL_SHOWN)
       } catch (failure) {
-        throw new HolidayReplaceError(failure, false)
+        throw new HolidayReplaceError(failure, 'both')
       }
       return created
     },

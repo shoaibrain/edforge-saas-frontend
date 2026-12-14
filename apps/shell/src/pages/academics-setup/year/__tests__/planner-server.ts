@@ -3,6 +3,11 @@
  * BS 2083 fixtures, and every write the page sends is logged (method, path,
  * body), so a test asserts the exact request the backend gets. A test
  * overrides a write's answer with `answer(method, path, response)`.
+ *
+ * Like the server (identity calendar-block.service), a block POST on any day
+ * a live block already holds is refused with 409 BLOCK_CONFLICTS_OPERATOR_DATES
+ * (a block's day rows are user-written, so they are never taken over), and a
+ * block DELETE frees its days (#1070 review).
  */
 import { http, HttpResponse, type JsonBodyType } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
@@ -29,6 +34,22 @@ export function servePlanner({
   const reads: string[] = []
   const answers = new Map<string, Answer[]>()
   const ledger = ledger2083()
+  type Live = { blockId: string; startDate: string; endDate: string }
+  let live: Live[] = (blocks as Live[]).map((b) => ({ blockId: b.blockId, startDate: b.startDate.slice(0, 10), endDate: b.endDate.slice(0, 10) }))
+  const blockWrite = (method: string, path: string, body: unknown) => {
+    if (!path.startsWith('/calendar-blocks')) return null
+    if (method === 'DELETE') {
+      const id = path.split('?')[0]!.split('/').pop()
+      live = live.filter((b) => b.blockId !== id)
+      return null
+    }
+    if (method !== 'POST') return null
+    const b = body as { startDate: string; endDate: string }
+    const taken = live.find((l) => l.startDate <= b.endDate && b.startDate <= l.endDate)
+    if (taken) return HttpResponse.json({ errorCode: 'BLOCK_CONFLICTS_OPERATOR_DATES', message: 'Block range overlaps operator-edited CalendarDate rows.' }, { status: 409 })
+    live.push({ blockId: `blk-${live.length + 1}`, startDate: b.startDate, endDate: b.endDate })
+    return null
+  }
 
   const answer = (method: string, pathPattern: string, response: Answer) => {
     const key = `${method} ${pathPattern}`
@@ -49,6 +70,8 @@ export function servePlanner({
         return res.status === 204 ? new HttpResponse(null, { status: 204 }) : HttpResponse.json(res.body ?? null, { status: res.status })
       }
     }
+    const refused = blockWrite(method, path, body)
+    if (refused) return refused
     return HttpResponse.json({ ...(body as object), termId: 'gp-new', blockId: 'blk-new' }, { status: method === 'POST' ? 201 : 200 })
   }
 

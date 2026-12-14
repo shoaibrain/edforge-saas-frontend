@@ -267,7 +267,7 @@ describe('edit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('moves Dashain’s last day with POST then DELETE, so the days are never without it (#1070)', async () => {
+  it('shortens Dashain with DELETE then POST, since the server keeps a block’s days from a new block (#1070 review)', async () => {
     const api = servePlanner({ blocks: blocks2083() })
     renderPage()
     const panel = await openHoliday('Dashain')
@@ -275,6 +275,7 @@ describe('edit', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.writes).toHaveLength(2))
     expect(api.writes).toEqual([
+      { method: 'DELETE', path: `${BLOCKS}/hol-dashain?schoolId=${SCHOOL}`, body: undefined },
       {
         method: 'POST',
         path: BLOCKS,
@@ -288,22 +289,56 @@ describe('edit', () => {
           childEventType: 'holiday',
         },
       },
-      { method: 'DELETE', path: `${BLOCKS}/hol-dashain?schoolId=${SCHOOL}`, body: undefined },
     ])
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('leaves the holiday untouched when the new one cannot be made, and says so (#1070)', async () => {
+  it('turns Dashain into a break on the same days without a 409 from the server', async () => {
     const api = servePlanner({ blocks: blocks2083() })
-    api.answer('POST', BLOCKS, { status: 500, body: { message: 'down' } })
     renderPage()
     const panel = await openHoliday('Dashain')
     fireEvent.click(within(panel).getByRole('radio', { name: 'Break' }))
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
-    expect(await within(panel).findByText("Dashain is unchanged: the new dates couldn't be saved.")).toBeInTheDocument()
-    expect(api.writes.map((w) => `${w.method} ${w.path}`)).toEqual([`POST ${BLOCKS}`])
-    expect(api.writes[0].body).toMatchObject({ blockDescriptor: 'school_vacation', childEventType: 'break' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.writes.map((w) => w.method)).toEqual(['DELETE', 'POST'])
+  })
+
+  it('moves Dashain to days it does not touch with POST then DELETE, so the days are never without it', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(7, 20) } })
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 22) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.writes.map((w) => w.method)).toEqual(['POST', 'DELETE'])
+    expect(api.writes[0].body).toMatchObject({ startDate: bs(7, 20), endDate: bs(7, 22) })
+  })
+
+  it('puts Dashain back when the create after the delete fails, and says so', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('POST', BLOCKS, { status: 500, body: { message: 'down' } })
+    api.answer('POST', BLOCKS, { status: 201, body: { blockId: 'hol-dashain-2' } })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.click(within(panel).getByRole('radio', { name: 'Break' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(await within(panel).findByText('Dashain was put back as it was.')).toBeInTheDocument()
+    expect(api.writes.map((w) => `${w.method} ${w.path}`)).toEqual([`DELETE ${BLOCKS}/hol-dashain?schoolId=${SCHOOL}`, `POST ${BLOCKS}`, `POST ${BLOCKS}`])
+    expect(api.writes[2].body).toMatchObject({ blockName: 'Dashain', blockDescriptor: 'religious_festival', startDate: bs(7, 1), endDate: bs(7, 10), childEventType: 'holiday' })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('leaves Dashain untouched when its new, separate days cannot be saved', async () => {
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('POST', BLOCKS, { status: 500, body: { message: 'down' } })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(7, 20) } })
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 22) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(await within(panel).findByText("Dashain is unchanged: the new dates couldn't be saved.")).toBeInTheDocument()
+    expect(api.writes.map((w) => w.method)).toEqual(['POST'])
   })
 
   it('says both are listed when the old one cannot be removed after the new one is made', async () => {
@@ -311,7 +346,8 @@ describe('edit', () => {
     api.answer('DELETE', `${BLOCKS}/hol-dashain.*`, { status: 500, body: { message: 'down' } })
     renderPage()
     const panel = await openHoliday('Dashain')
-    fireEvent.click(within(panel).getByRole('radio', { name: 'Break' }))
+    fireEvent.change(within(panel).getByLabelText('From'), { target: { value: bs(7, 20) } })
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 22) } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
     expect(await within(panel).findByText(/The new dates were saved, but the old Dashain couldn't be removed/)).toBeInTheDocument()
     expect(api.writes.map((w) => w.method)).toEqual(['POST', 'DELETE'])

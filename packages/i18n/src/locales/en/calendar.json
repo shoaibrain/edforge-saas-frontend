@@ -213,13 +213,17 @@
       "saved": "{{name}} saved.",
       "added": "{{name}} added.",
       "deleted": "{{name}} deleted.",
-      "restored": "{{name}} is unchanged: the new dates couldn't be saved.",
-      "notRestored": "The new dates were saved, but the old {{name}} couldn't be removed, so both are listed. Delete the old one.",
       "problems": {
         "nameRequired": "Give it a name.",
         "datesRequired": "Pick the day it starts.",
         "datesOrder": "It ends before it starts.",
         "outsideYear": "These dates are outside the school year."
+      },
+      "replace": {
+        "unchanged": "{{name}} is unchanged: the new dates couldn't be saved.",
+        "both": "The new dates were saved, but the old {{name}} couldn't be removed, so both are listed. Delete the old one.",
+        "restored": "{{name}} was put back as it was.",
+        "lost": "{{name}} was deleted and couldn't be put back. Add it again."
       }
     },
     "publicHolidays": {
