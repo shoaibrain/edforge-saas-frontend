@@ -14,10 +14,11 @@ import { mayHaveStopped, termOf } from '../../../lib/exams/list-view'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { DetailTab } from '../../../lib/exams/search'
+import type { ExamProgressFields } from '../../../services/academics.service'
 
 export interface ExamQuickLookProps {
   ctx: ExamsContext
-  exam: ExamResponseDto
+  exam: ExamResponseDto & ExamProgressFields
   draftCards?: { drafts: number; capped: boolean }
   readOnly: boolean
   canDelete: boolean
@@ -126,6 +127,9 @@ export function ExamQuickLook({ ctx, exam, draftCards, readOnly, canDelete, staf
             {items.length > 8 && <QuickLookLine label={k('more', { count: items.length - 8 })} />}
             <span className="my-1 border-t border-[rgb(var(--border-secondary))]" />
             <QuickLookLine label={k('papers', { count: items.length })} value={k('fullMarks', { marks: formatNumber(fullMarks) })} strong />
+            {typeof exam.papersMarked === 'number' && typeof exam.marksLeft === 'number' && (
+              <QuickLookLine label={k('marked', { marked: formatNumber(exam.papersMarked), total: formatNumber(items.length) })} value={exam.marksLeft > 0 ? k('marksLeft', { count: exam.marksLeft, value: formatNumber(exam.marksLeft) }) : k('allEntered')} />
+            )}
           </>
         )}
       </QuickLookBlock>

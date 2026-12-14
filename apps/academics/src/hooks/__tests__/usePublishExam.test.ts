@@ -18,6 +18,23 @@ function deps(cards: ResultCardResponseDto[], fail?: string): PublishDeps & { or
   }
 }
 
+describe('runPublish with the bulk read (edforge#1770)', () => {
+  it('publishes in one call, never card by card, then the exam', async () => {
+    const d = deps([card('a'), card('b')])
+    d.bulkPublish = vi.fn(async () => ({ examId: 'e', published: 2, alreadyPublished: 0, failed: [] }))
+    expect(await runPublish(exam, d, () => {})).toEqual({ ok: true, done: 2, total: 2 })
+    expect(d.publishCard).not.toHaveBeenCalled()
+    expect(d.publishExam).toHaveBeenCalledTimes(1)
+  })
+
+  it('a card the server could not publish stops the run before the exam', async () => {
+    const d = deps([card('a'), card('b')])
+    d.bulkPublish = vi.fn(async () => ({ examId: 'e', published: 1, alreadyPublished: 0, failed: [{ cardId: 'b', errorCode: 'X' }] }))
+    expect(await runPublish(exam, d, () => {})).toEqual({ ok: false, done: 1, total: 2 })
+    expect(d.publishExam).not.toHaveBeenCalled()
+  })
+})
+
 describe('runPublish', () => {
   it('publishes every draft (re-read first), then the exam last', async () => {
     const d = deps([card('a'), card('b', 'published'), card('c')])

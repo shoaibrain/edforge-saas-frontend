@@ -291,8 +291,16 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           subtitle: t('phoneToday.deck.staffAway.caption'),
           action: link(t('phoneToday.deck.staffAway.action'), '/calendar'),
         }
-      // No source yet (see today-cards): never built, so never drawn.
       case 'marks':
+        return {
+          variant: 'blue',
+          icon: ClipboardCheck,
+          eyebrow: t('phoneToday.deck.marks.label'),
+          title: card.exam,
+          subtitle: t('phoneToday.deck.marks.progress', { entered: num(card.entered), total: num(card.total) }),
+          action: link(t('phoneToday.deck.marks.action'), `/academics/exams/${card.examId}?tab=marks`),
+        }
+      // No source yet (see today-cards): never built, so never drawn.
       case 'yourStudents':
         return null
     }

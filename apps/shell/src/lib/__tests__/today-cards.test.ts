@@ -9,6 +9,7 @@ import {
   effectiveAttendanceMode,
   examResultsReady,
   needsYouRows,
+  upcomingOf,
   todayDeck,
   wholePercent,
   type AttendanceInput,
@@ -254,5 +255,30 @@ describe('the calendar ahead (R4B-9)', () => {
     const ids = (input: Parameters<typeof todayDeck>[1]) => todayDeck('principal', input).map((c) => c.id)
     expect(ids({ staffAway: 3, comingUp: { date: '2026-12-20', title: 'Second term' } })).toEqual(['attendance', 'staffAway', 'comingUp'])
     expect(ids({ staffAway: 0, comingUp: null })).toEqual(['attendance'])
+  })
+})
+
+describe('marks to enter (edforge#1770)', () => {
+  it('a teacher gets the marks card and row only while marks are left', () => {
+    const marks = { exam: 'Term 2', examId: 'e1', entered: 10, total: 24 }
+    expect(todayDeck('teacher', { marks }).map((c) => c.id)).toContain('marks')
+    expect(todayDeck('teacher', { marks: { ...marks, entered: 24 } }).map((c) => c.id)).not.toContain('marks')
+    expect(needsYouRows('teacher', { marksLeft: { exam: 'Term 2', examId: 'e1', left: 14 } })).toEqual([{ id: 'marksLeft', exam: 'Term 2', examId: 'e1', left: 14 }])
+    expect(needsYouRows('teacher', { marksLeft: null })).toEqual([])
+  })
+})
+
+describe('upcoming and staff signed in (edforge#1770)', () => {
+  it('Coming up is the next item after today, in date order', () => {
+    const items = [{ title: 'Today', startDate: '2026-12-14' }, { title: 'Later', startDate: '2026-12-30' }, { title: 'Soon', startDate: '2026-12-20T00:00:00Z' }]
+    expect(upcomingOf(items, '2026-12-14')).toEqual({ date: '2026-12-20', title: 'Soon' })
+    expect(upcomingOf([], '2026-12-14')).toBeNull()
+    expect(upcomingOf(undefined, '2026-12-14')).toBeNull()
+  })
+
+  it('leaders get a not-signed-in row only when the count is above zero', () => {
+    expect(needsYouRows('admin', { staffNotSignedIn: 3 })).toEqual([{ id: 'staffNotSignedIn', count: 3 }])
+    expect(needsYouRows('principal', { staffNotSignedIn: 0 })).toEqual([])
+    expect(needsYouRows('teacher', { staffNotSignedIn: 3 })).toEqual([])
   })
 })

@@ -21,3 +21,52 @@ export async function getSchoolTimetablePage(
     ...(cursor && { cursor }),
   })
 }
+
+export interface TimetableRangeItem {
+  date: string
+  order: number
+  classPeriodId: string
+  periodName: string
+  startTime: string
+  endTime: string
+  sectionId: string
+  sectionName: string
+  courseName: string | null
+  room: string | null
+  staff: unknown[]
+  cover: unknown
+  attendanceTaken: boolean | null
+  /** A parent or student reading their children's classes. */
+  studentId?: string
+}
+
+export interface TimetableRange {
+  schoolId: string
+  from: string
+  to: string
+  scope: 'me' | 'classes' | 'school'
+  items: TimetableRangeItem[]
+  nonSchoolDates: string[]
+  nextCursor?: string
+}
+
+/**
+ * GET /academics/sections?view=timetable&from=&to=&scope=: the days of a range, paged by days
+ * (edforge#1770, behind acadSectionsSetup). Re-read from the first page after any write.
+ */
+export async function getTimetableRange(
+  schoolId: string,
+  range: { from: string; to: string; scope: TimetableRange['scope']; academicYearId?: string; days?: number },
+  cursor?: string,
+): Promise<TimetableRange> {
+  return apiGet<TimetableRange>('/academics/sections', {
+    view: 'timetable',
+    schoolId,
+    from: range.from,
+    to: range.to,
+    scope: range.scope,
+    ...(range.academicYearId && { academicYearId: range.academicYearId }),
+    ...(range.days && { limit: range.days }),
+    ...(cursor && { cursor }),
+  })
+}
