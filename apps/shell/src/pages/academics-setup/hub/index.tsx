@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { academicYearLabel, localDigits } from '@edforge/date-utils'
+import { academicYearLabel, formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { Button, ErrorState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, cn } from '@edforge/ui'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useShellLayout } from '@/hooks/useShellLayout'
@@ -18,6 +18,7 @@ import { useSetupBack } from '@/pages/settings/phone/shared'
 import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import { SETUP_STEPS, type SetupStepId, type SetupStepState } from '@/components/scheduling/setup-steps'
 import { useSetupHub, type SetupHubData } from './useSetupHub'
+import { NeedsAttention } from './NeedsAttention'
 
 const SCHOOL_DAY_HREF = '/academics/setup/day'
 const TIMETABLE_HREF = '/academics/setup/timetable'
@@ -31,8 +32,10 @@ function usePhone() {
 
 function useHubText() {
   const { t, i18n } = useTranslation('scheduling')
+  const { calendarSystem, timezone } = useSettings()
   const n = (value: number) => localDigits(String(value), i18n.language)
-  return { t, n, language: i18n.language }
+  const date = (iso: string) => formatSchoolDate(iso, 'monthDay', { calendar: calendarSystem, timeZone: timezone, language: i18n.language })
+  return { t, n, date, language: i18n.language }
 }
 
 function useHubBack() {
@@ -119,7 +122,8 @@ function StepList({ data, yearName }: { data: SetupHubData; yearName: string }) 
 }
 
 function SetupHub({ schoolId, phone, isLeader }: { schoolId: string; phone: boolean; isLeader: boolean }) {
-  const { t, language } = useHubText()
+  const text = useHubText()
+  const { t, language } = text
   const back = useHubBack()
   const navigate = useNavigate()
   const { activeSchool } = useActiveSchool()
@@ -130,6 +134,7 @@ function SetupHub({ schoolId, phone, isLeader }: { schoolId: string; phone: bool
   const state = data.isLoading ? 'loading' : data.isError ? 'error' : 'ready'
   const body: ReactNode = (
     <>
+      <NeedsAttention attention={data.attention} text={text} />
       <Progress data={data} />
       <StepList data={data} yearName={yearName} />
       {isLeader && (

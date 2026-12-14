@@ -100,6 +100,11 @@ describe('evaluateClassroomChecks', () => {
     })
   })
 
+  it('only warns when the teacher is a co-teacher or support teacher on either side (FE#1050)', () => {
+    const asSupport = byId(withDraft({ primaryTeacherId: 't-other', coTeacherIds: ['t-sharma'], locationId: '', meetings: [{ dayId: 'sun', periodId: 'p3' }] }))
+    expect(asSupport.teacherClash).toMatchObject({ status: 'warn', key: 'teacherClash', values: { teacher: 'Ms Sharma', classroom: '8A Maths' } })
+  })
+
   it('names the teacher, the other classroom and the time of a clash', () => {
     const checks = byId(withDraft({ meetings: [{ dayId: 'sun', periodId: 'p3' }, { dayId: 'tue', periodId: 'p5' }] }))
     expect(checks.teacherClash).toMatchObject({

@@ -17,3 +17,8 @@ export const timetableKeys = {
   school: (schoolId: string) => [...timetableKeys.all, schoolId] as const,
   schoolDay: (schoolId: string, date: string) => [...timetableKeys.school(schoolId), date, 'school'] as const,
 }
+
+export const attentionKeys = {
+  all: ['setup-attention'] as const,
+  school: (schoolId: string) => [...attentionKeys.all, schoolId] as const,
+}

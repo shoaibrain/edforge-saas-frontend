@@ -5,6 +5,7 @@ import { useSettings } from '@/lib/shell-context'
 import { homeKeys } from '@/hooks/useHomeData'
 import { useLocations } from '@/hooks/useLocations'
 import { useShiftProfile } from '@/hooks/useShiftProfile'
+import { useSetupAttention } from '@/hooks/useSetupAttention'
 import { getAcademicsOverview, getCurrentAcademicYear } from '@/services/home.service'
 import { setupStatus } from './status'
 
@@ -28,6 +29,8 @@ export function useSetupHub(schoolId: string) {
   })
   const profile = useShiftProfile(schoolId, today)
   const locations = useLocations(schoolId)
+  // Not in `reads`: the hub shows its steps even when the problem check cannot answer.
+  const attention = useSetupAttention(schoolId)
 
   const reads = [year, overview, profile, locations]
   const enabledGrades = grades.source === 'enabledGradeLevels' ? grades.options.map((o) => o.value) : []
@@ -40,7 +43,8 @@ export function useSetupHub(schoolId: string) {
     isError: reads.some((r) => r.isError),
     retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
     year: year.data ?? null,
-    status: setupStatus({ hasCurrentYear: !!year.data, enabledGrades, classrooms, profile: profile.data ?? null, rooms }),
+    status: setupStatus({ hasCurrentYear: !!year.data, enabledGrades, classrooms, profile: profile.data ?? null, rooms, problems: attention.data?.items.map((i) => i.kind) ?? [] }),
+    attention: attention.data ?? null,
     counts: {
       grades: enabledGrades.length,
       classrooms: yearId ? (overview.data?.activeSectionsCount ?? null) : null,

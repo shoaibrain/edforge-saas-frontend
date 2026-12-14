@@ -21,6 +21,7 @@ const svc = vi.hoisted(() => ({
   overview: vi.fn(),
   profile: vi.fn(),
   locations: vi.fn(),
+  attention: vi.fn(),
   grades: ['1', '2', '3'] as string[],
 }))
 
@@ -43,6 +44,7 @@ vi.mock('@/hooks/useHomeData', () => ({ homeKeys: { overview: (...k: string[]) =
 vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year, getAcademicsOverview: svc.overview }))
 vi.mock('@/services/shift-profile.service', () => ({ getShiftProfile: svc.profile }))
 vi.mock('@/services/location.service', () => ({ getLocations: svc.locations }))
+vi.mock('@/services/setup-attention.service', () => ({ getSetupAttention: svc.attention }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
   ...(await importOriginal<typeof SchoolReads>()),
   useSchoolEnabledGradeOptions: () => ({
@@ -59,6 +61,7 @@ const YEAR = { yearId: 'y-1', name: '2026-27', startDate: '2026-04-14', endDate:
 
 function serve({ year = YEAR as unknown, classrooms = 3, profile = { bell: { name: 'Regular day' }, gradeBells: [] } as unknown, rooms = 0, failRooms = false } = {}) {
   svc.year.mockResolvedValue(year)
+  svc.attention.mockResolvedValue(null)
   svc.overview.mockResolvedValue({ activeSectionsCount: classrooms })
   svc.profile.mockResolvedValue(profile)
   svc.locations.mockImplementation(() =>
@@ -213,5 +216,73 @@ describe('phone (PhoneHub)', () => {
     await initI18n().changeLanguage('ne')
     renderPage()
     expect(await screen.findByText('४ मध्ये ३ चरण तयार')).toBeInTheDocument()
+  })
+})
+
+describe('needs your attention (FE#1050)', () => {
+  const sec = (sectionId: string, name: string, enrolled?: number) => ({ sectionId, name, gradeLevels: ['3'], ...(enrolled !== undefined && { enrolled }) })
+  const items = [
+    { kind: 'small_roster', severity: 'check', sectionNumber: '3A', groupSize: 29, sections: [sec('s-comp', '3A Computer', 16)] },
+    { kind: 'inactive_teacher', severity: 'blocker', staffId: 'anjali', staffName: 'Anjali Yadav', employmentStatus: 'resigned', sections: [sec('s-1a', '1A Nepali'), sec('s-3b', '3B Nepali')] },
+    { kind: 'untimed_period', severity: 'blocker', classPeriodId: 'p2', periodName: 'Period 2', bellScheduleId: 'b1', bellName: 'Regular Day', weekdays: [0, 1], sections: [sec('s-3a', '3A Math')] },
+    { kind: 'no_days_off', severity: 'check', academicYearId: 'y-1', sections: [] },
+    { kind: 'tax_ids', severity: 'blocker', pan: 'placeholder', vat: 'missing', sections: [] },
+    { kind: 'grading_unconfirmed', severity: 'check', policyId: 'p', policyName: 'PABSON', passMark: 35, sections: [] },
+    { kind: 'exam_not_ready', severity: 'blocker', examId: 'e1', examName: 'Third Term', startDate: '2027-01-05', papers: 0, status: 'scheduled', sections: [] },
+  ]
+
+  it('lists each problem worst first, says why, and holds its step at To check', async () => {
+    svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items, unchecked: [] })
+    renderPage()
+    const list = await screen.findByRole('region', { name: 'Needs your attention · 7' })
+    const titles = within(list).getAllByRole('button').map((b) => b.querySelector('span > span')?.textContent)
+    expect(titles).toEqual([
+      'Anjali Yadav is resigned but still teaches 2 classes',
+      'Period 2 is not on Regular Day',
+      "The school's PAN number on receipts is not real",
+      'Third Term starts Jan 5 and has no papers',
+      '1 3A class has fewer students than the rest',
+      'The school year has no holidays',
+      "The school hasn't confirmed its grading and pass mark",
+    ])
+    const bar = screen.getByRole('navigation', { name: 'Setup steps' })
+    for (const name of ['School year, To check', 'Grades and classes, To check', 'School day, To check']) {
+      expect(within(bar).getByRole('link', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('opens a problem to its classes, each linking to the screen that fixes it', async () => {
+    svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items, unchecked: [] })
+    renderPage()
+    const teacher = await screen.findByRole('button', { name: /Anjali Yadav is resigned/ })
+    expect(teacher).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(teacher)
+    expect(teacher).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: '1A Nepali' })).toHaveAttribute('href', '/academics/classrooms/s-1a/edit')
+    fireEvent.click(screen.getByRole('button', { name: /Period 2 is not on Regular Day/ }))
+    expect(screen.getByRole('link', { name: 'Open the bells' })).toHaveAttribute('href', '/academics/setup/day')
+    fireEvent.click(screen.getByRole('button', { name: /fewer students/ }))
+    expect(screen.getByRole('link', { name: /3A Computer/ })).toHaveAttribute('href', '/academics/classrooms/s-comp?tab=people&mode=add')
+    fireEvent.click(screen.getByRole('button', { name: /no holidays/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/setup/year' })
+    fireEvent.click(screen.getByRole('button', { name: /PAN number/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/settings/school' })
+    fireEvent.click(screen.getByRole('button', { name: /grading and pass mark/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/classrooms?tab=policies' })
+    fireEvent.click(screen.getByRole('button', { name: /Third Term/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/exams/e1' })
+  })
+
+  it('shows nothing when the school has no problems or the server cannot check yet', async () => {
+    svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items: [], unchecked: [] })
+    renderPage()
+    await screen.findByRole('region', { name: 'In this order' })
+    expect(screen.queryByRole('region', { name: /Needs your attention/ })).not.toBeInTheDocument()
+  })
+
+  it('says when a check could not run instead of calling the school clear', async () => {
+    svc.attention.mockResolvedValue({ schoolId: 'school-hill', academicYearId: 'y-1', checkedDates: [], items: [], unchecked: ['inactive_teacher'] })
+    renderPage()
+    expect(await screen.findByText(/Some setup checks could not run/)).toBeInTheDocument()
   })
 })

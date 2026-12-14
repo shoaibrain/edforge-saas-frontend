@@ -129,7 +129,12 @@ export function useRecordBulkSectionAttendance() {
       const b = summarizeByBucket(variables.records.map((r) => r.status))
       const tardy = variables.records.filter((r) => r.status === 'late').length
       const counts = { present: b.present - tardy, late: tardy, absent: b.absent, excused: b.excused }
-      if (result.errors.length > 0) {
+      // Per-row outcomes (edforge#1659): the roll call names who wasn't saved and why.
+      const notSaved = result.outcomes
+        ? result.outcomes.filter((o) => !['created', 'updated', 'cleared', 'unchanged'].includes(o.result)).length
+        : result.errors.length
+      if (notSaved > 0 && result.outcomes) return
+      if (notSaved > 0) {
         toast.warning(String(i18n.t('academics:classrooms.toasts.attendancePartly', { ...counts, errors: result.errors.length })))
       } else {
         toast.success(String(i18n.t('academics:classrooms.toasts.attendanceSaved', { ...counts, count: result.totalProcessed, n: result.totalProcessed })))

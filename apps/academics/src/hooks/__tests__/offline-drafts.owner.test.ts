@@ -54,6 +54,7 @@ describe('sendStoredRollCalls', () => {
         { studentId: 's1', status: 'absent', notes: undefined, excuseReason: undefined },
         { studentId: 's2', status: 'present', notes: undefined, excuseReason: undefined },
       ],
+      mutationId: expect.any(String),
     })
     expect(unsentRollCallKeys()).toEqual([])
   })

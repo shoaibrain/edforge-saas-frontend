@@ -323,7 +323,9 @@
       "draftInvoices_other": "{{n}} invoices not issued yet",
       "overdueAccounts_one": "{{n}} account late 31+ days",
       "overdueAccounts_other": "{{n}} accounts late 31+ days",
-      "setup": "Set up your school · {{done}} of {{total}} done"
+      "setup": "Set up your school · {{done}} of {{total}} done",
+      "setupProblems_one": "{{n}} setup problem needs you",
+      "setupProblems_other": "{{n}} setup problems need you"
     },
     "day": {
       "title": "Your day",

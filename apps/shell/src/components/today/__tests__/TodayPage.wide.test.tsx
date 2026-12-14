@@ -39,6 +39,7 @@ const data = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: data.user }) }))
+vi.mock('../../../hooks/useSetupAttention', () => ({ useSetupAttention: () => ({ data: { items: [], unchecked: [] }, isError: false }) }))
 vi.mock('../../../hooks/useMySections', () => ({ useMySections: () => data.mine }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../../lib/shell-context', () => ({
