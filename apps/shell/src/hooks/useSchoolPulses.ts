@@ -63,6 +63,12 @@ export interface SchoolPulse {
 
 const base = { staleTime: 2 * 60 * 1000, refetchOnWindowFocus: false, retry: retryTransient(2) } as const
 
+/** An unmarked or unreadable day is a gap in the line, not a 0% day (edforge#1769); older servers send no dayState, so a day with nothing recorded counts as unmarked. */
+function hasMarks(d: DailyAttendanceSummary): boolean {
+  if (d.dayState) return d.dayState === 'recorded'
+  return (d.totalRecorded ?? 1) > 0
+}
+
 export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<string>, withMoney: boolean): Record<string, SchoolPulse> {
   const timeZone = useSettings().timezone
   const today = schoolToday(timeZone)
@@ -137,6 +143,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       studentsInYear: rooms?.data ? rooms.data.reduce((sum, c) => sum + (c.currentEnrollment ?? 0), 0) : null,
       week: (trends[i]?.data ?? [])
         .filter((d) => d.date !== today || dayComplete)
+        .filter(hasMarks)
         .slice(-WEEK)
         .map((d) => d.attendanceRate),
       money: withMoney && owed?.ok ? { ...owed.paidSoFar, late: owed.late.amount } : null,

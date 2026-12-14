@@ -28,6 +28,7 @@ const RULE_CODES: ReadonlySet<string> = new Set<SectionRuleCode>([
   'SECTION_STAFF_CONFLICT',
   'SECTION_MEETING_DUPLICATE',
   'SECTION_MEETING_NOT_SCHOOL_DAY',
+  'SECTION_PERIOD_OUTSIDE_BELL',
   'SECTION_TEACHER_CLASH',
   'SECTION_ROOM_CLASH',
   'SECTION_CAPACITY_BELOW_ENROLLMENT',
@@ -45,6 +46,7 @@ const FIELD_OF_CODE: Record<string, SectionRuleField> = {
   SECTION_STAFF_CONFLICT: 'staff',
   SECTION_MEETING_DUPLICATE: 'meetings',
   SECTION_MEETING_NOT_SCHOOL_DAY: 'meetings',
+  SECTION_PERIOD_OUTSIDE_BELL: 'meetings',
   SECTION_TEACHER_CLASH: 'meetings',
   SECTION_ROOM_CLASH: 'locationId',
   SECTION_CAPACITY_BELOW_ENROLLMENT: 'maxEnrollment',
@@ -73,6 +75,8 @@ export function sectionIssueText(issue: SectionRuleIssue, t: Translate, ctx: Sec
       return k('meetingDuplicate', when(issue.meta))
     case 'SECTION_MEETING_NOT_SCHOOL_DAY':
       return k('meetingNotSchoolDay', when(issue.meta))
+    case 'SECTION_PERIOD_OUTSIDE_BELL':
+      return k('periodOutsideBell', { bell: issue.meta?.bellScheduleName ?? '' })
     case 'SECTION_TEACHER_CLASH':
       return k('teacherClash', { ...when(issue.meta), teacher: ctx.staffName(issue.meta.staffId), classroom: ctx.classroomName(issue.meta.sectionId) })
     case 'SECTION_ROOM_CLASH':

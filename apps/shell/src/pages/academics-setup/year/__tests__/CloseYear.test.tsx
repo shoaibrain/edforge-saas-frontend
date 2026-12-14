@@ -24,7 +24,7 @@ const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 
 vi.mock('@edforge/abac', () => {
   const allowed = (_action: string, resource: string) => perms[resource] ?? true
-  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+  return { useAcadFlag: () => false, usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
 })
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,

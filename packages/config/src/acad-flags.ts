@@ -36,6 +36,9 @@ export const ACAD_UI_FLAGS = {
   acadExamScoreEnrollment: 'off',
   acadImportRepeatedRows: 'off',
   acadImportReturningMatch: 'off',
+  acadCalendarBlockPatch: 'off',
+  acadSectionAttendanceVersioning: 'off',
+  acadAttendanceConflictResolve: 'off',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS

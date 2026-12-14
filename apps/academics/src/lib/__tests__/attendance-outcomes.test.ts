@@ -47,4 +47,9 @@ describe('sortOutcomes (edforge#1659)', () => {
       'classrooms.progress.roll.outcome.retrying: Fulmaya',
     ])
   })
+
+  it('names rows refused because the classroom does not meet (edforge#1767)', () => {
+    const s = sortOutcomes(['c'], { outcomes: [{ studentId: 'c', result: 'refused', code: 'ATTENDANCE_SECTION_NOT_MEETING' }] })
+    expect(outcomeLines(s, (id) => names[id], t)).toEqual(['classrooms.progress.roll.outcome.notMeeting: Chetana'])
+  })
 })

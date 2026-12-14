@@ -38,6 +38,10 @@ export interface DailyAttendanceSummary {
   late: number
   excused: number
   attendanceRate: number
+  /** edforge#1769, absent on older servers: a day with no record is not a 0% day. */
+  dayState?: 'recorded' | 'unmarked' | 'unavailable'
+  expectedRate?: number | null
+  markedRate?: number | null
   /** Today by grade code; `recordedCount` is absent on older servers. */
   byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number; recordedCount?: number }>
 }

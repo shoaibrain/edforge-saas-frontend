@@ -103,6 +103,27 @@ describe('MonthlyReport', () => {
     expect(within(list).getByText('No reporting ID: 1 students')).toBeInTheDocument()
   })
 
+  it('warns that the month is incomplete and lists the anomalies (edforge#1769)', async () => {
+    getReport.mockImplementation(async (_s: string, _y: string, calendarMonth: string) => ({
+      ...report(calendarMonth),
+      complete: false,
+      anomalies: { orphanRecords: 2, outOfSpanRecords: 0, offCalendarRecords: 1, pendingStudents: 0, undatedExitStudents: 0 },
+      totals: { attendedDays: 39, expectedRate: 72.2, markedRate: 86.7, coveragePct: 83.3 },
+    }))
+    wrap()
+    expect(await screen.findByText("This month's figures are not complete")).toBeInTheDocument()
+    expect(screen.getByText('Attendance records for students who are not enrolled this year: 2')).toBeInTheDocument()
+    expect(screen.getByText('Attendance records on days that are not school days: 1')).toBeInTheDocument()
+    expect(screen.getByText('Days attended')).toBeInTheDocument()
+    expect(screen.getByText('72.2%')).toBeInTheDocument()
+  })
+
+  it('shows no incomplete notice when the server says nothing or says complete', async () => {
+    wrap()
+    await screen.findByRole('table')
+    expect(screen.queryByText("This month's figures are not complete")).not.toBeInTheDocument()
+  })
+
   it('never names a reporting body', () => {
     const { container } = wrap()
     expect(container.textContent).not.toMatch(/IEMIS|Flash/i)

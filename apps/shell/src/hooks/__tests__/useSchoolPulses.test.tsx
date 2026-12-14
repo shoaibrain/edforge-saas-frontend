@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { schoolToday } from '@edforge/date-utils'
 
-const state = vi.hoisted(() => ({ taken: 1, summary: true, calls: [] as string[] }))
+const state = vi.hoisted(() => ({ taken: 1, summary: true, calls: [] as string[], gaps: [] as Array<Record<string, unknown>> }))
 
 vi.mock('../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'Asia/Kathmandu' }) }))
 vi.mock('../../services/home.service', async (importOriginal) => ({
@@ -43,6 +43,7 @@ vi.mock('../../services/home.service', async (importOriginal) => ({
     const today = schoolToday('Asia/Kathmandu')
     return [
       ...Array.from({ length: 7 }, (_, i) => ({ date: `2026-11-${String(20 + i).padStart(2, '0')}`, attendanceRate: 90 + i })),
+      ...state.gaps,
       { date: today, attendanceRate: 40 },
     ]
   },
@@ -63,7 +64,7 @@ function read() {
 }
 
 beforeEach(() => {
-  Object.assign(state, { taken: 1, summary: true, calls: [] })
+  Object.assign(state, { taken: 1, summary: true, calls: [], gaps: [] })
 })
 
 describe('useSchoolPulses (S12-03)', () => {
@@ -82,6 +83,17 @@ describe('useSchoolPulses (S12-03)', () => {
   })
 
   it('leaves today’s point off the week’s line while classrooms are still to mark', async () => {
+    const result = read()
+    await waitFor(() => expect(result.current.s1.week).toHaveLength(7))
+    expect(result.current.s1.week).toEqual([90, 91, 92, 93, 94, 95, 96])
+  })
+
+  it('leaves unmarked and unreadable days out of the line instead of plotting 0% (edforge#1769)', async () => {
+    state.gaps = [
+      { date: '2026-11-27', attendanceRate: 0, dayState: 'unmarked' },
+      { date: '2026-11-28', attendanceRate: 0, dayState: 'unavailable' },
+      { date: '2026-11-29', attendanceRate: 0, totalRecorded: 0 },
+    ]
     const result = read()
     await waitFor(() => expect(result.current.s1.week).toHaveLength(7))
     expect(result.current.s1.week).toEqual([90, 91, 92, 93, 94, 95, 96])

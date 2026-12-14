@@ -59,6 +59,13 @@ function fromCode(code: string, payload: Record<string, unknown>): SchedulingErr
     }
     case 'BELL_NO_CLASS_PERIOD':
       return { key: `${NS}noClassPeriod` }
+    case 'BELL_PERIODS_OVERLAP': {
+      const [a, b] = (Array.isArray(meta.periods) ? meta.periods : []).map((p) => record(p))
+      const named = (p: Record<string, unknown> | undefined) => (p && typeof p.classPeriodName === 'string' ? p.classPeriodName : '')
+      const timed = (p: Record<string, unknown> | undefined) => (p && typeof p.startTime === 'string' && typeof p.endTime === 'string' ? `${p.startTime}–${p.endTime}` : '')
+      if (!named(a) || !named(b)) return { key: `${NS}periodsOverlapUnnamed` }
+      return { key: `${NS}periodsOverlap`, values: { first: named(a), firstTime: timed(a), second: named(b), secondTime: timed(b) } }
+    }
     case 'BELL_NAME_TAKEN':
       return { key: `${NS}nameTaken` }
     case 'BELL_WRITE_CONTENDED':

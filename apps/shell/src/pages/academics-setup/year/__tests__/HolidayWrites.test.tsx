@@ -22,12 +22,12 @@ import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-u
 import { blocks2083, SCHOOL, TODAY, YEAR_ID } from './fixtures'
 import { servePlanner } from './planner-server'
 
-const perms = vi.hoisted(() => ({ calendar: true }))
+const perms = vi.hoisted(() => ({ calendar: true, atomic: false }))
 const nav = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn(), rerender: null as null | (() => void) }))
 
 vi.mock('@edforge/abac', () => {
   const allowed = (action: string, resource: string) => (resource === 'calendar' ? perms.calendar : true)
-  return { usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
+  return { useAcadFlag: () => perms.atomic, usePermission: allowed, usePermissionCheck: () => (ctx: { action: string; resource: string }) => allowed(ctx.action, ctx.resource) }
 })
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => nav.search,
@@ -100,6 +100,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`))
   broadcastSchoolChange(SCHOOL, 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' })
   perms.calendar = true
+  perms.atomic = false
   nav.search = {}
   setDesktop({ width: 1280, height: 800 })
 })
@@ -291,6 +292,33 @@ describe('edit', () => {
       },
     ])
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('with acadCalendarBlockPatch on, shortens Dashain with one atomic PATCH (edforge#1765)', async () => {
+    perms.atomic = true
+    const api = servePlanner({ blocks: blocks2083().map((b) => (b.blockId === 'hol-dashain' ? { ...b, version: 4 } : b)) })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 8) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]).toEqual({
+      method: 'PATCH',
+      path: `${BLOCKS}/hol-dashain?schoolId=${SCHOOL}`,
+      body: { startDate: bs(7, 1), endDate: bs(7, 8), childEventType: 'holiday', expectedVersion: 4 },
+    })
+  })
+
+  it('with acadCalendarBlockPatch on, a 409 BLOCK_VERSION_CONFLICT asks for a reload', async () => {
+    perms.atomic = true
+    const api = servePlanner({ blocks: blocks2083() })
+    api.answer('PATCH', `${BLOCKS}/hol-dashain.*`, { status: 409, body: { errorCode: 'BLOCK_VERSION_CONFLICT', message: 'stale', details: { currentVersion: 5 } } })
+    renderPage()
+    const panel = await openHoliday('Dashain')
+    fireEvent.change(within(panel).getByLabelText('To'), { target: { value: bs(7, 8) } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
+    expect(await within(panel).findByText(/Someone else changed this holiday/)).toBeInTheDocument()
+    expect(api.writes.map((w) => w.method)).toEqual(['PATCH'])
   })
 
   it('turns Dashain into a break on the same days without a 409 from the server', async () => {

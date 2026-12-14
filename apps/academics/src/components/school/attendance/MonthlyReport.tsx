@@ -17,6 +17,7 @@ import { Button, Input, SegmentedControl, Select, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { getCalendarDays, getMonthlyAttendanceReport, parseApiError } from '../../../services/academics.service'
+import { ReportIncomplete } from './ReportIncomplete'
 import { NOT_READY_CODES, downloadMonthlyReport } from './report-download'
 import { BS_MONTH_NAMES_EN as BS_MONTH_NAMES } from '@edforge/date-utils'
 import { sortGradeCodes } from '../../../schemas/course.form'
@@ -213,6 +214,7 @@ export function MonthlyReport({
                   </>
                 )}
               </div>
+              {report.data && <ReportIncomplete report={report.data} />}
               {report.isLoading ? (
                 <div className="h-48 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
               ) : report.isError ? (
@@ -245,7 +247,9 @@ export function MonthlyReport({
                         g.shownRows.map((r) => (
                           <div key={r.studentId} role="row" className={cn(COLS, 'min-w-max border-t border-[rgb(var(--border-secondary))] px-4 py-2 pl-8 text-[rgb(var(--text-secondary))]')}>
                             <span role="cell" className="truncate text-[rgb(var(--text-primary))]">{r.studentName ?? r.studentId}</span>
-                            <span role="cell" className="tabular-nums">{r.totalSchoolDays}</span>
+                            <span role="cell" className="tabular-nums" title={r.coveragePct != null ? `${r.coveragePct}%` : undefined}>
+                              {r.schoolDays !== undefined && r.schoolDays > r.totalSchoolDays && r.coveragePct != null ? t('school.report.totals.daysOf', { recorded: r.totalSchoolDays, expected: r.schoolDays }) : r.totalSchoolDays}
+                            </span>
                             <span role="cell" className="tabular-nums">{r.presentDays}</span>
                             <span role="cell" className={cn('tabular-nums', r.absentDays > 0 && 'font-semibold text-[rgb(var(--state-danger-fg))]')}>{r.absentDays}</span>
                             <span role="cell" className="tabular-nums">{r.excusedDays}</span>
@@ -276,6 +280,10 @@ export function MonthlyReport({
                 [t('school.report.month'), bs ? `${monthName(month)} · ${span(month)}` : monthName(month)],
                 [t('school.report.schoolDays'), t('school.report.onCalendar', { count: schoolDays })],
                 ...(report.data ? [[t('school.report.through'), longDate(report.data.throughDate.slice(0, 10), calendarSystem)]] : []),
+                ...(report.data?.totals?.attendedDays !== undefined ? [[t('school.report.totals.attended'), fmt(report.data.totals.attendedDays)]] : []),
+                ...(report.data?.totals?.expectedRate != null ? [[t('school.report.totals.expectedRate'), rate(report.data.totals.expectedRate)]] : []),
+                ...(report.data?.totals?.markedRate != null ? [[t('school.report.totals.markedRate'), rate(report.data.totals.markedRate)]] : []),
+                ...(report.data?.totals?.coveragePct != null ? [[t('school.report.totals.coverage'), rate(report.data.totals.coveragePct)]] : []),
                 [t('school.report.format'), t('school.report.formatValue')],
                 [t('school.report.gradeNames'), t('school.report.gradeNamesValue')],
               ].map(([k, v]) => (

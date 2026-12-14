@@ -96,4 +96,16 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
     await user.click(await screen.findByRole('button', { name: 'Clear and save' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't clear 1: Aafrin Khatun", { description: 'This classroom is closed. Reopen it to make changes.' }))
   })
+
+  it('words a clear refused because the classroom does not meet that day (edforge#1767)', async () => {
+    const user = userEvent.setup()
+    del.mockRejectedValue(Object.assign(new Error('no'), {
+      response: { status: 400, data: { statusCode: 400, errorCode: 'BAD_REQUEST', code: 'ATTENDANCE_SECTION_NOT_MEETING', message: 'x', timestamp: 't', requestId: 'r', path: '/academics/section-attendance' } },
+    }))
+    renderStep()
+    await user.click(await savedPresent('Aafrin Khatun'))
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
+    await user.click(await screen.findByRole('button', { name: 'Clear and save' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't clear 1: Aafrin Khatun", { description: 'This classroom does not meet on that day, so attendance cannot be taken for it.' }))
+  })
 })
