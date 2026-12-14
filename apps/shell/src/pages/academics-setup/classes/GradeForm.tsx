@@ -24,7 +24,7 @@ import { cn, focusRing } from '@edforge/ui'
 import type { ClassesData } from './useClassesData'
 import type { GradeDraft } from './useGradeDraft'
 import { ShiftChoice, useShiftCards } from './ShiftChoice'
-import { NEW_CLASSROOM_HREF, SHIFT_TONE, SaveError, classroomHref, hoursText, useClassesText } from './parts'
+import { NEW_CLASSROOM_HREF, newClassroomSearch, SHIFT_TONE, SaveError, classroomHref, hoursText, useClassesText } from './parts'
 
 export interface GradeFormProps {
   data: ClassesData
@@ -141,6 +141,7 @@ export function GradeForm({ data, draft, yearName, onCancel }: GradeFormProps) {
             <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] pt-3">
               <Link
                 to={NEW_CLASSROOM_HREF}
+                search={newClassroomSearch(draft.code) as never}
                 aria-label={k('form.addClassroomLabel', { name: draft.shownName || k('form.thisGrade') })}
                 className={cn(
                   'inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[rgb(var(--crayon-teal-soft))] px-3 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]',

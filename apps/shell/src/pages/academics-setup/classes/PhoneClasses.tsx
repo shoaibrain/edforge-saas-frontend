@@ -12,7 +12,7 @@ import type { ClassesViewProps } from './DeskClasses'
 import { checkHref, checkText } from './DeskClasses'
 import type { GradeRow } from './grades'
 import { groupByStage } from './stages'
-import { Bubble, NEW_CLASSROOM_HREF, ShiftIcon, StageIcon, stageSpan, useClassesText } from './parts'
+import { Bubble, NEW_CLASSROOM_HREF, newClassroomSearch, ShiftIcon, StageIcon, stageSpan, useClassesText } from './parts'
 
 const ALL = 'all'
 
@@ -50,7 +50,7 @@ function Row({ row, first, canEdit, onOpen }: { row: GradeRow; first: boolean; c
   const cls = cn('flex min-h-13 w-full items-center gap-2.5 px-3 py-1.5 text-left', !first && 'border-t border-[rgb(var(--separator))]')
   if (!canEdit) {
     return row.classrooms?.length === 0 ? (
-      <Link to={NEW_CLASSROOM_HREF} className={cn(cls, focusRing)}>
+      <Link to={NEW_CLASSROOM_HREF} search={newClassroomSearch(row.code) as never} className={cn(cls, focusRing)}>
         {body}
       </Link>
     ) : (

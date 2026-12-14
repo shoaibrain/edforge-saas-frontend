@@ -12,6 +12,7 @@ import { SCHOOL_READ_STALE_MS } from '@edforge/api-client/school-reads'
 import { useEffect, useMemo } from 'react'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { isCode, isRefusal, retryTransient } from '@edforge/api-client/errors'
+import { readApiError } from '@edforge/api-client'
 import { isSchoolLead } from '@edforge/abac'
 import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -19,6 +20,7 @@ import { staffCantSignInFromSummary, type DashboardSummary } from '@edforge/type
 import { LOW_ATTENDANCE_THRESHOLD, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { academicYearLabel, addIsoDays, localDigits, schoolDateParts, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
+import { apiGet } from '../lib/api'
 import { useSettings } from '../lib/shell-context'
 import { useAuthStore } from '../stores/auth.store'
 import {
@@ -44,7 +46,7 @@ import {
   classroomsWithoutClasswork,
   classroomName,
 } from '../services/home.service'
-import { classesToday, effectiveAttendanceMode, examResultsReady } from '../lib/today-cards'
+import { classesToday, effectiveAttendanceMode, examResultsReady, type CalendarAhead } from '../lib/today-cards'
 import type { AttendancePolicy, StaffSummaryDto } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -789,6 +791,38 @@ export function useClassesNotMarkedCount(schoolId: string | null, whose: 'school
     const own = new Set(mine.items.map((s) => s.sectionId))
     return counted.filter((s) => !s.isComplete && own.has(s.sectionId)).length
   }, [schoolId, whose, inferred, overview.data, overview.error, overview.isError, classrooms.data, classrooms.isError, mine])
+}
+
+const CALENDAR_AHEAD_DAYS = 30
+
+/**
+ * The next month of the school calendar for leader Today (R4B-9): its blocks,
+ * exams and today's staff leave, one read. Coming up and Staff away are made
+ * from it; a 404 (no current year) answers nothing ahead.
+ */
+export function useCalendarAhead(schoolId: string | null, enabled: boolean, today: string): { data: CalendarAhead | undefined; isLoading: boolean } {
+  const query = useQuery({
+    queryKey: ['home', 'calendar-ahead', schoolId, today] as const,
+    queryFn: async (): Promise<CalendarAhead> => {
+      try {
+        return await apiGet<CalendarAhead>('/academics/attendance/school-calendar', {
+          schoolId: schoolId!,
+          from: today,
+          to: addIsoDays(today, CALENDAR_AHEAD_DAYS),
+          include: 'blocks,exams,leave',
+        })
+      } catch (err) {
+        if (readApiError(err).status === 404) return {}
+        throw err
+      }
+    },
+    enabled: enabled && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+    retryDelay,
+  })
+  return { data: query.data, isLoading: query.isLoading && enabled }
 }
 
 /**
