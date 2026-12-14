@@ -1048,6 +1048,7 @@
       "setUpBar": "{{ready}} तयार, {{missing}} मा एउटा चरण बाँकी",
       "everyone": "यहाँ काम गर्ने सबै",
       "workingToday2": "आज काममा",
+      "noSchoolToday": "आज विद्यालय बन्द",
       "ofOnStaff2": "{{n}} कर्मचारीमध्ये",
       "leftThisYear_one": "यो वर्ष {{n}} जना छाडे",
       "leftThisYear_other": "यो वर्ष {{n}} जना छाडे",

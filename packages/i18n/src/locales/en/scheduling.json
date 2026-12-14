@@ -251,6 +251,7 @@
       "progress": "{{done}} of {{total}} done",
       "allDone": "Everything on this list is done",
       "allDoneBody": "New problems show here as soon as the app finds them.",
+      "askLeader": "Ask a principal to check the problems in your school's setup. They see them on this page.",
       "firstHeader": "Do these first",
       "firstFooter": "Classes can't run as planned until these are fixed. Only the school can choose how.",
       "checkHeader": "Worth a check",

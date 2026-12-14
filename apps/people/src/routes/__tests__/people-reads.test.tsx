@@ -29,7 +29,8 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useIsTenantAdmin: () => true, useIsSchoolLead: () => true, usePermission: () => true }))
+const who = vi.hoisted(() => ({ admin: true }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useIsTenantAdmin: () => who.admin, useIsSchoolLead: () => true, usePermission: () => true }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('@edforge/config/account-sheet', () => ({ openAccountSheet: vi.fn() }))
 vi.mock('@edforge/date-utils', async (orig) => ({
@@ -120,6 +121,21 @@ describe('People reads per route, desktop (S4-02)', () => {
     renderAt(<Overview />)
     await settle()
     expect(log()).toEqual([WINDOW, '/staff', '/users'].sort())
+  })
+
+  it('/people and /people/staff for a principal: no GET /users, which only an organization admin may read', async () => {
+    who.admin = false
+    try {
+      renderAt(<Overview />)
+      await settle()
+      expect(log()).toEqual([WINDOW, '/staff'].sort())
+      cleanup()
+      renderAt(<StaffPage />)
+      await settle()
+      expect(log()).not.toContain('/users')
+    } finally {
+      who.admin = true
+    }
   })
 
   it('/people/staff: the list shows leave, classrooms and logins, so it reads each once (no audit)', async () => {

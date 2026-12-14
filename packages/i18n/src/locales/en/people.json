@@ -1048,6 +1048,7 @@
       "setUpBar": "{{ready}} set up, {{missing}} missing a step",
       "everyone": "everyone who works here",
       "workingToday2": "Working today",
+      "noSchoolToday": "No school today",
       "ofOnStaff2": "of {{n}} on staff",
       "leftThisYear_one": "{{n}} left this year",
       "leftThisYear_other": "{{n}} left this year",

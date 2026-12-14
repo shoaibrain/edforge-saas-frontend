@@ -32,6 +32,7 @@ export function AttendanceCard({
   calendar,
   locale,
   onOpenDay,
+  takenElsewhere = false,
   t,
 }: {
   rate30: number | null
@@ -43,6 +44,8 @@ export function AttendanceCard({
   calendar: string
   locale: string
   onOpenDay?: (date: string) => void
+  /** The school takes attendance once a day and this class does not keep that register. */
+  takenElsewhere?: boolean
   t: Translate
 }) {
   const taken = days.filter((d) => d.taken)
@@ -59,6 +62,9 @@ export function AttendanceCard({
           <span className="text-sm font-semibold text-[rgb(var(--state-warning-fg))]">{t('classrooms.progress.attendance.under', { count: lowCount, pct: linePct })}</span>
         )}
       </div>
+      {takenElsewhere ? (
+        <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.attendance.takenElsewhere')}</p>
+      ) : (
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.attendance.tenDays')}</span>
@@ -108,6 +114,7 @@ export function AttendanceCard({
           {calendarMissing ? t('classrooms.progress.attendance.noCalendar') : t('classrooms.progress.attendance.stripNote', { pct: linePct })}
         </p>
       </div>
+      )}
     </section>
   )
 }

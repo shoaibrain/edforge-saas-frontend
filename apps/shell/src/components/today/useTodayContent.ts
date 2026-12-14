@@ -315,8 +315,8 @@ export function useTeacherToday(
 
     let upNext: UpNextCard
     if (loading) upNext = { state: 'loading' }
-    else if (sections.length === 0) upNext = { state: 'no_classes' }
     else if (today.status === 'no_school') upNext = { state: 'no_school' }
+    else if (sections.length === 0) upNext = { state: 'no_classes' }
     else if (day?.next) {
       const n = day.next
       upNext = { state: 'next', sectionId: n.sectionId, name: n.name, subject: n.subject, room: n.room, start: n.start, end: n.end, take: n.roll !== undefined && n.roll !== 'taken' }

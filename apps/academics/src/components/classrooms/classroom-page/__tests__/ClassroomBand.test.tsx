@@ -58,6 +58,7 @@ const loading: ClassroomGlance = {
   topic: undefined,
   timetable: undefined,
   term: undefined,
+  examPaper: undefined,
   marks: undefined,
   month: undefined,
 }
@@ -113,7 +114,7 @@ describe('ClassroomBand', () => {
     await userEvent.click(within(band).getByRole('link', { name: 'Take attendance' }))
     expect(go).toHaveBeenLastCalledWith({ tab: 'progress', mode: 'attendance' })
     await userEvent.click(within(band).getByRole('link', { name: 'Enter marks' }))
-    expect(go).toHaveBeenLastCalledWith({ tab: 'progress', mode: 'marks' })
+    expect(navigate).toHaveBeenLastCalledWith({ search: { tab: 'progress', mode: 'marks' } })
     await userEvent.click(within(band).getByRole('link', { name: 'See who' }))
     expect(go).toHaveBeenLastCalledWith({ tab: 'people' })
   })
@@ -124,6 +125,22 @@ describe('ClassroomBand', () => {
     expect(screen.getAllByText(/Bibah Panchami/).length).toBeGreaterThan(0)
     expect(screen.getByText('No school')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).toBeNull()
+  })
+
+  it('sends Enter marks to the paper for this class in the term exam when there is one', async () => {
+    glance = { ...full, examPaper: { kind: 'paper', examId: 'ex-1', examCourseId: 'ec-1', grade: '7' } }
+    renderBand()
+    await userEvent.click(within(screen.getByRole('region', { name: 'Science today' })).getByRole('link', { name: 'Enter marks' }))
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/exams/$examId', params: { examId: 'ex-1' }, search: { tab: 'marks', paper: 'ec-1', section: 'sec', grade: '7' } })
+  })
+
+  it('keeps the term sheet and says the exam has no paper for this class', async () => {
+    glance = { ...full, examPaper: { kind: 'noPaper' } }
+    renderBand()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(within(band).getByText('The term exam has no paper for this class yet')).toBeInTheDocument()
+    await userEvent.click(within(band).getByRole('link', { name: 'Enter marks' }))
+    expect(navigate).toHaveBeenLastCalledWith({ search: { tab: 'progress', mode: 'marks' } })
   })
 
   it('once today is taken, says how many came and links to the register', () => {

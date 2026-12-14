@@ -13,7 +13,7 @@ import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-clien
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
-import { useIsSchoolLead } from '@edforge/abac'
+import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
@@ -110,12 +110,15 @@ export function useSchoolDays(schoolId: string | null | undefined): number[] {
   return days.length ? days : defaultSchoolDays(archetype)
 }
 
-/** Whether the school is shut on `day`: its weekly day off, or a holiday or closure on its calendar. */
-export function useSchoolClosed(schoolId: string | null | undefined, day: string): boolean {
+/**
+ * Whether the school is shut on `day`: its weekly day off, or a holiday or closure on its calendar.
+ * `readCalendar: false` uses the calendar only when it is already cached, so the page makes no request for it.
+ */
+export function useSchoolClosed(schoolId: string | null | undefined, day: string, readCalendar = true): boolean {
   const schoolDays = useSchoolDays(schoolId)
   const calendar = useQuery<{ isHoliday?: boolean; isInstructionalDay?: boolean } | null>({
     queryKey: ['calendar-dates', schoolId ?? '', 'range', day, day],
-    enabled: !!schoolId && !!day,
+    enabled: readCalendar && !!schoolId && !!day,
     staleTime: SCHOOL_READ_STALE_MS,
     retry: false,
     queryFn: async () => {
@@ -164,7 +167,7 @@ interface UserRow {
   schoolRoles?: Array<{ schoolId: string; roles?: string[]; role?: string }>
 }
 
-/** The school's user accounts (GET /users?schoolId): invites, last sign-in, 2-step and sign-in roles. Leaders only. */
+/** The school's user accounts (GET /users?schoolId): invites, last sign-in, 2-step and sign-in roles. Organization admins only: the server refuses anyone else. */
 export function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
   return useQuery<Map<string, AccountInfo>>({
     queryKey: peopleKeys.accounts(schoolId ?? ''),
@@ -226,7 +229,7 @@ export interface RosterReads {
   leave?: boolean
   /** This year's classrooms: teaching load, the classrooms fact and its flag. */
   classrooms?: boolean
-  /** The school's user accounts (leaders only): last invite, last sign-in, 2-step, sign-in roles. */
+  /** The school's user accounts (organization admins only): last invite, last sign-in, 2-step, sign-in roles. */
   accounts?: boolean
 }
 
@@ -247,7 +250,8 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
   const readsLeave = isLead && !!reads.leave
   const leave = useSchoolLeave(schoolId, window.from, window.to, readsLeave)
   const sections = useSchoolSections(schoolId, year?.yearId, !!reads.classrooms)
-  const accounts = useSchoolAccounts(schoolId, isLead && !!reads.accounts)
+  const isAdmin = useIsTenantAdmin()
+  const accounts = useSchoolAccounts(schoolId, isAdmin && !!reads.accounts)
   const rows = useMemo(
     () =>
       buildRoster({

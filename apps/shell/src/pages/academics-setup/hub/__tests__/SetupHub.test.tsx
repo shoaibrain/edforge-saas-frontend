@@ -23,6 +23,7 @@ const svc = vi.hoisted(() => ({
   locations: vi.fn(),
   attention: vi.fn(),
   grades: ['1', '2', '3'] as string[],
+  open: null as number | null,
 }))
 
 vi.mock('@edforge/abac', () => ({
@@ -40,7 +41,7 @@ vi.mock('@/lib/shell-context', () => ({
   useActiveSchool: () => ({ activeSchoolId: 'school-hill', activeSchool: { name: 'Hill School' } }),
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' }),
 }))
-vi.mock('@/hooks/useHomeData', () => ({ homeKeys: { overview: (...k: string[]) => ['home', 'overview', ...k] } }))
+vi.mock('@/hooks/useHomeData', () => ({ homeKeys: { overview: (...k: string[]) => ['home', 'overview', ...k] }, useYearClassroomCount: () => svc.open }))
 vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year, getAcademicsOverview: svc.overview }))
 vi.mock('@/services/shift-profile.service', () => ({ getShiftProfile: svc.profile }))
 vi.mock('@/services/location.service', () => ({ getLocations: svc.locations }))
@@ -88,6 +89,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   perms.granted = new Set(['view:scheduling', 'edit:scheduling', 'edit:calendar'])
   svc.grades = ['1', '2', '3']
+  svc.open = null
   serve()
   setDesktop({ width: 1440, height: 900 })
 })
@@ -104,6 +106,20 @@ describe('access', () => {
     expect(screen.getByText(/can't see this school's setup/)).toBeInTheDocument()
     expect(svc.year).not.toHaveBeenCalled()
     expect(svc.locations).not.toHaveBeenCalled()
+  })
+
+  it('does not run the leader-only problem check for a teacher, and says to ask a principal', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText(/Ask a principal to check the problems/)).toBeInTheDocument()
+    expect(svc.attention).not.toHaveBeenCalled()
+  })
+
+  it('counts the open classes Today counts, not the overview total that includes a closed class', async () => {
+    serve({ classrooms: 5 })
+    svc.open = 4
+    renderPage()
+    expect(await screen.findByText(/3 grades · 4 classes/)).toBeInTheDocument()
   })
 
   it('opens for someone who can only change the calendar', async () => {

@@ -15,7 +15,6 @@ import {
   Users,
   AlertCircle,
   Check,
-  PenLine,
   LayoutDashboard,
   FileText,
   TrendingUp,
@@ -23,7 +22,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { BandAction, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { courseKeys, useCourse } from '../../hooks/useCourses'
@@ -49,6 +48,7 @@ import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab
 import { useAcademicsI18n } from '../../lib/i18n'
 import { PhoneClassroom, type PhoneClassroomTab } from '../../components/classrooms/classroom-page/PhoneClassroom'
 import { PushedClassroomLoading } from '../../components/classrooms/classroom-page/PushedClassroom'
+import { EnterMarksAction } from '../../components/classrooms/classroom-page/EnterMarksAction'
 import { findCached } from '../../lib/classroom-glance'
 import type { SectionWave1 } from '../../types/wave1'
 
@@ -321,9 +321,7 @@ export function ClassroomDetailPage() {
         }
         secondary={
           markable ? (
-            <BandAction tone="neutral" icon={<PenLine className="h-4 w-4" />} onClick={() => navigate({ search: { tab: 'progress', mode: 'marks' } as never })}>
-              {t('classrooms.pushed.enterMarks')}
-            </BandAction>
+            <EnterMarksAction section={section} schoolId={schoolId} />
           ) : undefined
         }
         menu={actions}

@@ -9,6 +9,7 @@
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useEnterMarks } from './useEnterMarks'
 import { Check, PenLine } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
@@ -64,6 +65,7 @@ export function PushedClassroom({ section, schoolId, closed, canReopen, trailing
   const isOnStaff = useClassroomStaffWrite()
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
+  const enterMarks = useEnterMarks(section.sectionId, glance)
   const go = (search: Record<string, unknown>) => void navigate({ search: search as never })
   const subject = section.courseName?.trim() || section.courseCode || ''
   // One title rule (L-16, S3-20): the classroom's name, as on the desktop and every back link.
@@ -83,7 +85,7 @@ export function PushedClassroom({ section, schoolId, closed, canReopen, trailing
     courseId: section.courseId,
     teacherId: section.primaryTeacherId,
   })
-    ? { label: t('classrooms.pushed.enterMarks'), icon: PenLine, onPress: () => go({ tab: 'progress', mode: 'marks' }) }
+    ? { label: t('classrooms.pushed.enterMarks'), icon: PenLine, onPress: enterMarks }
     : undefined
 
   // Grade · class teacher, the same line as every width; pending until the course is read.

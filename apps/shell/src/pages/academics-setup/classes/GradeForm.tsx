@@ -30,10 +30,11 @@ export interface GradeFormProps {
   data: ClassesData
   draft: GradeDraft
   yearName: string
+  canAddClassroom: boolean
   onCancel: () => void
 }
 
-export function GradeForm({ data, draft, yearName, onCancel }: GradeFormProps) {
+export function GradeForm({ data, draft, yearName, canAddClassroom, onCancel }: GradeFormProps) {
   const { k } = useClassesText()
   const title = draft.adding ? k('form.addTitle') : k('form.editTitle')
   const stateLabels = { done: k('form.stepDone'), error: k('form.stepError') }
@@ -64,7 +65,7 @@ export function GradeForm({ data, draft, yearName, onCancel }: GradeFormProps) {
           draft.submit()
         }}
       >
-        <GuidedFormLayout rail={<Rail data={data} draft={draft} yearName={yearName} onCancel={onCancel} />}>
+        <GuidedFormLayout rail={<Rail data={data} draft={draft} yearName={yearName} canAddClassroom={canAddClassroom} onCancel={onCancel} />}>
           <SaveError error={draft.save.error} onConfirmOverlap={() => draft.submit(true)} />
 
           <FormStep
@@ -138,24 +139,26 @@ export function GradeForm({ data, draft, yearName, onCancel }: GradeFormProps) {
             stateLabels={stateLabels}
           >
             <ClassroomTable draft={draft} />
-            <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] pt-3">
-              <Link
-                to={NEW_CLASSROOM_HREF}
-                search={newClassroomSearch(draft.code) as never}
-                aria-label={k('form.addClassroomLabel', { name: draft.shownName || k('form.thisGrade') })}
-                className={cn(
-                  'inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[rgb(var(--crayon-teal-soft))] px-3 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]',
-                  focusRing,
-                )}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {k('form.addClassroom')}
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <span className="text-xs leading-4 text-[rgb(var(--text-tertiary))]">
-                {k('form.addClassroomNote')} <b className="font-semibold text-[rgb(var(--text-secondary))]">{k('form.addClassroomWhere')}</b>
-              </span>
-            </div>
+            {canAddClassroom && (
+              <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] pt-3">
+                <Link
+                  to={NEW_CLASSROOM_HREF}
+                  search={newClassroomSearch(draft.code) as never}
+                  aria-label={k('form.addClassroomLabel', { name: draft.shownName || k('form.thisGrade') })}
+                  className={cn(
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[rgb(var(--crayon-teal-soft))] px-3 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]',
+                    focusRing,
+                  )}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {k('form.addClassroom')}
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <span className="text-xs leading-4 text-[rgb(var(--text-tertiary))]">
+                  {k('form.addClassroomNote')} <b className="font-semibold text-[rgb(var(--text-secondary))]">{k('form.addClassroomWhere')}</b>
+                </span>
+              </div>
+            )}
             {!draft.row && draft.adding && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('form.classesAfter')}</p>}
           </FormStep>
         </GuidedFormLayout>

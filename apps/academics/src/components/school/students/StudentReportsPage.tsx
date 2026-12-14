@@ -20,6 +20,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { longDate } from '../../../lib/school-date'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAcademicYears, useCurrentAcademicYear, useSchoolProfile } from '../../../hooks/useSchool'
 import { useMovements } from '../../../hooks/useEnrollments'
 import { getEveryGuardian } from '../../../services/academics.service'
@@ -71,6 +72,7 @@ export function StudentReportsPage() {
   // NET-5 (#752): the roster only; the Students tab's rates, families and checks are not read here.
   const data = useAllStudents(schoolId)
   const { data: profile } = useSchoolProfile(schoolId)
+  const yearLabel = useYearLabel()
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(
     () => [...(yearsQuery.data ?? [])].sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? '')).map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: !!y.isCurrent, startDate: y.startDate, endDate: y.endDate })),
@@ -79,6 +81,7 @@ export function StudentReportsPage() {
   const [yearId, setYearId] = useState<string | null>(null)
   const year = years.find((y) => y.yearId === yearId) ?? years.find((y) => y.isCurrent) ?? years.at(0) ?? null
   const yearBs = year ? yearDigits(year.name) : null
+  const yearText = (year ? yearLabel(year) : '') || yearBs || ''
 
   const official = archetype === 'PABSON'
   const snapshotsQuery = useReportingSnapshots({ schoolId }, official && !!profile?.emisSchoolCode)
@@ -112,7 +115,7 @@ export function StudentReportsPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {RETURNS.map((r) => (
-                  <ReturnCard key={r.key} kind={r.key} templateId={r.templateId} yearBs={yearBs} latest={latestReturn(snapshots, r.templateId, yearBs)} schoolId={schoolId} students={data.students} canEdit={!!perms.edit} calendarSystem={calendarSystem} t={t} />
+                  <ReturnCard key={r.key} kind={r.key} templateId={r.templateId} yearBs={yearBs} yearText={yearText} latest={latestReturn(snapshots, r.templateId, yearBs)} schoolId={schoolId} students={data.students} canEdit={!!perms.edit} calendarSystem={calendarSystem} t={t} />
                 ))}
               </div>
             )}
@@ -126,12 +129,12 @@ export function StudentReportsPage() {
 
         {official && yearBs && list.length > 0 && (
           <section aria-labelledby="rep-subs-h" className="flex flex-col gap-3">
-            <H2 id="rep-subs-h">{t('school.students.report.submissions', { year: yearBs })}</H2>
+            <H2 id="rep-subs-h">{t('school.students.report.submissions', { year: yearText })}</H2>
             <ul className="flex flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-2xl bg-[rgb(var(--background-secondary))]">
               {list.map((s) => (
                 <li key={s.snapshotId} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                   <span className="min-w-0 flex-1">
-                    <b className="font-semibold text-[rgb(var(--text-primary))]">{t(`school.students.report.${s.templateId === 'IEMIS_NPL_CEHRD_FLASH_I' ? 'census' : 'outcomes'}.title`, { year: s.academicYearBs })}</b>
+                    <b className="font-semibold text-[rgb(var(--text-primary))]">{t(`school.students.report.${s.templateId === 'IEMIS_NPL_CEHRD_FLASH_I' ? 'census' : 'outcomes'}.title`, { year: s.academicYearBs === yearBs ? yearText : s.academicYearBs })}</b>
                     {s.superseded && <span className="text-[rgb(var(--text-tertiary))]"> {t('school.students.report.earlier')}</span>}
                     <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.report.rows', { count: s.rowCount ?? 0 })} · {t('school.students.report.madeOn', { date: longDate((s.generatedAt ?? s.createdAt).slice(0, 10), calendarSystem) })}</span>
                   </span>
@@ -151,6 +154,7 @@ function ReturnCard({
   kind,
   templateId,
   yearBs,
+  yearText,
   latest,
   schoolId,
   students,
@@ -161,6 +165,7 @@ function ReturnCard({
   kind: 'census' | 'outcomes'
   templateId: ReportingTemplateId
   yearBs: string
+  yearText: string
   latest: ReportingSnapshot | null
   schoolId: string
   students: Parameters<typeof censusCheck>[0]
@@ -200,7 +205,7 @@ function ReturnCard({
           <FileSpreadsheet className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 id={`rep-${kind}-h`} className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.report.${kind}.title`, { year: yearBs })}</h3>
+          <h3 id={`rep-${kind}-h`} className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.report.${kind}.title`, { year: yearText })}</h3>
           <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.report.${kind}.body`)}</p>
         </div>
         {status ? <Pill status={status} t={t} /> : <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--background-tertiary))] px-2.5 text-xs font-bold text-[rgb(var(--text-secondary))]">{t('school.students.report.status.none')}</span>}

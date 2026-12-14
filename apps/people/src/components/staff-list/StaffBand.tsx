@@ -13,9 +13,10 @@ import { HeadLink, Legend } from '../people-ui/kit'
 
 const FLAG_TONE: Record<StaffFlag, PulseTone> = { leftlogin: 'red', nologin: 'gold', invited: 'blue', noroom: 'violet', nophone: 'orange' }
 
-export function StaffBand({ counts, loading, flag, onFlag, onSeeAway }: {
+export function StaffBand({ counts, loading, closed = false, flag, onFlag, onSeeAway }: {
   counts: RosterCounts
   loading: boolean
+  closed?: boolean
   flag?: StaffFlag
   onFlag: (flag: StaffFlag) => void
   onSeeAway: () => void
@@ -28,8 +29,8 @@ export function StaffBand({ counts, loading, flag, onFlag, onSeeAway }: {
       <PulseSection
         tone="teal"
         label={t('staffList.band.workingToday2')}
-        value={n(counts.working)}
-        unit={t('staffList.band.ofOnStaff2', { n: n(counts.onStaff) })}
+        value={closed && !loading ? '—' : n(counts.working)}
+        unit={closed && !loading ? t('staffList.band.noSchoolToday') : t('staffList.band.ofOnStaff2', { n: n(counts.onStaff) })}
         caption={t('staffList.band.leftThisYear', { count: counts.leftThisYear, n: n(counts.leftThisYear) })}
         action={<HeadLink onClick={onSeeAway}>{t('staffList.band.seeAway')}</HeadLink>}
       >

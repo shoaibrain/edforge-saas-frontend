@@ -228,3 +228,36 @@ export function termMarks(grades: readonly GradeLike[], termId: string, rosterId
   const entered = marked.size
   return { entered, total: onRoster.size, allFinal: entered > 0 && [...marked.values()].every(Boolean) }
 }
+
+export type TermExamPaper =
+  | { kind: 'paper'; examId: string; examCourseId: string; grade: string | null }
+  | { kind: 'noPaper' }
+  | { kind: 'noExam' }
+
+/**
+ * Where this classroom's term marks belong: its course's paper in the term's
+ * exam for its grade, the final exam first. A term exam with no paper for the
+ * course is `noPaper`; no exam for the term and grade at all is `noExam`;
+ * undefined while the papers load.
+ */
+export function termExamPaper(
+  exams: readonly { examId: string; termId: string; examType?: string; gradeLevels?: readonly string[] }[],
+  papersByExam: ReadonlyMap<string, readonly { examCourseId: string; courseId: string }[] | undefined>,
+  target: { termId: string; courseId: string | undefined; grade: string | null },
+): TermExamPaper | undefined {
+  const here = exams
+    .filter((e) => e.termId === target.termId && (!target.grade || !e.gradeLevels?.length || e.gradeLevels.includes(target.grade)))
+    .sort((a, b) => Number(b.examType === 'final') - Number(a.examType === 'final'))
+  if (here.length === 0) return { kind: 'noExam' }
+  if (!target.courseId) return { kind: 'noPaper' }
+  for (const e of here) {
+    const paper = papersByExam.get(e.examId)?.find((p) => p.courseId === target.courseId)
+    if (paper) return { kind: 'paper', examId: e.examId, examCourseId: paper.examCourseId, grade: target.grade && e.gradeLevels?.includes(target.grade) ? target.grade : null }
+  }
+  return here.every((e) => papersByExam.get(e.examId) !== undefined) ? { kind: 'noPaper' } : undefined
+}
+
+/** The exam page's mark sheet for a paper, narrowed to this classroom. */
+export function examMarksSearch(paper: Extract<TermExamPaper, { kind: 'paper' }>, sectionId: string) {
+  return { tab: 'marks' as const, paper: paper.examCourseId, section: sectionId, ...(paper.grade && { grade: paper.grade }) }
+}

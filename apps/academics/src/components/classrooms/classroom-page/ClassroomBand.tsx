@@ -23,6 +23,7 @@ import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS, meetingsOf, type DayId } from '../../../lib/classroom-rules'
 import type { ClassroomGlance } from './useClassroomGlance'
+import { useEnterMarks } from './useEnterMarks'
 
 /** The faces' crayons, in the board's order. */
 const FACE_TONES: readonly CrayonHue[] = ['violet', 'orange', 'teal', 'blue']
@@ -64,6 +65,7 @@ function byRoll(a: { roll: string | null; name: string }, b: { roll: string | nu
 
 export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark, className }: ClassroomBandProps) {
   const { k, n, count, language } = useBandText()
+  const enterMarks = useEnterMarks(section.sectionId, glance)
   const { today, format } = useSchoolDate()
   const subject = section.courseName?.trim() || section.courseCode || ''
   const room = section.locationRoomNumber || section.roomNumber
@@ -129,10 +131,10 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
         label={glance.term.name ? k('marks.labelTerm', { term: glance.term.name }) : k('marks.label')}
         value={n(glance.marks.entered)}
         unit={k('marks.of', { total: n(glance.marks.total) })}
-        caption={subject || undefined}
+        caption={glance.examPaper?.kind === 'noPaper' ? k('marks.noPaper') : subject || undefined}
         go={
           canMark && glance.marks.entered < glance.marks.total
-            ? { label: k('marks.enter'), onClick: () => go({ tab: 'progress', mode: 'marks' }) }
+            ? { label: k('marks.enter'), onClick: enterMarks }
             : { label: k('marks.see'), onClick: () => go({ tab: 'progress' }) }
         }
       />,

@@ -14,7 +14,7 @@ import { NEW_CLASSROOM_HREF, SaveError, classroomHref, hoursText, useClassesText
 const ROW = 'flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-phone-body text-[rgb(var(--text-primary))]'
 const DIVIDE = 'divide-y divide-[rgb(var(--separator))] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]'
 
-export function GradeSheet({ data, draft, yearName, onClose }: { data: ClassesData; draft: GradeDraft; yearName: string; onClose: () => void }) {
+export function GradeSheet({ data, draft, yearName, canAddClassroom, onClose }: { data: ClassesData; draft: GradeDraft; yearName: string; canAddClassroom: boolean; onClose: () => void }) {
   const { k, n, language } = useClassesText()
   const nameError = draft.shownProblems.includes('nameTaken') ? k('form.nameTaken') : draft.shownProblems.includes('nameLong') ? k('form.nameLong') : null
   const rooms = draft.row?.classrooms
@@ -109,10 +109,12 @@ export function GradeSheet({ data, draft, yearName, onClose }: { data: ClassesDa
                   <span className="tabular-nums text-[rgb(var(--text-secondary))]">{n(c.students)}</span>
                 </Link>
               ))}
-              <Link to={NEW_CLASSROOM_HREF} className={cn(ROW, 'justify-start gap-2 font-semibold text-[rgb(var(--tint-ink))]', focusRing)}>
-                <Plus className="h-4.5 w-4.5" aria-hidden="true" />
-                {k('form.addClassroom')}
-              </Link>
+              {canAddClassroom && (
+                <Link to={NEW_CLASSROOM_HREF} className={cn(ROW, 'justify-start gap-2 font-semibold text-[rgb(var(--tint-ink))]', focusRing)}>
+                  <Plus className="h-4.5 w-4.5" aria-hidden="true" />
+                  {k('form.addClassroom')}
+                </Link>
+              )}
             </div>
           </GroupedList>
         )}
