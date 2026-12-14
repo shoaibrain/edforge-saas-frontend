@@ -236,6 +236,8 @@ export type UpdateSectionBody = UpdateSectionDto &
   SectionWriteFields & {
     /** First day a staff or timetable change applies (default today); never later than today. */
     effectiveDate?: string
+    /** The `version` the editor read; a stale one is refused with 409 SECTION_VERSION_CONFLICT. */
+    expectedVersion?: number
   }
 
 export type SectionStatus = 'open' | 'closed'
@@ -243,6 +245,8 @@ export type SectionCloseReason = 'end_of_year' | 'merged' | 'created_by_mistake'
 
 /** The section as the server returns it now; `meetings` is empty on classrooms saved with one period for every day. */
 export type SectionWave1 = SectionResponseDto & {
+  /** Moves on every save (backend PR 1745); absent before that deploy. */
+  version?: number
   meetings?: SectionMeeting[]
   staff?: Array<SectionStaff & { beginDate?: string }>
   educationalEnvironment?: EducationalEnvironment
@@ -316,7 +320,7 @@ export type SectionRuleIssue =
   | SectionIssue<'SECTION_STAFF_CONFLICT', 'error', { fields: Array<'primaryTeacherId' | 'coTeacherIds'> }>
   | SectionIssue<'SECTION_MEETING_DUPLICATE', 'error', MeetingMeta>
   | SectionIssue<'SECTION_MEETING_NOT_SCHOOL_DAY', 'error', MeetingMeta & { schoolDays: number[] }>
-  | SectionIssue<'SECTION_TEACHER_CLASH', 'error', MeetingMeta & { staffId: string; sectionId: string }>
+  | SectionIssue<'SECTION_TEACHER_CLASH', 'error' | 'warning', MeetingMeta & { staffId: string; sectionId: string }>
   | SectionIssue<'SECTION_ROOM_CLASH', 'error', MeetingMeta & { locationId: string; sectionId: string }>
   | SectionIssue<'SECTION_CAPACITY_BELOW_ENROLLMENT', 'error', { maxEnrollment: number; enrolled: number }>
   | SectionIssue<'SECTION_EFFECTIVE_DATE_IN_FUTURE', 'error', { effectiveDate: string }>

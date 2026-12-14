@@ -47,13 +47,20 @@ function fromCode(code: string, payload: Record<string, unknown>): SchedulingErr
       const date = typeof meta.date === 'string' ? meta.date.slice(0, 10) : ''
       return grades.length ? { key: `${NS}leavesGradesUncovered`, values: { grades: grades.join(', '), date } } : { key: `${NS}leavesSchoolUncovered`, values: { date } }
     }
-    case 'BELL_NAME_TAKEN':
-      return { key: `${NS}nameTaken` }
     case 'BELL_PERIOD_OUTSIDE_HOURS': {
+      const periods = (Array.isArray(meta.periods) ? meta.periods : [])
+        .map((p) => record(p))
+        .map((p) => (typeof p.classPeriodName === 'string' && typeof p.startTime === 'string' && typeof p.endTime === 'string' ? `${p.classPeriodName} (${p.startTime}–${p.endTime})` : ''))
+        .filter((p) => p !== '')
       const start = typeof meta.startTime === 'string' ? meta.startTime : ''
       const end = typeof meta.endTime === 'string' ? meta.endTime : ''
-      return start && end ? { key: `${NS}periodOutsideHours`, values: { start, end } } : { key: `${NS}periodOutsideHoursPlain` }
+      if (periods.length === 0 || !start || !end) return { key: `${NS}periodOutsideHours.unnamed` }
+      return { key: `${NS}periodOutsideHours.${meta.hoursOf === 'bell' ? 'bell' : 'school'}`, values: { periods: periods.join(', '), start, end, count: periods.length } }
     }
+    case 'BELL_NO_CLASS_PERIOD':
+      return { key: `${NS}noClassPeriod` }
+    case 'BELL_NAME_TAKEN':
+      return { key: `${NS}nameTaken` }
     case 'BELL_WRITE_CONTENDED':
       return { key: `${NS}writeContended` }
     case 'BELL_BACKDATED_SWAP': {

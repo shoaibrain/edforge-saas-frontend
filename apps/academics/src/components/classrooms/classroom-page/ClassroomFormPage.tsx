@@ -16,7 +16,6 @@
  * opens the classroom's close step. The daily-register toggle shows and
  * saves only under acadRegisterSections.
  */
-import { readDomainCode } from '@edforge/api-client/errors'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -221,6 +220,8 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
   const [effectiveDate, setEffectiveDate] = useState(today)
   const [wantImpact, setWantImpact] = useState(false)
   const [saveRefused, setSaveRefused] = useState<string | null>(null)
+  // Someone else saved this classroom after it was opened (409 SECTION_VERSION_CONFLICT).
+  const [stale, setStale] = useState(false)
 
   const initialValues = useMemo<ClassroomFormData>(
     () => (isEdit ? formValuesFrom(section) : defaultClassroomFormData),
@@ -460,12 +461,9 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
 
   // A refused save marks the field it was refused for; the mutation hook also says it in a toast.
   const markRefusal = (err: unknown) => {
-    if (readDomainCode(err) === 'SECTION_VERSION_CONFLICT') {
-      setSaveRefused(tp('errors.versionConflict'))
-      return
-    }
     const refusal = sectionSaveRefusal(err)
     if (refusal.kind === 'closed') setSaveRefused(tp('checks.sectionClosed'))
+    setStale(refusal.kind === 'stale')
     if (refusal.kind !== 'rule') return
     const { issue } = refusal
     const message = issue.code === 'SECTION_IDENTIFIER_TAKEN' ? tp('errors.identifierTaken') : sectionIssueText(issue, t, issueContext)
@@ -474,6 +472,7 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
 
   const save = async (data: ClassroomFormData) => {
     setSaveRefused(null)
+    setStale(false)
     const fields = {
       ...sectionWriteFields(data, days),
       ...(registerOn && { keepsDailyRegister: data.keepsDailyRegister }),
@@ -491,7 +490,7 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
             maxEnrollment: Number(data.maxEnrollment),
             ...fields,
             ...(datedChanges && { effectiveDate }),
-            ...(typeof (section as { version?: number }).version === 'number' && { expectedVersion: (section as { version?: number }).version }),
+            ...(typeof section.version === 'number' && { expectedVersion: section.version }),
           },
         })
         goBack()
@@ -687,6 +686,14 @@ function ClassroomForm({ mode, section }: ClassroomFormPageProps) {
             }
           >
             {saveRefused && <InlineAlert variant="danger" title={saveRefused} />}
+            {stale && (
+              <InlineAlert variant="warning" title={tp('errors.stale.title')}>
+                <p>{tp('errors.stale.body')}</p>
+                <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => window.location.reload()}>
+                  {tp('errors.stale.reload')}
+                </Button>
+              </InlineAlert>
+            )}
             <ErrorSummary title={tp('errors.summaryTitle', { total: summaryErrors.length })} errors={summaryErrors} />
 
             <FormStep

@@ -32,6 +32,7 @@ import {
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useOptionalShell, useSettings } from '../../lib/shell-context'
 import { useAttendanceMode } from '../../hooks/useAttendanceMode'
+import { useSetupAttention } from '../../hooks/useSetupAttention'
 import { classroomName, type TeacherSectionItem } from '../../services/home.service'
 import {
   attendanceCard,
@@ -135,6 +136,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const exams = useExamResultsReady(schoolId, yearId, canExams)
   // Teaching coverage (#1628 R4B-2): the same year classroom read attendance uses.
   const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId)
+  const canSchedule = can('view', 'scheduling')
+  const attention = useSetupAttention(schoolId, canSchedule)
   const setup = useSchoolSetup(persona, {
     hasYear: year.isSuccess ? !!year.data : year.isError ? true : null,
     classrooms: detail.classroomsInYear,
@@ -169,6 +172,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
         examResults: exams.data?.count,
         noClasswork,
         setup,
+        setupProblems: attention.data?.items.length ?? null,
       })
     : null
   // The row waits for each card's first answer, not for a refetch of one it already has.
@@ -186,7 +190,8 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
       (attendance.state === 'open' || attendance.state === 'quiet' || attendance.state === 'no_school') &&
       (!canStaff || staff !== undefined) &&
       (!canExams || exams.data !== undefined) &&
-      (!canMoney || finance.data?.accountsOver30 !== undefined),
+      (!canMoney || finance.data?.accountsOver30 !== undefined) &&
+      (!canSchedule || attention.data !== undefined || attention.isError),
   }
 }
 

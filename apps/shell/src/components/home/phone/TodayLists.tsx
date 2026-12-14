@@ -6,7 +6,7 @@
  * line under it, and a pill or an amount; a row whose time has passed is
  * struck through.
  */
-import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, type LucideIcon } from 'lucide-react'
+import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
@@ -36,6 +36,14 @@ export function useNeedView(): (row: NeedRow) => NeedView | null {
           icon: ListChecks,
           tone: 'teal',
           href: row.href,
+        }
+      case 'setupProblems':
+        return {
+          key: 'setupProblems',
+          text: t('phoneToday.needs.setupProblems', { count: row.count, n: num(row.count) }),
+          icon: TriangleAlert,
+          tone: 'red',
+          href: '/academics/setup',
         }
       case 'classes':
         return {

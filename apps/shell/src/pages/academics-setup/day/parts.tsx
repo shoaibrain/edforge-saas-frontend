@@ -104,7 +104,9 @@ export function RightNowCard({ columns, now }: { columns: DayColumn[]; now: stri
         : state.now.map((x) => (x.block ? k('nowIn', { shift: columnName(x.column, k), period: x.block.name }) : k('between', { shift: columnName(x.column, k) }))).join(' · ')
   const first = state.kind === 'in' ? state.now[0] : undefined
   const sub =
-    state.kind === 'in'
+    state.kind === 'before'
+      ? state.arrivals.map((c) => k('arrives', { shift: columnName(c, k), time: time(c.start) })).join(' ')
+      : state.kind === 'in'
       ? [first ? k('endsIn', { count: first.endsIn, n: n(first.endsIn) }) : '', state.next ? k('arrives', { shift: columnName(state.next, k), time: time(state.next.start) }) : '']
           .filter(Boolean)
           .join(' ')

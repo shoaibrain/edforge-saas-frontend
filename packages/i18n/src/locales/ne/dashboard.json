@@ -312,7 +312,9 @@
       "draftInvoices_other": "{{n}} बिल अझै जारी भएको छैन",
       "overdueAccounts_one": "{{n}} खाता ३१+ दिन ढिलो",
       "overdueAccounts_other": "{{n}} खाता ३१+ दिन ढिलो",
-      "setup": "विद्यालय सेटअप गर्नुहोस् · {{total}} मध्ये {{done}} पूरा"
+      "setup": "विद्यालय सेटअप गर्नुहोस् · {{total}} मध्ये {{done}} पूरा",
+      "setupProblems_one": "सेटअपको {{n}} समस्या हेर्नुपर्ने",
+      "setupProblems_other": "सेटअपका {{n}} समस्या हेर्नुपर्ने"
     },
     "day": {
       "title": "तपाईंको दिन",

@@ -482,8 +482,11 @@
         },
         "conflictTitle": "{{name}} wasn't added",
         "conflict": "These days were changed by hand on the calendar, and a holiday can't be added over them: {{dates}}. Change those days back on the calendar, or add the holiday on other days from the year page.",
-        "finish": "Add what's missing from the year page.",
-        "show": "Show {{year}}"
+        "finish": "Try again to add what’s missing. What already saved stays as it is. You can also add it from the year page.",
+        "show": "Show {{year}}",
+        "retry": "Try again",
+        "kept_one": "{{n}} part was already saved by an earlier try and was kept as it is.",
+        "kept_other": "{{n}} parts were already saved by an earlier try and were kept as they are."
       },
       "phone": {
         "title": "New school year",

@@ -56,7 +56,7 @@ export function formRules(d: ExamDraft, ctx: FormContext): FormRules {
   const gradesOk = d.grades.length > 0
   const dp = dateProblem(d, ctx.term)
   const uncovered = gradesWithoutPaper(d.papers, d.grades)
-  const badParts = d.papers.filter((p) => paperErrors(p).length > 0)
+  const badParts = d.papers.filter((p) => paperErrors(p, d).length > 0)
   const outside = papersOutsideGrades(d.papers, d.grades)
   const checks: Check[] = [
     { id: 'name', status: nameOk ? 'ok' : 'error', key: 'name' },
@@ -110,13 +110,11 @@ export function backToScheduledChecks(p: { marks: number | null }): StepChecks {
 export function closeChecks(p: {
   unmarkedPapers: number | null
   hasDefaultPolicy: boolean
-  partialPapers: number
   papers: number
 }): StepChecks {
   const checks: Check[] = []
   if (p.unmarkedPapers !== null) checks.push({ id: 'unmarked', status: p.unmarkedPapers > 0 ? 'warn' : 'ok', key: p.unmarkedPapers > 0 ? 'closeUnmarked' : 'closeAllMarked', values: { count: p.unmarkedPapers } })
   checks.push({ id: 'policy', status: p.hasDefaultPolicy ? 'ok' : 'error', key: 'policy' })
-  if (p.partialPapers > 0) checks.push({ id: 'partial', status: 'warn', key: 'closePartial', values: { count: p.partialPapers } })
   checks.push({ id: 'optional', status: 'warn', key: 'closeOptional' })
   const reasonKey = p.papers === 0 ? 'noPapers' : !p.hasDefaultPolicy ? 'noPolicy' : undefined
   return { checks, blocked: !!reasonKey, reasonKey }

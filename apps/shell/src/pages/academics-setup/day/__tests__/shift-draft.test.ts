@@ -202,6 +202,30 @@ describe('runShiftSave', () => {
     expect(vi.mocked(impl.updateBell).mock.calls[1]![1].classPeriods!.at(-1)).toMatchObject({ classPeriodId: 'new-Period 5' })
   })
 
+  const backdated = { response: { status: 409, data: { code: 'BELL_BACKDATED_SWAP', meta: { effectiveDate: '2026-05-20', bellScheduleIds: ['bell-day'] } } } }
+
+  it('asks before a backdated swap and resends the bell confirmed, writing the periods only once', async () => {
+    const draft = { ...draftFromBell(MORNING), name: 'Morning (winter)' }
+    const { calls, impl } = api()
+    vi.mocked(impl.updateBell).mockRejectedValueOnce(backdated)
+    impl.confirmBackdated = vi.fn(async () => true)
+    const result = await runShiftSave(planShiftSave(draft, ctx()), impl)
+    expect(result.ok).toBe(true)
+    expect(impl.confirmBackdated).toHaveBeenCalledWith(backdated)
+    expect(vi.mocked(impl.updateBell).mock.calls.map((c) => (c[1] as { confirmBackdatedSwap?: boolean }).confirmBackdatedSwap)).toEqual([undefined, true])
+    const periodWrites = calls.filter((c) => c.startsWith('createPeriod') || c.startsWith('updatePeriod'))
+    expect(new Set(periodWrites).size).toBe(periodWrites.length)
+  })
+
+  it('leaves the bell unsaved when the backdated swap is declined', async () => {
+    const { impl } = api()
+    vi.mocked(impl.updateBell).mockRejectedValueOnce(backdated)
+    impl.confirmBackdated = vi.fn(async () => false)
+    const result = await runShiftSave(planShiftSave(draftFromBell(MORNING), ctx()), impl)
+    expect(result).toMatchObject({ ok: false, error: backdated })
+    expect(impl.updateBell).toHaveBeenCalledTimes(1)
+  })
+
   it('puts the grades back and names the saved periods when the bell is refused', async () => {
     const draft = { ...draftFromBell(MORNING), gradeLevels: ['PG', 'NUR', '9'] }
     draft.blocks = addBlock(draft.blocks, 'period', names, '').blocks

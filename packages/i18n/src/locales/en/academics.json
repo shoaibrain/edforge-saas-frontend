@@ -1887,7 +1887,12 @@
       "part": "{{part}} {{full}} · pass {{pass}}",
       "passEach": "Pass each part",
       "passN": "Pass {{pass}}",
-      "fromCourse": "from the course"
+      "fromCourse": "from the course",
+      "sitting": "Day",
+      "time": "{{start}}–{{end}}",
+      "noDay": "Day not set",
+      "routineFor": "Routine for",
+      "allGrades": "All grades"
     },
     "resultCards": {
       "absentTitle": "Absent / Not graded",
@@ -2189,8 +2194,6 @@
       "closeUnmarked_one": "{{count}} paper still has blanks: blanks are graded NG on result cards",
       "closeUnmarked_other": "{{count}} papers still have blanks: blanks are graded NG on result cards",
       "closeAllMarked": "Every paper is marked",
-      "closePartial_one": "{{count}} paper is not taught in every grade: students in the other grades will get NG for it",
-      "closePartial_other": "{{count}} papers are not taught in every grade: students in the other grades will get NG for them",
       "closeOptional": "Optional subjects: students who don't take a subject need Not taking on its mark sheet, or they get NG for it",
       "publishLocked": "Marks are locked",
       "publishCards_one": "{{count}} draft result card ready",
@@ -2211,7 +2214,10 @@
       "EXAM_LOCKED": "This exam has started, so it can no longer be changed.",
       "EXAM_COURSE_GRADE_MISMATCH": "This course isn't taught in the exam's grades.",
       "PASSING_MARKS_EXCEEDS_MAX": "The pass mark is higher than the full marks.",
-      "generic": "Something went wrong. Nothing was lost; try again."
+      "generic": "Something went wrong. Nothing was lost; try again.",
+      "PAPER_SITTING_INVALID": "Give the paper a day and both times, ending after the start.",
+      "PAPER_SITTING_OUTSIDE_EXAM": "The paper's day is outside the exam's dates.",
+      "EXAM_DATES_EXCLUDE_SITTINGS": "Some papers are sat outside the new dates. Move or clear their days first."
     },
     "list": {
       "title": "Exams",
@@ -2551,7 +2557,6 @@
         "pickGradesFirst": "Pick the grades first.",
         "noneLeft": "Every course taught in these grades is already a paper.",
         "courseMeta": "{{grades}} · {{credits}} credit hours",
-        "partialFit": "{{course}} is taught only in {{grades}}. Until EdForge scores papers by grade, every student sitting this exam would get NG for it. Put those grades in their own exam.",
         "emptyTitle": "No papers yet",
         "emptyBody": "Copy them from an earlier exam or add courses one by one. You can save a draft without papers, but it can't be scheduled until every grade has one.",
         "course": "Course",
@@ -2579,10 +2584,19 @@
           "fullRange": "Full marks 1–1000",
           "passOverFull": "Pass is above full",
           "partRange": "Parts 1–1000",
-          "partPassOverFull": "A pass is above its part"
+          "partPassOverFull": "A pass is above its part",
+          "sittingTimes": "Give a day and both times, ending after the start",
+          "sittingOutside": "This day is outside the exam"
         },
         "taughtIn_one": "Courses taught in Grade {{grades}}",
-        "taughtIn_other": "Courses taught in Grades {{grades}}"
+        "taughtIn_other": "Courses taught in Grades {{grades}}",
+        "satBy": "Sat by {{grades}}",
+        "satByMeta": "Sat by {{grades}} · {{credits}} credit hours",
+        "sitting": "Day and time",
+        "notSet": "Not set",
+        "dayAria": "{{name}} exam day",
+        "startAria": "{{name}} start time",
+        "endAria": "{{name}} end time"
       },
       "checks": {
         "type": "{{type}} is in the {{pattern}} exam pattern"
@@ -3058,7 +3072,6 @@
       "backToClassrooms": "Back to classrooms",
       "createTitle": "Add classroom",
       "createLede": "A classroom is a course taught in a year, by named teachers, in a room, at set times. Clashes with other classrooms show before you save.",
-      "readOnlyCreate": "You can see classrooms but can't add one. Ask a principal or an organization admin to add a classroom.",
       "stepState": {
         "done": "Complete",
         "error": "Needs a fix"
@@ -3253,7 +3266,11 @@
       "errors": {
         "summaryTitle": "Fix these to continue: {{total}}",
         "identifierTaken": "This identifier is already used by a classroom of this course. Choose another.",
-        "versionConflict": "Someone else changed this classroom since you opened it. Reload to see their changes, then save again."
+        "stale": {
+          "title": "Someone else changed this classroom",
+          "body": "They saved it after you opened it, so your changes were not saved. Reload to see their version, then make your changes again.",
+          "reload": "Reload classroom"
+        }
       },
       "warnings": {
         "title": "Create with warnings ({{count}})?",
@@ -3286,7 +3303,8 @@
       "register": {
         "label": "Daily register",
         "help": "This classroom takes the daily register."
-      }
+      },
+      "readOnlyCreate": "You can see classrooms but can't add one. Ask a principal or an organization admin to add a classroom."
     },
     "people": {
       "teachers": "Teachers",

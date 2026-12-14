@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CourseResponseDto, ExamCourseResponseDto, ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from './status'
-import { defaultTerm, endState, examDateLines, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
+import { defaultTerm, endState, examDateLines, examDays, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
 import { archetypePassPct, examGradeChoices, examGradeGroups, gradeListLabel, reportedAs } from './grades'
 import { suggestExamName } from './name'
 import {
@@ -15,6 +15,8 @@ import {
   papersFromSource,
   paperTotals,
   pickCopySource,
+  sittingErrors,
+  sittingGrades,
   splitDefaults,
 } from './papers'
 import { closeChecks, formRules, publishChecks, scheduleChecks, type ExamDraft } from './readiness'
@@ -189,6 +191,39 @@ describe('papers', () => {
   })
 })
 
+describe('papers by grade and their sitting (#1743)', () => {
+  it('a paper is sat by the exam grades its course is taught in', () => {
+    expect(sittingGrades(['6', '7'], ['1', '6', '7', '8'])).toEqual(['6', '7'])
+    expect(sittingGrades([], ['1', '2'])).toEqual(['1', '2'])
+  })
+
+  it('copies papers taught in only some grades, without the source sitting', () => {
+    const copied = papersFromSource(
+      [{ examCourseId: 'p', courseId: 'a', maxMarks: 75, passingMarks: 27, sittingDate: '2026-07-08', startTime: '06:00', endTime: '09:00' } as unknown as ExamCourseResponseDto],
+      [{ course: course({ courseId: 'a', gradeLevels: ['6', '7'] }), fit: 'partial' }],
+      35,
+    )
+    expect(copied[0]).toMatchObject({ courseId: 'a', sittingDate: undefined, startTime: undefined })
+  })
+
+  it('checks the sitting like the backend', () => {
+    const ex = { startDate: '2027-01-05', endDate: '2027-01-14' }
+    expect(sittingErrors({ sittingDate: '2027-01-06', startTime: '06:00', endTime: '09:00' }, ex)).toEqual([])
+    expect(sittingErrors({ sittingDate: '2027-01-06', startTime: '06:00' }, ex)).toEqual(['sittingTimes'])
+    expect(sittingErrors({ startTime: '06:00', endTime: '09:00' }, ex)).toEqual(['sittingTimes'])
+    expect(sittingErrors({ sittingDate: '2027-01-06', startTime: '09:00', endTime: '06:00' }, ex)).toEqual(['sittingTimes'])
+    expect(sittingErrors({ sittingDate: '2027-01-20' }, ex)).toEqual(['sittingOutside'])
+    expect(examDays('2027-01-05', '2027-01-07')).toEqual(['2027-01-05', '2027-01-06', '2027-01-07'])
+  })
+
+  it('patches a changed sitting and clears a removed one with null', () => {
+    const saved = [{ examCourseId: 'p1', courseId: 'a', maxMarks: 100, passingMarks: 35, creditHours: 4, sittingDate: '2027-01-06', startTime: '06:00', endTime: '09:00' }] as unknown as ExamCourseResponseDto[]
+    const base = { ...paperDraftFromCourse(course({ courseId: 'a' }), 35), key: 'p1', examCourseId: 'p1' }
+    expect(diffPapers(saved, [{ ...base, sittingDate: '2027-01-07', startTime: '06:00', endTime: '09:00' }]).update[0]?.data).toEqual({ sittingDate: '2027-01-07' })
+    expect(diffPapers(saved, [{ ...base }]).update[0]?.data).toEqual({ sittingDate: null, startTime: null, endTime: null })
+  })
+})
+
 describe('readiness', () => {
   const draft: ExamDraft = { name: 'Mid-term', type: 'terminal', termId: 't3', grades: ['9'], startDate: '2026-12-06', endDate: '2026-12-14', papers: [] }
   const ctx = { term: terms[2], pattern: ['terminal', 'final'], hasDefaultPolicy: true }
@@ -207,7 +242,7 @@ describe('readiness', () => {
   })
   it('gives the lifecycle sheets their blocking reasons', () => {
     expect(scheduleChecks({ papers: 0, uncoveredGrades: 0, datesInTerm: true, hasDefaultPolicy: true }).reasonKey).toBe('noPapers')
-    expect(closeChecks({ unmarkedPapers: 3, hasDefaultPolicy: true, partialPapers: 1, papers: 4 }).blocked).toBe(false)
+    expect(closeChecks({ unmarkedPapers: 3, hasDefaultPolicy: true, papers: 4 }).blocked).toBe(false)
     expect(publishChecks({ generation: 'generated', draftCards: 10, withNg: 2, isFinal: true }).reasonKey).toBe('finalWaits')
     expect(publishChecks({ generation: 'pending', draftCards: null, withNg: null, isFinal: false }).reasonKey).toBe('waitingCards')
   })

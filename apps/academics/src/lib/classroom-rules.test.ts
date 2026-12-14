@@ -149,8 +149,8 @@ describe('busyCells and clashesIn', () => {
   it('finds the teacher and room busy cells of live classrooms running at the same time', () => {
     const busy = busyCells(draft({ staffIds: ['t-sharma', 't-gurung'], termId: 'term-1' }), sections, DAYS)
     expect(busy).toEqual([
-      { dayId: 'sun', periodId: 'p3', reason: 'teacher', label: '8A Maths', sectionId: 'math-8a', staffId: 't-sharma' },
-      { dayId: 'tue', periodId: 'p5', reason: 'teacher', label: '7B Nepali', sectionId: 'nep-7b', staffId: 't-gurung' },
+      { dayId: 'sun', periodId: 'p3', reason: 'teacher', label: '8A Maths', sectionId: 'math-8a', staffId: 't-sharma', leads: true },
+      { dayId: 'tue', periodId: 'p5', reason: 'teacher', label: '7B Nepali', sectionId: 'nep-7b', staffId: 't-gurung', leads: false },
       { dayId: 'tue', periodId: 'p5', reason: 'room', label: '7B Nepali', sectionId: 'nep-7b' },
     ])
   })

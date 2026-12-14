@@ -117,3 +117,11 @@ export function examDateLines(start: string, end: string, calendar: string, lang
   const parts = schoolDateRangeParts(start, end, 'medium', { calendar, language, secondary: true })
   return parts ? { primary: parts.primary, secondary: parts.secondary } : { primary: '—', secondary: null }
 }
+
+/** Every day from `start` to `end` inclusive (ISO), at most 62: the days a paper can be sat (#1743). */
+export function examDays(start: string, end: string): string[] {
+  if (!start || !end || end < start) return []
+  const out: string[] = []
+  for (let t = utc(start); t <= utc(end) && out.length < 62; t += DAY) out.push(new Date(t).toISOString().slice(0, 10))
+  return out
+}

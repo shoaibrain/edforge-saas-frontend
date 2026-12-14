@@ -1023,8 +1023,7 @@ export async function createSection(
 export async function updateSection(
   sectionId: string,
   schoolId: string,
-  /** expectedVersion: the version loaded; a stale one gets 409 SECTION_VERSION_CONFLICT (edforge#1720). */
-  data: UpdateSectionBody & { expectedVersion?: number }
+  data: UpdateSectionBody
 ): Promise<SectionResponseDto> {
   return apiPatch<SectionResponseDto>(
     `/academics/sections/${sectionId}?schoolId=${schoolId}`,
