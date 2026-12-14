@@ -92,7 +92,7 @@ export function GpaHeroSection({ data, loading, childName }: GpaHeroSectionProps
           <div className={`fp-ring-num ${hasMarks ? '' : 'empty'}`}>
             {hasMarks ? cumulativeValue : '—'}
           </div>
-          <div className="fp-ring-label">Term GPA</div>
+          <div className="fp-ring-label">Overall GPA</div>
         </div>
         <div className="fp-ring-caption">
            {hasMarks ? 'Current Standing' : 'Awaiting first grades'}

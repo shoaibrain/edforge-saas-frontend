@@ -74,15 +74,12 @@ export function deriveGpaInsight(
     }
   }
 
-  // Has GPA — show with contextual subtitle
-  const gpaStr = gpa.toFixed(2)
-  let subtitle: string
-  if (gpa >= 3.7) subtitle = 'Strong term so far'
-  else if (gpa >= 3.0) subtitle = 'Solid progress'
-  else if (gpa >= 2.0) subtitle = 'Room to grow'
-  else subtitle = 'Worth a closer look'
-
-  return { display: gpaStr, subtitle, isPending: false }
+  // Has GPA — show cumulative GPA without hard-coded threshold verdicts
+  return {
+    display: gpa.toFixed(2),
+    subtitle: 'Cumulative · 4.00 scale',
+    isPending: false,
+  }
 }
 
 // ============================================================================
