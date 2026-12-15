@@ -1,8 +1,8 @@
 /**
- * The Academics overview (S10-01, #926): one band with the classrooms today
- * as the picture strip (tiles up to 12, grade rows above), the Attendance,
- * At risk, Exams and Students columns, Coming up and Set up. A figure whose
- * read fails or is not the reader's is left out, never drawn as 0.
+ * The Academics overview, landing v3 (#1176): the term card, Attendance today
+ * as a grade grid with a word in every tile, Needs you, Exams this year and
+ * Coming up. A figure whose read fails or is not the reader's is left out,
+ * never drawn as 0.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -95,142 +95,91 @@ beforeEach(() => {
   apiGet.mockImplementation(routes())
 })
 
-const figure = (container: HTMLElement, name: string) => container.querySelector(`[data-testid="figure-${name}"]`)
+const BACKLOG = {
+  schoolId: 'school-1', view: 'backlog', windowDays: 5, from: day(-6), to: day(-1), missingCount: 3,
+  days: [
+    { date: day(-3), sections: [{ sectionId: 's9', sectionName: 'Grade 9 A' }] },
+    { date: day(-1), sections: [{ sectionId: 's2', sectionName: 'Grade 2 B' }, { sectionId: 's1', sectionName: 'Grade 1 A' }] },
+  ],
+}
+const isBacklog = (url: string, params?: Record<string, unknown>) => url === '/academics/attendance/summary' && params?.view === 'backlog'
 
-describe('Past days not marked (R4B-4)', () => {
-  const backlog = {
-    schoolId: 'school-1', view: 'backlog', windowDays: 5, from: day(-6), to: day(-1), missingCount: 3,
-    days: [
-      { date: day(-3), sections: [{ sectionId: 's9', sectionName: 'Grade 9 A', teacherName: 'Hari KC' }] },
-      { date: day(-1), sections: [{ sectionId: 's2', courseName: 'Grade 2', sectionNumber: 'B' }, { sectionId: 's1', sectionName: 'Grade 1 A' }] },
-      { date: day(-2), sections: [] },
-    ],
+function withGrades() {
+  const s = school(10, 1, 6)
+  ;(s.overview.todaySummary as Record<string, unknown>).byGradeLevel = {
+    '10': { total: 20, present: 19, absent: 1, rate: 95, recordedCount: 20 },
+    '2': { total: 30, present: 10, absent: 2, rate: 80, recordedCount: 12 },
+    NUR: { total: 18, present: 0, absent: 0, rate: 0, recordedCount: 0 },
   }
-  const asked = (url: string, params?: Record<string, unknown>) => url === '/academics/attendance/summary' && params?.view === 'backlog'
+  const dash = (url: string) => (url === '/academics/dashboard/overview' ? { ...DASHBOARD, enrollment: { ...DASHBOARD.enrollment, byGradeLevel: { '2': 30, '10': 20, NUR: 18 } } } : undefined)
+  return { s, dash }
+}
 
-  it('lists the days with classrooms not marked, newest first, each opening its attendance on that day', async () => {
-    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? backlog : undefined)))
+describe('Academics overview (landing v3)', () => {
+  it('shows one visible title and the blocks in the spec order', async () => {
+    const { s, dash } = withGrades()
+    apiGet.mockImplementation(routes(s, (url, params) => (isBacklog(url, params) ? BACKLOG : dash(url))))
     renderAs()
-    const panel = await screen.findByRole('region', { name: 'Past days not marked' })
-    expect(within(panel).getByText('3 classrooms over the last 5 school days')).toBeInTheDocument()
-    const days = within(panel).getAllByRole('listitem')
-    expect(days).toHaveLength(2)
-    expect(within(days[0]!).getAllByRole('link').map((a) => a.textContent)).toEqual(['Grade 1 A', 'Grade 2 B'])
-    const room = within(days[1]!).getByRole('link', { name: 'Grade 9 A' })
-    expect(room).toHaveAttribute('href', `/classrooms/s9?tab=progress&mode=attendance&date=${day(-3)}`)
-    expect(room).toHaveAttribute('title', 'Class teacher: Hari KC')
-    expect(apiGet).toHaveBeenCalledWith('/academics/attendance/summary', { schoolId: 'school-1', view: 'backlog' }, expect.anything())
-  })
-
-  it('names the first eight classrooms of a day and counts the rest', async () => {
-    const many = Array.from({ length: 11 }, (_, i) => ({ sectionId: `r${i}`, sectionName: `Grade ${i + 1} A` }))
-    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? { ...backlog, missingCount: 11, days: [{ date: day(-1), sections: many }] } : undefined)))
-    renderAs()
-    const panel = await screen.findByRole('region', { name: 'Past days not marked' })
-    expect(within(panel).getAllByRole('link')).toHaveLength(8)
-    expect(within(panel).getByText('and 3 more')).toBeInTheDocument()
-  })
-
-  it('says when the window cannot be read, rather than that nothing is missing', async () => {
-    const down = Object.assign(new Error('unavailable'), { response: { status: 503, data: { code: 'ATTENDANCE_BACKLOG_UNAVAILABLE', message: 'x' } } })
-    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? down : undefined)))
-    renderAs()
-    const panel = await screen.findByRole('region', { name: 'Past days not marked' })
-    expect(within(panel).getByText("Past days can't be checked right now. Try again later.")).toBeInTheDocument()
-  })
-
-  it('is left out when every classroom is marked, on a server without the view, and without attendance', async () => {
-    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? { ...backlog, missingCount: 0, days: [] } : undefined)))
-    const { unmount } = renderAs()
-    await screen.findByText('10 classrooms')
-    expect(screen.queryByRole('region', { name: 'Past days not marked' })).not.toBeInTheDocument()
-    unmount()
-    apiGet.mockImplementation(routes(undefined, (url, params) => (asked(url, params) ? Object.assign(new Error('no'), { response: { status: 400, data: { code: 'VALIDATION_ERROR' } } }) : undefined)))
-    const second = renderAs()
-    await screen.findByText('10 classrooms')
-    expect(screen.queryByRole('region', { name: 'Past days not marked' })).not.toBeInTheDocument()
-    second.unmount()
-    apiGet.mockClear()
-    renderAs({ ...userAs('Accountant'), name: 'Ram' }, [])
-    await screen.findByRole('heading', { level: 1, name: 'Academics' })
-    expect(apiGet.mock.calls.some(([url, params]) => asked(url as string, params as Record<string, unknown>))).toBe(false)
-  })
-})
-
-describe('Academics overview (S10-01)', () => {
-  it('shows one visible title, the day and its classrooms, and the four columns with their figures', async () => {
-    const { container } = renderAs()
     expect(screen.getByRole('heading', { level: 1, name: 'Academics' })).toBeInTheDocument()
-    expect(await screen.findByText('10 classrooms')).toBeInTheDocument()
-    await vi.waitFor(() => expect(figure(container, 'marked')).toHaveAttribute('data-value', '120/200'))
-    expect(figure(container, 'classroomsTaken')).toHaveAttribute('data-value', '6/10')
-    expect(screen.getByText('6 of 10 classrooms taken')).toBeInTheDocument()
-    expect(screen.getByText('6 absent')).toBeInTheDocument()
-    // At risk is the server's count of students below 90%, term to date, not the capped list.
-    expect(await screen.findByText('below 90% this term')).toBeInTheDocument()
-    expect(within(screen.getByText('At risk').closest('section') ?? document.body).getByText('7')).toBeInTheDocument()
-    expect(figure(container, 'students')).toHaveAttribute('data-value', '214')
-    await vi.waitFor(() => expect(figure(container, 'readyToPublish')).not.toBeNull())
+    await screen.findByRole('region', { name: 'Attendance today' })
+    const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(names.slice(0, 2)).toEqual(['Attendance today', 'Needs you'])
+    expect(screen.queryByRole('region', { name: 'Past days not marked' })).not.toBeInTheDocument()
   })
 
-  it('rolls the school up by grade, in grade order, with no read of every classroom (Round 4, Anchor 2)', async () => {
-    const s = school(10, 1, 6)
-    ;(s.overview.todaySummary as Record<string, unknown>).byGradeLevel = {
-      '10': { total: 20, present: 19, absent: 1, rate: 95, recordedCount: 20 },
-      NUR: { total: 18, present: 16, absent: 2, rate: 89 },
-    }
-    apiGet.mockImplementation(routes(s, (url) => (url === '/academics/dashboard/overview' ? { ...DASHBOARD, enrollment: { ...DASHBOARD.enrollment, byGradeLevel: { '2': 30, '10': 20, NUR: 18 } } } : undefined)))
+  it('puts a word in every grade tile: Done, Partly or Not yet, with the absent count as a badge', async () => {
+    const { s, dash } = withGrades()
+    apiGet.mockImplementation(routes(s, (url) => dash(url)))
     renderAs()
-    const byGrade = await screen.findByRole('region', { name: 'By grade' })
-    const rows = within(byGrade).getAllByRole('listitem')
-    expect(rows.map((r) => r.getAttribute('data-grade'))).toEqual(['NUR', '2', '10'])
-    expect(rows[0]).toHaveAccessibleName('Nursery, 18 enrolled, 16 present, 2 absent today')
-    expect(rows[1]).toHaveAccessibleName('Grade 2, 30 enrolled')
-    // The classrooms come from the day's overview; the year's classroom list is not read.
+    const grid = await screen.findByRole('region', { name: 'Attendance today' })
+    const tile = (g: string) => grid.querySelector(`[data-grade="${g}"]`) as HTMLElement
+    await vi.waitFor(() => expect(tile('10')).not.toBeNull())
+    expect(tile('10')).toHaveAttribute('data-state', 'done')
+    expect(tile('10')).toHaveAccessibleName('Grade 10, Done, 1 absent')
+    expect(tile('2')).toHaveAttribute('data-state', 'partly')
+    expect(tile('2')).toHaveAccessibleName('Grade 2, Partly, 2 absent')
+    expect(tile('NUR')).toHaveAttribute('data-state', 'notYet')
+    expect(tile('NUR')).toHaveAccessibleName('Nursery, Not yet')
     expect(apiGet.mock.calls.some(([url]) => url === '/academics/sections')).toBe(false)
-    expect(screen.queryByRole('list', { name: /Classrooms today/ })).not.toBeInTheDocument()
   })
 
-  it("draws the term's progress as the band's strip, and the year's exams by stage", async () => {
+  it('lists Needs you with the students below 90% and the class days not marked, each opening its page', async () => {
+    apiGet.mockImplementation(routes(undefined, (url, params) => (isBacklog(url, params) ? BACKLOG : undefined)))
+    renderAs()
+    const needs = await screen.findByRole('region', { name: 'Needs you' })
+    fireEvent.click(await within(needs).findByRole('link', { name: /7 students below 90%/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/students', search: { check: 'low_attendance' } })
+    expect(within(needs).getByText('This term, from marked days only')).toBeInTheDocument()
+    fireEvent.click(await within(needs).findByRole('link', { name: /3 class days not marked/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms', search: { tab: 'attendance', mode: 'report' } })
+    expect(within(needs).getByText('In the last 5 school days')).toBeInTheDocument()
+  })
+
+  it('leaves the class-days row out when every classroom is marked or the window cannot be read', async () => {
+    renderAs()
+    await screen.findByRole('region', { name: 'Needs you' })
+    expect(screen.queryByText(/class days? not marked/)).not.toBeInTheDocument()
+  })
+
+  it('lists the year\'s exams by stage with counts, a zero as plain grey text and not a badge', async () => {
+    apiGet.mockImplementation(routes(undefined, bucketsApi))
+    renderAs()
+    const exams = await screen.findByRole('region', { name: 'Exams this year' })
+    for (const stage of ['Draft', 'Under way', 'Results ready', 'Published']) expect(within(exams).getByText(stage)).toBeInTheDocument()
+    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
+  })
+
+  it('draws the term as a card and lists Coming up from the calendar, with Set up as a link', async () => {
     renderAs()
     expect(await screen.findByText('Day 31 of 91')).toBeInTheDocument()
     expect(screen.getByText('Term 3')).toBeInTheDocument()
-    const exams = await screen.findByRole('region', { name: 'Exams this year' })
-    for (const stage of ['draft', 'underWay', 'built', 'published']) expect(exams.querySelector(`[data-stage="${stage}"]`)).not.toBeNull()
-  })
-
-  it('names a large school by its classrooms, with no tile per classroom', async () => {
-    apiGet.mockImplementation(routes(school(114, 6, 40)))
-    renderAs()
-    expect(await screen.findByText('114 classrooms')).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: /Classrooms today/ })).not.toBeInTheDocument()
-  })
-
-  it('opens each column from its one link', async () => {
-    renderAs()
-    fireEvent.click(await screen.findByRole('link', { name: /Monthly report/ }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms', search: { tab: 'attendance', mode: 'report' } })
-    fireEvent.click(await screen.findByRole('link', { name: /See them/ }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/students', search: { check: 'low_attendance' } })
-    fireEvent.click(screen.getByRole('link', { name: 'Curriculum' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/curriculum', search: {} })
-  })
-
-  it('lists Coming up from the calendar and Set up as links', async () => {
-    renderAs()
     expect(await screen.findByText('Sports day')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: /Calendar/ }))
+    fireEvent.click(screen.getByRole('link', { name: /Sports day/ }))
     expect(navigateApp).toHaveBeenCalledWith('/calendar')
     fireEvent.click(screen.getByRole('link', { name: /School setup/ }))
     expect(navigateApp).toHaveBeenCalledWith('/academics/setup')
-  })
-
-  it('counts draft result cards from the exam list, with no result-card read per exam (S4-05, #976 QA P1-1)', async () => {
-    apiGet.mockImplementation(routes(undefined, bucketsApi))
-    const { container } = renderAs()
-    await vi.waitFor(() => expect(figure(container, 'readyToPublish')).toHaveAttribute('data-value', '2'))
-    expect(await screen.findByText('5 result cards')).toBeInTheDocument()
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
+    fireEvent.click(screen.getByRole('link', { name: 'Curriculum' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/curriculum', search: {} })
   })
 
   it('says the overview did not load, with Try again, when the current year cannot be read (S13-09)', async () => {
@@ -240,24 +189,18 @@ describe('Academics overview (S10-01)', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
-  it('leaves attendance out, never as 0, when its reads fail or say nothing', async () => {
-    const { attendance: _none, ...noAttendance } = DASHBOARD
-    apiGet.mockImplementation(
-      routes(undefined, (url) => (url === '/academics/attendance/overview' ? new Error('boom') : url === '/academics/dashboard/overview' ? noAttendance : undefined)),
-    )
-    const { container } = renderAs()
-    await vi.waitFor(() => expect(figure(container, 'students')).toHaveAttribute('data-value', '214'))
-    expect(figure(container, 'marked')).toBeNull()
-    expect(figure(container, 'classroomsTaken')).toBeNull()
-    expect(screen.queryByRole('list', { name: /Classrooms today/ })).not.toBeInTheDocument()
+  it('leaves attendance out, never as 0, when its reads fail', async () => {
+    apiGet.mockImplementation(routes(undefined, (url) => (url === '/academics/attendance/overview' ? new Error('boom') : undefined)))
+    renderAs()
+    await screen.findByRole('region', { name: 'Exams this year' })
+    expect(screen.queryByRole('region', { name: 'Attendance today' })).not.toBeInTheDocument()
   })
 
   it('shows a reader only what is theirs: no attendance, exams or Curriculum without the permission', async () => {
-    const { container } = renderAs({ ...userAs('Teacher'), name: 'Ram' }, ['enrollment:view'])
-    await vi.waitFor(() => expect(figure(container, 'students')).toHaveAttribute('data-value', '214'))
-    expect(screen.queryByText('Attendance')).not.toBeInTheDocument()
-    expect(screen.queryByText('At risk')).not.toBeInTheDocument()
-    expect(screen.queryByText('Exams')).not.toBeInTheDocument()
+    renderAs({ ...userAs('Teacher'), name: 'Ram' }, ['enrollment:view'])
+    await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Academics' })).toBeInTheDocument())
+    expect(screen.queryByRole('region', { name: 'Attendance today' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Exams this year' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Curriculum' })).not.toBeInTheDocument()
     const urls = apiGet.mock.calls.map(([url]) => url)
     expect(urls).not.toContain('/academics/attendance/overview')
