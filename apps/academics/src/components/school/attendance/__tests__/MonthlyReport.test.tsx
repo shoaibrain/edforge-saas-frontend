@@ -84,7 +84,7 @@ describe('MonthlyReport', () => {
 
   it('a Bikram Sambat school picks school-calendar months and asks for them by their BS key', async () => {
     wrap('bikram_sambat')
-    expect(screen.getByRole('button', { name: /Mangsir 2083/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Mangsir 2083/, pressed: true })).toBeInTheDocument()
     expect(getReport).toHaveBeenCalledWith('school-1', 'y', '2083-08')
   })
 
@@ -127,5 +127,34 @@ describe('MonthlyReport', () => {
   it('never names a reporting body', () => {
     const { container } = wrap()
     expect(container.textContent).not.toMatch(/IEMIS|Flash/i)
+  })
+
+  it('draws the school-day picture with CalendarGrid heat: school days heat, closures gold, fillers dimmed', async () => {
+    const { container } = wrap()
+    await screen.findByRole('table', { name: '2 · Grades and students' })
+    const cell = (ad: string) => container.querySelector<HTMLButtonElement>(`[data-ad="${ad}"]`)!
+    expect(cell('2026-11-03').getAttribute('data-heat')).toBe('present')
+    expect(cell('2026-11-02').className).toContain('crayon-gold-soft')
+    expect(cell('2026-11-02').getAttribute('data-heat')).toBeNull()
+    expect(cell('2026-11-03').className).toContain('min-h-11')
+    // 2026-11-01 is a Sunday: no filler; every cell has a spoken label naming school or closed day
+    expect(cell('2026-11-03').getAttribute('aria-label')).toMatch(/school day/i)
+    expect(cell('2026-11-02').getAttribute('aria-label')).toMatch(/holiday or weekend/i)
+  })
+
+  it('moves focus through the day grid by keyboard', async () => {
+    const { container } = wrap()
+    await screen.findByRole('table', { name: '2 · Grades and students' })
+    const a = container.querySelector<HTMLButtonElement>('[data-ad="2026-11-03"]')!
+    a.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement?.getAttribute('data-ad')).toBe('2026-11-04')
+  })
+
+  it('keeps the totals and no longer uses the hand-rolled gridcell spans', async () => {
+    const { container } = wrap()
+    await screen.findByRole('table', { name: '2 · Grades and students' })
+    expect(screen.getByText(/18 school days in November 2026 on the school calendar/)).toBeInTheDocument()
+    expect(container.querySelectorAll('span[role="gridcell"]')).toHaveLength(0)
   })
 })
