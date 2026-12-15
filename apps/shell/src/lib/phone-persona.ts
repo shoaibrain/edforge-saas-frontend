@@ -11,7 +11,13 @@ import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type { NavItemGroup } from '../config/sidebar-modules'
 import { LEVEL_1 } from './persona-places'
 
-export type PhonePersona = 'teacher' | 'principal' | 'admin' | 'accountant'
+export type PhonePersona = 'teacher' | 'principal' | 'admin' | 'accountant' | 'vp' | 'staff'
+export type BasePersona = 'teacher' | 'principal' | 'admin' | 'accountant'
+
+/** Until the vice principal and support staff have their own Today pages, they read the principal's. */
+export function basePersona(persona: PhonePersona): BasePersona {
+  return persona === 'vp' || persona === 'staff' ? 'principal' : persona
+}
 
 /** The persona whose Today home and tabs a phone shows; null for students, parents and no school. */
 export function phonePersona(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | null, schoolId: string | null): PhonePersona | null {
@@ -20,9 +26,11 @@ export function phonePersona(user: Pick<UserIdentity, 'globalRole' | 'assignment
   const role: SchoolRole | undefined = schoolId ? user.assignments[schoolId] : undefined
   switch (role) {
     case 'Principal':
-    case 'VicePrincipal':
-    case 'Staff':
       return 'principal'
+    case 'VicePrincipal':
+      return 'vp'
+    case 'Staff':
+      return 'staff'
     case 'Accountant':
       return 'accountant'
     case 'Teacher':
