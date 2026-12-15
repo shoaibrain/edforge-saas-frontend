@@ -14,6 +14,8 @@ import type { AccountsSearch } from '../../../lib/finance'
 
 /** The chips the account list API can filter: `hasOutstandingBalance`, the late ranking (`sort`), or none. */
 export const DESKTOP_ACCOUNT_CHIPS = ['owes', 'late', 'all'] as const
+/** With the server's follow-up ranking (finS6Contracts) Follow up first leads the chips and is the view the page opens on. */
+export const FOLLOW_UP_CHIPS = ['late', 'owes', 'all'] as const
 export type AccountChip = (typeof DESKTOP_ACCOUNT_CHIPS)[number]
 
 /**
@@ -27,12 +29,15 @@ export function accountListParams(
   query: string | null,
   /** edforge#1768 (finS6Contracts): the grade and the Show filter go to the server instead of narrowing loaded pages. */
   server = false,
-): Pick<StudentAccountListParams, 'search' | 'hasOutstandingBalance' | 'enrollment' | 'sort' | 'include' | 'gradeLevel' | 'over60' | 'previousDues' | 'onAgreement' | 'neverPaid'> {
+): Pick<StudentAccountListParams, 'search' | 'late' | 'hasOutstandingBalance' | 'enrollment' | 'sort' | 'include' | 'gradeLevel' | 'over60' | 'previousDues' | 'onAgreement' | 'neverPaid'> {
   if (query) return { search: query }
   const enrollment = search.status === 'all' ? {} : { enrollment: 'active' as const }
   const narrowed = server ? { ...(search.grade ? { gradeLevel: search.grade } : {}), ...(search.show ? { [search.show]: true as const } : {}) } : {}
   // Late (R4B-5): the server ranks the accounts with something past due, with who to call; one page, no cursor.
-  if (chip === 'late') return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment, ...narrowed }
+  if (chip === 'late') {
+    if (server && !search.sort) return { sort: 'followUp', late: true, include: 'payerContact', ...enrollment, ...narrowed }
+    return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment, ...narrowed }
+  }
   return { ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
 }
 
@@ -42,8 +47,8 @@ export const namedStudentStatus = (a: Pick<StudentAccount, 'studentStatus'>): (t
   (NAMED_STUDENT_STATUSES as readonly string[]).includes(a.studentStatus ?? '') ? (a.studentStatus as (typeof NAMED_STUDENT_STATUSES)[number]) : null
 
 /** A link to everyone (All, or the old Nothing owed) widens the list; any other chip is Owes. */
-export const accountChipOf = (search: Pick<AccountsSearch, 'chip'>): AccountChip =>
-  search.chip === 'all' || search.chip === 'clear' ? 'all' : search.chip === 'late' ? 'late' : 'owes'
+export const accountChipOf = (search: Pick<AccountsSearch, 'chip'>, followUpFirst = false): AccountChip =>
+  search.chip === 'all' || search.chip === 'clear' ? 'all' : search.chip === 'late' ? 'late' : search.chip === 'owes' || !followUpFirst ? 'owes' : 'late'
 
 export interface AccountRow {
   account: StudentAccount

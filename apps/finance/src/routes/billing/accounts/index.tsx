@@ -15,13 +15,13 @@
  * PhoneAccounts (#717 spec §5.2).
  */
 import { carryName } from '@edforge/config/carried-name'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { useFinanceFlag } from '@edforge/abac'
-import { owedSummary, useAccountFamilies, useAcademicYears, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
@@ -37,7 +37,9 @@ import { AccountsBand } from '../../../components/billing/accounts-list/Accounts
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
-import { DESKTOP_ACCOUNT_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { DESKTOP_ACCOUNT_CHIPS, FOLLOW_UP_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
+import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
 
@@ -72,10 +74,10 @@ function DesktopStudentAccounts() {
 
   const query = search.q?.trim() ?? ''
   const searching = query.length >= MIN_SEARCH
-  const chip = accountChipOf(search)
+  const contract = useFinanceFlag('finS6Contracts')
+  const chip = accountChipOf(search, contract)
   // The list as the server filters it, one page at a time: the same reads (and cache) as the phone's.
   const enrolledOnly = search.status !== 'all'
-  const contract = useFinanceFlag('finS6Contracts')
   const byFamily = contract && search.group === 'family'
   const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null, contract))
   const families = useAccountFamilies(schoolId, { enabled: byFamily })
@@ -106,7 +108,12 @@ function DesktopStudentAccounts() {
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const emptyText = ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
   // One declaration of the list (S8-05): the table's columns here, the card slots on a phone.
-  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText, ranked })
+  // Follow up first (edforge#1875): rows carry the server's ranking; a server without it keeps the plain Late list.
+  const followUpRows = contract && ranked && list.items.some((a) => a.followUp)
+  const [remind, setRemind] = useState<AccountRow | null>(null)
+  const [promise, setPromise] = useState<AccountRow | null>(null)
+  const notes = useCreateCollectionNote(schoolId)
+  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText, ranked, followUp: followUpRows ? { onRemind: setRemind, onPromise: setPromise } : undefined })
 
   // Every row of the list, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
@@ -205,10 +212,13 @@ function DesktopStudentAccounts() {
             {ranked && (
               <PillSelect
                 label={k('toolbar.rank')}
-                value={search.sort === 'owed' ? 'owed' : ''}
-                active={search.sort === 'owed'}
-                options={[{ value: '', label: k('toolbar.rankDays') }, { value: 'owed', label: k('toolbar.rankAmount') }]}
-                onChange={(v) => set({ sort: v === 'owed' ? 'owed' : undefined, sel: undefined })}
+                value={search.sort === 'owed' || (contract && search.sort === 'late') ? search.sort : ''}
+                active={!!search.sort}
+                options={[
+                  ...(contract ? [{ value: '', label: t('followUp.title') }, { value: 'late', label: k('toolbar.rankDays') }] : [{ value: '', label: k('toolbar.rankDays') }]),
+                  { value: 'owed', label: k('toolbar.rankAmount') },
+                ]}
+                onChange={(v) => set({ sort: v === 'owed' ? 'owed' : v === 'late' ? 'late' : undefined, sel: undefined })}
               />
             )}
             {contract && (
@@ -251,12 +261,12 @@ function DesktopStudentAccounts() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={k('chips.label')} className="flex flex-wrap gap-2">
-          {DESKTOP_ACCOUNT_CHIPS.map((c) => {
+          {(contract ? FOLLOW_UP_CHIPS : DESKTOP_ACCOUNT_CHIPS).map((c) => {
             const on = !searching && chip === c
             const count = chipCount(c)
             return (
-              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'owes' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)}
+              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'owes' && !contract ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
+                {contract && c === 'late' ? t('followUp.title') : k(`chips.${c}`)}
                 {c !== 'late' && ' '}
                 {c !== 'late' && <b className="font-semibold tabular-nums">{count !== null ? num(count) : '—'}</b>}
               </button>
@@ -316,6 +326,34 @@ function DesktopStudentAccounts() {
             </div>
           )}
         </div>
+      )}
+      {remind && (
+        <RemindDialog
+          studentName={remind.name}
+          family={remind.account.familyName ?? remind.contact?.name ?? remind.name}
+          amount={money(remind.owed)}
+          oldestDue={remind.account.oldestDueDate ? dayLabel(remind.account.oldestDueDate, calendar, lang) : undefined}
+          phone={remind.contact?.phone}
+          brokenPromise={remind.account.followUp?.reasons.some((r) => r.code === 'PROMISE_BROKEN')}
+          onSent={async (text) => {
+            await notes.mutateAsync({ kind: 'notice', studentId: remind.account.studentId, channel: 'whatsapp', text })
+          }}
+          onClose={() => setRemind(null)}
+        />
+      )}
+      {promise && (
+        <PromiseDialog
+          studentName={promise.name}
+          owed={promise.owed}
+          today={today}
+          calendarSystem={settings.calendarSystem}
+          money={money}
+          onSave={async (v) => {
+            await notes.mutateAsync({ kind: 'promise', studentId: promise.account.studentId, amount: v.amount, promisedDate: v.promisedDate, ...(v.text ? { text: v.text } : {}) })
+            setPromise(null)
+          }}
+          onClose={() => setPromise(null)}
+        />
       )}
     </div>
   )
