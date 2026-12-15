@@ -14,7 +14,7 @@ describe('accountSheetGroups', () => {
     const lead = [
       ['school-setup', ['/academics/setup']],
       ['finance-setup', ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']],
-      ['organization', ['/settings/organization/access', '/settings/organization/roles']],
+      ['organization', ['/settings/organization/access']],
     ]
     expect(shape('admin')).toEqual(lead)
     expect(shape('principal')).toEqual(lead)
@@ -50,7 +50,7 @@ describe('the avatar menu (S7-06)', () => {
       ['this-school', ['/settings/school']],
       [
         'organization',
-        ['/settings/workspace', '/settings/organization', '/settings/organization/access', '/settings/organization/roles', '/settings/audit'],
+        ['/settings/workspace', '/settings/organization', '/settings/organization/access', '/settings/audit'],
       ],
     ])
   })

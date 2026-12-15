@@ -9,7 +9,8 @@ import type { ReactNode } from 'react'
 import { cn, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
-import { AccountBadge, LastSignIn, PersonCell, SchoolRoleChips } from './PersonParts'
+import { AccountBadge, PersonCell, PresenceLabelCell, SchoolRoleChips } from './PersonParts'
+import type { PresenceSummaryItem } from '@/hooks/useUsers'
 
 export interface AccessSpecContext {
   t: Translate
@@ -18,9 +19,11 @@ export interface AccessSpecContext {
   actions: (user: UserListItem) => ReactNode
   openId?: string
   onOpen: (user: UserListItem) => void
+  presenceMap?: ReadonlyMap<string, PresenceSummaryItem>
+  isAdmin?: boolean
 }
 
-export function accessListSpec({ t, language, schoolName, actions, openId, onOpen }: AccessSpecContext): ListSpec<UserListItem> {
+export function accessListSpec({ t, language, schoolName, actions, openId, onOpen, presenceMap, isAdmin = true }: AccessSpecContext): ListSpec<UserListItem> {
   const fields: FieldSpec<UserListItem>[] = [
     {
       id: 'person',
@@ -28,24 +31,39 @@ export function accessListSpec({ t, language, schoolName, actions, openId, onOpe
       value: (u) => (
         <div className="max-w-60">
           <PersonCell user={u} open={openId === u.userId} onOpen={onOpen} />
-          <span className={cn('mt-1 block truncate pl-11 text-xs text-[rgb(var(--text-tertiary))]', !openId && '2xl:hidden')}>{t(`usersAccess.globalRole.${u.globalRole}`)}</span>
+          {(isAdmin || u.globalRole === 'TenantAdmin') && (
+            <span className={cn('mt-1 block truncate pl-11 text-xs text-[rgb(var(--text-tertiary))]', !openId && '2xl:hidden')}>
+              {t(`usersAccess.globalRole.${u.globalRole}`)}
+            </span>
+          )}
         </div>
       ),
       text: personName,
       card: 'title',
       priority: 1,
     },
-    {
-      id: 'globalRole',
-      label: t('usersAccess.col.globalRole'),
-      value: (u) => t(`usersAccess.globalRole.${u.globalRole}`),
-      card: 'none',
-      priority: 2,
-      column: { className: 'hidden 2xl:table-cell whitespace-nowrap text-[rgb(var(--text-primary))]' },
-    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'globalRole',
+            label: t('usersAccess.col.globalRole'),
+            value: (u: UserListItem) => t(`usersAccess.globalRole.${u.globalRole}`),
+            card: 'none' as const,
+            priority: 2 as const,
+            column: { className: 'hidden 2xl:table-cell whitespace-nowrap text-[rgb(var(--text-primary))]' },
+          },
+        ]
+      : []),
     { id: 'schoolRoles', label: t('usersAccess.col.schoolRoles'), value: (u) => <SchoolRoleChips user={u} t={t} schoolName={schoolName} />, card: 'none', priority: 3 },
     { id: 'account', label: t('usersAccess.col.account'), value: (u) => <AccountBadge user={u} t={t} language={language} />, text: (u) => u.accountStatus, card: 'trailing', priority: 1 },
-    { id: 'lastSignIn', label: t('usersAccess.col.lastSignIn'), value: (u) => <LastSignIn at={u.lastLoginAt} t={t} language={language} />, text: (u) => u.lastLoginAt ?? '', card: 'meta', priority: 2 },
+    {
+      id: 'lastSeen',
+      label: t('usersAccess.col.lastSeen'),
+      value: (u) => <PresenceLabelCell user={u} presence={presenceMap?.get(u.userId)} t={t} language={language} />,
+      text: (u) => u.lastSeenAt ?? u.lastLoginAt ?? '',
+      card: 'meta',
+      priority: 2,
+    },
     { id: 'actions', label: t('usersAccess.col.actions'), value: actions, card: 'none', priority: 1, column: { align: 'end', className: 'whitespace-nowrap' } },
   ]
   return {

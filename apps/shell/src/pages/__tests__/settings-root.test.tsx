@@ -85,7 +85,7 @@ beforeEach(async () => {
 afterEach(() => resetViewport())
 
 describe('Settings root — phone', () => {
-  it('an organization admin gets exactly nine rows in You, This school, Organization (with Users & access and Roles, S2-14) and Activity log', () => {
+  it('an organization admin gets exactly eight rows in You, This school, Organization (with People & access, Roles inside it) and Activity log', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
@@ -98,7 +98,6 @@ describe('Settings root — phone', () => {
       '/settings/workspace',
       '/settings/organization',
       '/settings/organization/access',
-      '/settings/organization/roles',
       '/settings/audit',
     ])
   })

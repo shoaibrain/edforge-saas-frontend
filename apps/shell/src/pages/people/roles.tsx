@@ -42,8 +42,8 @@ function Lead({ isAdmin }: { isAdmin: boolean }) {
       components={
         isAdmin
           ? {
-              access: <Link to="/settings/organization/access" className={goLink} />,
-              admins: <Link to="/settings/organization/access" search={{ role: 'TenantAdmin' }} className={goLink} />,
+              access: <Link to="/settings/organization/access" search={{ tab: 'people' }} className={goLink} />,
+              admins: <Link to="/settings/organization/access" search={{ tab: 'people', role: 'TenantAdmin' }} className={goLink} />,
             }
           : { access: <b className="font-semibold text-[rgb(var(--text-primary))]" />, admins: <span /> }
       }
@@ -98,10 +98,8 @@ function Roles({ isAdmin }: { isAdmin: boolean }) {
   )
 }
 
-export default function RolesPage() {
+export function RolesContent() {
   const { t } = useTranslation('settings')
-  // Settings › Organization (S2-14): the phone's back is "‹ Settings".
-  const back = useSetupBack(t('root.back'), '/settings')
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()
@@ -110,18 +108,32 @@ export default function RolesPage() {
   const allowed = checkPermission({ action: 'manage', resource: 'settings', schoolId: activeSchoolId ?? undefined })
   if (!allowed) {
     return (
-      <SettingsFrame title={t('rolesPage.title')} width="narrow" back={back}>
-        <InlineAlert variant="info" title={t('rolesPage.denied.title')}>
-          {t('rolesPage.denied.body')}
-        </InlineAlert>
-      </SettingsFrame>
+      <InlineAlert variant="info" title={t('rolesPage.denied.title')}>
+        {t('rolesPage.denied.body')}
+      </InlineAlert>
     )
   }
   const isAdmin = user.globalRole === 'TenantAdmin'
 
   return (
-    <SettingsFrame title={t('rolesPage.title')} lead={<Lead isAdmin={isAdmin} />} back={back}>
+    <div className="flex flex-col gap-5">
+      <p className="m-0 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">
+        <Lead isAdmin={isAdmin} />
+      </p>
       <Roles isAdmin={isAdmin} />
+    </div>
+  )
+}
+
+export default function RolesPage() {
+  const { t } = useTranslation('settings')
+  const back = useSetupBack(t('root.back'), '/settings')
+  const user = useAuthStore((s) => s.user)
+  if (!user) return <Navigate to="/login" />
+
+  return (
+    <SettingsFrame title={t('rolesPage.title')} back={back}>
+      <RolesContent />
     </SettingsFrame>
   )
 }

@@ -27,7 +27,11 @@ export const USER_SEARCH_MAX_LENGTH = 100
 // URL STATE AND SERVER PARAMS
 // ============================================================================
 
+export type AccessTab = 'people' | 'roles' | 'activity'
+export const ACCESS_TABS: readonly AccessTab[] = ['people', 'roles', 'activity']
+
 export interface AccessSearch {
+  tab?: AccessTab
   q?: string
   account?: AccountStatus
   role?: GlobalRole
@@ -55,6 +59,7 @@ export const ACCESS_PAGE_SIZE = 25
 export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch {
   const text = typeof raw.q === 'string' || typeof raw.q === 'number' ? String(raw.q) : ''
   return {
+    tab: ACCESS_TABS.includes(raw.tab as AccessTab) ? (raw.tab as AccessTab) : undefined,
     q: normalizeServerSearch(text.trim().slice(0, USER_SEARCH_MAX_LENGTH)),
     account: ACCOUNT_STATUSES.includes(raw.account as AccountStatus) ? (raw.account as AccountStatus) : undefined,
     role: GLOBAL_ROLES.includes(raw.role as GlobalRole) ? (raw.role as GlobalRole) : undefined,
@@ -121,6 +126,8 @@ export function pageParamsOf(search: AccessSearch, size: number, cursor: string 
 // PULSE-BAND COUNTS
 // ============================================================================
 
+import { isOnlineNow } from './presence'
+
 export type AccountCounts = Record<'people' | AccountStatus, number>
 
 /** Sign-ins in the last `RECENT_DAYS` days, and the newest one, from the same census pages. */
@@ -137,6 +144,7 @@ export type AccountCensus =
       kind: 'counted'
       counts: AccountCounts
       recent?: RecentSignIns
+      onlineNow?: number
       /** Organization admins whose account is active: 1 means that one admin's role and account are not to be changed. */
       activeAdmins?: number
     }
@@ -161,19 +169,22 @@ export function accountCensus(pages: readonly CensusPage[] | undefined, cap = CO
   const since = now - RECENT_DAYS * 24 * 60 * 60 * 1000
   const recent: RecentSignIns = { count: 0, latest: null }
   let activeAdmins = 0
+  let onlineNow = 0
   for (const page of pages) {
     for (const user of page.items) {
       counts.people++
       if (ACCOUNT_STATUSES.includes(user.accountStatus)) counts[user.accountStatus]++
       if (user.globalRole === 'TenantAdmin' && user.accountStatus === 'active') activeAdmins++
-      const at = user.lastLoginAt ? Date.parse(user.lastLoginAt) : Number.NaN
+      if (isOnlineNow(user.lastSeenAt ?? user.lastLoginAt, now)) onlineNow++
+      const seen = user.lastSeenAt ?? user.lastLoginAt
+      const at = seen ? Date.parse(seen) : Number.NaN
       if (Number.isFinite(at) && at >= since && at <= now) {
         recent.count++
-        if (!recent.latest || at > Date.parse(recent.latest.at)) recent.latest = { name: personName(user), at: user.lastLoginAt! }
+        if (!recent.latest || at > Date.parse(recent.latest.at)) recent.latest = { name: personName(user), at: seen! }
       }
     }
   }
-  return { kind: 'counted', counts, recent, activeAdmins }
+  return { kind: 'counted', counts, recent, onlineNow, activeAdmins }
 }
 
 // ============================================================================
@@ -190,10 +201,10 @@ export function firstNameOf(user: Pick<UserListItem, 'firstName' | 'lastName' | 
 
 export type AccountNote =
   | { key: 'invited' | 'expired'; date: string }
-  | { key: 'invitedUndated' | 'expiredUndated' | 'active' | 'disabled' }
+  | { key: 'invitedUndated' | 'expiredUndated' | 'active' | 'neverOpened' | 'disabled' }
 
 /** Invited: when the invite went out. Expired: the day it lapsed, seven days after that. */
-export function accountNote(user: Pick<UserListItem, 'accountStatus' | 'lastInvitedAt' | 'createdAt'>): AccountNote {
+export function accountNote(user: Pick<UserListItem, 'accountStatus' | 'lastInvitedAt' | 'createdAt' | 'lastLoginAt' | 'lastSeenAt'>): AccountNote {
   const sentAt = Date.parse(user.lastInvitedAt ?? user.createdAt ?? '')
   const dated = Number.isFinite(sentAt)
   switch (user.accountStatus) {
@@ -202,7 +213,7 @@ export function accountNote(user: Pick<UserListItem, 'accountStatus' | 'lastInvi
     case 'expired':
       return dated ? { key: 'expired', date: new Date(sentAt + INVITE_VALID_DAYS * 86_400_000).toISOString() } : { key: 'expiredUndated' }
     case 'active':
-      return { key: 'active' }
+      return user.lastSeenAt || user.lastLoginAt ? { key: 'active' } : { key: 'neverOpened' }
     default:
       return { key: 'disabled' }
   }

@@ -106,12 +106,14 @@ beforeEach(() => {
 afterEach(() => resetSchoolContext())
 
 describe('Users & Access page', () => {
-  it('is for organization admins only: a school Principal sees why and the list is never read', async () => {
+  it('a school Principal gets only the Activity tab: no People or Roles tab, and the user list is never read', async () => {
     viewer.user = principal
+    mock(apiGet).mockResolvedValue({ items: [], hasMore: false })
     renderAt('/settings/organization/access')
-    await screen.findByText("You can't see Users & access")
-    expect(screen.getByText('Only an organization admin can see who has an account and change their access.')).toBeInTheDocument()
-    expect(apiGet).not.toHaveBeenCalled()
+    await screen.findByRole('tab', { name: 'Activity' })
+    expect(screen.queryByRole('tab', { name: 'People' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Roles' })).not.toBeInTheDocument()
+    expect(mock(apiGet).mock.calls.some(([url]) => String(url).startsWith('/users'))).toBe(false)
   })
 
   it('counts the pulse band from a complete list', async () => {
@@ -125,7 +127,7 @@ describe('Users & Access page', () => {
     expect(within(band).getByRole('link', { name: /1\s*not accepted yet/ })).toBeInTheDocument()
     // The band's census (100 a page) and the list's first server page (25 rows, S8-09), side by side.
     expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
-    expect(apiGet).toHaveBeenCalledTimes(2)
+    expect(mock(apiGet).mock.calls.filter(([u]) => u === '/users')).toHaveLength(2)
     expect(screen.queryByText('Showing 4 people')).not.toBeInTheDocument()
   })
 
@@ -140,7 +142,7 @@ describe('Users & Access page', () => {
     expect(mock(apiGet).mock.calls.filter(([, p]) => p.limit === 25)).toEqual([['/users', { limit: 25 }]])
     const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     // No partial totals: "—", named for screen readers.
-    expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(2)
+    expect(within(band).getAllByLabelText('Not counted').length).toBeGreaterThanOrEqual(1)
     expect(within(band).queryByText(/\d+ people with an account/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled()
@@ -194,11 +196,11 @@ describe('Users & Access page', () => {
     expect(within(invited).getByText('Invited')).toBeInTheDocument()
     expect(within(invited).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(within(invited).getByText('No school role yet')).toBeInTheDocument()
-    expect(within(invited).getByText('Never signed in')).toBeInTheDocument()
+    expect(within(invited).getByText(/Invited \d+ days? ago/)).toBeInTheDocument()
     expect(within(invited).getByRole('button', { name: 'Resend' })).toBeInTheDocument()
 
     const expired = rowOf('Casey Example')
-    expect(within(expired).getByText('Invite expired')).toBeInTheDocument()
+    expect(within(expired).getAllByText('Invite expired').length).toBeGreaterThanOrEqual(1)
     expect(within(expired).getByText('Lapsed 1 Mangsir')).toBeInTheDocument()
     expect(within(expired).getByRole('button', { name: 'New invite' })).toBeInTheDocument()
 
@@ -277,7 +279,7 @@ describe('Users & Access page', () => {
     renderAt('/settings/organization/access?account=bogus&role=Owner&view=grid')
     await screen.findByText('Avery Example')
     expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
-    expect(apiGet).toHaveBeenCalledTimes(2)
+    expect(mock(apiGet).mock.calls.filter(([u]) => u === '/users')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Account: All' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Role: All' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()

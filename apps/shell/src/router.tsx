@@ -41,6 +41,7 @@ import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
+import { usePresenceHeartbeat } from './hooks/usePresence'
 import { toasterPlacement } from './lib/toaster'
 import { useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
@@ -196,6 +197,7 @@ function ProtectedLayout() {
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
+  usePresenceHeartbeat(isAuthenticated)
   useSignInLanguage()
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
@@ -549,6 +551,9 @@ const settingsWorkspaceRoute = createRoute({
 const settingsAuditRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/audit',
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/organization/access', search: { tab: 'activity' } as never, replace: true })
+  },
   component: AuditTrailPage,
   validateSearch: validateAuditSearch,
 })
@@ -584,7 +589,14 @@ const settingsOrgAccessRoute = createRoute({
   component: UsersAccessPage,
   validateSearch: validateAccessSearch,
 })
-const settingsOrgRolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: '/organization/roles', component: RolesPage })
+const settingsOrgRolesRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/organization/roles',
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/organization/access', search: { tab: 'roles' } as never, replace: true })
+  },
+  component: RolesPage,
+})
 
 const settingsEdOrgDetailRoute = createRoute({
   getParentRoute: () => settingsRoute,

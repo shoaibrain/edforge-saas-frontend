@@ -1059,7 +1059,13 @@
     }
   },
   "usersAccess": {
-    "title": "प्रयोगकर्ता र पहुँच",
+    "title": "व्यक्ति र पहुँच",
+    "tabs": {
+      "label": "व्यक्ति र पहुँच खण्डहरू",
+      "people": "व्यक्तिहरू",
+      "roles": "भूमिकाहरू",
+      "activity": "गतिविधि"
+    },
     "pulse": {
       "label": "खाताहरू एक नजरमा",
       "people": "व्यक्तिहरू",
@@ -1084,6 +1090,11 @@
       "recentOf": "{{count}} मध्ये",
       "latest": "पछिल्लो: {{name}}, {{when}}",
       "noneRecent": "पछिल्ला {{days}} दिनमा कोही पनि छैन।",
+      "onlineNow": "अहिले अनलाइन",
+      "onlinePeople_one": "{{count}} जना",
+      "onlinePeople_other": "{{count}} जना",
+      "noneOnline": "अहिले अरू कोही अनलाइन छैनन्।",
+      "needsAttention": "ध्यान दिनुपर्ने",
       "check": "जाँच्नुपर्ने",
       "checkNone": "जाँच्नुपर्ने केही छैन।",
       "expiredFlag_one": "निमन्त्रणाको म्याद सकियो",
@@ -1117,6 +1128,7 @@
       "expired": "{{date}} मा समाप्त भयो",
       "expiredUndated": "नयाँ निमन्त्रणा चाहिन्छ",
       "active": "साइन इन गरिसक्नुभयो",
+      "neverOpened": "अहिलेसम्म EdForge खोल्नुभएको छैन",
       "disabled": "साइन इन गर्न सक्नुहुन्न"
     },
     "globalRole": {
@@ -1150,10 +1162,28 @@
       "schoolRoles": "विद्यालय भूमिकाहरू",
       "account": "खाता",
       "lastSignIn": "अन्तिम साइन इन",
+      "lastSeen": "पछिल्लो पटक देखिएको",
       "actions": "कार्यहरू"
     },
     "lastSignIn": {
       "never": "हालसम्म साइन इन गरेको छैन"
+    },
+    "presence": {
+      "onlineNow": "अहिले अनलाइन",
+      "minutesAgo_one": "{{count}} मिनेट अघि देखिएको",
+      "minutesAgo_other": "{{count}} मिनेट अघि देखिएको",
+      "hoursAgo_one": "{{count}} घण्टा अघि देखिएको",
+      "hoursAgo_other": "{{count}} घण्टा अघि देखिएको",
+      "yesterday": "हिजो, {{time}}",
+      "never": "अहिलेसम्म EdForge खोल्नुभएको छैन",
+      "invited": "निमन्त्रित",
+      "invitedToday": "आज निमन्त्रणा पठाइएको",
+      "invitedDays_one": "{{count}} दिन अघि निमन्त्रणा पठाइएको",
+      "invitedDays_other": "{{count}} दिन अघि निमन्त्रणा पठाइएको",
+      "expired": "निमन्त्रणा समाप्त",
+      "coarseToday": "आज",
+      "coarseWeek": "यो हप्ता",
+      "coarseNever": "अहिलेसम्म छैन"
     },
     "list": {
       "label": "व्यक्तिहरू",
