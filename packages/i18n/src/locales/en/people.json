@@ -1876,6 +1876,7 @@
     "sinceSuspended": "suspended",
     "sinceLeft": "{{status}} on {{date}}",
     "lastDay": "Last working day",
+    "endBeforeStart": "End date cannot be before start date ({{date}})",
     "whatOn": "What happens on {{date}}",
     "keepsHistory": "Marks, attendance records and history stay.",
     "rehireLater": "You can rehire them later from their profile.",

@@ -70,6 +70,11 @@ export function classroomsListSpec(ctx: ClassroomsSpecContext): ListSpec<Classro
           <span className="flex min-w-0 items-center gap-2">
             <UserAvatar userId={r.teacherId} role="staff" userName={r.teacherName} size="sm" />
             <span className="truncate font-medium text-[rgb(var(--text-primary))]">{r.teacherName}</span>
+            {r.teacherLeft && (
+              <span className="inline-flex shrink-0 items-center rounded bg-[rgb(var(--state-warning-bg))] px-1.5 py-0.5 text-2xs font-semibold text-[rgb(var(--state-warning-fg))]">
+                {t('school.classrooms.teacherLeft')}
+              </span>
+            )}
           </span>
         ) : (
           <span className="text-[rgb(var(--text-tertiary))]">—</span>

@@ -1876,6 +1876,7 @@
     "sinceSuspended": "निलम्बित",
     "sinceLeft": "{{date}} मा {{status}}",
     "lastDay": "अन्तिम कार्य दिन",
+    "endBeforeStart": "अन्तिम मिति सुरु मिति ({{date}}) भन्दा अघिको हुन सक्दैन",
     "whatOn": "{{date}} मा के हुन्छ",
     "keepsHistory": "अङ्क, हाजिरी र इतिहास रहन्छ।",
     "rehireLater": "पछि प्रोफाइलबाट पुनः नियुक्त गर्न सकिन्छ।",

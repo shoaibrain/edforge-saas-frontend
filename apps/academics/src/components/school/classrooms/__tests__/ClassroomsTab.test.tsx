@@ -362,4 +362,15 @@ describe('ClassroomsTab table', () => {
     const panel = screen.getByRole('complementary', { name: 'Social Studies 5B' })
     expect(within(panel).queryByRole('link', { name: 'Edit classroom' })).not.toBeInTheDocument()
   })
+
+  it('marks a classroom whose teacher has left the school (#1136)', async () => {
+    apiGet.mockImplementation(async (url: string) =>
+      url.includes('/staff')
+        ? { items: [{ staffId: 'st', firstName: 'Sunita', lastSurname: 'Thapa', employmentStatus: 'resigned' }] }
+        : { mismatchCount: 0, sections: [] },
+    )
+    render(<ClassroomsTab />)
+    expect(await screen.findByText('Teacher left')).toBeInTheDocument()
+  })
 })
+

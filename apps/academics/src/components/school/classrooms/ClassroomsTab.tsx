@@ -64,6 +64,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
+import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../../hooks/useStaff'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useDebounce } from '../../../hooks/useDebounce'
@@ -133,7 +134,16 @@ export function ClassroomsTab() {
   const canRecordIn = (r: ClassroomRow) => gradePerms.create || isOnStaff(r)
 
   const data = useClassroomsData(schoolId, search.year, undefined, undefined, { summary: true })
-  const { rows, year, term, today, todayKind, calendarSystem } = data
+  const { year, term, today, todayKind, calendarSystem } = data
+  const staffQuery = useSchoolStaff(schoolId, !!schoolId)
+  const endedStaffIds = useMemo(
+    () => new Set(flattenStaffData(staffQuery.data).filter((s) => s.employmentStatus && ENDED_EMPLOYMENT.has(s.employmentStatus)).map((s) => s.staffId)),
+    [staffQuery.data],
+  )
+  const rows = useMemo(
+    () => (endedStaffIds.size === 0 ? data.rows : data.rows.map((r) => (r.teacherId && endedStaffIds.has(r.teacherId) ? { ...r, teacherLeft: true } : r))),
+    [data.rows, endedStaffIds],
+  )
   const yearName = useYearLabel()(year)
   const yearFile = useYearFileLabel()(year)
   const view = search.view === 'cards' ? 'cards' : 'list'

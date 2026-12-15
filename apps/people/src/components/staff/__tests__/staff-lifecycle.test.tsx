@@ -524,3 +524,29 @@ describe('ArchiveStaffDialog', () => {
     expect(apiDelete).toHaveBeenLastCalledWith('/staff/staff-1', { params: { terminate: 'true' } })
   })
 })
+
+describe('EmploymentStatusDialog date validation and layout stability (#1136)', () => {
+  it('rejects an end date before hireDate with a field error and disables Apply', async () => {
+    const user = userEvent.setup()
+    const hireDate = addIsoDays(TODAY, 10)
+    const onClose = vi.fn()
+    wrap(<EmploymentStatusDialog staff={{ ...STAFF, hireDate }} onClose={onClose} />)
+
+    const dialog = await choose(user, 'Resigned')
+    expect(within(dialog).getByText(/End date cannot be before start date/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Asha resigns' })).toBeDisabled()
+    expect(apiPatch).not.toHaveBeenCalled()
+  })
+
+  it('reserves space with a skeleton while the dry-run preview is pending', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockImplementation(() => new Promise(() => {}))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    const status = within(dialog).getByRole('status', { name: 'Working out what changes…' })
+    expect(status).toHaveAttribute('aria-busy', 'true')
+    expect(status.parentElement).toHaveClass('min-h-44')
+  })
+})
+
