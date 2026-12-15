@@ -18,7 +18,7 @@
  *   under (T-3): "See the 2 classes" under "38 of 40 classes marked".
  */
 import { getArchetypeAttendanceDefaults, type AttendancePolicy } from '@aibrains/shared-types'
-import type { PhonePersona } from './phone-persona'
+import { basePersona, type PhonePersona } from './phone-persona'
 
 // ---------------------------------------------------------------------------
 // Attendance: the policy and its denominators (T-1)
@@ -194,6 +194,8 @@ export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
   principal: ['attendance', 'notMarked', 'exams', 'staffAway', 'comingUp'],
   teacher: ['upNext', 'marks', 'yourDay', 'yourStudents'],
   accountant: ['takePayment', 'collected', 'overdue', 'dueWeek'],
+  vp: ['attendance', 'notMarked', 'exams', 'staffAway', 'comingUp'],
+  staff: ['attendance', 'notMarked', 'exams', 'staffAway', 'comingUp'],
 }
 
 /**
@@ -204,6 +206,8 @@ export const DECK_ORDER: Record<PhonePersona, readonly DeckId[]> = {
 export const WIDE_ORDER: Partial<Record<PhonePersona, readonly DeckId[]>> = {
   admin: ['attendance', 'fees', 'signIns', 'exams'],
   principal: ['attendance', 'fees', 'exams', 'staffAway'],
+  vp: ['attendance', 'fees', 'exams', 'staffAway'],
+  staff: ['attendance', 'fees', 'exams', 'staffAway'],
 }
 
 /** Today's collection as cash and bank (every gateway but cash: bank transfer, cheque, wallets). */
@@ -339,6 +343,8 @@ export const NEEDS_ORDER: Record<PhonePersona, readonly NeedKind[]> = {
   principal: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
   teacher: ['classes', 'noClasswork', 'marksLeft'],
   accountant: ['overdueAccounts', 'draftInvoices'],
+  vp: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
+  staff: ['setupProblems', 'classes', 'examResults', 'signIns', 'staffNotSignedIn', 'noClasswork'],
 }
 
 /** A teacher sees each class to mark by name up to this many; more read as one count. */
@@ -373,7 +379,7 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
       case 'setupProblems':
         return positive(input.setupProblems) ? [{ id: 'setupProblems', count: input.setupProblems }] : []
       case 'classes': {
-        if (persona !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
+        if (basePersona(persona) !== 'teacher') return positive(input.classesNotMarked) ? [{ id: 'classes', count: input.classesNotMarked, mine: false }] : []
         const mine = input.myClassesNotMarked ?? []
         if (mine.length > NAMED_CLASSES) return [{ id: 'classes', count: mine.length, mine: true }]
         return mine.map((c) => ({ id: 'classAttendance' as const, sectionId: c.sectionId, name: c.name }))
@@ -387,7 +393,7 @@ export function needsYouRows(persona: PhonePersona, input: NeedsInput): NeedRow[
       case 'examResults':
         return positive(input.examResults) ? [{ id: 'examResults', count: input.examResults }] : []
       case 'noClasswork':
-        return positive(input.noClasswork) ? [{ id: 'noClasswork', count: input.noClasswork, mine: persona === 'teacher' }] : []
+        return positive(input.noClasswork) ? [{ id: 'noClasswork', count: input.noClasswork, mine: basePersona(persona) === 'teacher' }] : []
       case 'marksLeft':
         return input.marksLeft && positive(input.marksLeft.left) ? [{ id: 'marksLeft', ...input.marksLeft }] : []
       case 'draftInvoices':

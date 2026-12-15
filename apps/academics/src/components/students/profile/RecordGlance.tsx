@@ -61,7 +61,15 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
   const g = (key: string, o?: Record<string, unknown>) => t(`studentProfile.glance.${key}`, o)
   const { mark, absentRun, trend, report, home, window } = glance
   const day = useDayStatus(schoolId, today, glance.canViewAttendance && !mark)
-  const rate = trend ? Math.min(100, Math.round(trend.rate)) : null
+  const headlineRate = trend ? (trend.markedRate !== undefined ? trend.markedRate : trend.rate) : null
+  const rate = headlineRate != null ? Math.min(100, Math.round(headlineRate)) : null
+  const coverageText =
+    trend?.coveragePct != null
+      ? g('coveragePct', { pct: formatNumber(Math.round(trend.coveragePct)) })
+      : trend?.recordedDays != null && trend?.expectedDays != null
+        ? g('coverageDays', { recorded: formatNumber(trend.recordedDays), expected: formatNumber(trend.expectedDays) })
+        : null
+  const coverageWarn = trend?.coveragePct != null && trend.coveragePct < 100
   const windowRange = window?.isTerm ? `${format(window.from, 'monthDay')} – ${format(window.to, 'monthDay')}` : null
   const guardians = student.guardians ?? []
   const classCount = student.classrooms?.length ?? 0
@@ -92,14 +100,21 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
                 value={rate != null ? `${formatNumber(rate)}%` : g('noAttendance')}
                 tone={rate == null ? MUTED : rate < LOW_ATTENDANCE_THRESHOLD ? WARN : OK}
                 caption={
-                  rate != null
-                    ? windowRange
-                      ? `${windowRange} · ${rate < LOW_ATTENDANCE_THRESHOLD ? `below ${formatNumber(LOW_ATTENDANCE_THRESHOLD)}%` : `at or above ${formatNumber(LOW_ATTENDANCE_THRESHOLD)}%`}`
-                      : g(rate < LOW_ATTENDANCE_THRESHOLD ? 'belowMark' : 'atMark', {
-                          days: formatNumber(ATTENDANCE_TREND_DAYS),
-                          target: formatNumber(LOW_ATTENDANCE_THRESHOLD),
-                        })
-                    : undefined
+                  rate != null ? (
+                    <>
+                      <span>
+                        {windowRange
+                          ? `${windowRange} · ${rate < LOW_ATTENDANCE_THRESHOLD ? `below ${formatNumber(LOW_ATTENDANCE_THRESHOLD)}%` : `at or above ${formatNumber(LOW_ATTENDANCE_THRESHOLD)}%`}`
+                          : g(rate < LOW_ATTENDANCE_THRESHOLD ? 'belowMark' : 'atMark', {
+                              days: formatNumber(ATTENDANCE_TREND_DAYS),
+                              target: formatNumber(LOW_ATTENDANCE_THRESHOLD),
+                            })}
+                      </span>
+                      {coverageText && (
+                        <span className={`block ${coverageWarn ? WARN : 'text-text-tertiary'}`}>{coverageText}</span>
+                      )}
+                    </>
+                  ) : undefined
                 }
               />
             )}

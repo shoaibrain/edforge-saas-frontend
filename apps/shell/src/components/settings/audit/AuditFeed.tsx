@@ -14,7 +14,7 @@ import { isFilterRefusal, type Translate } from '@/lib/users-access'
 import { cn } from '@/lib/utils'
 import type { AuditEntry } from './audit-items'
 
-interface AuditQuery {
+export interface AuditQuery {
   data?: { pages: ReadonlyArray<{ items: readonly unknown[] }> }
   error: unknown
   isPending: boolean
@@ -28,7 +28,8 @@ interface AuditQuery {
 
 export interface AuditFeedProps {
   label: string
-  query: AuditQuery
+  query?: AuditQuery
+  queries?: AuditQuery[]
   items: AuditEntry[]
   /** The copy for a refusal this trail documents, or null for any other error. */
   refusalOf: (err: unknown) => string | null
@@ -54,18 +55,33 @@ const DOT: Record<ActivityTone, string> = {
   muted: 'bg-[rgb(var(--text-tertiary))]',
 }
 
-export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, onClearFilters, t, language, today, timeZone }: AuditFeedProps) {
-  const trailingEmpty = useFollowEmptyPages(query)
+export function AuditFeed({ label, query, queries, items, refusalOf, empty, onRestart, onClearFilters, t, language, today, timeZone }: AuditFeedProps) {
+  const activeQueries = queries ?? (query ? [query] : [])
+  const primary = activeQueries[0]
+  const emptyQuery: AuditQuery = {
+    error: null,
+    isPending: false,
+    isError: false,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    isFetchNextPageError: false,
+    fetchNextPage: async () => undefined,
+    refetch: async () => undefined,
+  }
+  const trailingEmpty = useFollowEmptyPages(primary ?? emptyQuery)
 
-  if (query.isPending) {
+  const allPending = activeQueries.length > 0 && activeQueries.every((q) => q.isPending)
+  const anyData = activeQueries.some((q) => !!q.data)
+  if (allPending && !anyData) {
     return <div className="h-64 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
   }
 
-  const staleCursor = readApiError(query.error).code === 'INVALID_CURSOR'
-  if (query.isError && !query.data) {
-    const refusal = refusalOf(query.error)
+  const firstError = activeQueries.find((q) => q.isError && !q.data)?.error
+  const allFailed = activeQueries.length > 0 && activeQueries.every((q) => q.isError && !q.data)
+  if (allFailed && firstError) {
+    const refusal = refusalOf(firstError)
     if (refusal) return <InlineAlert variant="warning">{refusal}</InlineAlert>
-    if (isFilterRefusal(query.error)) {
+    if (isFilterRefusal(firstError)) {
       return (
         <InlineAlert variant="warning">
           <span className="flex flex-wrap items-center justify-between gap-3">
@@ -79,22 +95,33 @@ export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, on
       <InlineAlert variant="danger">
         <span className="flex flex-wrap items-center justify-between gap-3">
           {t('audit.activity.loadFailed')}
-          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>{t('usersAccess.error.retry')}</Button>
+          <Button variant="outline" size="sm" onClick={() => activeQueries.forEach((q) => void q.refetch())}>
+            {t('usersAccess.error.retry')}
+          </Button>
         </span>
       </InlineAlert>
     )
   }
 
-  const hasMore = query.hasNextPage && !(query.isFetchNextPageError && staleCursor)
-  const stillLooking = items.length === 0 && query.hasNextPage && trailingEmpty >= AUDIT_EMPTY_PAGES_FOLLOWED
+  const staleCursor = activeQueries.some((q) => q.isFetchNextPageError && readApiError(q.error).code === 'INVALID_CURSOR')
+  const hasMore = activeQueries.some((q) => q.hasNextPage && !(q.isFetchNextPageError && readApiError(q.error).code === 'INVALID_CURSOR'))
+  const isFetchingNextPage = activeQueries.some((q) => q.isFetchingNextPage)
+  const isFetchNextPageError = activeQueries.some((q) => q.isFetchNextPageError)
+  const stillLooking = items.length === 0 && hasMore && trailingEmpty >= AUDIT_EMPTY_PAGES_FOLLOWED
   const days = groupByDay(items, timeZone)
+
+  const loadOlder = () => {
+    for (const q of activeQueries) {
+      if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage()
+    }
+  }
 
   const footer =
     items.length > 0 || hasMore ? (
       <>
         {items.length > 0 && <span>{t('audit.activity.shown', { count: items.length })}</span>}
         {hasMore && (
-          <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={() => void query.fetchNextPage()} isLoading={query.isFetchingNextPage}>
+          <Button variant="link" size="sm" className="ml-auto h-auto px-0" onClick={loadOlder} isLoading={isFetchingNextPage}>
             {t('audit.showOlder')}
           </Button>
         )}
@@ -129,7 +156,7 @@ export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, on
       })}
       {items.length === 0 && !hasMore && <p className="m-0 py-3 text-sm text-[rgb(var(--text-tertiary))]">{empty}</p>}
       {stillLooking && <p className="m-0 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('audit.noneYet')}</p>}
-      {query.isFetchNextPageError &&
+      {isFetchNextPageError &&
         (staleCursor ? (
           <p className="m-0 pt-3 text-xs text-[rgb(var(--text-secondary))]">
             {t('audit.staleCursor')}{' '}

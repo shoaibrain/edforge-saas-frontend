@@ -22,20 +22,17 @@ const PHONE = 375
 
 /** Each number is read from the class beside it. */
 const GEOMETRY = {
-  insets: { px: 10 + 10, cls: 'pl-[max(10px,var(--safe-left))] pr-[max(10px,var(--safe-right))]' },
+  insets: { px: 8 + 8, cls: 'pl-[max(8px,var(--safe-left))] pr-[max(8px,var(--safe-right))]' },
   rowGap: { px: 10, cls: 'items-center gap-2.5 pb-' },
-  circle: { px: 54, cls: 'h-13.5 w-13.5' },
-  capsuleEdge: { px: 0.5 + 0.5, cls: 'ef-glass-edge pointer-events-auto flex min-w-0' },
+  circle: { px: 64, cls: 'h-16 w-16' },
+  capsuleEdge: { px: 0.5 + 0.5, cls: 'ef-glass-edge pointer-events-auto flex min-w-0 flex-1' },
   capsulePadding: { px: 4 + 4, cls: 'rounded-[30px] p-1' },
   tabGap: { px: 2, cls: 'items-center gap-0.5 rounded-[30px]' },
-  inactiveTab: { px: 11 + 24 + 11, cls: 'min-w-11.5 max-w-16 flex-none px-2.75' },
-  // The active pill's sides match an inactive tab's (11 px), and its icon sits 4 px from the name, so "Classrooms" fits (S7-10).
-  activeChrome: { px: 11 + 24 + 4 + 11, cls: 'gap-1 bg-[rgb(var(--tint-soft))] px-2.75' },
-  icon: { px: 24, cls: 'className="h-6 w-6" strokeWidth={active' },
-  labelSize: { px: 15, cls: "'overflow-hidden whitespace-nowrap text-phone-subhead'" },
+  equalTabs: { px: 0, cls: 'flex min-w-0 flex-1 basis-0 flex-col' },
+  labelSize: { px: 12, cls: 'text-xs leading-4 font-semibold' },
 } as const
 
-/** Measured in Chromium 1243, 15 px, weight 600. */
+/** Measured in Chromium 1243, 15 px, weight 600; scaled to the dock's 12 px. Calendar and कैलेन्डर are estimates from the same table's average glyph width. */
 const MEASURED: Record<string, number> = {
   Today: 43.4,
   Academics: 80.8,
@@ -52,6 +49,7 @@ const MEASURED: Record<string, number> = {
   Staff: 34.8,
   Leave: 42.8,
   Attendance: 83.7,
+  Calendar: 62,
   आज: 28,
   शैक्षिक: 38.7,
   व्यक्तिहरू: 56.6,
@@ -68,36 +66,36 @@ const MEASURED: Record<string, number> = {
   कर्मचारी: 46.5,
   बिदा: 25.7,
   हाजिरी: 38.9,
+  पात्रो: 40,
 }
 
-/** The widest dock with `places` places and the active one named `label` (Level 1 with the account circle, or Level 2 with the lead circle). */
-function dockWidth(places: number, label: number): number {
+/** One tab's width when `places` tabs share the capsule equally. */
+function slotWidth(places: number): number {
   const g = GEOMETRY
-  const capsule = g.capsuleEdge.px + g.capsulePadding.px + (places - 1) * g.tabGap.px + (places - 1) * g.inactiveTab.px + g.activeChrome.px + label
-  return g.insets.px + g.circle.px + g.rowGap.px + capsule
+  const capsule = PHONE - g.insets.px - g.circle.px - g.rowGap.px - g.capsuleEdge.px - g.capsulePadding.px - (places - 1) * g.tabGap.px
+  return capsule / places
 }
 
 describe('the dock at 375 px', () => {
   it('reads its geometry from the classes PhoneDock renders', () => {
     for (const { cls } of Object.values(GEOMETRY)) expect(SOURCE).toContain(cls)
-    expect(GEOMETRY.labelSize.px).toBe(15)
+    expect(GEOMETRY.labelSize.px).toBe(12)
   })
 
-  const personas: PhonePersona[] = ['admin', 'principal', 'teacher', 'accountant']
+  const personas: PhonePersona[] = ['admin', 'principal', 'vp', 'staff', 'teacher', 'accountant']
   const cases = (['en', 'ne'] as const).flatMap((lang) => {
     const tabs = (lang === 'en' ? enNav : neNav).phoneTabs as Record<string, string>
     return personas.flatMap((persona) => {
       const items = dockNavGroups(persona)[0].items
-      const lead = persona === 'admin' || persona === 'principal'
-      // A school lead's docks show four places on either level; a teacher's and an accountant's three.
-      return items.map((item) => [lang, persona, tabs[item.label], lead ? 4 : 3] as const)
+      const places = Math.min(items.length, 4)
+      return items.map((item) => [lang, persona, tabs[item.label], places] as const)
     })
   })
 
-  it.each(cases)('%s, %s: "%s" active among %i places fits', (_lang, _persona, label, places) => {
+  it.each(cases)('%s, %s: "%s" fits one of %i equal tabs without truncating', (_lang, _persona, label, places) => {
     expect(label, 'every dock name is translated').toBeTruthy()
     const width = MEASURED[label]
     expect(width, `measure "${label}" at 15 px / 600 and add it to MEASURED`).toBeDefined()
-    expect(dockWidth(places, width)).toBeLessThanOrEqual(PHONE)
+    expect((width * GEOMETRY.labelSize.px) / 15).toBeLessThanOrEqual(slotWidth(places))
   })
 })
