@@ -2747,6 +2747,12 @@
       "danger": {
         "title": "Delete this exam",
         "body": "Allowed while it is Draft, or Scheduled with no marks. Closed and published exams are kept for records."
+      },
+      "wizard": {
+        "change": "Change",
+        "progress": "Step {{n}} of {{total}}",
+        "back": "Back",
+        "next": "Next"
       }
     },
     "tabs": {
