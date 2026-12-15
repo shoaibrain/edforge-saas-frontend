@@ -21,10 +21,12 @@ const linkContact = vi.fn()
 const apiGet = vi.fn()
 const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
+let canCreateStudent = true
 let feeStructures: Array<Record<string, unknown>> = []
+const useFeeStructuresSpy = vi.fn(() => ({ data: feeStructures }))
 
 vi.mock('@edforge/finance-services', () => ({
-  useFeeStructures: () => ({ data: feeStructures }),
+  useFeeStructures: () => useFeeStructuresSpy(),
 }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -38,7 +40,10 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   return { ...ui, DateInput: ({ value, onChange, defaultYear }: { value: string; onChange: (v: string) => void; defaultYear?: number }) => <ui.Input data-testid="date" data-default-year={defaultYear} value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
-vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flags[flag] ?? false }))
+vi.mock('@edforge/abac', () => ({
+  useAcadFlag: (flag: string) => flags[flag] ?? false,
+  usePermission: () => canCreateStudent,
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
@@ -89,7 +94,9 @@ vi.mock('../useStudentsData', () => ({
 beforeEach(() => {
   search = {}
   flags = {}
+  canCreateStudent = true
   feeStructures = []
+  useFeeStructuresSpy.mockClear()
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
@@ -477,6 +484,15 @@ describe('AddStudentPage', () => {
     await confirmAdmit(user)
     expect(await screen.findByText('Use 100 characters or fewer')).toBeInTheDocument()
     expect(screen.queryByText(/shorter than or equal to/)).not.toBeInTheDocument()
+  })
+
+  it('shows admin-only message instead of the form and skips fee-structure reads when lacking students:create (#1142)', () => {
+    canCreateStudent = false
+    render(<AddStudentPage />)
+    expect(screen.getByText('Only school admins can admit students.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Admit / })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
+    expect(useFeeStructuresSpy).not.toHaveBeenCalled()
   })
 })
 
