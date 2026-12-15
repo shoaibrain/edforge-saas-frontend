@@ -23,6 +23,7 @@ export function DiscountRulesList(p: {
   const k = (key: string, o?: Record<string, unknown>) => w.k(`table.${key}`, o)
   const { label: yearLabel } = useYearLabel()
   const side = p.compact ? 'hidden 2xl:table-cell' : 'hidden sm:table-cell'
+  const sideOff = p.compact ? '2xl:hidden' : 'sm:hidden'
   const onKey = (e: KeyboardEvent<HTMLElement>, rule: DiscountRule) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -82,7 +83,7 @@ export function DiscountRulesList(p: {
                     )}
                   >
                     <td className={TD}>
-                      <b className="block break-words text-[rgb(var(--text-primary))]">{rule.name}</b>
+                      <b className="block text-[rgb(var(--text-primary))] [overflow-wrap:anywhere]">{rule.name}</b>
                       {rule.description && <span className="block max-w-sm truncate text-xs text-[rgb(var(--text-tertiary))]">{rule.description}</span>}
                       <span className="mt-1 flex flex-wrap gap-1">
                         {siblings !== null ? (
@@ -99,6 +100,13 @@ export function DiscountRulesList(p: {
                         {legacy && <span className={WARN_TAG}>{w.k('tags.notApplied', { kind: w.kind(rule.condition.type) })}</span>}
                         {neverUsed(shape, p.rules) && <span className={WARN_TAG}>{w.k('tags.neverUsed')}</span>}
                         {tie && <span className={WARN_TAG}>{w.k('tags.tie')}</span>}
+                      </span>
+                      <span className={cn('mt-1 flex flex-wrap gap-1', sideOff)}>
+                        {rule.applicableFeeTypes.map((ft) => (
+                          <span key={ft} className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+                            {w.fee(ft)}
+                          </span>
+                        ))}
                       </span>
                     </td>
                     <td className={cn(TD, 'text-right')}>
