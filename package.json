@@ -22,6 +22,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:smoke": "playwright test --project=smoke",
+    "test:e2e:live": "playwright test --project=live",
     "test:e2e:persona": "playwright test --project=full --grep @persona-smoke",
     "test:e2e:full": "playwright test --project=full --project=phone-portrait --project=phone-landscape",
     "test:e2e:phone": "playwright test --project=phone-portrait --project=phone-landscape",

@@ -98,6 +98,17 @@ export default defineConfig({
       testDir: './e2e/screens',
       use: { ...devices['Desktop Chrome'] },
     },
+    // Live wave suite: real sign-in as the agent personas against the TEST tenant
+    // only (e2e/live/live.ts refuses anything else). Run
+    // `node scripts/test-personas/login.mjs all --origin $LIVE_BASE_URL` first.
+    {
+      name: 'live',
+      testDir: './e2e/live',
+      timeout: 90_000,
+      retries: 1,
+      workers: 2,
+      use: { ...devices['Desktop Chrome'] },
+    },
     // Nightly / on-demand: everything except the agent seed harness.
     {
       name: 'full',
