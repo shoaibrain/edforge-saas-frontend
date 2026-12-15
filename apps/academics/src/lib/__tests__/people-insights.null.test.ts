@@ -20,4 +20,17 @@ describe('people-insights null grades (#1116)', () => {
     expect(rows[0].mark).toBeNull()
     expect(rows[0].belowPass).toBe(false)
   })
+
+  it('treats totalDays: 0 as null attendance, never 100% or 0% (#1139)', () => {
+    const rows = buildPeopleRows({
+      roster: [{ studentId: 's1', studentName: 'Asha Rai', currentGradeLevel: '5', enrolledAt: '2026-04-15' }],
+      trends: { s1: { rate: 100, series: [], trend: 'stable', totalDays: 0, absentDays: 0 } },
+      today: [],
+      grades: [],
+      courseGrades: ['5'],
+      thresholds: DEFAULT_THRESHOLDS,
+    })
+
+    expect(rows[0].attendance).toBeNull()
+  })
 })

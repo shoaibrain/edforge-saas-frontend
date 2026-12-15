@@ -188,9 +188,10 @@ function AttendanceTrendChart({
 
   const { data: records, isLoading, error: trendError } = useStudentAttendance({
     studentId,
+    schoolId,
     startDate,
     endDate,
-    enabled: !!studentId,
+    enabled: !!studentId && !!schoolId,
   })
 
   const chartData = useMemo(() => {
@@ -288,9 +289,10 @@ function AttendanceDailyStrip({ studentId, schoolId }: { studentId: string; scho
 
   const { data: records } = useStudentAttendance({
     studentId,
+    schoolId,
     startDate: thirtyDaysAgo,
     endDate: today,
-    enabled: !!studentId,
+    enabled: !!studentId && !!schoolId,
   })
 
   const days = useMemo(() => {

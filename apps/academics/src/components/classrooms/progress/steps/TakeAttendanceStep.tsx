@@ -93,8 +93,8 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   const n = (value: number) => formatNumber(value)
   const summary = rollSummary(counts, t, n)
 
-  // Saved (P-5 board 4): the day is on file and nothing changed; rows read as pills until Change.
-  const saved = !readOnly && !roll.loading && roll.server.size > 0 && !dirty && !changing
+  // Saved (P-5 board 4): every student is on file, nothing changed, and the last save did not fail.
+  const saved = !readOnly && !roll.loading && students.length > 0 && roll.server.size >= students.length && !dirty && !changing && offline.saveStatus !== 'error'
   const lastStatus = useRef(offline.saveStatus)
   useEffect(() => {
     if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') setChanging(false)
@@ -189,7 +189,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
           {day !== today && (
             <Button variant="outline" size="sm" onClick={() => go({ to: 'day', day: today })}>{t('classrooms.progress.roll.today')}</Button>
           )}
-          {!readOnly && !saved && (
+          {!readOnly && !saved && !roll.failed && !roll.loading && (
             <MoreMenu
               label={t('attendance.phone.more.label')}
               items={[
@@ -214,8 +214,12 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       ) : (
         !readOnly && students.length > 0 && (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
-            {roll.server.size > 0 ? (
+            {offline.saveStatus === 'error' ? (
+              <span role="alert" className="font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.state.failed')}</span>
+            ) : roll.server.size > 0 ? (
               t('attendance.phone.hint.saved')
+            ) : day < today ? (
+              <span className="font-medium text-[rgb(var(--state-warning-fg))]">{t('p5.roll.pastUnrecorded')}</span>
             ) : (
               <>
                 <b className="font-semibold text-[rgb(var(--text-primary))]">{t('p5.roll.hint.lead')}</b> {t('p5.roll.hint.rest')}

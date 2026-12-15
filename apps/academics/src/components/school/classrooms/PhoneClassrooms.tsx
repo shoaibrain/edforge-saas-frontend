@@ -165,14 +165,28 @@ export function PhoneClassrooms() {
           {today.length > 0 && (
             <GroupedList header={t('phoneLists.classes.today')}>
               {today.map(({ row: r, start }) => {
-                // Its own classroom first; else its grade section's day, as the classroom page reads it.
-                const pill = sectionPill(classPill(r, start, now), sectionOf.get(r.id), isClassTeacher(r), start, now, data.mode)
+                // Its own classroom first; else its grade section's day only when own count is unknown.
+                const pill = r.recorded === null ? sectionPill(classPill(r, start, now), sectionOf.get(r.id), isClassTeacher(r), start, now, data.mode) : null
+                const status =
+                  r.recorded !== null
+                    ? r.recorded === 0 && r.due
+                      ? notTakenPill
+                      : r.recorded > 0 && r.recorded < r.students
+                        ? ({ tone: 'warning', label: t('classrooms.phone.ofMarked', { recorded: n(r.recorded), total: n(r.students) }) } as const)
+                        : r.recorded > 0
+                          ? takenPill
+                          : undefined
+                    : pill === 'taken'
+                      ? takenPill
+                      : pill === 'notTaken'
+                        ? notTakenPill
+                        : undefined
                 return (
                   <ListRow
                     key={r.id}
                     title={className(r, t, n)}
                     subtitle={[start ? digits(periodClockLabel(start, i18n.language)) : '', room(r), classTeacher(r)].filter(Boolean).join(' · ') || undefined}
-                    status={pill === 'taken' ? takenPill : pill === 'notTaken' ? notTakenPill : undefined}
+                    status={status}
                     accessory="none"
                     {...open(r.id)}
                   />

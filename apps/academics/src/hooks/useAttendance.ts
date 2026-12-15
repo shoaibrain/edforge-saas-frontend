@@ -82,6 +82,7 @@ export const attendanceKeys = {
 
 interface UseStudentAttendanceOptions {
   studentId: string
+  schoolId?: string
   startDate?: string
   endDate?: string
   enabled?: boolean
@@ -92,14 +93,15 @@ interface UseStudentAttendanceOptions {
  */
 export function useStudentAttendance({
   studentId,
+  schoolId,
   startDate,
   endDate,
   enabled = true,
 }: UseStudentAttendanceOptions) {
   return useQuery<AttendanceRecord[], Error>({
-    queryKey: attendanceKeys.studentHistory(studentId, { startDate, endDate }),
-    queryFn: () => getStudentAttendance(studentId, { startDate, endDate }),
-    enabled: enabled && !!studentId,
+    queryKey: [...attendanceKeys.studentHistory(studentId, { startDate, endDate }), schoolId ?? ''],
+    queryFn: () => getStudentAttendance(studentId, { schoolId, startDate, endDate }),
+    enabled: enabled && !!studentId && !!schoolId,
     staleTime: 2 * 60 * 1000,
   })
 }
