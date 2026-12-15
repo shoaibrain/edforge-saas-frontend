@@ -7,7 +7,7 @@
  * with one action that links or repairs it.
  */
 
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import {
   Users,
   Phone,
@@ -22,9 +22,11 @@ import {
   Briefcase,
   Loader2,
 } from 'lucide-react'
-import { Button, ConfirmSheet } from '@edforge/ui'
+import { ABACContext } from '@edforge/abac'
+import { Button, ConfirmSheet, PresenceDot, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
@@ -74,9 +76,16 @@ function personKey(g: Guardian): string {
 // GUARDIAN ROW
 // ============================================================================
 
+function whatsappHref(phone: string, text: string): string {
+  const digits = phone.replace(/[^0-9]/g, '')
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+}
+
 function GuardianRow({
   guardian,
   relationships,
+  presence,
+  studentName,
   onEdit,
   onRepairLink,
   repairing,
@@ -84,6 +93,8 @@ function GuardianRow({
 }: {
   guardian: Guardian
   relationships: string[]
+  presence?: PresenceSummaryItem
+  studentName?: string
   onEdit?: () => void
   onRepairLink?: () => void
   repairing?: boolean
@@ -99,6 +110,8 @@ function GuardianRow({
   const status = guardian.linkStatus
   // Linked and invited guardians need nothing; without an email there is nothing to link from.
   const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
+  const coarseBand = presence ? presenceBandOf(presence) : null
+  const guardianName = `${guardian.firstName} ${guardian.lastName}`.trim()
 
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
@@ -122,9 +135,23 @@ function GuardianRow({
             {relationshipLabel}
           </p>
 
-          {/* Permission tags */}
+          {/* Permission tags + coarse-only presence */}
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
             {status && <GuardianLinkBadge status={status} failureCode={guardian.linkFailureCode} />}
+            {coarseBand && <PresenceDot online={false} label={t(`guardianPresence.${coarseBand}`)} />}
+            {guardian.phone && coarseBand === 'never' && (
+              <a
+                href={whatsappHref(
+                  guardian.phone,
+                  t('guardianPresence.whatsappMessage', { name: guardianName, student: studentName ?? '' }),
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-[rgb(var(--action-secondary-fg))] underline-offset-4 hover:underline"
+              >
+                {t('guardianPresence.sendOnWhatsApp')}
+              </a>
+            )}
             {canRepair && (
               <Button variant="outline" size="sm" onClick={onRepairLink} disabled={repairing}>
                 {repairing ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <KeyRound className="w-3.5 h-3.5 mr-1" />}
@@ -265,6 +292,14 @@ export function FamilyTab({
   canEdit = true,
 }: FamilyTabProps) {
   const { t } = useTranslation('academics')
+  const user = useContext(ABACContext)?.user
+  const isParentOrStudent =
+    (user?.globalRole as string) === 'Parent' ||
+    (user?.globalRole as string) === 'Student' ||
+    Object.values(user?.assignments ?? {}).some((r) => r === 'Parent' || r === 'Student')
+  const canSeePresence = !!user && !isParentOrStudent
+  const presence = usePresenceSummary(canSeePresence)
+  const studentName = [student.firstName, student.lastName].filter(Boolean).join(' ')
   const guardians = student.guardians || []
   const emergencyContacts = student.emergencyContacts || []
   // Giving access may email the guardian an invitation, so it is confirmed first.
@@ -323,6 +358,8 @@ export function FamilyTab({
                 key={guardian.guardianId || index}
                 guardian={guardian}
                 relationships={relationships}
+                presence={canSeePresence && guardian.guardianId ? presence.data?.[guardian.guardianId] : undefined}
+                studentName={studentName}
                 onEdit={
                   guardian.guardianId
                     ? () => onEditGuardian?.(guardian.guardianId!)

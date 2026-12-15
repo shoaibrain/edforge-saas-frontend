@@ -401,6 +401,23 @@
       },
       "startIn": "Start in",
       "startInSub": "The school you land in after signing in. Switching in the header doesn't change it.",
+      "presence": {
+        "title": "Show when I'm online",
+        "description": "Let colleagues see when you're active in EdForge.",
+        "hidden": "Your online status is hidden from colleagues."
+      },
+      "todayPresence": {
+        "aroundSchool_one": "{{count}} colleague here",
+        "aroundSchool_other": "{{count}} colleagues here",
+        "welcomeTitle": "Welcome to EdForge",
+        "welcomeAlreadyHere": "Already here:",
+        "welcomeDismiss": "Got it",
+        "firstStepTeacher": "Take attendance",
+        "firstStepAccountant": "Record a payment",
+        "firstStepLeader": "See today's attendance",
+        "adoptionTitle": "{{opened}} of {{total}} staff opened EdForge this week",
+        "adoptionCta": "See who hasn't"
+      },
       "notifications": {
         "title": "Notifications",
         "sub": "What EdForge tells you about, and how it reaches you.",

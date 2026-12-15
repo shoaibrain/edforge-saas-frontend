@@ -7221,5 +7221,20 @@
       "average_other": "average {{avg}} from {{value}} totals",
       "done": "Done"
     }
+  },
+  "guardianPresence": {
+    "today": "Opened EdForge today",
+    "week": "Opened EdForge this week",
+    "older": "Opened EdForge earlier",
+    "never": "Hasn't opened EdForge yet",
+    "sendOnWhatsApp": "Send on WhatsApp",
+    "whatsappMessage": "Hi {{name}}, you can view {{student}}'s school updates on EdForge."
+  },
+  "teacherPresence": {
+    "onlineNow": "Online now",
+    "today": "Today",
+    "week": "This week",
+    "older": "Earlier",
+    "never": "Hasn't opened EdForge yet"
   }
 }

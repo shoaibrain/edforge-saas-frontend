@@ -29,6 +29,8 @@ vi.mock('@edforge/i18n', () => ({
   }),
 }))
 
+vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
+
 import { FamilyTab } from '../FamilyTab'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 

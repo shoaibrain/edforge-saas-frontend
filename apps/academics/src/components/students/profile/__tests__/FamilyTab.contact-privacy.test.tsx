@@ -11,6 +11,8 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 vi.mock('../FamilyGroupPanel', () => ({ FamilyGroupPanel: () => null }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
+vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
+
 import { FamilyTab } from '../FamilyTab'
 
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]

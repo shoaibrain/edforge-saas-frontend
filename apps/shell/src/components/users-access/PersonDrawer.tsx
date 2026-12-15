@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Avatar, Button, InlineAlert, QuickLookPanel } from '@edforge/ui'
+import { Avatar, Button, InlineAlert, PresenceDot, QuickLookPanel, isPresenceOnline } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useUser, useUsers } from '@/hooks/useUsers'
 import { accountStatusOf } from '@/lib/person-access'
@@ -109,7 +109,10 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
             </span>
             <span className="flex flex-wrap items-center gap-2">
               <AccountPill status={status} t={t} />
-              <span className="text-sm text-[rgb(var(--text-secondary))]">{lastIn}</span>
+              <PresenceDot
+                online={isPresenceOnline((person as UserResponseDto & { lastSeenAt?: string }).lastSeenAt ?? person.lastLoginAt)}
+                label={lastIn}
+              />
             </span>
           </>
         }

@@ -191,6 +191,7 @@ interface RawUserPreferencesResponse {
   dateFormat?: string
   timeFormat?: '12h' | '24h'
   weekStartsOn?: 'sunday' | 'monday'
+  hidePresence?: boolean
   notifications?: NotificationSettings | {
     // Flat structure from backend
     email?: boolean
@@ -221,6 +222,7 @@ export interface UserPreferences {
   dateFormat: string
   timeFormat: '12h' | '24h'
   weekStartsOn: 'sunday' | 'monday'
+  hidePresence?: boolean
   notifications: NotificationSettings
   defaultSchoolId?: string
   createdAt: string
@@ -290,6 +292,7 @@ function normalizePreferences(raw: RawUserPreferencesResponse): UserPreferences 
     dateFormat: raw.dateFormat ?? 'MM/DD/YYYY',
     timeFormat: raw.timeFormat ?? '12h',
     weekStartsOn: raw.weekStartsOn ?? 'sunday',
+    hidePresence: raw.hidePresence,
     notifications,
     defaultSchoolId: raw.defaultSchoolId,
     createdAt: raw.createdAt,
@@ -308,6 +311,7 @@ export interface UpdatePreferencesDto {
   dateFormat?: string
   timeFormat?: '12h' | '24h'
   weekStartsOn?: 'sunday' | 'monday'
+  hidePresence?: boolean
   notifications?: Partial<NotificationSettings>
   defaultSchoolId?: string
 }

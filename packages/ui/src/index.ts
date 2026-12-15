@@ -513,3 +513,14 @@ export {
   MfeNotFoundBoundary,
   type MfeNotFoundBoundaryProps,
 } from './components/MfeNotFoundBoundary'
+
+// Presence
+export {
+  PresenceDot,
+  ONLINE_WINDOW_MS,
+  isPresenceOnline,
+  presenceBandOf,
+  type PresenceBand,
+  type PresenceDotProps,
+  type PresenceSummaryItem,
+} from './components/PresenceDot'
