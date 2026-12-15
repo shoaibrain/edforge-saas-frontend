@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdForge landing pages: v3.1 final design</title>
+<meta name="claude:search" content="Final (v3) design of the EdForge school app landing pages: Today for principal, teacher, parent and student, plus Academics, People, Finance and Calendar overviews. Mobile-first at 390 and 360 px and desktop, light and dark, English and Nepali. One semantic colour system from the app's own tokens, a strict type scale, an adaptive floating glass dock with stable tap targets, one composable CalendarGrid, and a compact presence pattern.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- review chrome (not part of the design) ---------- */
+:root{--page:#e3e9e7;--pline:#cdd8d5}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:#1d3533;font:15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--pline);padding:8px 12px}
+.top .r{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.top .r::-webkit-scrollbar{display:none}
+.top .r+.r{margin-top:6px}
+.top b{font-size:15px;white-space:nowrap;margin-right:4px}
+.seg{display:flex;gap:2px;background:#e6edeb;border-radius:10px;padding:2px;flex:none}
+.seg button{font:600 13px Inter;border:0;background:transparent;color:#4e6663;border-radius:8px;padding:0 12px;min-height:36px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#1d3533;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:focus-visible{outline:2px solid #2b6f7a;outline-offset:1px}
+main{max-width:1320px;margin:0 auto;padding:14px 12px 40px}
+.intro{max-width:760px;color:#4e6663;margin:0 0 12px;font-size:14px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media(max-width:1080px){.lay{grid-template-columns:minmax(0,1fr)}}
+.lay.desk{grid-template-columns:minmax(0,1fr)}
+.stage{background:#d2dddb;border-radius:20px;padding:20px 12px;display:flex;justify-content:center;min-width:0}
+@media(max-width:520px){main{padding:0 0 32px}.stage{border-radius:0;padding:0;background:transparent}.intro{padding:12px 14px 0}.notes{margin:0 12px}}
+.notes{background:#fff;border:1px solid var(--pline);border-radius:16px;padding:14px 16px;font-size:13.5px;position:sticky;top:110px}
+@media(max-width:1080px){.notes{position:static}}
+.notes h4{margin:12px 0 4px;font-size:13px;color:#4e6663}.notes h4:first-child{margin-top:0}
+.notes ul{margin:0;padding-left:18px}.notes li{margin:3px 0}
+
+/* ---------- EdForge tokens (from packages/theme base.css, v3 changes marked) ---------- */
+.ef{
+ --bg:242 244 243;--surface:255 255 255;--fill:230 234 233;--track:236 239 238;--sep:220 226 224;
+ --ink:29 53 51;--ink2:78 102 99;--ink3:121 138 139;
+ --tint:43 111 122;--tint-soft:220 237 238;--tint-ink:31 79 86;
+ --ok-bg:221 243 227;--ok-fg:26 110 55;--ok-mk:24 122 59;
+ --wait-bg:253 240 213;--wait-fg:138 83 0;--wait-mk:199 134 10;
+ --bad-bg:251 227 225;--bad-fg:141 42 37;--bad-mk:180 68 63;
+ --home:47 125 132;--home-soft:217 236 230;--home-ink:33 73 70;
+ --acad:92 57 169;--acad-soft:234 230 254;--acad-ink:75 54 129;
+ --ppl:171 75 144;--ppl-soft:254 226 243;--ppl-ink:112 41 93;
+ --fin:63 128 216;--fin-soft:224 236 254;--fin-ink:19 68 133;
+ --cal:206 145 51;--cal-soft:251 234 176;--cal-ink:116 84 32;
+ --glass:rgba(255,255,255,.66);--glass-edge:rgba(29,53,51,.12);
+ --float:0 10px 30px rgba(29,53,51,.18),0 1px 3px rgba(29,53,51,.08);
+ --raised:0 0 0 .5px rgba(29,53,51,.10),0 1px 2px rgba(29,53,51,.05);
+ color:rgb(var(--ink));font-family:Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";container-type:inline-size;width:100%
+}
+.ef[data-theme=dark]{
+ --bg:14 19 18;--surface:26 33 32;--fill:40 49 48;--track:44 53 52;--sep:46 56 55;
+ --ink:228 237 232;--ink2:184 199 192;--ink3:140 158 154;
+ --tint:94 170 178;--tint-soft:27 55 58;--tint-ink:170 220 224;
+ --ok-bg:23 48 31;--ok-fg:127 214 155;--ok-mk:95 184 117;
+ --wait-bg:58 46 20;--wait-fg:242 196 107;--wait-mk:226 172 70;
+ --bad-bg:63 34 32;--bad-fg:241 172 166;--bad-mk:214 110 102;
+ --home:79 158 163;--home-soft:29 57 54;--home-ink:166 216 208;
+ --acad:144 122 215;--acad-soft:43 37 65;--acad-ink:195 186 236;   /* v3: dark mark replaces the light triplet */
+ --ppl:221 140 195;--ppl-soft:58 32 50;--ppl-ink:226 178 209;
+ --fin:130 172 240;--fin-soft:25 43 67;--fin-ink:165 196 240;
+ --cal:209 160 82;--cal-soft:58 49 32;--cal-ink:236 202 130;
+ --glass:rgba(32,42,40,.62);--glass-edge:rgba(228,237,232,.14);
+ --float:0 10px 30px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3);
+ --raised:0 0 0 .5px rgba(228,237,232,.08);
+}
+.ef[lang=ne]{font-family:'Noto Sans Devanagari',Inter,sans-serif}
+:where(.ef) button{font:inherit;color:inherit}
+/* device */
+.dev{background:rgb(var(--bg));position:relative;overflow:hidden;display:flex;flex-direction:column}
+.ef[data-dev=p390]{max-width:390px}.ef[data-dev=p360]{max-width:360px}
+.ef[data-dev^=p] .dev{height:800px;border-radius:28px;box-shadow:0 0 0 1px rgba(29,53,51,.15),0 20px 50px -20px rgba(29,53,51,.35)}
+@media(max-width:520px){.ef[data-dev^=p]{max-width:none}.ef[data-dev^=p] .dev{height:calc(100dvh - 92px);border-radius:0;box-shadow:none}}
+.sb{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font:600 15px Inter;color:rgb(var(--ink))}
+.ef[data-dev=desk] .sb{display:none}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 16px 120px;overscroll-behavior:contain;scroll-behavior:smooth}
+.ef[data-dev=desk] .dev{flex-direction:row;border-radius:18px;min-height:820px;box-shadow:0 0 0 1px rgba(29,53,51,.12)}
+.ef[data-dev=desk] .scroll{padding:28px 32px 40px;overflow:visible}
+.ef[data-dev=desk] .dock{display:none}
+
+/* ---------- type: one scale, nothing under 13 px ---------- */
+.title{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:0}
+.fig{font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.head{font-size:17px;line-height:1.3;font-weight:600;margin:0}
+.body{font-size:17px;line-height:1.4;margin:0}
+.sub{font-size:15px;line-height:1.35;color:rgb(var(--ink2))}
+.foot{font-size:13px;line-height:1.35;color:rgb(var(--ink2))}
+.num{font-variant-numeric:tabular-nums}
+.ef[data-dev=desk] .body{font-size:15px}
+
+/* ---------- layout blocks ---------- */
+.ph{margin:6px 0 18px;display:flex;gap:12px;align-items:flex-end}
+.ph>div:first-child{flex:1;min-width:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ph{margin:2px 0 10px;min-height:0;align-items:center}.ph .qt{flex:1;min-width:0;padding:0 4px}
+.ph .mon{font-size:17px;font-weight:600;padding:0 4px;flex:1}
+.ph .sub{margin-top:4px}
+.sec{margin:22px 0 8px;padding:0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sec h2{font-size:15px;font-weight:600;margin:0;color:rgb(var(--ink))}
+.sec .foot{text-align:right}
+.card{background:rgb(var(--surface));border-radius:16px;padding:16px;box-shadow:var(--raised)}
+.card+.card{margin-top:12px}
+.grp{background:rgb(var(--surface));border-radius:16px;overflow:hidden;box-shadow:var(--raised)}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;background:transparent;text-align:left;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.row+.row:before{content:"";position:absolute;top:0;right:0;left:58px;height:.5px;background:rgb(var(--sep))}
+.row:active{background:rgb(var(--fill))}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-size:17px;line-height:1.3;font-weight:500}
+.row .tx span{display:block;font-size:15px;line-height:1.3;color:rgb(var(--ink2))}
+.ef[data-dev=desk] .row .tx b{font-size:15px;font-weight:600}.ef[data-dev=desk] .row .tx span{font-size:13px}
+.ef[data-dev=desk] .row{min-height:52px}
+.chev{width:16px;height:16px;flex:none;color:rgb(var(--ink3))}
+.glyph{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none}
+.glyph svg{width:19px;height:19px}
+.g-home{background:rgb(var(--home-soft));color:rgb(var(--home-ink))}.g-acad{background:rgb(var(--acad-soft));color:rgb(var(--acad-ink))}
+.g-ppl{background:rgb(var(--ppl-soft));color:rgb(var(--ppl-ink))}.g-fin{background:rgb(var(--fin-soft));color:rgb(var(--fin-ink))}.g-cal{background:rgb(var(--cal-soft));color:rgb(var(--cal-ink))}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* status: colour + icon + word */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;line-height:1;border-radius:99px;padding:5px 9px 5px 7px;white-space:nowrap;flex:none}
+.st svg{width:14px;height:14px;stroke-width:2.3}
+.s-ok{background:rgb(var(--ok-bg));color:rgb(var(--ok-fg))}.s-wait{background:rgb(var(--wait-bg));color:rgb(var(--wait-fg))}
+.s-bad{background:rgb(var(--bad-bg));color:rgb(var(--bad-fg))}.s-idle{background:rgb(var(--fill));color:rgb(var(--ink2))}
+.count{font-size:17px;font-weight:600;color:rgb(var(--ink2));font-variant-numeric:tabular-nums;flex:none}
+.bar{height:8px;border-radius:99px;background:rgb(var(--track));overflow:hidden;display:flex;gap:2px;margin:12px 0 8px}
+.bar i{display:block;height:100%;border-radius:99px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;border:0;background:rgb(var(--tint));color:#fff;font-size:17px;font-weight:600;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
+.ef[data-theme=dark] .btn{color:rgb(14 19 18)}
+.btn:active{filter:brightness(.92)}
+.btn svg{width:21px;height:21px;stroke-width:2.2}
+.btn.soft{background:rgb(var(--tint-soft));color:rgb(var(--tint-ink))}
+.btn.sm{min-height:44px;font-size:15px;width:auto;padding:0 16px;border-radius:12px}
+.ef[data-dev=desk] .btn{width:auto;min-height:44px;font-size:15px}
+.ef :focus-visible{outline:3px solid rgb(var(--tint));outline-offset:2px;border-radius:10px}
+.seg2{display:flex;gap:2px;background:rgb(var(--fill));border-radius:10px;padding:2px}
+.seg2 button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:8px;min-height:36px;font-size:15px;font-weight:600;color:rgb(var(--ink2));cursor:pointer;padding:0 10px;white-space:nowrap}
+.seg2 button[aria-pressed=true]{background:rgb(var(--surface));color:rgb(var(--ink));box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}
+.leg span{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:rgb(var(--ink2))}
+.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* grade grid */
+.grades{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:14px}
+.gc{position:relative;border:0;border-radius:12px;min-height:58px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.gc b{font-size:15px;font-weight:600;line-height:1;display:flex;align-items:center;gap:3px}
+.gc b svg{width:13px;height:13px;stroke-width:2.4}
+.gc span{font-size:13px;line-height:1}
+.gc em{position:absolute;top:3px;right:3px;font:700 12px/18px Inter;font-style:normal;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:rgb(var(--bad-mk));color:#fff;text-align:center}
+.ef[data-theme=dark] .gc em{color:rgb(14 19 18)}
+
+/* presence */
+.stack{display:flex;flex:none}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;position:relative;border:2px solid rgb(var(--surface))}
+.stack .av+.av{margin-left:-10px}
+.av .pd{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:rgb(var(--ok-mk));border:2px solid rgb(var(--surface))}
+.av .pd.e{background:rgb(var(--ink3))}
+.a0{background:rgb(var(--home-soft));color:rgb(var(--home-ink))}.a1{background:rgb(var(--acad-soft));color:rgb(var(--acad-ink))}.a2{background:rgb(var(--ppl-soft));color:rgb(var(--ppl-ink))}.a3{background:rgb(var(--fin-soft));color:rgb(var(--fin-ink))}.a4{background:rgb(var(--cal-soft));color:rgb(var(--cal-ink))}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:44px 20px minmax(0,1fr);column-gap:10px;min-height:56px}
+.tl .tm{font-size:13px;font-weight:600;color:rgb(var(--ink2));text-align:right;padding-top:2px;font-variant-numeric:tabular-nums}
+.tl .rl{position:relative}
+.tl .rl:before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:rgb(var(--sep))}
+.tl li:first-child .rl:before{top:10px}.tl li:last-child .rl:before{bottom:calc(100% - 10px)}
+.tl .nd{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:rgb(var(--surface));border:2px solid rgb(var(--ink3));display:grid;place-items:center}
+.tl .nd svg{width:10px;height:10px;color:#fff;stroke-width:3.2}
+.tl .ok .nd{background:rgb(var(--ok-mk));border-color:rgb(var(--ok-mk))}
+.tl .wait .nd{border-color:rgb(var(--wait-mk))}
+.tl .now .nd{background:rgb(var(--tint));border-color:rgb(var(--tint));box-shadow:0 0 0 4px rgb(var(--tint) / .22)}
+.tl .bx{padding-bottom:14px;min-width:0}
+.tl .bx b{display:block;font-size:17px;font-weight:500;line-height:1.25}
+.tl .bx>span{font-size:15px;color:rgb(var(--ink2))}
+.tl .bx .st{margin-top:6px}
+.tl .nowl{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:24px;margin:-4px 0 4px;color:rgb(var(--tint-ink));font-size:13px;font-weight:700}
+.tl .nowl:after{content:"";flex:1;height:2px;border-radius:2px;background:rgb(var(--tint))}
+.ef[data-dev=desk] .tl .bx b{font-size:15px;font-weight:600}.ef[data-dev=desk] .tl .bx>span{font-size:13px}
+
+/* ---------- CalendarGrid: the one primitive ---------- */
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:2px;row-gap:2px}
+.cg .wd{font-size:13px;font-weight:600;color:rgb(var(--ink3));text-align:center;line-height:24px}
+.cg .d{position:relative;border:0;background:transparent;border-radius:12px;min-width:0;min-height:44px;padding:4px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cg .d .n{font-size:17px;font-weight:500;line-height:30px;width:30px;height:30px;border-radius:50%;text-align:center;font-variant-numeric:tabular-nums}
+.cg .d .ad{font-size:13px;line-height:1;color:rgb(var(--ink3))}
+.cg .d.pad{visibility:hidden;pointer-events:none}
+.cg .d.off .n{color:rgb(var(--ink3))}
+.cg .d.closed .n{color:rgb(var(--cal-ink));background:rgb(var(--cal-soft))}
+.cg .d.today .n{background:rgb(var(--tint));color:#fff;font-weight:700}
+.ef[data-theme=dark] .cg .d.today .n{color:rgb(14 19 18)}
+.cg .d.sel:not(.today) .n{box-shadow:inset 0 0 0 2px rgb(var(--tint));font-weight:700}
+.cg .dots{display:flex;gap:3px;height:6px}
+.cg .dots i{width:6px;height:6px;border-radius:50%}
+.k-exam{background:rgb(var(--acad))}.k-event{background:rgb(var(--cal))}.k-due{background:rgb(var(--fin))}
+.cg .lab{display:none}
+/* density: week (one row, AD under BS) */
+.cg[data-den=week] .d{min-height:64px}
+/* density: month (dots) is the default above */
+/* density: full (desktop: labels in the cell) */
+.cg[data-den=full] .d{min-height:96px;align-items:stretch;padding:6px;border-radius:10px;box-shadow:inset 0 0 0 .5px rgb(var(--sep))}
+.cg[data-den=full] .d .n{width:auto;height:auto;line-height:1.2;text-align:left;font-size:15px;border-radius:0;background:none!important;box-shadow:none!important}
+.cg[data-den=full] .d.today{box-shadow:inset 0 0 0 2px rgb(var(--tint))}.cg[data-den=full] .d.today .n{color:rgb(var(--tint-ink))}
+.cg[data-den=full] .d.sel{background:rgb(var(--tint-soft))}
+.cg[data-den=full] .d.closed{background:rgb(var(--cal-soft) / .6)}
+.cg[data-den=full] .d .ad{position:absolute;right:6px;top:8px}
+.cg[data-den=full] .dots{display:none}
+.cg[data-den=full] .lab{display:block;font-size:13px;line-height:1.25;font-weight:600;text-align:left;border-radius:6px;padding:2px 6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
+.lab.k-exam{background:rgb(var(--acad-soft));color:rgb(var(--acad-ink))}.lab.k-event{background:rgb(var(--cal-soft));color:rgb(var(--cal-ink))}.lab.k-due{background:rgb(var(--fin-soft));color:rgb(var(--fin-ink))}
+/* density: heat (a value per day, colour + mark) */
+.cg[data-den=heat] .d{min-height:44px;padding:3px;border-radius:10px}
+.cg[data-den=heat] .d .n{width:100%;height:100%;min-height:38px;line-height:38px;border-radius:9px;font-size:15px}
+.cg .d.h-ok .n{background:rgb(var(--ok-bg));color:rgb(var(--ok-fg))}
+.cg .d.h-bad .n{background:rgb(var(--bad-bg));color:rgb(var(--bad-fg));font-weight:700;text-decoration:underline wavy rgb(var(--bad-mk));text-underline-offset:3px}
+.cg .d.h-none .n,.cg[data-den=heat] .d.closed .n{color:rgb(var(--ink3));background:none}
+.cg .d.m1 .n{background:rgb(var(--fin) / .14)}.cg .d.m2 .n{background:rgb(var(--fin) / .32)}.cg .d.m3 .n{background:rgb(var(--fin) / .55);color:rgb(var(--ink))}.cg .d.m4 .n{background:rgb(var(--fin));color:#fff}
+.ef[data-theme=dark] .cg .d.m4 .n{color:rgb(14 19 18)}
+.cg[data-den=heat] .d.today .n{box-shadow:inset 0 0 0 2px rgb(var(--tint))}
+.cg[data-den=heat] .d.today.h-none .n,.cg[data-den=heat] .d.today:not([class*=h-]):not([class*=" m"]) .n{background:transparent;color:rgb(var(--tint-ink))}
+.calnav{display:flex;align-items:center;gap:4px}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:rgb(var(--tint-ink))}
+.ib:active{background:rgb(var(--fill))}
+.ib svg{width:22px;height:22px}
+.grab{display:block;width:100%;border:0;background:transparent;height:24px;cursor:pointer;position:relative}
+.grab:after{content:"";position:absolute;left:50%;top:9px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgb(var(--sep))}
+.agenda .when{display:flex;flex-direction:column;align-items:center;justify-content:center;width:44px;flex:none}
+.agenda .when b{font-size:20px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.agenda .when span{font-size:13px;color:rgb(var(--ink2));margin-top:2px}
+.agenda .kbar{width:4px;align-self:stretch;border-radius:2px;flex:none;margin:2px 0}
+
+/* ---------- the dock (phone) ---------- */
+.dock{position:absolute;left:10px;right:10px;bottom:16px;z-index:6;display:flex;gap:8px;align-items:center;justify-content:center;pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.cap{pointer-events:auto;flex:1;max-width:340px;display:flex;padding:4px;border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 0 0 .5px var(--glass-edge),var(--float)}
+.tab{flex:1 1 0;min-width:0;height:56px;border:0;background:transparent;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:rgb(var(--ink2));cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;transition:height .32s cubic-bezier(.2,.8,.2,1)}
+.tab svg{width:24px;height:24px;flex:none}
+.tab span{font-size:12px;font-weight:600;line-height:1;white-space:nowrap;transition:opacity .2s}
+.tab[aria-current=page]{background:rgb(var(--tint-soft));color:rgb(var(--tint-ink))}
+.tab[aria-current=page] svg{stroke-width:2.3}
+.tab em{position:absolute;top:5px;left:calc(50% + 6px);font:700 12px/18px Inter;font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgb(var(--bad-mk));color:#fff;text-align:center}
+.ef[data-theme=dark] .tab em{color:rgb(14 19 18)}
+.circ{pointer-events:auto;width:64px;height:64px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 0 0 .5px var(--glass-edge),var(--float);transition:background .25s,height .32s,width .32s;position:relative}
+.circ .me{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700;background:rgb(var(--tint-soft));color:rgb(var(--tint-ink))}
+.circ.act{background:rgb(var(--tint))}
+.circ.act svg{width:28px;height:28px;color:#fff;stroke-width:2.4}
+.ef[data-theme=dark] .circ.act svg{color:rgb(14 19 18)}
+.circ .tip{position:absolute;bottom:calc(100% + 10px);right:0;white-space:nowrap;font-size:13px;font-weight:600;padding:7px 11px;border-radius:12px;background:rgb(var(--ink));color:rgb(var(--bg));box-shadow:var(--float)}
+.dock.compact .tab{height:46px}.dock.compact .tab span{opacity:0;height:0}
+.dock.compact .circ{width:54px;height:54px}
+.dock.compact .circ .tip{display:none}
+.dock.busy .cap,.dock.busy .circ{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.dock,.tab,.circ{transition:none}}
+
+/* ---------- desktop rail ---------- */
+.rail{display:none}
+.ef[data-dev=desk] .rail{display:flex;flex-direction:column;gap:2px;width:224px;flex:none;padding:20px 12px;border-right:.5px solid rgb(var(--sep));background:rgb(var(--surface) / .5)}
+.rail .brand{font-size:17px;font-weight:700;padding:4px 12px 16px;display:flex;align-items:center;gap:10px}
+.rail .brand i{width:28px;height:28px;border-radius:8px;background:rgb(var(--tint));display:block}
+.rail button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:15px;font-weight:500;color:rgb(var(--ink2));cursor:pointer;text-align:left}
+.rail button svg{width:20px;height:20px}
+.rail button[aria-current=page]{background:rgb(var(--tint-soft));color:rgb(var(--tint-ink));font-weight:600}
+.rail .me{margin-top:auto}
+.dcols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start;max-width:1100px}
+.dcols>div>.sec:first-child{margin-top:0}
+.dcols.wide{grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);max-width:1180px}
+@container (min-width:560px){.grades{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+/* ---------- sheet ---------- */
+.ov{position:absolute;inset:0;z-index:20;background:rgba(5,9,8,.38);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-height:86%;background:rgb(var(--bg));border-radius:24px 24px 0 0;padding:6px 16px 20px;display:flex;flex-direction:column;transform:translateY(30px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.ov.on .sheet{transform:none}
+.ef[data-dev=desk] .ov{position:fixed;align-items:center;justify-content:center}
+.ef[data-dev=desk] .sheet{max-width:440px;border-radius:20px;max-height:78vh;padding-top:16px}
+.ef[data-dev=desk] .sheet .grab{display:none}
+.srch{display:flex;align-items:center;gap:8px;background:rgb(var(--fill));border-radius:12px;padding:0 12px;min-height:44px;margin:12px 0 10px}
+.srch input{flex:1;min-width:0;border:0;background:transparent;font:17px Inter;color:inherit;outline:0;min-height:44px}
+.srch svg{width:18px;height:18px;color:rgb(var(--ink3))}
+.att{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;row-gap:12px;width:100%;border:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.att .tx b{display:block;font-size:17px;font-weight:500}.att .tx span{font-size:15px;color:rgb(var(--ink2))}
+.att .strip{grid-column:1/-1;display:flex;gap:3px;height:28px}
+.att .strip i{flex:1;border-radius:4px;background:rgb(var(--ok-mk) / .55)}
+.att .strip i.h-bad{background:rgb(var(--bad-mk));height:100%}
+.att .strip i.h-ok{height:100%}
+.bars{display:flex;align-items:flex-end;gap:3px;height:72px;margin:14px 0 6px}
+.bars i{flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:rgb(var(--fin) / .55)}
+.bars i.now{background:rgb(var(--fin))}
+.lst{overflow-y:auto;flex:1;margin-top:10px}
+.hello{position:absolute;top:6px;left:50%;z-index:8;transform:translateX(-50%);white-space:nowrap;font-size:15px;font-weight:600;padding:10px 16px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 0 0 .5px var(--glass-edge),var(--float);transition:opacity .4s,transform .4s;pointer-events:none}
+.hello.gone{opacity:0;transform:translate(-50%,-12px)}
+@media(prefers-reduced-motion:reduce){.hello{transition:none}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}65%{transform:scale(1.15);opacity:1}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .4s cubic-bezier(.2,.8,.2,1)}}
+.done{display:flex;gap:14px;align-items:center}
+.done .ring{width:52px;height:52px;border-radius:50%;background:rgb(var(--ok-bg));color:rgb(var(--ok-fg));display:grid;place-items:center;flex:none}
+.done .ring svg{width:28px;height:28px;stroke-width:2.6}
+/* system page */
+.sys td,.sys th{padding:9px 8px;border-top:.5px solid rgb(var(--sep));text-align:left;vertical-align:middle;font-size:15px}
+.sys th{font-size:13px;color:rgb(var(--ink2));font-weight:600;border-top:0}
+.sys table{width:100%;border-collapse:collapse}
+.sw{display:inline-block;width:22px;height:22px;border-radius:7px;vertical-align:middle;margin-right:8px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.sys ul{margin:6px 0 0;padding-left:20px}.sys li{margin:5px 0;font-size:15px;line-height:1.4}
+.sys code{font-size:13px;background:rgb(var(--fill));padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="top">
+ <div class="r"><b>EdForge · v3.1</b><div class="seg" id="tabs"></div></div>
+ <div class="r"><div class="seg" id="persona"></div><div class="seg" id="dev"></div><div class="seg" id="theme"></div><div class="seg" id="lang"></div></div>
+</div>
+<main>
+ <p class="intro"><b>Final design for review. Nothing is built.</b> Built on the app's own tokens, Inter and the existing glass dock. Figures are samples from the test tenant (15 Dec 2026), never pilot data. Try scrolling a phone page, the “here now” row, the teacher's Take attendance, and the Calendar month handle.</p>
+ <div class="lay"><div class="stage"><div class="ef" id="ef"></div></div><aside class="notes" id="notes"></aside></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+/* icons: Lucide geometry, the set the app already ships */
+const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',acad:'M22 10 12 5 2 10l10 5 10-5z M6 12v5c3 2.5 9 2.5 12 0v-5',ppl:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',fin:'M2 7h20v12H2z M2 11h20 M6 15h4',cal:'M8 2v4 M16 2v4 M3 9h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',check:'M20 6 9 17l-5-5',alert:'M12 8v5 M12 16.5h.01 M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',key:'M15.5 7.5 19 4 M21 2l-9.6 9.6 M7.5 22a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z M15.5 7.5l3 3L22 7l-3-3',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',rupee:'M6 3h12 M6 8h12 M6 13l8.5 8 M6 13h3c6.67 0 6.67-10 0-10',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2',dash:'M10.1 2.2a10 10 0 0 1 3.8 0 M17.6 3.7a10 10 0 0 1 2.7 2.7 M21.8 10.1a10 10 0 0 1 0 3.8 M20.3 17.6a10 10 0 0 1-2.7 2.7 M13.9 21.8a10 10 0 0 1-3.8 0 M6.4 20.3a10 10 0 0 1-2.7-2.7 M2.2 13.9a10 10 0 0 1 0-3.8 M3.7 6.4a10 10 0 0 1 2.7-2.7',half:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 2v20',chev:'m9 18 6-6-6-6',chevl:'m15 18-6-6 6-6',flame:'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z',bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0',door:'M13 4h3a2 2 0 0 1 2 2v14 M2 20h20 M13 20V3.6a.6.6 0 0 0-.8-.6L5 5v15 M10 12v.01',list:'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',wa:'M7.9 20A9 9 0 1 0 4 16.1L2 22z',user:'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',x:'M18 6 6 18 M6 6l12 12'};
+const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||P.check}"/></svg>`;
+const glyph=(n,a)=>`<span class="glyph g-${a}">${I(n)}</span>`;
+const st=(k,i,t)=>`<span class="st s-${k}">${I(i)}${t}</span>`;
+const chev=()=>I('chev','chev');
+
+/* strings: Nepali is a machine draft (OpenCode), for native review */
+const EN={greet:'Good morning',here:'here now',notmarked:'Not marked yet',take:'Take attendance',day:'Your day',all:'All your classes are marked',search:'Search people',online:'Online',earlier:'Earlier',notyet:'Not yet',next:'Up next',needs:'Needs you',around:'Around the school',thisweek:'This week',absent:'absent',present:'Present today',upcoming:'Coming up',today:'Today',academics:'Academics',people:'People',finance:'Finance',calendar:'Calendar',home:'Home',classes:'Classes',students:'Students',grades:'Marks',fees:'Fees',done:'Done',goodnews:'Good news',month:'Month',week:'Week',jump:'Today',nothing:'Nothing planned. An ordinary school day.',closed:'School closed'};
+const NE={greet:'शुभ प्रभात',here:'अहिले यहाँ',notmarked:'अझै हाजिरी छैन',take:'हाजिरी लिनुहोस्',day:'तपाईंको दिन',all:'तपाईंका सबै कक्षाको हाजिरी भयो',search:'व्यक्ति खोज्नुहोस्',online:'अनलाइन',earlier:'पहिले',notyet:'अझै छैन',next:'अबको',needs:'तपाईंको ध्यान चाहिन्छ',around:'विद्यालयमा',thisweek:'यो हप्ता',absent:'अनुपस्थित',present:'आज उपस्थित',upcoming:'आउँदैछ',today:'आज',academics:'शैक्षिक',people:'जनशक्ति',finance:'वित्त',calendar:'पात्रो',home:'गृह',classes:'कक्षा',students:'विद्यार्थी',grades:'नतिजा',fees:'शुल्क',done:'भयो',goodnews:'राम्रो खबर',month:'महिना',week:'हप्ता',jump:'आज',nothing:'केही योजना छैन। सामान्य विद्यालय दिन।',closed:'विद्यालय बन्द'};
+let S={tab:'today',persona:'principal',dev:'p390',theme:'light',lang:'en',sheet:false,q:'',pf:'online',done:{},sel:0,cview:'month',calm:0,child:0,compact:false,ctx:false};
+const t=k=>(S.lang==='ne'&&NE[k])||EN[k];
+const DG='०१२३४५६७८९';const n=x=>S.lang==='ne'?String(x).replace(/\d/g,d=>DG[d]):String(x);
+
+/* ---------- calendar data (samples) ---------- */
+const DAY=864e5,T0=Date.UTC(2026,11,15); // today = Tue 29 Mangsir 2083 = 15 Dec 2026
+const MONTHS=[{name:'Mangsir',ne:'मंसिर',len:29,start:-28},{name:'Poush',ne:'पुस',len:29,start:1},{name:'Magh',ne:'माघ',len:30,start:30}];
+const EV={'-1':{k:'event',l:'Bibah Panchami',closed:1},2:{k:'exam',l:'Maths unit test, 4A'},3:{k:'due',l:'Poush fees due'},10:{k:'event',l:'Parents’ day'},15:{k:'event',l:'Tamu Lhosar',closed:1},18:{k:'exam',l:'Third terminal exams begin'},26:{k:'exam',l:'Third terminal exams end'},30:{k:'due',l:'Magh fees due'}};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];const WDN=['आइत','सोम','मंगल','बुध','बिही','शुक्र','शनि'];
+function info(o){const dt=new Date(T0+o*DAY);const m=MONTHS.find(m=>o>=m.start&&o<m.start+m.len)||MONTHS[0];
+ return {o,bs:o-m.start+1,m,ad:dt.getUTCDate(),adm:MON[dt.getUTCMonth()],dow:dt.getUTCDay(),ev:EV[o]}}
+const mname=m=>S.lang==='ne'?m.ne:m.name;
+/* CalendarGrid({days, density, selectable, heat}) : one renderer, four densities */
+function CalendarGrid(o){
+ const den=o.density;const days=o.days.map(info);const lead=days[0].dow;
+ let h=`<div class="cg" data-den="${den}" role="grid" aria-label="${o.label||'Calendar'}">`;
+ (S.lang==='ne'?WDN:WD).forEach(w=>h+=`<div class="wd" role="columnheader">${den==='full'?w:w.slice(0,S.lang==='ne'?4:1)}</div>`);
+ if(den!=='week')for(let i=0;i<lead;i++)h+='<div class="d pad"></div>';
+ days.forEach(d=>{const e=d.ev;let c='d';
+  if(d.dow===6)c+=' off';if(e&&e.closed)c+=' closed';if(d.o===0)c+=' today';if(o.selectable&&S.sel===d.o)c+=' sel';
+  if(o.heat)c+=' '+(o.heat(d)||'');
+  const dots=e&&den!=='heat'?`<i class="k-${e.k}"></i>`:'';
+  const aria=`${d.bs} ${d.m.name}, ${WD[d.dow]} ${d.ad} ${d.adm}${e?', '+e.l:''}${d.dow===6?', weekly day off':''}${o.heatLabel?', '+o.heatLabel(d):''}`;
+  h+=`<button class="${c}" role="gridcell" data-day="${d.o}" aria-label="${aria}" ${o.selectable&&S.sel===d.o?'aria-selected="true"':''}><span class="n">${n(d.bs)}</span>${den==='week'||den==='full'?`<span class="ad">${d.ad}</span>`:''}${den!=='heat'?`<span class="dots">${dots}</span>`:''}${den==='full'&&e?`<span class="lab k-${e.k}">${e.l}</span>`:''}</button>`});
+ return h+'</div>'}
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const weekOf=o=>{const s=o-info(o).dow;return range(s,s+6)};
+
+/* ---------- people (samples) ---------- */
+const PEOPLE=[['Sita Rai','Class 4 teacher','on','Now'],['Mahesh KC','Maths','on','Now'],['Pema Tamang','Science','on','Now'],['Anita Gurung','Principal','on','Now'],['Binod Shrestha','Accountant','on','Now'],['Nirmala Karki','English','e','2 h ago'],['Rabin Sharma','Nepali','e','3 h ago'],['Laxmi Thapa','Nurse','e','5:40 AM'],['Hari Gautam','Social studies','n','Invited 3 days ago'],['Dipak Pun','Computer','n','Hasn’t opened EdForge yet'],['Kabita Sunuwar','Class 1 teacher','n','Hasn’t opened EdForge yet']];
+const ini=s=>s.split(' ').map(w=>w[0]).join('');
+const av=(p,i,dot=true)=>`<span class="av a${i%5}">${ini(p[0])}${dot&&p[2]!=='n'?`<i class="pd ${p[2]==='on'?'':'e'}"></i>`:''}</span>`;
+const presence=()=>`<button class="row" data-act="sheet" aria-haspopup="dialog"><span class="stack">${PEOPLE.slice(0,3).map((p,i)=>av(p,i)).join('')}</span><span class="tx"><b>${n(12)} ${t('here')}</b><span>${S.lang==='ne'?'३६ कर्मचारीमध्ये':'of 36 staff'} · Sita Rai ${S.lang==='ne'?'आज सामेल':'joined today'}</span></span>${chev()}</button>`;
+
+/* ---------- shared blocks ---------- */
+const GR=[['N',0],['LKG',0],['UKG',0],['1',1,5],['2',1,1],['3',1],['4',2],['5',1,2],['6',1],['7',1],['8',1],['9',0],['10',0]];
+const grades=()=>`<div class="grades">${GR.map(g=>{const k=['idle','wait','ok'][g[1]];const ic=['dash','half','check'][g[1]];const w=[t('notyet'),S.lang==='ne'?'आंशिक':'Partly',t('done')][g[1]];
+ return `<button class="gc s-${k}" aria-label="Grade ${g[0]}, ${w}${g[2]?', '+g[2]+' absent':''}"><b>${I(ic)}${n(g[0])}</b><span>${w}</span>${g[2]?`<em>${n(g[2])}</em>`:''}</button>`}).join('')}</div>`;
+const sec=(h,f='')=>`<div class="sec"><h2>${h}</h2>${f?`<span class="foot">${f}</span>`:''}</div>`;
+const dateTitle=()=>{const d=info(0);return S.lang==='ne'?`मंगलबार, ${n(d.bs)} ${d.m.ne}`:`Tuesday ${d.bs} ${d.m.name}`};
+const ph=(title,sub,right='')=>`<header class="ph"><h1 class="vh">${title}</h1>${sub?`<div class="foot qt">${sub}</div>`:''}${right}</header>`;
+const CLS=[['6:00','Mathematics, 4A','Room 4A · 30 students'],['6:35','Mathematics, 6A','Room 6A · 34 students'],['7:10','Mathematics, 5A','Room 5A · 28 students']];
+const firstOpen=()=>[0,1,2].find(k=>!S.done[k]);
+function timeline(mode){
+ const rows=[['5:50','Assembly','Whole school','x'],['6:00',...CLS[0].slice(1),0],['6:35',...CLS[1].slice(1),1],['7:10',...CLS[2].slice(1),2],['7:45','Free period','Until 8:20','x'],['8:55','Tiffin','25 minutes','x']];
+ if(mode==='student'){rows[1][2]='Room 4A · Ramesh Thapa';rows[2]=['6:35','English','Room 4A · Nirmala Karki',1];rows[3]=['7:10','Science','Lab 1 · Pema Tamang',2];rows[4]=['7:45','Nepali','Room 4A · Rabin Sharma','x']}
+ return `<ol class="tl">${rows.map((r,i)=>{let cls='',ic='',tag='';
+  if(r[3]!=='x'){const k=r[3];
+   if(mode==='teacher'){const dn=S.done[k];cls=dn?'ok':k===firstOpen()?'now':'wait';ic=dn?I('check'):'';tag=dn?st('ok','check',S.lang==='ne'?'हाजिरी भयो':'Marked'):k===firstOpen()?'':st('wait','clock',t('notmarked'))}
+   else{cls=k===0?'now':'';tag=k===0?st('ok','check',S.lang==='ne'?'उपस्थित':'Present'):''}}
+  const nl=`<li><div class="nowl">${S.lang==='ne'?'अहिले':'Now'} ${n('6:12')}</div></li>`;
+  return `${i===2?nl:''}<li class="${cls}"><span class="tm">${n(r[0])}</span><span class="rl"><i class="nd">${ic}</i></span><div class="bx"><b>${r[1]}</b><span>${r[2]}</span>${tag?'<br>'+tag:''}</div></li>`}).join('')}</ol>`}
+const attHeat=d=>d.o>0?'':(d.dow===6||(d.ev&&d.ev.closed))?'h-none':(d.o===-9||d.o===-17)?'h-bad':'h-ok';
+const attLab=d=>{const h=attHeat(d);return h==='h-ok'?'present':h==='h-bad'?'absent':h==='h-none'?'no school':'not yet'};
+function attSummary(who){const days=range(-28,0).map(info).filter(d=>attHeat(d)!=='h-none');
+ if(S.dev==='desk'||S.attOpen)return `<div class="card" style="padding:12px 8px">${CalendarGrid({days:range(-28,0),density:'heat',heat:attHeat,heatLabel:attLab,label:who})}<div class="leg" style="padding:0 8px"><span><i style="background:rgb(var(--ok-bg));box-shadow:inset 0 0 0 1px rgb(var(--ok-mk))"></i>Present</span><span><i style="background:rgb(var(--bad-bg));box-shadow:inset 0 0 0 1px rgb(var(--bad-mk))"></i>Absent (underlined)</span><span><i style="box-shadow:inset 0 0 0 1px rgb(var(--sep))"></i>No school</span></div>${S.dev==='desk'?'':`<button class="btn soft sm" data-act="att" style="margin:12px 8px 4px">Show less</button>`}</div>`;
+ return `<button class="card att" data-act="att" aria-label="${who}: 22 of 24 school days present, 92 percent. Show the month."><span class="fig">${n(92)}%</span><span class="tx"><b>${n(22)} of ${n(24)} school days</b><span>Absent ${n(13)} and ${n(21)} Mangsir</span></span>${chev()}
+ <span class="strip" aria-hidden="true">${days.map(d=>`<i class="${attHeat(d)}"></i>`).join('')}</span></button>`}
+function payBars(){const days=range(-28,0).map(info).filter(d=>payHeat(d)!=='h-none');const v=d=>[0,.9,1.6,2.4,3.3][+payHeat(d)[1]]+(Math.abs(d.o*13)%5)/10;const mx=Math.max(...days.map(v));
+ return `<div class="card"><div class="fig" style="font-size:22px;white-space:nowrap">NPR 38.6 lakh</div><div class="foot">This month, ${days.length} school days</div>
+ <div class="bars" role="img" aria-label="Collected each school day this month, highest 3.7 lakh, today 0.4 lakh so far">${days.map(d=>`<i style="height:${Math.round(v(d)/mx*100)}%"${d.o===0?' class="now"':''}></i>`).join('')}</div>
+ <div class="foot" style="display:flex;justify-content:space-between"><span>1 Mangsir</span><span>Today</span></div></div>`}
+const payHeat=d=>d.o>0?'':d.dow===6||(d.ev&&d.ev.closed)?'h-none':'m'+(1+Math.abs((d.o*37)%4));
+const payLab=d=>{const h=payHeat(d);return h==='h-none'?'no school':h?['','under 50,000','50,000 to 1 lakh','1 to 2 lakh','over 2 lakh'][+h[1]]:''};
+
+/* ---------- pages: each returns {main:[], side:[]} so phone stacks and desktop splits ---------- */
+const PG={
+today(){const p=S.persona;
+ const sub0=`15 Dec 2026 · Third Terminal, day ${n(59)} of ${n(89)}`;const wk=()=>[sec(t('thisweek'),'Third Terminal'),`<div class="card" style="padding:10px 8px">${CalendarGrid({days:weekOf(0),density:'week',label:'This week'})}</div>`];
+ if(p==='admin')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
+  sec('Getting the school ready'),`<div class="card"><div class="fig">${n(2)} <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">of ${n(36)} staff use EdForge</span></div><div class="bar" role="img" aria-label="2 of 36"><i style="width:5.6%;background:rgb(var(--tint))"></i></div><div class="foot" style="margin-bottom:14px">4 invited, 24 have no login, 6 turned off</div><button class="btn" data-primary="Remind the 4 invited" data-icon="bell">${I('bell')}Remind the 4 invited</button></div>`,
+  sec(t('needs')),`<div class="grp"><button class="row">${glyph('alert','acad')}<span class="tx"><b>Timetable can’t be built for 5 grades</b><span>Subjects or teachers missing</span></span>${st('bad','alert','5')}${chev()}</button><button class="row">${glyph('ppl','ppl')}<span class="tx"><b>12 students have no guardian</b><span>Parents can’t be invited yet</span></span>${chev()}</button><button class="row">${glyph('door','acad')}<span class="tx"><b>3 teachers have no classes</b><span>Check assignments with the principal</span></span>${chev()}</button></div>`],
+  side:[sec(t('around')),`<div class="grp">${presence()}</div>`,...wk()]};
+ if(p==='vp')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
+  sec(S.lang==='ne'?'हाजिरी':'Attendance',`${n(1)} of ${n(94)} classes · ${n(18)} ${t('absent')}`),`<div class="card">${grades().replace('margin-top:14px','margin-top:0')}</div>`,
+  sec(t('needs')),`<div class="grp"><button class="row">${glyph('door','acad')}<span class="tx"><b>5 periods need cover</b><span>Hari Gautam and Dipak Pun are on leave</span></span>${st('wait','clock','5')}${chev()}</button><button class="row">${glyph('clock','acad')}<span class="tx"><b>75 class days not marked</b><span>In the last 5 school days</span></span>${chev()}</button></div>`],
+  side:[sec(S.lang==='ne'?'परीक्षा':'Exams under way','4'),`<div class="grp">${[['Third terminal, Grades 1 to 5','Marks 61% entered'],['Unit test, Grade 9','Marks 20% entered']].map(r=>`<button class="row">${glyph('book','acad')}<span class="tx"><b>${r[0]}</b><span>${r[1]}</span></span>${chev()}</button>`).join('')}</div>`,...wk()]};
+ if(p==='accountant')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
+  sec(S.lang==='ne'?'आज प्राप्त':'Received today','10 payments'),`<div class="card"><div class="fig">NPR 39,353</div><div class="foot" style="margin:4px 0 14px">Cash 31,200 · Bank 8,153</div><button class="btn" data-primary="Record payment" data-icon="rupee">${I('rupee')}Record payment</button></div>`,
+  sec('Due this week','3 Poush'),`<div class="grp">${[['Poush fees','412 students','NPR 20.2 lakh'],['Bus fees, Route 2','38 students','NPR 1.1 lakh']].map(r=>`<button class="row">${glyph('fin','fin')}<span class="tx"><b>${r[0]}</b><span>${r[1]}</span></span><span class="count" style="color:rgb(var(--ink))">${r[2]}</span>${chev()}</button>`).join('')}</div>`],
+  side:[sec(t('needs')),`<div class="grp"><button class="row">${glyph('alert','fin')}<span class="tx"><b>3 receipts to reconcile</b><span>Bank deposits from yesterday</span></span>${st('wait','clock','3')}${chev()}</button></div>`,...wk()]};
+ if(p==='staff')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
+  ...wk(),
+  sec(S.lang==='ne'?'विद्यालयबाट':'From the school'),`<div class="grp"><button class="row">${glyph('bell','home')}<span class="tx"><b>Parents’ day on 10 Poush</b><span>Anita Gurung · yesterday</span></span>${chev()}</button></div>`],
+  side:[sec(S.lang==='ne'?'मेरो बिदा':'My leave','12 days left'),`<div class="grp"><button class="row">${glyph('cal','ppl')}<span class="tx"><b>Apply for leave</b><span>Last approved: 2 days in Kartik</span></span>${chev()}</button></div>`,sec(t('around')),`<div class="grp">${presence()}</div>`]};
+ if(p==='principal')return{main:[
+  ph(dateTitle(),dateTitle()+' · 15 Dec'),
+  sec(S.lang==='ne'?'हाजिरी':'Attendance',`${n(1)} of ${n(94)} classes · ${n(18)} ${t('absent')}`),
+  `<div class="card"><div class="fig">${n(59)} <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">${S.lang==='ne'?'६११ विद्यार्थीमध्ये':'of 611 students marked'}</span></div><div class="bar" role="img" aria-label="59 of 611 marked"><i style="width:9.7%;background:rgb(var(--tint))"></i></div>${grades()}</div>`,
+  sec(t('needs')),
+  `<div class="grp"><button class="row">${glyph('alert','acad')}<span class="tx"><b>Timetable can’t be built for 5 grades</b><span>Subjects or teachers missing</span></span>${st('bad','alert','5')}${chev()}</button><button class="row">${glyph('key','ppl')}<span class="tx"><b>34 staff can’t sign in</b><span>4 invited, 24 have no login, 6 turned off</span></span>${chev()}</button></div>`],
+  side:[sec(t('around')),`<div class="grp">${presence()}</div>`,
+  sec(t('thisweek'),'Third Terminal'),`<div class="card" style="padding:10px 8px">${CalendarGrid({days:weekOf(0),density:'week',label:'This week'})}</div>`,
+  sec(t('goodnews')),`<div class="grp"><div class="row">${glyph('flame','cal')}<span class="tx"><b>4A marked before 6:15 for 5 school days in a row</b><span>Sita Rai’s class</span></span></div></div>`]};
+ if(p==='teacher'){const f=firstOpen();const k=Object.keys(S.done).length;
+  const hero=f!==undefined?`<div class="card" data-primary><div class="foot">${t('next')} · ${n(CLS[f][0])}</div><h2 class="head" style="font-size:22px;margin:4px 0 2px">${CLS[f][1]}</h2><div class="sub">${CLS[f][2]}</div><div style="margin-top:16px"><button class="btn" data-act="mark" data-k="${f}">${I('check')}${t('take')}</button></div></div>`
+   :`<div class="card done"><span class="ring pop">${I('check')}</span><div><h2 class="head">${t('all')}</h2><div class="sub">4A is on a 6-day streak. Free period at 7:45.</div></div></div>`;
+  return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
+
+  hero,
+  sec(t('day'),S.lang==='ne'?'विद्यालयको घण्टी तालिका':'From the bell schedule'),`<div class="card" style="padding:14px 12px 2px">${timeline('teacher')}</div>`],
+  side:[sec(t('around')),`<div class="grp">${presence()}</div>`,
+  sec(S.lang==='ne'?'अभिभावक':'Guardians in 4A'),`<div class="grp"><button class="row">${glyph('wa','ppl')}<span class="tx"><b>11 of 30 haven’t opened EdForge</b><span>Send them a WhatsApp nudge</span></span>${chev()}</button></div>`]}}
+ if(p==='parent'){const ch=['Elina','Arav'][S.child];
+  return{main:[ph(ch,`${dateTitle()} · 15 Dec`),
+  `<div class="seg2" role="group" aria-label="Child" style="max-width:260px;margin:-6px 0 16px">${['Elina','Arav'].map((c,i)=>`<button aria-pressed="${S.child===i}" data-child="${i}">${c}</button>`).join('')}</div>`,
+  `<div class="card done"><span class="ring">${I('check')}</span><div><h2 class="head" style="font-size:22px">${t('present')}</h2><div class="sub">Marked 6:12 AM by Ramesh Thapa</div></div></div>`,
+  sec(`${mname(MONTHS[0])} ${S.lang==='ne'?'को हाजिरी':'attendance'}`,S.dev==='desk'?`${n(22)} of ${n(24)} school days`:''),
+  attSummary('Elina’s attendance')],
+  side:[sec(t('fees')),`<div class="grp"><button class="row">${glyph('rupee','fin')}<span class="tx"><b>NPR 4,900 due 3 Poush</b><span>28,400 of 33,300 paid this year</span></span>${st('wait','clock','4 days')}${chev()}</button></div>`,
+  sec(t('upcoming')),`<div class="grp agenda">${agendaRows([2,10,15],1)}</div>`,
+  sec(S.lang==='ne'?'विद्यालयबाट':'From the school'),`<div class="grp"><div class="row">${glyph('bell','home')}<span class="tx"><b>No notices yet</b><span>Notices from the school appear here as soon as they are sent.</span></span></div></div>`]}}
+ return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
+  `<div class="card"><div class="foot">${S.lang==='ne'?'अहिले':'Now'} · 6:00 to 6:35</div><h2 class="head" style="font-size:22px;margin:4px 0 2px">Mathematics</h2><div class="sub">Room 4A · Ramesh Thapa</div></div>`,
+  sec(t('day')),`<div class="card" style="padding:14px 12px 2px">${timeline('student')}</div>`],
+  side:[sec(S.lang==='ne'?'मेरो हाजिरी':'My attendance',S.dev==='desk'?`${n(22)} of ${n(24)} days`:''),attSummary('My attendance'),
+  sec(t('upcoming')),`<div class="grp agenda">${agendaRows([2,18],1)}</div>`]}},
+academics(){return{main:[
+  ph('Academics',''),
+  `<div class="card"><div class="bar" style="height:10px;margin-top:0" role="img" aria-label="Term 3 of 4, day 59 of 89"><i style="flex:2;background:rgb(var(--acad) / .35)"></i><i style="flex:2;background:rgb(var(--acad) / .35)"></i><i style="flex:1.33;background:rgb(var(--acad))"></i><i style="flex:.67;background:rgb(var(--track))"></i><i style="flex:2;background:rgb(var(--track))"></i></div><div class="foot">Third Terminal, day ${n(59)} of ${n(89)} · ends 30 Poush</div></div>`,
+  sec(S.lang==='ne'?'आजको हाजिरी':'Attendance today',`${n(59)} of ${n(611)} marked`),`<div class="card">${grades()}</div>`,
+  sec(t('needs')),`<div class="grp"><button class="row">${glyph('alert','acad')}<span class="tx"><b>31 students below 90%</b><span>This term, from marked days only</span></span>${chev()}</button><button class="row">${glyph('clock','acad')}<span class="tx"><b>75 class days not marked</b><span>In the last 5 school days</span></span>${chev()}</button></div>`],
+  side:[sec(S.lang==='ne'?'परीक्षा':'Exams this year','7 exams'),
+  `<div class="grp">${[['Draft',0,'idle','dash'],['Under way',4,'wait','half'],['Results ready',0,'idle','dash'],['Published',3,'ok','check']].map(r=>`<button class="row"><span class="tx"><b>${r[0]}</b></span>${r[1]?st(r[2],r[3],n(r[1])):`<span class="count">${n(0)}</span>`}${chev()}</button>`).join('')}</div>`,
+  sec(t('upcoming')),`<div class="grp agenda">${agendaRows([2,18,26])}</div>`]}},
+people(){return{main:[
+  ph('People',''),
+  `<div class="card"><div class="fig">${n(2)} <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">of ${n(36)} staff use EdForge</span></div><div class="bar" role="img" aria-label="2 of 36"><i style="width:5.6%;background:rgb(var(--tint))"></i></div><div class="foot" style="margin-bottom:14px">34 can’t sign in yet: 4 invited, 24 have no login, 6 turned off</div><button class="btn">${I('bell')}Remind the 4 invited</button></div>`,
+  sec(t('around')),`<div class="grp">${presence()}</div>`],
+  side:[sec(S.lang==='ne'?'समूह':'Teams',`${n(36)} people`),
+  `<div class="grp">${[['Teaching',26,'acad'],['Leadership',4,'home'],['Office',2,'fin'],['Care and transport',4,'cal']].map(r=>`<button class="row">${glyph(r[2]==='acad'?'book':r[2]==='fin'?'fin':r[2]==='cal'?'ppl':'user',r[2])}<span class="tx"><b>${r[0]}</b></span><span class="count">${n(r[1])}</span>${chev()}</button>`).join('')}</div>`,
+  sec(S.lang==='ne'?'बिदा':'Leave'),`<div class="grp"><button class="row">${glyph('cal','ppl')}<span class="tx"><b>No leave requests waiting</b><span>2 people on leave today</span></span>${chev()}</button></div>`]}},
+finance(){return{main:[
+  ph('Finance',''),
+  `<div class="card"><div class="fig" style="white-space:nowrap">NPR 21.1 lakh <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">owed</span></div><div class="foot" style="margin-top:4px">On this year’s bills, all of it past due</div><div class="bar" role="img" aria-label="79 percent paid"><i style="width:79%;background:rgb(var(--fin))"></i></div><div class="foot">79% of NPR 1.0 crore paid. Earlier years’ dues (NPR 81.1 lakh) are counted separately.</div></div>`,
+  sec('How late','NPR 21.1 lakh'),
+  `<div class="card"><div class="bar" style="height:12px;margin-top:0" role="img" aria-label="Owed by lateness"><i style="flex:52;background:rgb(var(--wait-mk))"></i><i style="flex:21;background:rgb(var(--bad-mk) / .65)"></i><i style="flex:27;background:rgb(var(--bad-mk))"></i></div>
+  <div class="grp" style="box-shadow:none;margin:4px -16px -16px;border-radius:0 0 16px 16px">${[['1 to 30 days','11.1 lakh','var(--wait-mk)'],['31 to 60 days','4.4 lakh','var(--bad-mk) / .65'],['Over 60 days','5.7 lakh','var(--bad-mk)']].map(r=>`<button class="row agenda"><i class="kbar" style="background:rgb(${r[2]})"></i><span class="tx"><b>${r[0]}</b></span><span class="count" style="color:rgb(var(--ink))">${r[1]}</span>${chev()}</button>`).join('')}</div></div>`],
+  side:[sec(S.lang==='ne'?'आज प्राप्त':'Received today','10 payments'),
+  `<div class="grp">${[['Grade 3, Aayush B.','Cash · 6:58 AM','3,100'],['Grade 6, Nisha T.','Cash · 6:46 AM','4,900'],['Grade 6, Prabin G.','Bank · 6:05 AM','100']].map(r=>`<button class="row"><span class="tx"><b>${r[0]}</b><span>${r[1]}</span></span><span class="count" style="color:rgb(var(--ink))">${r[2]}</span>${chev()}</button>`).join('')}<button class="row"><span class="tx"><b style="color:rgb(var(--tint-ink))">See all 10 · NPR 39,353</b></span>${chev()}</button></div>`,
+  sec(S.lang==='ne'?'दैनिक संकलन':'Collected each day',mname(MONTHS[0])),
+  S.dev==='desk'?`<div class="card" style="padding:12px 8px">${CalendarGrid({days:range(-28,0),density:'heat',heat:payHeat,heatLabel:payLab,label:'Collected each day'})}<div class="leg" style="padding:0 8px"><span>Less</span>${[1,2,3,4].map(i=>`<i style="width:16px;background:rgb(var(--fin) / ${[0,.14,.32,.55,1][i]})"></i>`).join('')}<span>More</span></div></div>`:payBars(),
+  `<p class="foot" style="margin:12px 4px">Definitions follow the finance audit (#1877 to #1879).</p>`]}},
+calendar(){const m=MONTHS[S.calm];const sel=info(S.sel);
+  const grid=S.cview==='week'?CalendarGrid({days:weekOf(S.sel),density:'week',selectable:1,label:'Week'}):CalendarGrid({days:range(m.start,m.start+m.len-1),density:S.dev==='desk'?'full':'month',selectable:1,label:mname(m)});
+  const dayEv=sel.ev;
+  return{main:[
+  ph('Calendar','',`<span class="mon">${mname(m)} ${n(2083)} <span class="foot" style="font-weight:400">${S.calm===0?'Nov–Dec':S.calm===1?'Dec–Jan':'Jan–Feb'}</span></span><div class="calnav"><button class="ib" data-act="prev" aria-label="Previous month">${I('chevl')}</button><button class="ib" data-act="next" aria-label="Next month">${I('chev')}</button></div>`),
+  `<div class="card" style="padding:8px 6px 0">${grid}${S.dev==='desk'?'<div style="height:8px"></div>':`<button class="grab" data-act="fold" aria-label="${S.cview==='week'?'Show the whole month':'Fold to one week'}"></button>`}</div>`,
+  `<div class="leg" style="padding:0 4px"><span><i class="k-exam" style="border-radius:50%"></i>Exam</span><span><i class="k-event" style="border-radius:50%"></i>Event or festival</span><span><i class="k-due" style="border-radius:50%"></i>Fee due</span><span><i style="background:rgb(var(--cal-soft));border-radius:50%"></i>School closed</span></div>`],
+  side:[sec(`${S.lang==='ne'?WDN[sel.dow]+'बार':['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][sel.dow]} ${n(sel.bs)} ${mname(sel.m)}`,`${sel.ad} ${sel.adm}${S.sel!==0?` · <button class="btn soft sm" data-act="today" style="min-height:32px;padding:0 10px;font-size:13px">${t('jump')}</button>`:''}`),
+  `<div class="grp agenda">${dayEv?agendaRow(sel,0):`<div class="row"><span class="tx"><b>${sel.dow===6?(S.lang==='ne'?'साप्ताहिक बिदा':'Weekly day off'):t('nothing')}</b></span></div>`}</div>`,
+  sec(t('upcoming')),`<div class="grp agenda">${agendaRows(Object.keys(EV).map(Number).filter(o=>o>S.sel).slice(0,4))}</div>`]}}};
+function agendaRow(d,showDate=1){const e=d.ev;const col={exam:'acad',event:'cal',due:'fin'}[e.k];
+ return `<button class="row" data-day="${d.o}" data-goto="calendar">${showDate?`<span class="when"><b>${n(d.bs)}</b><span>${mname(d.m).slice(0,S.lang==='ne'?3:3)}</span></span>`:''}<i class="kbar" style="background:rgb(var(--${col}))"></i><span class="tx"><b>${e.l}</b><span>${e.closed?t('closed')+' · ':''}${WD[d.dow]} ${d.ad} ${d.adm}</span></span>${chev()}</button>`}
+function agendaRows(os){return os.map(o=>agendaRow(info(o))).join('')}
+
+/* ---------- system page ---------- */
+function system(){const sw=v=>`<span class="sw" style="background:rgb(var(--${v}))"></span>`;
+ return `<div class="sys"><h1 class="title" style="margin:8px 0 14px">How v3.1 works</h1>
+ <div class="card"><h2 class="head">Colour carries meaning, nothing else</h2><p class="sub" style="margin:6px 0 10px">Three layers, each with one job. They never swap jobs, and big numbers stay in ink.</p>
+ <table><tr><th>Layer</th><th>Colour</th><th>Used only for</th></tr>
+ <tr><td>Action</td><td>${sw('tint')}Teal</td><td>The one filled button, the current tab, today, links</td></tr>
+ <tr><td>Area</td><td>${sw('home')}Home ${sw('acad')}Academics<br>${sw('ppl')}People ${sw('fin')}Finance<br>${sw('cal')}Calendar</td><td>The 32 px glyph tile and its matching data marks (exam dots violet, money blue, events gold)</td></tr>
+ <tr><td>State</td><td>${sw('ok-mk')}Done ${sw('wait-mk')}Waiting<br>${sw('bad-mk')}Problem ${sw('ink3')}Not yet</td><td>Always icon plus word, so it reads without colour</td></tr></table>
+ <ul><li>v3 removes the crayon orange from status: waiting uses the existing <code>state-warning</code> amber, so orange no longer means two things.</li><li>Red never decorates. A school closure is gold (calendar), not red, because closed is not a problem.</li><li>Dark theme: <code>--area-academics/people/finance</code> currently reuse the light triplets in <code>.dark</code>, which is why they glare. v3 switches them to the existing dark <code>*-mark</code> values.</li></ul></div>
+ <div class="card"><h2 class="head">One type scale, nothing under 13 px</h2><p class="title" style="margin-top:10px">Title 28</p><p class="fig">Figure 32</p><p class="head" style="font-size:22px">Card title 22</p><p class="head">Headline 17</p><p class="body">Body 17 on phone, 15 on desktop</p><p class="sub">Secondary 15</p><p class="foot">Footnote 13, the floor for reading text (dock names and badge digits are 12, as on iOS). v2 used 10.5 to 11.5 px labels and a 40 px figure; both are gone.</p>
+ <ul><li><b>No big page titles.</b> Pages have no visible H1 or headline callout; the content and the dock say where you are. At most a quiet 13 px line (today's date) where it helps. A visually hidden H1 stays for screen readers.</li><li>Every token already exists in <code>--text-phone-*</code>.</li></ul></div>
+ <div class="card"><h2 class="head">Touch: native, no tapping race</h2><ul><li>Every target is at least 44 × 44; rows 56, dock tabs 56, the dock circle 64.</li><li>Dock tabs have fixed, equal widths with an icon and a 12 px name. Condensing only fades the names and lowers the height, so no icon ever moves sideways under a finger.</li><li>A tap while the content is still scrolling stops the scroll and does nothing else, as on iOS. The dock ignores taps until it has been still for 120 ms.</li><li>Press feedback is a fill, never a size change. One filled button per screen.</li></ul></div>
+ <div class="card"><h2 class="head">The adaptive dock</h2><ul><li><b>Condense:</b> scrolling down fades the names; scrolling up, stopping for one second, or reaching the top brings them back.</li><li><b>Context circle:</b> the round button is your account. When the page’s main action (Take attendance) scrolls out of view, the circle becomes that action, so it is always one thumb away. It never shows both at once.</li><li><b>Badges:</b> the Needs you count, red only when something waits on you.</li><li><b>Keyboard:</b> the dock hides while typing. <b>Landscape and tablet:</b> it becomes the left rail, as on desktop.</li><li>Press and hold is no longer needed to read a tab, since names are visible.</li></ul></div>
+ <div class="card"><h2 class="head">One calendar: <code>CalendarGrid</code></h2><p class="sub" style="margin:6px 0">Replaces the 9 month-grid renderers found in v2’s audit. Every calendar on these pages is the same function.</p>
+ <ul><li><code>days</code>: BS dates from <code>@edforge/date-utils</code>, AD shown beside.</li><li><code>density</code>: <b>week</b> (Today strip), <b>month</b> (phone, dots), <b>full</b> (desktop, labels), <b>heat</b> (attendance, money), <b>strip</b> (one row of school days for a phone summary).</li><li><code>marks(day)</code> returns up to 3 kinds (exam, event, due); <code>heat(day)</code> returns a state or a step; <code>selection</code> single or range; roving keyboard focus and a spoken label per day.</li><li>Phone calendar: month with dots, a handle that folds it to one week, the chosen day’s agenda below, and Coming up. Ordinary days stay quiet.</li><li>Migration, one PR per deleted variant: heatmaps and portal grid, BillingCalendar, MonthlyReport, BsDatePicker, then MonthView and CalendarMonth merge.</li></ul></div>
+ <div class="card"><h2 class="head">Changed since v2</h2><ul><li>Removed: giant module titles, repeated counts (the 1 of 94 sentence and the same number in the card), filler footnotes, the header avatar that repeated the dock’s account circle, labels under 13 px.</li><li>Grade tiles now carry a word (Done, Partly, Not yet), not only an icon.</li><li>Calendar rebuilt for phone; one primitive, four densities.</li><li>Dock: always-visible names, stable positions, context action.</li></ul><h2 class="head" style="margin-top:14px">Changed in v3.1</h2><ul><li>Greeting leaves the page: a glass note on the first open of the day, gone in 3 seconds.</li><li>No sentence that repeats the cards below it.</li><li>Phone attendance is a summary and a day strip (CalendarGrid strip density), tap for the month.</li><li>Todays for school admin, vice principal, accountant and support staff.</li><li>Big page titles removed (date, term, adoption, amount owed): a quiet date line at most, hidden H1 for screen readers.</li><li><b>Rule:</b> on a phone, anything that shows a trend or pattern over days is a compact graph (bars or a day strip) with its total and a tap for details, never a table or a month calendar. Desktop may show the calendar.</li></ul></div></div>`}
+
+/* ---------- dock and rail ---------- */
+const NAV={admin:[['home','today','today'],['ppl','people','people'],['acad','academics','academics'],['fin','finance','finance']],
+ vp:[['home','today','today'],['acad','academics','academics'],['ppl','people','people'],['cal','calendar','calendar']],
+ accountant:[['home','today','today'],['fin','finance','finance'],['ppl','students',''],['cal','calendar','calendar']],
+ staff:[['home','today','today'],['cal','calendar','calendar'],['ppl','people','']],
+ principal:[['home','today','today'],['acad','academics','academics'],['ppl','people','people'],['fin','finance','finance']],
+ teacher:[['home','today','today'],['door','classes',''],['ppl','students',''],['cal','calendar','calendar']],
+ parent:[['home','home','today'],['acad','grades',''],['fin','fees','']],
+ student:[['home','home','today'],['acad','grades',''],['cal','calendar','calendar']]};
+const ME={admin:'SA',vp:'MK',accountant:'BS',staff:'LT',principal:'AG',teacher:'RT',parent:'SG',student:'EG'};
+function navFor(){const pe=S.tab==='today'?S.persona:'principal';let items=NAV[pe];
+ if(S.tab==='calendar'&&pe==='principal')items=[...items.slice(0,3),['cal','calendar','calendar']];return [pe,items]}
+function dock(){const [pe,items]=navFor();const f=firstOpen();const pr=S.tab==='today'&&S.ctx?(pe==='teacher'?(f!==undefined?{l:t('take')+' · '+CLS[f][1].split(', ')[1],i:'check',a:`data-act="mark" data-k="${f}"`}:null):(document.querySelector('#ef [data-primary]')?{l:document.querySelector('#ef [data-primary]').dataset.primary,i:document.querySelector('#ef [data-primary]').dataset.icon,a:''}:null)):null;
+ return `<nav class="dock ${S.compact?'compact':''}" aria-label="Main"><div class="cap">${items.map(x=>`<button class="tab" ${x[2]===S.tab?'aria-current="page"':''} data-nav="${x[2]}">${I(x[0])}<span>${t(x[1])}</span>${x[1]==='academics'&&pe==='principal'?`<em aria-label="2 need you">${n(2)}</em>`:''}</button>`).join('')}</div>
+ ${pr?`<button class="circ act" ${pr.a} aria-label="${pr.l}">${I(pr.i)}<span class="tip">${pr.l}</span></button>`:`<button class="circ" aria-label="Account"><span class="me">${ME[pe]}</span></button>`}</nav>`}
+function rail(){const [pe,items]=navFor();const all=pe==='principal'?[...NAV.principal,['cal','calendar','calendar']]:items;
+ return `<nav class="rail" aria-label="Main"><div class="brand"><i></i>EdForge</div>${all.map(x=>`<button ${x[2]===S.tab?'aria-current="page"':''} data-nav="${x[2]}">${I(x[0])}${t(x[1])}</button>`).join('')}<button class="me"><span class="av a0" style="width:28px;height:28px;font-size:12px;border:0">${ME[pe]}</span>Account</button></nav>`}
+
+/* ---------- sheet ---------- */
+function sheet(){const flt=PEOPLE.filter(p=>(S.pf==='online'?p[2]==='on':S.pf==='earlier'?p[2]==='e':p[2]==='n')&&p[0].toLowerCase().includes(S.q.toLowerCase()));const c=k=>PEOPLE.filter(p=>p[2]===k).length;
+ return `<div class="ov ${S.sheet?'on':''}" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Who is here"><button class="grab" data-act="close" aria-label="Close"></button>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 class="head" style="font-size:22px">${n(12)} ${t('here')}</h2><button class="btn soft sm" data-act="close">${t('done')}</button></div>
+ <label class="srch">${I('search')}<input id="q" placeholder="${t('search')}" value="${S.q}" aria-label="${t('search')}" autocomplete="off"></label>
+ <div class="seg2" role="group">${[['online',t('online'),c('on')],['earlier',t('earlier'),c('e')],['notyet',t('notyet'),c('n')]].map(x=>`<button data-pf="${x[0]}" aria-pressed="${S.pf===x[0]}">${x[1]} ${n(x[2])}</button>`).join('')}</div>
+ <div class="lst"><div class="grp">${flt.length?flt.map((p,i)=>`<div class="row" style="cursor:default">${av(p,i)}<span class="tx"><b>${p[0]}</b><span>${p[1]}</span></span><span class="foot" style="text-align:right;max-width:40%">${p[3]}</span></div>`).join(''):`<div class="row"><span class="tx"><b>No one matches</b><span>Try another name or filter.</span></span></div>`}</div>
+ <p class="foot" style="margin:10px 4px 0">Staff see colleagues. Teachers see only “today” or “this week” for their own students’ families. Parents and students see no one.</p></div></div></div>`}
+
+/* greeting: once, on the first open of the day, then it leaves on its own */
+const NAMES={admin:['Suman','सुमन'],vp:['Mahesh','महेश'],accountant:['Binod','विनोद'],staff:['Laxmi','लक्ष्मी'],principal:['Anita','अनिता'],teacher:['Ramesh','रमेश'],parent:['Sunita','सुनिता'],student:['Elina','एलिना']};const greeted={};
+function hello(){if(S.tab!=='today'||greeted[S.persona])return '';greeted[S.persona]=1;setTimeout(()=>{const h=document.querySelector('.hello');if(h)h.classList.add('gone')},2600);
+ return `<div class="hello" role="status">${t('greet')}, ${NAMES[S.persona][S.lang==='ne'?1:0]}</div>`}
+/* ---------- render ---------- */
+const TABS=[['today','Today'],['academics','Academics'],['people','People'],['finance','Finance'],['calendar','Calendar'],['system','How it works']];
+const NOTES={today:['Eight Todays, one per role: school admin (setup and access), principal, vice principal (attendance, cover, exams), accountant (money in, dues), teacher, parent, student, support staff (school week, notices, own leave).','No sentence restates what the cards show. Greeting: a glass note on the first open of the day only.','Phone attendance for parents and students is a summary with a strip of school days; tap it for the month. Desktop shows the month.','Title is the BS date; the sentence says the one true thing about the morning, once. The greeting is a small glass note on the first open of the day only, gone after 3 seconds; it never sits in the page.','Principal: attendance by grade with words, then what needs you. Teacher: the next class with one button, then the day on the bell schedule with a moving Now line. Parent: their child by name, today, the month, fees. Student: now, the day, attendance.','Scroll the teacher page: the dock names fade, and once Take attendance is off screen the round button becomes it.'],
+ academics:['Title is the term, not the word Academics.','Exam pipeline is a plain list with counts; zero is grey, never a coloured badge.'],people:['Title is the adoption fact. One action.','Presence is the stack and the sheet, shared with Today.'],finance:['Title is what is owed. Paid % prints its denominator.','Lateness bar sums to 100% and each band is a row with its amount.','Collected each day: a bar graph on phone, the heat calendar on desktop.'],
+ calendar:['Phone: month with dots; tap a day, its agenda shows below. The handle folds the month into one week (and back).','Desktop: same grid in full density with labels.','Ordinary days stay quiet; only exams, events, fee dates and closures carry colour.'],system:['The rules to approve before build.']};
+function draw(){
+ const seg=(id,arr,key)=>$(id).innerHTML=arr.map(x=>`<button aria-pressed="${S[key]===x[0]}" data-set="${key}" data-v="${x[0]}">${x[1]}</button>`).join('');
+ seg('#tabs',TABS,'tab');seg('#dev',[['p390','Phone 390'],['p360','Phone 360'],['desk','Desktop']],'dev');seg('#theme',[['light','Light'],['dark','Dark']],'theme');seg('#lang',[['en','EN'],['ne','नेपाली']],'lang');
+ if(S.tab==='today')seg('#persona',[['admin','School admin'],['principal','Principal'],['vp','Vice principal'],['accountant','Accountant'],['teacher','Teacher'],['parent','Parent'],['student','Student'],['staff','Support staff']],'persona');else $('#persona').innerHTML='';
+ $('#persona').style.display=S.tab==='today'?'':'none';
+ document.querySelector('.lay').classList.toggle('desk',S.dev==='desk');const ef=$('#ef');ef.dataset.dev=S.dev;ef.dataset.theme=S.theme;ef.lang=S.lang==='ne'?'ne':'en';
+ const old=ef.querySelector('.scroll');const top=old?old.scrollTop:0;
+ let body;if(S.tab==='system')body=system();else{const p=PG[S.tab]();body=S.dev==='desk'?`<div class="dcols${S.tab==='calendar'?' wide':''}"><div>${p.main.join('')}</div><div>${p.side.join('')}</div></div>`:p.main.join('')+p.side.join('')}
+ ef.innerHTML=`<div class="dev">${rail()}<div class="sb"><span>6:12</span><span style="font-size:13px">●●● ▮</span></div><div class="scroll">${body}</div>${dock()}${sheet()}${hello()}</div>`;
+ const sc=ef.querySelector('.scroll');sc.style.scrollBehavior='auto';sc.scrollTop=top;sc.style.scrollBehavior='';
+ wire(sc);
+ $('#notes').innerHTML=`<h4>This page</h4><ul>${(NOTES[S.tab]||[]).map(x=>`<li>${x}</li>`).join('')}</ul><h4>Accuracy</h4><ul><li>Missing is “Not marked yet”, never 0. Every percentage prints its count.</li><li>Streaks and attendance % use marked days only.</li></ul><h4>Still true from v2</h4><ul><li>Birthdays: school setting, off by default.</li><li>Nepali strings are a machine draft for native review.</li></ul>`}
+/* scroll: condense the dock; context action when the primary card leaves view; ignore dock taps while moving */
+let still;function wire(sc){
+ let last=sc.scrollTop;const dk=document.querySelector('.dock');
+ sc.onscroll=()=>{const y=sc.scrollTop;const dy=y-last;last=y;
+  if(dk){dk.classList.add('busy');clearTimeout(still);still=setTimeout(()=>{dk.classList.remove('busy');if(S.compact){S.compact=false;dk.classList.remove('compact')}},1000);
+   if(y<24&&S.compact){S.compact=false;dk.classList.remove('compact')}else if(dy>4&&y>24&&!S.compact){S.compact=true;dk.classList.add('compact')}else if(dy<-4&&S.compact){S.compact=false;dk.classList.remove('compact')}
+   clearTimeout(wire.b);wire.b=setTimeout(()=>dk.classList.remove('busy'),120)}
+  const pr=sc.querySelector('[data-primary]');if(pr){const r=pr.getBoundingClientRect(),s=sc.getBoundingClientRect();const off=r.bottom<s.top+20;if(off!==S.ctx){S.ctx=off;const d=document.querySelector('.dock');if(d){const tmp=document.createElement('div');tmp.innerHTML=dock();const nd=tmp.firstElementChild;if(S.compact)nd.classList.add('compact');d.replaceWith(nd)}}}};}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-set],[data-act],[data-nav],[data-pf],[data-day],[data-child]');if(!b)return;const d=b.dataset;
+ if(d.act==='close'&&b.classList.contains('ov')&&e.target.closest('.sheet'))return;
+ if(d.set){S[d.set]=d.v;S.sheet=false;if(d.set==='tab'||d.set==='persona'){S.compact=false;S.ctx=false;const sc=document.querySelector('.scroll');if(sc)sc.scrollTop=0}}
+ else if(d.act==='sheet'){S.sheet=true;S.q='';S.pf='online'}else if(d.act==='close')S.sheet=false;
+ else if(d.act==='mark'){S.done[d.k]=1;S.ctx=false}
+ else if(d.act==='att')S.attOpen=!S.attOpen;
+ else if(d.act==='fold')S.cview=S.cview==='week'?'month':'week';
+ else if(d.act==='prev'||d.act==='next'){S.calm=Math.max(0,Math.min(2,S.calm+(d.act==='next'?1:-1)));const m=MONTHS[S.calm];S.sel=S.calm===0?0:m.start}
+ else if(d.act==='today'){S.sel=0;S.calm=0}
+ else if(d.pf)S.pf=d.pf;else if(d.child)S.child=+d.child;
+ else if(d.nav!==undefined){if(!d.nav)return;S.tab=d.nav;S.compact=false;S.ctx=false;const sc=document.querySelector('.scroll');if(sc)sc.scrollTop=0}
+ else if(d.day!==undefined){S.sel=+d.day;const i=info(S.sel);S.calm=MONTHS.indexOf(i.m);if(S.tab!=='calendar'||d.goto){S.tab='calendar';S.cview='month'}}
+ draw()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;draw();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=false;draw()}});
+try{if(document.documentElement.dataset.theme==='dark')S.theme='dark'}catch(e){}
+draw();
+</script>
+</body>
+</html>
