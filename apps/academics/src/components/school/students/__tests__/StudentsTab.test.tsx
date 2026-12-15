@@ -300,7 +300,7 @@ describe('StudentsTab list', () => {
   it('grade chips count with other filters, and search finds a guardian', async () => {
     render(<StudentsTab />)
     const chips = within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button').map((b) => b.textContent)
-    expect(chips).toEqual(['All6', 'ECD1', 'Grade 31', 'Grade 62', 'Grade 71', 'Grade 81'])
+    expect(chips).toEqual(['All enrolled this year261', 'ECD30', 'Grade 340', 'Grade 6100', 'Grade 750', 'Grade 841'])
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), 'mohan')
     expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
   })
@@ -308,7 +308,7 @@ describe('StudentsTab list', () => {
   it('labels the list by its scope, apart from the enrolled count: one active headline (S3-04)', () => {
     const view = render(<StudentsTab />)
     expect(screen.getByText('6 active')).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('All6')
+    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('All enrolled this year261')
     search = { status: 'active_pending' }
     view.rerender(<StudentsTab />)
     expect(screen.getByText('7 active or pending')).toBeInTheDocument()
