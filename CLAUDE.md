@@ -41,5 +41,6 @@ component").
 
 ```bash
 pnpm turbo typecheck && pnpm turbo lint && pnpm vitest run
+pnpm lint:shared-types-pin   # every @aibrains/shared-types pin must be on npm
 PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:smoke
 ```
