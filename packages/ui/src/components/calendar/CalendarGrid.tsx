@@ -11,6 +11,10 @@ export interface CalendarGridProps {
   marks?: (day: CalendarCell) => readonly GridMark[]
   heat?: (day: CalendarCell) => HeatState | undefined
   closed?: (day: CalendarCell) => boolean
+  /** Days that cannot be picked: not focusable by arrows, dimmed, `disabled`. */
+  disabled?: (day: CalendarCell) => boolean
+  /** Page Up / Page Down move by month: when given, they call this instead of stepping 28 days. */
+  onPage?: (direction: -1 | 1) => void
   today?: string
   daysOff?: readonly number[]
   selection?: 'none' | 'single' | 'range'
@@ -47,6 +51,8 @@ export function CalendarGrid(props: CalendarGridProps) {
     marks,
     heat,
     closed,
+    disabled,
+    onPage,
     today,
     daysOff = [6],
     selection = 'none',
@@ -82,14 +88,15 @@ export function CalendarGrid(props: CalendarGridProps) {
   }
 
   const tabbableAd = useMemo(() => {
+    const has = (ad: string) => days.some((d) => d.ad === ad && !disabled?.(d))
     if (selection !== 'none' && value != null) {
-      if (typeof value === 'string') return value
-      if (typeof value === 'object' && value.start) return value.start
+      if (typeof value === 'string' && has(value)) return value
+      if (typeof value === 'object' && value.start && has(value.start)) return value.start
     }
-    if (today) return today
-    const firstInMonth = days.find((d) => d.inMonth)
-    return (firstInMonth ?? days[0])?.ad
-  }, [days, selection, value, today])
+    if (today && has(today)) return today
+    const firstInMonth = days.find((d) => d.inMonth && !disabled?.(d))
+    return (firstInMonth ?? days.find((d) => !disabled?.(d)) ?? days[0])?.ad
+  }, [days, selection, value, today, disabled])
 
   const spoken = (day: CalendarCell): string => {
     if (dayLabel) return dayLabel(day)
@@ -154,15 +161,33 @@ export function CalendarGrid(props: CalendarGridProps) {
         target = wholeRow ? days.length - 1 : rowEnd
         break
       case 'PageUp':
+        if (onPage) {
+          e.preventDefault()
+          onPage(-1)
+          return
+        }
         target = Math.max(0, idx - 28)
         break
       case 'PageDown':
+        if (onPage) {
+          e.preventDefault()
+          onPage(1)
+          return
+        }
         target = Math.min(days.length - 1, idx + 28)
         break
       default:
         return
     }
     if (target < 0 || target >= days.length) return
+    // Step past days that cannot be picked, in the direction of travel.
+    const step = target >= idx ? 1 : -1
+    const stride = e.key === 'ArrowUp' || e.key === 'ArrowDown' ? 7 : 1
+    while (target >= 0 && target < days.length && disabled?.(days[target])) {
+      if (e.key === 'Home' || e.key === 'End' || e.key.startsWith('Page')) break
+      target += step * stride
+    }
+    if (target < 0 || target >= days.length || disabled?.(days[target])) return
     e.preventDefault()
     focusAd(days[target].ad)
   }
@@ -335,6 +360,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                   aria-label={spoken(day)}
                   aria-pressed={selection !== 'none' ? selected : undefined}
                   aria-current={isToday ? 'date' : undefined}
+                  disabled={disabled?.(day)}
                   tabIndex={day.ad === tabbableAd ? 0 : -1}
                   onClick={() => handleClick(day)}
                   onKeyDown={(e) => handleKeyDown(e, day)}
@@ -342,6 +368,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                     focusRingInset,
                     'flex min-h-11 w-full flex-col items-center justify-center rounded-md px-1',
                     isOut && 'opacity-40',
+                    disabled?.(day) && 'cursor-not-allowed opacity-50',
                     saturday && 'text-[rgb(var(--text-tertiary))]',
                     isClosed && 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
                     inRange && !selected && 'bg-[rgb(var(--tint)/0.12)]',
