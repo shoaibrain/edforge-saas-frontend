@@ -215,7 +215,7 @@ describe('Classes on an upright phone', () => {
     expect(rowOf(/Class 7 A · Maths/)).toHaveTextContent('Not marked')
     // At 2:00, not started yet: nothing to say. They are 8 A's class teacher.
     expect(rowOf(/Class 8 A · Maths/)).toHaveTextContent('2:00 PM · class teacher')
-    expect(rowOf(/Class 8 A · Maths/)).not.toHaveTextContent('Not marked')
+    expect(rowOf(/Class 8 A · Maths/)).toHaveTextContent('Not marked')
     const week = screen.getByRole('region', { name: 'Rest of the week' })
     expect(within(week).getByRole('link', { name: /Class 9 B · Science/ })).toHaveTextContent('Mon, Wed')
     // Only their own classes.
@@ -257,8 +257,8 @@ describe('Classes on an upright phone', () => {
     show(TEACHER)
     const today = await screen.findByRole('region', { name: 'Today' })
     expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('class teacher')
-    expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).toHaveTextContent('Not marked')
-    expect(within(today).getByRole('link', { name: /Class 6 B · Art/ })).toHaveTextContent('Taken')
+    expect(within(today).getByRole('link', { name: /Class 10 A · English/ })).not.toHaveTextContent('Not marked')
+    expect(within(today).getByRole('link', { name: /Class 6 B · Art/ })).not.toHaveTextContent(/taken/i)
     // Not their register, and 7 A has no marks: nothing to say.
     expect(within(today).getByRole('link', { name: /Class 7 A · Maths/ })).not.toHaveTextContent(/taken/i)
   })

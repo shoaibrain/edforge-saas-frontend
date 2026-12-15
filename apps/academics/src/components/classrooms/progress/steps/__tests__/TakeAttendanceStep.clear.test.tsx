@@ -57,7 +57,15 @@ describe('TakeAttendanceStep, clearing a saved mark', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     get.mockImplementation(async (url: string) =>
-      url === '/academics/section-attendance' ? { items: [{ studentId: 's1', status: 'present', schoolId: SCHOOL, sectionId: 'sec-1', date: '2026-11-18' }], hasMore: false } : {},
+      url === '/academics/section-attendance'
+        ? {
+            items: [
+              { studentId: 's1', status: 'present', schoolId: SCHOOL, sectionId: 'sec-1', date: '2026-11-18' },
+              { studentId: 's2', status: 'present', schoolId: SCHOOL, sectionId: 'sec-1', date: '2026-11-18' },
+            ],
+            hasMore: false,
+          }
+        : {},
     )
   })
 
