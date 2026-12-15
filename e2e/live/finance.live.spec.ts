@@ -341,17 +341,3 @@ test.describe('@wave-r3 Role split', () => {
     })
   }
 })
-
-test.describe('@wave-r4 Collection notes', () => {
-  test.use({ persona: 'accountant' })
-
-  test('Collection notes - accountant - finance API saves a note and promise date then ranks PROMISE_PENDING', async () => {
-    test.fixme(true, 'backend slice R4 (PR 1903) not deployed')
-    // TODO: #1903
-  })
-
-  test('Collection notes - teacher - collection note creation is refused with 403', async () => {
-    test.fixme(true, 'backend slice R4 (PR 1903) not deployed')
-    // TODO: #1903
-  })
-})
