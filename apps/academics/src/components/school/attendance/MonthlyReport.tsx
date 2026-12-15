@@ -114,6 +114,9 @@ export function MonthlyReport({
   const fmt = (n: number) => n.toLocaleString('en-US')
   const rate = (v: number | null) => (v === null ? '—' : `${v}%`)
 
+  const wholeMonthCount = (list: readonly ReportRow[]) => (schoolDays > 0 ? list.filter((r) => r.schoolDays === schoolDays).length : 0)
+  const allWholeMonth = wholeMonthCount(rows)
+
   return (
     <div className="flex flex-col gap-4">
       <button type="button" onClick={onBack} className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]">
@@ -186,7 +189,7 @@ export function MonthlyReport({
             <section aria-labelledby="report-table" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
               <div>
                 <h3 id="report-table" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.report.table')}</h3>
-                <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.tableSub', { students: all.students, grades: grades.length })}</p>
+                <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.tableSubRoll', { students: all.students, grades: grades.length, wholeMonth: allWholeMonth })}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <SegmentedControl
@@ -236,7 +239,7 @@ export function MonthlyReport({
                   {shownGrades.map((g) => (
                     <div key={g.grade || 'none'} role="rowgroup">
                       <div role="row" className={cn(COLS, 'min-w-max border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))] px-4 py-2 font-semibold text-[rgb(var(--text-primary))]')}>
-                        <span role="cell">{g.grade ? gradesLabel([g.grade], t) : t('school.report.noGrade')} <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.report.students', { count: g.students })}</span></span>
+                        <span role="cell">{g.grade ? gradesLabel([g.grade], t) : t('school.report.noGrade')} <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.report.studentsRoll', { count: g.students, wholeMonth: wholeMonthCount(g.rows) })}</span></span>
                         <span role="cell" className="tabular-nums">{fmt(g.days)}</span>
                         <span role="cell" className="tabular-nums">{fmt(g.present)}</span>
                         <span role="cell" className="tabular-nums">{fmt(g.absent)}</span>
@@ -274,16 +277,31 @@ export function MonthlyReport({
 
           <aside aria-labelledby="report-download" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5 xl:sticky xl:top-4">
             <h3 id="report-download" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.report.download')}</h3>
-            <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.downloadSub', { month: monthName(month), students: all.students, grades: grades.length })}</p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.downloadSubRoll', { month: monthName(month), students: all.students, wholeMonth: allWholeMonth, grades: grades.length })}</p>
             <dl className="flex flex-col gap-2 text-sm">
               {[
                 [t('school.report.month'), bs ? `${monthName(month)} · ${span(month)}` : monthName(month)],
                 [t('school.report.schoolDays'), t('school.report.onCalendar', { count: schoolDays })],
                 ...(report.data ? [[t('school.report.through'), longDate(report.data.throughDate.slice(0, 10), calendarSystem)]] : []),
                 ...(report.data?.totals?.attendedDays !== undefined ? [[t('school.report.totals.attended'), fmt(report.data.totals.attendedDays)]] : []),
-                ...(report.data?.totals?.expectedRate != null ? [[t('school.report.totals.expectedRate'), rate(report.data.totals.expectedRate)]] : []),
-                ...(report.data?.totals?.markedRate != null ? [[t('school.report.totals.markedRate'), rate(report.data.totals.markedRate)]] : []),
-                ...(report.data?.totals?.coveragePct != null ? [[t('school.report.totals.coverage'), rate(report.data.totals.coveragePct)]] : []),
+                ...(report.data?.totals?.expectedRate != null ? [[
+                  t('school.report.totals.expectedRate'),
+                  report.data.totals.attendedDays != null && report.data.totals.schoolDays != null
+                    ? `${rate(report.data.totals.expectedRate)} · ${t('school.report.totals.expectedFraction', { attended: fmt(report.data.totals.attendedDays), expected: fmt(report.data.totals.schoolDays) })}`
+                    : rate(report.data.totals.expectedRate),
+                ]] : []),
+                ...(report.data?.totals?.markedRate != null ? [[
+                  t('school.report.totals.markedRate'),
+                  report.data.totals.attendedDays != null && (report.data.totals.totalSchoolDays ?? all.days) > 0
+                    ? `${rate(report.data.totals.markedRate)} · ${t('school.report.totals.markedFraction', { attended: fmt(report.data.totals.attendedDays), marked: fmt(report.data.totals.totalSchoolDays ?? all.days) })}`
+                    : rate(report.data.totals.markedRate),
+                ]] : []),
+                ...(report.data?.totals?.coveragePct != null ? [[
+                  t('school.report.totals.coverage'),
+                  report.data.totals.schoolDays != null
+                    ? `${rate(report.data.totals.coveragePct)} · ${t('school.report.totals.coverageFraction', { marked: fmt(report.data.totals.totalSchoolDays ?? all.days), expected: fmt(report.data.totals.schoolDays) })}`
+                    : rate(report.data.totals.coveragePct),
+                ]] : []),
                 [t('school.report.format'), t('school.report.formatValue')],
                 [t('school.report.gradeNames'), t('school.report.gradeNamesValue')],
               ].map(([k, v]) => (

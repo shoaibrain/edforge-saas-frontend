@@ -5075,8 +5075,11 @@
       "totals": {
         "attended": "उपस्थित दिन",
         "expectedRate": "विद्यालय दिनको उपस्थिति",
+        "expectedFraction": "{{expected}} विद्यार्थी-विद्यालय-दिन मध्ये {{attended}}",
         "markedRate": "हाजिरी लिएका दिनको उपस्थिति",
+        "markedFraction": "लिइएका {{marked}} विद्यार्थी-दिन मध्ये {{attended}}",
         "coverage": "हाजिरी लिइएका विद्यालय दिन",
+        "coverageFraction": "{{expected}} विद्यार्थी-विद्यालय-दिन मध्ये {{marked}}",
         "daysOf": "{{expected}} मध्ये {{recorded}}"
       },
       "missingClassroomDays": "कक्षाको हाजिरी बाँकी रहेका विद्यालय दिन: {{count}}",
@@ -5114,6 +5117,7 @@
       "legendClosed_other": "बिदा वा सप्ताहान्त · {{count}}",
       "table": "२ · कक्षा र विद्यार्थी",
       "tableSub": "{{grades}} कक्षामा {{students}} विद्यार्थी। दिन विद्यार्थी-दिन हुन्: जति कक्षाकोठामा पढे पनि एक विद्यार्थी दिनमा एक पटक गनिन्छ।",
+      "tableSubRoll": "{{grades}} कक्षामा यस महिना कुनै समयमा दर्ता रहेका {{students}} विद्यार्थी · पूरै महिना दर्ता रहेका {{wholeMonth}}। दिन विद्यार्थी-दिन हुन्: जति कक्षाकोठामा पढे पनि एक विद्यार्थी दिनमा एक पटक गनिन्छ।",
       "viewLabel": "देखाउनुहोस्",
       "gradesOnly": "कक्षा मात्र",
       "withStudents": "विद्यार्थीसहित",
@@ -5138,11 +5142,13 @@
       },
       "students": "{{count}} विद्यार्थी",
       "students_other": "{{count}} विद्यार्थी",
+      "studentsRoll": "कुनै समयमा दर्ता {{count}} · पूरै महिना {{wholeMonth}}",
       "allRow": "सबै कक्षा · {{count}} विद्यार्थी",
       "allRow_other": "सबै कक्षा · {{count}} विद्यार्थी",
       "tableNote": "कक्षाका पङ्क्तिले सधैँ कक्षाका सबै विद्यार्थी गन्छन्। खोज र फिल्टरले यहाँ देखिने कुरा मात्र बदल्छन्, डाउनलोड हुने होइन।",
       "download": "डाउनलोड",
       "downloadSub": "{{month}} · {{students}} विद्यार्थी · {{grades}} कक्षा",
+      "downloadSubRoll": "{{month}} · कुनै समयमा दर्ता {{students}} · पूरै महिना {{wholeMonth}} · {{grades}} कक्षा",
       "schoolDays": "विद्यालय दिन",
       "onCalendar": "पात्रोमा {{count}}",
       "onCalendar_other": "पात्रोमा {{count}}",
@@ -6872,7 +6878,10 @@
       "listNoun": "विद्यार्थी",
       "continuesOn": "पृष्ठ {{page}} मा जारी",
       "selectionLabel": "छानिएका विद्यार्थी",
-      "activeToday": "{{count}} सक्रिय · {{date}}"
+      "activeToday": "{{count}} सक्रिय · {{date}}",
+      "enrolledToday": "{{count}} यस वर्ष भर्ना · {{date}}",
+      "allEnrolledThisYear": "यस वर्ष भर्ना भएका सबै",
+      "activeNotEnrolled": "सक्रिय, यस वर्ष भर्ना नभएका"
     },
     "promotionRules": {
       "title": "कक्षा चढाउने नियम",

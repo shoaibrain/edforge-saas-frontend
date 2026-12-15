@@ -14,9 +14,9 @@ import type { PaymentsView } from './payment-view'
 
 export interface ServerReceived {
   /** The year's months; undefined while loading. */
-  year?: { net: number; count: number }
+  year?: { net: number; count: number; refundedCount?: number }
   /** The period on screen: the picked month, or the year; undefined while loading. */
-  period?: { net: number; count: number }
+  period?: { net: number; count: number; refundedCount?: number }
   failed: boolean
   onRetry: () => void
 }
@@ -165,7 +165,7 @@ export function PaymentsBand(p: PaymentsBandProps) {
           label={k('strip.label')}
           nowLabel={k('strip.now')}
           all={{
-            label: k('strip.allYear'),
+            label: year?.refundedCount ? k('strip.allYearIncludingRefunded') : k('strip.allYear'),
             value: year ? p.short(year.net) : '—',
             sub: year ? String(year.count) : undefined,
             ariaLabel: year ? k('strip.allAria', { kept: p.money(year.net), count: year.count }) : `${k('strip.allYear')}: ${p.received.failed ? k('totals.failed') : k('counting')}`,
@@ -187,7 +187,15 @@ export function PaymentsBand(p: PaymentsBandProps) {
         tone="teal"
         label={picked ? k('collected.label', { month: name }) : k('collected.labelYear', { year: p.yearName })}
         value={period ? p.money(period.net) : '—'}
-        unit={period ? k('collected.unit', { count: period.count }) : p.received.failed ? <>{k('totals.failed')} {retry}</> : k('counting')}
+        unit={
+          period
+            ? period.refundedCount
+              ? k('collected.unitWithRefunded', { count: period.count, refunded: period.refundedCount })
+              : k('collected.unit', { count: period.count })
+            : p.received.failed
+              ? <>{k('totals.failed')} {retry}</>
+              : k('counting')
+        }
         caption={k('collected.caption', { cash: p.money(totals.cash), bank: p.money(totals.bank_transfer), cheque: p.money(totals.cheque) })}
         action={
           <button type="button" className={LINK} onClick={p.onMonthReport}>

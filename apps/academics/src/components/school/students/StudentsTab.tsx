@@ -233,11 +233,19 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
   }))
 
   const gradeChips = useMemo(() => {
+    if (enrolled.total !== null && status === DEFAULT_STUDENT_STATUS && !query && !check) {
+      return sortGradeCodes(Object.keys(enrolled.byGrade).filter((g) => (enrolled.byGrade[g] ?? 0) > 0)).map((g) => ({
+        grade: g,
+        count: enrolled.byGrade[g] ?? 0,
+      }))
+    }
     const per = new Map<string, number>()
     for (const s of anyGrade) per.set(s.currentGradeLevel, (per.get(s.currentGradeLevel) ?? 0) + 1)
     return sortGradeCodes([...per.keys()]).map((g) => ({ grade: g, count: per.get(g) ?? 0 }))
-  }, [anyGrade])
+  }, [anyGrade, enrolled.total, enrolled.byGrade, status, query, check])
   const byStatus = useMemo(() => statusCounts(anyStatus), [anyStatus])
+  const usingEnrolledChips = enrolled.total !== null && status === DEFAULT_STUDENT_STATUS && !query && !check
+  const activeNotEnrolledCount = enrolled.total !== null && rosterReady ? Math.max(0, byStatus.active - enrolled.total) : 0
 
   const siblingsList = useCallback(
     (s: StudentResponseDto) => {
@@ -434,11 +442,22 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
           <FilterChips
             label={t('school.students.gradeFilter')}
             chips={[
-              { id: '', label: t('school.students.allGrades'), count: formatNumber(anyGrade.length), pressed: !grade },
+              {
+                id: '',
+                label: usingEnrolledChips ? t('school.students.allEnrolledThisYear') : t('school.students.allGrades'),
+                count: formatNumber(usingEnrolledChips ? enrolled.total! : anyGrade.length),
+                pressed: !grade,
+              },
               ...gradeChips.map((c) => ({ id: c.grade, label: gradeName(c.grade, t), count: formatNumber(c.count), pressed: grade === c.grade })),
             ]}
             onPick={(id) => setFilter('grade', !id || grade === id ? undefined : id)}
           />
+        )}
+        {activeNotEnrolledCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] px-3 py-1 text-xs font-medium text-[rgb(var(--text-secondary))]">
+            {t('school.students.activeNotEnrolled')}
+            <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{formatNumber(activeNotEnrolledCount)}</span>
+          </span>
         )}
         <ChipsShowing>
           <span aria-live="polite" className="text-sm text-[rgb(var(--text-secondary))]">{listCount}</span>

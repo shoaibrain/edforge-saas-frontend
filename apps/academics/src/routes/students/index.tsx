@@ -6,7 +6,7 @@
  * components/school/students.
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
@@ -72,8 +72,6 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
   const active = search.tab ?? 'students'
-  // The page head's "272 active · Sunday 21 Mangsir" (S8-02): the Students tab reports its active count once the roster is in.
-  const [activeCount, setActiveCount] = useState<number | null>(null)
   const { format } = useSchoolDate()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
@@ -91,7 +89,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
         <PageHero
           variant="page"
           title={t('school.students.title')}
-          description={active === 'students' && activeCount !== null ? t('school.students.activeToday', { count: activeCount, date: format(today, 'weekday') }) : undefined}
+          description={active === 'students' && enrolled.total !== null ? t('school.students.enrolledToday', { count: enrolled.total, date: format(today, 'weekday') }) : undefined}
           menu={
             perms.create && (
               <PageActions
@@ -156,7 +154,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
               </TabErrorBoundary>
             ) : (
               <TabErrorBoundary tabName={t('school.students.tab')}>
-                <StudentsTab onActiveCount={setActiveCount} />
+                <StudentsTab />
               </TabErrorBoundary>
             )}
           </motion.div>

@@ -314,4 +314,19 @@ describe('Finance overview (S10-02)', () => {
     render(<Overview />)
     expect(screen.getByRole('link', { name: 'paymentsList.title' })).toHaveAttribute('href', '/finance/payments')
   })
+
+  it('Paid by method shows Total equal to Collected and shares sum to 100% (#1127)', () => {
+    h.summary = ok({
+      ...YEAR,
+      totalCollected: 12000,
+      paymentsByGateway: { cash: 5, bank_transfer: 1 },
+      paymentsByGatewayAmount: { cash: 9000, bank_transfer: 3000 },
+    })
+    render(<Overview />)
+    const methodsCard = screen.getByRole('figure', { name: 'overviewPage.charts.methods.title' })
+    expect(methodsCard).toHaveTextContent('overviewPage.charts.methods.total')
+    const shares = [...methodsCard.querySelectorAll('td')].map((td) => td.textContent ?? '').filter((s) => s.endsWith('%'))
+    const sum = shares.reduce((acc, s) => acc + Number.parseInt(s, 10), 0)
+    expect(sum).toBe(100)
+  })
 })

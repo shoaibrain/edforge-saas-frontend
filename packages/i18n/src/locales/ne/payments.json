@@ -1926,6 +1926,7 @@
       "label": "महिना",
       "now": "अहिले",
       "allYear": "पूरा वर्ष",
+      "allYearIncludingRefunded": "पूरा वर्ष (फिर्तासहित)",
       "aria": "{{month}}: {{count}} भुक्तानीमा {{kept}} उठेको",
       "allAria": "पूरा वर्ष: {{count}} भुक्तानीमा {{kept}} उठेको",
       "cash": "नगद",
@@ -1942,6 +1943,8 @@
       "labelYear": "{{year}} मा प्राप्त",
       "unit_one": "{{count}} भुक्तानीमा, फिर्तापछि",
       "unit_other": "{{count}} भुक्तानीमा, फिर्तापछि",
+      "unitWithRefunded_one": "{{count}} भुक्तानीमा, {{refunded}} फिर्तासहित",
+      "unitWithRefunded_other": "{{count}} भुक्तानीमा, {{refunded}} फिर्तासहित",
       "caption": "नगद {{cash}} · बैंक {{bank}} · चेक {{cheque}}",
       "report": "मासिक प्रतिवेदन",
       "bar": "तरिकाअनुसार उठेको"
@@ -3843,6 +3846,7 @@
         "note_one": "यो वर्षका सबै भुक्तानी, अघिल्ला बक्यौतासहित · {{count}} भुक्तानी",
         "note_other": "यो वर्षका सबै भुक्तानी, अघिल्ला बक्यौतासहित · {{count}} भुक्तानी",
         "noteYear": "यो वर्षका सबै भुक्तानी, अघिल्ला बक्यौतासहित",
+        "total": "जम्मा {{amount}}",
         "more": "भुक्तानी"
       },
       "months": {

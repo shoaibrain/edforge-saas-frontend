@@ -5075,8 +5075,11 @@
       "totals": {
         "attended": "Days attended",
         "expectedRate": "Attendance of school days",
+        "expectedFraction": "{{attended}} of {{expected}} student-school-days",
         "markedRate": "Attendance of marked days",
+        "markedFraction": "{{attended}} of {{marked}} marked student-days",
         "coverage": "School days marked",
+        "coverageFraction": "{{marked}} of {{expected}} student-school-days",
         "daysOf": "{{recorded}} of {{expected}}"
       },
       "missingClassroomDays": "School days with a classroom register not marked: {{count}}",
@@ -5114,6 +5117,7 @@
       "legendClosed_other": "Holidays or weekends · {{count}}",
       "table": "2 · Grades and students",
       "tableSub": "{{students}} students in {{grades}} grades. Days are student-days: a student counts once a day, however many classrooms they attend.",
+      "tableSubRoll": "{{students}} students on the roll at some point this month in {{grades}} grades · {{wholeMonth}} on the roll the whole month. Days are student-days: a student counts once a day, however many classrooms they attend.",
       "viewLabel": "Show",
       "gradesOnly": "Grades only",
       "withStudents": "With students",
@@ -5138,11 +5142,13 @@
       },
       "students": "{{count}} student",
       "students_other": "{{count}} students",
+      "studentsRoll": "{{count}} on the roll at some point · {{wholeMonth}} the whole month",
       "allRow": "All grades · {{count}} student",
       "allRow_other": "All grades · {{count}} students",
       "tableNote": "Grade rows always count every student in the grade. Search and filters change what's shown here, not what's downloaded.",
       "download": "Download",
       "downloadSub": "{{month}} · {{students}} students · {{grades}} grades",
+      "downloadSubRoll": "{{month}} · {{students}} on the roll at some point · {{wholeMonth}} the whole month · {{grades}} grades",
       "schoolDays": "School days",
       "onCalendar": "{{count}} on the calendar",
       "onCalendar_other": "{{count}} on the calendar",
@@ -6872,7 +6878,10 @@
       "listNoun": "students",
       "continuesOn": "continues on page {{page}}",
       "selectionLabel": "Selected students",
-      "activeToday": "{{count}} active · {{date}}"
+      "activeToday": "{{count}} active · {{date}}",
+      "enrolledToday": "{{count}} enrolled this year · {{date}}",
+      "allEnrolledThisYear": "All enrolled this year",
+      "activeNotEnrolled": "Active, not enrolled this year"
     },
     "promotionRules": {
       "title": "Promotion rules",
