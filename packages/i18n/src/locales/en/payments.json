@@ -4223,19 +4223,22 @@
         "feeTypes": "Pick at least one fee.",
         "priority": "Enter a whole number from 0 to 999.",
         "year": "Pick the academic year.",
-        "students": "Pick at least one student (up to 500)"
+        "students": "Choose at least one student (up to 500)."
       },
-      "kindSibling": "Siblings",
-      "kindScholarship": "Named students: scholarship",
-      "kindStaffChild": "Named students: staff child",
+      "kindSibling": "Siblings at the school",
+      "kindScholarship": "Named students on a scholarship",
+      "kindStaffChild": "Children of staff",
       "students": "Students",
-      "studentsHelp": "Pick the students this rule applies to, up to 500.",
-      "studentsSearch": "Search students by name or ID",
+      "studentsHelp": "Search by name or student number; pick up to 500.",
+      "studentsSearch": "Searching",
       "studentsCount": "{{count}} selected of 500",
-      "scholarshipLabel": "Scholarship name",
-      "scholarshipLabelHelp": "Optional label to tell scholarships apart.",
+      "scholarshipLabel": "Scholarship label",
+      "scholarshipLabelHelp": "Shown on invoices when the discount is applied.",
       "remove": "Remove {{name}}",
-      "noMatches": "No students match"
+      "noMatches": "No students match that search.",
+      "condition": {
+        "named": "Named students: {{count}}"
+      }
     },
     "refused": {
       "staff": "Only finance staff at this school (Principal, Vice Principal or Accountant) or an administrator can add or change discount rules.",

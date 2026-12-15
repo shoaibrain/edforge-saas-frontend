@@ -58,15 +58,9 @@ describe('discount rule kinds', () => {
       academicYearId: 'year-1',
       condition: { type: 'scholarship', studentIds: ['s1', 's2'], scholarshipId: 'Merit' },
     })
-    const unchanged = toUpdate(
-      { ...base(), kind: 'scholarship', studentIds: ['s2', 's1'], scholarshipLabel: 'Merit' },
-      existing,
-    )
+    const unchanged = toUpdate({ ...base(), kind: 'scholarship', studentIds: ['s2', 's1'], scholarshipLabel: 'Merit' }, existing)
     expect(unchanged.condition).toBeUndefined()
-    const changed = toUpdate(
-      { ...base(), kind: 'scholarship', studentIds: ['s1', 's3'], scholarshipLabel: 'Merit' },
-      existing,
-    )
+    const changed = toUpdate({ ...base(), kind: 'scholarship', studentIds: ['s1', 's3'], scholarshipLabel: 'Merit' }, existing)
     expect(changed.condition).toEqual({ type: 'scholarship', studentIds: ['s1', 's3'], scholarshipId: 'Merit' })
   })
 
