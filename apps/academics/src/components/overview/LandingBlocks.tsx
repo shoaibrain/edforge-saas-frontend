@@ -177,7 +177,6 @@ export function ComingUpList({ items, onOpen }: { items: ComingUpItem[]; onOpen:
             }
             title={item.title}
             subtitle={item.end ? k('coming.until', { date: format(item.end, 'monthDay') }) : format(item.start, 'weekday')}
-            href="/calendar"
             onPress={onOpen}
           />
         ))}

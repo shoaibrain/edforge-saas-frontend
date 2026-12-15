@@ -174,7 +174,7 @@ describe('Academics overview (landing v3)', () => {
     expect(await screen.findByText('Day 31 of 91')).toBeInTheDocument()
     expect(screen.getByText('Term 3')).toBeInTheDocument()
     expect(await screen.findByText('Sports day')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: /Sports day/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Sports day/ }))
     expect(navigateApp).toHaveBeenCalledWith('/calendar')
     fireEvent.click(screen.getByRole('link', { name: /School setup/ }))
     expect(navigateApp).toHaveBeenCalledWith('/academics/setup')
