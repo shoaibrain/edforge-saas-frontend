@@ -70,4 +70,23 @@ describe('GuardianCell', () => {
     fireEvent.click(getByRole('button'))
     expect(within(getByRole('dialog')).getByText('Legal Guardian')).toBeTruthy()
   })
+
+  it('uses the illustrated avatar component when guardianId is a UUID (#1145)', () => {
+    const { container } = render(
+      <GuardianCell
+        guardians={[
+          g({
+            guardianId: '11111111-1111-4111-8111-111111111111',
+            firstName: 'Sita',
+            lastName: 'Sharma',
+            isPrimary: true,
+          }),
+        ]}
+      />,
+    )
+    const img = container.querySelector('img')
+    expect(img).toBeTruthy()
+    expect(img?.getAttribute('src')).toMatch(/^\/avatar\/v1\/lorelei\//)
+  })
 })
+

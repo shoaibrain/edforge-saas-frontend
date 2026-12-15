@@ -28,6 +28,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
+import { UserAvatar } from '../../common/UserAvatar'
 
 // ============================================================================
 // TYPES
@@ -102,8 +103,10 @@ function GuardianRow({
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
       <div className="flex items-start justify-between gap-4">
-        {/* Left: Name + relationship */}
-        <div className="flex-1 min-w-0">
+        {/* Left: Avatar + Name + relationship */}
+        <div className="flex flex-1 min-w-0 items-start gap-3">
+          <UserAvatar userId={guardian.guardianId} role="staff" userName={`${guardian.firstName} ${guardian.lastName}`} size="md" />
+          <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-text-primary">
               {guardian.firstName} {guardian.lastName}
@@ -135,6 +138,7 @@ function GuardianRow({
               </span>
             )}
             <GuardianContactMarker guardian={guardian} />
+          </div>
           </div>
         </div>
 
