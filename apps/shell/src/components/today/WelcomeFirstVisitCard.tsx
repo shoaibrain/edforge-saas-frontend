@@ -10,9 +10,9 @@ import type { AroundTheSchoolColleague } from './AroundTheSchool'
 const STORAGE_PREFIX = 'edforge.welcome.dismissed.'
 
 function firstStepForRole(user: ReturnType<typeof useAuthStore.getState>['user'], t: (k: string) => string) {
-  if (!user) return { label: t('preferences.page.todayPresence.firstStepLeader'), to: '/academics/attendance' }
+  if (!user) return { label: t('preferences.page.todayPresence.firstStepLeader'), to: '/academics/classrooms' }
   if (user.globalRole === 'TenantAdmin' || schoolsWithRole(user, 'Principal').length > 0 || schoolsWithRole(user, 'VicePrincipal').length > 0) {
-    return { label: t('preferences.page.todayPresence.firstStepLeader'), to: '/academics/attendance' }
+    return { label: t('preferences.page.todayPresence.firstStepLeader'), to: '/academics/classrooms' }
   }
   if (schoolsWithRole(user, 'Accountant').length > 0) {
     return { label: t('preferences.page.todayPresence.firstStepAccountant'), to: '/finance/payments' }
