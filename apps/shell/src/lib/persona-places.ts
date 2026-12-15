@@ -20,7 +20,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
-import type { PhonePersona } from './phone-persona'
+import { basePersona, type PhonePersona } from './phone-persona'
 
 export type DockModule = 'academics' | 'finance' | 'people'
 
@@ -70,6 +70,8 @@ const ACADEMICS: PlaceDef = { id: 'academics', labelKey: 'academics', href: '/ac
 const PEOPLE: PlaceDef = { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: STAFF_VIEW, lead: 'people' }
 const FINANCE: PlaceDef = { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: BILLING_VIEW, lead: 'finance' }
 
+const CALENDAR: PlaceDef = { id: 'calendar', labelKey: 'calendar', wideLabelKey: 'sidebar.calendar', href: '/calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } }
+
 /** Each persona's Level 1, in order. A principal has no Finance place (P-4); Finance stays reachable by its URL. */
 export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
   admin: [TODAY, ACADEMICS, PEOPLE, FINANCE],
@@ -79,6 +81,8 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
     { id: 'classes', labelKey: 'classrooms', href: '/academics/classrooms', icon: Presentation, permission: STUDENTS_VIEW, count: 'classesNotMarked' },
     { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW },
   ],
+  vp: [TODAY, ACADEMICS, PEOPLE, CALENDAR],
+  staff: [TODAY, CALENDAR, PEOPLE],
   accountant: [
     TODAY,
     { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, permission: BILLING_VIEW },
@@ -87,8 +91,8 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
 }
 
 /** The admin and the principal go down into a module (Level 2); a teacher and an accountant stay on Level 1. */
-export function hasModuleLevel(persona: PhonePersona | null): persona is 'admin' | 'principal' {
-  return persona === 'admin' || persona === 'principal'
+export function hasModuleLevel(persona: PhonePersona | null): persona is 'admin' | 'principal' | 'vp' {
+  return persona !== null && (basePersona(persona) === 'admin' || basePersona(persona) === 'principal')
 }
 
 /** Each module's four dock places (D3: Curriculum is an Overview tile), gated like the sidebar's items. */
@@ -96,7 +100,7 @@ export const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
   academics: [
     { id: 'academics:overview', labelKey: 'overview', href: '/academics', icon: LayoutGrid, permission: STUDENTS_VIEW, sidebarId: 'academics-home' },
     { id: 'academics:students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true, sidebarId: 'students' },
-    { id: 'academics:classes', labelKey: 'classrooms', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true, sidebarId: 'classrooms' },
+    { id: 'academics:classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true, sidebarId: 'classrooms' },
     { id: 'academics:exams', labelKey: 'exams', href: '/academics/exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true, sidebarId: 'exams' },
   ],
   finance: [
@@ -153,13 +157,14 @@ export function moduleOfPath(pathname: string): DockModule | null {
 // THE RAIL AND THE SIDEBAR (tablet and desktop)
 // ============================================================================
 
-const CALENDAR: PlaceDef = { id: 'calendar', labelKey: 'calendar', wideLabelKey: 'sidebar.calendar', href: '/calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } }
 const SETTINGS: PlaceDef = { id: 'settings', labelKey: 'settings', wideLabelKey: 'sidebar.settings', href: '/settings', icon: Settings, permission: { action: 'view', resource: 'settings' } }
 
 /** What the rail and the sidebar add under Level 1 (the dock has the account circle instead). */
 const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
   admin: [CALENDAR, SETTINGS],
   principal: [CALENDAR, SETTINGS],
+  vp: [SETTINGS],
+  staff: [SETTINGS],
   teacher: [CALENDAR, SETTINGS],
   // The accountant's board has no Calendar place.
   accountant: [SETTINGS],

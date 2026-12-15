@@ -230,6 +230,8 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
 const PERSONA_JOB: Record<NonNullable<ReturnType<typeof phonePersona>>, TodayJob> = {
   admin: 'lead',
   principal: 'lead',
+  vp: 'lead',
+  staff: 'lead',
   teacher: 'teach',
   accountant: 'money',
 }

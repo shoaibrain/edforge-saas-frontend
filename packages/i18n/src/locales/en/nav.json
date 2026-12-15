@@ -242,6 +242,7 @@
     "current": "Current school"
   },
   "phoneTabs": {
+    "calendar": "Calendar",
     "today": "Today",
     "classes": "Classes",
     "classrooms": "Classrooms",
