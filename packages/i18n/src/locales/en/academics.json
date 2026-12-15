@@ -1986,7 +1986,8 @@
       "refusal": {
         "EXAM_NOT_SCHEDULED": "Marks open once the exam is scheduled.",
         "EXAM_LOCKED": "Marks can't change once the exam is closed.",
-        "COMPONENT_SUM_MISMATCH": "Theory and practical must add up to the total."
+        "COMPONENT_SUM_MISMATCH": "Theory and practical must add up to the total.",
+        "SCORE_STUDENT_NOT_IN_EXAM_GRADE": "This student's grade is not part of this exam."
       },
       "loadingSaved": "Loading saved marks… You can type once every saved mark has loaded.",
       "loadFailed": "Saved marks could not be loaded, so the sheet stays read only. Refresh to try again.",
@@ -2168,6 +2169,14 @@
         "cta": "Publish anyway",
         "cancel": "Go back"
       },
+      "missingMarks": {
+        "title": "Some marks are still missing",
+        "bodyCounts": "{{marked}} of {{expected}} marks entered ({{left}} still missing). Unentered marks will be treated as missing on result cards.",
+        "body": "{{left}} marks are still missing. Unentered marks will be treated as missing on result cards.",
+        "paperRatio": "{{marked}} of {{expected}} entered",
+        "ctaClose": "Close exam anyway",
+        "ctaPublish": "Publish exam anyway"
+      },
       "delete": {
         "title": "Delete this exam?",
         "body": "The exam and its papers are removed. This can't be undone.",
@@ -2226,6 +2235,9 @@
       "EXAM_GRADE_LEVEL_NOT_ENABLED": "One of the grades isn't taught at this school. Check the grade map in Curriculum.",
       "EXAM_LOCKED": "This exam has started, so it can no longer be changed.",
       "EXAM_COURSE_GRADE_MISMATCH": "This course isn't taught in the exam's grades.",
+      "EXAM_COURSE_DUPLICATE": "This course is already a paper on this exam.",
+      "SCORE_STUDENT_NOT_IN_EXAM_GRADE": "This student's grade is not part of this exam.",
+      "EXAM_MARKS_MISSING": "Some marks are still missing. Confirm to continue.",
       "PASSING_MARKS_EXCEEDS_MAX": "The pass mark is higher than the full marks.",
       "generic": "Something went wrong. Nothing was lost; try again.",
       "PAPER_SITTING_INVALID": "Give the paper a day and both times, ending after the start.",
@@ -2482,6 +2494,8 @@
       "termHelp": "Terms are set in Settings › Academic year. The exam's dates must fall inside the term.",
       "nameHelp": "2–200 characters. It appears on mark sheets and result cards.",
       "useSuggestion": "Use “{{name}}”",
+      "nameGradeSingle": "Grade {{grade}}",
+      "nameGradesMulti": "Grades {{grades}}",
       "duplicateName": "Another exam this year has this name. You can still save it.",
       "noGradesTitle": "Set the grades this school teaches first",
       "noGradesBody": "Exams pick from the school's grade map in Curriculum › Grade map.",
@@ -2490,9 +2504,23 @@
       "days_other": "{{count}} days",
       "lengthNote": "Counted from the two days.",
       "insideTerm": "Inside {{term}}.",
+      "allDaysClosedWarning": "Every day in this range is a weekend or holiday on the school calendar. You can still save, or pick instructional days.",
+      "someDaysClosedNote_one": "{{count}} day in this range is a weekend or holiday on the school calendar.",
+      "someDaysClosedNote_other": "{{count}} days in this range are weekends or holidays on the school calendar.",
       "overlap_one": "Overlaps {{name}}, which shares a grade with this exam. You can still save.",
       "overlap_other": "Overlaps {{name}} and {{count}} other exams sharing a grade. You can still save.",
       "notesPlaceholder": "Seating plan, invigilation, what to bring…",
+      "layout": {
+        "label": "Who is sitting?",
+        "wholeTitle": "Whole school",
+        "wholeHint": "All {{grades}} grades",
+        "wholeHintCount": "All {{grades}} grades · {{students}} students",
+        "groupTitle": "A grade group",
+        "groupHint": "Pick a band or a few grades",
+        "oneTitle": "One grade",
+        "oneHint": "A single grade exam",
+        "quickGroups": "Quick pick:"
+      },
       "fields": {
         "type": "Exam type",
         "year": "Academic year",
@@ -2516,23 +2544,27 @@
       "steps": {
         "type": {
           "title": "Kind of exam and term",
-          "description": "The type comes from the school's exam pattern and decides how results are used. The term is one of this year's grading periods."
+          "description": "Pick the type and term first. They decide how results are used and which dates are allowed."
         },
         "name": {
           "title": "Name",
           "description": "How the exam appears on mark sheets, result cards and the parent app."
         },
+        "nameDates": {
+          "title": "Name and dates",
+          "description": "The name fills in from the term and grades; edit it anytime. Dates must fall inside {{term}}."
+        },
         "grades": {
-          "title": "Grades sitting it",
-          "description": "Only the grades this school teaches. They decide which courses can be papers, who is on the mark sheet and who gets a result card."
+          "title": "Who is sitting",
+          "description": "Pick the whole school, a grade group, or one grade. This filters the courses and builds the mark sheets."
         },
         "dates": {
           "title": "Dates",
           "description": "First and last exam day, inside {{term}}."
         },
         "papers": {
-          "title": "Papers and marks",
-          "description": "One paper per course. Only courses taught in the grades above can be added. Split a paper into Theory and Practical when both are marked; students must pass each part."
+          "title": "Papers and timetable",
+          "description": "Eligible courses are pre-selected by grade band. Untick what is not examined, apply mark presets, and check the timetable."
         },
         "notes": {
           "title": "Notes for staff",
@@ -2542,7 +2574,9 @@
       "grades": {
         "selectAll": "Select all",
         "clear": "Clear",
-        "iemis": "{{grade}} is reported to IEMIS as {{code}}"
+        "iemis": "{{grade}} is reported to IEMIS as {{code}}",
+        "studentCount_one": "{{value}} student",
+        "studentCount_other": "{{value}} students"
       },
       "gradeGroups": {
         "PABSON": {
@@ -2569,13 +2603,45 @@
         "available_other": "{{count}} available",
         "line_one": "{{count}} paper · full marks {{marks}}",
         "line_other": "{{count}} papers · full marks {{marks}}",
+        "unticked_one": "{{count}} unticked",
+        "unticked_other": "{{count}} unticked",
         "count_one": "{{count}} paper",
         "count_other": "{{count}} papers",
         "pickGradesFirst": "Pick the grades first.",
         "noneLeft": "Every course taught in these grades is already a paper.",
         "courseMeta": "{{grades}} · {{credits}} credit hours",
         "emptyTitle": "No papers yet",
-        "emptyBody": "Copy them from an earlier exam or add courses one by one. You can save a draft without papers, but it can't be scheduled until every grade has one.",
+        "emptyBody": "Select grades above to load their courses, or copy from an earlier exam.",
+        "passDefaultSource": "New papers default to {{pct}}% pass marks ({{source}}).",
+        "schoolDefault": "school default",
+        "policyLink": "Grading policies",
+        "searchPlaceholder": "Search courses by name or code…",
+        "searchAria": "Search courses",
+        "autoSchedule": "Auto-suggest timetable",
+        "clashTitle": "Timetable clashes",
+        "clashLine": "{{a}} and {{b}} overlap for {{grades}} on {{date}}",
+        "bandIncluded": "{{included}} of {{total}} selected",
+        "presetsLabel": "Presets:",
+        "preset": {
+          "ecd_50": "ECD 50/20",
+          "std_100": "100/40",
+          "split_75_25": "75+25 TH+PR"
+        },
+        "bulkFull": "Full",
+        "bulkFullAria": "Full marks for {{band}}",
+        "bulkPass": "Pass",
+        "bulkPassAria": "Pass marks for {{band}}",
+        "applyBand": "Apply to band",
+        "include": "Use",
+        "includeAria": "Include {{name}}",
+        "nonSchoolDay": "Non-school day",
+        "warning": {
+          "PAPER_OVERLAP": "Overlaps {{detail}} on the same day",
+          "PAPER_NOT_SCHOOL_DAY": "Weekend or holiday ({{detail}})",
+          "PAPER_OUTSIDE_SHIFT_HOURS": "Outside school shift hours"
+        },
+        "timetableTitle": "Timetable preview",
+        "timetableDay": "Day",
         "course": "Course",
         "split": "Split",
         "theory": "Theory",
@@ -2584,7 +2650,7 @@
         "credits": "Credit hours",
         "remove": "Remove",
         "fromCourse": "from course",
-        "outside": "No longer taught in this exam's grades: remove it before saving.",
+        "outside": "No longer taught in this exam's grades: untick it before saving.",
         "hasMarks": "Has marks: can't be removed or re-split",
         "splitAria": "Split {{name}} into Theory and Practical",
         "fullAria": "{{name}} full marks",
@@ -2632,10 +2698,12 @@
       },
       "saved": {
         "draft": "Exam saved as a draft",
-        "scheduled": "Exam saved and scheduled",
+        "scheduled": "Exam saved and open for marks",
         "changes": "Changes saved",
         "partial_one": "The exam was saved, but {{count}} paper wasn't.",
-        "partial_other": "The exam was saved, but {{count}} papers weren't."
+        "partial_other": "The exam was saved, but {{count}} papers weren't.",
+        "warnings_one": "Saved with {{count}} timetable notice to review.",
+        "warnings_other": "Saved with {{count}} timetable notices to review."
       },
       "rail": {
         "label": "Summary",
@@ -2645,7 +2713,7 @@
         "noGrades": "No grades yet",
         "papers_one": "{{count}} paper · full marks {{marks}}",
         "papers_other": "{{count}} papers · full marks {{marks}}",
-        "ready": "Ready to schedule?",
+        "ready": "Ready to open for marks?",
         "stillValid": "Still valid",
         "changes": "Changes",
         "noChanges": "No changes yet.",
@@ -2655,8 +2723,9 @@
         "saveDraft": "Save draft",
         "saveChanges": "Save changes",
         "saveSchedule": "Save and schedule",
-        "readyNote": "Ready: you can schedule it now.",
-        "notReady": "Drafts can be saved without papers. To schedule: {{rule}}.",
+        "openForMarks": "Open for marks",
+        "readyNote": "Ready: you can open it for marks now.",
+        "notReady": "Drafts can be saved without papers. To open for marks: {{rule}}.",
         "editNote": "Changes are saved straight away."
       },
       "record": {

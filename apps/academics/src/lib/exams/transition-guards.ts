@@ -16,6 +16,7 @@ export const OVERRIDE_REASON_MAX = 500
 
 export const CLOSE_BEFORE_END_DATE = 'EXAM_CLOSE_BEFORE_END_DATE'
 export const PUBLISH_INCOMPLETE_REMARKS = 'EXAM_PUBLISH_INCOMPLETE_REMARKS'
+export const EXAM_MARKS_MISSING = 'EXAM_MARKS_MISSING'
 
 /** Whether closing now is an early close: In progress and the school's today is before the last exam day. */
 export function closesEarly(exam: Pick<ExamResponseDto, 'status' | 'endDate'>, today: string): boolean {
@@ -30,13 +31,16 @@ export function overrideReasonProblem(reason: string): 'short' | 'long' | null {
   return null
 }
 
-export type TransitionRefusal = { kind: 'closeEarly' } | { kind: 'incompleteRemarks'; missing: number | null }
+export type TransitionRefusal =
+  | { kind: 'closeEarly' }
+  | { kind: 'incompleteRemarks'; missing: number | null }
+  | { kind: 'missingMarks'; marksLeft: number | null }
 
-function countFrom(payload: Record<string, unknown>): number | null {
-  const nested = [payload, payload.details, payload.meta, payload.params].find((o) => o && typeof o === 'object' && typeof (o as Record<string, unknown>).missingRemarksCount === 'number') as
-    | Record<string, unknown>
-    | undefined
-  return nested ? (nested.missingRemarksCount as number) : null
+function countFrom(payload: Record<string, unknown>, key: string): number | null {
+  const nested = [payload, payload.details, payload.meta, payload.params].find(
+    (o) => o && typeof o === 'object' && typeof (o as Record<string, unknown>)[key] === 'number',
+  ) as Record<string, unknown> | undefined
+  return nested ? (nested[key] as number) : null
 }
 
 /** The guard a 409 names, or null for any other error. */
@@ -44,7 +48,8 @@ export function transitionRefusal(error: unknown): TransitionRefusal | null {
   const e = readApiError(error)
   if (e.status !== 409) return null
   if (e.code === CLOSE_BEFORE_END_DATE) return { kind: 'closeEarly' }
-  if (e.code === PUBLISH_INCOMPLETE_REMARKS) return { kind: 'incompleteRemarks', missing: countFrom(e.payload) }
+  if (e.code === PUBLISH_INCOMPLETE_REMARKS) return { kind: 'incompleteRemarks', missing: countFrom(e.payload, 'missingRemarksCount') }
+  if (e.code === EXAM_MARKS_MISSING) return { kind: 'missingMarks', marksLeft: countFrom(e.payload, 'marksLeft') }
   return null
 }
 

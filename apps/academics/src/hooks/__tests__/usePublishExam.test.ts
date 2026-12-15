@@ -91,4 +91,19 @@ describe('runPublish: cards missing a remark or conduct (EXM-2)', () => {
     again.publishExam = vi.fn(async () => { throw incomplete(12) })
     await expect(runPublish(exam, again, () => {}, { acknowledgeIncompleteRemarks: true })).rejects.toBeInstanceOf(AxiosError)
   })
+
+  it('asks on 409 EXAM_MARKS_MISSING and only sends acknowledgeMissingMarks when confirmed (#1870)', async () => {
+    const missingErr = new AxiosError('x', 'ERR', undefined, undefined, {
+      status: 409,
+      data: { statusCode: 409, code: 'EXAM_MARKS_MISSING', message: 'missing', marksLeft: 7 },
+    } as AxiosResponse)
+    const d = deps([card('a')])
+    d.publishExam = vi.fn(async () => { throw missingErr })
+    expect(await runPublish(exam, d, () => {})).toEqual({ ok: false, done: 1, total: 1, missingMarks: 7 })
+    expect(d.publishExam).toHaveBeenCalledWith('e', 's', {})
+
+    const okDeps = deps([card('a', 'published')])
+    expect(await runPublish(exam, okDeps, () => {}, { acknowledgeMissingMarks: true })).toEqual({ ok: true, done: 1, total: 1 })
+    expect(okDeps.publishExam).toHaveBeenCalledWith('e', 's', { acknowledgeMissingMarks: true })
+  })
 })
