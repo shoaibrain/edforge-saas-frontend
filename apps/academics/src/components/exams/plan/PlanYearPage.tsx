@@ -103,6 +103,7 @@ export function PlanYearPage({ ctx, yearExams }: { ctx: ExamsContext; yearExams:
       <section aria-labelledby="plan-scheme" className="flex flex-col gap-2">
         <h2 id="plan-scheme" className="m-0 text-base font-semibold">{k('scheme.title')}</h2>
         <OptionCardGroup
+          shape="soft"
           label={k('scheme.title')}
           value={scheme}
           onChange={(v) => setScheme(v as PlanScheme)}

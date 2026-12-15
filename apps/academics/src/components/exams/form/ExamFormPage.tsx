@@ -625,6 +625,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                   {k('fields.type')} <span className="text-xs font-normal text-[rgb(var(--text-tertiary))]">{ctx.archetype ? k('pattern', { archetype: ctx.archetype }) : k('allTypes')}</span>
                 </p>
                 <OptionCardGroup
+                  shape="soft"
                   label={k('fields.type')}
                   value={draft.type}
                   onChange={(type) => set({ type })}
@@ -663,6 +664,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.term')}</p>
                 <OptionCardGroup
+                  shape="soft"
                   label={k('fields.term')}
                   value={draft.termId}
                   onChange={(termId) => {
@@ -685,6 +687,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('layout.label')}</p>
                 <OptionCardGroup
+                  shape="soft"
                   label={k('layout.label')}
                   value={layout}
                   onChange={(v) => handleLayoutChange(v as LayoutMode)}

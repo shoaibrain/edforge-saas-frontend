@@ -23,6 +23,8 @@ export interface OptionCardGroupProps {
   /** id of help or error text under the group. */
   describedBy?: string
   className?: string
+  /** `soft`: the invoice form's look: rounded-2xl slots at least 44 px tall, a teal border and tint when chosen, text from 13 px. */
+  shape?: 'card' | 'soft'
 }
 
 /**
@@ -40,7 +42,9 @@ export function OptionCardGroup({
   invalid,
   describedBy,
   className,
+  shape = 'card',
 }: OptionCardGroupProps) {
+  const soft = shape === 'soft'
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0)
   const selectedIndex = options.findIndex((o) => o.value === value)
@@ -81,7 +85,7 @@ export function OptionCardGroup({
       aria-label={label}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      className={cn('grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2', className)}
+      className={cn('grid gap-2', soft ? 'grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(150px,1fr))]', className)}
     >
       {options.map((option, index) => {
         const checked = option.value === value
@@ -99,24 +103,29 @@ export function OptionCardGroup({
             onClick={() => !option.disabled && onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'flex flex-col gap-0.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
+              'flex flex-col gap-0.5 border text-left transition-colors',
+              soft ? 'min-h-11 rounded-2xl px-4 py-3' : 'rounded-lg px-3 py-2.5',
               focusRing,
               checked
-                ? GUIDED_ACCENT[accent].selected
-                : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
+                ? soft
+                  ? 'border-2 border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))]'
+                  : GUIDED_ACCENT[accent].selected
+                : soft
+                  ? 'border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-primary))] hover:border-[rgb(var(--crayon-teal))]'
+                  : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
               option.disabled && 'cursor-not-allowed opacity-50',
             )}
           >
             <span
               className={cn(
-                'text-sm font-semibold',
+                soft ? 'text-base font-semibold' : 'text-sm font-semibold',
                 checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-primary))]',
               )}
             >
               {option.title}
             </span>
             {option.hint && (
-              <span className={cn('text-xs', checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-tertiary))]')}>
+              <span className={cn(soft ? 'text-sm' : 'text-xs', checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-tertiary))]')}>
                 {option.hint}
               </span>
             )}
