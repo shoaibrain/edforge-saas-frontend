@@ -11,7 +11,7 @@
  */
 
 import { useState } from 'react'
-import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, UserX } from 'lucide-react'
+import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, Trash2, UserX } from 'lucide-react'
 import { Button, Avatar, cn } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
@@ -33,6 +33,8 @@ export interface ProfileHeaderProps {
   onReEnroll?: () => void
   /** Offered only to enrollment editors of a student still at the school. */
   onMove?: (kind: 'transfer' | 'no_show') => void
+  /** Offered only to users with students:delete permission. */
+  onRemove?: () => void
   canEdit?: boolean
 }
 
@@ -57,6 +59,7 @@ function ActionsDropdown({
   onGiveLogin,
   onReEnroll,
   onMove,
+  onRemove,
   canEdit,
 }: {
   onEdit?: () => void
@@ -64,6 +67,7 @@ function ActionsDropdown({
   onGiveLogin?: () => void
   onReEnroll?: () => void
   onMove?: (kind: 'transfer' | 'no_show') => void
+  onRemove?: () => void
   canEdit?: boolean
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -136,6 +140,16 @@ function ActionsDropdown({
                 {t(`school.students.move.action.${kind}`)}
               </button>
             ))}
+            {onRemove && (
+              <button
+                type="button"
+                onClick={() => { setIsOpen(false); onRemove() }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                {t('school.students.remove.action')}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -165,6 +179,7 @@ export function ProfileHeader({
   onGiveLogin,
   onReEnroll,
   onMove,
+  onRemove,
   canEdit = true,
 }: ProfileHeaderProps) {
   const { t } = useTranslation('academics')
@@ -215,7 +230,7 @@ export function ProfileHeader({
 
       {/* Actions dropdown */}
       <div className="flex-shrink-0 self-start">
-        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} onMove={onMove} canEdit={canEdit} />
+        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} onMove={onMove} onRemove={onRemove} canEdit={canEdit} />
       </div>
     </div>
   )

@@ -495,8 +495,10 @@ export function useDeleteStudent() {
   return useMutation<void, Error, string>({
     mutationFn: (studentId) => deleteStudent(studentId),
     onSuccess: (_, studentId) => {
-      // Invalidate student lists
+      // Invalidate student lists, enrollments, and enrolled-this-year overview counts
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['academics-overview'] })
 
       // Remove from detail cache
       queryClient.removeQueries({ queryKey: studentKeys.detail(studentId) })

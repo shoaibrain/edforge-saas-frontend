@@ -5972,6 +5972,13 @@
         "certificate": "Transfer certificate {{number}}, issued {{date}}",
         "certificateNoDate": "Transfer certificate {{number}}"
       },
+      "remove": {
+        "action": "Remove student",
+        "title": "Remove {{name}}?",
+        "body": "Removing ends this year's enrollment and class memberships. The student's records stay.",
+        "confirm": "Remove student",
+        "balanceWarning": "{{amount}} is still owed on this student's account. Removing the student does not cancel or change any invoice. Cancel invoices separately in Finance if needed."
+      },
       "add": {
         "title": "Admit student",
         "back": "Students",
