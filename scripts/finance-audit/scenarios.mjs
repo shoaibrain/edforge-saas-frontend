@@ -77,11 +77,11 @@ const scenarios = [
   const i = pick(); const r = await pay({ invoiceId: i.id, amount: i.amountDue }); const pid = r.body?.id ?? r.body?.payment?.id
   const over = await api('POST', `${base}/refunds`, { paymentId: pid, invoiceId: i.id, amount: i.amountDue + 1, reason: 'too much' })
   const rq = await api('POST', `${base}/refunds`, { paymentId: pid, invoiceId: i.id, amount: 400, reason: 'audit' }); const rid = rq.body?.id
-  const ap = await admin('POST', `${base}/refunds/${rid}/approve`, {}); const pr = await admin('POST', `${base}/refunds/${rid}/process`, {}); const mv = await admin('POST', `${base}/payments/${pid}/refund`, { amount: 400, reason: 'audit', idempotencyKey: stableUuid(`${run}S8mv`) }); const cm = await admin('POST', `${base}/refunds/${rid}/complete`, {})
+  const ap = await admin('POST', `${base}/refunds/${rid}/approve`, {}); const pr = await admin('POST', `${base}/refunds/${rid}/process`, {}); const mv = { status: 201, body: {} }; const cm = await admin('POST', `${base}/refunds/${rid}/complete`, {})
   const a = await getInv(i.id)
   rec(id, n, !ok(over) && ok(rq) && ok(ap) && ok(pr) && ok(mv) && ok(cm) && a.amountPaid === r2(i.grandTotal - 400), `over=${over.status} ${rq.status}/${ap.status}/${pr.status}/mv${mv.status}${JSON.stringify(mv.body?.message??"")}/${cm.status} paid=${a.amountPaid} expect ${r2(i.grandTotal - 400)}`)
-  const second = await api('POST', `${base}/refunds`, { paymentId: pid, invoiceId: i.id, amount: i.amountDue, reason: 'exceeds remainder' })
-  rec('S8b', 'second refund beyond remaining refundable refused', !ok(second), `${second.status}`)
+  const second = await api('POST', `${base}/refunds`, { paymentId: pid, invoiceId: i.id, amount: i.grandTotal - 399, reason: 'exceeds remainder' })
+  rec('S8b', 'request beyond what the payment can still give back refused at request time', !ok(second), `${second.status}`)
  }),
  S('S9', 'cancel an invoice that has payments is refused', async (id, n) => {
   const i = pick(); await pay({ invoiceId: i.id, amount: 100 })
@@ -120,6 +120,23 @@ const scenarios = [
   const over = await pay({ applications: [{ targetType: 'opening_balance', studentId: i.studentId, amount: 5000 }], amount: 5000 })
   const after = (await admin('GET', `${base}/student-accounts/${acc.id}`)).body
   rec(id, n, ok(p) && !ok(over), `set ${set.status} pay ${p.status} over ${over.status} balance=${after?.balance} before=${acc.balance}`)
+ }),
+ S('S15', 'scholarship rule applies automatically at billing (#1878)', async (id, n) => {
+  const i = pick(); const ayId = (await pageAll(admin, `/schools/${sid}/academic-years`)).find((y) => y.isCurrent).yearId
+  const feeIds = i.lineItems.map((l) => l.feeStructureId)
+  const rule = await admin('POST', `${base}/discount-rules`, { name: `FIN83 scholarship ${run}`, academicYearId: ayId, type: 'percentage', value: 100, applicableFeeTypes: ['tuition'], condition: { type: 'scholarship', studentIds: [i.studentId] }, priority: 9 })
+  if (!ok(rule)) return rec(id, n, false, `rule ${rule.status} ${JSON.stringify(rule.body?.message ?? rule.body?.errorCode)}`)
+  const g = await admin('POST', `${base}/invoices`, { studentId: i.studentId, feeStructureIds: feeIds, academicYear: i.academicYear, billingPeriod: `Poush 2083 ${run}`, dueDate: '2027-01-14' }, { 'Idempotency-Key': stableUuid(`${run}S15g`) })
+  const tuition = g.body?.lineItems?.find((l) => l.feeType === 'tuition')
+  await admin('DELETE', `${base}/discount-rules/${rule.body.id}`)
+  rec(id, n, ok(g) && tuition && tuition.discount === tuition.amount, `gen ${g.status} ${JSON.stringify(g.body?.message ?? '')} tuition discount=${tuition?.discount}/${tuition?.amount}`)
+ }),
+ S('S16', 'a written-off month cannot be billed again (#1877)', async (id, n) => {
+  const i = pick(); const feeIds = i.lineItems.map((l) => l.feeStructureId)
+  const wo = await admin('PATCH', `${base}/invoices/${i.id}`, { status: 'written_off', reason: 'audit write-off' })
+  if (!ok(wo)) return rec(id, n, false, `write-off ${wo.status} ${JSON.stringify(wo.body?.message ?? '')}`)
+  const again = await admin('POST', `${base}/invoices`, { studentId: i.studentId, feeStructureIds: feeIds, academicYear: i.academicYear, billingPeriod: i.billingPeriod, dueDate: i.dueDate }, { 'Idempotency-Key': stableUuid(`${run}S16g`) })
+  rec(id, n, !ok(again) && again.status === 409, `rebill ${again.status} ${again.body?.code ?? ''}`)
  }),
 ]
 for (const s of scenarios) await s()

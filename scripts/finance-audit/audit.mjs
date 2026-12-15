@@ -153,7 +153,7 @@ for (const { a, led, st, stStatus } of accRes) {
 
 // ---- reports vs source rows
 const live = invoices.filter((i) => i.status !== 'cancelled' && i.status !== 'draft')
-const billed = r2(live.reduce((s, i) => s + i.grandTotal, 0))
+const billed = r2(live.reduce((s, i) => s + (i.status === 'written_off' ? i.amountPaid : i.grandTotal - (i.amountCredited ?? 0)), 0))
 const collectedInv = r2(live.reduce((s, i) => s + (i.amountPaid ?? 0), 0))
 const owed = r2(live.filter((i) => !['written_off', 'paid'].includes(i.status)).reduce((s, i) => s + i.amountDue, 0))
 if (!eq(totals.billed, billed)) bad('TOTALS_BILLED', 'invoices/totals', `${totals.billed} != sum ${billed}`)
@@ -171,6 +171,10 @@ if (!eq(dash.outstanding, owed)) bad('DASH_OUTSTANDING', 'dashboard', `${dash.ou
 const gwS = r2(Object.values(dash.paymentsByGatewayAmount ?? {}).reduce((s, x) => s + x, 0))
 const grossPay = r2(payments.filter((p) => ['completed', 'partially_refunded'].includes(p.status)).reduce((s, p) => s + p.amount, 0))
 if (!eq(gwS, grossPay) && !eq(gwS, netPay)) bad('DASH_GATEWAY_SUM', 'dashboard', `byGateway ${gwS} != payments gross ${grossPay} / net ${netPay}`)
+const bucketSum = Object.values(dash.invoicesByStatus ?? {}).reduce((a, b) => a + b, 0)
+if (bucketSum !== invoices.length) bad('DASH_STATUS_BUCKETS', 'dashboard.invoicesByStatus', `buckets sum ${bucketSum} != ${invoices.length} invoices`)
+const lateOpen = invoices.filter((i) => ['issued', 'partially_paid', 'overdue'].includes(i.status) && i.amountDue > 0 && i.dueDate.slice(0, 10) < dash.cashToday.date).length
+if ((dash.invoicesByStatus?.overdue ?? 0) !== lateOpen) bad('DASH_OVERDUE_COUNT', 'dashboard', `overdue count ${dash.invoicesByStatus?.overdue} != late open invoices ${lateOpen}`)
 const gradeInv = r2((dash.byGradeLevel ?? []).reduce((s, x) => s + x.totalInvoiced, 0))
 if (!eq(gradeInv, dash.totalInvoiced)) bad('DASH_GRADE_INVOICED', 'dashboard.byGradeLevel', `sum ${gradeInv} != totalInvoiced ${dash.totalInvoiced}`)
 const gradeOut = r2((dash.byGradeLevel ?? []).reduce((s, x) => s + x.outstanding, 0))
