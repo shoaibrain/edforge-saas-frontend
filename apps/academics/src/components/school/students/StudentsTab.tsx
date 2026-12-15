@@ -290,7 +290,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         rowHref: (s) => `/students/${s.studentId}`,
         addHref: perms.create ? '/students/new' : undefined,
       }),
-    [t, rates, data.attendanceOn, classrooms, data.classroomsOf, siblingsList, checksOf, data.duplicates, perms.create],
+    [t, rates, data.rateDetails, data.attendanceOn, classrooms, data.classroomsOf, siblingsList, checksOf, data.duplicates, perms.create],
   )
   const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: compact })
   const subField = spec.fields.find((f) => f.id === 'sub')!

@@ -4,6 +4,7 @@
  */
 
 import type { AttendanceSummary } from '../../hooks/usePortalStudentAttendance'
+import { useTranslation } from '@edforge/i18n'
 import { Skeleton } from '@edforge/ui'
 import { Clock, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
 
@@ -13,6 +14,7 @@ export interface PortalAttendanceHeroProps {
 }
 
 export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroProps) {
+  const { t } = useTranslation('academics')
   if (loading || !summary) {
     return (
       <div className="fp-a-hero">
@@ -27,7 +29,10 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
   const rateDisplay = headline != null ? `${Math.round(headline)}%` : '—'
   const coverageLine =
     coveragePct != null
-      ? `marked on ${Math.round(coveragePct)}% of school days`
+      ? t('school.students.coveragePct', {
+          pct: Math.round(coveragePct),
+          defaultValue: `marked on ${Math.round(coveragePct)}% of school days`,
+        })
       : recordedDays != null && expectedDays != null
         ? `${recordedDays} of ${expectedDays} school days marked`
         : null

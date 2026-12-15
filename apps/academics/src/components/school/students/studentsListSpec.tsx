@@ -154,7 +154,7 @@ export function studentsListSpec(ctx: StudentsSpecContext): ListSpec<StudentResp
                     </b>
                   </span>
                   {detail?.coveragePct != null && (
-                    <span className={cn('text-[11px]', detail.coveragePct < 100 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
+                    <span className={cn('text-2xs', detail.coveragePct < 100 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
                       {t('school.students.coveragePct', { pct: Math.round(detail.coveragePct) })}
                     </span>
                   )}
