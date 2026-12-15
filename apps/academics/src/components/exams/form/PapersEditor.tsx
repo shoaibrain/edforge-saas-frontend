@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, CalendarClock, Copy, Search } from 'lucide-react'
 import type { CourseResponseDto } from '@aibrains/shared-types'
-import { BandAction, EmptyState, InlineAlert, Switch, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { BandAction, EmptyState, InlineAlert, SchedulePreview, Switch, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import {
   MARK_PRESETS,
@@ -187,6 +187,8 @@ export function PapersEditor({
     () => (exam && papers.some((p) => !!p.sittingDate) ? buildTimetableGrid(papers, { ...exam, grades }, overlaps) : null),
     [papers, exam, grades, overlaps],
   )
+
+  const clashKeys = useMemo(() => new Set(overlaps.flatMap((o) => [o.a.key, o.b.key])), [overlaps])
 
   const total = papers.reduce((n, p) => n + (p.split ? p.thFull + p.prFull : p.full), 0)
   const addable = eligibleCourses(courses, grades, papers)
@@ -627,57 +629,26 @@ export function PapersEditor({
       {timetable && timetable.rows.length > 0 && (
         <div className="flex flex-col gap-2 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-4">
           <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{k('timetableTitle')}</h3>
-          <div className="overflow-x-auto">
-            <Table className="w-full text-xs">
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col" className={TH}>{k('timetableDay')}</TableHead>
-                  {timetable.bands.map((b) => (
-                    <TableHead key={b} scope="col" className={TH}>
-                      {t(`examModule.form.gradeGroups.${archetypeKey}.${b}`)}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {timetable.rows.map((row) => {
-                  const cal = calendarDays?.get(row.date)
-                  const closed = cal && !cal.isInstructionalDay
-                  return (
-                    <TableRow key={row.date} className={cn('border-t border-[rgb(var(--border-secondary))]', closed && 'bg-[rgb(var(--state-warning-bg)/0.2)]')}>
-                      <TableCell className="whitespace-nowrap px-2 py-2 font-medium text-[rgb(var(--text-primary))]">
-                        {dayLabel(row.date)}
-                        {closed && <span className="ml-1.5 text-[rgb(var(--state-warning-fg))]">({cal.name ?? cal.reason ?? k('nonSchoolDay')})</span>}
-                      </TableCell>
-                      {timetable.bands.map((b) => {
-                        const cell = row.cells[b]
-                        return (
-                          <TableCell key={b} className={cn('px-2 py-2', cell?.hasClash && 'bg-[rgb(var(--state-warning-bg)/0.35)]')}>
-                            {!cell || cell.papers.length === 0 ? (
-                              <span className="text-[rgb(var(--text-tertiary))]">—</span>
-                            ) : (
-                              <ul className="flex flex-col gap-0.5">
-                                {cell.papers.map((p) => (
-                                  <li key={p.key} className="font-medium text-[rgb(var(--text-primary))]">
-                                    {p.courseName}
-                                    {p.startTime && p.endTime ? (
-                                      <span className="ml-1 font-normal text-[rgb(var(--text-secondary))]">
-                                        {p.startTime}–{p.endTime}
-                                      </span>
-                                    ) : null}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </TableCell>
-                        )
-                      })}
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <SchedulePreview
+            label={k('timetableTitle')}
+            emptyLabel={k('timetableEmptyDay')}
+            days={timetable.rows.map((row) => {
+              const cal = calendarDays?.get(row.date)
+              const closed = cal && !cal.isInstructionalDay
+              return { date: row.date, label: dayLabel(row.date), note: closed ? (cal.name ?? cal.reason ?? k('nonSchoolDay')) : undefined }
+            })}
+            items={papers
+              .filter((p) => !!p.sittingDate)
+              .map((p) => ({
+                id: p.key,
+                date: p.sittingDate!,
+                start: p.startTime,
+                end: p.endTime,
+                title: p.courseName,
+                detail: gl(sittingGrades(p.courseGrades, grades)),
+                warning: clashKeys.has(p.key) ? k('timetableClash') : undefined,
+              }))}
+          />
         </div>
       )}
     </div>

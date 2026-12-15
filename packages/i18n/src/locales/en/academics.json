@@ -2641,7 +2641,8 @@
           "PAPER_OUTSIDE_SHIFT_HOURS": "Outside school shift hours"
         },
         "timetableTitle": "Timetable preview",
-        "timetableDay": "Day",
+        "timetableEmptyDay": "No paper",
+        "timetableClash": "Overlaps another paper for the same grades",
         "course": "Course",
         "split": "Split",
         "theory": "Theory",
