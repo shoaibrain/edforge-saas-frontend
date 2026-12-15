@@ -4512,5 +4512,100 @@
     "label": "Ref: {{id}}",
     "copy": "Copy reference",
     "copied": "Copied"
+  },
+  "followUp": {
+    "title": "Follow up first",
+    "lead": "Accounts to contact first, most pressing at the top.",
+    "priority": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "reason": {
+      "DAYS_LATE_one": "{{count}} day late",
+      "DAYS_LATE_other": "{{count}} days late",
+      "NEVER_PAID": "Has never paid",
+      "NO_RECENT_PAYMENT_one": "No payment for {{count}} day",
+      "NO_RECENT_PAYMENT_other": "No payment for {{count}} days",
+      "PREVIOUS_DUES": "Has previous dues",
+      "HIGH_BALANCE": "Large balance",
+      "ON_AGREEMENT": "On an agreement",
+      "PROMISE_BROKEN": "Promised {{date}}, not paid",
+      "PROMISE_PENDING": "Promised to pay by {{date}}",
+      "REMINDED_RECENTLY_one": "Reminded {{count}} day ago",
+      "REMINDED_RECENTLY_other": "Reminded {{count}} days ago"
+    },
+    "promiseState": {
+      "pending": "Promise pending",
+      "kept": "Promise kept",
+      "broken": "Promise broken",
+      "cancelled": "Promise cancelled",
+      "superseded": "Replaced by a newer promise"
+    },
+    "actions": {
+      "remind": "Remind",
+      "promise": "Promise",
+      "remindFor": "Remind the family of {{name}}",
+      "promiseFor": "Record a promise for {{name}}"
+    },
+    "remind": {
+      "title": "Remind {{name}}'s family",
+      "language": "Language",
+      "english": "English",
+      "nepali": "नेपाली",
+      "message": "Message",
+      "noPhone": "No phone number is on file for this family. Copy the message and send it another way.",
+      "whatsapp": "Send on WhatsApp",
+      "copy": "Copy",
+      "copied": "Copied",
+      "close": "Close",
+      "sentQuestion": "Did you send it?",
+      "sentYes": "Yes, I sent it",
+      "sentNo": "Not yet",
+      "saved": "Reminder recorded",
+      "failed": "The reminder could not be recorded. Try again."
+    },
+    "promise": {
+      "title": "Promise to pay: {{name}}",
+      "amount": "Amount",
+      "date": "Promised date",
+      "dateHelp": "From today to {{days}} days ahead.",
+      "note": "Note (optional)",
+      "save": "Save promise",
+      "cancel": "Close",
+      "saved": "Promise recorded",
+      "dateInvalid": "Choose a date from today to {{days}} days ahead.",
+      "amountInvalid": "Enter an amount above zero.",
+      "failed": "The promise could not be saved. Try again.",
+      "owed": "Owed now: {{amount}}"
+    },
+    "history": {
+      "title": "Follow-up history",
+      "empty": "No reminders or promises yet.",
+      "loadFailed": "The follow-up history did not load.",
+      "notice": "Reminder sent on {{channel}}",
+      "promise": "Promised {{amount}} by {{date}}",
+      "promise_cancelled": "Promise cancelled",
+      "by": "by {{name}}",
+      "cancelPromise": "Cancel promise",
+      "cancelling": "Cancelling…",
+      "cancelFailed": "The promise could not be cancelled."
+    },
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "in_app": "the app",
+      "push": "a push message",
+      "phone": "a phone call",
+      "visit": "a visit",
+      "other": "another way"
+    },
+    "draft": {
+      "plain": "Dear {{family}}, this is a reminder from {{school}}: {{amount}} is due on your child's account.",
+      "withDate": "Dear {{family}}, this is a reminder from {{school}}: {{amount}} is due on your child's account, unpaid since {{date}}.",
+      "brokenPromise": "We had agreed on a payment date that has passed.",
+      "link": "You can pay here: {{link}}",
+      "close": "Please contact the school office if you have questions. Thank you.",
+      "schoolFallback": "the school"
+    }
   }
 }
