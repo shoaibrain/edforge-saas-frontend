@@ -58,7 +58,10 @@
     "moreLabel_other": "{{day}} मा थप {{n}} कुरा",
     "continues": "जारी",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}",
-    "showYear": "{{month}}, वर्ष देखाउनुहोस्"
+    "showYear": "{{month}}, वर्ष देखाउनुहोस्",
+    "showWeek": "हप्ता देखाउनुहोस्",
+    "showMonth": "महिना देखाउनुहोस्",
+    "comingUp": "आगामी"
   },
   "year": {
     "title": "शैक्षिक वर्ष",

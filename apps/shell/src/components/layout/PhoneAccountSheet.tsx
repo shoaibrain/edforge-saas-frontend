@@ -137,7 +137,7 @@ function AccountView({ close, showSchools, showInstall }: { close: () => void; s
 
   if (!user) return null
   const language = i18n.language
-  const lead = persona === 'admin' || persona === 'principal'
+  const lead = persona === 'admin' || persona === 'principal' || persona === 'vp' || persona === 'staff'
   // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01),
   // and the trip lets the page's "‹ Account" come back here (CA-6).
   const go = (to: string) => () => {

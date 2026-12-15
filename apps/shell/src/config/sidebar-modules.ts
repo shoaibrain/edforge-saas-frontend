@@ -739,6 +739,8 @@ const ACCOUNT_SHEET_GROUPS: Record<PhonePersona, AccountSheetGroupId[]> = {
   principal: ['school-setup', 'finance-setup', 'organization'],
   accountant: ['finance-setup', 'you'],
   teacher: ['you'],
+  vp: ['school-setup', 'finance-setup', 'organization'],
+  staff: ['school-setup', 'finance-setup', 'organization'],
 }
 
 export function accountSheetTone(group: string): CrayonHue {

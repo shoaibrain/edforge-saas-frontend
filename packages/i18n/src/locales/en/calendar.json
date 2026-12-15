@@ -58,7 +58,10 @@
     "moreLabel_other": "{{n}} more items on {{day}}",
     "continues": "continues",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}",
-    "showYear": "{{month}}, show the year"
+    "showYear": "{{month}}, show the year",
+    "showWeek": "Show the week",
+    "showMonth": "Show the month",
+    "comingUp": "Coming up"
   },
   "year": {
     "title": "School year",

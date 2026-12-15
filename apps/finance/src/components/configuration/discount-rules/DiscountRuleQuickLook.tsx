@@ -1,14 +1,9 @@
-/**
- * One discount rule beside the list: the discount and who gets it, the fees
- * it comes off, how it stands against the other rules of its year, when it
- * last changed, and Edit / Delete for those who may.
- */
 import { Button, QuickLookBlock, QuickLookLine, QuickLookPanel } from '@edforge/ui'
 import type { SchoolDateOptions } from '@edforge/date-utils'
 import type { AcademicYearOption } from '@edforge/finance-services'
 import type { DiscountRule } from '@edforge/types'
 import { SchoolDay } from '../../billing/credit-notes/SchoolDay'
-import { neverUsed, overlapsOf, shapeOf, siblingsOf } from './discount-rule-model'
+import { kindOf, neverUsed, overlapsOf, shapeOf, siblingsOf, studentsOf } from './discount-rule-model'
 import { RuleOverlaps } from './RuleOverlaps'
 import { useRuleWords } from './rule-words'
 import { useYearLabel } from '../../../hooks/useYearLabel'
@@ -32,11 +27,13 @@ export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose
   const { label: yearLabel } = useYearLabel()
   const k = (key: string, o?: Record<string, unknown>) => w.k(`quick.${key}`, o)
   const siblings = siblingsOf(rule)
+  const students = studentsOf(rule)
   const shape = shapeOf(rule)
-  const notes = [
-    siblings === null && k('notApplied', { kind: w.kind(rule.condition.type) }),
-    neverUsed(shape, rules) && k('neverUsed'),
-  ].filter(Boolean) as string[]
+  const legacy = students === null && siblings === null
+  const notes = [legacy && k('notApplied', { kind: w.kind(kindOf(rule)) }), neverUsed(shape, rules) && k('neverUsed')].filter(Boolean) as string[]
+
+  const whoLine =
+    siblings !== null ? w.k('condition.long', { children: siblings }) : students !== null ? w.k('condition.named', { count: students.length }) : null
 
   return (
     <QuickLookPanel
@@ -53,21 +50,33 @@ export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose
             <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{w.amount(rule, money)}</b>
             <span className="text-sm text-[rgb(var(--text-secondary))]">{w.per(rule, money)}</span>
           </span>
-          {siblings !== null && <span className="text-sm text-[rgb(var(--text-secondary))]">{w.k('condition.long', { children: siblings })}</span>}
+          {whoLine && <span className="text-sm text-[rgb(var(--text-secondary))]">{whoLine}</span>}
         </>
       }
       actions={
         onEdit || onDelete ? (
           <div className="flex flex-wrap gap-2">
-            {onEdit && <Button className="flex-1" onClick={onEdit}>{k('edit')}</Button>}
-            {onDelete && <Button variant="outline" onClick={onDelete}>{k('delete')}</Button>}
+            {onEdit && (
+              <Button className="flex-1" onClick={onEdit}>
+                {k('edit')}
+              </Button>
+            )}
+            {onDelete && (
+              <Button variant="outline" onClick={onDelete}>
+                {k('delete')}
+              </Button>
+            )}
           </div>
         ) : (
           <p className="text-sm text-[rgb(var(--text-tertiary))]">{w.k('staffOnly')}</p>
         )
       }
     >
-      {notes.map((n) => <div key={n} role="note" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">{n}</div>)}
+      {notes.map((n) => (
+        <div key={n} role="note" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
+          {n}
+        </div>
+      ))}
       <QuickLookBlock title={k('fees')}>
         <p className="text-sm text-[rgb(var(--text-primary))]">{w.fees(rule.applicableFeeTypes)}</p>
         <p className="text-sm text-[rgb(var(--text-secondary))]">{k('feesHow')}</p>
@@ -77,7 +86,9 @@ export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose
         <RuleOverlaps overlaps={overlapsOf(shape, rules)} />
       </QuickLookBlock>
       <QuickLookBlock title={k('changed')}>
-        <span className="text-sm text-[rgb(var(--text-primary))]"><SchoolDay value={rule.updatedAt} options={dates} /></span>
+        <span className="text-sm text-[rgb(var(--text-primary))]">
+          <SchoolDay value={rule.updatedAt} options={dates} />
+        </span>
       </QuickLookBlock>
     </QuickLookPanel>
   )

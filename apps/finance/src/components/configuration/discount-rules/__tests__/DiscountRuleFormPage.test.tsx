@@ -202,8 +202,8 @@ describe('Edit discount rule', () => {
   })
 
   it('says a rule of a kind invoices never apply becomes a sibling discount when saved', async () => {
-    renderPage(rule({ condition: { type: 'staff_child' } }))
-    expect(await screen.findByText('discountRules.form.wasOther {"kind":"discountRules.condition.kinds.staff_child"}')).toBeTruthy()
+    renderPage(rule({ condition: { type: 'early_payment', daysBefore: 5 } }))
+    expect(await screen.findByText('discountRules.form.wasOther {"kind":"discountRules.condition.kinds.early_payment"}')).toBeTruthy()
   })
 
   it('rejects negative or decimal priority like -2.5 with a field error instead of storing 25 (#1134)', async () => {
@@ -217,4 +217,3 @@ describe('Edit discount rule', () => {
     expect(h.apiPatch).not.toHaveBeenCalled()
   })
 })
-

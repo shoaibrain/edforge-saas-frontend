@@ -19,7 +19,7 @@ import type { PhonePersona } from '../lib/phone-persona'
 /** `cacheOnly`: the rail and the sidebar read what the first wave left, and never add a request (S7-09). */
 export function useDockCounts(persona: PhonePersona | null, allowed: ReadonlySet<string>, { cacheOnly = false }: { cacheOnly?: boolean } = {}): DockCounts {
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const lead = persona === 'admin' || persona === 'principal'
+  const lead = persona === 'admin' || persona === 'principal' || persona === 'vp' || persona === 'staff'
   const mode = useAttendanceMode()
   const classesNotMarked = useClassesNotMarkedCount(schoolId, lead ? 'school' : persona === 'teacher' ? 'mine' : null, mode)
   const staffCantSignIn = useStaffCantSignIn(schoolId, lead && (allowed.has('people') || allowed.has('people:staff')), !cacheOnly)

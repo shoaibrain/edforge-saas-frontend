@@ -316,7 +316,7 @@
   --cal-short: 251 213 138;
   --cal-short-fg: 107 65 0;
   --cal-event: 31 138 76;
-  --cal-exam-bg: var(--area-academics);
+  --cal-exam-bg: var(--area-academics-tile);
   --cal-exam-fg: var(--text-on-accent);
   --cal-test-bg: var(--area-academics-soft);
   --cal-test-fg: var(--area-academics-ink);
@@ -602,13 +602,13 @@
   --area-analytics: var(--crayon-teal);
   --area-analytics-soft: var(--crayon-teal-soft);
   --area-analytics-ink: var(--crayon-teal-ink);
-  --area-people: 171 75 144;
+  --area-people: 221 140 195;
   --area-people-soft: 58 32 50;
   --area-people-ink: 226 178 209;
-  --area-academics: 92 57 169;
+  --area-academics: 144 122 215;
   --area-academics-soft: 43 37 65;
   --area-academics-ink: 195 186 236;
-  --area-finance: 63 128 216;
+  --area-finance: 170 205 255;
   --area-finance-soft: 25 43 67;
   --area-finance-ink: 165 196 240;
   --area-messages: var(--crayon-blue);
