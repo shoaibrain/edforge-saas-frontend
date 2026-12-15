@@ -4,7 +4,7 @@
  * status is a ring plus a letter, a low rate is also worded in the name.
  */
 import { Check, ChevronRight, Plus } from 'lucide-react'
-import { Checkbox, cn } from '@edforge/ui'
+import { Checkbox, PresenceDot, cn, isPresenceOnline, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
 import { UserAvatar } from '../../common/UserAvatar'
 import { sparkPoints, type PeopleRow, type TodayStatus } from '../../../lib/people-insights'
 import type { Teacher } from './usePeopleData'
@@ -264,7 +264,17 @@ export function StudentRow({
   )
 }
 
-export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teacher[]; t: Translate; onAddCoTeacher?: () => void }) {
+export function TeachersStrip({
+  teachers,
+  t,
+  onAddCoTeacher,
+  presenceByUserId,
+}: {
+  teachers: Teacher[]
+  t: Translate
+  onAddCoTeacher?: () => void
+  presenceByUserId?: Record<string, PresenceSummaryItem>
+}) {
   const hasCo = teachers.some((x) => x.role === 'co')
   return (
     <section aria-labelledby="people-teachers" className="flex flex-col gap-2.5">
@@ -272,19 +282,29 @@ export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teach
         {t('classrooms.people.teachers')}
       </h2>
       <div className="flex flex-wrap items-center gap-3">
-        {teachers.map((x) => (
-          <div
-            key={x.staffId}
-            className="flex min-w-64 max-w-md flex-1 items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3"
-          >
-            <UserAvatar userId={x.staffId} role="staff" userName={x.name || '?'} size="lg" />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{x.name || t('classrooms.people.unknownTeacher')}</span>
-              <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                {x.role === 'lead' ? t('classrooms.people.leadHelp') : t('classrooms.people.coHelp')}
+        {teachers.map((x) => {
+          const item = presenceByUserId?.[x.staffId]
+          const online = item ? !item.coarse && isPresenceOnline(item.lastSeenAt) : false
+          const band = item ? presenceBandOf(item) : null
+          const presenceText = item
+            ? online
+              ? t('teacherPresence.onlineNow')
+              : t(`teacherPresence.${band}`)
+            : null
+          return (
+            <div
+              key={x.staffId}
+              className="flex min-w-64 max-w-md flex-1 items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3"
+            >
+              <UserAvatar userId={x.staffId} role="staff" userName={x.name || '?'} size="lg" />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{x.name || t('classrooms.people.unknownTeacher')}</span>
+                <span className="text-xs text-[rgb(var(--text-tertiary))]">
+                  {x.role === 'lead' ? t('classrooms.people.leadHelp') : t('classrooms.people.coHelp')}
+                </span>
+                {presenceText && <PresenceDot online={online} label={presenceText} className="mt-0.5" />}
               </span>
-            </span>
-            <span className="flex-1" />
+              <span className="flex-1" />
             <span
               className={cn(
                 'inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold',
@@ -296,7 +316,8 @@ export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teach
               {x.role === 'lead' ? t('classrooms.people.teacherOfRecord') : t('classrooms.people.coTeacher')}
             </span>
           </div>
-        ))}
+          )
+        })}
         {!hasCo && onAddCoTeacher && (
           <button
             type="button"

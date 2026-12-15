@@ -7148,5 +7148,20 @@
       "average_other": "{{value}} कुल अंकबाट औसत {{avg}}",
       "done": "भयो"
     }
+  },
+  "guardianPresence": {
+    "today": "आज EdForge खोल्नुभयो",
+    "week": "यो हप्ता EdForge खोल्नुभयो",
+    "older": "पहिले EdForge खोल्नुभएको थियो",
+    "never": "अहिलेसम्म EdForge खोल्नुभएको छैन",
+    "sendOnWhatsApp": "WhatsApp मा पठाउनुहोस्",
+    "whatsappMessage": "नमस्ते {{name}}, तपाईं EdForge मा {{student}} को विद्यालय अपडेट हेर्न सक्नुहुन्छ।"
+  },
+  "teacherPresence": {
+    "onlineNow": "अहिले अनलाइन",
+    "today": "आज",
+    "week": "यो हप्ता",
+    "older": "पहिले",
+    "never": "अहिलेसम्म EdForge खोल्नुभएको छैन"
   }
 }

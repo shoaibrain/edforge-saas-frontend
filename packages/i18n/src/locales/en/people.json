@@ -2397,5 +2397,12 @@
     "notDeliverableNote": "Change the login email on their Access tab first.",
     "openAccess": "Open Access",
     "gone": "This login changed. The list has been reloaded."
+  },
+  "presence": {
+    "onlineNow": "Online now",
+    "today": "Today",
+    "week": "This week",
+    "older": "Earlier",
+    "never": "Hasn't opened EdForge yet"
   }
 }

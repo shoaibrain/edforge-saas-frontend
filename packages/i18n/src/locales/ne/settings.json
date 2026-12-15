@@ -401,6 +401,23 @@
       },
       "startIn": "सुरु गर्ने विद्यालय",
       "startInSub": "साइन इनपछि खुल्ने विद्यालय। हेडरमा विद्यालय बदल्दा यो बदलिँदैन।",
+      "presence": {
+        "title": "म अनलाइन भएको देखाउनुहोस्",
+        "description": "तपाईं EdForge मा सक्रिय हुँदा सहकर्मीहरूलाई देख्न दिनुहोस्।",
+        "hidden": "तपाईंको अनलाइन स्थिति सहकर्मीहरूबाट लुकाइएको छ।"
+      },
+      "todayPresence": {
+        "aroundSchool_one": "{{count}} सहकर्मी यहाँ हुनुहुन्छ",
+        "aroundSchool_other": "{{count}} सहकर्मीहरू यहाँ हुनुहुन्छ",
+        "welcomeTitle": "EdForge मा स्वागत छ",
+        "welcomeAlreadyHere": "पहिले नै यहाँ हुनुहुन्छ:",
+        "welcomeDismiss": "बुझें",
+        "firstStepTeacher": "हाजिरी लिनुहोस्",
+        "firstStepAccountant": "भुक्तानी दर्ता गर्नुहोस्",
+        "firstStepLeader": "आजको हाजिरी हेर्नुहोस्",
+        "adoptionTitle": "{{total}} मध्ये {{opened}} कर्मचारीले यो हप्ता EdForge खोल्नुभयो",
+        "adoptionCta": "कसले खोलेका छैनन् हेर्नुहोस्"
+      },
       "notifications": {
         "title": "सूचनाहरू",
         "sub": "EdForge ले तपाईंलाई केबारे र कसरी जानकारी दिन्छ।",

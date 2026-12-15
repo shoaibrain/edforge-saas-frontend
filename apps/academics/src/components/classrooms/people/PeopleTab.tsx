@@ -23,6 +23,7 @@ import { sectionKeys } from '../../../hooks/useSections'
 import { removeStudentFromSection } from '../../../services/academics.service'
 import { filterPeople, gradeCounts, sortPeople, type PeopleFocus, type PeopleSort } from '../../../lib/people-insights'
 import { usePeopleData } from './usePeopleData'
+import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
 import { StudentPanel } from './StudentPanel'
 import { AddStudentsWorkspace } from './AddStudentsWorkspace'
@@ -51,6 +52,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   const isPhone = useIsPhone()
   // A step brings its own reads; the roster insights wait until the tab shows.
   const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId, { enabled: !search.mode })
+  const presence = usePresenceSummary(!search.mode)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<PeopleSort>('needs')
   const [selectMode, setSelectMode] = useState(false)
@@ -173,7 +175,12 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <TeachersStrip teachers={teachers} t={t} onAddCoTeacher={closed ? undefined : () => navigate({ to: `/classrooms/${section.sectionId}/edit` })} />
+        <TeachersStrip
+          teachers={teachers}
+          t={t}
+          presenceByUserId={presence.data}
+          onAddCoTeacher={closed ? undefined : () => navigate({ to: `/classrooms/${section.sectionId}/edit` })}
+        />
 
         <section aria-labelledby="people-students" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">

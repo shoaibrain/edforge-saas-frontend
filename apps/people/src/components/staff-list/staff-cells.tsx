@@ -5,6 +5,7 @@
  */
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
+import { PresenceDot, isPresenceOnline, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
 import type { PersonRow } from '../../lib/people'
 import { Chip, LoginChip, PersonCell, ReadyDots } from '../people-ui/parts'
 import { daysAgo } from './quick-action'
@@ -16,10 +17,24 @@ function Warning({ row }: { row: PersonRow }) {
   return null
 }
 
-export function StaffPerson({ row }: { row: PersonRow }) {
+function presenceText(item: PresenceSummaryItem, t: (k: string) => string): { online: boolean; label: string } {
+  const online = !item.coarse && isPresenceOnline(item.lastSeenAt)
+  if (online) return { online: true, label: t('presence.onlineNow') }
+  const band = presenceBandOf(item)
+  return { online: false, label: t(`presence.${band}`) }
+}
+
+export function StaffPerson({ row, presence }: { row: PersonRow; presence?: PresenceSummaryItem }) {
+  const { t } = useTranslation('people')
+  const state = presence ? presenceText(presence, t) : null
   return (
     <>
       <PersonCell row={row} />
+      {state && (
+        <span className="mt-0.5 block pl-13">
+          <PresenceDot online={state.online} label={state.label} />
+        </span>
+      )}
       {(row.flag === 'nophone' || row.flag === 'leftlogin') && (
         <span className="block pl-13">
           <Warning row={row} />
