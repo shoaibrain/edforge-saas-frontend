@@ -81,6 +81,12 @@ describe('dates', () => {
     expect(defaultTerm(terms, '2026-01-01')?.id).toBe('t1')
   })
 
+  it('lists a term once when the school has two periods with the same name and dates (#1194)', () => {
+    const final = { name: 'Final Term', sequence: 3, startDate: '2026-11-01', endDate: '2026-12-20' }
+    const list = toTerms([{ termId: 'x', ...final } as never, { termId: 'y', ...final } as never, { termId: 'z', ...final, name: 'Final Term', startDate: '2026-12-21', endDate: '2027-01-10' } as never])
+    expect(list.map((t) => t.id)).toEqual(['x', 'z'])
+  })
+
   it('checks a range against the term and counts both ends', () => {
     expect(insideTerm('2026-12-06', '2026-12-14', terms[2]!)).toBe(true)
     expect(insideTerm('2026-10-10', '2026-10-20', terms[2]!)).toBe(false)
