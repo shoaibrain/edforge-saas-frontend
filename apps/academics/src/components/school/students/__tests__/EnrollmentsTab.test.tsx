@@ -19,7 +19,8 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={`${to.replace('$studentId', params?.studentId ?? '')}${s ? `?${new URLSearchParams(s)}` : ''}`} {...rest}>{children}</a>
   ),
 }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => perms }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => perms, usePermission: () => true }))
+vi.mock('@edforge/finance-services', () => ({ useStudentAccounts: () => ({ data: [] }) }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
@@ -100,7 +101,7 @@ describe('EnrollmentsTab', () => {
     expect(within(manisha).queryByRole('button', { name: 'Remove record' })).not.toBeInTheDocument()
     const liam = screen.getAllByRole('row').find((r) => r.textContent?.includes('Liam')) as HTMLElement
     await userEvent.click(within(liam).getByRole('button', { name: 'Remove record' }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove record' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove student' }))
     expect(remove).toHaveBeenCalledWith('p2')
   })
 

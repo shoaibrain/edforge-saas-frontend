@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { Button, Input, Select, cn, ConfirmSheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Button, Input, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -31,6 +31,7 @@ import type { EnrollmentTransferCertificate } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
 import { YearChip } from '../YearChip'
 import { gradeName } from '../curriculum/labels'
+import { RemoveStudentDialog } from './RemoveStudentDialog'
 import { useStudentsData } from './useStudentsData'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -278,13 +279,10 @@ export function EnrollmentsTab() {
       )}
 
       {removing && (
-        <ConfirmSheet
-          open
-          tone="danger"
-          title={t('school.students.enrollments.removeTitle', { name: removing.name })}
-          body={t('school.students.enrollments.removeBody')}
-          confirmLabel={t('school.students.enrollments.remove')}
-          cancelLabel={t('school.students.leave.cancel')}
+        <RemoveStudentDialog
+          studentId={removing.studentId}
+          name={removing.name}
+          schoolId={schoolId}
           busy={remove.isPending}
           onCancel={() => setRemoving(null)}
           onConfirm={async () => {

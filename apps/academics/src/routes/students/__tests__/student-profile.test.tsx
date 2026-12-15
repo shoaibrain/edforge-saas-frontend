@@ -33,6 +33,7 @@ let atSchool: { data?: unknown } = {}
 let currentYear: { yearId: string } | undefined = { yearId: 'ay-83' }
 vi.mock('../../../hooks', async () => ({
   useCurrentAcademicYear: () => ({ data: currentYear }),
+  useDeleteStudent: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useStudentProfile: () => ({ ...profile, refetch: vi.fn() }),
   useStudentAtSchool: () => atSchool,
   useStudentProfileActions: (await vi.importActual<{ useStudentProfileActions: unknown }>('../../../hooks/useStudentProfileActions')).useStudentProfileActions,

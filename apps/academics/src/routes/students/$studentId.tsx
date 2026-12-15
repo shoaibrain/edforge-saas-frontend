@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import { Button, MobilePageFrame, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useCurrentAcademicYear, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
+import { useCurrentAcademicYear, useDeleteStudent, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { canReEnroll, statusGroup } from '../../lib/school/students'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { NotFound, PermissionDenied } from '../../components/common'
@@ -52,6 +52,7 @@ import { HistoricalRecordBanner } from '../../components/students/profile/Histor
 import { useGuardianLinkRepair } from '../../components/students/profile/useGuardianLinkRepair'
 import { GiveLoginDialog } from '../../components/students/GiveLoginDialog'
 import { ReEnrollStudentDialog } from '../../components/school/students/ReEnrollDialog'
+import { RemoveStudentDialog } from '../../components/school/students/RemoveStudentDialog'
 import { NoShowDialog, TransferSchoolDialog, movingStudent } from '../../components/school/students/MoveStudentDialogs'
 import type { StudentProfileWave1 } from '../../types/wave1'
 import { PhoneStudent } from '../../components/students/profile/phone/PhoneStudent'
@@ -174,14 +175,17 @@ export function StudentProfilePage() {
   // ABAC: check student permissions
   const studentPerms = useResourcePermissions('students')
   const canEdit = !!studentPerms.edit
+  const canDelete = !!studentPerms.delete
   const canMove = !!useResourcePermissions('enrollment').edit
 
   // Actions hook — must be called before any conditional returns (Rules of Hooks)
   const actions = useStudentProfileActions()
+  const deleteStudentMutation = useDeleteStudent()
   const linkRepair = useGuardianLinkRepair(studentId, schoolId)
   const [givingLogin, setGivingLogin] = useState(false)
   const [reEnrolling, setReEnrolling] = useState(false)
   const [moving, setMoving] = useState<'transfer' | 'no_show' | null>(null)
+  const [removing, setRemoving] = useState(false)
   const { data: currentYear } = useCurrentAcademicYear(schoolId || '', canEdit || canMove)
 
   // Validate UUID format
@@ -332,6 +336,20 @@ export function StudentProfilePage() {
           {reEnrolling && schoolId && (
             <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={() => setReEnrolling(false)} onDone={() => setReEnrolling(false)} />
           )}
+          {removing && (
+            <RemoveStudentDialog
+              studentId={student.studentId}
+              name={student.fullName ?? ''}
+              schoolId={schoolId ?? ''}
+              busy={deleteStudentMutation.isPending}
+              onCancel={() => setRemoving(false)}
+              onConfirm={async () => {
+                await deleteStudentMutation.mutateAsync(student.studentId)
+                setRemoving(false)
+                void navigate({ to: '/students', search: {} as never })
+              }}
+            />
+          )}
         </>
       )}
     </>
@@ -348,6 +366,7 @@ export function StudentProfilePage() {
       ...(canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left'
         ? (['transfer', 'no_show'] as const).map((kind) => ({ label: t(`school.students.move.action.${kind}`), onSelect: () => setMoving(kind), danger: true }))
         : []),
+      ...(canDelete ? [{ label: t('school.students.remove.action'), onSelect: () => setRemoving(true), danger: true }] : []),
     ]
     return (
       <>
@@ -381,6 +400,7 @@ export function StudentProfilePage() {
             onGiveLogin={canEdit && schoolId && (student as StudentProfileWave1).hasLogin === false ? () => setGivingLogin(true) : undefined}
             onReEnroll={canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? () => setReEnrolling(true) : undefined}
             onMove={canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left' ? setMoving : undefined}
+            onRemove={canDelete ? () => setRemoving(true) : undefined}
             canEdit={canEdit}
           />
           {historical && <HistoricalRecordBanner record={historical} />}
