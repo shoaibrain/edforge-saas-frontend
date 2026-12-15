@@ -23,6 +23,7 @@ import { useSectionRoster } from '../../../hooks/useSections'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS, meetingsOf, type DayId } from '../../../lib/classroom-rules'
+import { MIN_MARKED_SHARE } from '../../../lib/classroom-glance'
 import type { ClassroomGlance } from './useClassroomGlance'
 import { useEnterMarks } from './useEnterMarks'
 
@@ -111,13 +112,17 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
 
   // This month: the share of school days present; left out until it is known.
   if (month && month.rate !== null) {
+    const days = month.days
+    // A rate over a few marked days is not the month's attendance: say how many days are marked instead (#1192).
+    const thin = !!days && days.recorded / days.expected < MIN_MARKED_SHARE
     columns.push(
       <PulseSection
         key="month"
         tone="teal"
         label={k('month.label')}
-        value={`${n(month.rate)}%`}
-        unit={k('month.unit')}
+        value={thin ? k('month.notMarked') : `${n(month.rate)}%`}
+        unit={thin ? undefined : k('month.unit')}
+        caption={days && days.recorded < days.expected ? k('month.marked', { recorded: n(days.recorded), expected: n(days.expected) }) : undefined}
         go={{ label: k('month.go'), onClick: () => go({ tab: 'progress', lens: 'register' }) }}
       />,
     )

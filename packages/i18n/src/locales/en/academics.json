@@ -7153,7 +7153,9 @@
       "month": {
         "label": "This month",
         "unit": "present",
-        "go": "See them"
+        "go": "See them",
+        "notMarked": "Not marked yet",
+        "marked": "{{recorded}} of {{expected}} days marked"
       },
       "marks": {
         "label": "Term marks",
