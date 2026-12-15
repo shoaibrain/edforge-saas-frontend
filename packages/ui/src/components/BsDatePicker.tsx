@@ -20,7 +20,8 @@ import {
   getBsSupportedRange,
   isBsYearSupported,
 } from '@aibrains/shared-types'
-import { adMonthShort, bsMonthName, localDigits, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthMatrix, bsMonthName, localDigits, weekdayName } from '@edforge/date-utils'
+import { CalendarGrid } from './calendar/CalendarGrid'
 import { focusRingInset } from '../utils'
 import { bsTypedText, parseBsTypedDate, type BsTypedDateError } from './bs-typed-date'
 
@@ -96,19 +97,6 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
     return list
   }, [minDate, maxDate, viewYear])
 
-  const daysInMonth = useMemo(() => {
-    try { return getBsMonthDays(viewYear, viewMonth) } catch { return 30 }
-  }, [viewYear, viewMonth])
-
-  // First day of BS month in Gregorian → get day of week
-  // Read in UTC: `new Date('2026-11-17').getDay()` is the day before west of UTC (#752 CAL-6).
-  const firstDayOfWeek = useMemo(() => {
-    try {
-      const iso = bsToGregorian(viewYear, viewMonth, 1)
-      return new Date(`${iso}T00:00:00Z`).getUTCDay() // 0=Sun
-    } catch { return 0 }
-  }, [viewYear, viewMonth])
-
   // The AD months the viewed BS month spans: Chaitra 2083 is "Mar – Apr 2027", not "~2026" (#752 CAL-7).
   const adSpan = useMemo(() => {
     try {
@@ -124,20 +112,30 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
   }, [viewYear, viewMonth, bsLocale])
 
   /** A day outside minDate…maxDate cannot be picked. */
-  const isOutOfRange = useCallback((day: number) => {
+  const isOutOfRange = useCallback((day: number, bs: { year: number; month: number } = { year: viewYear, month: viewMonth }) => {
     try {
-      const iso = bsToGregorian(viewYear, viewMonth, day)
+      const iso = bsToGregorian(bs.year, bs.month, day)
       return (!!minDate && iso < minDate) || (!!maxDate && iso > maxDate)
     } catch { return true }
   }, [viewYear, viewMonth, minDate, maxDate])
 
-  const handleDayClick = useCallback((day: number) => {
-    if (disabled || isOutOfRange(day)) return
-    try {
-      const iso = bsToGregorian(viewYear, viewMonth, day)
-      onChange(iso)
-    } catch { /* invalid date */ }
-  }, [viewYear, viewMonth, onChange, disabled, isOutOfRange])
+  const gridRef = useRef<HTMLDivElement>(null)
+  const pendingFocus = useRef(false)
+  const gridCells = useMemo(() => bsMonthMatrix(viewYear, viewMonth).flat(), [viewYear, viewMonth])
+  const todayIso = useMemo(() => {
+    try { return bsToGregorian(todayBs.year, todayBs.month, todayBs.day) } catch { return undefined }
+  }, [todayBs])
+  const handleIsoPick = (iso: string) => {
+    if (disabled) return
+    if ((minDate && iso < minDate) || (maxDate && iso > maxDate)) return
+    onChange(iso)
+  }
+  // After Page Up / Page Down changes the month, keep keyboard focus in the grid.
+  useEffect(() => {
+    if (!pendingFocus.current) return
+    pendingFocus.current = false
+    gridRef.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus()
+  }, [viewYear, viewMonth])
 
   const navigateMonth = (delta: number) => {
     let newMonth = viewMonth + delta
@@ -156,9 +154,6 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
       setViewYear(newYear)
     }
   }
-
-  const isSelected = (day: number) =>
-    !!valueBs && valueBs.year === viewYear && valueBs.month === viewMonth && valueBs.day === day
 
   const dayNames = [0, 1, 2, 3, 4, 5, 6].map((d) => weekdayName(d, bsLocale, 'narrow'))
 
@@ -210,7 +205,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
 
   return (
     <div
-      className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-3 w-72 ${className || ''}`}
+      className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-2 w-80 ${className || ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Bikram Sambat calendar: ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
@@ -331,38 +326,20 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         ))}
       </div>
 
-      {/* Day grid */}
-      <div className="grid grid-cols-7">
-        {/* Empty cells for offset */}
-        {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-          <div key={`empty-${i}`} className="aspect-square" />
-        ))}
-        {/* Day cells */}
-        {Array.from({ length: daysInMonth }).map((_, i) => {
-          const day = i + 1
-          const selected = isSelected(day)
-          const unavailable = disabled || isOutOfRange(day)
-          return (
-            <button
-              key={day}
-              type="button"
-              disabled={unavailable}
-              onClick={() => handleDayClick(day)}
-              aria-label={`${day} ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
-              aria-pressed={selected}
-              className={`
-                aspect-square flex items-center justify-center text-xs rounded-lg transition-colors
-                ${selected
-                  ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] font-semibold shadow-sm'
-                  : 'hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]'
-                }
-                ${unavailable ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-              `}
-            >
-              {day}
-            </button>
-          )
-        })}
+      {/* Day grid: the shared CalendarGrid, month density, one day picked. */}
+      <div ref={gridRef}>
+        <CalendarGrid
+          days={gridCells}
+          density="month"
+          selection="single"
+          value={value || null}
+          today={todayIso}
+          label={tr('calendarLabel', `${bsMonthName(viewMonth, bsLocale)} ${viewYear}`, { month: bsMonthName(viewMonth, bsLocale), year: num(viewYear) })}
+          disabled={(c) => disabled || !c.inMonth || isOutOfRange(c.bs.day, c.bs)}
+          dayLabel={(c) => `${c.bs.day} ${bsMonthName(c.bs.month, bsLocale)} ${c.bs.year}`}
+          onChange={(v) => { if (typeof v === 'string') handleIsoPick(v) }}
+          onPage={(dir) => { pendingFocus.current = true; navigateMonth(dir) }}
+        />
       </div>
 
       {/* Selected date display */}
@@ -458,7 +435,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
 
     return {
       position: 'fixed',
-      left: Math.min(rect.left, window.innerWidth - 296), // 280px picker + 16px margin
+      left: Math.min(rect.left, window.innerWidth - 336), // 320px picker + 16px margin
       top: openAbove ? undefined : rect.bottom + 4,
       bottom: openAbove ? window.innerHeight - rect.top + 4 : undefined,
       zIndex: 9999,

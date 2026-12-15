@@ -192,6 +192,58 @@ export interface StudentAccount {
    * when no guardian can be contacted; absent when it could not be read.
    */
   payerContact?: PayerContact | null
+  /** Who to follow up first (edforge#1875, backend release 4); absent on an older server. */
+  followUp?: FollowUp
+  lastNotice?: { sentAt: string; channel: CollectionChannel }
+  promise?: CollectionPromise
+}
+
+export type FollowUpPriority = 'high' | 'medium' | 'low' | 'none'
+export type FollowUpReasonCode =
+  | 'DAYS_LATE'
+  | 'NEVER_PAID'
+  | 'NO_RECENT_PAYMENT'
+  | 'PREVIOUS_DUES'
+  | 'HIGH_BALANCE'
+  | 'ON_AGREEMENT'
+  | 'PROMISE_BROKEN'
+  | 'PROMISE_PENDING'
+  | 'REMINDED_RECENTLY'
+export interface FollowUpReason {
+  code: FollowUpReasonCode
+  points: number
+  value?: number
+}
+/** The ranking the server computed; `score` is for ordering only and is never shown. */
+export interface FollowUp {
+  priority: FollowUpPriority
+  score: number
+  reasons: FollowUpReason[]
+}
+export type CollectionChannel = 'whatsapp' | 'in_app' | 'push' | 'phone' | 'visit' | 'other'
+export type PromiseState = 'pending' | 'kept' | 'broken' | 'cancelled' | 'superseded'
+export interface CollectionPromise {
+  id: string
+  amount: number
+  promisedDate: string
+  state: PromiseState
+}
+export type CollectionNoteInput =
+  | { kind: 'notice'; studentId: string; channel: CollectionChannel; text: string }
+  | { kind: 'promise'; studentId: string; amount: number; promisedDate: string; text?: string }
+  | { kind: 'promise_cancelled'; studentId: string; promiseId: string }
+export interface CollectionNote {
+  id: string
+  kind: 'notice' | 'promise' | 'promise_cancelled'
+  studentId: string
+  createdAt: string
+  createdBy?: string
+  createdByName?: string
+  channel?: CollectionChannel
+  text?: string
+  amount?: number
+  promisedDate?: string
+  promiseState?: PromiseState
 }
 
 /** Who to call about an account: the student's primary guardian, else the first one without a contact restriction. */

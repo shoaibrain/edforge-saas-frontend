@@ -4,7 +4,7 @@
  * One meaning per figure: every count on the page comes from here.
  */
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
-import { defaultTerm, termContaining, type Term } from './dates'
+import { defaultTerm, termById, termContaining, type Term } from './dates'
 import type { ExamFlag, ExamsSearch } from './search'
 import { EXAM_STATUSES } from './status'
 import { examBuckets, readyToPublish, type DraftCardCount } from './buckets'
@@ -71,12 +71,12 @@ export function sortExams(exams: readonly ExamResponseDto[], sort: ExamsSearch['
 }
 
 export function termOf(exam: Pick<ExamResponseDto, 'termId' | 'startDate'>, terms: readonly Term[]): Term | undefined {
-  return terms.find((t) => t.id === exam.termId) ?? termContaining(terms, exam.startDate)
+  return termById(terms, exam.termId) ?? termContaining(terms, exam.startDate)
 }
 
 export function buildExamsView(input: ExamsViewInput): ExamsView {
   const { exams, terms, search, today } = input
-  const term = search.term === 'all' ? null : (terms.find((t) => t.id === search.term) ?? defaultTerm(terms, today) ?? null)
+  const term = search.term === 'all' ? null : (termById(terms, search.term) ?? defaultTerm(terms, today) ?? null)
   const nowTerm = termContaining(terms, today)
 
   const flagsOf = new Map<string, FlagKind[]>()

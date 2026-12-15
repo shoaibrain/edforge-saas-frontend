@@ -432,3 +432,6 @@ export {
   useInvoicesUnbilled,
   usePreviewAgreement,
 } from './hooks/useFinanceViews'
+
+export { getCollectionNotes, createCollectionNote } from './services/collection-notes.service'
+export { useCollectionNotes, useCreateCollectionNote, collectionNoteKeys } from './hooks/useCollectionNotes'

@@ -390,11 +390,13 @@ export { GpaRing, type GpaRingProps, type GpaRingSize } from './components/GpaRi
 export { CategoryBar, type CategoryBarProps } from './components/CategoryBar'
 export { CourseCard, type CourseCardProps, type CourseCardCategory } from './components/CourseCard'
 export {
-  AttendanceHeatmap,
-  type AttendanceHeatmapProps,
+  AttendanceMonthHeat,
+  gregorianMonthCells,
+  heatStateOf,
+  type AttendanceMonthHeatProps,
   type HeatmapDay,
   type HeatmapStatus,
-} from './components/AttendanceHeatmap'
+} from './components/calendar/AttendanceMonthHeat'
 export type { TimetableSlot, TimetableClassBlock } from './components/timetable-types'
 export { FilterTabs, type FilterTabsProps, type FilterTab } from './components/FilterTabs'
 export {

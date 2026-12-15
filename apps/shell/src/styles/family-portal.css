@@ -428,37 +428,12 @@
 [data-family-portal] .fp-cal-container {
   background: var(--fp-paper-2); border: 1px solid var(--fp-hairline); border-radius: var(--fp-r-xl); padding: 30px; box-shadow: var(--fp-shadow-card); margin-bottom: 48px;
 }
-[data-family-portal] .fp-cal-grid {
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px;
-}
-[data-family-portal] .fp-cal-col {
-  text-align: center; font-family: var(--fp-font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--fp-ink-4); padding-bottom: 12px;
-}
-[data-family-portal] .fp-cal-day {
-  background: var(--fp-paper); border: 1px solid var(--fp-hairline); border-radius: 12px; aspect-ratio: 1;
-  display: flex; align-items: center; justify-content: center; font-size: 14px; font-family: var(--fp-font-mono);
-  color: var(--fp-ink-3); transition: transform 0.2s; position: relative; overflow: hidden;
-}
-[data-family-portal] .fp-cal-day.empty { background: transparent; border-color: transparent; }
-[data-family-portal] .fp-cal-day.present { background: var(--fp-sage); color: #fff; border: 0; box-shadow: 0 4px 12px rgba(92,127,74,.3); font-weight: 500; }
-[data-family-portal] .fp-cal-day.absent { background: var(--fp-rose); color: var(--fp-terracotta); border: 0; font-weight: 500; }
-[data-family-portal] .fp-cal-day.holiday { background: var(--fp-sand); background-image: var(--fp-sand-strips); color: var(--fp-ink-4); border: 0; }
-[data-family-portal] .fp-cal-day.active-req {
-  border: 2px solid var(--fp-ink); box-shadow: var(--fp-shadow-hover); z-index: 2; transform: scale(1.05); color: var(--fp-ink); font-weight: 600;
-}
-[data-family-portal] .fp-cal-footer {
-  display: flex; gap: 20px; align-items: center; margin-top: 36px; padding-top: 20px; border-top: 1px dashed var(--fp-hairline); font-family: var(--fp-font-mono); font-size: 10px; text-transform: uppercase; color: var(--fp-ink-4); letter-spacing: .1em;
-}
-[data-family-portal] .fp-cal-legend { display: flex; align-items: center; gap: 6px; }
-[data-family-portal] .fp-cal-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
 
 @media (max-width: 1000px) {
   [data-family-portal] .fp-a-hero { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   [data-family-portal] .fp-cal-container { padding: 16px; }
-  [data-family-portal] .fp-cal-grid { gap: 6px; }
-  [data-family-portal] .fp-cal-day { font-size: 12px; border-radius: 8px; }
   [data-family-portal] .fp-action-banner { flex-direction: column; text-align: center; }
 }
 [data-family-portal] .fp-t-row.pending {

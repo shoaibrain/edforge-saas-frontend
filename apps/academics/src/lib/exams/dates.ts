@@ -15,6 +15,8 @@ export interface Term {
   endDate: string
   examStartDate?: string
   examEndDate?: string
+  /** Ids of other term records with the same name and dates, folded into this one (#1201). */
+  alsoIds?: string[]
 }
 
 /** Grading periods as terms, in sequence order. */
@@ -31,8 +33,18 @@ export function toTerms(periods: readonly GradingPeriodResponseDto[] | undefined
     }))
     .filter((t) => !!t.id)
     .sort((a, b) => a.sequence - b.sequence || a.startDate.localeCompare(b.startDate))
-    // Two periods with the same name and dates are one term to a person: list it once (#1194).
-    .filter((t, i, all) => all.findIndex((o) => o.name === t.name && o.startDate === t.startDate && o.endDate === t.endDate) === i)
+    // Two periods with the same name and dates are one term to a person: list it once, keep the other ids so their exams still belong to it (#1194, #1201).
+    .reduce<Term[]>((out, t) => {
+      const same = out.find((o) => o.name === t.name && o.startDate === t.startDate && o.endDate === t.endDate)
+      if (same) same.alsoIds = [...(same.alsoIds ?? []), t.id]
+      else out.push(t)
+      return out
+    }, [])
+}
+
+/** The term an id belongs to: the term itself, or the one it was folded into. */
+export function termById(terms: readonly Term[], id: string | null | undefined): Term | undefined {
+  return id ? terms.find((t) => t.id === id || t.alsoIds?.includes(id)) : undefined
 }
 
 const DAY = 86_400_000
