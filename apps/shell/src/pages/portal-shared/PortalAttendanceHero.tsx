@@ -4,6 +4,7 @@
  */
 
 import type { AttendanceSummary } from '../../hooks/usePortalStudentAttendance'
+import { useTranslation } from '@edforge/i18n'
 import { Skeleton } from '@edforge/ui'
 import { Clock, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
 
@@ -13,6 +14,7 @@ export interface PortalAttendanceHeroProps {
 }
 
 export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroProps) {
+  const { t } = useTranslation('academics')
   if (loading || !summary) {
     return (
       <div className="fp-a-hero">
@@ -22,17 +24,26 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
     )
   }
 
-  const { attendanceRate, totalDays, presentDays, absentDays, lateDays, excusedDays } = summary
-  
-  const rateDisplay = attendanceRate != null ? `${Math.round(attendanceRate)}%` : '—'
+  const { attendanceRate, markedRate, coveragePct, recordedDays, expectedDays, totalDays, presentDays, absentDays, lateDays, excusedDays } = summary
+  const headline = markedRate !== undefined ? markedRate : attendanceRate
+  const rateDisplay = headline != null ? `${Math.round(headline)}%` : '—'
+  const coverageLine =
+    coveragePct != null
+      ? t('school.students.coveragePct', {
+          pct: Math.round(coveragePct),
+          defaultValue: `marked on ${Math.round(coveragePct)}% of school days`,
+        })
+      : recordedDays != null && expectedDays != null
+        ? `${recordedDays} of ${expectedDays} school days marked`
+        : null
 
-  const narrative = attendanceRate == null || totalDays === 0
+  const narrative = headline == null || totalDays === 0
     ? '"Awaiting first attendance records."'
-    : attendanceRate >= 95
+    : headline >= 95
       ? '"Excellent attendance so far. Keep up the rhythm."'
-      : attendanceRate >= 90
+      : headline >= 90
         ? '"A good term so far. One slip is nothing — it\'s the pattern that matters."'
-        : attendanceRate >= 80
+        : headline >= 80
           ? '"A few absences are adding up. Let\'s keep an eye out."'
           : '"Attendance pattern needs attention."'
 
@@ -46,6 +57,11 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
             Term Rate
           </div>
           <h2>{rateDisplay}<span></span></h2>
+          {coverageLine && (
+            <p className={coveragePct != null && coveragePct < 100 ? 'text-xs font-medium text-[rgb(var(--state-warning-fg))] opacity-90' : 'text-xs opacity-75'}>
+              {coverageLine}
+            </p>
+          )}
           <p className="fp-a-hero-banner-sub">
             {narrative}
           </p>

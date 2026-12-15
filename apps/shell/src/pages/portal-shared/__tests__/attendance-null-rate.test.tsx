@@ -29,6 +29,24 @@ describe('PortalAttendanceHero, null rate', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('96%')
     expect(screen.getByText('"Excellent attendance so far. Keep up the rhythm."')).toBeInTheDocument()
   })
+
+  it('headlines markedRate with coveragePct in warning tone when below 100% (#1146)', () => {
+    render(
+      <PortalAttendanceHero
+        summary={{
+          ...summary(48, 10),
+          markedRate: 95,
+          expectedRate: 48,
+          coveragePct: 50,
+          recordedDays: 10,
+          expectedDays: 20,
+        }}
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('95%')
+    const cov = screen.getByText('marked on 50% of school days')
+    expect(cov).toHaveClass('text-[rgb(var(--state-warning-fg))]')
+  })
 })
 
 describe('AttendancePatterns, null rate', () => {
