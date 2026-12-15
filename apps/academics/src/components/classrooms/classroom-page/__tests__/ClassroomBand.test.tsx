@@ -109,6 +109,23 @@ describe('ClassroomBand', () => {
     expect(within(band).getByText('26 students · Room 12')).toBeInTheDocument()
   })
 
+  it('does not show a rate when only a few of the month\'s days are marked (#1192)', () => {
+    glance = { ...full, month: { rate: 100, absent3: 0, days: { recorded: 1, expected: 25 } } }
+    renderBand()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(within(band).queryByText('100%')).toBeNull()
+    expect(within(band).getByText('Not marked yet')).toBeInTheDocument()
+    expect(within(band).getByText('1 of 25 days marked')).toBeInTheDocument()
+  })
+
+  it('shows the rate with the days marked when most of the month is marked', () => {
+    glance = { ...full, month: { rate: 94, absent3: 0, days: { recorded: 20, expected: 25 } } }
+    renderBand()
+    const band = screen.getByRole('region', { name: 'Science today' })
+    expect(within(band).getByText('94%')).toBeInTheDocument()
+    expect(within(band).getByText('20 of 25 days marked')).toBeInTheDocument()
+  })
+
   it('draws the four columns, each with its one link', async () => {
     const go = renderBand()
     const band = screen.getByRole('region', { name: 'Science today' })

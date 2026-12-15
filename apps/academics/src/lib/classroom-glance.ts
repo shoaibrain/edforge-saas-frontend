@@ -174,7 +174,12 @@ export interface TrendLike {
   rate: number
   totalDays: number
   absentDays: number
+  expectedDays?: number
+  recordedDays?: number
 }
+
+/** Below this share of the window's school days marked, the class's rate says too little to show on its own. */
+export const MIN_MARKED_SHARE = 0.5
 
 /**
  * The classroom's attendance over the window, counted as Progress counts it:
@@ -183,17 +188,24 @@ export interface TrendLike {
  * percent, null while no day is recorded. `absent3` counts students absent on
  * three or more days.
  */
-export function monthAttendance(trends: Readonly<Record<string, TrendLike>>, studentIds: readonly string[]): { rate: number | null; absent3: number } {
+export function monthAttendance(
+  trends: Readonly<Record<string, TrendLike>>,
+  studentIds: readonly string[],
+): { rate: number | null; absent3: number; days?: { recorded: number; expected: number } } {
   const rates: number[] = []
   let absent3 = 0
+  let recorded = 0
+  let expected = 0
   for (const id of studentIds) {
     const trend = trends[id]
     if (!trend) continue
+    recorded = Math.max(recorded, trend.recordedDays ?? 0)
+    expected = Math.max(expected, trend.expectedDays ?? 0)
     if (trend.totalDays > 0) rates.push(trend.rate)
     if (trend.absentDays >= 3) absent3 += 1
   }
   const mean = classRate(rates)
-  return { rate: mean === null ? null : Math.round(mean), absent3 }
+  return { rate: mean === null ? null : Math.round(mean), absent3, ...(expected > 0 ? { days: { recorded: Math.min(recorded, expected), expected } } : {}) }
 }
 
 /** The term the classroom's marks are entered for today: the Progress page's own pick (the year itself with no terms set up). */
