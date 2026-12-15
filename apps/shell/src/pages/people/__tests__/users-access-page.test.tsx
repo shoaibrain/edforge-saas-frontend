@@ -116,6 +116,17 @@ describe('Users & Access page', () => {
     expect(mock(apiGet).mock.calls.some(([url]) => String(url).startsWith('/users'))).toBe(false)
   })
 
+  it('a school role link lists only the people who hold that role, even when the server answers everyone (#1194)', async () => {
+    mock(apiGet).mockResolvedValue({
+      items: [row('user-p', 'Pema', 'active', { schoolRoles: [{ schoolId: 'school-hill', roles: ['Principal'] }] }), ...ROWS],
+      hasMore: false,
+    })
+    renderAt('/settings/organization/access?tab=people&schoolRole=Principal')
+    await screen.findByText(/Pema/)
+    expect(screen.queryByText(/Avery/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Casey/)).not.toBeInTheDocument()
+  })
+
   it('counts the pulse band from a complete list', async () => {
     renderAt('/settings/organization/access')
     const band = await screen.findByRole('region', { name: 'Accounts at a glance' })
