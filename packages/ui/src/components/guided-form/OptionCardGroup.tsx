@@ -1,4 +1,5 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { Check, type LucideIcon } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { GUIDED_ACCENT, type GuidedAccent } from './accent'
 
@@ -8,6 +9,8 @@ export interface OptionCard {
   hint?: string
   /** A small decorative picture under the hint, e.g. term bars. */
   visual?: ReactNode
+  /** `pill` shape: a small icon before the title, in the one accent. */
+  icon?: LucideIcon
   disabled?: boolean
 }
 
@@ -23,8 +26,8 @@ export interface OptionCardGroupProps {
   /** id of help or error text under the group. */
   describedBy?: string
   className?: string
-  /** `soft`: the invoice form's look: rounded-2xl slots at least 44 px tall, a teal border and tint when chosen, text from 13 px. */
-  shape?: 'card' | 'soft'
+  /** `pill`: the invoice form's look: rounded-full choices at least 44 px tall, one accent, a check mark and a stronger ring when chosen; the chosen option's hint reads once under the group. */
+  shape?: 'card' | 'pill'
 }
 
 /**
@@ -44,7 +47,8 @@ export function OptionCardGroup({
   className,
   shape = 'card',
 }: OptionCardGroupProps) {
-  const soft = shape === 'soft'
+  const pill = shape === 'pill'
+  const hintId = useId()
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0)
   const selectedIndex = options.findIndex((o) => o.value === value)
@@ -78,61 +82,71 @@ export function OptionCardGroup({
     move(index, step)
   }
 
+  const chosen = options.find((o) => o.value === value)
+  const pillHint = pill ? chosen?.hint : undefined
+
   return (
-    <div
-      id={id}
-      role="radiogroup"
-      aria-label={label}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
-      className={cn('grid gap-2', soft ? 'grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(150px,1fr))]', className)}
-    >
-      {options.map((option, index) => {
-        const checked = option.value === value
-        return (
-          <button
-            key={option.value}
-            ref={(el) => {
-              refs.current[index] = el
-            }}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            aria-disabled={option.disabled || undefined}
-            tabIndex={index === tabStop ? 0 : -1}
-            onClick={() => !option.disabled && onChange(option.value)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-            className={cn(
-              'flex flex-col gap-0.5 border text-left transition-colors',
-              soft ? 'min-h-11 rounded-2xl px-4 py-3' : 'rounded-lg px-3 py-2.5',
-              focusRing,
-              checked
-                ? soft
-                  ? 'border-2 border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))]'
-                  : GUIDED_ACCENT[accent].selected
-                : soft
-                  ? 'border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-primary))] hover:border-[rgb(var(--crayon-teal))]'
-                  : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
-              option.disabled && 'cursor-not-allowed opacity-50',
-            )}
-          >
-            <span
+    <>
+      <div
+        id={id}
+        role="radiogroup"
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        aria-describedby={[describedBy, pillHint ? hintId : undefined].filter(Boolean).join(' ') || undefined}
+        className={cn(pill ? 'flex flex-wrap gap-2' : 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2', className)}
+      >
+        {options.map((option, index) => {
+          const checked = option.value === value
+          const Icon = option.icon
+          return (
+            <button
+              key={option.value}
+              ref={(el) => {
+                refs.current[index] = el
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              aria-disabled={option.disabled || undefined}
+              tabIndex={index === tabStop ? 0 : -1}
+              onClick={() => !option.disabled && onChange(option.value)}
+              onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                soft ? 'text-base font-semibold' : 'text-sm font-semibold',
-                checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-primary))]',
+                'border text-left transition-colors',
+                pill ? 'inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2' : 'flex flex-col gap-0.5 rounded-lg px-3 py-2.5',
+                focusRing,
+                checked
+                  ? pill
+                    ? 'border-2 border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] ring-2 ring-[rgb(var(--crayon-teal)/0.35)]'
+                    : GUIDED_ACCENT[accent].selected
+                  : pill
+                    ? 'border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-primary))] hover:border-[rgb(var(--crayon-teal))]'
+                    : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
+                option.disabled && 'cursor-not-allowed opacity-50',
               )}
             >
-              {option.title}
-            </span>
-            {option.hint && (
-              <span className={cn(soft ? 'text-sm' : 'text-xs', checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-tertiary))]')}>
-                {option.hint}
+              {pill && (checked ? <Check className="h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" /> : Icon ? <Icon className="h-4 w-4 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" /> : null)}
+              <span
+                className={cn(
+                  pill ? 'text-base font-semibold' : 'text-sm font-semibold',
+                  checked ? (pill ? 'text-[rgb(var(--crayon-teal-ink))]' : GUIDED_ACCENT[accent].ink) : 'text-[rgb(var(--text-primary))]',
+                )}
+              >
+                {option.title}
               </span>
-            )}
-            {option.visual}
-          </button>
-        )
-      })}
-    </div>
+              {!pill && option.hint && (
+                <span className={cn('text-xs', checked ? GUIDED_ACCENT[accent].ink : 'text-[rgb(var(--text-tertiary))]')}>{option.hint}</span>
+              )}
+              {!pill && option.visual}
+            </button>
+          )
+        })}
+      </div>
+      {pillHint && (
+        <p id={hintId} className="m-0 mt-2 text-sm text-[rgb(var(--text-secondary))]">
+          {pillHint}
+        </p>
+      )}
+    </>
   )
 }

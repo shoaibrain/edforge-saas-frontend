@@ -78,13 +78,13 @@ const pendingFailures = new Map<string, ErrorSummaryItem[]>()
 
 type LayoutMode = 'whole' | 'group' | 'one'
 
-const TYPE_STYLE: Record<string, { icon: typeof ClipboardCheck; bg: string; fg: string }> = {
-  unit_test: { icon: ClipboardCheck, bg: 'bg-[rgb(var(--tint-teal-bg))]', fg: 'text-[rgb(var(--tint-ink))]' },
-  monthly_test: { icon: Calendar, bg: 'bg-[rgb(var(--state-info-bg))]', fg: 'text-[rgb(var(--state-info-fg))]' },
-  terminal: { icon: BookOpen, bg: 'bg-[rgb(var(--tint-gold-bg))]', fg: 'text-[rgb(var(--tint-gold-fg))]' },
-  send_up: { icon: FileCheck2, bg: 'bg-[rgb(var(--state-warning-bg))]', fg: 'text-[rgb(var(--state-warning-fg))]' },
-  pre_board: { icon: Layers, bg: 'bg-[rgb(var(--state-info-bg))]', fg: 'text-[rgb(var(--state-info-fg))]' },
-  final: { icon: Award, bg: 'bg-[rgb(var(--state-success-bg))]', fg: 'text-[rgb(var(--state-success-fg))]' },
+const TYPE_ICON: Record<string, typeof ClipboardCheck> = {
+  unit_test: ClipboardCheck,
+  monthly_test: Calendar,
+  terminal: BookOpen,
+  send_up: FileCheck2,
+  pre_board: Layers,
+  final: Award,
 }
 
 export interface ExamFormPageProps {
@@ -625,22 +625,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                   {k('fields.type')} <span className="text-xs font-normal text-[rgb(var(--text-tertiary))]">{ctx.archetype ? k('pattern', { archetype: ctx.archetype }) : k('allTypes')}</span>
                 </p>
                 <OptionCardGroup
-                  shape="soft"
+                  shape="pill"
                   label={k('fields.type')}
                   value={draft.type}
                   onChange={(type) => set({ type })}
                   options={ctx.pattern.map((type) => {
-                    const style = TYPE_STYLE[type] ?? TYPE_STYLE.unit_test!
-                    const Icon = style.icon
                     return {
                       value: type,
                       title: typeLabel(type),
                       hint: t(`examModule.typeHints.${type}`),
-                      visual: (
-                        <span className={cn('mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg', style.bg, style.fg)}>
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      ),
+                      icon: TYPE_ICON[type] ?? ClipboardCheck,
                     }
                   })}
                 />
@@ -664,7 +658,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.term')}</p>
                 <OptionCardGroup
-                  shape="soft"
+                  shape="pill"
                   label={k('fields.term')}
                   value={draft.termId}
                   onChange={(termId) => {
@@ -687,7 +681,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('layout.label')}</p>
                 <OptionCardGroup
-                  shape="soft"
+                  shape="pill"
                   label={k('layout.label')}
                   value={layout}
                   onChange={(v) => handleLayoutChange(v as LayoutMode)}
@@ -698,31 +692,19 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                       hint: totalSchoolStudents !== null
                         ? k('layout.wholeHintCount', { grades: allSchoolGradeValues.length, students: formatNumber(totalSchoolStudents) })
                         : k('layout.wholeHint', { grades: allSchoolGradeValues.length }),
-                      visual: (
-                        <span className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[rgb(var(--tint-teal-bg))] text-[rgb(var(--tint-ink))]">
-                          <School className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      ),
+                      icon: School,
                     },
                     {
                       value: 'group',
                       title: k('layout.groupTitle'),
                       hint: k('layout.groupHint'),
-                      visual: (
-                        <span className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]">
-                          <Layers className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      ),
+                      icon: Layers,
                     },
                     {
                       value: 'one',
                       title: k('layout.oneTitle'),
                       hint: k('layout.oneHint'),
-                      visual: (
-                        <span className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[rgb(var(--tint-gold-bg))] text-[rgb(var(--tint-gold-fg))]">
-                          <UserCheck className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                      ),
+                      icon: UserCheck,
                     },
                   ]}
                 />
