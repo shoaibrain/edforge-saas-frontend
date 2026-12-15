@@ -86,7 +86,8 @@ export default function PeopleSettingsPage() {
   const { availableSchools, tenantName } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
-  const activeTab: AccessTab = search.tab ?? 'people'
+  const isTenantAdmin = user?.globalRole === 'TenantAdmin'
+  const activeTab: AccessTab = isTenantAdmin ? (search.tab ?? 'people') : 'activity'
   // Settings › Organization (S2-14): the phone's back is "‹ Settings".
   const back = useSetupBack(t('root.back'), '/settings')
   // A phone opens on cards; a saved choice on either layout wins (S13-13, #954).
@@ -95,7 +96,6 @@ export default function PeopleSettingsPage() {
   const view = search.view ?? defaultView
 
   // GET /users answers only a TenantAdmin
-  const isTenantAdmin = user?.globalRole === 'TenantAdmin'
 
   const setSearch = useCallback(
     (patch: Partial<AccessSearch>) =>
@@ -206,8 +206,12 @@ export default function PeopleSettingsPage() {
       value={activeTab}
       onChange={(next) => setSearch({ tab: next === 'people' ? undefined : (next as AccessTab), person: undefined })}
       tabs={[
-        { id: 'people', label: t('usersAccess.tabs.people') },
-        { id: 'roles', label: t('usersAccess.tabs.roles') },
+        ...(isTenantAdmin
+          ? [
+              { id: 'people', label: t('usersAccess.tabs.people') },
+              { id: 'roles', label: t('usersAccess.tabs.roles') },
+            ]
+          : []),
         { id: 'activity', label: t('usersAccess.tabs.activity') },
       ]}
     />

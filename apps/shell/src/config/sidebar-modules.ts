@@ -30,6 +30,7 @@ import {
   Calendar,
   Baby,
   Bug,
+  History,
   CircleUser,
   SlidersHorizontal,
   ListChecks,
@@ -391,7 +392,7 @@ const settingsModule: ModuleConfig = {
           label: 'People & access',
           icon: UserCheck,
           href: '/settings/organization/access',
-          visibleTo: (user, activeSchoolId) => user.globalRole === 'TenantAdmin' || canSeeActivity(user, activeSchoolId),
+          tenantRoles: ['TenantAdmin'],
         },
         ...(import.meta.env.DEV
           ? [
@@ -405,6 +406,18 @@ const settingsModule: ModuleConfig = {
               } satisfies NavItem,
             ]
           : []),
+      ],
+    },
+    {
+      id: 'activity',
+      items: [
+        {
+          id: 'audit-trail',
+          label: 'Activity log',
+          icon: History,
+          href: '/settings/audit',
+          visibleTo: canSeeActivity,
+        },
       ],
     },
   ],

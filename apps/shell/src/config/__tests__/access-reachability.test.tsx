@@ -63,7 +63,8 @@ describe('Users & access and Roles reachability (S2-14)', () => {
     state.user = userFor(role)
     const before = visibleIds([{ id: 'access', items: OLD_ACCESS }])
     const after = visibleIds(getModuleConfig('settings').groups)
-    expect(after).toEqual(before)
+    // Roles is no longer its own entry: it is a tab of People & access (edforge#1884), so it stays reachable through the same entry.
+    expect(after).toEqual(before.filter((id) => id !== 'rbac-security'))
     expect(visibleIds(getModuleConfig('people').groups)).toEqual([])
   })
 
@@ -73,7 +74,7 @@ describe('Users & access and Roles reachability (S2-14)', () => {
     const sheet = visibleIds(accountSheetGroups(phonePersona(user, SCHOOL)))
     const opensRoles = can(user, { action: 'manage', resource: 'settings', schoolId: SCHOOL })
     const opensAccess = user.globalRole === 'TenantAdmin'
-    expect(sheet).toEqual([...(opensAccess ? ['users-access'] : []), ...(opensRoles ? ['rbac-security'] : [])])
+    expect(sheet).toEqual(opensAccess && opensRoles ? ['users-access'] : [])
   })
 
   it('only an organization admin opened either page before, so no one needed a This school entry', () => {

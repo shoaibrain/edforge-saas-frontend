@@ -59,7 +59,6 @@ const SETUP_PAGES = [
   '/finance/configuration/fee-structures',
   '/finance/configuration/discount-rules',
   '/settings/organization/access',
-  '/settings/organization/roles',
   '/settings',
   '/settings/account',
   '/settings/security',
@@ -136,7 +135,7 @@ function groupsOf(sheet: HTMLElement): [string, string[]][] {
 
 const SCHOOL_SETUP = ['/academics/setup']
 const FINANCE_SETUP = ['/finance/agreements', '/finance/configuration/fee-structures', '/finance/configuration/discount-rules']
-const PEOPLE_SETUP = ['/settings/organization/access', '/settings/organization/roles']
+const PEOPLE_SETUP = ['/settings/organization/access']
 const YOU = ['/settings/account', '/settings/security', '/settings/preferences']
 
 beforeAll(async () => {
@@ -177,7 +176,6 @@ describe('PhoneAccountSheet: who sees which setup (ABAC per role)', () => {
       ['Organization', PEOPLE_SETUP],
     ])
     expect(within(sheet).getByRole('link', { name: /^School setup\s*2083$/ })).toHaveAttribute('href', '/academics/setup')
-    expect(within(sheet).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/settings/organization/roles')
     expect(within(sheet).getByRole('link', { name: 'All settings' })).toHaveAttribute('href', '/settings')
     expect(within(sheet).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
@@ -287,8 +285,8 @@ describe('PhoneAccountSheet: a setup row and "‹ Account" (SH-01, CA-6)', () =>
 
   it('Back from the setup page returns to the opener too, without the sheet', async () => {
     const sheet = await openSheet(PERSONAS.orgAdmin)
-    fireEvent.click(within(sheet).getByRole('link', { name: 'Roles' }))
-    await screen.findByText('Page /settings/organization/roles')
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Users & access' }))
+    await screen.findByText('Page /settings/organization/access')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     act(() => window.history.back())
     await screen.findByText('Page /finance/$')

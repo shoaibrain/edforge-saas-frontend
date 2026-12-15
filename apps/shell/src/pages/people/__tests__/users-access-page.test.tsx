@@ -106,12 +106,14 @@ beforeEach(() => {
 afterEach(() => resetSchoolContext())
 
 describe('Users & Access page', () => {
-  it('is for organization admins only: a school Principal sees why and the list is never read', async () => {
+  it('a school Principal gets only the Activity tab: no People or Roles tab, and the user list is never read', async () => {
     viewer.user = principal
+    mock(apiGet).mockResolvedValue({ items: [], hasMore: false })
     renderAt('/settings/organization/access')
-    await screen.findByText("You can't see Users & access")
-    expect(screen.getByText('Only an organization admin can see who has an account and change their access.')).toBeInTheDocument()
-    expect(apiGet).not.toHaveBeenCalled()
+    await screen.findByRole('tab', { name: 'Activity' })
+    expect(screen.queryByRole('tab', { name: 'People' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Roles' })).not.toBeInTheDocument()
+    expect(mock(apiGet).mock.calls.some(([url]) => String(url).startsWith('/users'))).toBe(false)
   })
 
   it('counts the pulse band from a complete list', async () => {
