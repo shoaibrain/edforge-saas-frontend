@@ -5,7 +5,7 @@
  */
 
 import { useState, useMemo } from 'react'
-import { WidgetErrorBoundaryV2 } from '@edforge/ui'
+import { WidgetErrorBoundaryV2, AttendanceMonthHeat } from '@edforge/ui'
 import { AlertCircle } from 'lucide-react'
 import { useAppStore } from '../../stores/app.store'
 import { useSettings, useShell } from '../../lib/shell-context'
@@ -15,10 +15,10 @@ import { usePortalCalendarDates } from '../../hooks/usePortalCalendarDates'
 import { usePortalCurrentAcademicYear } from '../../hooks/usePortalCurrentAcademicYear'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
-import { PortalCalendarGrid } from '../portal-shared/PortalCalendarGrid'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
 import { buildHeatmapDays } from '../portal-shared/heatmap'
+import { weekendDays } from '../portal-shared/insights'
 import { formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
@@ -128,11 +128,13 @@ function ParentAttendanceContent({
 
       {/* Monthly Calendar View */}
       <WidgetErrorBoundaryV2>
-        <PortalCalendarGrid
+        <AttendanceMonthHeat
+          className="fp-cal-container"
           yearMonth={heatmapMonth}
           days={heatmapDays}
           onMonthChange={setHeatmapMonth}
           monthLabel={monthLabel}
+          daysOff={weekendDays(settings?.calendarSystem)}
         />
       </WidgetErrorBoundaryV2>
 

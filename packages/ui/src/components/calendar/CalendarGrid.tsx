@@ -19,6 +19,8 @@ export interface CalendarGridProps {
   label: string
   dayLabel?: (day: CalendarCell) => string
   edgeLabel?: (day: CalendarCell) => string | undefined
+  /** Which numeral the heat cells print: the BS day (default) or the AD day of month. */
+  numeral?: 'bs' | 'ad'
 }
 
 const DOT_COLOR: Record<GridMark, string> = {
@@ -53,6 +55,7 @@ export function CalendarGrid(props: CalendarGridProps) {
     label,
     dayLabel,
     edgeLabel,
+    numeral = 'bs',
   } = props
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -267,14 +270,18 @@ export function CalendarGrid(props: CalendarGridProps) {
               const fill = heatFill(h)
               const absent = h === 'absent'
               const saturday = daysOff.includes(day.weekday)
+              const isToday = today != null && day.ad === today
+              const selected = isSelected(day.ad)
+              const n = numeral === 'ad' ? Number(day.ad.slice(-2)) : day.bs.day
               return (
                 <div role="gridcell" key={day.ad}>
                   <button
                     type="button"
                     data-ad={day.ad}
+                    data-heat={h === undefined ? undefined : String(h)}
                     aria-label={spoken(day)}
-                    aria-pressed={selection !== 'none' ? isSelected(day.ad) : undefined}
-                    aria-current={today && day.ad === today ? 'date' : undefined}
+                    aria-pressed={selection !== 'none' ? selected : undefined}
+                    aria-current={isToday ? 'date' : undefined}
                     tabIndex={day.ad === tabbableAd ? 0 : -1}
                     onClick={() => handleClick(day)}
                     onKeyDown={(e) => handleKeyDown(e, day)}
@@ -284,12 +291,19 @@ export function CalendarGrid(props: CalendarGridProps) {
                       fill,
                       closed?.(day) && 'bg-[rgb(var(--crayon-gold-soft))]',
                       absent && 'underline',
-                      saturday && 'text-[rgb(var(--text-tertiary))]',
-                      'text-[rgb(var(--text-primary))]',
+                      selected && 'ring-2 ring-[rgb(var(--tint))]',
+                      saturday ? 'text-[rgb(var(--text-tertiary))]' : 'text-[rgb(var(--text-primary))]',
                       'active:bg-[rgb(var(--background-tertiary))]',
                     )}
                   >
-                    {day.bs.day}
+                    <span
+                      className={cn(
+                        'flex h-7.5 w-7.5 items-center justify-center rounded-full',
+                        isToday && 'bg-[rgb(var(--tint))] text-[rgb(var(--text-on-accent))]',
+                      )}
+                    >
+                      {n}
+                    </span>
                   </button>
                 </div>
               )
