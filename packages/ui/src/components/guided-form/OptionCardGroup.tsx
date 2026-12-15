@@ -2,6 +2,7 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, type LucideIcon } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { GUIDED_ACCENT, type GuidedAccent } from './accent'
+import { CRAYON_INK, type CrayonHue } from '../hig/tones'
 
 export interface OptionCard {
   value: string
@@ -11,6 +12,8 @@ export interface OptionCard {
   visual?: ReactNode
   /** `pill` shape: a small icon before the title, in the one accent. */
   icon?: LucideIcon
+  /** The icon's crayon: a meaning, not a decoration (the exam types, who sits). */
+  iconHue?: CrayonHue
   disabled?: boolean
 }
 
@@ -125,7 +128,7 @@ export function OptionCardGroup({
                 option.disabled && 'cursor-not-allowed opacity-50',
               )}
             >
-              {pill && (checked ? <Check className="h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" /> : Icon ? <Icon className="h-4 w-4 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" /> : null)}
+              {pill && (checked ? <Check className="h-4 w-4 flex-none text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" /> : Icon ? <Icon className={cn('h-4 w-4 flex-none', option.iconHue ? CRAYON_INK[option.iconHue] : 'text-[rgb(var(--text-secondary))]')} aria-hidden="true" /> : null)}
               <span
                 className={cn(
                   pill ? 'text-base font-semibold' : 'text-sm font-semibold',
