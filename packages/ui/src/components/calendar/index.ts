@@ -7,6 +7,7 @@ export { RoutineMatrix, type RoutineMatrixProps, type RoutineColumn, type Routin
 export { CalendarShell, type CalendarShellProps, type CalendarPhoneView } from './CalendarShell'
 export { CalendarToolbar, type CalendarToolbarProps } from './CalendarToolbar'
 export { MiniMonth, type MiniMonthProps } from './MiniMonth'
+export { CalendarGrid, type CalendarGridProps, type GridMark, type HeatState } from './CalendarGrid'
 export { LayerList, CalendarKey, type LayerListProps, type CalendarLayer, type CalendarKeyProps, type CalendarKeyItem } from './LayerList'
 export { markOf, MARK_PRIORITY, MARK_LABELS, type CalendarMark, type CalendarDayInput, type DayMark } from './marks'
 export { MonthView, type MonthViewProps } from './MonthView'

@@ -13,9 +13,7 @@
     "./rate-limit": "./src/rate-limit.ts",
     "./school-reads": "./src/school-reads/index.ts"
   },
-  "files": [
-    "src"
-  ],
+  "files": ["src"],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -23,7 +21,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.118.0",
+    "@aibrains/shared-types": "^0.119.0",
     "@edforge/auth": "workspace:*",
     "@tanstack/react-query": "^5.60.0",
     "axios": "^1.7.0"

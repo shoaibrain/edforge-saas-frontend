@@ -2448,6 +2448,11 @@ export interface StudentAttendanceTrend {
   trend: 'improving' | 'declining' | 'stable'
   totalDays: number
   absentDays: number
+  expectedDays?: number
+  recordedDays?: number
+  markedRate?: number | null
+  expectedRate?: number | null
+  coveragePct?: number | null
 }
 
 /**

@@ -1,10 +1,3 @@
-/**
- * New discount rule and Edit discount rule, as a page: the rule's name, who
- * gets it (sibling discounts only: the only kind invoice generation applies),
- * how much, which fees, the year and the priority; on the right what a family
- * gets and how the rule stands against the year's other rules on the same
- * fees. Saving changes what the next generated invoices bill.
- */
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -22,6 +15,7 @@ import { sanitizeAmountInput } from '../../../utils/amount'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { FEE_TYPES } from '../fee-form/fee-form-model'
 import {
+  MAX_NAMED_STUDENTS,
   SIBLING_CHOICES,
   discountRuleRefusal,
   draftOf,
@@ -30,19 +24,29 @@ import {
   errorKey,
   overlapsOf,
   serverValidation,
-  siblingsOf,
   toCreate,
   toUpdate,
   validate,
   type RuleDraft,
   type RuleField,
+  type RuleKind,
 } from './discount-rule-model'
 import { RuleOverlaps } from './RuleOverlaps'
+import { StudentPicker } from './StudentPicker'
 import { useRuleWords } from './rule-words'
 
-const SEG = 'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50'
-const SEG_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
+const SEG =
+  'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50'
+const SEG_OFF =
+  'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
 const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+
+const SUPPORTED_KINDS: readonly RuleKind[] = ['sibling', 'scholarship', 'staff_child']
+const KIND_OPTIONS: readonly { kind: RuleKind; key: string }[] = [
+  { kind: 'sibling', key: 'form.kindSibling' },
+  { kind: 'scholarship', key: 'form.kindScholarship' },
+  { kind: 'staff_child', key: 'form.kindStaffChild' },
+]
 
 export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
   const { t, i18n } = useTranslation('payments')
@@ -76,10 +80,14 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
 
   const year = years.find((y) => y.yearId === d.academicYearId)
   const errors = validate(d)
-  const fieldError = (f: RuleField) => (((touched || (f === 'priority' && d.priorityText.trim() !== '')) && errors.includes(f)) || serverFields.includes(f) ? k(`errors.${errorKey(f, d.type)}`) : undefined)
+  const fieldError = (f: RuleField) =>
+    ((touched || (f === 'priority' && d.priorityText.trim() !== '')) && errors.includes(f)) || serverFields.includes(f)
+      ? k(`errors.${errorKey(f, d.type)}`)
+      : undefined
   const overlaps = overlapsOf(draftShape(d, rule?.id), rules)
   const preview = toCreate(d)
-  const wasOther = rule && siblingsOf(rule) === null ? rule.condition.type : null
+  const legacy = rule && !SUPPORTED_KINDS.includes(rule.condition.type as RuleKind) ? rule.condition.type : null
+  const whoLine = d.kind === 'sibling' ? w.k('condition.long', { children: d.minSiblings }) : w.k('condition.named', { count: d.studentIds.length })
 
   const done = (id: string) => void navigate({ to: '/configuration/discount-rules', search: { sel: id } })
   const save = async () => {
@@ -115,9 +123,11 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
         <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{editing ? k('editTitle', { name: rule.name }) : k('newTitle')}</h1>
         <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{editing ? k('editSub') : k('newSub')}</p>
       </header>
-      <InlineAlert variant="warning" title={k('billing')}>{k('billingKept')}</InlineAlert>
+      <InlineAlert variant="warning" title={k('billing')}>
+        {k('billingKept')}
+      </InlineAlert>
       {!canSave && <InlineAlert variant="info">{w.k('refused.staff')}</InlineAlert>}
-      {wasOther && <InlineAlert variant="warning">{k('wasOther', { kind: w.kind(wasOther) })}</InlineAlert>}
+      {legacy && <InlineAlert variant="warning">{k('wasOther', { kind: w.kind(legacy) })}</InlineAlert>}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-4">
           <Section title={k('what')}>
@@ -132,39 +142,108 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
           </Section>
 
           <Section title={k('who')}>
-            <div className="flex flex-col gap-1">
-              <b className="text-sm text-[rgb(var(--text-primary))]">{k('kind')}</b>
-              <p className="text-sm text-[rgb(var(--text-secondary))]">{w.k('condition.long', { children: d.minSiblings })} {w.k('condition.how')}</p>
-            </div>
-            <Field label={k('children')}>
-              <span role="group" aria-label={k('children')} className="flex flex-wrap gap-2">
-                {[...new Set([...SIBLING_CHOICES, d.minSiblings])].map((n) => (
-                  <button key={n} type="button" aria-pressed={d.minSiblings === n} className={cn(SEG, d.minSiblings === n ? SEG_ON : SEG_OFF)} onClick={() => put({ minSiblings: n })}>
-                    {k('childrenOption', { children: n })}
+            <Field label={k('kind')}>
+              <span role="group" aria-label={k('kind')} className="flex flex-wrap gap-2">
+                {KIND_OPTIONS.map(({ kind, key }) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={d.kind === kind}
+                    className={cn(SEG, d.kind === kind ? SEG_ON : SEG_OFF)}
+                    onClick={() => put({ kind })}
+                  >
+                    {w.k(key)}
                   </button>
                 ))}
               </span>
             </Field>
-            <p className="text-sm text-[rgb(var(--text-tertiary))]">{k('kindOnly')}</p>
+
+            {d.kind === 'sibling' ? (
+              <>
+                <p className="text-sm text-[rgb(var(--text-secondary))]">
+                  {w.k('condition.long', { children: d.minSiblings })} {w.k('condition.how')}
+                </p>
+                <Field label={k('children')}>
+                  <span role="group" aria-label={k('children')} className="flex flex-wrap gap-2">
+                    {[...new Set([...SIBLING_CHOICES, d.minSiblings])].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={d.minSiblings === n}
+                        className={cn(SEG, d.minSiblings === n ? SEG_ON : SEG_OFF)}
+                        onClick={() => put({ minSiblings: n })}
+                      >
+                        {k('childrenOption', { children: n })}
+                      </button>
+                    ))}
+                  </span>
+                </Field>
+              </>
+            ) : (
+              <>
+                {d.kind === 'scholarship' && (
+                  <Field
+                    controlId="discount-rule-scholarship-label"
+                    label={k('scholarshipLabel')}
+                    optionalText={k('optional')}
+                    helperText={k('scholarshipLabelHelp')}
+                  >
+                    <Input value={d.scholarshipLabel} maxLength={100} onChange={(e) => put({ scholarshipLabel: e.target.value })} />
+                  </Field>
+                )}
+                <StudentPicker
+                  schoolId={schoolId}
+                  selected={d.studentIds}
+                  onChange={(ids) => put({ studentIds: ids })}
+                  max={MAX_NAMED_STUDENTS}
+                  label={k('students')}
+                  helperText={k('studentsHelp')}
+                  error={fieldError('students')}
+                />
+              </>
+            )}
           </Section>
 
           <Section title={k('howMuch')}>
             <Field label={k('type')}>
               <span role="group" aria-label={k('type')} className="flex flex-wrap gap-2">
                 {(['percentage', 'fixed'] as const).map((ty) => (
-                  <button key={ty} type="button" aria-pressed={d.type === ty} className={cn(SEG, d.type === ty ? SEG_ON : SEG_OFF)} onClick={() => put({ type: ty })}>
+                  <button
+                    key={ty}
+                    type="button"
+                    aria-pressed={d.type === ty}
+                    className={cn(SEG, d.type === ty ? SEG_ON : SEG_OFF)}
+                    onClick={() => put({ type: ty })}
+                  >
                     {k(`types.${ty}`)}
                   </button>
                 ))}
               </span>
             </Field>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field controlId="discount-rule-value" label={d.type === 'percentage' ? k('percent') : k('amount')} required error={fieldError('value')} helperText={d.type === 'percentage' ? k('percentHelp') : k('fixedHelp')}>
-                <Input inputMode="decimal" value={d.valueText} suffix={d.type === 'percentage' ? '%' : undefined} prefix={d.type === 'fixed' ? settings.currency : undefined} onChange={(e) => put({ valueText: sanitizeAmountInput(e.target.value, d.valueText) })} />
+              <Field
+                controlId="discount-rule-value"
+                label={d.type === 'percentage' ? k('percent') : k('amount')}
+                required
+                error={fieldError('value')}
+                helperText={d.type === 'percentage' ? k('percentHelp') : k('fixedHelp')}
+              >
+                <Input
+                  inputMode="decimal"
+                  value={d.valueText}
+                  suffix={d.type === 'percentage' ? '%' : undefined}
+                  prefix={d.type === 'fixed' ? settings.currency : undefined}
+                  onChange={(e) => put({ valueText: sanitizeAmountInput(e.target.value, d.valueText) })}
+                />
               </Field>
               {d.type === 'percentage' && (
                 <Field controlId="discount-rule-cap" label={k('cap')} optionalText={k('optional')} error={fieldError('cap')} helperText={k('capHelp')}>
-                  <Input inputMode="decimal" value={d.capText} prefix={settings.currency} onChange={(e) => put({ capText: sanitizeAmountInput(e.target.value, d.capText) })} />
+                  <Input
+                    inputMode="decimal"
+                    value={d.capText}
+                    prefix={settings.currency}
+                    onChange={(e) => put({ capText: sanitizeAmountInput(e.target.value, d.capText) })}
+                  />
                 </Field>
               )}
             </div>
@@ -175,14 +254,22 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
               {[...new Set([...FEE_TYPES, ...d.feeTypes])].map((ft) => {
                 const on = d.feeTypes.includes(ft)
                 return (
-                  <button key={ft} type="button" aria-pressed={on} className={cn(SEG, on ? SEG_ON : SEG_OFF)} onClick={() => put({ feeTypes: on ? d.feeTypes.filter((x) => x !== ft) : [...d.feeTypes, ft] })}>
+                  <button
+                    key={ft}
+                    type="button"
+                    aria-pressed={on}
+                    className={cn(SEG, on ? SEG_ON : SEG_OFF)}
+                    onClick={() => put({ feeTypes: on ? d.feeTypes.filter((x) => x !== ft) : [...d.feeTypes, ft] })}
+                  >
                     {w.fee(ft)}
                   </button>
                 )
               })}
             </span>
             {fieldError('feeTypes') ? (
-              <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{fieldError('feeTypes')}</p>
+              <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+                {fieldError('feeTypes')}
+              </p>
             ) : (
               <p className="text-sm text-[rgb(var(--text-secondary))]">{k('feesHelp')}</p>
             )}
@@ -219,21 +306,35 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
                 <span className="text-sm text-[rgb(var(--text-secondary))]">{w.per(preview, formatWhole)}</span>
               </span>
               <p className="text-sm text-[rgb(var(--text-primary))]">{d.feeTypes.length > 0 ? w.fees(d.feeTypes) : k('noFees')}</p>
-              <p className="text-sm text-[rgb(var(--text-secondary))]">{w.k('condition.long', { children: d.minSiblings })}</p>
+              <p className="text-sm text-[rgb(var(--text-secondary))]">{whoLine}</p>
               <div className="flex flex-col gap-1.5 border-t border-[rgb(var(--border-secondary))] pt-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('withOthers')}</p>
                 <RuleOverlaps overlaps={overlaps} />
               </div>
             </div>
           </div>
-          {refused && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{refused}</p>}
-          {touched && errors.length > 0 && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{k('fix')}</p>}
+          {refused && (
+            <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+              {refused}
+            </p>
+          )}
+          {touched && errors.length > 0 && (
+            <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+              {k('fix')}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button className="flex-1" disabled={pending || !canSave} onClick={() => void save()}>
               {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
               {editing ? k('save') : k('add')}
             </Button>
-            <Link to="/configuration/discount-rules" search={rule ? { sel: rule.id } : {}} className="inline-flex h-10 items-center rounded-lg border border-[rgb(var(--border-primary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">{k('cancel')}</Link>
+            <Link
+              to="/configuration/discount-rules"
+              search={rule ? { sel: rule.id } : {}}
+              className="inline-flex h-10 items-center rounded-lg border border-[rgb(var(--border-primary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]"
+            >
+              {k('cancel')}
+            </Link>
           </div>
         </aside>
       </div>

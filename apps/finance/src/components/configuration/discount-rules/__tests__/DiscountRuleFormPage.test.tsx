@@ -217,4 +217,3 @@ describe('Edit discount rule', () => {
     expect(h.apiPatch).not.toHaveBeenCalled()
   })
 })
-

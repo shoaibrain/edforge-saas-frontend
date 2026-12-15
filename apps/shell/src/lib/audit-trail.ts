@@ -8,15 +8,20 @@ import type { PeopleAuditFilters } from '@/hooks/useAudit'
 import type { Translate } from '@/lib/users-access'
 
 export type AuditTab = 'people' | 'academics'
+export type AuditArea = 'all' | 'people' | 'academics' | 'finance' | 'signins'
+
+const VALID_AREAS = new Set<AuditArea>(['all', 'people', 'academics', 'finance', 'signins'])
 
 export interface AuditSearch {
   tab?: AuditTab
+  area?: AuditArea
   school?: string
   /** `user:<id>`, `staff:<id>` or `student:<id>`: the person the people audit is about. */
   person?: string
   /** School days (YYYY-MM-DD), both ends included. */
   from?: string
   to?: string
+  myClasses?: boolean
 }
 
 const PERSON = /^(user|staff|student):(.+)$/
@@ -28,12 +33,15 @@ const PERSON = /^(user|staff|student):(.+)$/
  * the viewer may read.
  */
 export function validateAuditSearch(raw: Record<string, unknown>): AuditSearch {
+  const area = typeof raw.area === 'string' && VALID_AREAS.has(raw.area as AuditArea) ? (raw.area as AuditArea) : undefined
   return {
     tab: raw.tab === 'academics' ? 'academics' : undefined,
+    area: area && area !== 'all' ? area : undefined,
     school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
     person: typeof raw.person === 'string' && PERSON.test(raw.person) ? raw.person : undefined,
     from: isIsoDay(raw.from) ? raw.from : undefined,
     to: isIsoDay(raw.to) ? raw.to : undefined,
+    myClasses: raw.myClasses === true || raw.myClasses === 'true' ? true : undefined,
   }
 }
 
@@ -123,4 +131,16 @@ export function dayHeading(day: string, ctx: { today: string; language: string; 
   const year = yearPart(day, language)
   const date = year !== null && year === yearPart(today, language) ? formatSchoolDate(day, 'monthDay', { language }) : medium
   return day === addIsoDays(today, -1) ? t('audit.activity.yesterday', { date }) : date
+}
+
+/** Merge entries from multiple audit sources newest first by `at`, with deterministic id tie-break. */
+export function mergeAuditEntries<T extends { id: string; at: string }>(...lists: ReadonlyArray<readonly T[]>): T[] {
+  return lists
+    .flat()
+    .sort((a, b) => {
+      const ta = Date.parse(a.at)
+      const tb = Date.parse(b.at)
+      const diff = (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta)
+      return diff !== 0 ? diff : a.id.localeCompare(b.id)
+    })
 }

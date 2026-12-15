@@ -40,8 +40,10 @@ export interface PhoneChrome {
   hideTabBar: boolean
   /** The page has a sticky accessory (the list toolbar): the compact bar drops its hairline above it (#756 §5). */
   accessory?: boolean
-  /** Pushed screens: the one action the dock shows as its pill. */
+  /** The page's primary action: a pushed screen's pill, or on a root page the dock's round button once the action has scrolled out of view. */
   primaryAction?: PhoneChromeAction
+  /** Root pages: false once the primary action has scrolled out of view, which turns the dock's round button into that action. */
+  primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
 }
@@ -84,6 +86,7 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     a.title === b.title &&
     a.hideTabBar === b.hideTabBar &&
     (a.accessory ?? false) === (b.accessory ?? false) &&
+    a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
     sameAction(a.secondaryAction, b.secondaryAction)
   )

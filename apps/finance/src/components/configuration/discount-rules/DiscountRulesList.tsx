@@ -1,12 +1,7 @@
-/**
- * The school's discount rules grouped by academic year: name and who gets
- * it, the discount and its cap, the fees it comes off, and its priority.
- * A rule invoices never apply, or never use, says so.
- */
 import type { KeyboardEvent, ReactNode } from 'react'
 import { cn } from '@edforge/ui'
 import type { DiscountRule } from '@edforge/types'
-import { neverUsed, overlapsOf, shapeOf, siblingsOf, type RuleYearGroup } from './discount-rule-model'
+import { kindOf, neverUsed, overlapsOf, shapeOf, siblingsOf, studentsOf, type RuleYearGroup } from './discount-rule-model'
 import { useRuleWords } from './rule-words'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 
@@ -59,16 +54,20 @@ export function DiscountRulesList(p: {
                 <td colSpan={4} className="px-3 py-2 text-xs text-[rgb(var(--text-secondary))]">
                   <span className="inline-flex items-center gap-2">
                     <b className="font-semibold text-[rgb(var(--text-primary))]">{g.year ? yearLabel(g.year) : k('unknownYear')}</b>
-                    {g.year?.isCurrent && <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>{k('current')}</span>}
+                    {g.year?.isCurrent && (
+                      <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>{k('current')}</span>
+                    )}
                     {k('count', { count: g.rules.length })}
                   </span>
                 </td>
               </tr>
               {g.rules.map((rule) => {
                 const siblings = siblingsOf(rule)
+                const students = studentsOf(rule)
                 const shape = shapeOf(rule)
                 const tie = overlapsOf(shape, p.rules).some((o) => o.outcome === 'tie')
                 const on = p.selectedId === rule.id
+                const legacy = students === null && siblings === null
                 return (
                   <tr
                     key={rule.id}
@@ -77,17 +76,27 @@ export function DiscountRulesList(p: {
                     aria-selected={on}
                     onClick={() => p.onOpen(rule)}
                     onKeyDown={(e) => onKey(e, rule)}
-                    className={cn('cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', on && 'bg-[rgb(var(--crayon-teal-soft)/0.5)]')}
+                    className={cn(
+                      'cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
+                      on && 'bg-[rgb(var(--crayon-teal-soft)/0.5)]',
+                    )}
                   >
                     <td className={TD}>
                       <b className="block text-[rgb(var(--text-primary))]">{rule.name}</b>
                       {rule.description && <span className="block max-w-sm truncate text-xs text-[rgb(var(--text-tertiary))]">{rule.description}</span>}
                       <span className="mt-1 flex flex-wrap gap-1">
                         {siblings !== null ? (
-                          <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>{w.k('condition.short', { children: siblings })}</span>
+                          <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
+                            {w.k('condition.short', { children: siblings })}
+                          </span>
+                        ) : students !== null ? (
+                          <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
+                            {w.k('condition.named', { count: students.length })}
+                          </span>
                         ) : (
-                          <span className={WARN_TAG}>{w.k('tags.notApplied', { kind: w.kind(rule.condition.type) })}</span>
+                          <span className={WARN_TAG}>{w.k('tags.notApplied', { kind: w.kind(kindOf(rule)) })}</span>
                         )}
+                        {legacy && <span className={WARN_TAG}>{w.k('tags.notApplied', { kind: w.kind(rule.condition.type) })}</span>}
                         {neverUsed(shape, p.rules) && <span className={WARN_TAG}>{w.k('tags.neverUsed')}</span>}
                         {tie && <span className={WARN_TAG}>{w.k('tags.tie')}</span>}
                       </span>
@@ -99,7 +108,9 @@ export function DiscountRulesList(p: {
                     <td className={cn(TD, side)}>
                       <span className="flex max-w-xs flex-wrap gap-1">
                         {rule.applicableFeeTypes.map((ft) => (
-                          <span key={ft} className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{w.fee(ft)}</span>
+                          <span key={ft} className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+                            {w.fee(ft)}
+                          </span>
                         ))}
                       </span>
                     </td>

@@ -6,25 +6,40 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { i18n, initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
-import { dayHeading, dayRangeInstants, groupByDay, personFilter, schoolDayStart, validateAuditSearch } from '../audit-trail'
+import { dayHeading, dayRangeInstants, groupByDay, mergeAuditEntries, personFilter, schoolDayStart, validateAuditSearch } from '../audit-trail'
 import { schoolsWithRole } from '../school-roles'
 
 describe('validateAuditSearch', () => {
   it('keeps known values and drops the rest', () => {
-    expect(validateAuditSearch({ tab: 'academics', school: 'school-hill', person: 'user:user-a', from: '2026-11-01', to: '2026-11-24' })).toEqual({
+    expect(validateAuditSearch({ tab: 'academics', area: 'finance', myClasses: 'true', school: 'school-hill', person: 'user:user-a', from: '2026-11-01', to: '2026-11-24' })).toEqual({
       tab: 'academics',
+      area: 'finance',
+      myClasses: true,
       school: 'school-hill',
       person: 'user:user-a',
       from: '2026-11-01',
       to: '2026-11-24',
     })
-    expect(validateAuditSearch({ tab: 'people', school: '', person: 'someone', from: '1 Nov', to: 20261124 })).toStrictEqual({
+    expect(validateAuditSearch({ tab: 'people', area: 'all', myClasses: 'nope', school: '', person: 'someone', from: '1 Nov', to: 20261124 })).toStrictEqual({
       tab: undefined,
+      area: undefined,
+      myClasses: undefined,
       school: undefined,
       person: undefined,
       from: undefined,
       to: undefined,
     })
+  })
+})
+
+describe('mergeAuditEntries', () => {
+  it('merges entries from multiple sources newest first', () => {
+    const merged = mergeAuditEntries(
+      [{ id: 'p1', at: '2026-11-24T05:00:00.000Z' }],
+      [{ id: 'a1', at: '2026-11-24T07:00:00.000Z' }],
+      [{ id: 'f1', at: '2026-11-24T06:00:00.000Z' }],
+    )
+    expect(merged.map((e) => e.id)).toEqual(['a1', 'f1', 'p1'])
   })
 })
 

@@ -66,10 +66,12 @@ export function remoteForPath(href: string): 'academics' | 'people' | 'finance' 
   return null
 }
 
-/** Press and hold names a tab after this long (§4.4). */
+/** Press and hold opens the module switcher after this long. */
 export const DOCK_HOLD_MS = 420
-/** The name hides this long after the finger lifts (§4.4). */
-export const DOCK_PEEK_HIDE_MS = 900
+/** The dock ignores taps until the content has been still this long, so a tap that only stops a fling never lands on a tab. */
+export const DOCK_STILL_MS = 120
+/** Stopped scrolling this long, the condensed dock comes back as it was. */
+export const DOCK_RESTORE_MS = 1000
 /** Within this distance of the top the dock is always full (§4.3). */
 export const DOCK_TOP_ZONE = 24
 /** A scroll step smaller than this changes nothing (§4.3). */
@@ -85,4 +87,14 @@ export function nextDockCondensed(condensed: boolean, scrollTop: number, dy: num
   if (dy > DOCK_SCROLL_STEP) return true
   if (dy < -DOCK_SCROLL_STEP) return false
   return condensed
+}
+
+/** A tap on the dock counts only once the content has been still for DOCK_STILL_MS. */
+export function dockTapAllowed(now: number, lastScrollAt: number): boolean {
+  return now - lastScrollAt >= DOCK_STILL_MS
+}
+
+/** The round button becomes the page's primary action only when the page says that action has scrolled out of view. */
+export function showContextAction(chrome: { chrome?: string; primaryAction?: unknown; primaryActionInView?: boolean } | null | undefined): boolean {
+  return !!chrome && chrome.chrome === 'root' && !!chrome.primaryAction && chrome.primaryActionInView === false
 }

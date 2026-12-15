@@ -174,11 +174,11 @@ describe('Level 1', () => {
 })
 
 describe('Level 2', () => {
-  it('an admin in Academics: the lead circle, then Overview, Students, Classrooms, Exams', () => {
+  it('an admin in Academics: the lead circle, then Overview, Students, Classes, Exams', () => {
     at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
-    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classrooms, 3 need you', 'Exams'])
+    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes, 3 need you', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
     // Only the active place is current: the router's own match must not also mark Overview.
     expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)
@@ -230,81 +230,85 @@ describe('Level 2', () => {
   })
 })
 
-describe('Press and hold names a place', () => {
-  it('after 420 ms the name shows; the press does not navigate; it goes 900 ms after release', () => {
-    vi.useFakeTimers()
-    at('/home')
+describe('Vice principal and support staff tabs', () => {
+  const as = (role: string) => ({ userId: 'u-9', name: 'Vik', displayName: 'Vik', globalRole: 'StandardUser', assignments: { 'school-1': role } })
+  it.each([
+    ['VicePrincipal', ['Today', 'Academics', 'People', 'Calendar']],
+    ['Staff', ['Today', 'Calendar', 'People']],
+  ])('%s: %j', (role, names) => {
+    at('/home', as(role))
     renderDock()
-    const people = screen.getByRole('link', { name: 'People' })
-    fireEvent.pointerDown(people)
-    act(() => {
-      vi.advanceTimersByTime(419)
-    })
-    expect(people.querySelector('[data-dock-peek]')).toBeNull()
-    act(() => {
-      vi.advanceTimersByTime(1)
-    })
-    expect(people.querySelector('[data-dock-peek]')).toHaveTextContent('People')
-    fireEvent.pointerUp(people)
-    fireEvent.click(people)
-    expect(router.go).not.toHaveBeenCalled()
-    act(() => {
-      vi.advanceTimersByTime(899)
-    })
-    expect(people.querySelector('[data-dock-peek]')).not.toBeNull()
-    act(() => {
-      vi.advanceTimersByTime(1)
-    })
-    expect(people.querySelector('[data-dock-peek]')).toBeNull()
-
-    // The next plain tap navigates.
-    fireEvent.pointerDown(people)
-    fireEvent.pointerUp(people)
-    fireEvent.click(people)
-    expect(router.go).toHaveBeenCalledWith('/people')
+    expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(names)
   })
+})
 
-  it('a long press opens no context menu', () => {
+describe('Names and taps', () => {
+  it('every tab shows its name, and a long press opens no context menu', () => {
     at('/home')
     renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    for (const name of ['Today', 'Academics', 'People', 'Finance']) {
+      expect(dock.querySelector(`[data-dock-tab]:not([aria-hidden])`)).not.toBeNull()
+      expect(within(dock).getByRole('link', { name })).toHaveTextContent(name)
+    }
+    expect(dock.querySelector('[data-dock-peek]')).toBeNull()
     for (const el of [screen.getByRole('link', { name: 'People' }), screen.getByRole('link', { name: 'Today' })]) {
       expect(fireEvent.contextMenu(el)).toBe(false)
     }
   })
+
+  it('a tap while the content is still moving does nothing; after 120 ms still it navigates', () => {
+    vi.useFakeTimers()
+    at('/home')
+    renderDock()
+    const people = screen.getByRole('link', { name: 'People' })
+    scrollPane(200)
+    act(() => {
+      vi.advanceTimersByTime(119)
+    })
+    fireEvent.click(people)
+    expect(router.go).not.toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    fireEvent.click(people)
+    expect(router.go).toHaveBeenCalledWith('/people')
+  })
 })
 
 describe('Scroll condenses the dock', () => {
-  it('scrolling down keeps the active place alone; scrolling up brings the rest back', () => {
+  it('scrolling down lowers the tabs and fades the names without moving them; scrolling up restores', () => {
     at('/home', ADMIN, { counts: { staffCantSignIn: 2 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
     const account = screen.getByRole('button', { name: 'Account' })
+    const tabIds = () => [...dock.querySelectorAll('[data-dock-tab]')].map((el) => el.getAttribute('data-dock-tab'))
+    const before = tabIds()
     expect(dock).not.toHaveAttribute('data-condensed')
 
     scrollPane(200)
     expect(dock).toHaveAttribute('data-condensed')
     expect(account).toHaveAttribute('aria-hidden', 'true')
-    const people = dock.querySelector('[data-dock-tab="people"]')
-    expect(people).toHaveAttribute('aria-hidden', 'true')
-    expect(people).toHaveAttribute('tabindex', '-1')
-    expect(within(dock).getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-hidden')
-    // Another place still needs you: a dot says so.
-    expect(dock.querySelector('[data-dock-dot]')).not.toBeNull()
+    expect(tabIds()).toEqual(before)
+    expect(dock.querySelector('[data-dock-tab="people"]')).not.toHaveAttribute('aria-hidden')
+    expect(dock.querySelector('[data-dock-tab="people"] [data-dock-name]')?.className).toContain('opacity-0')
 
     scrollPane(150)
     expect(dock).not.toHaveAttribute('data-condensed')
     expect(account).not.toHaveAttribute('aria-hidden')
   })
 
-  it('near the top the dock is full, and a tap on the condensed place brings it back without navigating', () => {
+  it('stopping for a second restores the dock, and near the top it is always full', () => {
+    vi.useFakeTimers()
     at('/academics/students')
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
     scrollPane(300)
     expect(dock).toHaveAttribute('data-condensed')
-    fireEvent.click(within(dock).getByRole('link', { name: 'Students' }))
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
     expect(dock).not.toHaveAttribute('data-condensed')
-    expect(router.go).not.toHaveBeenCalled()
 
     scrollPane(400)
     expect(dock).toHaveAttribute('data-condensed')
@@ -317,6 +321,23 @@ describe('Scroll condenses the dock', () => {
     renderDock()
     scrollPane(300)
     expect(screen.getByRole('navigation', { name: 'Main' })).not.toHaveAttribute('data-condensed')
+  })
+})
+
+describe('Context circle', () => {
+  it('is the account until a root page publishes an action that has scrolled out of view', () => {
+    const take = vi.fn()
+    at('/home')
+    chrome = publishPhoneChrome({ chrome: 'root', title: 'Today', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take }, primaryActionInView: true })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).toBeNull()
+    act(() => {
+      chrome?.update({ chrome: 'root', title: 'Today', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take }, primaryActionInView: false })
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(take).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Account' })).toBeNull()
   })
 })
 

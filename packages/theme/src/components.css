@@ -62,21 +62,18 @@
   border: 0.5px solid var(--material-glass-edge);
 }
 
-/* The phone dock (#756 §3.4, §4.3): condense and return. A tab's width and
-   padding ease over 340 ms, its opacity over 220 ms; the capsule drops 4 px;
-   the account circle fades and shrinks. Nothing moves on load, and reduced
-   motion switches the states at once. */
+/* The phone dock (landing v3.1): condense and return. Tabs keep their width
+   and position; a tab's height eases 56 to 46 px and the names fade; the
+   capsule drops 4 px; the account circle fades and shrinks. Nothing moves on
+   load, and reduced motion switches the states at once. */
 .ef-dock-tab {
   transition:
-    max-width 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 220ms ease,
     background-color 200ms ease,
     height 300ms ease;
 }
 .ef-dock-label {
   transition:
-    max-width 340ms ease,
+    max-height 300ms ease,
     opacity 300ms ease;
 }
 .ef-dock-capsule {

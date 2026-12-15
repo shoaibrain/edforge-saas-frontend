@@ -32,7 +32,7 @@ import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
 import { preloadFor, useTabLayout } from '../../hooks/useTabLayout'
-import { DOCK_HOLD_MS, DOCK_PEEK_HIDE_MS, MAX_TABS, matchActiveTab, nextDockCondensed } from '../../lib/tab-bar'
+import { DOCK_HOLD_MS, DOCK_RESTORE_MS, MAX_TABS, dockTapAllowed, matchActiveTab, nextDockCondensed, showContextAction } from '../../lib/tab-bar'
 import { SWITCHER_TONE, deriveDock, dockNavGroups, type DockPlace } from '../../lib/phone-dock'
 import { phonePersona } from '../../lib/phone-persona'
 import { monogramOf } from '../../lib/shell-people'
@@ -46,22 +46,27 @@ interface AccountControl {
   onOpen: () => void
 }
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
-const CIRCLE = cn('ef-glass ef-glass-edge pointer-events-auto grid h-13.5 w-13.5 flex-none place-items-center rounded-full shadow-[var(--shadow-float)]', FOCUS)
+const CIRCLE = cn('ef-glass ef-glass-edge pointer-events-auto grid h-16 w-16 flex-none place-items-center rounded-full shadow-[var(--shadow-float)]', FOCUS)
 /** No callout or text selection on a long press; the menu is suppressed per element. */
 const PRESSABLE = 'touch-manipulation select-none [-webkit-touch-callout:none]'
 
 /**
- * Condensed while the content scrolls down, full near the top or scrolling
- * up; as it was when idle (D2). A new route starts full.
+ * Condensed while the content scrolls down, full near the top, scrolling up,
+ * or once the content has been still for a second. Tabs never move sideways.
+ * `tapAllowed` is false until the content has been still for 120 ms, so a tap
+ * that only stops a scroll never lands on a tab. A new route starts full.
  */
-function useDockCondensed(enabled: boolean, route: string): [boolean, () => void] {
+function useDockCondensed(enabled: boolean, route: string): { condensed: boolean; tapAllowed: () => boolean } {
   const [state, setState] = useState({ route, condensed: false })
+  const lastScrollAt = useRef(Number.NEGATIVE_INFINITY)
   useEffect(() => {
     if (!enabled) return
     const pane = document.getElementById('main-content')
     if (!pane) return
     let last = pane.scrollTop
+    let restore: number | undefined
     const onScroll = () => {
+      lastScrollAt.current = performance.now()
       const top = pane.scrollTop
       const dy = top - last
       last = top
@@ -70,12 +75,17 @@ function useDockCondensed(enabled: boolean, route: string): [boolean, () => void
         const next = nextDockCondensed(was, top, dy)
         return prev.route === route && prev.condensed === next ? prev : { route, condensed: next }
       })
+      window.clearTimeout(restore)
+      restore = window.setTimeout(() => setState((prev) => (prev.condensed ? { route, condensed: false } : prev)), DOCK_RESTORE_MS)
     }
     pane.addEventListener('scroll', onScroll, { passive: true })
-    return () => pane.removeEventListener('scroll', onScroll)
+    return () => {
+      window.clearTimeout(restore)
+      pane.removeEventListener('scroll', onScroll)
+    }
   }, [enabled, route])
-  const expand = useCallback(() => setState({ route, condensed: false }), [route])
-  return [enabled && state.route === route && state.condensed, expand]
+  const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), lastScrollAt.current), [])
+  return { condensed: enabled && state.route === route && state.condensed, tapAllowed }
 }
 
 /**
@@ -126,18 +136,15 @@ function useBadgeText() {
   return useCallback((n: number) => (n > 99 ? `${localDigits(99, i18n.language)}+` : localDigits(n, i18n.language)), [i18n.language])
 }
 
-function DockTab({ tab, active, condensed, peek, onPress, hold }: {
+function DockTab({ tab, active, condensed, onPress }: {
   tab: TabView
   active: boolean
   condensed: boolean
-  peek: boolean
   onPress: (e: MouseEvent<HTMLAnchorElement>) => void
-  hold: ReturnType<typeof useHold>
 }) {
   const { t, i18n } = useTranslation('nav')
   const badgeText = useBadgeText()
   const Icon = tab.icon
-  const hidden = condensed && !active
   const label = tab.badge > 0 ? t('dock.needYou', { label: tab.label, n: localDigits(tab.badge, i18n.language), count: tab.badge }) : tab.label
   const badge = tab.badge > 0 ? badgeText(tab.badge) : ''
   return (
@@ -147,40 +154,28 @@ function DockTab({ tab, active, condensed, peek, onPress, hold }: {
       activeOptions={{ exact: true }}
       aria-label={label}
       aria-current={active ? 'page' : undefined}
-      aria-hidden={hidden || undefined}
-      tabIndex={hidden ? -1 : undefined}
       draggable={false}
       data-dock-tab={tab.id}
-      onPointerDown={() => {
-        preloadFor(tab.href)
-        hold.start(tab.id)
-      }}
-      onPointerUp={hold.end}
-      onPointerLeave={hold.end}
-      onPointerCancel={hold.end}
+      onPointerDown={() => preloadFor(tab.href)}
       onContextMenu={noMenu}
       onFocus={() => preloadFor(tab.href)}
       onClick={onPress}
       className={cn(
-        'ef-dock-tab pointer-events-auto relative flex items-center justify-center rounded-[26px] no-underline',
+        'ef-dock-tab pointer-events-auto relative flex min-w-0 flex-1 basis-0 flex-col items-center justify-center rounded-[26px] no-underline active:bg-[rgb(var(--background-tertiary))]',
         PRESSABLE,
         FOCUS,
-        hidden
-          ? 'pointer-events-none h-11 max-w-0 flex-none overflow-hidden px-0 opacity-0'
-          : active
-            ? // The one place that gives way: its name truncates before the dock leaves the screen.
-              cn('min-w-0 max-w-42.5 gap-1 bg-[rgb(var(--tint-soft))] px-2.75 text-[rgb(var(--tint-ink))]', condensed ? 'h-11' : 'h-12.5')
-            : 'h-12.5 min-w-11.5 max-w-16 flex-none px-2.75 text-[rgb(var(--text-secondary))]',
+        condensed ? 'h-11.5' : 'h-14',
+        active ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-secondary))]',
       )}
     >
       <span className="relative flex flex-none">
         <Icon aria-hidden="true" className="h-6 w-6" strokeWidth={active ? 2.3 : 1.9} />
-        {tab.badge > 0 && !active && (
+        {tab.badge > 0 && (
           <span
             aria-hidden="true"
             data-dock-badge=""
             className={cn(
-              'absolute -top-1.75 h-4.5 min-w-4.5 rounded-[9px] px-1.25 text-center text-2xs font-bold leading-4.5 tabular-nums',
+              'absolute -top-1.75 h-4.5 min-w-4.5 rounded-[9px] px-1.25 text-center text-xs font-bold leading-4.5 tabular-nums',
               // At the icon's corner; a three-figure "99+" ends at the tab's edge instead, so it never covers the next tab.
               badge.length > 2 ? '-right-2.75' : 'left-3.5',
               'bg-[rgb(var(--badge-bg))] text-[rgb(var(--text-on-accent))] ring-2 ring-[rgb(var(--background-secondary))]',
@@ -192,72 +187,38 @@ function DockTab({ tab, active, condensed, peek, onPress, hold }: {
       </span>
       <span
         aria-hidden="true"
-        className={cn(
-          'overflow-hidden whitespace-nowrap text-phone-subhead',
-          active ? 'ef-dock-label max-w-27.5 truncate font-semibold opacity-100' : 'max-w-0 opacity-0',
-        )}
+        data-dock-name=""
+        className={cn('ef-dock-label w-full truncate text-center text-xs leading-4 font-semibold', condensed ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100')}
       >
         {tab.label}
       </span>
-      {peek && !active && (
-        <span
-          aria-hidden="true"
-          data-dock-peek=""
-          className="pointer-events-none absolute bottom-[calc(100%+12px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-[rgb(var(--text-primary))] px-3 py-1.75 text-phone-footnote font-semibold text-[rgb(var(--background-primary))] shadow-[var(--shadow-float)]"
-        >
-          {tab.label}
-        </span>
-      )}
     </Link>
   )
 }
 
-/** The capsule of places: the active one named, the others icons with their badges. */
-function Capsule({ label, tabs, activeId, condensed, expand, children }: {
+/** The capsule of places: every tab named, equal widths, so none moves sideways when another becomes active or the dock condenses. */
+function Capsule({ label, tabs, activeId, condensed, tapAllowed, children }: {
   label: string
   tabs: TabView[]
   activeId: string | null
   condensed: boolean
-  expand: () => void
+  tapAllowed: () => boolean
   children?: ReactNode
 }) {
-  const [peek, setPeek] = useState<string | null>(null)
-  const hideTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(hideTimer.current), [])
-  const show = useCallback((id: string) => {
-    window.clearTimeout(hideTimer.current)
-    setPeek(id)
-  }, [])
-  const release = useCallback(() => {
-    window.clearTimeout(hideTimer.current)
-    hideTimer.current = window.setTimeout(() => setPeek(null), DOCK_PEEK_HIDE_MS)
-  }, [])
-  const hold = useHold(show, release)
-  const others = tabs.some((tab) => tab.id !== activeId && tab.badge > 0)
-
   const press = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (hold.swallow()) {
-      e.preventDefault()
-      return
-    }
-    // A tap on the condensed tab brings the dock back where it is (D2).
-    if (condensed) {
-      e.preventDefault()
-      expand()
-    }
+    if (!tapAllowed()) e.preventDefault()
   }
 
   return (
     <nav
       aria-label={label}
       data-condensed={condensed || undefined}
-      className="ef-dock-capsule ef-glass ef-glass-edge pointer-events-auto flex min-w-0 items-center gap-0.5 rounded-[30px] p-1 shadow-[var(--shadow-float)]"
+      className="ef-dock-capsule ef-glass ef-glass-edge pointer-events-auto flex min-w-0 flex-1 items-center gap-0.5 rounded-[30px] p-1 shadow-[var(--shadow-float)]"
     >
       {tabs.map((tab) => (
-        <DockTab key={tab.id} tab={tab} active={tab.id === activeId} condensed={condensed} peek={peek === tab.id} onPress={press} hold={hold} />
+        <DockTab key={tab.id} tab={tab} active={tab.id === activeId} condensed={condensed} onPress={press} />
       ))}
       {children}
-      {condensed && others && <span aria-hidden="true" data-dock-dot="" className="ml-0.5 mr-2.5 h-2 w-2 flex-none rounded-full bg-[rgb(var(--badge-bg))]" />}
     </nav>
   )
 }
@@ -266,7 +227,28 @@ function Capsule({ label, tabs, activeId, condensed, expand, children }: {
 function AccountCircle({ condensed, account }: { condensed: boolean; account: AccountControl }) {
   const { t } = useTranslation('nav')
   const user = useAuthStore((s) => s.user)
+  const chrome = usePhoneChrome()
+  const action = showContextAction(chrome) ? chrome?.primaryAction : undefined
   if (!user) return null
+  if (action) {
+    return (
+      <div className="pointer-events-auto relative flex-none">
+        <span aria-hidden="true" className="absolute bottom-[calc(100%+4px)] left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-[rgb(var(--text-secondary))]">
+          {action.label}
+        </span>
+        <button
+          type="button"
+          aria-label={action.label}
+          disabled={action.enabled === false}
+          data-dock-context=""
+          onClick={action.onPress}
+          className={cn(CIRCLE, 'h-16 w-16 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:opacity-50')}
+        >
+          <ActionIcon action={action} className="h-6 w-6 stroke-[2.4]" />
+        </button>
+      </div>
+    )
+  }
   return (
     <button
       type="button"
@@ -277,7 +259,7 @@ function AccountCircle({ condensed, account }: { condensed: boolean; account: Ac
       tabIndex={condensed ? -1 : undefined}
       data-condensed={condensed || undefined}
       onClick={account.onOpen}
-      className={cn(CIRCLE, 'ef-dock-account ml-auto')}
+      className={cn(CIRCLE, 'ef-dock-account h-16 w-16 flex-none')}
     >
       {/* Drawn initials (Monogram), so "Account" names the button alone (WCAG 2.5.3). */}
       <Monogram
@@ -455,7 +437,7 @@ function PushedDock({ parent }: { parent: string }) {
 }
 
 /** Students and parents: their portal tabs, More, and the account circle, in the same glass. */
-function PortalDock({ pathname, condensed, expand, account }: { pathname: string; condensed: boolean; expand: () => void; account: AccountControl }) {
+function PortalDock({ pathname, condensed, tapAllowed, account }: { pathname: string; condensed: boolean; tapAllowed: () => boolean; account: AccountControl }) {
   const { t } = useTranslation('nav')
   const { tabs, more, layout } = useTabLayout(MAX_TABS - 1)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -463,7 +445,7 @@ function PortalDock({ pathname, condensed, expand, account }: { pathname: string
   const views = tabs.map((tab) => ({ ...tab, badge: 0 }))
   return (
     <>
-      <Capsule label={t('tabBar.label')} tabs={views} activeId={active} condensed={condensed} expand={expand}>
+      <Capsule label={t('tabBar.label')} tabs={views} activeId={active} condensed={condensed} tapAllowed={tapAllowed}>
         {more.length > 0 && !condensed && (
           <button
             type="button"
@@ -527,7 +509,7 @@ export function PhoneDock() {
   )
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
   const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
-  const [condensed, expand] = useDockCondensed(keeps, pathname)
+  const { condensed, tapAllowed } = useDockCondensed(keeps, pathname)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
   // page's "‹ Account" open it through the account sheet channel where no circle shows (#760).
   const [accountOpen, setAccountOpen] = useState(false)
@@ -543,11 +525,11 @@ export function PhoneDock() {
   return (
     <div
       data-dock={model.level}
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-center gap-2.5 pb-[max(28px,var(--safe-bottom))] pl-[max(10px,var(--safe-left))] pr-[max(10px,var(--safe-right))]"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-center gap-2.5 pb-[max(28px,var(--safe-bottom))] pl-[max(8px,var(--safe-left))] pr-[max(8px,var(--safe-right))]"
     >
       {model.level === 'root' && (
         <>
-          <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} condensed={condensed} expand={expand} />
+          <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} condensed={condensed} tapAllowed={tapAllowed} />
           <AccountCircle condensed={condensed} account={account} />
         </>
       )}
@@ -559,12 +541,12 @@ export function PhoneDock() {
             tabs={views(model.places)}
             activeId={model.activeId}
             condensed={condensed}
-            expand={expand}
+            tapAllowed={tapAllowed}
           />
         </>
       )}
       {model.level === 'pushed' && <PushedDock parent={model.parent} />}
-      {model.level === 'portal' && <PortalDock pathname={pathname} condensed={condensed} expand={expand} account={account} />}
+      {model.level === 'portal' && <PortalDock pathname={pathname} condensed={condensed} tapAllowed={tapAllowed} account={account} />}
       {sheet}
     </div>
   )
