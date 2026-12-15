@@ -101,6 +101,11 @@ beforeEach(() => {
 })
 
 const admit = () => screen.getByRole('button', { name: /^Admit / })
+async function confirmAdmit(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(admit())
+  const dialog = await screen.findByRole('dialog', { name: 'Invoices that will be created' })
+  await user.click(within(dialog).getByRole('button', { name: 'Confirm & admit' }))
+}
 
 async function fillChild(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('First name'), 'Asha')
@@ -134,7 +139,7 @@ describe('AddStudentPage', () => {
     await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
     await waitFor(() => expect(admit()).toBeEnabled())
 
-    await user.click(admit())
+    await confirmAdmit(user)
     expect(admitStudent).toHaveBeenCalledTimes(1)
     const { schoolId, yearId, body } = admitStudent.mock.calls[0][0]
     expect([schoolId, yearId]).toEqual(['school-1', 'y83'])
@@ -181,7 +186,7 @@ describe('AddStudentPage', () => {
     await fillChild(user)
     await waitFor(() => expect(admit()).toBeEnabled())
     admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', familyId: 'fam-1', outcome: 'admitted' })
-    await user.click(admit())
+    await confirmAdmit(user)
     const { body } = admitStudent.mock.calls[0][0]
     expect(body.student).toMatchObject({ contactInfo: { address: { city: 'Lalitpur' } } })
     expect(body.family).toEqual({ create: { name: expect.stringMatching(/ family$/), primaryContact: { name: 'Hari Sharma', phone: '9841000000' } } })
@@ -204,7 +209,7 @@ describe('AddStudentPage', () => {
     await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
     await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
     await waitFor(() => expect(admit()).toBeEnabled())
-    await user.click(admit())
+    await confirmAdmit(user)
     expect(await screen.findByText('A record may already exist for this child')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open record 2' })).toHaveAttribute('href', '/students/here')
     await user.click(screen.getByRole('button', { name: 'Re-enroll record 1' }))
@@ -226,12 +231,12 @@ describe('AddStudentPage', () => {
     await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
     await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
     await waitFor(() => expect(admit()).toBeEnabled())
-    await user.click(admit())
+    await confirmAdmit(user)
     expect(await screen.findByText('The family was removed or changed meanwhile. Choose the family again.')).toBeInTheDocument()
 
     admitStudent.mockRejectedValueOnce(new AxiosError('timeout', 'ECONNABORTED'))
-    await user.click(admit())
-    await user.click(admit())
+    await confirmAdmit(user)
+    await confirmAdmit(user)
     await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(3))
     expect(admitStudent.mock.calls[2][0].body.requestId).toBe(admitStudent.mock.calls[1][0].body.requestId)
   })
@@ -242,7 +247,7 @@ describe('AddStudentPage', () => {
     const user = userEvent.setup()
     render(<AddStudentPage />)
     await waitFor(() => expect(admit()).toBeEnabled())
-    await user.click(admit())
+    await confirmAdmit(user)
     expect(createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ studentId: 'pend-1', academicYearId: 'y83', gradeLevel: '4' }))
     expect(admitStudent).not.toHaveBeenCalled()
     const alert = await screen.findByText('The student was saved but not enrolled.')
@@ -282,7 +287,7 @@ describe('AddStudentPage', () => {
       await fillChild(user)
       await user.click(screen.getByLabelText("Same people as Rohan's guardians"))
       await waitFor(() => expect(admit()).toBeEnabled())
-      await user.click(admit())
+      await confirmAdmit(user)
     }
 
     it("links each carried guardian with the sibling's as one person after the admission", async () => {
@@ -342,7 +347,7 @@ describe('AddStudentPage', () => {
       expect(apiPost).not.toHaveBeenCalled()
 
       await readyToAdmit(user)
-      await user.click(admit())
+      await confirmAdmit(user)
       expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
       await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
       expect(apiPost).toHaveBeenNthCalledWith(1, '/academics/students/new-1/documents?schoolId=school-1', { documentType: 'photo', fileName: 'asha.jpg', fileType: 'image/jpeg', fileSize: 4096 })
@@ -366,7 +371,7 @@ describe('AddStudentPage', () => {
       render(<AddStudentPage />)
       await user.upload(screen.getByLabelText('Choose the birth certificate'), fileOf('birth.pdf', 'application/pdf'))
       await readyToAdmit(user)
-      await user.click(admit())
+      await confirmAdmit(user)
       expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
       const docs = screen.getByRole('list', { name: 'Documents' })
       expect(await within(docs).findByText('Student documents are not turned on for this school yet.')).toBeInTheDocument()
@@ -397,7 +402,7 @@ describe('AddStudentPage', () => {
     await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
     await waitFor(() => expect(admit()).toBeEnabled())
 
-    await user.click(admit())
+    await confirmAdmit(user)
     expect(await screen.findByText('Middle name must be letters only')).toBeInTheDocument()
     expect(screen.queryByText('Validation failed')).not.toBeInTheDocument()
   })
@@ -428,4 +433,50 @@ describe('AddStudentPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Confirm & admit' }))
     await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(1))
   })
+
+  it('shows invoice preview with Confirm/Cancel even when no auto-apply fees exist, and Cancel creates nothing (#1144)', async () => {
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+    await waitFor(() => expect(admit()).toBeEnabled())
+
+    await user.click(admit())
+    expect(admitStudent).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog', { name: 'Invoices that will be created' })
+    expect(within(dialog).getByText('No invoices will be auto-created when admitting Asha.')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(admitStudent).not.toHaveBeenCalled()
+  })
+
+  it('replaces raw validator wording on Other names with a plain message (#1144)', async () => {
+    admitStudent.mockRejectedValueOnce(
+      new AxiosError('Validation failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: {} as never,
+        data: {
+          message: 'Validation failed',
+          details: [{ field: 'middleName', message: 'middleName must be shorter than or equal to 100 characters' }],
+        },
+      } as AxiosResponse),
+    )
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+    await waitFor(() => expect(admit()).toBeEnabled())
+
+    await confirmAdmit(user)
+    expect(await screen.findByText('Use 100 characters or fewer')).toBeInTheDocument()
+    expect(screen.queryByText(/shorter than or equal to/)).not.toBeInTheDocument()
+  })
 })
+

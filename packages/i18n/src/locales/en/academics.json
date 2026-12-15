@@ -6150,8 +6150,14 @@
           "title": "Invoices that will be created",
           "body_one": "Admitting {{name}} will automatically create {{count}} invoice totaling {{total}}:",
           "body_other": "Admitting {{name}} will automatically create {{count}} invoices totaling {{total}}:",
+          "loading": "Checking auto-created invoices…",
+          "none": "No invoices will be auto-created when admitting {{name}}.",
           "total": "Total",
           "confirm": "Confirm & admit"
+        },
+        "errors": {
+          "maxLength": "Use {{count}} characters or fewer",
+          "required": "This field is required"
         },
         "student": "student",
         "savePending": "Save as pending",

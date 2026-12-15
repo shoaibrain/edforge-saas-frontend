@@ -290,7 +290,7 @@ export function AddStudentPage() {
   }
 
   const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, currency: 'NPR', ...getSchoolContext().resolvedSettings })
-  const { data: feeStructures = [] } = useFeeStructures(schoolId)
+  const { data: feeStructures = [], isLoading: feeStructuresLoading } = useFeeStructures(schoolId)
   const autoInvoices = useMemo(() => {
     if (!draft.gradeLevel || !year) return { lines: [] as Array<{ id: string; name: string; amount: number }>, total: 0 }
     const joinType = draft.joinedAs === 'new' ? 'new_admission' : draft.joinedAs === 'transfer_in' ? 'transfer' : 'returning'
@@ -310,6 +310,13 @@ export function AddStudentPage() {
     return { lines, total }
   }, [feeStructures, draft.gradeLevel, draft.joinedAs, year])
 
+  const plainFieldError = (raw: string): string => {
+    const maxMatch = raw.match(/shorter than or equal to (\d+) characters|max(?:imum)?\s*(?:length|of)\s*(\d+)/i)
+    if (maxMatch) return t('school.students.add.errors.maxLength', { count: Number(maxMatch[1] ?? maxMatch[2]) })
+    if (/should not be empty|is required|must be a string/i.test(raw)) return t('school.students.add.errors.required')
+    return raw
+  }
+
   const normalizeFieldErrors = (err: unknown): Record<string, string> => {
     const out: Record<string, string> = {}
     const mapKey = (raw: string) => {
@@ -324,14 +331,14 @@ export function AddStudentPage() {
     const parsed = parseApiError(err)
     if (parsed.fieldErrors) {
       for (const [k, v] of Object.entries(parsed.fieldErrors)) {
-        if (v) out[mapKey(k)] = v
+        if (v) out[mapKey(k)] = plainFieldError(v)
       }
     }
     const payload = readApiError(err).payload
     if (Array.isArray(payload.details)) {
       for (const item of payload.details as Array<{ field?: string; path?: string | string[]; message?: string }>) {
         const raw = item.field ?? (Array.isArray(item.path) ? item.path.join('.') : item.path)
-        if (raw && item.message && !out[mapKey(raw)]) out[mapKey(raw)] = item.message
+        if (raw && item.message && !out[mapKey(raw)]) out[mapKey(raw)] = plainFieldError(item.message)
       }
     }
     return out
@@ -791,7 +798,7 @@ export function AddStudentPage() {
               <span className="h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
               </span>
-              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => (autoInvoices.lines.length > 0 ? setInvoicePreviewOpen(true) : admit())} className="w-full">
+              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => setInvoicePreviewOpen(true)} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
               </Button>
               {!search.finish && (
@@ -810,32 +817,44 @@ export function AddStudentPage() {
 
       <Modal open={invoicePreviewOpen} onClose={() => setInvoicePreviewOpen(false)} title={t('school.students.add.invoicePreview.title')} size="sm">
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-[rgb(var(--text-secondary))]">
-            {t('school.students.add.invoicePreview.body', {
-              count: autoInvoices.lines.length,
-              name: draft.firstName.trim() || t('school.students.add.student'),
-              total: formatWhole(autoInvoices.total),
-            })}
-          </p>
-          <ul className="divide-y divide-[rgb(var(--border-primary)/0.35)] rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))]">
-            {autoInvoices.lines.map((line) => (
-              <li key={line.id} className="flex items-center justify-between px-3.5 py-2 text-sm">
-                <span className="font-medium text-[rgb(var(--text-primary))]">{line.name}</span>
-                <span className="tabular-nums text-[rgb(var(--text-secondary))]">{formatWhole(line.amount)}</span>
-              </li>
-            ))}
-            <li className="flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
-              <span>{t('school.students.add.invoicePreview.total')}</span>
-              <span className="tabular-nums">{formatWhole(autoInvoices.total)}</span>
-            </li>
-          </ul>
+          {feeStructuresLoading ? (
+            <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.students.add.invoicePreview.loading')}</p>
+          ) : autoInvoices.lines.length > 0 ? (
+            <>
+              <p className="text-sm text-[rgb(var(--text-secondary))]">
+                {t('school.students.add.invoicePreview.body', {
+                  count: autoInvoices.lines.length,
+                  name: draft.firstName.trim() || t('school.students.add.student'),
+                  total: formatWhole(autoInvoices.total),
+                })}
+              </p>
+              <ul className="divide-y divide-[rgb(var(--border-primary)/0.35)] rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))]">
+                {autoInvoices.lines.map((line) => (
+                  <li key={line.id} className="flex items-center justify-between px-3.5 py-2 text-sm">
+                    <span className="font-medium text-[rgb(var(--text-primary))]">{line.name}</span>
+                    <span className="tabular-nums text-[rgb(var(--text-secondary))]">{formatWhole(line.amount)}</span>
+                  </li>
+                ))}
+                <li className="flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
+                  <span>{t('school.students.add.invoicePreview.total')}</span>
+                  <span className="tabular-nums">{formatWhole(autoInvoices.total)}</span>
+                </li>
+              </ul>
+            </>
+          ) : (
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('school.students.add.invoicePreview.none', {
+                name: draft.firstName.trim() || t('school.students.add.student'),
+              })}
+            </p>
+          )}
         </div>
         <ModalFooter>
           <Button variant="secondary" onClick={() => setInvoicePreviewOpen(false)} disabled={busy}>
             {t('school.students.login.cancel')}
           </Button>
           <Button
-            disabled={busy}
+            disabled={busy || feeStructuresLoading}
             onClick={() => {
               setInvoicePreviewOpen(false)
               void admit()
