@@ -316,7 +316,7 @@
   --cal-short: 251 213 138;
   --cal-short-fg: 107 65 0;
   --cal-event: 31 138 76;
-  --cal-exam-bg: var(--area-academics);
+  --cal-exam-bg: var(--area-academics-tile);
   --cal-exam-fg: var(--text-on-accent);
   --cal-test-bg: var(--area-academics-soft);
   --cal-test-fg: var(--area-academics-ink);
@@ -542,11 +542,11 @@
   --cal-short: 110 76 16;
   --cal-short-fg: 245 212 150;
   --cal-event: 95 184 117;
-  --area-academics-tile: 144 122 215;
+  --area-academics-tile: 92 57 169;
   --area-finance-mark: 170 205 255;
-  --area-finance-tile: 170 205 255;
+  --area-finance-tile: 63 128 216;
   --area-people-mark: 221 140 195;
-  --area-people-tile: 221 140 195;
+  --area-people-tile: 171 75 144;
   --level-1: 114 140 140;
   --level-2: 144 171 170;
   --level-3: 175 203 202;

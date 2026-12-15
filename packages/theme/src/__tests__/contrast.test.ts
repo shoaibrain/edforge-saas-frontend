@@ -172,13 +172,16 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
   })
 })
 
-describe('approved area values (#717 decision 12)', () => {
-  it('Academics #5C39A9, Finance #3F80D8, People #AB4B90 on tiles in both themes', () => {
+describe('approved area values (#717 decision 12, dark amended by landing v3.1)', () => {
+  it('Academics #5C39A9, Finance #3F80D8, People #AB4B90 on tiles in both themes and as the light area colour', () => {
     for (const theme of [THEMES.light, THEMES.dark]) {
-      expect(rgb(theme, 'area-academics')).toEqual([0x5c, 0x39, 0xa9])
-      expect(rgb(theme, 'area-finance')).toEqual([0x3f, 0x80, 0xd8])
-      expect(rgb(theme, 'area-people')).toEqual([0xab, 0x4b, 0x90])
+      expect(rgb(theme, 'area-academics-tile')).toEqual([0x5c, 0x39, 0xa9])
+      expect(rgb(theme, 'area-finance-tile')).toEqual([0x3f, 0x80, 0xd8])
+      expect(rgb(theme, 'area-people-tile')).toEqual([0xab, 0x4b, 0x90])
     }
+    expect(rgb(THEMES.light, 'area-academics')).toEqual([0x5c, 0x39, 0xa9])
+    expect(rgb(THEMES.light, 'area-finance')).toEqual([0x3f, 0x80, 0xd8])
+    expect(rgb(THEMES.light, 'area-people')).toEqual([0xab, 0x4b, 0x90])
   })
 })
 
