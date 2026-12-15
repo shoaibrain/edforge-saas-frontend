@@ -124,6 +124,11 @@ export function QuickLook({
         <div className="flex items-center gap-2.5 text-sm">
           <UserAvatar userId={row.teacherId} role="staff" userName={row.teacherName} size="sm" />
           <b className="font-semibold text-[rgb(var(--text-primary))]">{row.teacherName}</b>
+          {row.teacherLeft && (
+            <span className="inline-flex shrink-0 items-center rounded bg-[rgb(var(--state-warning-bg))] px-1.5 py-0.5 text-2xs font-semibold text-[rgb(var(--state-warning-fg))]">
+              {t('school.classrooms.teacherLeft')}
+            </span>
+          )}
           <span className="flex-1" />
           <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.classrooms.ql.lead')}</span>
         </div>

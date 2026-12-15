@@ -63,6 +63,11 @@ export function ClassroomTile({
         <div className="flex items-center gap-2 text-sm text-[rgb(var(--text-primary))]">
           <UserAvatar userId={row.teacherId} role="staff" userName={row.teacherName} size="sm" />
           <span className="truncate">{row.teacherName}</span>
+          {row.teacherLeft && (
+            <span className="inline-flex shrink-0 items-center rounded bg-[rgb(var(--state-warning-bg))] px-1.5 py-0.5 text-2xs font-semibold text-[rgb(var(--state-warning-fg))]">
+              {t('school.classrooms.teacherLeft')}
+            </span>
+          )}
           <span className="flex-1" />
           {meets && <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{meets}</span>}
         </div>

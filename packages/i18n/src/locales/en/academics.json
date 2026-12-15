@@ -4666,6 +4666,9 @@
       },
       "messageTeachers": "Message their teachers",
       "emptyTitle": "No classrooms in {{year}} yet",
+      "teacherLeft": "Teacher left",
+      "teacherLeftBanner": "The class teacher ({{name}}) has left the school. Assign a replacement teacher.",
+      "assignTeacher": "Change teacher",
       "newClassroom": "New classroom",
       "noMatch": "No classroom matches these filters.",
       "notes": {

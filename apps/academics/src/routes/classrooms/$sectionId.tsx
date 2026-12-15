@@ -18,13 +18,15 @@ import {
   LayoutDashboard,
   FileText,
   TrendingUp,
+  AlertTriangle,
   type LucideIcon,
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
+import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
 import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useClassroomStaffWrite } from '../../hooks/useClassroomStaffWrite'
@@ -180,6 +182,12 @@ export function ClassroomDetailPage() {
     schoolId,
     enabled: !!section && !section.subjectArea && !!schoolId,
   })
+  const staffQuery = useSchoolStaff(schoolId, !!section?.primaryTeacherId)
+  const teacherLeft = useMemo(() => {
+    if (!section?.primaryTeacherId) return false
+    const match = flattenStaffData(staffQuery.data).find((s) => s.staffId === section.primaryTeacherId)
+    return Boolean(match?.employmentStatus && ENDED_EMPLOYMENT.has(match.employmentStatus))
+  }, [section?.primaryTeacherId, staffQuery.data])
 
   // One title rule (L-16, S3-20): the breadcrumb names the classroom as the page does, and the
   // subtitle's grade comes only from a course already in hand (that read or the course list).
@@ -329,6 +337,16 @@ export function ClassroomDetailPage() {
       />
 
       {closed && !showClose && <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />}
+      {teacherLeft && !showClose && (
+        <InlineAlert variant="warning" icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />} title={t('school.classrooms.teacherLeft')}>
+          <span className="block">{t('school.classrooms.teacherLeftBanner', { name: section.primaryTeacherName || t('classrooms.card.noTeacherAssigned') })}</span>
+          {schedPerms.edit && !closed && (
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: `/classrooms/${sectionId}/edit` })}>
+              {t('school.classrooms.assignTeacher')}
+            </Button>
+          )}
+        </InlineAlert>
+      )}
 
       {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}
       {!showClose && (

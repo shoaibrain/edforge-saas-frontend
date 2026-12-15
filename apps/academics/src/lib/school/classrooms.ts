@@ -23,6 +23,7 @@ export interface ClassroomRow {
   grades: string[]
   teacherId?: string
   teacherName: string
+  teacherLeft?: boolean
   coTeacherIds: string[]
   enrolled: number
   max: number

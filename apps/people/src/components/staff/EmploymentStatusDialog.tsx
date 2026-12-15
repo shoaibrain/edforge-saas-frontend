@@ -101,8 +101,13 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
     fail(err)
   }
 
+  const leaving = status ? STATUS_CHIP[status].group === 'go' : false
+  const dateError = leaving && staff.hireDate && date && date < staff.hireDate
+    ? t('statusChange.endBeforeStart', { date: format(staff.hireDate, 'medium') })
+    : undefined
+
   useEffect(() => {
-    if (!status || !date) return
+    if (!status || !date || dateError) return
     clear()
     setOpenClassesPrompt(null)
     preview.mutate(
@@ -110,10 +115,10 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
       { onError: (err) => { if (staffRefusal(err, t, name)) refuse(err) } },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the dry run follows the status and the day only
-  }, [status, date])
+  }, [status, date, dateError])
 
   const apply = (confirmOpenClasses?: boolean) => {
-    if (!plan || !status) return
+    if (!plan || !status || dateError) return
     clear()
     setOpenClassesPrompt(null)
     update.mutate(
@@ -154,7 +159,6 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
       ? t('statusChange.sinceSuspended')
       : staff.hireDate ? t('statusChange.sinceWorking', { date: format(staff.hireDate, 'medium') }) : statusLabel(t, staff.employmentStatus)
   const sub = [job, staff.role && teaches(staff.role) ? staff.title : undefined, since].filter(Boolean).join(' · ')
-  const leaving = status ? STATUS_CHIP[status].group === 'go' : false
   const danger = !!plan && takesAccess(plan)
   const lines = plan
     ? [
@@ -187,7 +191,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
           <button type="button" className={OUTLINE} onClick={close}>{t('actions.cancel')}</button>
           <button
             type="button"
-            disabled={!plan || busy}
+            disabled={!plan || busy || Boolean(dateError)}
             onClick={() => apply()}
             className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')}
           >
@@ -223,7 +227,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
         </div>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label={t(leaving ? 'statusChange.lastDay' : mode === 'rehire' ? 'statusChange.from' : mode === 'change' ? 'lifecycle.fields.date' : 'statusChange.from')} required controlId="lifecycle-date">
+        <Field label={t(leaving ? 'statusChange.lastDay' : mode === 'rehire' ? 'statusChange.from' : mode === 'change' ? 'lifecycle.fields.date' : 'statusChange.from')} required controlId="lifecycle-date" error={dateError}>
           <DateInput id="lifecycle-date" value={date} onChange={setDate} calendarSystem={calendar} today={today} />
         </Field>
         {mode === 'rehire' && job ? (
@@ -236,25 +240,32 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
           </Field>
         )}
       </div>
-      {status && date && (
-        preview.isPending ? (
-          <p role="status" className="rounded-xl bg-[rgb(var(--background-primary))] px-3.5 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('statusChange.working')}</p>
-        ) : plan ? (
-          <>
-            {classes.length > 0 && (
-              <Callout tone="warning">
-                {t('statusChange.leadsClasses', { name, count: classes.length, list: moreClasses > 0 ? t('statusChange.classesMore', { list: classList, count: moreClasses }) : classList })}
-              </Callout>
-            )}
-            <WhatHappens title={t('statusChange.whatOn', { date: format(plan.effectiveDate, 'monthDay') })} lines={lines.length ? lines : [{ id: 'none', kind: 'keep', text: t('lifecycle.plan.empty') }]} />
-            {plan.scheduled && <Callout tone="neutral">{plan.effectiveDate === today ? t('lifecycle.plan.serverDayBehind') : t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })}</Callout>}
-          </>
-        ) : preview.isError && !alert ? (
-          <Callout tone="danger">
-            {t('lifecycle.plan.failed')}{' '}
-            <button type="button" className="font-semibold underline" onClick={() => preview.mutate({ staffId: staff.staffId, data: { employmentStatus: status, effectiveDate: date } })}>{t('lifecycle.plan.retry')}</button>
-          </Callout>
-        ) : null
+      {status && date && !dateError && (
+        <div className="min-h-44">
+          {preview.isPending ? (
+            <div role="status" aria-busy="true" aria-label={t('statusChange.working')} className="flex flex-col gap-2.5 rounded-xl bg-[rgb(var(--background-primary))] p-3.5">
+              <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('statusChange.working')}</p>
+              <div className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+            </div>
+          ) : plan ? (
+            <div className="flex flex-col gap-3">
+              {classes.length > 0 && (
+                <Callout tone="warning">
+                  {t('statusChange.leadsClasses', { name, count: classes.length, list: moreClasses > 0 ? t('statusChange.classesMore', { list: classList, count: moreClasses }) : classList })}
+                </Callout>
+              )}
+              <WhatHappens title={t('statusChange.whatOn', { date: format(plan.effectiveDate, 'monthDay') })} lines={lines.length ? lines : [{ id: 'none', kind: 'keep', text: t('lifecycle.plan.empty') }]} />
+              {plan.scheduled && <Callout tone="neutral">{plan.effectiveDate === today ? t('lifecycle.plan.serverDayBehind') : t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })}</Callout>}
+            </div>
+          ) : preview.isError && !alert ? (
+            <Callout tone="danger">
+              {t('lifecycle.plan.failed')}{' '}
+              <button type="button" className="font-semibold underline" onClick={() => preview.mutate({ staffId: staff.staffId, data: { employmentStatus: status, effectiveDate: date } })}>{t('lifecycle.plan.retry')}</button>
+            </Callout>
+          ) : null}
+        </div>
       )}
       </div>
     </Modal>
