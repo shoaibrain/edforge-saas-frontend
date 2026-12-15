@@ -18,17 +18,35 @@ export function suggestExamName({
   yearLabel,
   existing,
   words,
+  gradeSuffix,
+  isWholeSchool,
+  termTypeCount,
 }: {
   type: string
   term?: Pick<Term, 'name' | 'sequence'>
   yearLabel?: string
   existing: readonly string[]
   words: NameWords
+  /** Formatted grade label, e.g. "Grades 9–10" or "Grade 9". Omitted when whole school. */
+  gradeSuffix?: string
+  isWholeSchool?: boolean
+  /** Number of exams of the same type already in this term (for Unit Test 1, 2…). */
+  termTypeCount?: number
 }): string {
   let base: string
-  if (type === 'terminal' && term && words.ordinals[term.sequence - 1]) base = `${words.ordinals[term.sequence - 1]} ${words.typeLabel}`
-  else if (type === 'final' || type === 'send_up' || type === 'pre_board') base = yearLabel ? `${words.typeLabel} ${yearLabel}` : words.typeLabel
-  else base = term ? `${words.typeLabel} · ${term.name}` : words.typeLabel
+  if (type === 'terminal' && term && words.ordinals[term.sequence - 1]) {
+    base = `${words.ordinals[term.sequence - 1]} ${words.typeLabel}`
+  } else if (type === 'unit_test' || type === 'monthly_test') {
+    const n = (termTypeCount ?? 0) + 1
+    base = `${words.typeLabel} ${n}`
+  } else if (type === 'final' || type === 'send_up' || type === 'pre_board') {
+    base = yearLabel ? `${words.typeLabel} ${yearLabel}` : words.typeLabel
+  } else {
+    base = term ? `${term.name} ${words.typeLabel}` : words.typeLabel
+  }
+  if (!isWholeSchool && gradeSuffix) {
+    base = `${base} – ${gradeSuffix}`
+  }
   const taken = new Set(existing.map((n) => n.trim().toLowerCase()))
   if (!taken.has(base.toLowerCase())) return base
   for (let i = 2; i < 50; i++) {

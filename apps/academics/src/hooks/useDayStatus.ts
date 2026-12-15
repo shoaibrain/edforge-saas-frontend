@@ -45,3 +45,26 @@ export function useDayStatus(schoolId: string | null | undefined, day: string, e
   })
   return query.isError ? null : query.data
 }
+
+export type SchoolCalendarDay = LedgerDay
+
+/** Map of ISO date -> school-calendar ledger entry for a date range, or empty map on failure. */
+export function useSchoolCalendarRange(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
+  return useQuery<Map<string, LedgerDay>>({
+    queryKey: ['school-calendar-range', schoolId ?? '', from, to],
+    queryFn: async () => {
+      try {
+        const res = await apiGet<{ days: LedgerDay[] }>('/academics/attendance/school-calendar', { schoolId: schoolId!, from, to })
+        return new Map(res.days.map((d) => [d.date.slice(0, 10), d]))
+      } catch (err) {
+        const status = readApiError(err).status
+        if (status === 404 || status === 403) return new Map()
+        throw err
+      }
+    },
+    enabled: enabled && !!schoolId && !!from && !!to && from <= to,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  })
+}

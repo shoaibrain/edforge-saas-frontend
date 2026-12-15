@@ -35,7 +35,7 @@ export function assertComponentSum(body: { rawScore?: number; componentScores?: 
   if (body.rawScore === undefined || Math.abs(sum - body.rawScore) > 0.001) throw new ComponentSumError(body.rawScore ?? Number.NaN, sum)
 }
 
-const KNOWN = ['EXAM_NOT_SCHEDULED', 'EXAM_LOCKED', COMPONENT_SUM_MISMATCH] as const
+const KNOWN = ['EXAM_NOT_SCHEDULED', 'EXAM_LOCKED', COMPONENT_SUM_MISMATCH, 'SCORE_STUDENT_NOT_IN_EXAM_GRADE'] as const
 export type ScoreErrorCode = (typeof KNOWN)[number]
 
 /**

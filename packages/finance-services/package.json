@@ -9,7 +9,9 @@
     ".": "./src/index.ts",
     "./utils/telemetry": "./src/utils/telemetry.ts"
   },
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -18,7 +20,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.116.0",
+    "@aibrains/shared-types": "^0.118.0",
     "@edforge/api-client": "workspace:*",
     "@edforge/types": "workspace:*",
     "@tanstack/react-query": "^5.60.0"

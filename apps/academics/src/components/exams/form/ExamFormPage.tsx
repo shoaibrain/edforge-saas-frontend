@@ -1,14 +1,9 @@
 /**
- * Create and edit exam as a full page (plan §5.2, ExamForm.dc.html /
- * ExamEdit.dc.html). Six steps on the left, the summary rail on the right.
- *
- * Saving: create posts the exam, then its papers three at a time, then
- * optionally schedules it; a paper that fails does not roll back the exam
- * (no atomic create until B24): the page lands on the edit page listing what
- * did not save. Edit re-reads the exam first and stops if someone else
- * changed it (a client check until B28), patches changed fields only, and
- * applies the paper diff (a parts change creates the new paper first, then
- * deletes the old one, carrying its learning standards; B8).
+ * Create and edit exam as a full page (4 steps):
+ * 1. Kind of exam & term (plain type names with coloured icons)
+ * 2. Who is sitting (layout cards: Whole school / Grade group / One grade + student counts)
+ * 3. Name & dates (auto-filled name from term, type & grades until edited; calendar & overlap warnings)
+ * 4. Papers, timetable & notes (pre-filled grid by grade band, search, presets, bulk apply, timetable preview)
  */
 import { readDomainCode } from '@edforge/api-client/errors'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -30,24 +25,37 @@ import {
   OptionCardGroup,
   SummaryRail,
   SummaryRecord,
+  cn,
   type CheckItem,
   type ErrorSummaryItem,
   type FormStepState,
 } from '@edforge/ui'
 import { Input, Textarea } from '@edforge/ui/forms'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Award, BookOpen, Calendar, ClipboardCheck, FileCheck2, Layers, School, UserCheck } from 'lucide-react'
 import { ExamStatusChip } from '../ExamStatusChip'
 import { ExamGradePicker } from './ExamGradePicker'
 import { PapersEditor } from './PapersEditor'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
+import { useSchoolCalendarRange } from '../../../hooks/useDayStatus'
 import { examKeys, useDeleteExam } from '../../../hooks/useExams'
 import { examCourseKeys } from '../../../hooks/useExamCourses'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
-import { defaultTerm, examLength, findOverlaps } from '../../../lib/exams/dates'
-import { archetypePassPct, gradeListLabel } from '../../../lib/exams/grades'
+import { defaultTerm, examDays, examLength, findOverlaps } from '../../../lib/exams/dates'
+import { archetypePassPct, examGradeGroups, gradeListLabel } from '../../../lib/exams/grades'
 import { suggestExamName } from '../../../lib/exams/name'
-import { diffPapers, eligibleCourses, paperDraftFromSaved, papersFromSource, paperStandards, paperTotals, pickCopySource, sittingOf, type PaperDraft } from '../../../lib/exams/papers'
+import {
+  diffPapers,
+  eligibleCourses,
+  paperDraftFromCourse,
+  paperDraftFromSaved,
+  papersFromSource,
+  paperStandards,
+  paperTotals,
+  pickCopySource,
+  sittingOf,
+  type PaperDraft,
+} from '../../../lib/exams/papers'
 import { dateProblem, formRules, type ExamDraft } from '../../../lib/exams/readiness'
 import { deleteAllowed } from '../../../lib/exams/abilities'
 import { mapLimit } from '../../../lib/exams/paging'
@@ -61,11 +69,23 @@ import {
   transitionExamStatus,
   updateExam,
   updateExamCourse,
+  type ExamCourseWarning,
 } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 /** Papers that did not save on create, shown once on the edit page it lands on. */
 const pendingFailures = new Map<string, ErrorSummaryItem[]>()
+
+type LayoutMode = 'whole' | 'group' | 'one'
+
+const TYPE_STYLE: Record<string, { icon: typeof ClipboardCheck; bg: string; fg: string }> = {
+  unit_test: { icon: ClipboardCheck, bg: 'bg-[rgb(var(--tint-teal-bg))]', fg: 'text-[rgb(var(--tint-ink))]' },
+  monthly_test: { icon: Calendar, bg: 'bg-[rgb(var(--state-info-bg))]', fg: 'text-[rgb(var(--state-info-fg))]' },
+  terminal: { icon: BookOpen, bg: 'bg-[rgb(var(--tint-gold-bg))]', fg: 'text-[rgb(var(--tint-gold-fg))]' },
+  send_up: { icon: FileCheck2, bg: 'bg-[rgb(var(--state-warning-bg))]', fg: 'text-[rgb(var(--state-warning-fg))]' },
+  pre_board: { icon: Layers, bg: 'bg-[rgb(var(--state-info-bg))]', fg: 'text-[rgb(var(--state-info-fg))]' },
+  final: { icon: Award, bg: 'bg-[rgb(var(--state-success-bg))]', fg: 'text-[rgb(var(--state-success-fg))]' },
+}
 
 export interface ExamFormPageProps {
   ctx: ExamsContext
@@ -106,10 +126,19 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     description: exam?.description ?? '',
   })
   const [draft, setDraft] = useState(initial.current)
+  const [nameEdited, setNameEdited] = useState(isEdit)
+  const [layout, setLayout] = useState<LayoutMode>(() => {
+    const g = exam?.gradeLevels ?? []
+    if (g.length === 1) return 'one'
+    if (g.length > 0 && g.length === ctx.gradeChoices.length) return 'whole'
+    return 'group'
+  })
+  const untickedRef = useRef<Set<string>>(new Set())
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [serverErrors, setServerErrors] = useState<ErrorSummaryItem[]>(() => (exam ? (pendingFailures.get(exam.examId) ?? []) : []))
+  const [serverWarnings, setServerWarnings] = useState<Map<string, ExamCourseWarning[]>>(() => new Map())
   const [askDiscard, setAskDiscard] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -119,8 +148,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     if (exam) pendingFailures.delete(exam.examId)
   }, [exam])
 
-  // Course grades arrive after the papers: fill them in once (a no-op returns
-  // the same draft, so this never loops).
+  // Course grades arrive after the papers: fill them in once (a no-op returns the same draft).
   useEffect(() => {
     if (courses.length === 0) return
     setDraft((d) => {
@@ -150,13 +178,120 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   const day = (d: string) => (d ? formatSchoolDate(d, 'medium', { calendar: ctx.calendar, language: ctx.lang }) : '—')
   const otherCal = (d: string) => (d && ctx.bs ? formatSchoolDate(d, 'medium', { calendar: 'gregorian', language: ctx.lang }) : '')
   const gl = (codes: readonly string[]) => gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel)
+
+  const allSchoolGradeValues = useMemo(() => ctx.gradeChoices.map((g) => g.value), [ctx.gradeChoices])
+  const isWholeSchool = allSchoolGradeValues.length > 0 && draft.grades.length === allSchoolGradeValues.length
+
   const ordinals = ['1', '2', '3', '4'].map((n) => t(`examModule.ordinals.${n}`))
-  const suggestion = suggestExamName({ type: draft.type, term, yearLabel: ctx.yearLabel, existing: yearExams.filter((e) => e.examId !== exam?.examId).map((e) => e.examName), words: { ordinals, typeLabel: t(`examModule.typeLabels.${draft.type}`) } })
+  const termTypeCount = useMemo(
+    () => yearExams.filter((e) => e.examId !== exam?.examId && e.termId === draft.termId && e.examType === draft.type).length,
+    [yearExams, exam?.examId, draft.termId, draft.type],
+  )
+  const gradeSuffix = useMemo(() => {
+    if (draft.grades.length === 0 || isWholeSchool) return ''
+    const label = gl(draft.grades)
+    return draft.grades.length === 1 ? k('nameGradeSingle', { grade: label }) : k('nameGradesMulti', { grades: label })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.grades, isWholeSchool, ctx.gradeOrder])
+
+  const suggestion = suggestExamName({
+    type: draft.type,
+    term,
+    yearLabel: ctx.yearLabel,
+    existing: yearExams.filter((e) => e.examId !== exam?.examId).map((e) => e.examName),
+    words: { ordinals, typeLabel: t(`examModule.typeLabels.${draft.type}`) },
+    gradeSuffix,
+    isWholeSchool,
+    termTypeCount,
+  })
+
+  // Auto-fill exam name on create until the admin manually edits it.
+  useEffect(() => {
+    if (isEdit || nameEdited || !suggestion) return
+    setDraft((d) => (d.name === suggestion ? d : { ...d, name: suggestion }))
+  }, [isEdit, nameEdited, suggestion])
+
+  // On create, pre-add all eligible courses for the chosen grades (unless the user unticked them).
+  useEffect(() => {
+    if (isEdit || courses.length === 0) return
+    setDraft((d) => {
+      if (d.grades.length === 0) {
+        return d.papers.length === 0 ? d : { ...d, papers: [] }
+      }
+      const nextEligible = eligibleCourses(courses, d.grades, [])
+      const eligibleIds = new Set(nextEligible.map((e) => e.course.courseId))
+      const kept = d.papers.filter((p) => eligibleIds.has(p.courseId))
+      const keptIds = new Set(kept.map((p) => p.courseId))
+      const added = nextEligible
+        .filter((e) => !keptIds.has(e.course.courseId) && !untickedRef.current.has(e.course.courseId))
+        .map((e) => paperDraftFromCourse(e.course, passPct))
+      if (kept.length === d.papers.length && added.length === 0) return d
+      return { ...d, papers: [...kept, ...added] }
+    })
+  }, [isEdit, courses, draft.grades, passPct])
+
+  const handlePapersChange = (next: PaperDraft[]) => {
+    const nextIds = new Set(next.map((p) => p.courseId))
+    for (const p of draft.papers) {
+      if (!nextIds.has(p.courseId)) untickedRef.current.add(p.courseId)
+    }
+    for (const p of next) untickedRef.current.delete(p.courseId)
+    set({ papers: next })
+  }
+
+  const calendarQuery = useSchoolCalendarRange(
+    ctx.schoolId,
+    draft.startDate,
+    draft.endDate,
+    !!ctx.schoolId && !!draft.startDate && !!draft.endDate && !dp,
+  )
+  const calendarDays = calendarQuery.data
+  const nonSchoolExamDays = useMemo(() => {
+    if (!calendarDays || calendarDays.size === 0 || !draft.startDate || !draft.endDate || dp) return { closedCount: 0, totalDays: 0, allClosed: false }
+    const days = examDays(draft.startDate, draft.endDate)
+    const closedCount = days.filter((d) => calendarDays.get(d)?.isInstructionalDay === false).length
+    return { closedCount, totalDays: days.length, allClosed: days.length > 0 && closedCount === days.length }
+  }, [calendarDays, draft.startDate, draft.endDate, dp])
+
   const duplicate = yearExams.some((e) => e.examId !== exam?.examId && e.examName.trim().toLowerCase() === draft.name.trim().toLowerCase())
   const overlaps = findOverlaps({ examId: exam?.examId, startDate: draft.startDate, endDate: draft.endDate, gradeLevels: draft.grades }, yearExams)
   const secondFinal = draft.type === 'final' && yearExams.some((e) => e.examId !== exam?.examId && e.examType === 'final' && (e.gradeLevels ?? []).some((g) => draft.grades.includes(g)))
   const eligible = eligibleCourses(courses, draft.grades, draft.papers)
   const sourceExam = mode === 'create' ? (prefill?.copyFrom ? yearExams.find((e) => e.examId === prefill.copyFrom) : pickCopySource(yearExams, draft.grades, draft.type, exam?.examId)) : undefined
+
+  const selectedStudentsCount = useMemo(() => {
+    if (!ctx.studentsByGrade) return null
+    return draft.grades.reduce((sum, g) => sum + (ctx.studentsByGrade?.[g] ?? 0), 0)
+  }, [ctx.studentsByGrade, draft.grades])
+
+  const totalSchoolStudents = useMemo(() => {
+    if (!ctx.studentsByGrade) return null
+    return allSchoolGradeValues.reduce((sum, g) => sum + (ctx.studentsByGrade?.[g] ?? 0), 0)
+  }, [ctx.studentsByGrade, allSchoolGradeValues])
+
+  const gradeGroups = useMemo(() => examGradeGroups(ctx.gradeChoices), [ctx.gradeChoices])
+  const archetypeKey = ctx.archetype === 'PABSON' ? 'PABSON' : 'GENERIC'
+
+  const handleLayoutChange = (nextLayout: LayoutMode) => {
+    setLayout(nextLayout)
+    if (nextLayout === 'whole') {
+      set({ grades: allSchoolGradeValues })
+    } else if (nextLayout === 'one' && draft.grades.length > 1) {
+      set({ grades: draft.grades.slice(0, 1) })
+    }
+  }
+
+  const handleGradesChange = (nextGrades: string[]) => {
+    if (layout === 'one' && nextGrades.length > 1) {
+      const added = nextGrades.find((g) => !draft.grades.includes(g))
+      set({ grades: added ? [added] : nextGrades.slice(-1) })
+      return
+    }
+    if (nextGrades.length === allSchoolGradeValues.length && allSchoolGradeValues.length > 1) setLayout('whole')
+    else if (nextGrades.length === 1 && layout === 'whole') setLayout('one')
+    else if (nextGrades.length > 1 && layout === 'whole') setLayout('group')
+    set({ grades: nextGrades })
+  }
 
   const copyPapers = async () => {
     if (!sourceExam) return
@@ -164,7 +299,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     try {
       const src = await getExamCourses(sourceExam.examId, ctx.schoolId)
       const copied = papersFromSource(src.items, eligible, passPct)
-      set({ papers: [...draft.papers, ...copied] })
+      handlePapersChange([...draft.papers, ...copied])
       toast.success(k('papers.copied', { count: copied.length }))
     } catch (error) {
       toast.error(parseApiError(error).message)
@@ -180,9 +315,9 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   }
   const errorItems: ErrorSummaryItem[] = tried
     ? [
-        ...(draft.name.trim().length < 2 ? [{ fieldId: 'exam-name', message: k('errors.name') }] : []),
         ...(!draft.type || !ctx.pattern.includes(draft.type) ? [{ fieldId: 'sec-type', message: k('errors.type') }] : []),
         ...(draft.grades.length === 0 ? [{ fieldId: 'sec-grades', message: k('errors.grades') }] : []),
+        ...(draft.name.trim().length < 2 ? [{ fieldId: 'exam-name', message: k('errors.name') }] : []),
         ...(dp ? [{ fieldId: 'exam-start', message: dp === 'outside' ? k('errors.outside', { term: term?.name ?? '' }) : k(`errors.${dp}`) }] : []),
         ...(rules.checks.find((c) => c.id === 'parts')?.status === 'error' ? [{ fieldId: 'sec-subjects', message: k('errors.parts') }] : []),
       ]
@@ -241,13 +376,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
       })
       const failures: ErrorSummaryItem[] = []
+      const warningsMap = new Map<string, ExamCourseWarning[]>()
       await mapLimit(draft.papers, 3, async (p) => {
         try {
-          await createExamCourse(created.examId, papersPayload(p))
+          const res = await createExamCourse(created.examId, papersPayload(p))
+          if (res.warnings?.length) warningsMap.set(p.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(p, error))
         }
       })
+      if (warningsMap.size > 0) setServerWarnings(warningsMap)
       if (failures.length) {
         pendingFailures.set(created.examId, failures)
         toast.error(k('saved.partial', { count: failures.length }))
@@ -256,6 +394,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       }
       if (schedule) await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled')
       toast.success(schedule ? k('saved.scheduled') : k('saved.draft'))
+      if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
       await finish(created.examId, 'detail')
     } catch (error) {
       examError(error)
@@ -286,7 +425,6 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         if (draft.type !== i0.type) data.examType = draft.type as UpdateExamDto['examType']
         if (JSON.stringify(draft.grades) !== JSON.stringify(i0.grades)) data.gradeLevels = draft.grades
       }
-      // A paper sat outside the new dates would refuse the date move (409 EXAM_DATES_EXCLUDE_SITTINGS): clear its day first, then re-send it below.
       const stranded = new Set(
         data.startDate !== undefined || data.endDate !== undefined
           ? savedPapers.filter((p) => { const d = sittingOf(p).sittingDate; return !!d && (d < draft.startDate || d > draft.endDate) }).map((p) => p.examCourseId)
@@ -297,23 +435,27 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       const base = savedPapers.map((p) => (stranded.has(p.examCourseId) ? { ...p, sittingDate: undefined, startTime: undefined, endTime: undefined } : p))
       const diff = diffPapers(base, draft.papers)
       const failures: ErrorSummaryItem[] = []
+      const warningsMap = new Map<string, ExamCourseWarning[]>()
       await mapLimit(diff.create, 3, async (p) => {
         try {
-          await createExamCourse(exam.examId, papersPayload(p))
+          const res = await createExamCourse(exam.examId, papersPayload(p))
+          if (res.warnings?.length) warningsMap.set(p.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(p, error))
         }
       })
       for (const u of diff.update) {
         try {
-          await updateExamCourse(exam.examId, u.examCourseId, u.data as UpdateExamCourseDto)
+          const res = await updateExamCourse(exam.examId, u.examCourseId, u.data as UpdateExamCourseDto)
+          if (res.warnings?.length) warningsMap.set(u.draft.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(u.draft, error))
         }
       }
       for (const r of diff.replace) {
         try {
-          await createExamCourse(exam.examId, papersPayload({ ...r.draft, learningStandardIds: paperStandards(r.old) }))
+          const res = await createExamCourse(exam.examId, papersPayload({ ...r.draft, learningStandardIds: paperStandards(r.old) }))
+          if (res.warnings?.length) warningsMap.set(r.draft.courseId, res.warnings)
           await deleteExamCourse(exam.examId, r.old.examCourseId)
         } catch (error) {
           failures.push(failureItem(r.draft, error))
@@ -326,14 +468,15 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: old.courseName ?? old.courseCode ?? '', reason: parseApiError(error).message }) })
         }
       }
+      if (warningsMap.size > 0) setServerWarnings(warningsMap)
       if (failures.length) {
         setServerErrors(failures)
         await queryClient.invalidateQueries({ queryKey: examCourseKeys.list(exam.examId) })
-        // Some papers may have saved: the list's `papersTotal` is stale (read again on the next visit).
         await queryClient.invalidateQueries({ queryKey: examKeys.all, refetchType: 'none' })
         return
       }
       toast.success(k('saved.changes'))
+      if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
       await finish(exam.examId, 'detail')
     } catch (error) {
       examError(error)
@@ -416,7 +559,12 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                     {draft.type && <ExamStatusChip status="closed" label={typeLabel(draft.type)} />}
                     {term && <ExamStatusChip status="scheduled" label={term.name} />}
                   </span>
-                  <span>{draft.grades.length ? k('rail.grades', { grades: gl(draft.grades) }) : k('rail.noGrades')}</span>
+                  <span>
+                    {draft.grades.length ? k('rail.grades', { grades: gl(draft.grades) }) : k('rail.noGrades')}
+                    {selectedStudentsCount !== null && draft.grades.length > 0
+                      ? ` · ${k('grades.studentCount', { count: selectedStudentsCount, value: formatNumber(selectedStudentsCount) })}`
+                      : ''}
+                  </span>
                   {range && <span>{range.primary}</span>}
                   <span>{k('rail.papers', { count: draft.papers.length, marks: formatNumber(totalMarks) })}</span>
                 </div>
@@ -445,7 +593,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                   </Button>
                   {!isEdit && ctx.perms.transition && (
                     <Button type="button" variant="outline" disabled={saving || rules.scheduleBlocked} aria-describedby={rules.scheduleBlocked ? scheduleReasonId : undefined} onClick={() => saveCreate(true)}>
-                      {k('rail.saveSchedule')}
+                      {k('rail.openForMarks')}
                     </Button>
                   )}
                   <Button type="button" variant="ghost" onClick={cancel} disabled={saving}>
@@ -467,6 +615,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         >
           {allErrors.length > 0 && <ErrorSummary title={k('errors.summary', { count: allErrors.length })} errors={allErrors} />}
 
+          {/* Step 1: What and when (Type & Term) */}
           <FormStep id="sec-type" number={1} title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {scheduled ? (
               <LockedValue label={k('fields.type')} value={typeLabel(draft.type)} reason={k('locks.type')} />
@@ -477,10 +626,22 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 </p>
                 <OptionCardGroup
                   label={k('fields.type')}
-                 
                   value={draft.type}
                   onChange={(type) => set({ type })}
-                  options={ctx.pattern.map((type) => ({ value: type, title: `${t(`examModule.typeAbbr.${type}`)} · ${typeLabel(type)}`, hint: t(`examModule.typeHints.${type}`) }))}
+                  options={ctx.pattern.map((type) => {
+                    const style = TYPE_STYLE[type] ?? TYPE_STYLE.unit_test!
+                    const Icon = style.icon
+                    return {
+                      value: type,
+                      title: typeLabel(type),
+                      hint: t(`examModule.typeHints.${type}`),
+                      visual: (
+                        <span className={cn('mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg', style.bg, style.fg)}>
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      ),
+                    }
+                  })}
                 />
                 {draft.type === 'final' && <InlineAlert variant="info">{k('finalNote')}</InlineAlert>}
                 {secondFinal && <InlineAlert variant="warning">{k('secondFinal')}</InlineAlert>}
@@ -503,7 +664,6 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.term')}</p>
                 <OptionCardGroup
                   label={k('fields.term')}
-                 
                   value={draft.termId}
                   onChange={(termId) => {
                     const next = ctx.terms.find((tm) => tm.id === termId)
@@ -519,35 +679,138 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             )}
           </FormStep>
 
-          <FormStep id="sec-name" number={2} title={k('steps.name.title')} description={k('steps.name.description')} state={step(['name'])}>
-            <label htmlFor="exam-name" className="text-sm font-medium text-[rgb(var(--text-primary))]">
-              {k('fields.name')} <span aria-hidden="true" className="text-[rgb(var(--state-danger-fg))]">*</span>
-            </label>
-            <Input id="exam-name" value={draft.name} maxLength={200} invalid={tried && draft.name.trim().length < 2} aria-describedby="exam-name-help" onChange={(e) => set({ name: e.target.value })} />
-            <p id="exam-name-help" className="text-xs text-[rgb(var(--text-secondary))]">
-              {tried && draft.name.trim().length < 2 ? <span className="text-[rgb(var(--state-danger-fg))]">{k('errors.name')}</span> : k('nameHelp')}{' '}
-              {suggestion && suggestion !== draft.name && (
-                <button type="button" className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => set({ name: suggestion })}>
-                  {k('useSuggestion', { name: suggestion })}
-                </button>
-              )}
-            </p>
-            {duplicate && <InlineAlert variant="warning">{k('duplicateName')}</InlineAlert>}
-          </FormStep>
+          {/* Step 2: Who is sitting (Layout cards + Grades with student counts) */}
+          <FormStep id="sec-grades" number={2} title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+            {!scheduled && ctx.gradeChoices.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('layout.label')}</p>
+                <OptionCardGroup
+                  label={k('layout.label')}
+                  value={layout}
+                  onChange={(v) => handleLayoutChange(v as LayoutMode)}
+                  options={[
+                    {
+                      value: 'whole',
+                      title: k('layout.wholeTitle'),
+                      hint: totalSchoolStudents !== null
+                        ? k('layout.wholeHintCount', { grades: allSchoolGradeValues.length, students: formatNumber(totalSchoolStudents) })
+                        : k('layout.wholeHint', { grades: allSchoolGradeValues.length }),
+                      visual: (
+                        <span className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[rgb(var(--tint-teal-bg))] text-[rgb(var(--tint-ink))]">
+                          <School className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      ),
+                    },
+                    {
+                      value: 'group',
+                      title: k('layout.groupTitle'),
+                      hint: k('layout.groupHint'),
+                      visual: (
+                        <span className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]">
+                          <Layers className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      ),
+                    },
+                    {
+                      value: 'one',
+                      title: k('layout.oneTitle'),
+                      hint: k('layout.oneHint'),
+                      visual: (
+                        <span className="mt-1 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[rgb(var(--tint-gold-bg))] text-[rgb(var(--tint-gold-fg))]">
+                          <UserCheck className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
+                {layout === 'group' && gradeGroups.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{k('layout.quickGroups')}</span>
+                    {gradeGroups.map(({ group, choices }) => {
+                      const vals = choices.map((c) => c.value)
+                      const active = vals.every((v) => draft.grades.includes(v)) && draft.grades.length === vals.length
+                      const count = ctx.studentsByGrade ? vals.reduce((s, v) => s + (ctx.studentsByGrade?.[v] ?? 0), 0) : null
+                      return (
+                        <button
+                          key={group}
+                          type="button"
+                          onClick={() => set({ grades: vals })}
+                          className={cn(
+                            'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                            active
+                              ? 'border-[rgb(var(--tint-border))] bg-[rgb(var(--tint-bg))] text-[rgb(var(--tint-ink))]'
+                              : 'border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
+                          )}
+                        >
+                          {t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
+                          {count !== null && count > 0 ? ` (${formatNumber(count)})` : ''}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
-          <FormStep id="sec-grades" number={3} title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])}>
             {ctx.gradeChoices.length === 0 && !ctx.gradesLoading ? (
               <InlineAlert variant="warning" title={k('noGradesTitle')}>
                 {k('noGradesBody')}
               </InlineAlert>
             ) : (
-              <ExamGradePicker choices={ctx.gradeChoices} value={draft.grades} onChange={(grades) => set({ grades })} archetype={ctx.archetype} locked={scheduled} invalid={tried && draft.grades.length === 0} />
+              <ExamGradePicker
+                choices={ctx.gradeChoices}
+                value={draft.grades}
+                onChange={handleGradesChange}
+                archetype={ctx.archetype}
+                studentsByGrade={ctx.studentsByGrade}
+                locked={scheduled}
+                invalid={tried && draft.grades.length === 0}
+              />
             )}
-            {draft.grades.length > 0 && !scheduled && <p className="text-sm text-[rgb(var(--text-secondary))]">{k('gradesChosen', { grades: gl(draft.grades) })}</p>}
+            {draft.grades.length > 0 && !scheduled && (
+              <p className="text-sm text-[rgb(var(--text-secondary))]">
+                {k('gradesChosen', { grades: gl(draft.grades) })}
+                {selectedStudentsCount !== null && ` · ${k('grades.studentCount', { count: selectedStudentsCount, value: formatNumber(selectedStudentsCount) })}`}
+              </p>
+            )}
           </FormStep>
 
-          <FormStep id="sec-dates" number={4} title={k('steps.dates.title')} description={k('steps.dates.description', { term: term?.name ?? '' })} state={step(['dates'])}>
-            <div className="grid gap-4 md:grid-cols-3">
+          {/* Step 3: Name & Dates */}
+          <FormStep id="sec-name" number={3} title={k('steps.nameDates.title')} description={k('steps.nameDates.description', { term: term?.name ?? '' })} state={step(['name', 'dates'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="exam-name" className="text-sm font-medium text-[rgb(var(--text-primary))]">
+                {k('fields.name')} <span aria-hidden="true" className="text-[rgb(var(--state-danger-fg))]">*</span>
+              </label>
+              <Input
+                id="exam-name"
+                value={draft.name}
+                maxLength={200}
+                invalid={tried && draft.name.trim().length < 2}
+                aria-describedby="exam-name-help"
+                onChange={(e) => {
+                  setNameEdited(true)
+                  set({ name: e.target.value })
+                }}
+              />
+              <p id="exam-name-help" className="text-xs text-[rgb(var(--text-secondary))]">
+                {tried && draft.name.trim().length < 2 ? <span className="text-[rgb(var(--state-danger-fg))]">{k('errors.name')}</span> : k('nameHelp')}{' '}
+                {suggestion && suggestion !== draft.name && (
+                  <button
+                    type="button"
+                    className="font-semibold text-[rgb(var(--tint-ink))] hover:underline"
+                    onClick={() => {
+                      setNameEdited(false)
+                      set({ name: suggestion })
+                    }}
+                  >
+                    {k('useSuggestion', { name: suggestion })}
+                  </button>
+                )}
+              </p>
+              {duplicate && <InlineAlert variant="warning">{k('duplicateName')}</InlineAlert>}
+            </div>
+
+            <div id="sec-dates" className="grid gap-4 pt-2 md:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="exam-start" className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.first')}</label>
                 {ctx.bs ? (
@@ -575,23 +838,35 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             ) : (
               !dp && term && <p className="text-sm text-[rgb(var(--state-success-fg))]">{k('insideTerm', { term: term.name })}</p>
             )}
+            {nonSchoolExamDays.allClosed && (
+              <InlineAlert variant="warning">{k('allDaysClosedWarning')}</InlineAlert>
+            )}
+            {!nonSchoolExamDays.allClosed && nonSchoolExamDays.closedCount > 0 && (
+              <InlineAlert variant="info">{k('someDaysClosedNote', { count: nonSchoolExamDays.closedCount })}</InlineAlert>
+            )}
             {overlaps.length > 0 && <InlineAlert variant="warning">{k('overlap', { name: overlaps[0]?.examName ?? '', count: overlaps.length })}</InlineAlert>}
           </FormStep>
 
-          <FormStep id="sec-subjects" number={5} title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])}>
+          {/* Step 4: Papers, timetable & notes */}
+          <FormStep id="sec-subjects" number={4} title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {coursesQuery.isLoading ? (
               <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('papers.loadingCourses')}</p>
             ) : (
               <PapersEditor
                 papers={draft.papers}
-                onChange={(papers) => set({ papers })}
+                onChange={handlePapersChange}
                 courses={courses}
                 grades={draft.grades}
                 gradeOrder={ctx.gradeOrder}
                 gradeLabel={ctx.gradeLabel}
+                archetype={ctx.archetype}
                 passPct={passPct}
+                policyName={ctx.policy?.policyName}
                 exam={draft.startDate && draft.endDate ? { startDate: draft.startDate, endDate: draft.endDate } : undefined}
                 dayLabel={day}
+                calendarDays={calendarDays}
+                shifts={ctx.shifts}
+                serverWarnings={serverWarnings}
                 withMarks={withMarks ?? new Set()}
                 copySource={sourceExam && draft.grades.length > 0 ? { name: sourceExam.examName, onCopy: copyPapers, busy: copying } : undefined}
               />
@@ -600,11 +875,12 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             {rules.checks.find((c) => c.id === 'papers')?.status !== 'ok' && draft.grades.length > 0 && draft.papers.length > 0 && (
               <p className="text-sm text-[rgb(var(--state-warning-fg))]">{k('papers.uncovered')}</p>
             )}
-          </FormStep>
-
-          <FormStep id="sec-notes" number={6} title={k('steps.notes.title')} description={k('steps.notes.description')} optionalLabel={k('optional')}>
-            <label htmlFor="exam-notes" className="sr-only">{k('steps.notes.title')}</label>
-            <Textarea id="exam-notes" rows={3} maxLength={2000} value={draft.description} placeholder={k('notesPlaceholder')} onChange={(e) => set({ description: e.target.value })} />
+            <div id="sec-notes" className="flex flex-col gap-1.5 border-t border-[rgb(var(--border-secondary))] pt-4">
+              <label htmlFor="exam-notes" className="text-sm font-medium text-[rgb(var(--text-primary))]">
+                {k('steps.notes.title')} <span className="text-xs font-normal text-[rgb(var(--text-tertiary))]">({k('optional')})</span>
+              </label>
+              <Textarea id="exam-notes" rows={3} maxLength={2000} value={draft.description} placeholder={k('notesPlaceholder')} onChange={(e) => set({ description: e.target.value })} />
+            </div>
           </FormStep>
 
           {canDelete && (

@@ -36,10 +36,13 @@ export interface PublishState {
   finished: boolean
   /** EXM-2: cards with no remark or conduct, when the run stopped to ask. */
   missingRemarks: number | null
+  /** #1870: marks still missing on publish, when the run stopped to ask. */
+  missingMarks: number | null
 }
 
 export interface PublishOptions {
   acknowledgeIncompleteRemarks?: boolean
+  acknowledgeMissingMarks?: boolean
 }
 
 export interface PublishResult {
@@ -48,6 +51,8 @@ export interface PublishResult {
   total: number
   /** Set when the run stopped before publishing to ask about cards missing a remark or conduct. */
   missingRemarks?: number
+  /** #1870: set when the run stopped to ask about missing marks. */
+  missingMarks?: number
 }
 
 export type PublishRefusal = 'final' | 'notReady'
@@ -71,7 +76,11 @@ export const defaultPublishDeps: PublishDeps = {
   readCards: async (examId, schoolId) => (await readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), 100)).items,
   readCard: (card) => getResultCard(card.cardId, card.enrollmentId),
   publishCard: (card) => publishResultCard(card.cardId, card.enrollmentId),
-  publishExam: (examId, schoolId, opts) => transitionExamStatus(examId, schoolId, 'published', undefined, { acknowledgeIncompleteRemarks: opts?.acknowledgeIncompleteRemarks }),
+  publishExam: (examId, schoolId, opts) =>
+    transitionExamStatus(examId, schoolId, 'published', undefined, {
+      acknowledgeIncompleteRemarks: opts?.acknowledgeIncompleteRemarks,
+      acknowledgeMissingMarks: opts?.acknowledgeMissingMarks,
+    }),
 }
 
 /** The loop itself, testable without React. Returns whether the exam ended Published. */
@@ -110,16 +119,20 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
   )
   if (failed || done < total) return { ok: false, done, total }
   try {
-    await deps.publishExam(exam.examId, exam.schoolId, opts.acknowledgeIncompleteRemarks ? { acknowledgeIncompleteRemarks: true } : undefined)
+    await deps.publishExam(exam.examId, exam.schoolId, {
+      ...(opts.acknowledgeIncompleteRemarks ? { acknowledgeIncompleteRemarks: true } : {}),
+      ...(opts.acknowledgeMissingMarks ? { acknowledgeMissingMarks: true } : {}),
+    })
   } catch (error) {
     const refusal = transitionRefusal(error)
     if (refusal?.kind === 'incompleteRemarks' && !opts.acknowledgeIncompleteRemarks) return { ok: false, done, total, missingRemarks: refusal.missing ?? missingRemarks(cards) }
+    if (refusal?.kind === 'missingMarks' && !opts.acknowledgeMissingMarks) return { ok: false, done, total, missingMarks: refusal.marksLeft ?? 0 }
     throw error
   }
   return { ok: true, done, total }
 }
 
-const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null }
+const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null, missingMarks: null }
 
 export function usePublishExam(exam: ExamResponseDto | undefined, injected?: PublishDeps) {
   const bulk = useAcadFlag('acadExamReads')
@@ -128,11 +141,20 @@ export function usePublishExam(exam: ExamResponseDto | undefined, injected?: Pub
   const [state, setState] = useState<PublishState>(IDLE)
   const run = useCallback(async (opts: PublishOptions = {}): Promise<PublishResult> => {
     if (!exam) return { ok: false, done: 0, total: 0 }
-    setState((s) => ({ ...s, running: true, failed: false, missingRemarks: null }))
+    setState((s) => ({ ...s, running: true, failed: false, missingRemarks: null, missingMarks: null }))
     try {
       const r = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })), opts)
-      const asking = r.missingRemarks !== undefined
-      setState({ running: false, done: r.done, total: r.total, failed: !r.ok && !asking, finished: r.ok, missingRemarks: asking ? (r.missingRemarks ?? 0) : null })
+      const askingRemarks = r.missingRemarks !== undefined
+      const askingMarks = r.missingMarks !== undefined
+      setState({
+        running: false,
+        done: r.done,
+        total: r.total,
+        failed: !r.ok && !askingRemarks && !askingMarks,
+        finished: r.ok,
+        missingRemarks: askingRemarks ? (r.missingRemarks ?? 0) : null,
+        missingMarks: askingMarks ? (r.missingMarks ?? 0) : null,
+      })
       return r
     } catch {
       setState((s) => ({ ...s, running: false, failed: true }))
