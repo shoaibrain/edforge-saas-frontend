@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, CalendarClock, Copy, Search } from 'lucide-react'
 import type { CourseResponseDto } from '@aibrains/shared-types'
-import { BandAction, EmptyState, InlineAlert, SchedulePreview, Switch, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { BandAction, EmptyState, InlineAlert, SchedulePreview, Switch, cn } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import {
   MARK_PRESETS,
@@ -57,7 +57,6 @@ export interface PapersEditorProps {
   serverWarnings?: ReadonlyMap<string, readonly ExamCourseWarning[]>
 }
 
-const TH = 'px-2 py-2 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const NUM = 'w-16 text-right tabular-nums'
 
 const BAND_ACCENT: Record<GradeGroup, string> = {
@@ -193,7 +192,7 @@ export function PapersEditor({
   const total = papers.reduce((n, p) => n + (p.split ? p.thFull + p.prFull : p.full), 0)
   const addable = eligibleCourses(courses, grades, papers)
 
-  const renderPaperCells = (p: PaperDraft, isDup: boolean) => {
+  const renderPaperCard = (p: PaperDraft, isDup: boolean) => {
     const marks = !!p.examCourseId && withMarks.has(p.examCourseId)
     const errors = paperErrors(p, exam)
     const markErrors = errors.filter((e) => e !== 'sittingTimes' && e !== 'sittingOutside')
@@ -216,8 +215,8 @@ export function PapersEditor({
     ]
 
     return (
-      <>
-        <TableCell className="px-2 py-2.5">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col">
           <span className="flex flex-wrap items-center gap-1.5">
             <b className="font-semibold text-[rgb(var(--text-primary))]">{p.courseName}</b>
             {isDup && p.courseGrades.length > 0 && (
@@ -242,99 +241,10 @@ export function PapersEditor({
               {w.text}
             </span>
           ))}
-        </TableCell>
-        <TableCell className="px-2 py-2.5">
-          <Switch
-            size="sm"
-            checked={p.split}
-            disabled={dis || marks}
-            aria-label={k('splitAria', { name: p.courseName })}
-            onChange={(on) =>
-              update(
-                p.key,
-                on
-                  ? { split: true, ...splitDefaults(p.full, passPct) }
-                  : { split: false, full: p.thFull + p.prFull, pass: p.thPass + p.prPass },
-              )
-            }
-          />
-        </TableCell>
-        <TableCell className="px-2 py-2.5 text-right">
-          <span className="inline-flex items-center gap-1">
-            <Input
-              size="sm"
-              inputMode="numeric"
-              className={NUM}
-              disabled={dis || (p.split && marks)}
-              value={show(p.split ? p.thFull : p.full)}
-              aria-label={k(p.split ? 'thFullAria' : 'fullAria', { name: p.courseName })}
-              invalid={markErrors.length > 0}
-              onChange={(e) => {
-                const n = toNum(e.target.value)
-                update(
-                  p.key,
-                  p.split
-                    ? { thFull: n }
-                    : { full: n, pass: Number.isFinite(n) && p.pass > n ? passFor(n, passPct) : p.pass },
-                )
-              }}
-            />
-            <span aria-hidden="true">/</span>
-            <Input
-              size="sm"
-              inputMode="numeric"
-              className={NUM}
-              disabled={dis || (p.split && marks)}
-              value={show(p.split ? p.thPass : p.pass)}
-              aria-label={k(p.split ? 'thPassAria' : 'passAria', { name: p.courseName })}
-              invalid={markErrors.length > 0}
-              onChange={(e) => update(p.key, p.split ? { thPass: toNum(e.target.value) } : { pass: toNum(e.target.value) })}
-            />
-          </span>
-        </TableCell>
-        <TableCell className="px-2 py-2.5 text-right">
-          {p.split ? (
-            <span className="inline-flex items-center gap-1">
-              <Input
-                size="sm"
-                inputMode="numeric"
-                className={NUM}
-                disabled={dis || marks}
-                value={show(p.prFull)}
-                aria-label={k('prFullAria', { name: p.courseName })}
-                invalid={markErrors.length > 0}
-                onChange={(e) => update(p.key, { prFull: toNum(e.target.value) })}
-              />
-              <span aria-hidden="true">/</span>
-              <Input
-                size="sm"
-                inputMode="numeric"
-                className={NUM}
-                disabled={dis || marks}
-                value={show(p.prPass)}
-                aria-label={k('prPassAria', { name: p.courseName })}
-                invalid={markErrors.length > 0}
-                onChange={(e) => update(p.key, { prPass: toNum(e.target.value) })}
-              />
-            </span>
-          ) : (
-            <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
-          )}
-        </TableCell>
-        <TableCell className="px-2 py-2.5 text-right">
-          <b className="tabular-nums text-[rgb(var(--text-primary))]">{show(p.split ? p.thFull + p.prFull : p.full) || '—'}</b>
-          {markErrors.length > 0 && (
-            <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k(`error.${markErrors[0]}`)}</span>
-          )}
-        </TableCell>
-        <TableCell className="px-2 py-2.5 text-right">
-          <span className="tabular-nums">{p.creditHours ?? '—'}</span>
-          {p.creditHours !== undefined && p.creditHours === p.courseCredits && (
-            <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('fromCourse')}</span>
-          )}
-        </TableCell>
+        </div>
         {exam && (
-          <TableCell className="min-w-56 px-2 py-2.5">
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('sitting')}</span>
             <span className="flex flex-col gap-1">
               <select
                 className="h-8 w-full rounded-lg border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] px-2 text-sm disabled:opacity-60"
@@ -390,9 +300,107 @@ export function PapersEditor({
                 <span className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k(`error.${sitErrors[0]}`)}</span>
               )}
             </span>
-          </TableCell>
+          </div>
         )}
-      </>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('full')}</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="flex items-center gap-2">
+              {p.split && <span className="w-20 text-sm text-[rgb(var(--text-secondary))]">{k('theory')}</span>}
+          <span className="inline-flex items-center gap-1">
+            <Input
+              size="sm"
+              inputMode="numeric"
+              className={NUM}
+              disabled={dis || (p.split && marks)}
+              value={show(p.split ? p.thFull : p.full)}
+              aria-label={k(p.split ? 'thFullAria' : 'fullAria', { name: p.courseName })}
+              invalid={markErrors.length > 0}
+              onChange={(e) => {
+                const n = toNum(e.target.value)
+                update(
+                  p.key,
+                  p.split
+                    ? { thFull: n }
+                    : { full: n, pass: Number.isFinite(n) && p.pass > n ? passFor(n, passPct) : p.pass },
+                )
+              }}
+            />
+            <span aria-hidden="true">/</span>
+            <Input
+              size="sm"
+              inputMode="numeric"
+              className={NUM}
+              disabled={dis || (p.split && marks)}
+              value={show(p.split ? p.thPass : p.pass)}
+              aria-label={k(p.split ? 'thPassAria' : 'passAria', { name: p.courseName })}
+              invalid={markErrors.length > 0}
+              onChange={(e) => update(p.key, p.split ? { thPass: toNum(e.target.value) } : { pass: toNum(e.target.value) })}
+            />
+          </span>
+            </span>
+            {p.split && (
+              <span className="flex items-center gap-2">
+                <span className="w-20 text-sm text-[rgb(var(--text-secondary))]">{k('practical')}</span>
+            <span className="inline-flex items-center gap-1">
+              <Input
+                size="sm"
+                inputMode="numeric"
+                className={NUM}
+                disabled={dis || marks}
+                value={show(p.prFull)}
+                aria-label={k('prFullAria', { name: p.courseName })}
+                invalid={markErrors.length > 0}
+                onChange={(e) => update(p.key, { prFull: toNum(e.target.value) })}
+              />
+              <span aria-hidden="true">/</span>
+              <Input
+                size="sm"
+                inputMode="numeric"
+                className={NUM}
+                disabled={dis || marks}
+                value={show(p.prPass)}
+                aria-label={k('prPassAria', { name: p.courseName })}
+                invalid={markErrors.length > 0}
+                onChange={(e) => update(p.key, { prPass: toNum(e.target.value) })}
+              />
+            </span>
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-[rgb(var(--text-primary))]">
+          <Switch
+            size="sm"
+            checked={p.split}
+            disabled={dis || marks}
+            aria-label={k('splitAria', { name: p.courseName })}
+            onChange={(on) =>
+              update(
+                p.key,
+                on
+                  ? { split: true, ...splitDefaults(p.full, passPct) }
+                  : { split: false, full: p.thFull + p.prFull, pass: p.thPass + p.prPass },
+              )
+            }
+          />
+              {k('split')}
+            </label>
+            <span className="text-sm text-[rgb(var(--text-secondary))]">
+              {k('full')}: <b className="tabular-nums text-[rgb(var(--text-primary))]">{show(p.split ? p.thFull + p.prFull : p.full) || '—'}</b>
+          {markErrors.length > 0 && (
+            <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k(`error.${markErrors[0]}`)}</span>
+          )}
+            </span>
+          </div>
+          <span className="text-sm text-[rgb(var(--text-secondary))]">
+            {k('credits')}: <span className="tabular-nums">{p.creditHours ?? '—'}</span>
+          {p.creditHours !== undefined && p.creditHours === p.courseCredits && (
+            <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('fromCourse')}</span>
+          )}
+          </span>
+        </div>
+      </div>
     )
   }
 
@@ -526,102 +534,74 @@ export function PapersEditor({
                   )}
                 </div>
 
-                <div className="overflow-x-auto">
-                  <Table className="w-full text-sm">
-                    <TableHeader className="bg-[rgb(var(--background-primary))]">
-                      <TableRow>
-                        <TableHead scope="col" className={cn(TH, 'w-10')}>{k('include')}</TableHead>
-                        <TableHead scope="col" className={TH}>{k('course')}</TableHead>
-                        <TableHead scope="col" className={TH}>{k('split')}</TableHead>
-                        <TableHead scope="col" className={cn(TH, 'text-right')}>{k('theory')}</TableHead>
-                        <TableHead scope="col" className={cn(TH, 'text-right')}>{k('practical')}</TableHead>
-                        <TableHead scope="col" className={cn(TH, 'text-right')}>{k('full')}</TableHead>
-                        <TableHead scope="col" className={cn(TH, 'text-right')}>{k('credits')}</TableHead>
-                        {exam && <TableHead scope="col" className={TH}>{k('sitting')}</TableHead>}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {bandCourses.map((c) => {
-                        const p = paperByCourseId.get(c.courseId)
-                        const hasMarks = !!p?.examCourseId && withMarks.has(p.examCourseId)
-                        const isDup = duplicateNames.has((c.courseName ?? '').trim().toLowerCase())
-                        if (!p) {
-                          return (
-                            <TableRow key={c.courseId} className="border-t border-[rgb(var(--border-secondary))] opacity-70">
-                              <TableCell className="px-2 py-2.5">
-                                <input
-                                  type="checkbox"
-                                  checked={false}
-                                  disabled={locked}
-                                  aria-label={k('includeAria', { name: c.courseName })}
-                                  onChange={(e) => toggleCourse(c, e.target.checked)}
-                                  className="h-4 w-4 rounded border-[rgb(var(--border-primary))]"
-                                />
-                              </TableCell>
-                              <TableCell className="px-2 py-2.5" colSpan={exam ? 7 : 6}>
-                                <span className="flex flex-wrap items-center gap-1.5">
-                                  <span className="font-medium text-[rgb(var(--text-primary))]">{c.courseName}</span>
-                                  {isDup && (c.gradeLevels?.length ?? 0) > 0 && (
-                                    <span className="rounded-md bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs text-[rgb(var(--text-secondary))]">
-                                      {gl(c.gradeLevels ?? [])}
-                                    </span>
-                                  )}
-                                  <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                                    {[c.courseCode, gl(c.gradeLevels ?? [])].filter(Boolean).join(' · ')}
-                                  </span>
-                                </span>
-                              </TableCell>
-                            </TableRow>
-                          )
-                        }
-                        return (
-                          <TableRow key={p.key} className="border-t border-[rgb(var(--border-secondary))] align-top">
-                            <TableCell className="px-2 py-3">
-                              <input
-                                type="checkbox"
-                                checked
-                                disabled={locked || hasMarks}
-                                aria-label={k('includeAria', { name: p.courseName })}
-                                onChange={(e) => toggleCourse(c, e.target.checked)}
-                                className="h-4 w-4 rounded border-[rgb(var(--border-primary))]"
-                              />
-                            </TableCell>
-                            {renderPaperCells(p, isDup)}
-                          </TableRow>
-                        )
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                <ul className="m-0 grid list-none gap-3 p-3 lg:grid-cols-2">
+                  {bandCourses.map((c) => {
+                    const p = paperByCourseId.get(c.courseId)
+                    const hasMarks = !!p?.examCourseId && withMarks.has(p.examCourseId)
+                    const isDup = duplicateNames.has((c.courseName ?? '').trim().toLowerCase())
+                    if (!p) {
+                      return (
+                        <li key={c.courseId} className="flex items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-3 py-2 opacity-80">
+                          <input
+                            type="checkbox"
+                            checked={false}
+                            disabled={locked}
+                            aria-label={k('includeAria', { name: c.courseName })}
+                            onChange={(e) => toggleCourse(c, e.target.checked)}
+                            className="h-5 w-5 rounded border-[rgb(var(--border-primary))]"
+                          />
+                          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-[rgb(var(--text-primary))]">{c.courseName}</span>
+                            {isDup && (c.gradeLevels?.length ?? 0) > 0 && (
+                              <span className="rounded-md bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs text-[rgb(var(--text-secondary))]">
+                                {gl(c.gradeLevels ?? [])}
+                              </span>
+                            )}
+                            <span className="text-sm text-[rgb(var(--text-tertiary))]">
+                              {[c.courseCode, gl(c.gradeLevels ?? [])].filter(Boolean).join(' · ')}
+                            </span>
+                          </span>
+                        </li>
+                      )
+                    }
+                    return (
+                      <li key={p.key} className="flex gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-3">
+                        <input
+                          type="checkbox"
+                          checked
+                          disabled={locked || hasMarks}
+                          aria-label={k('includeAria', { name: p.courseName })}
+                          onChange={(e) => toggleCourse(c, e.target.checked)}
+                          className="mt-1 h-5 w-5 flex-none rounded border-[rgb(var(--border-primary))]"
+                        />
+                        <div className="min-w-0 flex-1">{renderPaperCard(p, isDup)}</div>
+                      </li>
+                    )
+                  })}
+                </ul>
               </div>
             )
           })}
 
           {outsidePapers.length > 0 && (
-            <div className="overflow-x-auto rounded-2xl border border-[rgb(var(--state-danger-border)/0.5)] bg-[rgb(var(--background-secondary))]">
-              <Table className="w-full text-sm">
-                <TableBody>
-                  {outsidePapers.map((p) => {
-                    const hasMarks = !!p.examCourseId && withMarks.has(p.examCourseId)
-                    return (
-                      <TableRow key={p.key} className="border-t border-[rgb(var(--border-secondary))] align-top">
-                        <TableCell className="px-2 py-3">
-                          <input
-                            type="checkbox"
-                            checked
-                            disabled={locked || hasMarks}
-                            aria-label={k('includeAria', { name: p.courseName })}
-                            onChange={() => onChange(papers.filter((x) => x.key !== p.key))}
-                            className="h-4 w-4 rounded border-[rgb(var(--border-primary))]"
-                          />
-                        </TableCell>
-                        {renderPaperCells(p, false)}
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+            <ul className="m-0 grid list-none gap-3 rounded-2xl border border-[rgb(var(--state-danger-border)/0.5)] bg-[rgb(var(--background-secondary))] p-3 lg:grid-cols-2">
+              {outsidePapers.map((p) => {
+                const hasMarks = !!p.examCourseId && withMarks.has(p.examCourseId)
+                return (
+                  <li key={p.key} className="flex gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-3">
+                    <input
+                      type="checkbox"
+                      checked
+                      disabled={locked || hasMarks}
+                      aria-label={k('includeAria', { name: p.courseName })}
+                      onChange={() => onChange(papers.filter((x) => x.key !== p.key))}
+                      className="mt-1 h-5 w-5 flex-none rounded border-[rgb(var(--border-primary))]"
+                    />
+                    <div className="min-w-0 flex-1">{renderPaperCard(p, false)}</div>
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </div>
       )}
