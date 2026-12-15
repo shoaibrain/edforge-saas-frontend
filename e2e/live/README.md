@@ -14,9 +14,10 @@ LIVE_BASE_URL=https://<preview>.vercel.app ...                           # run a
 |---|---|---|
 | `roles-landing` | R1 | every persona lands on its own sidebar; wrong-role pages show Access Denied and the API refuses |
 | `attendance-exams` | R2, FE batch 1 | teacher day view, attendance save and upsert read back through the API, wrong-role write refused, exams list, exam setup form and discard, timetable toggles |
-| `finance` | R3, R4 | student accounts, follow-up ranking and its refusals, invoices, fee structures, take a payment, payments list, discount rules; collection notes are `fixme` until slice R4 is deployed |
-| `presence-activity-documents` | R2, R3 | presence heartbeat and visibility (teacher coarse, hidden, leaders), 200-id cap, activity log, document upload to scan to read and delete, staff-only uploads. EICAR test is `test.fail` until the scanner enforces |
+| `finance` | R3, R4 | student accounts, follow-up ranking and its refusals, invoices, fee structures, take a payment, payments list, discount rules; collection notes moved to `collection-notes-timetable` |
+| `presence-activity-documents` | R2, R3 | presence heartbeat and visibility (teacher coarse, hidden, leaders), 200-id cap, activity log, document upload to scan to read and delete, staff-only uploads. bare EICAR string must end quarantined |
+| `collection-notes-timetable` | R4 | promise to pay: record, read back pending, follow-up score drops, cancel; notice; validation 400s; parent/student/teacher refused. Exam timetable: papers scheduled on a temp exam, timetable view for admin and teacher, move, overlap advice, bad times 400, exam deleted |
 | `landing-calendar-dock` | FE batch 1 | Today page per role, calendar controls and keyboard, phone dock, dark mode, 360 px, parent and student portals |
 
 Writes are small and undone: attendance is set to present, documents are deleted, the parent's
-presence is restored. Update the `fixme` and `test.fail` lines as each wave lands.
+presence is restored. Notices are immutable, so one `e2e-live reminder` row stays on a QA student per run.

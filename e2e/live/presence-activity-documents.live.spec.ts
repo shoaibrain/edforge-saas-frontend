@@ -298,14 +298,13 @@ test.describe('@wave-r3 documents', () => {
     request,
   }) => {
     test.setTimeout(180_000)
-    test.fail(true, 'Scanner not enforcing yet: the EICAR file ends ready, not quarantined. Remove when the ClamAV scan (epic #1840 D1) is live.')
 
     const eicar = [
       'X5O!P%@AP[4\\PZX54(P^)7CC)7}$',
       'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*',
     ].join('')
     const bytes = Buffer.from(
-      `%PDF-1.4\n${eicar}\n%%EOF\n`,
+      eicar,
       'utf8',
     )
 
