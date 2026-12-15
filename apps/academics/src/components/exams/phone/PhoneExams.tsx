@@ -210,7 +210,12 @@ export function PhoneExams() {
             </GroupedList>
           )}
           {exams.length === 0 ? (
-            <EmptyState size="card" title={t('examModule.list.empty.title')} description={t('examModule.list.empty.body')} />
+            <EmptyState
+              size="card"
+              title={t('examModule.list.empty.title')}
+              description={t('examModule.list.empty.body')}
+              action={abilities.create ? <Button className="min-h-11" onClick={() => void navigate({ to: '/exams/plan', search: {} as never })}>{t('examModule.plan.cta')}</Button> : undefined}
+            />
           ) : view.rows.length === 0 ? (
             <EmptyState size="card" title={t('examModule.list.empty.term')} />
           ) : rows.length === 0 ? (

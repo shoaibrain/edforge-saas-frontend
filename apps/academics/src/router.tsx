@@ -39,6 +39,7 @@ import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
 import { ExamDetailModule } from './routes/exams/$examId'
 import { ExamCreatePage } from './routes/exams/new'
+import { ExamPlanPage } from './routes/exams/plan'
 import { ExamEditPage } from './routes/exams/$examId.edit'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
@@ -202,6 +203,12 @@ const examCreateRoute = createRoute({
     validateSearch: validateExamFormSearch,
 })
 
+const examPlanRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/exams/plan',
+    component: ExamPlanPage,
+})
+
 const examEditRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/$examId/edit',
@@ -272,6 +279,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     examsRoute,
     examCreateRoute,
+    examPlanRoute,
     examEditRoute,
     examDetailRoute,
     // Other routes

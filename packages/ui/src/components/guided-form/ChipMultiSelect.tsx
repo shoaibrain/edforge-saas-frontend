@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { AlertTriangle, Lock } from 'lucide-react'
+import { AlertTriangle, Check, Lock } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { Tooltip } from '../Tooltip'
 import { GUIDED_ACCENT, type GuidedAccent } from './accent'
@@ -24,6 +24,8 @@ export interface ChipMultiSelectProps {
   invalid?: boolean
   describedBy?: string
   className?: string
+  /** The invoice form's look: rounded-full chips at least 44 px tall, a check mark when chosen. */
+  pill?: boolean
 }
 
 /**
@@ -41,6 +43,7 @@ export function ChipMultiSelect({
   invalid,
   describedBy,
   className,
+  pill = false,
 }: ChipMultiSelectProps) {
   const baseId = useId()
   const chosen = new Set(value)
@@ -76,7 +79,7 @@ export function ChipMultiSelect({
             aria-describedby={note ? noteId : undefined}
             onClick={() => toggle(option)}
             className={cn(
-              'inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm transition-colors',
+              pill ? 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm transition-colors' : 'inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm transition-colors',
               focusRing,
               on && option.warning && !locked
                 ? 'border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]'
@@ -86,6 +89,7 @@ export function ChipMultiSelect({
               locked && 'cursor-not-allowed',
             )}
           >
+            {pill && on && !locked && !option.warning && <Check className="h-4 w-4" aria-hidden="true" />}
             {locked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
             {on && option.warning && !locked && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
             {option.label}

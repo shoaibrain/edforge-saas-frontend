@@ -60,6 +60,7 @@ export function ExamGradePicker({ choices, value, onChange, archetype, studentsB
               </button>
             </div>
             <ChipMultiSelect
+              pill
               label={t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
               invalid={invalid}
               options={row.map((c) => {

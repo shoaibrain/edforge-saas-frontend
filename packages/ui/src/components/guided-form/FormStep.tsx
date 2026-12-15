@@ -57,7 +57,7 @@ export function FormStep({
       aria-labelledby={titleId}
       data-state={state}
       className={cn(
-        'rounded-xl border bg-[rgb(var(--background-secondary))]',
+        'rounded-2xl border bg-[rgb(var(--background-secondary))]',
         state === 'error'
           ? 'border-[rgb(var(--state-danger-border)/0.55)]'
           : 'border-[rgb(var(--border-primary)/0.35)]',

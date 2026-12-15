@@ -22,6 +22,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/exams/$examId
 /academics/exams/$examId/edit
 /academics/exams/new
+/academics/exams/plan
 /academics/grade-levels  → /academics/curriculum?tab=grade-levels
 /academics/gradebooks  → /academics/classrooms?tab=gradebook
 /academics/grades  → /academics/classrooms?tab=gradebook

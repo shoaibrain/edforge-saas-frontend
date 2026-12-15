@@ -178,8 +178,9 @@ export function ExamsPage() {
         readyCards: draftCards,
         rowHref: (e) => `/exams/${encodeURIComponent(e.examId)}`,
         addHref: abilities.create ? '/exams/new' : undefined,
+        planHref: abilities.create && exams.length === 0 ? '/exams/plan' : undefined,
       }),
-    [t, formatNumber, ctx, view.flagsOf, draftsWithoutPapers, draftCards, abilities.create],
+    [t, formatNumber, ctx, view.flagsOf, draftsWithoutPapers, draftCards, abilities.create, exams.length],
   )
   const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: !!selectedExam })
   const subField = spec.fields.find((f) => f.id === 'sub')!
