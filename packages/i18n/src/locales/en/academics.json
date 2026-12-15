@@ -6151,6 +6151,7 @@
         },
         "ready": "{{n}} of {{total}} checks done. Ready to admit.",
         "notReady": "Admit unlocks when the checks above are done.",
+        "adminOnly": "Only school admins can admit students.",
         "admit": "Admit {{name}}",
         "invoicePreview": {
           "title": "Invoices that will be created",

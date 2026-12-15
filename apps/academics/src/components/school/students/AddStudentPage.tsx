@@ -23,7 +23,7 @@ import { Button, Checkbox, DateInput, InlineAlert, Input, Modal, ModalFooter, Ra
 import { useFeeStructures } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTenantContext } from '@edforge/forms'
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { isCode, readApiError } from '@edforge/api-client/errors'
@@ -125,10 +125,30 @@ function Field({ label, hint, error, optional, full, children, htmlFor }: { labe
 }
 
 export function AddStudentPage() {
+  const { t } = useAcademicsI18n()
+  const schoolId = useActiveSchoolId() || ''
+  const canCreate = usePermission('create', 'students', schoolId)
+
+  if (!canCreate) {
+    return (
+      <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
+        <h1 className="sr-only">{t('school.students.add.title')}</h1>
+        <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t('school.students.add.back')}
+        </Link>
+        <InlineAlert variant="info" className="mt-4">{t('school.students.add.adminOnly')}</InlineAlert>
+      </div>
+    )
+  }
+
+  return <AddStudentForm schoolId={schoolId} />
+}
+
+function AddStudentForm({ schoolId }: { schoolId: string }) {
   const { t, locale } = useAcademicsI18n()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { finish?: string; sibling?: string }
-  const schoolId = useActiveSchoolId() || ''
   const archetype = useTenantContext().archetype ?? null
   const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
   const data = useStudentsData(schoolId)
