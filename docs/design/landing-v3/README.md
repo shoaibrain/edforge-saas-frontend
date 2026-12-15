@@ -32,7 +32,6 @@ Inter only (Noto Sans Devanagari for Nepali). One scale, from the existing `--te
 
 | Role | Phone | Desktop |
 |---|---|---|
-| Page title | 28 / 700, tracking -0.02em | 28 |
 | Figure | 32 / 700, tabular | 32 |
 | Card title | 22 / 600 | 22 |
 | Row title, body | 17 / 500 | 15 / 600 |
@@ -41,7 +40,7 @@ Inter only (Noto Sans Devanagari for Nepali). One scale, from the existing `--te
 
 Nothing that is read is under 13 px. Only the dock tab names and badge digits are 12 px.
 
-Page titles state something: the BS date on Today, the term on Academics, "2 of 36 staff use EdForge" on People, "NPR 21.1 lakh owed" on Finance, the BS month on Calendar. The module name appears only in the dock, the rail and the browser tab.
+**No big page titles (design-system rule).** Pages have no visible H1 or headline callout (no date title, no "Third Terminal", no "2 of 36 staff use EdForge" as a heading). The content and the dock say where you are. Keep a visually hidden H1 for screen readers. Where it helps, one quiet 13 px line at the top (Today: "Tuesday 29 Mangsir · 15 Dec"). The Calendar keeps its month name at 17 / 600 because it labels the month arrows. Key facts live in the first card as a figure, not as a page title.
 
 No sentence restates what the cards below it show. There is no greeting text on any page. The greeting is a small glass note at the top on the first open of the day only, gone after about 3 seconds (`role="status"`, no motion under reduced motion).
 
@@ -104,12 +103,12 @@ Order of blocks is the order in the screenshots. Every block not listed here is 
 - **Today, vice principal**: Attendance grade grid, Needs you (periods needing cover, class days not marked), Exams under way, This week.
 - **Today, accountant**: Received today (figure, cash and bank split, Record payment as the primary action), Due this week, Needs you (receipts to reconcile), This week.
 - **Today, teacher**: Up next card with Take attendance (primary action), Your day on the bell schedule with the moving Now line and marked / not marked states, Around the school, Guardians who have not opened EdForge with the WhatsApp nudge.
-- **Today, parent**: child name as title, child switcher, Present today card (who marked it, when), attendance summary (phone: percentage, days, absent dates and a strip; tap opens the month; desktop: the month), Fees, Coming up, From the school.
-- **Today, student**: date as title, Now card, Your day, My attendance (same summary pattern), Coming up.
+- **Today, parent**: child switcher, Present today card (who marked it, when), attendance summary (phone: percentage, days, absent dates and a strip; tap opens the month; desktop: the month), Fees, Coming up, From the school.
+- **Today, student**: Now card, Your day, My attendance (same summary pattern), Coming up.
 - **Today, support staff** (nurse, counsellor, driver, office): This week, From the school, My leave, Around the school.
-- **Academics**: term title and term bar, Attendance today grade grid, Needs you, Exams this year as a list with counts (zero is grey, never a badge), Coming up.
-- **People**: adoption title and card with one action, Around the school, Teams with counts, Leave.
-- **Finance**: amount owed as title, Paid so far with its denominator, How late as one bar plus a row per band, Received today, Collected each day (phone: bar graph with the month total; desktop: heat calendar), audit footnote.
+- **Academics**: term bar card (term, day, end date), Attendance today grade grid, Needs you, Exams this year as a list with counts (zero is grey, never a badge), Coming up.
+- **People**: adoption card (figure, bar, breakdown, one action), Around the school, Teams with counts, Leave.
+- **Finance**: owed card (amount owed as the figure, paid % with its denominator), How late as one bar plus a row per band, Received today, Collected each day (phone: bar graph with the month total; desktop: heat calendar), audit footnote.
 - **Calendar**: as section 5.
 
 ## 7. Presence

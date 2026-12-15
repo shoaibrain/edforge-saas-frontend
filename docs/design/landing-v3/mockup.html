@@ -94,7 +94,9 @@ main{max-width:1320px;margin:0 auto;padding:14px 12px 40px}
 /* ---------- layout blocks ---------- */
 .ph{margin:6px 0 18px;display:flex;gap:12px;align-items:flex-end}
 .ph>div:first-child{flex:1;min-width:0}
-.ph .title{text-wrap:balance}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ph{margin:2px 0 10px;min-height:0;align-items:center}.ph .qt{flex:1;min-width:0;padding:0 4px}
+.ph .mon{font-size:17px;font-weight:600;padding:0 4px;flex:1}
 .ph .sub{margin-top:4px}
 .sec{margin:22px 0 8px;padding:0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .sec h2{font-size:15px;font-weight:600;margin:0;color:rgb(var(--ink))}
@@ -362,7 +364,7 @@ const grades=()=>`<div class="grades">${GR.map(g=>{const k=['idle','wait','ok'][
  return `<button class="gc s-${k}" aria-label="Grade ${g[0]}, ${w}${g[2]?', '+g[2]+' absent':''}"><b>${I(ic)}${n(g[0])}</b><span>${w}</span>${g[2]?`<em>${n(g[2])}</em>`:''}</button>`}).join('')}</div>`;
 const sec=(h,f='')=>`<div class="sec"><h2>${h}</h2>${f?`<span class="foot">${f}</span>`:''}</div>`;
 const dateTitle=()=>{const d=info(0);return S.lang==='ne'?`मंगलबार, ${n(d.bs)} ${d.m.ne}`:`Tuesday ${d.bs} ${d.m.name}`};
-const ph=(title,sub,right='')=>`<header class="ph"><div><h1 class="title">${title}</h1><div class="sub">${sub}</div></div>${right}</header>`;
+const ph=(title,sub,right='')=>`<header class="ph"><h1 class="vh">${title}</h1>${sub?`<div class="foot qt">${sub}</div>`:''}${right}</header>`;
 const CLS=[['6:00','Mathematics, 4A','Room 4A · 30 students'],['6:35','Mathematics, 6A','Room 6A · 34 students'],['7:10','Mathematics, 5A','Room 5A · 28 students']];
 const firstOpen=()=>[0,1,2].find(k=>!S.done[k]);
 function timeline(mode){
@@ -391,24 +393,24 @@ const payLab=d=>{const h=payHeat(d);return h==='h-none'?'no school':h?['','under
 const PG={
 today(){const p=S.persona;
  const sub0=`15 Dec 2026 · Third Terminal, day ${n(59)} of ${n(89)}`;const wk=()=>[sec(t('thisweek'),'Third Terminal'),`<div class="card" style="padding:10px 8px">${CalendarGrid({days:weekOf(0),density:'week',label:'This week'})}</div>`];
- if(p==='admin')return{main:[ph(dateTitle(),sub0),
+ if(p==='admin')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
   sec('Getting the school ready'),`<div class="card"><div class="fig">${n(2)} <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">of ${n(36)} staff use EdForge</span></div><div class="bar" role="img" aria-label="2 of 36"><i style="width:5.6%;background:rgb(var(--tint))"></i></div><div class="foot" style="margin-bottom:14px">4 invited, 24 have no login, 6 turned off</div><button class="btn" data-primary="Remind the 4 invited" data-icon="bell">${I('bell')}Remind the 4 invited</button></div>`,
   sec(t('needs')),`<div class="grp"><button class="row">${glyph('alert','acad')}<span class="tx"><b>Timetable can’t be built for 5 grades</b><span>Subjects or teachers missing</span></span>${st('bad','alert','5')}${chev()}</button><button class="row">${glyph('ppl','ppl')}<span class="tx"><b>12 students have no guardian</b><span>Parents can’t be invited yet</span></span>${chev()}</button><button class="row">${glyph('door','acad')}<span class="tx"><b>3 teachers have no classes</b><span>Check assignments with the principal</span></span>${chev()}</button></div>`],
   side:[sec(t('around')),`<div class="grp">${presence()}</div>`,...wk()]};
- if(p==='vp')return{main:[ph(dateTitle(),sub0),
+ if(p==='vp')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
   sec(S.lang==='ne'?'हाजिरी':'Attendance',`${n(1)} of ${n(94)} classes · ${n(18)} ${t('absent')}`),`<div class="card">${grades().replace('margin-top:14px','margin-top:0')}</div>`,
   sec(t('needs')),`<div class="grp"><button class="row">${glyph('door','acad')}<span class="tx"><b>5 periods need cover</b><span>Hari Gautam and Dipak Pun are on leave</span></span>${st('wait','clock','5')}${chev()}</button><button class="row">${glyph('clock','acad')}<span class="tx"><b>75 class days not marked</b><span>In the last 5 school days</span></span>${chev()}</button></div>`],
   side:[sec(S.lang==='ne'?'परीक्षा':'Exams under way','4'),`<div class="grp">${[['Third terminal, Grades 1 to 5','Marks 61% entered'],['Unit test, Grade 9','Marks 20% entered']].map(r=>`<button class="row">${glyph('book','acad')}<span class="tx"><b>${r[0]}</b><span>${r[1]}</span></span>${chev()}</button>`).join('')}</div>`,...wk()]};
- if(p==='accountant')return{main:[ph(dateTitle(),sub0),
+ if(p==='accountant')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
   sec(S.lang==='ne'?'आज प्राप्त':'Received today','10 payments'),`<div class="card"><div class="fig">NPR 39,353</div><div class="foot" style="margin:4px 0 14px">Cash 31,200 · Bank 8,153</div><button class="btn" data-primary="Record payment" data-icon="rupee">${I('rupee')}Record payment</button></div>`,
   sec('Due this week','3 Poush'),`<div class="grp">${[['Poush fees','412 students','NPR 20.2 lakh'],['Bus fees, Route 2','38 students','NPR 1.1 lakh']].map(r=>`<button class="row">${glyph('fin','fin')}<span class="tx"><b>${r[0]}</b><span>${r[1]}</span></span><span class="count" style="color:rgb(var(--ink))">${r[2]}</span>${chev()}</button>`).join('')}</div>`],
   side:[sec(t('needs')),`<div class="grp"><button class="row">${glyph('alert','fin')}<span class="tx"><b>3 receipts to reconcile</b><span>Bank deposits from yesterday</span></span>${st('wait','clock','3')}${chev()}</button></div>`,...wk()]};
- if(p==='staff')return{main:[ph(dateTitle(),'15 Dec 2026 · Health room'),
+ if(p==='staff')return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
   ...wk(),
   sec(S.lang==='ne'?'विद्यालयबाट':'From the school'),`<div class="grp"><button class="row">${glyph('bell','home')}<span class="tx"><b>Parents’ day on 10 Poush</b><span>Anita Gurung · yesterday</span></span>${chev()}</button></div>`],
   side:[sec(S.lang==='ne'?'मेरो बिदा':'My leave','12 days left'),`<div class="grp"><button class="row">${glyph('cal','ppl')}<span class="tx"><b>Apply for leave</b><span>Last approved: 2 days in Kartik</span></span>${chev()}</button></div>`,sec(t('around')),`<div class="grp">${presence()}</div>`]};
  if(p==='principal')return{main:[
-  ph(dateTitle(),`15 Dec 2026 · Third Terminal, day ${n(59)} of ${n(89)}`),
+  ph(dateTitle(),dateTitle()+' · 15 Dec'),
   sec(S.lang==='ne'?'हाजिरी':'Attendance',`${n(1)} of ${n(94)} classes · ${n(18)} ${t('absent')}`),
   `<div class="card"><div class="fig">${n(59)} <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">${S.lang==='ne'?'६११ विद्यार्थीमध्ये':'of 611 students marked'}</span></div><div class="bar" role="img" aria-label="59 of 611 marked"><i style="width:9.7%;background:rgb(var(--tint))"></i></div>${grades()}</div>`,
   sec(t('needs')),
@@ -419,14 +421,14 @@ today(){const p=S.persona;
  if(p==='teacher'){const f=firstOpen();const k=Object.keys(S.done).length;
   const hero=f!==undefined?`<div class="card" data-primary><div class="foot">${t('next')} · ${n(CLS[f][0])}</div><h2 class="head" style="font-size:22px;margin:4px 0 2px">${CLS[f][1]}</h2><div class="sub">${CLS[f][2]}</div><div style="margin-top:16px"><button class="btn" data-act="mark" data-k="${f}">${I('check')}${t('take')}</button></div></div>`
    :`<div class="card done"><span class="ring pop">${I('check')}</span><div><h2 class="head">${t('all')}</h2><div class="sub">4A is on a 6-day streak. Free period at 7:45.</div></div></div>`;
-  return{main:[ph(dateTitle(),`15 Dec 2026 · Third Terminal, day ${n(59)} of ${n(89)}`),
+  return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
 
   hero,
   sec(t('day'),S.lang==='ne'?'विद्यालयको घण्टी तालिका':'From the bell schedule'),`<div class="card" style="padding:14px 12px 2px">${timeline('teacher')}</div>`],
   side:[sec(t('around')),`<div class="grp">${presence()}</div>`,
   sec(S.lang==='ne'?'अभिभावक':'Guardians in 4A'),`<div class="grp"><button class="row">${glyph('wa','ppl')}<span class="tx"><b>11 of 30 haven’t opened EdForge</b><span>Send them a WhatsApp nudge</span></span>${chev()}</button></div>`]}}
  if(p==='parent'){const ch=['Elina','Arav'][S.child];
-  return{main:[ph(ch,`${dateTitle()} · ${S.child?'Grade 2B':'Grade 4A'}`),
+  return{main:[ph(ch,`${dateTitle()} · 15 Dec`),
   `<div class="seg2" role="group" aria-label="Child" style="max-width:260px;margin:-6px 0 16px">${['Elina','Arav'].map((c,i)=>`<button aria-pressed="${S.child===i}" data-child="${i}">${c}</button>`).join('')}</div>`,
   `<div class="card done"><span class="ring">${I('check')}</span><div><h2 class="head" style="font-size:22px">${t('present')}</h2><div class="sub">Marked 6:12 AM by Ramesh Thapa</div></div></div>`,
   sec(`${mname(MONTHS[0])} ${S.lang==='ne'?'को हाजिरी':'attendance'}`,S.dev==='desk'?`${n(22)} of ${n(24)} school days`:''),
@@ -434,29 +436,29 @@ today(){const p=S.persona;
   side:[sec(t('fees')),`<div class="grp"><button class="row">${glyph('rupee','fin')}<span class="tx"><b>NPR 4,900 due 3 Poush</b><span>28,400 of 33,300 paid this year</span></span>${st('wait','clock','4 days')}${chev()}</button></div>`,
   sec(t('upcoming')),`<div class="grp agenda">${agendaRows([2,10,15],1)}</div>`,
   sec(S.lang==='ne'?'विद्यालयबाट':'From the school'),`<div class="grp"><div class="row">${glyph('bell','home')}<span class="tx"><b>No notices yet</b><span>Notices from the school appear here as soon as they are sent.</span></span></div></div>`]}}
- return{main:[ph(dateTitle(),'15 Dec 2026 · Grade 4A'),
+ return{main:[ph(dateTitle(),dateTitle()+' · 15 Dec'),
   `<div class="card"><div class="foot">${S.lang==='ne'?'अहिले':'Now'} · 6:00 to 6:35</div><h2 class="head" style="font-size:22px;margin:4px 0 2px">Mathematics</h2><div class="sub">Room 4A · Ramesh Thapa</div></div>`,
   sec(t('day')),`<div class="card" style="padding:14px 12px 2px">${timeline('student')}</div>`],
   side:[sec(S.lang==='ne'?'मेरो हाजिरी':'My attendance',S.dev==='desk'?`${n(22)} of ${n(24)} days`:''),attSummary('My attendance'),
   sec(t('upcoming')),`<div class="grp agenda">${agendaRows([2,18],1)}</div>`]}},
 academics(){return{main:[
-  ph('Third Terminal',`Day ${n(59)} of ${n(89)} · ends 30 Poush`),
-  `<div class="card"><div class="bar" style="height:10px;margin-top:0" role="img" aria-label="Term 3 of 4, day 59 of 89"><i style="flex:2;background:rgb(var(--acad) / .35)"></i><i style="flex:2;background:rgb(var(--acad) / .35)"></i><i style="flex:1.33;background:rgb(var(--acad))"></i><i style="flex:.67;background:rgb(var(--track))"></i><i style="flex:2;background:rgb(var(--track))"></i></div><div class="foot">School year 2083 · four terms, from the school calendar</div></div>`,
+  ph('Academics',''),
+  `<div class="card"><div class="bar" style="height:10px;margin-top:0" role="img" aria-label="Term 3 of 4, day 59 of 89"><i style="flex:2;background:rgb(var(--acad) / .35)"></i><i style="flex:2;background:rgb(var(--acad) / .35)"></i><i style="flex:1.33;background:rgb(var(--acad))"></i><i style="flex:.67;background:rgb(var(--track))"></i><i style="flex:2;background:rgb(var(--track))"></i></div><div class="foot">Third Terminal, day ${n(59)} of ${n(89)} · ends 30 Poush</div></div>`,
   sec(S.lang==='ne'?'आजको हाजिरी':'Attendance today',`${n(59)} of ${n(611)} marked`),`<div class="card">${grades()}</div>`,
   sec(t('needs')),`<div class="grp"><button class="row">${glyph('alert','acad')}<span class="tx"><b>31 students below 90%</b><span>This term, from marked days only</span></span>${chev()}</button><button class="row">${glyph('clock','acad')}<span class="tx"><b>75 class days not marked</b><span>In the last 5 school days</span></span>${chev()}</button></div>`],
   side:[sec(S.lang==='ne'?'परीक्षा':'Exams this year','7 exams'),
   `<div class="grp">${[['Draft',0,'idle','dash'],['Under way',4,'wait','half'],['Results ready',0,'idle','dash'],['Published',3,'ok','check']].map(r=>`<button class="row"><span class="tx"><b>${r[0]}</b></span>${r[1]?st(r[2],r[3],n(r[1])):`<span class="count">${n(0)}</span>`}${chev()}</button>`).join('')}</div>`,
   sec(t('upcoming')),`<div class="grp agenda">${agendaRows([2,18,26])}</div>`]}},
 people(){return{main:[
-  ph(`${n(2)} of ${n(36)} staff use EdForge`,'Saraswati test school · 36 staff'),
-  `<div class="card"><div class="bar" style="margin-top:0" role="img" aria-label="2 of 36"><i style="width:5.6%;background:rgb(var(--tint))"></i></div><div class="foot" style="margin-bottom:14px">34 can’t sign in yet: 4 invited, 24 have no login, 6 turned off</div><button class="btn">${I('bell')}Remind the 4 invited</button></div>`,
+  ph('People',''),
+  `<div class="card"><div class="fig">${n(2)} <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">of ${n(36)} staff use EdForge</span></div><div class="bar" role="img" aria-label="2 of 36"><i style="width:5.6%;background:rgb(var(--tint))"></i></div><div class="foot" style="margin-bottom:14px">34 can’t sign in yet: 4 invited, 24 have no login, 6 turned off</div><button class="btn">${I('bell')}Remind the 4 invited</button></div>`,
   sec(t('around')),`<div class="grp">${presence()}</div>`],
   side:[sec(S.lang==='ne'?'समूह':'Teams',`${n(36)} people`),
   `<div class="grp">${[['Teaching',26,'acad'],['Leadership',4,'home'],['Office',2,'fin'],['Care and transport',4,'cal']].map(r=>`<button class="row">${glyph(r[2]==='acad'?'book':r[2]==='fin'?'fin':r[2]==='cal'?'ppl':'user',r[2])}<span class="tx"><b>${r[0]}</b></span><span class="count">${n(r[1])}</span>${chev()}</button>`).join('')}</div>`,
   sec(S.lang==='ne'?'बिदा':'Leave'),`<div class="grp"><button class="row">${glyph('cal','ppl')}<span class="tx"><b>No leave requests waiting</b><span>2 people on leave today</span></span>${chev()}</button></div>`]}},
 finance(){return{main:[
-  ph('NPR 21.1 lakh owed','On this year’s bills · all of it past due'),
-  `<div class="card"><div class="foot">Paid so far</div><div class="fig" style="margin-top:2px">79% <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">of NPR 1.0 crore billed</span></div><div class="bar" role="img" aria-label="79 percent paid"><i style="width:79%;background:rgb(var(--fin))"></i></div><div class="foot">Dues from earlier years (NPR 81.1 lakh) are counted separately.</div></div>`,
+  ph('Finance',''),
+  `<div class="card"><div class="fig" style="white-space:nowrap">NPR 21.1 lakh <span class="sub" style="font-size:17px;font-weight:500;letter-spacing:0">owed</span></div><div class="foot" style="margin-top:4px">On this year’s bills, all of it past due</div><div class="bar" role="img" aria-label="79 percent paid"><i style="width:79%;background:rgb(var(--fin))"></i></div><div class="foot">79% of NPR 1.0 crore paid. Earlier years’ dues (NPR 81.1 lakh) are counted separately.</div></div>`,
   sec('How late','NPR 21.1 lakh'),
   `<div class="card"><div class="bar" style="height:12px;margin-top:0" role="img" aria-label="Owed by lateness"><i style="flex:52;background:rgb(var(--wait-mk))"></i><i style="flex:21;background:rgb(var(--bad-mk) / .65)"></i><i style="flex:27;background:rgb(var(--bad-mk))"></i></div>
   <div class="grp" style="box-shadow:none;margin:4px -16px -16px;border-radius:0 0 16px 16px">${[['1 to 30 days','11.1 lakh','var(--wait-mk)'],['31 to 60 days','4.4 lakh','var(--bad-mk) / .65'],['Over 60 days','5.7 lakh','var(--bad-mk)']].map(r=>`<button class="row agenda"><i class="kbar" style="background:rgb(${r[2]})"></i><span class="tx"><b>${r[0]}</b></span><span class="count" style="color:rgb(var(--ink))">${r[1]}</span>${chev()}</button>`).join('')}</div></div>`],
@@ -469,7 +471,7 @@ calendar(){const m=MONTHS[S.calm];const sel=info(S.sel);
   const grid=S.cview==='week'?CalendarGrid({days:weekOf(S.sel),density:'week',selectable:1,label:'Week'}):CalendarGrid({days:range(m.start,m.start+m.len-1),density:S.dev==='desk'?'full':'month',selectable:1,label:mname(m)});
   const dayEv=sel.ev;
   return{main:[
-  ph(`${mname(m)} ${n(2083)}`,`${S.calm===0?'Nov to Dec 2026':S.calm===1?'Dec 2026 to Jan 2027':'Jan to Feb 2027'} · Third Terminal`,`<div class="calnav"><button class="ib" data-act="prev" aria-label="Previous month">${I('chevl')}</button><button class="ib" data-act="next" aria-label="Next month">${I('chev')}</button></div>`),
+  ph('Calendar','',`<span class="mon">${mname(m)} ${n(2083)} <span class="foot" style="font-weight:400">${S.calm===0?'Nov–Dec':S.calm===1?'Dec–Jan':'Jan–Feb'}</span></span><div class="calnav"><button class="ib" data-act="prev" aria-label="Previous month">${I('chevl')}</button><button class="ib" data-act="next" aria-label="Next month">${I('chev')}</button></div>`),
   `<div class="card" style="padding:8px 6px 0">${grid}${S.dev==='desk'?'<div style="height:8px"></div>':`<button class="grab" data-act="fold" aria-label="${S.cview==='week'?'Show the whole month':'Fold to one week'}"></button>`}</div>`,
   `<div class="leg" style="padding:0 4px"><span><i class="k-exam" style="border-radius:50%"></i>Exam</span><span><i class="k-event" style="border-radius:50%"></i>Event or festival</span><span><i class="k-due" style="border-radius:50%"></i>Fee due</span><span><i style="background:rgb(var(--cal-soft));border-radius:50%"></i>School closed</span></div>`],
   side:[sec(`${S.lang==='ne'?WDN[sel.dow]+'बार':['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][sel.dow]} ${n(sel.bs)} ${mname(sel.m)}`,`${sel.ad} ${sel.adm}${S.sel!==0?` · <button class="btn soft sm" data-act="today" style="min-height:32px;padding:0 10px;font-size:13px">${t('jump')}</button>`:''}`),
@@ -481,7 +483,7 @@ function agendaRows(os){return os.map(o=>agendaRow(info(o))).join('')}
 
 /* ---------- system page ---------- */
 function system(){const sw=v=>`<span class="sw" style="background:rgb(var(--${v}))"></span>`;
- return `<div class="sys">${ph('How v3 works','The rules every page above follows')}
+ return `<div class="sys"><h1 class="title" style="margin:8px 0 14px">How v3.1 works</h1>
  <div class="card"><h2 class="head">Colour carries meaning, nothing else</h2><p class="sub" style="margin:6px 0 10px">Three layers, each with one job. They never swap jobs, and big numbers stay in ink.</p>
  <table><tr><th>Layer</th><th>Colour</th><th>Used only for</th></tr>
  <tr><td>Action</td><td>${sw('tint')}Teal</td><td>The one filled button, the current tab, today, links</td></tr>
@@ -489,12 +491,12 @@ function system(){const sw=v=>`<span class="sw" style="background:rgb(var(--${v}
  <tr><td>State</td><td>${sw('ok-mk')}Done ${sw('wait-mk')}Waiting<br>${sw('bad-mk')}Problem ${sw('ink3')}Not yet</td><td>Always icon plus word, so it reads without colour</td></tr></table>
  <ul><li>v3 removes the crayon orange from status: waiting uses the existing <code>state-warning</code> amber, so orange no longer means two things.</li><li>Red never decorates. A school closure is gold (calendar), not red, because closed is not a problem.</li><li>Dark theme: <code>--area-academics/people/finance</code> currently reuse the light triplets in <code>.dark</code>, which is why they glare. v3 switches them to the existing dark <code>*-mark</code> values.</li></ul></div>
  <div class="card"><h2 class="head">One type scale, nothing under 13 px</h2><p class="title" style="margin-top:10px">Title 28</p><p class="fig">Figure 32</p><p class="head" style="font-size:22px">Card title 22</p><p class="head">Headline 17</p><p class="body">Body 17 on phone, 15 on desktop</p><p class="sub">Secondary 15</p><p class="foot">Footnote 13, the floor for reading text (dock names and badge digits are 12, as on iOS). v2 used 10.5 to 11.5 px labels and a 40 px figure; both are gone.</p>
- <ul><li>Page titles say something: the date, the term, the amount owed. Module names (Academics, People, Finance) live in the dock and the browser tab only.</li><li>Every token already exists in <code>--text-phone-*</code>.</li></ul></div>
+ <ul><li><b>No big page titles.</b> Pages have no visible H1 or headline callout; the content and the dock say where you are. At most a quiet 13 px line (today's date) where it helps. A visually hidden H1 stays for screen readers.</li><li>Every token already exists in <code>--text-phone-*</code>.</li></ul></div>
  <div class="card"><h2 class="head">Touch: native, no tapping race</h2><ul><li>Every target is at least 44 × 44; rows 56, dock tabs 56, the dock circle 64.</li><li>Dock tabs have fixed, equal widths with an icon and a 12 px name. Condensing only fades the names and lowers the height, so no icon ever moves sideways under a finger.</li><li>A tap while the content is still scrolling stops the scroll and does nothing else, as on iOS. The dock ignores taps until it has been still for 120 ms.</li><li>Press feedback is a fill, never a size change. One filled button per screen.</li></ul></div>
  <div class="card"><h2 class="head">The adaptive dock</h2><ul><li><b>Condense:</b> scrolling down fades the names; scrolling up, stopping for one second, or reaching the top brings them back.</li><li><b>Context circle:</b> the round button is your account. When the page’s main action (Take attendance) scrolls out of view, the circle becomes that action, so it is always one thumb away. It never shows both at once.</li><li><b>Badges:</b> the Needs you count, red only when something waits on you.</li><li><b>Keyboard:</b> the dock hides while typing. <b>Landscape and tablet:</b> it becomes the left rail, as on desktop.</li><li>Press and hold is no longer needed to read a tab, since names are visible.</li></ul></div>
  <div class="card"><h2 class="head">One calendar: <code>CalendarGrid</code></h2><p class="sub" style="margin:6px 0">Replaces the 9 month-grid renderers found in v2’s audit. Every calendar on these pages is the same function.</p>
  <ul><li><code>days</code>: BS dates from <code>@edforge/date-utils</code>, AD shown beside.</li><li><code>density</code>: <b>week</b> (Today strip), <b>month</b> (phone, dots), <b>full</b> (desktop, labels), <b>heat</b> (attendance, money), <b>strip</b> (one row of school days for a phone summary).</li><li><code>marks(day)</code> returns up to 3 kinds (exam, event, due); <code>heat(day)</code> returns a state or a step; <code>selection</code> single or range; roving keyboard focus and a spoken label per day.</li><li>Phone calendar: month with dots, a handle that folds it to one week, the chosen day’s agenda below, and Coming up. Ordinary days stay quiet.</li><li>Migration, one PR per deleted variant: heatmaps and portal grid, BillingCalendar, MonthlyReport, BsDatePicker, then MonthView and CalendarMonth merge.</li></ul></div>
- <div class="card"><h2 class="head">Changed since v2</h2><ul><li>Removed: giant module titles, repeated counts (the 1 of 94 sentence and the same number in the card), filler footnotes, the header avatar that repeated the dock’s account circle, labels under 13 px.</li><li>Grade tiles now carry a word (Done, Partly, Not yet), not only an icon.</li><li>Calendar rebuilt for phone; one primitive, four densities.</li><li>Dock: always-visible names, stable positions, context action.</li></ul><h2 class="head" style="margin-top:14px">Changed in v3.1</h2><ul><li>Greeting leaves the page: a glass note on the first open of the day, gone in 3 seconds.</li><li>No sentence that repeats the cards below it.</li><li>Phone attendance is a summary and a day strip (CalendarGrid strip density), tap for the month.</li><li>Todays for school admin, vice principal, accountant and support staff.</li><li><b>Rule:</b> on a phone, anything that shows a trend or pattern over days is a compact graph (bars or a day strip) with its total and a tap for details, never a table or a month calendar. Desktop may show the calendar.</li></ul></div></div>`}
+ <div class="card"><h2 class="head">Changed since v2</h2><ul><li>Removed: giant module titles, repeated counts (the 1 of 94 sentence and the same number in the card), filler footnotes, the header avatar that repeated the dock’s account circle, labels under 13 px.</li><li>Grade tiles now carry a word (Done, Partly, Not yet), not only an icon.</li><li>Calendar rebuilt for phone; one primitive, four densities.</li><li>Dock: always-visible names, stable positions, context action.</li></ul><h2 class="head" style="margin-top:14px">Changed in v3.1</h2><ul><li>Greeting leaves the page: a glass note on the first open of the day, gone in 3 seconds.</li><li>No sentence that repeats the cards below it.</li><li>Phone attendance is a summary and a day strip (CalendarGrid strip density), tap for the month.</li><li>Todays for school admin, vice principal, accountant and support staff.</li><li>Big page titles removed (date, term, adoption, amount owed): a quiet date line at most, hidden H1 for screen readers.</li><li><b>Rule:</b> on a phone, anything that shows a trend or pattern over days is a compact graph (bars or a day strip) with its total and a tap for details, never a table or a month calendar. Desktop may show the calendar.</li></ul></div></div>`}
 
 /* ---------- dock and rail ---------- */
 const NAV={admin:[['home','today','today'],['ppl','people','people'],['acad','academics','academics'],['fin','finance','finance']],
