@@ -2675,7 +2675,8 @@
           "PAPER_OUTSIDE_SHIFT_HOURS": "Outside school shift hours"
         },
         "timetableTitle": "Timetable preview",
-        "timetableDay": "Day",
+        "timetableEmptyDay": "No paper",
+        "timetableClash": "Overlaps another paper for the same grades",
         "course": "Course",
         "split": "Split",
         "theory": "Theory",
@@ -2781,6 +2782,12 @@
       "danger": {
         "title": "Delete this exam",
         "body": "Allowed while it is Draft, or Scheduled with no marks. Closed and published exams are kept for records."
+      },
+      "wizard": {
+        "change": "Change",
+        "progress": "Step {{n}} of {{total}}",
+        "back": "Back",
+        "next": "Next"
       }
     },
     "tabs": {

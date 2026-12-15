@@ -51,19 +51,29 @@ beforeEach(() => {
   params.current = {}
 })
 
+/** The create form shows one step at a time: Next moves to the following step. */
+const next = (times = 1) => {
+  for (let i = 0; i < times; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+}
+const saveDraft = () => fireEvent.click(screen.getAllByRole('button', { name: 'Save draft' })[0]!)
+
 async function fillBasics() {
+  await screen.findByLabelText(/^Exam name/)
+  next()
   const secondary = await screen.findByRole('group', { name: 'Secondary' })
   fireEvent.click(within(secondary).getByRole('button', { name: /Grade 9/ }))
   fireEvent.click(within(secondary).getByRole('button', { name: /Grade 10/ }))
   fireEvent.change(await screen.findByLabelText(/^Exam name/), { target: { value: 'Second Terminal Exam' } })
   fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
   fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
+  next(2)
 }
 
 describe('Create exam', () => {
   it('offers the school grade codes as stored, including custom ones', async () => {
     renderPage(<ExamCreatePage />)
     await screen.findByLabelText(/^Exam name/)
+    next()
     expect(screen.getByRole('button', { name: 'KG-X' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Nursery/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Grade 12/ })).not.toBeInTheDocument()
@@ -75,6 +85,8 @@ describe('Create exam', () => {
       return { examCourseId: 'p1', ...body }
     })
     renderPage(<ExamCreatePage />)
+    await screen.findByLabelText(/^Exam name/)
+    next()
     const secondary = await screen.findByRole('group', { name: 'Secondary' })
     fireEvent.click(within(secondary).getByRole('button', { name: /Grade 9/ }))
     fireEvent.click(within(secondary).getByRole('button', { name: /Grade 10/ }))
@@ -82,6 +94,7 @@ describe('Create exam', () => {
     expect(screen.getByLabelText(/^Exam name/)).toHaveValue('Third Terminal Exam – Grades 9, 10')
     fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
     fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
+    next(2)
     // All 3 eligible courses are pre-added & ticked
     expect(screen.getByLabelText('Include Mathematics')).toBeChecked()
     expect(screen.getByLabelText('Include Science')).toBeChecked()
@@ -94,7 +107,7 @@ describe('Create exam', () => {
     // Untick Science and Opt. Mathematics so only Mathematics is saved
     fireEvent.click(screen.getByLabelText('Include Science'))
     fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    saveDraft()
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
     expect(apiPost.mock.calls[0]![0]).toBe('/academics/exams')
     expect(apiPost.mock.calls[0]![1]).toMatchObject({ examName: 'Third Terminal Exam – Grades 9, 10', examType: 'terminal', gradeLevels: ['9', '10'], termId: 't3' })
@@ -107,8 +120,10 @@ describe('Create exam', () => {
   it('supports layout cards, search, and band mark presets', async () => {
     renderPage(<ExamCreatePage />)
     await screen.findByLabelText(/^Exam name/)
+    next()
     fireEvent.click(screen.getByRole('radio', { name: /Whole school/ }))
     await waitFor(() => expect(screen.getByLabelText(/^Exam name/)).toHaveValue('Third Terminal Exam'))
+    next(2)
     expect(screen.getByLabelText('Include Mathematics')).toBeChecked()
 
     // Search narrows the visible courses
@@ -131,7 +146,7 @@ describe('Create exam', () => {
     fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
     fireEvent.click(screen.getByRole('switch', { name: /Split Science/ }))
     expect(screen.getByLabelText('Science theory full marks')).toHaveValue('75')
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    saveDraft()
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
     expect(apiPost.mock.calls[1]![1]).toMatchObject({
       maxMarks: 100,
@@ -149,7 +164,7 @@ describe('Create exam', () => {
     await fillBasics()
     fireEvent.click(screen.getByLabelText('Include Science'))
     fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    saveDraft()
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId/edit', params: { examId: 'new-1' } }))
   })
 
@@ -157,7 +172,7 @@ describe('Create exam', () => {
     renderPage(<ExamCreatePage />)
     await screen.findByLabelText(/^Exam name/)
     fireEvent.change(screen.getByLabelText(/^Exam name/), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    saveDraft()
     const summary = await screen.findByRole('alert', { name: /wasn't saved/ })
     expect(within(summary).getByText(/Give the exam a name/)).toBeInTheDocument()
     expect(within(summary).getByText(/at least one grade/)).toBeInTheDocument()

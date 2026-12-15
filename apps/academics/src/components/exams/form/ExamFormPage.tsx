@@ -6,7 +6,7 @@
  * 4. Papers, timetable & notes (pre-filled grid by grade band, search, presets, bulk apply, timetable preview)
  */
 import { readDomainCode } from '@edforge/api-client/errors'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -32,7 +32,7 @@ import {
 } from '@edforge/ui'
 import { Input, Textarea } from '@edforge/ui/forms'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
-import { ArrowLeft, Award, BookOpen, Calendar, ClipboardCheck, FileCheck2, Layers, School, UserCheck } from 'lucide-react'
+import { ArrowLeft, Award, BookOpen, Calendar, CalendarDays, ClipboardCheck, FileCheck2, Layers, School, UserCheck, Users } from 'lucide-react'
 import { ExamStatusChip } from '../ExamStatusChip'
 import { ExamGradePicker } from './ExamGradePicker'
 import { PapersEditor } from './PapersEditor'
@@ -78,6 +78,14 @@ const pendingFailures = new Map<string, ErrorSummaryItem[]>()
 
 type LayoutMode = 'whole' | 'group' | 'one'
 
+const TYPE_HUE: Record<string, 'teal' | 'blue' | 'orange' | 'violet'> = {
+  unit_test: 'teal',
+  monthly_test: 'teal',
+  terminal: 'blue',
+  send_up: 'orange',
+  pre_board: 'orange',
+  final: 'violet',
+}
 const TYPE_ICON: Record<string, typeof ClipboardCheck> = {
   unit_test: ClipboardCheck,
   monthly_test: Calendar,
@@ -308,11 +316,27 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     }
   }
 
+  const wizard = !isEdit
+  const STEPS = 4
+  const [active, setActive] = useState(1)
+  const stepProps = (n: number, summary: ReactNode) => ({
+    collapsed: wizard && active !== n,
+    summary,
+    onOpen: () => setActive(n),
+    editLabel: k('wizard.change'),
+  })
   const step = (ids: string[]): FormStepState => {
     const cs = rules.checks.filter((c) => ids.includes(c.id))
     if (tried && cs.some((c) => c.status === 'error')) return 'error'
     return cs.every((c) => c.status === 'ok') ? 'done' : 'idle'
   }
+  useEffect(() => {
+    if (!wizard || !tried) return
+    const groups: string[][] = [['type', 'policy'], ['grades'], ['name', 'dates'], ['papers', 'parts']]
+    const first = groups.findIndex((ids) => rules.checks.some((c) => ids.includes(c.id) && c.status === 'error'))
+    if (first >= 0) setActive(first + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tried])
   const errorItems: ErrorSummaryItem[] = tried
     ? [
         ...(!draft.type || !ctx.pattern.includes(draft.type) ? [{ fieldId: 'sec-type', message: k('errors.type') }] : []),
@@ -535,7 +559,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
 
       <form
         noValidate
-        className="mt-6"
+        className={cn('mt-6', wizard && 'pb-24 lg:pb-0')}
         aria-label={isEdit ? k('editTitle') : k('createTitle')}
         onSubmit={(e) => {
           e.preventDefault()
@@ -616,7 +640,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           {allErrors.length > 0 && <ErrorSummary title={k('errors.summary', { count: allErrors.length })} errors={allErrors} />}
 
           {/* Step 1: What and when (Type & Term) */}
-          <FormStep id="sec-type" number={1} title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-type" number={1} icon={ClipboardCheck} iconHue="violet" {...stepProps(1, [draft.type ? typeLabel(draft.type) : null, term?.name].filter(Boolean).join(' · ') || '—')} title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {scheduled ? (
               <LockedValue label={k('fields.type')} value={typeLabel(draft.type)} reason={k('locks.type')} />
             ) : (
@@ -635,6 +659,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                       title: typeLabel(type),
                       hint: t(`examModule.typeHints.${type}`),
                       icon: TYPE_ICON[type] ?? ClipboardCheck,
+                      iconHue: TYPE_HUE[type] ?? 'teal',
                     }
                   })}
                 />
@@ -667,7 +692,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                   }}
                   options={ctx.terms.map((tm) => {
                     const r = schoolDateRangeParts(tm.startDate, tm.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang, secondary: true })
-                    return { value: tm.id, title: tm.name, hint: r ? [r.primary, r.secondary].filter(Boolean).join(' · ') : '' }
+                    return { value: tm.id, title: tm.name, icon: Calendar, iconHue: 'gold' as const, hint: r ? [r.primary, r.secondary].filter(Boolean).join(' · ') : '' }
                   })}
                 />
                 <p className="text-xs text-[rgb(var(--text-tertiary))]">{k('termHelp')}</p>
@@ -676,7 +701,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           </FormStep>
 
           {/* Step 2: Who is sitting (Layout cards + Grades with student counts) */}
-          <FormStep id="sec-grades" number={2} title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-grades" number={2} icon={Users} iconHue="blue" {...stepProps(2, draft.grades.length ? gl(draft.grades) : '—')} title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {!scheduled && ctx.gradeChoices.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('layout.label')}</p>
@@ -693,18 +718,21 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                         ? k('layout.wholeHintCount', { grades: allSchoolGradeValues.length, students: formatNumber(totalSchoolStudents) })
                         : k('layout.wholeHint', { grades: allSchoolGradeValues.length }),
                       icon: School,
+                      iconHue: 'teal',
                     },
                     {
                       value: 'group',
                       title: k('layout.groupTitle'),
                       hint: k('layout.groupHint'),
                       icon: Layers,
+                      iconHue: 'blue',
                     },
                     {
                       value: 'one',
                       title: k('layout.oneTitle'),
                       hint: k('layout.oneHint'),
                       icon: UserCheck,
+                      iconHue: 'violet',
                     },
                   ]}
                 />
@@ -761,7 +789,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           </FormStep>
 
           {/* Step 3: Name & Dates */}
-          <FormStep id="sec-name" number={3} title={k('steps.nameDates.title')} description={k('steps.nameDates.description', { term: term?.name ?? '' })} state={step(['name', 'dates'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-name" number={3} icon={CalendarDays} iconHue="gold" {...stepProps(3, [draft.name.trim(), range?.primary].filter(Boolean).join(' · ') || '—')} title={k('steps.nameDates.title')} description={k('steps.nameDates.description', { term: term?.name ?? '' })} state={step(['name', 'dates'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             <div className="flex flex-col gap-1">
               <label htmlFor="exam-name" className="text-sm font-medium text-[rgb(var(--text-primary))]">
                 {k('fields.name')} <span aria-hidden="true" className="text-[rgb(var(--state-danger-fg))]">*</span>
@@ -833,7 +861,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           </FormStep>
 
           {/* Step 4: Papers, timetable & notes */}
-          <FormStep id="sec-subjects" number={4} title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-subjects" number={4} icon={BookOpen} iconHue="teal" {...stepProps(4, k('rail.papers', { count: draft.papers.length, marks: formatNumber(totalMarks) }))} title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {coursesQuery.isLoading ? (
               <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('papers.loadingCourses')}</p>
             ) : (
@@ -880,6 +908,25 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             </section>
           )}
         </GuidedFormLayout>
+        {wizard && (
+          <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-2 border-t border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] px-4 py-3 lg:static lg:mt-4 lg:justify-end lg:border-0 lg:bg-transparent lg:px-0 lg:py-0" data-testid="exam-dock">
+            <span className="mr-auto text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('wizard.progress', { n: active, total: STEPS })}</span>
+            {active > 1 && (
+              <Button type="button" variant="outline" className="min-h-11 rounded-full px-5" onClick={() => setActive(active - 1)}>
+                {k('wizard.back')}
+              </Button>
+            )}
+            {active < STEPS ? (
+              <Button type="button" className="min-h-11 rounded-full px-6" onClick={() => setActive(active + 1)}>
+                {k('wizard.next')}
+              </Button>
+            ) : (
+              <Button type="submit" className="min-h-11 rounded-full px-6 lg:hidden" isLoading={saving} disabled={saving}>
+                {k('rail.saveDraft')}
+              </Button>
+            )}
+          </div>
+        )}
       </form>
 
       <ConfirmSheet

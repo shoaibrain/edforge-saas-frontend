@@ -59,7 +59,7 @@ export {
 } from './FormSection'
 export { showHigToast, useHigToast, type HigToastOptions } from './toast'
 export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner'
-export { markColor, type AreaTone, type StatusTone, type MarkTone, type CrayonHue } from './tones'
+export { CRAYON_INK, markColor, type AreaTone, type StatusTone, type MarkTone, type CrayonHue } from './tones'
 export { StatusSteps, type StatusStepsProps } from './StatusSteps'
 export { Meter, type MeterProps } from './Meter'
 export { Sparkline, type SparklineProps } from './Sparkline'

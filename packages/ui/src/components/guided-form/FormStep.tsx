@@ -23,7 +23,13 @@ export interface FormStepProps extends Omit<HTMLAttributes<HTMLElement>, 'title'
   iconHue?: CrayonHue
   /** Read by screen readers after the title, since the badge is colour and shape only. */
   stateLabels?: { done: string; error: string }
+  /** The word on the collapsed header's button. */
+  editLabel?: string
   headingLevel?: 2 | 3
+  /** One step at a time: the body is hidden (still mounted) and `summary` shows the answer; the header opens the step. */
+  collapsed?: boolean
+  summary?: ReactNode
+  onOpen?: () => void
   children: ReactNode
 }
 
@@ -43,7 +49,11 @@ export function FormStep({
   icon: Icon,
   iconHue = 'teal',
   stateLabels = DEFAULT_STATE_LABELS,
+  editLabel = 'Change',
   headingLevel = 2,
+  collapsed = false,
+  summary,
+  onOpen,
   children,
   className,
   ...rest
@@ -65,7 +75,9 @@ export function FormStep({
       )}
       {...rest}
     >
-      <div className="flex items-start gap-3 border-b border-[rgb(var(--border-secondary))] px-5 pb-3.5 pt-4">
+      <div
+        className={cn('flex items-start gap-3 px-5 pb-3.5 pt-4', !collapsed && 'border-b border-[rgb(var(--border-secondary))]')}
+      >
         {Icon && state === 'idle' ? (
           <IconChip icon={Icon} tone={iconHue} />
         ) : (
@@ -89,10 +101,19 @@ export function FormStep({
             )}
             {stateLabel && <span className="sr-only">, {stateLabel}</span>}
           </Heading>
-          {description && <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{description}</p>}
+          {collapsed && summary ? (
+            <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>
+          ) : (
+            description && <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{description}</p>
+          )}
         </div>
+        {collapsed && onOpen && (
+          <button type="button" onClick={onOpen} className="ml-auto min-h-11 flex-none rounded-full px-3 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
+            {editLabel}
+          </button>
+        )}
       </div>
-      <div className="flex flex-col gap-4 px-5 pb-5 pt-4">{children}</div>
+      <div hidden={collapsed} className="flex flex-col gap-4 px-5 pb-5 pt-4">{children}</div>
     </section>
   )
 }
