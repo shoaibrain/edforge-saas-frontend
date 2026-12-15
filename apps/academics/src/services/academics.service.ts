@@ -2798,16 +2798,21 @@ export async function transitionExamStatus(
       ...(notes ? { notes } : {}),
       ...(reason ? { overrideReason: reason } : {}),
       ...(guards.acknowledgeIncompleteRemarks ? { acknowledgeIncompleteRemarks: true } : {}),
+      ...(guards.acknowledgeMissingMarks ? { acknowledgeMissingMarks: true } : {}),
     },
   )
 }
 
 /**
- * EXM-1/EXM-2: closing before the last exam day needs `overrideReason`
- * (10–500 characters, audited); publishing with cards missing a remark or
- * conduct needs `acknowledgeIncompleteRemarks`. Each is otherwise a 409.
+ * EXM-1/EXM-2/#1870: closing before the last exam day needs `overrideReason`
+ * (10–500 characters, audited); closing or publishing with missing marks needs
+ * `acknowledgeMissingMarks`; publishing with cards missing a remark or conduct
+ * needs `acknowledgeIncompleteRemarks`. Each is otherwise a 409.
  */
-export type ExamTransitionGuards = Pick<ExamStatusTransitionDto, 'overrideReason' | 'acknowledgeIncompleteRemarks'>
+export type ExamTransitionGuards = Pick<
+  ExamStatusTransitionDto,
+  'overrideReason' | 'acknowledgeIncompleteRemarks' | 'acknowledgeMissingMarks'
+>
 
 /**
  * Delete an exam. DELETE /academics/exams/{examId}?schoolId=…
@@ -2824,6 +2829,15 @@ export async function deleteExam(examId: string, schoolId: string): Promise<void
 // POST body carries schoolId. Mutations 409 EXAM_LOCKED once status leaves
 // {draft, scheduled}.
 // ============================================================================
+
+export interface ExamCourseWarning {
+  code: string
+  message: string
+}
+
+export type ExamCourseWithWarnings = ExamCourseResponseDto & {
+  warnings?: ExamCourseWarning[]
+}
 
 export interface ExamCourseListResult {
   items: ExamCourseResponseDto[]
@@ -2845,8 +2859,8 @@ export async function getExamCourses(examId: string, schoolId: string): Promise<
 export async function createExamCourse(
   examId: string,
   data: CreateExamCourseDto,
-): Promise<ExamCourseResponseDto> {
-  return apiPost<ExamCourseResponseDto>(`/academics/exams/${examId}/courses`, data)
+): Promise<ExamCourseWithWarnings> {
+  return apiPost<ExamCourseWithWarnings>(`/academics/exams/${examId}/courses`, data)
 }
 
 /**
@@ -2856,8 +2870,8 @@ export async function updateExamCourse(
   examId: string,
   examCourseId: string,
   data: UpdateExamCourseDto,
-): Promise<ExamCourseResponseDto> {
-  return apiPatch<ExamCourseResponseDto>(`/academics/exams/${examId}/courses/${examCourseId}`, data)
+): Promise<ExamCourseWithWarnings> {
+  return apiPatch<ExamCourseWithWarnings>(`/academics/exams/${examId}/courses/${examCourseId}`, data)
 }
 
 /**

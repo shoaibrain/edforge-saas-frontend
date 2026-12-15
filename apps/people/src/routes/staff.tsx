@@ -26,6 +26,7 @@ import { InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, cn } from 
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
+import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
 import { staffService } from '../services/staff.service'
 import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
@@ -59,6 +60,7 @@ function DesktopStaff() {
   const isLead = useIsSchoolLead(schoolId)
   const { format, calendar } = useSchoolDate()
   const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
+  const presence = usePresenceSummary()
   const closed = useSchoolClosed(schoolId, today, false)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
@@ -73,7 +75,7 @@ function DesktopStaff() {
   const keep = (patch: Partial<StaffSearch>) => set({ page: search.page, ...patch })
 
   const directory = !isLead
-  const spec = useMemo(() => staffListSpec(t, { today, directory }), [t, today, directory])
+  const spec = useMemo(() => staffListSpec(t, { today, directory, presenceByUserId: presence.data }), [t, today, directory, presence.data])
   const chip: StaffChip = search.chip ?? 'staff'
   const rows = useMemo(
     () => filterRoster(all, { text: search.q, chip, flag: search.flag, job: search.job, login: search.login, sort: search.sort ?? (directory ? 'name' : 'look') }),

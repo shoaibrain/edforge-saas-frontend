@@ -36,7 +36,7 @@ export interface StudentAccountListParams extends FinanceListQueryParams {
    * Rank the accounts with overdue invoices, highest first (R4B-5). One page
    * only (≤100, no cursor); accounts with nothing past due are left out.
    */
-  sort?: 'daysLate' | 'overdueAmount' | 'owed' | 'name' | 'lastPayment'
+  sort?: 'followUp' | 'daysLate' | 'overdueAmount' | 'owed' | 'name' | 'lastPayment'
   /** With `sort`: only accounts at least this many days late. */
   minDaysLate?: number
   /** `payerContact`: each row's payer contact. */

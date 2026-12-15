@@ -61,6 +61,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
   /** The server refused the close as early although today looked past the end date. */
   const [serverEarly, setServerEarly] = useState(false)
   const [askRemarks, setAskRemarks] = useState<number | null>(null)
+  const [askMissingMarks, setAskMissingMarks] = useState<{ to: 'closed' | 'published'; marksLeft: number | null; ackRemarks: boolean } | null>(null)
 
   const day = (d?: string) => (d ? formatSchoolDate(d, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) : '')
   const term = termOf(exam, ctx.terms)
@@ -107,29 +108,36 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
     setServerEarly(false)
   }
 
-  const runPublish = (acknowledgeIncompleteRemarks = false) =>
-    void publish.run({ acknowledgeIncompleteRemarks }).then((r) => {
+  const runPublish = (acknowledgeIncompleteRemarks = false, acknowledgeMissingMarks = false) =>
+    void publish.run({ acknowledgeIncompleteRemarks, acknowledgeMissingMarks }).then((r) => {
       if (r.missingRemarks !== undefined) {
         setSheet(null)
         setAskRemarks(r.missingRemarks)
         return
       }
+      if (r.missingMarks !== undefined) {
+        setSheet(null)
+        setAskRemarks(null)
+        setAskMissingMarks({ to: 'published', marksLeft: r.missingMarks, ackRemarks: acknowledgeIncompleteRemarks })
+        return
+      }
       if (r.ok) {
         setSheet(null)
         setAskRemarks(null)
+        setAskMissingMarks(null)
       }
     })
 
   const early = sheet !== 'delete' && sheet?.to === 'closed' && (closesEarly(exam, ctx.today) || serverEarly)
   const reasonProblem = early ? overrideReasonProblem(reason) : null
 
-  const doTransition = (to: ExamStatus) => {
+  const doTransition = (to: ExamStatus, acknowledgeMissingMarks = false) => {
     if (to === 'published') {
       if (exam.examType === 'final') {
         pending('publishFinal', ['POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'], { everyClick: true })
         return
       }
-      runPublish()
+      runPublish(false, acknowledgeMissingMarks)
       return
     }
     if (to === 'closed' && early && reasonProblem) {
@@ -137,16 +145,28 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
       return
     }
     transition.mutate(
-      { examId: exam.examId, schoolId: exam.schoolId, targetStatus: to, ...(to === 'closed' && early ? { overrideReason: reason.trim() } : {}) },
+      {
+        examId: exam.examId,
+        schoolId: exam.schoolId,
+        targetStatus: to,
+        ...(to === 'closed' && early ? { overrideReason: reason.trim() } : {}),
+        ...(acknowledgeMissingMarks ? { acknowledgeMissingMarks: true } : {}),
+      },
       {
         onSuccess: () => {
           closeSheet()
+          setAskMissingMarks(null)
           if (to === 'closed') onClosed()
         },
         onError: (error) => {
-          if (to === 'closed' && transitionRefusal(error)?.kind === 'closeEarly') {
+          const ref = transitionRefusal(error)
+          if (to === 'closed' && ref?.kind === 'closeEarly') {
             setServerEarly(true)
             setReasonTried(reason.trim() !== '')
+          }
+          if (to === 'closed' && ref?.kind === 'missingMarks') {
+            setSheet(null)
+            setAskMissingMarks({ to: 'closed', marksLeft: ref.marksLeft, ackRemarks: false })
           }
         },
       },
@@ -158,6 +178,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
   const copyKey = sheetTo ? transitionCopyKey(exam.status, sheetTo) : ''
   const count = draftCards ?? 0
   const primaryLabel = next ? (next === 'published' ? t(`${transitionCopyKey(exam.status, next)}.cta`, { count, value: formatNumber(count) }) : t(`${transitionCopyKey(exam.status, next)}.cta`)) : ''
+  const owingPapers = data.progress.filter((p) => p.expected !== null && p.marked < p.expected)
 
   return (
     <>
@@ -223,6 +244,58 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
         onConfirm={() => runPublish(true)}
         onCancel={() => {
           setAskRemarks(null)
+          publish.reset()
+        }}
+      />
+      <ConfirmSheet
+        open={!!askMissingMarks}
+        tone="danger"
+        title={t('examModule.confirm.missingMarks.title')}
+        body={
+          <div className="flex flex-col gap-2">
+            <p>
+              {data.expected !== null
+                ? t('examModule.confirm.missingMarks.bodyCounts', {
+                    marked: formatNumber(data.marked),
+                    expected: formatNumber(data.expected),
+                    left: formatNumber(askMissingMarks?.marksLeft ?? Math.max(0, data.expected - data.marked)),
+                  })
+                : t('examModule.confirm.missingMarks.body', {
+                    left: formatNumber(askMissingMarks?.marksLeft ?? 0),
+                  })}
+            </p>
+            {owingPapers.length > 0 && (
+              <ul className="flex flex-col gap-1 rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] p-2.5 text-xs">
+                {owingPapers.map((p) => (
+                  <li key={p.examCourseId} className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-[rgb(var(--text-primary))]">{p.name}</span>
+                    <span className="tabular-nums text-[rgb(var(--text-secondary))]">
+                      {t('examModule.confirm.missingMarks.paperRatio', {
+                        marked: formatNumber(p.marked),
+                        expected: formatNumber(p.expected ?? 0),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        }
+        confirmLabel={
+          askMissingMarks?.to === 'published'
+            ? t('examModule.confirm.missingMarks.ctaPublish')
+            : t('examModule.confirm.missingMarks.ctaClose')
+        }
+        cancelLabel={t('examModule.confirm.cancel')}
+        busy={transition.isPending || publish.running}
+        onConfirm={() => {
+          if (!askMissingMarks) return
+          if (askMissingMarks.to === 'published') runPublish(askMissingMarks.ackRemarks, true)
+          else doTransition('closed', true)
+        }}
+        onCancel={() => {
+          setAskMissingMarks(null)
+          closeSheet()
           publish.reset()
         }}
       />

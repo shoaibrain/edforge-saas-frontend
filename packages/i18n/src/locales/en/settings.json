@@ -401,6 +401,23 @@
       },
       "startIn": "Start in",
       "startInSub": "The school you land in after signing in. Switching in the header doesn't change it.",
+      "presence": {
+        "title": "Show when I'm online",
+        "description": "Let colleagues see when you're active in EdForge.",
+        "hidden": "Your online status is hidden from colleagues."
+      },
+      "todayPresence": {
+        "aroundSchool_one": "{{count}} colleague here",
+        "aroundSchool_other": "{{count}} colleagues here",
+        "welcomeTitle": "Welcome to EdForge",
+        "welcomeAlreadyHere": "Already here:",
+        "welcomeDismiss": "Got it",
+        "firstStepTeacher": "Take attendance",
+        "firstStepAccountant": "Record a payment",
+        "firstStepLeader": "See today's attendance",
+        "adoptionTitle": "{{opened}} of {{total}} staff opened EdForge this week",
+        "adoptionCta": "See who hasn't"
+      },
       "notifications": {
         "title": "Notifications",
         "sub": "What EdForge tells you about, and how it reaches you.",
@@ -1059,7 +1076,13 @@
     }
   },
   "usersAccess": {
-    "title": "Users & access",
+    "title": "People & access",
+    "tabs": {
+      "label": "People & access sections",
+      "people": "People",
+      "roles": "Roles",
+      "activity": "Activity"
+    },
     "pulse": {
       "label": "Accounts at a glance",
       "people": "People",
@@ -1084,6 +1107,11 @@
       "recentOf": "of {{count}}",
       "latest": "Latest: {{name}}, {{when}}",
       "noneRecent": "No one in the last {{days}} days.",
+      "onlineNow": "Online now",
+      "onlinePeople_one": "{{count}} person",
+      "onlinePeople_other": "{{count}} people",
+      "noneOnline": "No one else is here right now.",
+      "needsAttention": "Needs attention",
       "check": "To check",
       "checkNone": "Nothing to check.",
       "expiredFlag_one": "invitation expired",
@@ -1117,6 +1145,7 @@
       "expired": "Lapsed {{date}}",
       "expiredUndated": "Needs a new invite",
       "active": "Signed in",
+      "neverOpened": "Hasn't opened EdForge yet",
       "disabled": "Can't sign in"
     },
     "globalRole": {
@@ -1150,10 +1179,28 @@
       "schoolRoles": "School roles",
       "account": "Account",
       "lastSignIn": "Last sign-in",
+      "lastSeen": "Last seen",
       "actions": "Actions"
     },
     "lastSignIn": {
       "never": "Never signed in"
+    },
+    "presence": {
+      "onlineNow": "Online now",
+      "minutesAgo_one": "Last seen {{count}} min ago",
+      "minutesAgo_other": "Last seen {{count}} min ago",
+      "hoursAgo_one": "Last seen {{count}} h ago",
+      "hoursAgo_other": "Last seen {{count}} h ago",
+      "yesterday": "Yesterday, {{time}}",
+      "never": "Hasn't opened EdForge yet",
+      "invited": "Invited",
+      "invitedToday": "Invited today",
+      "invitedDays_one": "Invited {{count}} day ago",
+      "invitedDays_other": "Invited {{count}} days ago",
+      "expired": "Invite expired",
+      "coarseToday": "Today",
+      "coarseWeek": "This week",
+      "coarseNever": "Not yet"
     },
     "list": {
       "label": "People",

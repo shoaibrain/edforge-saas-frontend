@@ -7,7 +7,7 @@
  * The phone keeps its own rows (PhoneStaff: the sign-in sections and the
  * Invite / Remind pills) and the same 25-row page in the URL.
  */
-import type { FieldSpec, ListSpec } from '@edforge/ui'
+import type { FieldSpec, ListSpec, PresenceSummaryItem } from '@edforge/ui'
 import type { PersonRow } from '../../lib/people'
 import { TodayChip } from '../people-ui/parts'
 import { StaffClassrooms, StaffLogin, StaffPerson, StaffSetUp } from './staff-cells'
@@ -17,9 +17,19 @@ export const staffHref = (row: Pick<PersonRow, 'id'>) => `/people/staff/${encode
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
-export function staffListSpec(t: T, opts: { today: string; directory: boolean }): ListSpec<PersonRow> {
+export function staffListSpec(t: T, opts: { today: string; directory: boolean; presenceByUserId?: Record<string, PresenceSummaryItem> }): ListSpec<PersonRow> {
   const fields: FieldSpec<PersonRow>[] = [
-    { id: 'person', label: t('staffList.table.person'), value: (r) => <StaffPerson row={r} />, text: (r) => r.name, card: 'title', priority: 1 },
+    {
+      id: 'person',
+      label: t('staffList.table.person'),
+      value: (r) => {
+        const uid = r.staff.userId ?? r.id
+        return <StaffPerson row={r} presence={opts.presenceByUserId?.[uid]} />
+      },
+      text: (r) => r.name,
+      card: 'title',
+      priority: 1,
+    },
     { id: 'today', label: t('staffList.table.today'), value: (r) => <TodayChip today={r.today} />, text: (r) => r.today.kind, card: 'trailing', priority: 1 },
   ]
   if (!opts.directory) {

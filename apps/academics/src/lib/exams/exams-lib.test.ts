@@ -6,12 +6,18 @@ import { defaultTerm, endState, examDateLines, examDays, examLength, findOverlap
 import { archetypePassPct, examGradeChoices, examGradeGroups, gradeListLabel, reportedAs } from './grades'
 import { suggestExamName } from './name'
 import {
+  applyMarksToPaper,
+  autoSuggestSittings,
+  buildTimetableGrid,
   diffPapers,
   eligibleCourses,
+  findPaperOverlaps,
   gradeFit,
   gradesWithoutPaper,
+  MARK_PRESETS,
   paperDraftFromCourse,
   paperErrors,
+  paperSittingWarnings,
   papersFromSource,
   paperTotals,
   pickCopySource,
@@ -73,6 +79,12 @@ describe('dates', () => {
     expect(sorted.map((t) => t.id)).toEqual(['a', 'b'])
     expect(defaultTerm(terms, '2026-11-28')?.id).toBe('t3')
     expect(defaultTerm(terms, '2026-01-01')?.id).toBe('t1')
+  })
+
+  it('lists a term once when the school has two periods with the same name and dates (#1194)', () => {
+    const final = { name: 'Final Term', sequence: 3, startDate: '2026-11-01', endDate: '2026-12-20' }
+    const list = toTerms([{ termId: 'x', ...final } as never, { termId: 'y', ...final } as never, { termId: 'z', ...final, name: 'Final Term', startDate: '2026-12-21', endDate: '2027-01-10' } as never])
+    expect(list.map((t) => t.id)).toEqual(['x', 'z'])
   })
 
   it('checks a range against the term and counts both ends', () => {
@@ -287,5 +299,62 @@ describe('search', () => {
   it('drops unknown values', () => {
     expect(validateExamsSearch({ chip: 'in_progress', flag: 'nope', page: '2', size: '50', q: 'Mid' })).toMatchObject({ chip: 'in_progress', flag: undefined, page: 2, size: 50, q: 'Mid' })
     expect(validateExamDetailSearch({ tab: 'cards', marks: 'x' })).toMatchObject({ tab: 'cards', marks: undefined })
+  })
+})
+
+describe('exam setup redesign helpers (#1154)', () => {
+  it('auto-generates exam name with grade suffix and per-term unit count, omitting suffix for whole school', () => {
+    const words = { ordinals: ['First', 'Second', 'Third', 'Fourth'], typeLabel: 'Terminal Exam' }
+    expect(suggestExamName({ type: 'terminal', term: terms[2], existing: [], words, gradeSuffix: 'Grades 9–10', isWholeSchool: false })).toBe('Third Terminal Exam – Grades 9–10')
+    expect(suggestExamName({ type: 'terminal', term: terms[1], existing: [], words, gradeSuffix: 'Grades 1–10', isWholeSchool: true })).toBe('Second Terminal Exam')
+    expect(
+      suggestExamName({
+        type: 'unit_test',
+        term: terms[0],
+        existing: [],
+        words: { ordinals: words.ordinals, typeLabel: 'Unit Test' },
+        gradeSuffix: 'Grades 4–8',
+        isWholeSchool: false,
+        termTypeCount: 1,
+      }),
+    ).toBe('Unit Test 2 – Grades 4–8')
+  })
+
+  it('applies presets only to papers without marks', () => {
+    const p = paperDraftFromCourse(course({ courseId: 'a' }), 35)
+    expect(applyMarksToPaper(p, MARK_PRESETS.ecd_50, false)).toMatchObject({ split: false, full: 50, pass: 20 })
+    expect(applyMarksToPaper(p, MARK_PRESETS.split_75_25, false)).toMatchObject({ split: true, thFull: 75, prFull: 25 })
+    expect(applyMarksToPaper(p, MARK_PRESETS.ecd_50, true)).toMatchObject({ full: 100, pass: 35 })
+  })
+
+  it('detects paper overlaps, non-school-day warnings, shift hours, and builds timetable grid', () => {
+    const math = { ...paperDraftFromCourse(course({ courseId: 'm', courseName: 'Math', gradeLevels: ['9', '10'] }), 35), sittingDate: '2026-12-06', startTime: '10:00', endTime: '12:00' }
+    const sci = { ...paperDraftFromCourse(course({ courseId: 's', courseName: 'Science', gradeLevels: ['9', '10'] }), 35), sittingDate: '2026-12-06', startTime: '11:00', endTime: '13:00' }
+    const overlaps = findPaperOverlaps([math, sci], ['9', '10'])
+    expect(overlaps).toHaveLength(1)
+    expect(overlaps[0]!.sharedGrades).toEqual(['9', '10'])
+
+    const cal = new Map([['2026-12-06', { isInstructionalDay: false, name: 'Saturday' }]])
+    const warnings = paperSittingWarnings(math, {
+      examGrades: ['9', '10'],
+      overlaps,
+      calendarDays: cal,
+      shifts: [{ startTime: '07:00', endTime: '11:00', gradeLevels: ['9', '10'] }],
+    })
+    expect(warnings.map((w) => w.code)).toEqual(['PAPER_NOT_SCHOOL_DAY', 'PAPER_OVERLAP', 'PAPER_OUTSIDE_SHIFT_HOURS'])
+
+    const grid = buildTimetableGrid([math, sci], { startDate: '2026-12-06', endDate: '2026-12-07', grades: ['9', '10'] }, overlaps)
+    expect(grid.bands).toEqual(['g9plus'])
+    expect(grid.rows[0]!.cells.g9plus.hasClash).toBe(true)
+
+    const suggested = autoSuggestSittings([math, sci], { startDate: '2026-12-06', endDate: '2026-12-08', grades: ['9', '10'] }, {
+      calendarDays: new Map([
+        ['2026-12-06', { isInstructionalDay: false }],
+        ['2026-12-07', { isInstructionalDay: true }],
+        ['2026-12-08', { isInstructionalDay: true }],
+      ]),
+    })
+    expect(suggested.map((p) => p.sittingDate)).toEqual(['2026-12-07', '2026-12-08'])
+    expect(findPaperOverlaps(suggested, ['9', '10'])).toHaveLength(0)
   })
 })

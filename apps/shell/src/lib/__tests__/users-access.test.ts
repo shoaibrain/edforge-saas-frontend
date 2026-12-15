@@ -151,6 +151,7 @@ describe('filters → GET /users params', () => {
 
   it('sets every dropped value to undefined, so the raw URL value cannot reach GET /users', () => {
     expect(validateAccessSearch({ account: 'bogus', role: 'Owner', schoolRole: 'Owner', view: 'grid', school: 7, q: 'a' })).toStrictEqual({
+      tab: undefined,
       q: undefined,
       account: undefined,
       role: undefined,
@@ -201,8 +202,9 @@ describe('account badge note', () => {
     expect(accountNote(person('expired', { lastInvitedAt: '2026-11-10T06:00:00.000Z' }))).toEqual({ key: 'expired', date: '2026-11-17T06:00:00.000Z' })
   })
 
-  it('active and disabled carry no date', () => {
-    expect(accountNote(person('active'))).toEqual({ key: 'active' })
+  it('active and disabled carry no date, and active without sign-in/presence says neverOpened', () => {
+    expect(accountNote(person('active'))).toEqual({ key: 'neverOpened' })
+    expect(accountNote(person('active', { lastLoginAt: '2026-11-20T06:00:00.000Z' }))).toEqual({ key: 'active' })
     expect(accountNote(person('disabled'))).toEqual({ key: 'disabled' })
   })
 

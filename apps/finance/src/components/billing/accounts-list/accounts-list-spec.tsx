@@ -17,6 +17,7 @@ import { Avatar, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '
 import { personPicture } from '@edforge/ui/avatar'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
 import { namedStudentStatus, type AccountRow } from './accounts-view'
+import { FollowUpActions, FollowUpCell } from '../follow-up/FollowUpCell'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -35,6 +36,8 @@ export interface AccountsSpecContext {
   empty: string
   /** The Late ranking: adds days late and Who to call. */
   ranked?: boolean
+  /** Follow up first (edforge#1875): the server sent a `followUp`, so rows add priority, reasons and the Remind and Promise actions. */
+  followUp?: { onRemind: (row: AccountRow) => void; onPromise: (row: AccountRow) => void }
 }
 
 /** Who to call about a row: the payer's name and relationship, with a call link; "No one to call" when null; nothing when not read. */
@@ -127,6 +130,29 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
             value: (r: AccountRow) => <ContactCell row={r} t={c.t} />,
             card: 'none',
             column: { className: 'text-sm' },
+            priority: 1,
+          } satisfies FieldSpec<AccountRow>,
+        ]
+      : []),
+    ...(c.followUp
+      ? [
+          {
+            id: 'followUp',
+            label: c.t('followUp.title'),
+            text: (r: AccountRow) => r.account.followUp?.priority ?? '',
+            value: (r: AccountRow) => <FollowUpCell account={r.account} t={c.t} dayLabel={(iso) => dayLabel(iso, c.calendar, c.lang)} />,
+            card: 'none',
+            column: { className: 'text-sm' },
+            priority: 1,
+          } satisfies FieldSpec<AccountRow>,
+          {
+            id: 'followUpActions',
+            label: '',
+            value: (r: AccountRow) => (
+              <FollowUpActions name={r.name} t={c.t} onRemind={() => c.followUp!.onRemind(r)} onPromise={() => c.followUp!.onPromise(r)} />
+            ),
+            card: 'none',
+            column: { align: 'end' },
             priority: 1,
           } satisfies FieldSpec<AccountRow>,
         ]

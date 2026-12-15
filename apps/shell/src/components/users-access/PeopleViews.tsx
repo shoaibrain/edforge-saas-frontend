@@ -11,7 +11,8 @@ import type { ReactNode } from 'react'
 import { Checkbox, TABLET_HIDDEN, cn, visibleFields, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { openUnlessControl, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
-import { AccountBadge, LastSignIn, PersonCell, SchoolRoleChips } from './PersonParts'
+import { AccountBadge, PersonCell, PresenceLabelCell, SchoolRoleChips } from './PersonParts'
+import type { PresenceSummaryItem } from '@/hooks/useUsers'
 
 interface PeopleViewProps {
   users: readonly UserListItem[]
@@ -22,6 +23,8 @@ interface PeopleViewProps {
   /** The person whose drawer is open. */
   openId?: string
   onOpen: (user: UserListItem) => void
+  presenceMap?: ReadonlyMap<string, PresenceSummaryItem>
+  isAdmin?: boolean
 }
 
 interface Selection {
@@ -77,7 +80,7 @@ export function PeopleList({ spec, users, t, openId, onOpen, selection }: Pick<P
   )
 }
 
-export function PeopleCards({ users, t, language, schoolName, actions, openId, onOpen }: PeopleViewProps) {
+export function PeopleCards({ users, t, language, schoolName, actions, openId, onOpen, presenceMap, isAdmin = true }: PeopleViewProps) {
   return (
     <ul role="list" aria-label={t('usersAccess.list.label')} className={cn('grid grid-cols-1 gap-3.5 sm:grid-cols-2', !openId && 'xl:grid-cols-3')}>
       {users.map((u) => (
@@ -94,14 +97,16 @@ export function PeopleCards({ users, t, language, schoolName, actions, openId, o
             {actions(u)}
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t(`usersAccess.globalRole.${u.globalRole}`)}</span>
+            {(isAdmin || u.globalRole === 'TenantAdmin') && (
+              <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t(`usersAccess.globalRole.${u.globalRole}`)}</span>
+            )}
             <SchoolRoleChips user={u} t={t} schoolName={schoolName} />
           </div>
           <div className="mt-auto flex items-start justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-3 text-sm">
             <AccountBadge user={u} t={t} language={language} />
             <span className="flex flex-col items-end gap-0.5 text-right">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('usersAccess.col.lastSignIn')}</span>
-              <LastSignIn at={u.lastLoginAt} t={t} language={language} />
+              <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('usersAccess.col.lastSeen')}</span>
+              <PresenceLabelCell user={u} presence={presenceMap?.get(u.userId)} t={t} language={language} />
             </span>
           </div>
         </li>

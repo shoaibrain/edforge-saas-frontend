@@ -97,6 +97,10 @@ export function AccountBadge({ user, t, language }: { user: UserListItem; t: Tra
   )
 }
 
+import { formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
+import { usePresenceTick } from '@/hooks/usePresence'
+import { presenceLabel, type PresenceBand } from '@/lib/presence'
+
 /** A date BS first with AD beneath (on a Bikram Sambat workspace); nothing for an empty value. */
 export function DateStack({ at, language, className }: { at?: string; language: string; className?: string }) {
   const parts = schoolDateParts(at, 'medium', { secondary: true, language })
@@ -109,8 +113,56 @@ export function DateStack({ at, language, className }: { at?: string; language: 
   )
 }
 
+export function PresenceLabelCell({
+  user,
+  presence,
+  t,
+  language,
+}: {
+  user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt' | 'lastSeenAt' | 'lastInvitedAt' | 'createdAt'>
+  presence?: { lastSeenAt?: string; band?: PresenceBand; coarse?: boolean }
+  t: Translate
+  language: string
+}) {
+  const now = usePresenceTick()
+  const settings = useSchoolSettings()
+  const lastSeenAt = presence?.lastSeenAt ?? user.lastSeenAt ?? user.lastLoginAt
+  const res = presenceLabel({
+    lastSeenAt,
+    coarse: presence?.coarse,
+    band: presence?.band,
+    now,
+    language,
+    calendar: settings?.calendarSystem,
+    timeZone: settings?.timezone,
+    accountStatus: user.accountStatus,
+    lastInvitedAt: user.lastInvitedAt,
+    createdAt: user.createdAt,
+  })
+  const tooltip =
+    !presence?.coarse && lastSeenAt && schoolDateParts(lastSeenAt)
+      ? `${formatSchoolDate(lastSeenAt, 'medium', { language, calendar: settings?.calendarSystem, timeZone: settings?.timezone })}, ${formatSchoolTime(lastSeenAt, { language, timeZone: settings?.timezone })}`
+      : undefined
+
+  if (res.kind === 'older' && res.dateParts) {
+    return (
+      <span title={tooltip}>
+        <DateStack at={lastSeenAt} language={language} />
+      </span>
+    )
+  }
+
+  const text = res.key ? t(`usersAccess.presence.${res.key}`, res.values) : (res.text ?? t('usersAccess.presence.never'))
+  return (
+    <span title={tooltip} className={cn('inline-flex items-center gap-1.5 text-sm', res.isOnline ? 'font-medium text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
+      {res.isOnline && <i className="block h-2 w-2 shrink-0 rounded-full bg-[rgb(var(--state-success-border))]" aria-hidden="true" />}
+      <span>{text}</span>
+    </span>
+  )
+}
+
 export function LastSignIn({ at, t, language }: { at?: string; t: Translate; language: string }) {
-  if (!schoolDateParts(at)) return <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.lastSignIn.never')}</span>
+  if (!schoolDateParts(at)) return <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.presence.never')}</span>
   return <DateStack at={at} language={language} />
 }
 

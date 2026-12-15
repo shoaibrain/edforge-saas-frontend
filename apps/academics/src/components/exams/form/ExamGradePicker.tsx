@@ -13,12 +13,13 @@ export interface ExamGradePickerProps {
   value: string[]
   onChange: (next: string[]) => void
   archetype: string | null
+  studentsByGrade?: Record<string, number> | null
   locked?: boolean
   invalid?: boolean
 }
 
-export function ExamGradePicker({ choices, value, onChange, archetype, locked, invalid }: ExamGradePickerProps) {
-  const { t } = useAcademicsI18n()
+export function ExamGradePicker({ choices, value, onChange, archetype, studentsByGrade, locked, invalid }: ExamGradePickerProps) {
+  const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.form.${key}`, o)
   const selected = new Set(value)
   if (locked) {
@@ -36,10 +37,20 @@ export function ExamGradePicker({ choices, value, onChange, archetype, locked, i
       {examGradeGroups(choices).map(({ group, choices: row }) => {
         const all = row.every((c) => selected.has(c.value))
         const hints = row.map((c) => ({ c, code: reportedAs(c.value, archetype) })).filter((x) => x.code)
+        const groupStudents = studentsByGrade
+          ? row.reduce((sum, c) => sum + (studentsByGrade[c.value] ?? 0), 0)
+          : null
         return (
           <div key={group} className="flex flex-col gap-1.5">
             <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-              {t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
+              <span>
+                {t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
+                {groupStudents !== null && groupStudents > 0 && (
+                  <span className="ml-1.5 font-normal normal-case tracking-normal text-[rgb(var(--text-tertiary))]">
+                    ({k('grades.studentCount', { count: groupStudents, value: formatNumber(groupStudents) })})
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
                 className="text-xs font-semibold normal-case tracking-normal text-[rgb(var(--tint-ink))] hover:underline"
@@ -50,9 +61,14 @@ export function ExamGradePicker({ choices, value, onChange, archetype, locked, i
             </div>
             <ChipMultiSelect
               label={t(`examModule.form.gradeGroups.${archetypeKey}.${group}`)}
-             
               invalid={invalid}
-              options={row.map((c) => ({ value: c.value, label: c.label }))}
+              options={row.map((c) => {
+                const count = studentsByGrade?.[c.value]
+                return {
+                  value: c.value,
+                  label: count !== undefined ? `${c.label} (${formatNumber(count)})` : c.label,
+                }
+              })}
               value={value.filter((v) => row.some((c) => c.value === v))}
               onChange={(next) => onChange([...value.filter((v) => !row.some((c) => c.value === v)), ...next])}
             />

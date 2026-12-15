@@ -22,7 +22,7 @@ export function DiscountRulesList(p: {
   const w = useRuleWords()
   const k = (key: string, o?: Record<string, unknown>) => w.k(`table.${key}`, o)
   const { label: yearLabel } = useYearLabel()
-  const side = p.compact ? 'hidden 2xl:table-cell' : ''
+  const side = p.compact ? 'hidden 2xl:table-cell' : 'hidden sm:table-cell'
   const onKey = (e: KeyboardEvent<HTMLElement>, rule: DiscountRule) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -39,13 +39,13 @@ export function DiscountRulesList(p: {
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-max text-sm xl:min-w-0">
+        <table className="w-full text-sm">
           <thead className="border-b border-[rgb(var(--border-secondary))]">
             <tr>
               <th className={TH}>{k('rule')}</th>
               <th className={cn(TH, 'text-right')}>{k('discount')}</th>
               <th className={cn(TH, side)}>{k('fees')}</th>
-              <th className={cn(TH, 'text-right')}>{k('priority')}</th>
+              <th className={cn(TH, 'hidden text-right sm:table-cell')}>{k('priority')}</th>
             </tr>
           </thead>
           {p.groups.map((g) => (
@@ -82,7 +82,7 @@ export function DiscountRulesList(p: {
                     )}
                   >
                     <td className={TD}>
-                      <b className="block text-[rgb(var(--text-primary))]">{rule.name}</b>
+                      <b className="block break-words text-[rgb(var(--text-primary))]">{rule.name}</b>
                       {rule.description && <span className="block max-w-sm truncate text-xs text-[rgb(var(--text-tertiary))]">{rule.description}</span>}
                       <span className="mt-1 flex flex-wrap gap-1">
                         {siblings !== null ? (
@@ -104,6 +104,9 @@ export function DiscountRulesList(p: {
                     <td className={cn(TD, 'text-right')}>
                       <b className="block whitespace-nowrap tabular-nums text-[rgb(var(--text-primary))]">{w.amount(rule, p.money)}</b>
                       <span className="block whitespace-nowrap text-xs text-[rgb(var(--text-secondary))]">{w.per(rule, p.money)}</span>
+                      <span className="block whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))] sm:hidden">
+                        {k('priority')} {w.num(rule.priority)}
+                      </span>
                     </td>
                     <td className={cn(TD, side)}>
                       <span className="flex max-w-xs flex-wrap gap-1">
@@ -114,7 +117,7 @@ export function DiscountRulesList(p: {
                         ))}
                       </span>
                     </td>
-                    <td className={cn(TD, 'text-right tabular-nums font-semibold text-[rgb(var(--text-primary))]')}>{w.num(rule.priority)}</td>
+                    <td className={cn(TD, 'hidden text-right tabular-nums font-semibold text-[rgb(var(--text-primary))] sm:table-cell')}>{w.num(rule.priority)}</td>
                   </tr>
                 )
               })}

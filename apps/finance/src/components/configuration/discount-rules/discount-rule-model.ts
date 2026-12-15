@@ -184,7 +184,7 @@ export function validate(d: RuleDraft): RuleField[] {
   const cap = capOf(d)
   const named = d.kind !== 'sibling'
   return [
-    !d.name.trim() && 'name',
+    (!d.name.trim() || d.name.trim().length > MAX_NAME_LENGTH) && 'name',
     named && (d.studentIds.length === 0 || d.studentIds.length > MAX_NAMED_STUDENTS) && 'students',
     (value <= 0 || (d.type === 'percentage' && value > 100)) && 'value',
     cap !== undefined && cap <= 0 && 'cap',
@@ -195,7 +195,10 @@ export function validate(d: RuleDraft): RuleField[] {
 }
 
 /** The message a refused field shows: a value reads as a percentage or an amount. */
-export function errorKey(field: RuleField, type: RuleDraft['type']): string {
+export const MAX_NAME_LENGTH = 200
+
+export function errorKey(field: RuleField, type: RuleDraft['type'], d?: Pick<RuleDraft, 'name'>): string {
+  if (field === 'name' && d && d.name.trim().length > MAX_NAME_LENGTH) return 'nameLong'
   return field === 'value' ? (type === 'percentage' ? 'percent' : 'amount') : field
 }
 

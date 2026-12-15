@@ -29,6 +29,7 @@ import {
   getUserTimeline,
   listInvitations,
   listUsers,
+  listUsersPresenceSummary,
   listUserSessions,
   revokeUserSessions,
   sendInvitation,
@@ -112,6 +113,31 @@ export function useAccountCensus(enabled = true): AccountCensus {
     if (enabled && hasNextPage && !isFetchingNextPage && !isError && loaded < COUNT_PAGE_CAP) void fetchNextPage()
   }, [enabled, hasNextPage, isFetchingNextPage, isError, loaded, fetchNextPage])
   return isError ? { kind: 'unavailable' } : accountCensus(data?.pages)
+}
+
+export interface PresenceSummaryItem {
+  userId: string
+  lastSeenAt?: string
+  band?: 'today' | 'week' | 'older' | 'never'
+  coarse?: boolean
+}
+
+/** Presence summary (`GET /users/summary?view=presence`); returns empty map gracefully when 403/404. */
+export function usePresenceSummary(enabled = true) {
+  return useQuery<Map<string, PresenceSummaryItem>>({
+    queryKey: [...userKeys.all, 'presence-summary'] as const,
+    queryFn: async () => {
+      try {
+        const res = await listUsersPresenceSummary()
+        return new Map(res.items.map((i) => [i.userId, i]))
+      } catch {
+        return new Map()
+      }
+    },
+    enabled,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
 }
 
 /** One person (`GET /users/:id`); their account status comes from the server. */

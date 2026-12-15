@@ -7,13 +7,13 @@ const group = (id: string) => groups.find((g) => g.id === id)!
 const rows = groups.flatMap((g) => g.items).filter((i) => i.id !== 'auth-debug')
 
 describe('Settings IA (#711 HIG Settings)', () => {
-  it('is You, This school, Organization, then one Activity log row — nine rows', () => {
+  it('is You, This school, Organization, then one Activity log row — eight rows', () => {
     expect(groups.map((g) => g.id)).toEqual(['you', 'this-school', 'organization', 'activity'])
     expect(group('you').items.map((i) => i.href)).toEqual(['/settings/account', '/settings/preferences', '/settings/security'])
     expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school'])
-    expect(group('organization').items.filter((i) => i.id !== 'auth-debug').map((i) => i.href)).toEqual(['/settings/workspace', '/settings/organization', '/settings/organization/access', '/settings/organization/roles'])
+    expect(group('organization').items.filter((i) => i.id !== 'auth-debug').map((i) => i.href)).toEqual(['/settings/workspace', '/settings/organization', '/settings/organization/access'])
     expect(group('activity').items.map((i) => i.href)).toEqual(['/settings/audit'])
-    expect(rows).toHaveLength(9)
+    expect(rows).toHaveLength(8)
   })
 
   it('lists every page once — no overview, no module pages, no duplicate Activity', () => {
@@ -56,9 +56,10 @@ describe('Relocations (#711 PR-5)', () => {
 
   it('Users & access and Roles live in Settings › Organization, for organization admins; People has no Access group (S2-14)', () => {
     const org = SIDEBAR_MODULES.settings.groups.find((g) => g.id === 'organization')!
-    const moved = org.items.filter((i) => i.id === 'users-access' || i.id === 'rbac-security')
-    expect(moved.map((i) => i.href)).toEqual(['/settings/organization/access', '/settings/organization/roles'])
+    const moved = org.items.filter((i) => i.id === 'users-access')
+    expect(moved.map((i) => i.href)).toEqual(['/settings/organization/access'])
     for (const item of moved) expect(item.tenantRoles).toEqual(['TenantAdmin'])
+    expect(org.items.some((i) => i.id === 'rbac-security')).toBe(false)
     expect(SIDEBAR_MODULES.people.groups.find((g) => g.id === 'access')).toBeUndefined()
   })
 })

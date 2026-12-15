@@ -27,6 +27,7 @@
  * fields the desktop table reads.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useFinanceFlag } from '@edforge/abac'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -47,16 +48,20 @@ import {
   useListFilters,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
-import { owedSummary, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useCreateCollectionNote, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { withPageReset, type AccountsSearch } from '../../../lib/finance'
+import { calendarKind, dayLabel, withPageReset, type AccountsSearch } from '../../../lib/finance'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { FollowUpActions, FollowUpCell, FollowUpViewToggle } from '../follow-up/FollowUpCell'
+import { PromiseDialog } from '../follow-up/PromiseDialog'
+import { RemindDialog } from '../follow-up/RemindDialog'
 import { accountFilters, accountGroups, accountsAnyStatus } from '../../../lib/phone-list-filters'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 import { ContactCell, accountsListSpec, statusLabel } from './accounts-list-spec'
-import { accountListParams, accountRow } from './accounts-view'
+import { accountChipOf, accountListParams, accountRow, type AccountRow } from './accounts-view'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -80,13 +85,20 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   }, [search.focus, navigate])
   const query = search.q?.trim() ?? ''
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
-  const everyone = search.chip === 'all' || search.chip === 'clear'
+  const contract = useFinanceFlag('finS6Contracts')
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const today = useSchoolToday()
+  const [remind, setRemind] = useState<AccountRow | null>(null)
+  const [promise, setPromise] = useState<AccountRow | null>(null)
+  const notes = useCreateCollectionNote(schoolId)
+  const chip = accountChipOf(search, contract)
+  const everyone = chip === 'all'
   const searching = query.length >= MIN_SEARCH
   // Late (R4B-5, the overview's Late link): the server's ranking with who to call, kept in its order.
-  const ranked = search.chip === 'late' && !searching
+  const ranked = chip === 'late' && !searching
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
   // Enrolled students unless the sheet says Any status (B-5); a search finds anyone.
-  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null))
+  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null, contract))
   // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
   const yearName = useCurrentAcademicYear(schoolId).data?.name
   const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
@@ -142,15 +154,19 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const spec = accountsListSpec({
     t,
     money: formatWhole,
-    calendar: 'ad',
-    lang: 'en',
+    calendar: calendarKind(settings.calendarSystem),
+    lang,
     gradeLabel: (g) => gradeLabelOf(g, t),
     onOpen: () => {},
     phoneLine: (r) =>
       ranked ? (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex flex-col gap-1">
           {metaOf(r.account) && <span>{metaOf(r.account)}</span>}
+          {followUpOn && r.account.followUp && <FollowUpCell account={r.account} t={t} dayLabel={(iso) => dayLabel(iso, 'ad', lang)} />}
           <ContactCell row={r} t={t} />
+          {followUpOn && r.account.followUp && (
+            <FollowUpActions large name={r.name} t={t} onRemind={() => setRemind(r)} onPromise={() => setPromise(r)} />
+          )}
         </span>
       ) : (
         metaOf(r.account)
@@ -158,6 +174,8 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
     phoneBalance: (r) => balanceOf(r.account),
     empty: everyone ? k('noAccounts') : ranked ? t('accountsList.empty.noneLate') : k('nobodyOwes'),
   })
+  // Follow up first (edforge#1875): rows carry the ranking; a server that does not send it keeps the plain Late list.
+  const followUpOn = contract && ranked && list.items.some((a) => a.followUp)
   const state = list.isLoading ? 'loading' : list.error ? 'error' : rows.length === 0 && !list.hasMore ? 'empty' : 'ready'
 
   // The year's summary counts invoices, not the accounts this list pages through: no "left to send" count.
@@ -201,8 +219,17 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
           <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, status: undefined, sel: undefined })} />
         ) : (
           <MobileCardList
-            header={header}
-            aria-label={header ? undefined : t('accountsList.title')}
+            header={
+              contract && !searching ? (
+                <div className="flex flex-col gap-3">
+                  <FollowUpViewToggle value={ranked ? 'late' : 'owes'} onChange={(v) => set({ chip: v, sel: undefined })} t={t} />
+                  {header}
+                </div>
+              ) : (
+                header
+              )
+            }
+            aria-label={header || contract ? undefined : t('accountsList.title')}
             items={rows}
             getKey={(a) => a.id}
             state={state}
@@ -228,6 +255,34 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
           />
         )}
       </MobilePageFrame>
+      {remind && (
+        <RemindDialog
+          studentName={remind.name}
+          family={remind.account.familyName ?? remind.contact?.name ?? remind.name}
+          amount={formatWhole(remind.owed)}
+          oldestDue={remind.account.oldestDueDate ? dayLabel(remind.account.oldestDueDate, calendarKind(settings.calendarSystem), lang) : undefined}
+          phone={remind.contact?.phone}
+          brokenPromise={remind.account.followUp?.reasons.some((r) => r.code === 'PROMISE_BROKEN')}
+          onSent={async (text) => {
+            await notes.mutateAsync({ kind: 'notice', studentId: remind.account.studentId, channel: 'whatsapp', text })
+          }}
+          onClose={() => setRemind(null)}
+        />
+      )}
+      {promise && (
+        <PromiseDialog
+          studentName={promise.name}
+          owed={promise.owed}
+          today={today}
+          calendarSystem={settings.calendarSystem}
+          money={formatWhole}
+          onSave={async (v) => {
+            await notes.mutateAsync({ kind: 'promise', studentId: promise.account.studentId, amount: v.amount, promisedDate: v.promisedDate, ...(v.text ? { text: v.text } : {}) })
+            setPromise(null)
+          }}
+          onClose={() => setPromise(null)}
+        />
+      )}
       <FilterSheet
         open={filters.open}
         onClose={filters.closeSheet}

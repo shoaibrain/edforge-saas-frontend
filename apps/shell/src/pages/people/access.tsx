@@ -33,6 +33,7 @@ import {
   SegmentedControl,
   SelectionContextBar,
   SERVER_SEARCH_DEBOUNCE_MS,
+  Tabs,
   normalizeServerSearch,
   useIsPhone,
   usePagerLabels,
@@ -50,7 +51,9 @@ import { PersonDrawer } from '@/components/users-access/PersonDrawer'
 import { AccessPulse } from '@/components/users-access/AccessPulse'
 import { ChangeRoleModal, DeleteAccountDialog, DisableAccountDialog } from '@/components/users-access/UserAccountDialogs'
 import { useEnableAccount, useRefusalToast } from '@/components/users-access/useAccountWrites'
-import { useAccountCensus, useSendInvitation, useUsersPage } from '@/hooks/useUsers'
+import { useAccountCensus, usePresenceSummary, useSendInvitation, useUsersPage } from '@/hooks/useUsers'
+import { RolesContent } from '@/pages/people/roles'
+import { AuditTrailContent } from '@/pages/settings/audit'
 import { useShell } from '@/lib/shell-context'
 import {
   ACCESS_PAGE_SIZE,
@@ -67,6 +70,7 @@ import {
   roleChipText,
   roleChips,
   type AccessSearch,
+  type AccessTab,
   type RowAction,
   type Translate,
 } from '@/lib/users-access'
@@ -82,6 +86,8 @@ export default function PeopleSettingsPage() {
   const { availableSchools, tenantName } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
+  const isTenantAdmin = user?.globalRole === 'TenantAdmin'
+  const activeTab: AccessTab = isTenantAdmin ? (search.tab ?? 'people') : 'activity'
   // Settings › Organization (S2-14): the phone's back is "‹ Settings".
   const back = useSetupBack(t('root.back'), '/settings')
   // A phone opens on cards; a saved choice on either layout wins (S13-13, #954).
@@ -90,7 +96,6 @@ export default function PeopleSettingsPage() {
   const view = search.view ?? defaultView
 
   // GET /users answers only a TenantAdmin
-  const isTenantAdmin = user?.globalRole === 'TenantAdmin'
 
   const setSearch = useCallback(
     (patch: Partial<AccessSearch>) =>
@@ -131,10 +136,17 @@ export default function PeopleSettingsPage() {
     () => pageParamsOf({ q: search.q, account: search.account, role: search.role, schoolRole: search.schoolRole, school }, size, cursor),
     [search.q, search.account, search.role, search.schoolRole, school, size, cursor],
   )
-  const list = useUsersPage(params, isTenantAdmin)
-  const census = useAccountCensus(isTenantAdmin)
+  const list = useUsersPage(params, isTenantAdmin && activeTab === 'people')
+  const census = useAccountCensus(isTenantAdmin && activeTab === 'people')
+  const presence = usePresenceSummary(isTenantAdmin && activeTab === 'people')
   const pagerLabels = usePagerLabels()
-  const users = useMemo(() => list.data?.items ?? [], [list.data])
+  // The server filters by school role; the rows are checked here too, so a server that ignores the filter cannot show everyone under a role chip (#1194).
+  const users = useMemo(() => {
+    const items = list.data?.items ?? []
+    const role = search.schoolRole
+    if (!role) return items
+    return items.filter((u) => u.schoolRoles.some((r) => r.roles.includes(role) && (!school || r.schoolId === school)))
+  }, [list.data, search.schoolRole, school])
 
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))
@@ -192,6 +204,41 @@ export default function PeopleSettingsPage() {
 
   if (!user) {
     return <Navigate to="/login" />
+  }
+
+  const tabsBar = (
+    <Tabs
+      aria-label={t('usersAccess.tabs.label')}
+      value={activeTab}
+      onChange={(next) => setSearch({ tab: next === 'people' ? undefined : (next as AccessTab), person: undefined })}
+      tabs={[
+        ...(isTenantAdmin
+          ? [
+              { id: 'people', label: t('usersAccess.tabs.people') },
+              { id: 'roles', label: t('usersAccess.tabs.roles') },
+            ]
+          : []),
+        { id: 'activity', label: t('usersAccess.tabs.activity') },
+      ]}
+    />
+  )
+
+  if (activeTab === 'roles') {
+    return (
+      <AccessFrame title={t('usersAccess.title')} back={back}>
+        {tabsBar}
+        <RolesContent />
+      </AccessFrame>
+    )
+  }
+
+  if (activeTab === 'activity') {
+    return (
+      <AccessFrame title={t('usersAccess.title')} back={back}>
+        {tabsBar}
+        <AuditTrailContent embedded />
+      </AccessFrame>
+    )
   }
 
   if (!isTenantAdmin) {
@@ -262,7 +309,7 @@ export default function PeopleSettingsPage() {
   const openPerson = (u: UserListItem) => setSearch({ person: openId === u.userId ? undefined : u.userId })
   const closePerson = () => setSearch({ person: undefined })
   const focusPerson = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-person-open="${id}"]`)?.focus())
-  const viewProps = { users, t, language, schoolName, actions, openId, onOpen: openPerson }
+  const viewProps = { users, t, language, schoolName, actions, openId, onOpen: openPerson, presenceMap: presence.data, isAdmin: isTenantAdmin }
   const spec = accessListSpec(viewProps)
   const turnPage = (next: (string | undefined)[]) => {
     setSelected(new Set())
@@ -291,6 +338,7 @@ export default function PeopleSettingsPage() {
 
   return (
     <AccessFrame title={t('usersAccess.title')} back={back}>
+      {tabsBar}
 
       <PageHeader
         mode="pagebar"
@@ -299,7 +347,7 @@ export default function PeopleSettingsPage() {
         ]}
       />
 
-      <AccessPulse census={census} t={t} language={language} tenantName={tenantName} />
+      <AccessPulse census={census} presenceMap={presence.data} t={t} language={language} tenantName={tenantName} />
 
       {selecting ? (
         <SelectionContextBar

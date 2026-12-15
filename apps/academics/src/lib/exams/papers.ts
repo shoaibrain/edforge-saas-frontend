@@ -4,6 +4,8 @@
  * grade-fit rule (R28) and the save diff.
  */
 import type { CourseResponseDto, ExamComponentDto, ExamCourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
+import { examDays } from './dates'
+import { gradeGroupOf, type GradeGroup } from './grades'
 
 /** Learning standards a paper carries (in the backend's DTO; not yet in the installed shared-types). */
 export const paperStandards = (p: ExamCourseResponseDto): string[] | undefined => (p as { learningStandardIds?: string[] }).learningStandardIds
@@ -259,4 +261,205 @@ export function papersFromSource(source: readonly ExamCourseResponseDto[], eligi
       const d = paperDraftFromSaved(p, ok.get(p.courseId), passPct)
       return { ...d, key: `new:${p.courseId}`, examCourseId: undefined, learningStandardIds: undefined, sittingDate: undefined, startTime: undefined, endTime: undefined }
     })
+}
+
+export type MarkPresetId = 'ecd_50' | 'std_100' | 'split_75_25'
+
+export interface MarkPreset {
+  id: MarkPresetId
+  split: boolean
+  full: number
+  pass: number
+  thFull: number
+  thPass: number
+  prFull: number
+  prPass: number
+}
+
+export const MARK_PRESETS: Record<MarkPresetId, MarkPreset> = {
+  ecd_50: { id: 'ecd_50', split: false, full: 50, pass: 20, thFull: 38, thPass: 15, prFull: 12, prPass: 5 },
+  std_100: { id: 'std_100', split: false, full: 100, pass: 40, thFull: 75, thPass: 30, prFull: 25, prPass: 10 },
+  split_75_25: { id: 'split_75_25', split: true, full: 100, pass: 36, thFull: 75, thPass: 27, prFull: 25, prPass: 9 },
+}
+
+export function applyMarksToPaper(
+  p: PaperDraft,
+  marks: { split?: boolean; full: number; pass: number; thFull?: number; thPass?: number; prFull?: number; prPass?: number },
+  hasMarks: boolean,
+): PaperDraft {
+  if (hasMarks) return p
+  if (marks.split) {
+    const thFull = marks.thFull ?? Math.round(marks.full * 0.75)
+    const prFull = marks.prFull ?? marks.full - thFull
+    return {
+      ...p,
+      split: true,
+      full: thFull + prFull,
+      pass: (marks.thPass ?? 0) + (marks.prPass ?? 0),
+      thFull,
+      thPass: marks.thPass ?? 0,
+      prFull,
+      prPass: marks.prPass ?? 0,
+    }
+  }
+  return { ...p, split: false, full: marks.full, pass: marks.pass }
+}
+
+/** Primary grade band for a paper based on the exam grades it sits. */
+export function paperBand(courseGrades: readonly string[], examGrades: readonly string[]): GradeGroup {
+  const sat = sittingGrades(courseGrades, examGrades)
+  const first = sat[0] ?? courseGrades[0] ?? ''
+  return first ? gradeGroupOf(first) : 'other'
+}
+
+const BAND_ORDER: readonly GradeGroup[] = ['pre', 'g1_5', 'g6_8', 'g9plus', 'other']
+
+export function groupPapersByBand(papers: readonly PaperDraft[], examGrades: readonly string[]): Array<{ band: GradeGroup; papers: PaperDraft[] }> {
+  const map = new Map<GradeGroup, PaperDraft[]>()
+  for (const p of papers) {
+    const b = paperBand(p.courseGrades, examGrades)
+    map.set(b, [...(map.get(b) ?? []), p])
+  }
+  return BAND_ORDER.filter((b) => map.has(b)).map((band) => ({ band, papers: map.get(band) ?? [] }))
+}
+
+export interface PaperOverlap {
+  a: PaperDraft
+  b: PaperDraft
+  date: string
+  sharedGrades: string[]
+}
+
+/** Two papers overlap when they sit on the same day, share at least one exam grade, and their time windows cross. */
+export function findPaperOverlaps(papers: readonly PaperDraft[], examGrades: readonly string[]): PaperOverlap[] {
+  const out: PaperOverlap[] = []
+  for (let i = 0; i < papers.length; i++) {
+    const a = papers[i]!
+    if (!a.sittingDate || !a.startTime || !a.endTime) continue
+    const aStart = minutes(a.startTime)
+    const aEnd = minutes(a.endTime)
+    if (aStart >= aEnd) continue
+    const aGrades = new Set(sittingGrades(a.courseGrades, examGrades))
+    for (let j = i + 1; j < papers.length; j++) {
+      const b = papers[j]!
+      if (b.sittingDate !== a.sittingDate || !b.startTime || !b.endTime) continue
+      const bStart = minutes(b.startTime)
+      const bEnd = minutes(b.endTime)
+      if (bStart >= bEnd) continue
+      if (aStart < bEnd && bStart < aEnd) {
+        const shared = sittingGrades(b.courseGrades, examGrades).filter((g) => aGrades.has(g))
+        if (shared.length > 0) out.push({ a, b, date: a.sittingDate, sharedGrades: shared })
+      }
+    }
+  }
+  return out
+}
+
+export interface PaperSittingWarning {
+  code: 'PAPER_OVERLAP' | 'PAPER_NOT_SCHOOL_DAY' | 'PAPER_OUTSIDE_SHIFT_HOURS'
+  detail?: string
+}
+
+export function paperSittingWarnings(
+  p: PaperDraft,
+  ctx: {
+    examGrades: readonly string[]
+    overlaps: readonly PaperOverlap[]
+    calendarDays?: ReadonlyMap<string, { isInstructionalDay: boolean; name?: string; reason?: string }>
+    shifts?: ReadonlyArray<{ startTime?: string; endTime?: string; gradeLevels?: string[] }>
+  },
+): PaperSittingWarning[] {
+  const out: PaperSittingWarning[] = []
+  if (!p.sittingDate) return out
+  const cal = ctx.calendarDays?.get(p.sittingDate)
+  if (cal && !cal.isInstructionalDay) {
+    out.push({ code: 'PAPER_NOT_SCHOOL_DAY', detail: cal.name ?? cal.reason })
+  }
+  const clash = ctx.overlaps.find((o) => o.a.key === p.key || o.b.key === p.key)
+  if (clash) {
+    const other = clash.a.key === p.key ? clash.b.courseName : clash.a.courseName
+    out.push({ code: 'PAPER_OVERLAP', detail: other })
+  }
+  if (p.startTime && p.endTime && ctx.shifts && ctx.shifts.length > 0) {
+    const sat = sittingGrades(p.courseGrades, ctx.examGrades)
+    const matching = ctx.shifts.filter((s) => s.startTime && s.endTime && (!s.gradeLevels?.length || sat.some((g) => s.gradeLevels!.includes(g))))
+    if (matching.length > 0) {
+      const sMin = minutes(p.startTime)
+      const eMin = minutes(p.endTime)
+      const fitsAny = matching.some((s) => sMin >= minutes(s.startTime!) && eMin <= minutes(s.endTime!))
+      if (!fitsAny) out.push({ code: 'PAPER_OUTSIDE_SHIFT_HOURS' })
+    }
+  }
+  return out
+}
+
+/** Auto-suggest sittings: one paper per day per grade band across instructional days (falling back to all exam days). */
+export function autoSuggestSittings(
+  papers: readonly PaperDraft[],
+  exam: { startDate: string; endDate: string; grades: readonly string[] },
+  opts: {
+    calendarDays?: ReadonlyMap<string, { isInstructionalDay: boolean }>
+    shifts?: ReadonlyArray<{ startTime?: string; endTime?: string; gradeLevels?: string[] }>
+  } = {},
+): PaperDraft[] {
+  if (!exam.startDate || !exam.endDate || exam.endDate < exam.startDate) return [...papers]
+  const allDays = examDays(exam.startDate, exam.endDate)
+  if (allDays.length === 0) return [...papers]
+  const schoolDays = allDays.filter((d) => opts.calendarDays?.get(d)?.isInstructionalDay !== false)
+  const pool = schoolDays.length > 0 ? schoolDays : allDays
+
+  const defaultWindowFor = (p: PaperDraft): { startTime: string; endTime: string } => {
+    const sat = sittingGrades(p.courseGrades, exam.grades)
+    const shift = opts.shifts?.find((s) => s.startTime && s.endTime && (!s.gradeLevels?.length || sat.some((g) => s.gradeLevels!.includes(g))))
+    if (shift?.startTime && shift?.endTime) return { startTime: shift.startTime, endTime: shift.endTime }
+    return { startTime: '10:00', endTime: '13:00' }
+  }
+
+  const bandIndex = new Map<GradeGroup, number>()
+  return papers.map((p) => {
+    const band = paperBand(p.courseGrades, exam.grades)
+    const idx = bandIndex.get(band) ?? 0
+    bandIndex.set(band, idx + 1)
+    const day = pool[idx % pool.length]!
+    const win = defaultWindowFor(p)
+    return { ...p, sittingDate: day, startTime: win.startTime, endTime: win.endTime }
+  })
+}
+
+export interface TimetableCell {
+  papers: PaperDraft[]
+  hasClash: boolean
+}
+
+export interface TimetableRow {
+  date: string
+  cells: Record<GradeGroup, TimetableCell>
+}
+
+export function buildTimetableGrid(
+  papers: readonly PaperDraft[],
+  exam: { startDate: string; endDate: string; grades: readonly string[] },
+  overlaps: readonly PaperOverlap[],
+): { bands: GradeGroup[]; rows: TimetableRow[] } {
+  const bandsPresent = new Set<GradeGroup>(exam.grades.map((g) => gradeGroupOf(g)))
+  for (const p of papers) bandsPresent.add(paperBand(p.courseGrades, exam.grades))
+  const bands = BAND_ORDER.filter((b) => bandsPresent.has(b))
+
+  const satDays = [...new Set(papers.map((p) => p.sittingDate).filter((d): d is string => !!d))].sort()
+  const days = exam.startDate && exam.endDate && exam.endDate >= exam.startDate ? examDays(exam.startDate, exam.endDate) : satDays
+  const clashKeys = new Set(overlaps.flatMap((o) => [o.a.key, o.b.key]))
+
+  const rows: TimetableRow[] = days.map((date) => {
+    const cells = {} as Record<GradeGroup, TimetableCell>
+    for (const b of bands) cells[b] = { papers: [], hasClash: false }
+    for (const p of papers) {
+      if (p.sittingDate !== date) continue
+      const b = paperBand(p.courseGrades, exam.grades)
+      if (!cells[b]) cells[b] = { papers: [], hasClash: false }
+      cells[b].papers.push(p)
+      if (clashKeys.has(p.key) || cells[b].papers.length > 1) cells[b].hasClash = true
+    }
+    return { date, cells }
+  })
+  return { bands, rows }
 }

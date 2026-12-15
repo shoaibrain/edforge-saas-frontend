@@ -91,7 +91,7 @@ export interface ClassroomGlance {
   /** Undefined while the marks or the roster load; null when they could not be read. */
   marks: { entered: number; total: number; allFinal: boolean } | null | undefined
   /** Undefined while the students' attendance loads; null when it could not be read. */
-  month: { rate: number | null; absent3: number } | null | undefined
+  month: { rate: number | null; absent3: number; days?: { recorded: number; expected: number } } | null | undefined
 }
 
 type CachedOverview = readonly [readonly unknown[], AttendanceOverviewResponse | undefined]

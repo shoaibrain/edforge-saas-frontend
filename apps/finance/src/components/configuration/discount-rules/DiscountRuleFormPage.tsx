@@ -22,6 +22,7 @@ import {
   draftShape,
   emptyDraft,
   errorKey,
+  MAX_NAME_LENGTH,
   overlapsOf,
   serverValidation,
   toCreate,
@@ -82,12 +83,16 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
   const errors = validate(d)
   const fieldError = (f: RuleField) =>
     ((touched || (f === 'priority' && d.priorityText.trim() !== '')) && errors.includes(f)) || serverFields.includes(f)
-      ? k(`errors.${errorKey(f, d.type)}`)
+      ? (() => {
+          const key = errorKey(f, d.type, d)
+          return key === 'nameLong' ? k(`errors.${key}`, { max: MAX_NAME_LENGTH }) : k(`errors.${key}`)
+        })()
       : undefined
   const overlaps = overlapsOf(draftShape(d, rule?.id), rules)
   const preview = toCreate(d)
   const legacy = rule && !SUPPORTED_KINDS.includes(rule.condition.type as RuleKind) ? rule.condition.type : null
-  const whoLine = d.kind === 'sibling' ? w.k('condition.long', { children: d.minSiblings }) : w.k('condition.named', { count: d.studentIds.length })
+  const whoLine =
+    d.kind === 'sibling' ? w.k('condition.long', { children: d.minSiblings }) : w.k('condition.named', { count: d.studentIds.length })
 
   const done = (id: string) => void navigate({ to: '/configuration/discount-rules', search: { sel: id } })
   const save = async () => {
@@ -120,8 +125,14 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
   return (
     <div className="flex flex-col gap-5 p-6">
       <header>
-        <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{editing ? k('editTitle', { name: rule.name }) : k('newTitle')}</h1>
-        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{editing ? k('editSub') : k('newSub')}</p>
+        <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">
+          {editing ? k('editTitle', { name: rule.name }) : k('newTitle')}
+        </h1>
+        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
+          {editing
+            ? k('editSub')
+            : k(d.kind === 'scholarship' ? 'newSubScholarship' : d.kind === 'staff_child' ? 'newSubStaffChild' : 'newSub')}
+        </p>
       </header>
       <InlineAlert variant="warning" title={k('billing')}>
         {k('billingKept')}
@@ -133,7 +144,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
           <Section title={k('what')}>
             <div className="grid gap-4 md:grid-cols-2">
               <Field controlId="discount-rule-name" label={k('name')} required error={fieldError('name')} helperText={k('nameHelp')}>
-                <Input value={d.name} maxLength={200} onChange={(e) => put({ name: e.target.value })} />
+                <Input value={d.name} onChange={(e) => put({ name: e.target.value })} />
               </Field>
               <Field controlId="discount-rule-description" label={k('description')} optionalText={k('optional')}>
                 <Input value={d.description} maxLength={1000} onChange={(e) => put({ description: e.target.value })} />
@@ -237,7 +248,13 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
                 />
               </Field>
               {d.type === 'percentage' && (
-                <Field controlId="discount-rule-cap" label={k('cap')} optionalText={k('optional')} error={fieldError('cap')} helperText={k('capHelp')}>
+                <Field
+                  controlId="discount-rule-cap"
+                  label={k('cap')}
+                  optionalText={k('optional')}
+                  error={fieldError('cap')}
+                  helperText={k('capHelp')}
+                >
                   <Input
                     inputMode="decimal"
                     value={d.capText}

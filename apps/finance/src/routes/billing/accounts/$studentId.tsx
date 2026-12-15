@@ -22,6 +22,7 @@
 
 import { useCarriedName } from '@edforge/config/carried-name'
 import { useState } from 'react'
+import { useFinanceFlag } from '@edforge/abac'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
 import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
@@ -56,6 +57,7 @@ import {
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel } from '../../../lib/finance'
+import { FollowUpHistory } from '../../../components/billing/follow-up/FollowUpHistory'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { AccountBand } from '../../../components/billing/student-account/AccountBand'
 import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
@@ -115,6 +117,7 @@ function DesktopStudentAccount() {
   const carried = useCarriedName()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
+  const followUpOn = useFinanceFlag('finS6Contracts')
   const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   // Paisa only where there are any.
@@ -332,6 +335,9 @@ function DesktopStudentAccount() {
               invoicesTab
             )}
           </section>
+          {followUpOn && (
+            <FollowUpHistory schoolId={schoolId} studentId={studentId} dayLabel={(iso) => dayLabel(iso, calendarKind(settings.calendarSystem), lang)} money={money} canEdit />
+          )}
         </div>
 
         <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />

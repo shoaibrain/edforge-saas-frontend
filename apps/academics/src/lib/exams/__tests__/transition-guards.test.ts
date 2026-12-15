@@ -22,6 +22,8 @@ describe('exam transition guards (#1608)', () => {
     expect(transitionRefusal(err(409, { code: 'EXAM_PUBLISH_INCOMPLETE_REMARKS', missingRemarksCount: 12 }))).toEqual({ kind: 'incompleteRemarks', missing: 12 })
     expect(transitionRefusal(err(409, { code: 'EXAM_PUBLISH_INCOMPLETE_REMARKS', details: { missingRemarksCount: 3 } }))).toEqual({ kind: 'incompleteRemarks', missing: 3 })
     expect(transitionRefusal(err(409, { code: 'EXAM_PUBLISH_INCOMPLETE_REMARKS' }))).toEqual({ kind: 'incompleteRemarks', missing: null })
+    expect(transitionRefusal(err(409, { code: 'EXAM_MARKS_MISSING', marksLeft: 14 }))).toEqual({ kind: 'missingMarks', marksLeft: 14 })
+    expect(transitionRefusal(err(409, { code: 'EXAM_MARKS_MISSING' }))).toEqual({ kind: 'missingMarks', marksLeft: null })
     expect(transitionRefusal(err(409, { code: 'EXAM_STATE_INVALID_TRANSITION' }))).toBeNull()
     expect(transitionRefusal(err(400, { code: 'EXAM_CLOSE_BEFORE_END_DATE' }))).toBeNull()
   })

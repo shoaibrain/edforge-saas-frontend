@@ -36,9 +36,12 @@ const h = vi.hoisted(() => ({
 vi.mock('@edforge/finance-services', async () => ({
   ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: h.hasMore, isFetchingNextPage: false, loadMore: h.loadMore, refetch: vi.fn() }),
+  useCreateCollectionNote: () => ({ mutateAsync: vi.fn() }),
   useCurrentAcademicYear: () => ({ data: { yearId: 'y', name: '2083' } }),
   useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), { data: h.dashboard }),
 }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false }))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-29' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US' }),
 }))

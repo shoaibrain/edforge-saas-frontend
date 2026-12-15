@@ -9,6 +9,7 @@ import { useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useCurrentAcademicYear, useGradingPeriods, useSchoolProfile } from './useSchool'
+import { useEnrollmentSummary } from './useEnrollments'
 import { useExamPattern } from './useExams'
 import { useDefaultGradingPolicy } from './useGrades'
 import { useYearLabel } from './useYearLabel'
@@ -34,6 +35,13 @@ export function useExamPermissions(schoolId: string): ExamPermissions {
   )
 }
 
+export interface SchoolShiftInfo {
+  name?: string
+  startTime?: string
+  endTime?: string
+  gradeLevels?: string[]
+}
+
 export function useExamsContext() {
   const schoolId = useActiveSchoolId() || ''
   const { i18n } = useTranslation()
@@ -48,6 +56,7 @@ export function useExamsContext() {
   const perms = useExamPermissions(schoolId)
   const pattern = useExamPattern(schoolId, !!schoolId && perms.view)
   const profile = useSchoolProfile(schoolId || null)
+  const enrollmentSummary = useEnrollmentSummary({ schoolId, yearId: academicYearId, enabled: !!schoolId && !!academicYearId && perms.view })
   const enabledGrades = profile.data?.enabledGradeLevels as string[] | undefined
   const gradeChoices = useMemo(() => examGradeChoices(enabledGrades), [enabledGrades])
   const policy = useDefaultGradingPolicy(schoolId, !!schoolId && perms.view)
@@ -55,6 +64,11 @@ export function useExamsContext() {
     const map = new Map(gradeChoices.map((g) => [g.value, g.label]))
     return (code: string) => map.get(code) ?? code
   }, [gradeChoices])
+  const studentsByGrade = useMemo(() => enrollmentSummary.data?.byGradeLevel ?? null, [enrollmentSummary.data?.byGradeLevel])
+  const shifts = useMemo(
+    () => ((profile.data as { shifts?: SchoolShiftInfo[] } | undefined)?.shifts ?? []),
+    [profile.data],
+  )
 
   return {
     schoolId,
@@ -76,6 +90,8 @@ export function useExamsContext() {
     gradesLoading: profile.isLoading,
     gradeOrder: gradeChoices.map((g) => g.value),
     gradeLabel,
+    studentsByGrade,
+    shifts,
     policy: policy.policy,
     scheme: policy.scheme,
     policyMissing: policy.missing,

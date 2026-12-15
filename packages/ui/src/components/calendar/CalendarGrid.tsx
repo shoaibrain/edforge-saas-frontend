@@ -291,7 +291,6 @@ export function CalendarGrid(props: CalendarGridProps) {
                       fill,
                       closed?.(day) && 'bg-[rgb(var(--crayon-gold-soft))]',
                       absent && 'underline',
-                      !day.inMonth && 'opacity-40',
                       selected && 'ring-2 ring-[rgb(var(--tint))]',
                       saturday ? 'text-[rgb(var(--text-tertiary))]' : 'text-[rgb(var(--text-primary))]',
                       'active:bg-[rgb(var(--background-tertiary))]',

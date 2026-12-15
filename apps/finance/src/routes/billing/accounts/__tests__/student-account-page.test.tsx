@@ -44,7 +44,7 @@ vi.mock('@edforge/finance-services', async () => ({
   StatementTooLongError: class extends Error {},
 }))
 
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false }))
 
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-a' }),

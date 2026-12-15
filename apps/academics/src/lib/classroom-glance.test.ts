@@ -156,6 +156,11 @@ describe('Progress', () => {
     expect(monthAttendance(trends, ['a', 'b', 'c'])).toEqual({ rate: 93, absent3: 1 })
   })
 
+  it('carries how many of the school days are marked, so a rate over a few days is not read as the month', () => {
+    const trends = { a: { rate: 100, totalDays: 1, absentDays: 0, expectedDays: 25, recordedDays: 1 }, b: { rate: 100, totalDays: 1, absentDays: 0, expectedDays: 25, recordedDays: 1 } }
+    expect(monthAttendance(trends, ['a', 'b'])).toEqual({ rate: 100, absent3: 0, days: { recorded: 1, expected: 25 } })
+  })
+
   it('has no rate before any day is recorded', () => {
     expect(monthAttendance({}, ['a'])).toEqual({ rate: null, absent3: 0 })
   })

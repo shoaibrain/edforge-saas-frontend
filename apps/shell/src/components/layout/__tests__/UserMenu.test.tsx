@@ -97,7 +97,7 @@ describe('UserMenu', () => {
     renderMenu(PERSONAS.orgAdmin)
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['You', 'This school', 'Organization', 'Set up in their module'])
     expect(rows('This school')).toEqual(['School profile'])
-    expect(rows('Organization')).toEqual(['Workspace', 'Organization', 'Users & access', 'Roles & permissions', 'Activity log'])
+    expect(rows('Organization')).toEqual(['Workspace', 'Organization', 'Users & access', 'Activity log'])
     const setUp = within(group('Set up in their module')!)
     expect(setUp.getByRole('link', { name: /^Academics/ })).toHaveAttribute('href', '/academics/setup')
     expect(setUp.getByRole('link', { name: /^Academics/ })).toHaveTextContent('School setup')

@@ -17,7 +17,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, SegmentedControl, Select } from '@edforge/ui'
+import { Button, SegmentedControl, Select, Switch } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type Theme } from '@/stores/theme.store'
@@ -198,6 +198,17 @@ function DesktopPreferences() {
                 placeholder={t('preferences.page.noDefault')}
                 onChange={(next) => next && write({ defaultSchoolId: next })}
                 options={startOptions}
+              />
+            }
+          />
+          <SettingsRow
+            title={t('preferences.page.presence.title')}
+            description={preferences.data?.hidePresence ? t('preferences.page.presence.hidden') : t('preferences.page.presence.description')}
+            action={
+              <Switch
+                aria-label={t('preferences.page.presence.title')}
+                checked={!preferences.data?.hidePresence}
+                onChange={(show) => write({ hidePresence: !show })}
               />
             }
           />
