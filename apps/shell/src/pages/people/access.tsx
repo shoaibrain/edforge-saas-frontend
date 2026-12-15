@@ -140,7 +140,13 @@ export default function PeopleSettingsPage() {
   const census = useAccountCensus(isTenantAdmin && activeTab === 'people')
   const presence = usePresenceSummary(isTenantAdmin && activeTab === 'people')
   const pagerLabels = usePagerLabels()
-  const users = useMemo(() => list.data?.items ?? [], [list.data])
+  // The server filters by school role; the rows are checked here too, so a server that ignores the filter cannot show everyone under a role chip (#1194).
+  const users = useMemo(() => {
+    const items = list.data?.items ?? []
+    const role = search.schoolRole
+    if (!role) return items
+    return items.filter((u) => u.schoolRoles.some((r) => r.roles.includes(role) && (!school || r.schoolId === school)))
+  }, [list.data, search.schoolRole, school])
 
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))

@@ -31,6 +31,8 @@ export function toTerms(periods: readonly GradingPeriodResponseDto[] | undefined
     }))
     .filter((t) => !!t.id)
     .sort((a, b) => a.sequence - b.sequence || a.startDate.localeCompare(b.startDate))
+    // Two periods with the same name and dates are one term to a person: list it once (#1194).
+    .filter((t, i, all) => all.findIndex((o) => o.name === t.name && o.startDate === t.startDate && o.endDate === t.endDate) === i)
 }
 
 const DAY = 86_400_000
