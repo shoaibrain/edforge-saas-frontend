@@ -1611,6 +1611,40 @@
         "teacher": "Class teacher: {{name}}",
         "unavailable": "Past days can't be checked right now. Try again later."
       }
+    },
+    "landing": {
+      "attendance": {
+        "title": "Attendance today",
+        "marked": "{{marked}} of {{enrolled}} marked",
+        "done": "Done",
+        "partly": "Partly",
+        "notYet": "Not yet",
+        "absent_one": "{{n}} absent",
+        "absent_other": "{{n}} absent"
+      },
+      "needs": {
+        "title": "Needs you",
+        "risk_one": "{{n}} student below {{pct}}%",
+        "risk_other": "{{n}} students below {{pct}}%",
+        "riskTerm": "This term, from marked days only",
+        "riskYear": "This year, from marked days only",
+        "backlog_one": "{{n}} class day not marked",
+        "backlog_other": "{{n}} class days not marked",
+        "backlogDays": "In the last {{days}} school days"
+      },
+      "exams": {
+        "title": "Exams this year",
+        "total_one": "{{n}} exam",
+        "total_other": "{{n}} exams",
+        "draft": "Draft",
+        "underWay": "Under way",
+        "built": "Results ready",
+        "published": "Published"
+      },
+      "coming": {
+        "title": "Coming up",
+        "until": "Until {{date}}"
+      }
     }
   },
   "examModule": {
