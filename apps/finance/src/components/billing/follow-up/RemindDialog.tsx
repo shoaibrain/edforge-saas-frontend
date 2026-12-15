@@ -101,10 +101,10 @@ export function RemindDialog({
             {k('title', { name: studentName })}
           </h3>
           <div className="flex gap-1" role="group" aria-label={k('language')}>
-            <Button variant={lng === 'en' ? 'primary' : 'outline'} onClick={() => setLng('en')} disabled={saving}>
+            <Button className="min-h-11" variant={lng === 'en' ? 'primary' : 'outline'} onClick={() => setLng('en')} disabled={saving}>
               English
             </Button>
-            <Button variant={lng === 'ne' ? 'primary' : 'outline'} onClick={() => setLng('ne')} disabled={saving}>
+            <Button className="min-h-11" variant={lng === 'ne' ? 'primary' : 'outline'} onClick={() => setLng('ne')} disabled={saving}>
               नेपाली
             </Button>
           </div>
@@ -128,10 +128,10 @@ export function RemindDialog({
         )}
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button className="min-h-11" variant="outline" onClick={onClose} disabled={saving}>
             {k('close')}
           </Button>
-          <Button variant="outline" onClick={() => void copy()} disabled={saving}>
+          <Button className="min-h-11" variant="outline" onClick={() => void copy()} disabled={saving}>
             {k('copy')}
           </Button>
           {href && (
@@ -151,10 +151,10 @@ export function RemindDialog({
           <div className="space-y-2 rounded-lg border border-[rgb(var(--border-primary))] p-3">
             <p className="text-sm text-[rgb(var(--text-primary))]">{k('sentQuestion')}</p>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={onClose} disabled={saving}>
+              <Button className="min-h-11" variant="outline" onClick={onClose} disabled={saving}>
                 {k('sentNo')}
               </Button>
-              <Button variant="primary" onClick={() => void confirmSent()} disabled={saving}>
+              <Button className="min-h-11" variant="primary" onClick={() => void confirmSent()} disabled={saving}>
                 {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
                 {k('sentYes')}
               </Button>

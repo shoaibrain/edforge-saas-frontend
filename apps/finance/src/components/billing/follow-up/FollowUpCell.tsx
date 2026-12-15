@@ -1,4 +1,5 @@
 /** A ranked row's priority, its top two reasons in plain words, and the promise state. The score is never shown. */
+import type { MouseEvent } from 'react'
 import type { StudentAccount } from '@edforge/types'
 import { cn } from '@edforge/ui'
 import { hasFollowUp, priorityOf, promiseChipState, reasonWords, topReasons } from '../../../lib/follow-up'
@@ -42,22 +43,55 @@ export function FollowUpActions({
   t,
   onRemind,
   onPromise,
+  large = false,
 }: {
   name: string
   t: Translate
   onRemind: () => void
   onPromise: () => void
+  /** Phone: 44 px targets that do not open the row under them. */
+  large?: boolean
 }) {
-  const btn =
-    'rounded-lg border border-[rgb(var(--border-primary))] px-2.5 py-1 text-xs font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+  const stop = (fn: () => void) => (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    fn()
+  }
+  const btn = cn(
+    large ? 'min-h-11 min-w-11 px-4 text-sm' : 'px-2.5 py-1 text-xs',
+    'rounded-lg border border-[rgb(var(--border-primary))] font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+  )
   return (
     <span className="flex gap-1.5">
-      <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={onRemind}>
+      <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={stop(onRemind)}>
         {t('followUp.actions.remind')}
       </button>
-      <button type="button" className={btn} aria-label={t('followUp.actions.promiseFor', { name })} onClick={onPromise}>
+      <button type="button" className={btn} aria-label={t('followUp.actions.promiseFor', { name })} onClick={stop(onPromise)}>
         {t('followUp.actions.promise')}
       </button>
     </span>
+  )
+}
+
+/** Phone: Follow up first or everyone who owes, two 44 px buttons above the list. */
+export function FollowUpViewToggle({ value, onChange, t }: { value: 'late' | 'owes'; onChange: (v: 'late' | 'owes') => void; t: Translate }) {
+  const item = (id: 'late' | 'owes', label: string) => (
+    <button
+      type="button"
+      aria-pressed={value === id}
+      onClick={() => onChange(id)}
+      className={cn(
+        'min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+        value === id ? 'bg-[rgb(var(--tint))] text-[rgb(var(--text-on-accent))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+      )}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <div role="group" aria-label={t('followUp.title')} className="flex gap-2">
+      {item('late', t('followUp.title'))}
+      {item('owes', t('followUp.everyoneOwing'))}
+    </div>
   )
 }

@@ -14,6 +14,8 @@ import { useStudentAccounts, useStudentInvoiceHistory } from '@edforge/finance-s
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { calendarKind, dayLabel } from '../../../lib/finance'
+import { useFinanceFlag } from '@edforge/abac'
+import { FollowUpHistory } from '../follow-up/FollowUpHistory'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { lateText } from '../../shared/late-tone'
 import { openInvoicesOf, owedItems, previousBalanceOf, type OwedItem } from './account-figures'
@@ -25,6 +27,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`studentAccount.phone.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const followUpOn = useFinanceFlag('finS6Contracts')
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const calendar = calendarKind(settings.calendarSystem)
@@ -124,6 +127,11 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
         )}
 
         <PhoneOptionalFees schoolId={schoolId} studentId={studentId} money={formatWhole} />
+        {followUpOn && (
+          <div className="px-4 pb-4">
+            <FollowUpHistory schoolId={schoolId} studentId={studentId} dayLabel={(iso) => dayLabel(iso, calendar, lang)} money={formatWhole} canEdit />
+          </div>
+        )}
       </MobilePageFrame>
     </>
   )

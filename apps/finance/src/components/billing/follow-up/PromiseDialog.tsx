@@ -131,10 +131,10 @@ export function PromiseDialog({ studentName, owed, today, calendarSystem, money,
         )}
 
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button className="min-h-11" variant="outline" onClick={onClose} disabled={saving}>
             {k('cancel')}
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={!amountOk || !dateOk || saving}>
+          <Button className="min-h-11" variant="primary" onClick={() => void save()} disabled={!amountOk || !dateOk || saving}>
             {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
             {k('save')}
           </Button>

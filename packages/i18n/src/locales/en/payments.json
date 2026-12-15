@@ -4606,6 +4606,7 @@
       "link": "You can pay here: {{link}}",
       "close": "Please contact the school office if you have questions. Thank you.",
       "schoolFallback": "the school"
-    }
+    },
+    "everyoneOwing": "Everyone who owes"
   }
 }
