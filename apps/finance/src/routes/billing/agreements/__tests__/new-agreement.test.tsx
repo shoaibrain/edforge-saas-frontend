@@ -5,7 +5,7 @@
  * creates then activates, and only a TenantAdmin sees it.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Page from '../create'
 
@@ -111,7 +111,20 @@ describe('New agreement', () => {
   it('Approve and start creates, then activates the new version', async () => {
     await fillAndPick()
     fireEvent.click(screen.getByRole('button', { name: 'agreementNew.side.approve' }))
+    const heading = await screen.findByText('agreementNew.side.confirmTitle')
+    const dialog = heading.closest('[role="alertdialog"], [role="dialog"]') as HTMLElement
+    fireEvent.click(within(dialog).getByRole('button', { name: 'agreementNew.side.confirmAction' }))
     await waitFor(() => expect(h.activate).toHaveBeenCalledWith({ agreementId: 'agr-new', data: { version: 1 } }))
+  })
+
+  it('Approve and start Cancel does not save', async () => {
+    await fillAndPick()
+    fireEvent.click(screen.getByRole('button', { name: 'agreementNew.side.approve' }))
+    const heading = await screen.findByText('agreementNew.side.confirmTitle')
+    const dialog = heading.closest('[role="alertdialog"], [role="dialog"]') as HTMLElement
+    fireEvent.click(within(dialog).getByRole('button', { name: 'agreementNew.side.cancel' }))
+    expect(h.create).not.toHaveBeenCalled()
+    expect(h.activate).not.toHaveBeenCalled()
   })
 
   it('offers Approve and start only to a TenantAdmin', async () => {

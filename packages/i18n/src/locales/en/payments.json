@@ -2985,7 +2985,11 @@
       "approve": "Approve and start",
       "draft": "Save as draft",
       "adminNote": "You are an admin, so you can approve it now.",
-      "officeNote": "The office saves a draft; an admin approves it from its page."
+      "officeNote": "The office saves a draft; an admin approves it from its page.",
+      "confirmTitle": "Approve and start billing?",
+      "confirmBody": "Approving puts this agreement in force and starts billing at the agreed amounts.",
+      "confirmAction": "Approve and start",
+      "cancel": "Cancel"
     },
     "letter": {
       "label": "The letter as the family reads it",

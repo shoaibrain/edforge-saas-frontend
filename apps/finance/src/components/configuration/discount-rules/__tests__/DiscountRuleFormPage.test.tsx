@@ -205,4 +205,16 @@ describe('Edit discount rule', () => {
     renderPage(rule({ condition: { type: 'staff_child' } }))
     expect(await screen.findByText('discountRules.form.wasOther {"kind":"discountRules.condition.kinds.staff_child"}')).toBeTruthy()
   })
+
+  it('rejects negative or decimal priority like -2.5 with a field error instead of storing 25 (#1134)', async () => {
+    renderPage(saved)
+    await screen.findByText('discountRules.form.preview')
+    const input = document.getElementById('discount-rule-priority') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '-2.5' } })
+    expect(input.value).toBe('-2.5')
+    expect(screen.getByText('discountRules.form.errors.priority')).toBeTruthy()
+    fireEvent.click(save('discountRules.form.save'))
+    expect(h.apiPatch).not.toHaveBeenCalled()
+  })
 })
+

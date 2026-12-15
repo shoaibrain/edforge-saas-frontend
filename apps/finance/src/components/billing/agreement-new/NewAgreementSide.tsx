@@ -2,8 +2,9 @@
  * The right of New agreement: the letter as the family reads it, the checks
  * the server runs, and Approve and start (TenantAdmin) or Save as draft.
  */
+import { useState } from 'react'
 import { Check, Circle, FileText, Loader2 } from 'lucide-react'
-import { Button, cn } from '@edforge/ui'
+import { Button, ConfirmSheet, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
 import { backendPending } from '../../../lib/backend-pending'
@@ -14,6 +15,7 @@ import type { NewAgreement } from './useNewAgreement'
 
 export function NewAgreementSide({ m, money, lang }: { m: NewAgreement; money: (n: number) => string; lang: 'en' | 'ne' }) {
   const { t } = useTranslation('payments')
+  const [confirmApprove, setConfirmApprove] = useState(false)
   const n = (key: string, o?: Record<string, unknown>) => t(`agreementNew.${key}`, o)
   const day = (iso: string) => dayLabel(iso, m.kind, lang)
   const { state, price } = m
@@ -80,24 +82,49 @@ export function NewAgreementSide({ m, money, lang }: { m: NewAgreement; money: (
           ))}
         </ul>
         <div className="space-y-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3.5">
+          <Button type="button" variant={m.isTenantAdmin ? 'outline' : 'primary'} className="w-full" onClick={() => m.save(false)} disabled={m.saving || !m.canManage}>
+            {m.saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {n('side.draft')}
+          </Button>
+          {m.isTenantAdmin && (
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                if (m.errors.length > 0) {
+                  m.save(true)
+                  return
+                }
+                setConfirmApprove(true)
+              }}
+              disabled={m.saving || !m.canManage}
+            >
+              {m.saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {n('side.approve')}
+            </Button>
+          )}
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">{n(m.isTenantAdmin ? 'side.adminNote' : 'side.officeNote')}</p>
           {m.tried && m.errors.length > 0 && (
             <div role="alert" className="rounded-lg bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
               <p className="font-semibold">{t('agreement.form.summary.fix', { count: m.errors.length })}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">{m.errors.map((e) => <li key={e}>{e}</li>)}</ul>
             </div>
           )}
-          {m.isTenantAdmin && (
-            <Button type="button" className="w-full" onClick={() => m.save(true)} disabled={m.saving || !m.canManage}>
-              {m.saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {n('side.approve')}
-            </Button>
-          )}
-          <Button type="button" variant={m.isTenantAdmin ? 'outline' : 'primary'} className="w-full" onClick={() => m.save(false)} disabled={m.saving || !m.canManage}>
-            {n('side.draft')}
-          </Button>
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">{n(m.isTenantAdmin ? 'side.adminNote' : 'side.officeNote')}</p>
         </div>
       </section>
+      <ConfirmSheet
+        open={confirmApprove}
+        onCancel={() => setConfirmApprove(false)}
+        onConfirm={() => {
+          setConfirmApprove(false)
+          m.save(true)
+        }}
+        title={n('side.confirmTitle')}
+        body={n('side.confirmBody')}
+        confirmLabel={n('side.confirmAction')}
+        cancelLabel={n('side.cancel')}
+        busy={m.saving}
+      />
     </aside>
   )
 }
