@@ -13,13 +13,13 @@ import { isCode } from '@edforge/api-client/errors'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Download, Search } from 'lucide-react'
-import { Button, Input, SegmentedControl, Select, cn } from '@edforge/ui'
+import { Button, CalendarGrid, Input, SegmentedControl, Select, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { getCalendarDays, getMonthlyAttendanceReport, parseApiError } from '../../../services/academics.service'
 import { ReportIncomplete } from './ReportIncomplete'
 import { NOT_READY_CODES, downloadMonthlyReport } from './report-download'
-import { BS_MONTH_NAMES_EN as BS_MONTH_NAMES } from '@edforge/date-utils'
+import { BS_MONTH_NAMES_EN as BS_MONTH_NAMES, adToBS, type CalendarCell } from '@edforge/date-utils'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend } from '../../../lib/progress'
 import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/calendar'
@@ -88,7 +88,7 @@ export function MonthlyReport({
     retry: false,
   })
   const calMap = useMemo(() => new Map((calendar.data ?? []).map((d) => [d.date.slice(0, 10), d.isInstructionalDay])), [calendar.data])
-  const days = month ? monthDays(month.start, month.end, calMap, weekend) : []
+  const days = useMemo(() => (month ? monthDays(month.start, month.end, calMap, weekend) : []), [month, calMap, weekend])
   // The server's count is the one the report uses; the calendar grid is only the picture of it.
   const schoolDays = report.data?.schoolDays ?? days.filter((d) => d.school).length
   const notReady = isCode(report.error, ...NOT_READY_CODES)
@@ -102,6 +102,24 @@ export function MonthlyReport({
     .map((g) => ({ ...g, shownRows: g.rows.filter((r) => !q || (r.studentName ?? '').toLowerCase().includes(q) || r.studentId.toLowerCase().includes(q)) }))
     .filter((g) => !q || g.shownRows.length > 0)
   const firstWeekday = days.length ? new Date(`${days[0].day}T00:00:00Z`).getUTCDay() : 0
+  // Whole weeks for the heat grid: the days before the first of the month are dimmed fillers.
+  const gridCells = useMemo<CalendarCell[]>(() => {
+    if (!days.length) return []
+    const iso = (d: Date) => d.toISOString().slice(0, 10)
+    const first = new Date(`${days[0].day}T00:00:00Z`)
+    const lead = Array.from({ length: firstWeekday }, (_, i) => {
+      const ad = iso(new Date(first.getTime() - (firstWeekday - i) * 86400000))
+      return { ad, bs: adToBS(ad) ?? { year: 0, month: 0, day: 0 }, inMonth: false, weekday: i }
+    })
+    const body = days.map((d) => ({
+      ad: d.day,
+      bs: adToBS(d.day) ?? { year: 0, month: 0, day: 0 },
+      inMonth: true,
+      weekday: new Date(`${d.day}T00:00:00Z`).getUTCDay(),
+    }))
+    return [...lead, ...body]
+  }, [days, firstWeekday])
+  const schoolByDay = new Map(days.map((d) => [d.day, d.school]))
 
   const [downloading, setDownloading] = useState(false)
   const download = async () => {
@@ -164,25 +182,24 @@ export function MonthlyReport({
             <section aria-labelledby="report-check" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
               <h3 id="report-check" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.report.check')}</h3>
               <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.checkBody', { count: schoolDays, month: monthName(month) })}</p>
-              <div className="grid grid-cols-7 gap-1 text-center text-xs" role="grid" aria-label={t('school.report.calendarAria', { month: monthName(month) })}>
+              <div className="grid grid-cols-7 gap-1 text-center text-xs" aria-hidden="true">
                 {['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((d) => (
-                  <span key={d} role="columnheader" className="font-semibold text-[rgb(var(--text-tertiary))]">{t(`school.report.dow.${d}`)}</span>
-                ))}
-                {Array.from({ length: firstWeekday }).map((_, i) => <span key={`e${i}`} aria-hidden="true" />)}
-                {days.map((d) => (
-                  <span
-                    key={d.day}
-                    role="gridcell"
-                    aria-label={`${longDate(d.day, calendarSystem)}: ${d.school ? t('school.report.schoolDay') : t('school.report.closedDay')}`}
-                    className={cn('grid h-9 place-items-center rounded-lg tabular-nums', d.school ? 'bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}
-                  >
-                    {Number(d.day.slice(8, 10))}
-                  </span>
+                  <span key={d} className="font-semibold text-[rgb(var(--text-tertiary))]">{t(`school.report.dow.${d}`)}</span>
                 ))}
               </div>
+              <CalendarGrid
+                days={gridCells}
+                density="heat"
+                numeral="ad"
+                label={t('school.report.calendarAria', { month: monthName(month) })}
+                daysOff={[]}
+                heat={(c) => (c.inMonth && schoolByDay.get(c.ad) ? 'present' : undefined)}
+                closed={(c) => c.inMonth && schoolByDay.get(c.ad) === false}
+                dayLabel={(c) => `${longDate(c.ad, calendarSystem)}: ${schoolByDay.get(c.ad) ? t('school.report.schoolDay') : t('school.report.closedDay')}`}
+              />
               <p className="flex flex-wrap gap-4 text-xs text-[rgb(var(--text-secondary))]">
-                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--tint-soft))]" aria-hidden="true" />{t('school.report.legendSchool', { count: schoolDays })}</span>
-                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--state-success-mark)/0.25)]" aria-hidden="true" />{t('school.report.legendSchool', { count: schoolDays })}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--crayon-gold-soft))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
               </p>
             </section>
 
