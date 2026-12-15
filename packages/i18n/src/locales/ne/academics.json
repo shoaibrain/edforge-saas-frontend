@@ -7036,7 +7036,8 @@
       "allEnrolledThisYear": "यस वर्ष भर्ना भएका सबै",
       "activeNotEnrolled": "सक्रिय, यस वर्ष भर्ना नभएका",
       "notMarkedYet": "अहिलेसम्म हाजिरी लिइएको छैन",
-      "coveragePct": "विद्यालय दिनमध्ये {{pct}}% मा हाजिरी लिइएको"
+      "coveragePct": "विद्यालय दिनमध्ये {{pct}}% मा हाजिरी लिइएको",
+      "coverageDays": "{{expected}} दिनमध्ये {{recorded}} दिन हाजिरी लिइएको"
     },
     "promotionRules": {
       "title": "कक्षा चढाउने नियम",
