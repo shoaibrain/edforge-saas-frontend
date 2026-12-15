@@ -2945,6 +2945,46 @@
       },
       "publishTogether_one": "The card publishes together with the exam",
       "publishTogether_other": "All {{value}} cards publish together with the exam"
+    },
+    "plan": {
+      "cta": "Plan this year's exams",
+      "back": "Exams",
+      "title": "Plan this year's exams",
+      "intro": "Pick how your school runs exams and which grades follow it. You review the list first; every exam is created as a draft, nothing is scheduled.",
+      "scheme": {
+        "title": "How does your school run exams?",
+        "terminals": {
+          "title": "Terminals only",
+          "hint": "One terminal exam at the end of each term."
+        },
+        "unitFinal": {
+          "title": "Unit tests, terminals and a Final",
+          "hint": "A unit test in each term, terminals in the early terms, the Final in the last term."
+        },
+        "monthly": {
+          "title": "Monthly tests and terminals",
+          "hint": "A short test each month, then the terminal exam at the end of each term."
+        }
+      },
+      "explain": "A unit or monthly test stays with the class. A terminal's result card goes to families. The Final's published cards feed promotion.",
+      "grades": {
+        "title": "Which grades follow this plan?",
+        "hint": "Grades you leave out are not touched. You can plan them separately."
+      },
+      "review": {
+        "title": "What will be created",
+        "none": "Pick at least one grade to see the plan.",
+        "noTerms": "The year has no terms yet. Add them in Settings › Academic year first.",
+        "exists": "already exists, skipped"
+      },
+      "weights": "How the terms count toward the year result can't be set here yet. Until it can, the school's current result rule applies.",
+      "confirm_one": "Create {{count}} draft exam",
+      "confirm_other": "Create {{count}} draft exams",
+      "creating": "Creating…",
+      "draftNote": "You open each draft to set papers and schedule it.",
+      "done_one": "{{count}} draft exam created",
+      "done_other": "{{count}} draft exams created",
+      "partial": "{{failed}} of {{count}} could not be created. Check the list and try again."
     }
   },
   "classrooms": {

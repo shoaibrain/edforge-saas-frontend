@@ -29,6 +29,8 @@ export interface ExamsSpecContext {
   rowHref: (e: ExamResponseDto) => string
   /** Who may create exams sees "New exam" in the empty state. */
   addHref?: string
+  /** The year has no exams: the empty state offers the year plan first (#1204). */
+  planHref?: string
 }
 
 export function examsListSpec(c: ExamsSpecContext): ListSpec<ExamResponseDto> {
@@ -130,7 +132,7 @@ export function examsListSpec(c: ExamsSpecContext): ListSpec<ExamResponseDto> {
     rowId: (e) => e.examId,
     rowHref: c.rowHref,
     quickLook: { width: 400 },
-    empty: { title: k('empty.title'), ...(c.addHref && { action: { label: k('create'), href: c.addHref } }) },
+    empty: { title: k('empty.title'), ...(c.planHref ? { action: { label: t('examModule.plan.cta'), href: c.planHref } } : c.addHref && { action: { label: k('create'), href: c.addHref } }) },
   }
 }
 
