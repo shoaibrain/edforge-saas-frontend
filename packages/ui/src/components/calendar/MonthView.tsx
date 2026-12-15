@@ -109,9 +109,10 @@ export function MonthView({
   const active = (focus && inMonth.find((c) => sameBs(c.bs, focus))?.bs) ?? pick(selected) ?? pick(today) ?? inMonth[0]?.bs
 
   useEffect(() => {
-    if (!moved.current || !active) return
+    // A move into another month waits for the parent to show that month, then focuses the day there.
+    if (!moved.current || !focus || !inMonth.some((c) => sameBs(c.bs, focus))) return
     moved.current = false
-    gridRef.current?.querySelector<HTMLElement>(`[data-bs="${active.year}-${active.month}-${active.day}"]`)?.focus()
+    gridRef.current?.querySelector<HTMLElement>(`[data-bs="${focus.year}-${focus.month}-${focus.day}"]`)?.focus()
   })
 
   const go = (target: BSDate) => {
@@ -122,6 +123,8 @@ export function MonthView({
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!active || !(e.target as HTMLElement).dataset.bs) return
+    // A month change is on its way: a key repeated before it lands must not move from a stale day.
+    if (moved.current && focus && !inMonth.some((c) => sameBs(c.bs, focus))) return e.preventDefault()
     const index = cells.findIndex((c) => sameBs(c.bs, active))
     const column = index % 7
     const step = (by: number) => {

@@ -4,7 +4,8 @@
  * English and Nepali.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import {
@@ -128,6 +129,25 @@ describe('MonthView', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /23 Mangsir 2083/ }))
     fireEvent.keyDown(document.activeElement!, { key: 'PageDown' })
     expect(onMonthChange).toHaveBeenCalledWith({ year: 2083, month: 9 })
+  })
+
+  it('keeps focus on the day when PageDown or ArrowDown past the last row changes the month', async () => {
+    const Controlled = () => {
+      const [m, setM] = useState({ year: 2083, month: 8 })
+      // The router answers a month change a moment later, not in the same render.
+      return <MonthView year={m.year} month={m.month} today={TODAY} events={MANGSIR} onMonthChange={(n) => void Promise.resolve().then(() => setM(n))} />
+    }
+    render(<Controlled />)
+    const today = screen.getByRole('button', { name: /15 Mangsir 2083/ })
+    today.focus()
+    fireEvent.keyDown(today, { key: 'PageDown' })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /15 Poush 2083/ })))
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    await waitFor(() => expect(screen.getByRole('grid', { name: 'Magh 2083' })).toBeInTheDocument())
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('BUTTON'))
   })
 
   it('speaks Nepali: Devanagari digits and the one name table', async () => {
