@@ -1,11 +1,12 @@
 /**
  * Discount rules as invoice generation reads them (finance
- * `applySiblingRuleDiscounts`): only sibling rules apply; a rule fits a child
- * when the family's active children, the child billed included, number at
- * least `minSiblings`; it applies to the invoices of its own academic year;
- * per fee line, of the rules that fit, the highest `priority` wins (an equal
- * priority falls to an order the school can't see), and rules never add up.
- * A percentage is of the fee after any part-year reduction and
+ * `applySiblingRuleDiscounts`): three kinds exist — sibling, scholarship and
+ * staff_child; a sibling rule fits a child when the family's active children,
+ * the child billed included, number at least `minSiblings`; a named rule fits
+ * the students its condition lists; a rule applies to the invoices of its own
+ * academic year; per fee line, of the rules that fit, the highest `priority`
+ * wins (an equal priority falls to an order the school can't see), and rules
+ * never add up. A percentage is of the fee after any part-year reduction and
  * `maxDiscountAmount` caps it per fee line.
  */
 import type { CreateDiscountRuleDto, DiscountRule, FeeType, UpdateDiscountRuleDto } from '@edforge/types'
@@ -15,6 +16,8 @@ import { extractValidationErrors } from '../../../lib/api-validation-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { parseAmountInput } from '../../../utils/amount'
 
+export type RuleKind = 'sibling' | 'scholarship' | 'staff_child'
+export const MAX_NAMED_STUDENTS = 500
 export const SIBLING_CHOICES = [2, 3, 4, 5] as const
 export const PRIORITY_MAX = 999
 export const DEFAULT_MIN_SIBLINGS = 2
@@ -22,6 +25,18 @@ export const DEFAULT_MIN_SIBLINGS = 2
 /** The children a sibling rule needs, or null for a kind invoices never apply. */
 export function siblingsOf(rule: Pick<DiscountRule, 'condition'>): number | null {
   return rule.condition.type === 'sibling' ? (rule.condition.minSiblings ?? DEFAULT_MIN_SIBLINGS) : null
+}
+
+/** What kind of condition a rule carries. */
+export function kindOf(rule: Pick<DiscountRule, 'condition'>): RuleKind {
+  const type = rule.condition.type
+  return type === 'scholarship' || type === 'staff_child' ? type : 'sibling'
+}
+
+/** The students a named rule applies to (a sibling rule names none). */
+export function studentsOf(rule: Pick<DiscountRule, 'condition'>): string[] {
+  const c = rule.condition
+  return c.type === 'scholarship' || c.type === 'staff_child' ? [...c.studentIds] : []
 }
 
 export interface RuleYearGroup {
@@ -90,14 +105,21 @@ export function overlapsOf(subject: RuleShape, rules: readonly DiscountRule[]): 
 /** True when another rule wins on every fee this one covers, for every family it fits. */
 export function neverUsed(subject: RuleShape, rules: readonly DiscountRule[]): boolean {
   if (subject.minSiblings === null || subject.feeTypes.length === 0) return false
-  const lost = new Set(overlapsOf(subject, rules).filter((o) => o.outcome === 'never').flatMap((o) => o.feeTypes))
+  const lost = new Set(
+    overlapsOf(subject, rules)
+      .filter((o) => o.outcome === 'never')
+      .flatMap((o) => o.feeTypes),
+  )
   return subject.feeTypes.every((ft) => lost.has(ft))
 }
 
 export interface RuleDraft {
+  kind: RuleKind
   name: string
   description: string
   minSiblings: number
+  studentIds: string[]
+  scholarshipLabel: string
   type: 'percentage' | 'fixed'
   valueText: string
   capText: string
@@ -106,17 +128,34 @@ export interface RuleDraft {
   priorityText: string
 }
 
-export type RuleField = 'name' | 'value' | 'cap' | 'feeTypes' | 'priority' | 'year'
+export type RuleField = 'name' | 'students' | 'value' | 'cap' | 'feeTypes' | 'priority' | 'year'
 
 export function emptyDraft(academicYearId: string): RuleDraft {
-  return { name: '', description: '', minSiblings: DEFAULT_MIN_SIBLINGS, type: 'percentage', valueText: '', capText: '', feeTypes: [], academicYearId, priorityText: '0' }
+  return {
+    kind: 'sibling',
+    name: '',
+    description: '',
+    minSiblings: DEFAULT_MIN_SIBLINGS,
+    studentIds: [],
+    scholarshipLabel: '',
+    type: 'percentage',
+    valueText: '',
+    capText: '',
+    feeTypes: [],
+    academicYearId,
+    priorityText: '0',
+  }
 }
 
 export function draftOf(rule: DiscountRule): RuleDraft {
+  const c = rule.condition
   return {
+    kind: kindOf(rule),
     name: rule.name,
     description: rule.description ?? '',
     minSiblings: siblingsOf(rule) ?? DEFAULT_MIN_SIBLINGS,
+    studentIds: studentsOf(rule),
+    scholarshipLabel: c.type === 'scholarship' ? (c.scholarshipId ?? '') : '',
     type: rule.type,
     valueText: String(rule.value),
     capText: rule.maxDiscountAmount ? String(rule.maxDiscountAmount) : '',
@@ -143,8 +182,10 @@ function capOf(d: RuleDraft): number | undefined {
 export function validate(d: RuleDraft): RuleField[] {
   const value = parseAmountInput(d.valueText)
   const cap = capOf(d)
+  const named = d.kind !== 'sibling'
   return [
     !d.name.trim() && 'name',
+    named && (d.studentIds.length === 0 || d.studentIds.length > MAX_NAMED_STUDENTS) && 'students',
     (value <= 0 || (d.type === 'percentage' && value > 100)) && 'value',
     cap !== undefined && cap <= 0 && 'cap',
     d.feeTypes.length === 0 && 'feeTypes',
@@ -159,7 +200,21 @@ export function errorKey(field: RuleField, type: RuleDraft['type']): string {
 }
 
 export function draftShape(d: RuleDraft, id?: string): RuleShape {
-  return { id, academicYearId: d.academicYearId, priority: priorityOf(d.priorityText) ?? 0, minSiblings: d.minSiblings, feeTypes: d.feeTypes }
+  return {
+    id,
+    academicYearId: d.academicYearId,
+    priority: priorityOf(d.priorityText) ?? 0,
+    minSiblings: d.kind === 'sibling' ? d.minSiblings : null,
+    feeTypes: d.feeTypes,
+  }
+}
+
+function conditionOf(d: RuleDraft): CreateDiscountRuleDto['condition'] {
+  if (d.kind === 'sibling') return { type: 'sibling', minSiblings: d.minSiblings }
+  const studentIds = [...d.studentIds]
+  if (d.kind === 'staff_child') return { type: 'staff_child', studentIds }
+  const scholarshipId = d.scholarshipLabel.trim()
+  return { type: 'scholarship', studentIds, ...(scholarshipId && { scholarshipId }) }
 }
 
 export function toCreate(d: RuleDraft): CreateDiscountRuleDto {
@@ -172,10 +227,16 @@ export function toCreate(d: RuleDraft): CreateDiscountRuleDto {
     type: d.type,
     value: parseAmountInput(d.valueText),
     applicableFeeTypes: [...d.feeTypes],
-    condition: { type: 'sibling', minSiblings: d.minSiblings },
+    condition: conditionOf(d),
     priority: priorityOf(d.priorityText) ?? 0,
     ...(cap !== undefined && { maxDiscountAmount: cap }),
   }
+}
+
+function sameStudents(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false
+  const set = new Set(a)
+  return b.every((id) => set.has(id))
 }
 
 /** Only what changed. Type and value travel together, so the server checks a percentage against 100; a cleared cap is sent as null. */
@@ -188,9 +249,16 @@ export function toUpdate(d: RuleDraft, rule: DiscountRule): UpdateDiscountRuleDt
     patch.type = next.type
     patch.value = next.value
   }
-  const sameFees = next.applicableFeeTypes.length === rule.applicableFeeTypes.length && next.applicableFeeTypes.every((ft) => rule.applicableFeeTypes.includes(ft))
+  const sameFees =
+    next.applicableFeeTypes.length === rule.applicableFeeTypes.length && next.applicableFeeTypes.every((ft) => rule.applicableFeeTypes.includes(ft))
   if (!sameFees) patch.applicableFeeTypes = next.applicableFeeTypes
-  if (siblingsOf(rule) !== d.minSiblings) patch.condition = next.condition
+  const current = rule.condition
+  const conditionChanged =
+    current.type !== d.kind ||
+    !sameStudents(studentsOf(rule), d.studentIds) ||
+    (d.kind === 'scholarship' && d.scholarshipLabel.trim() !== (current.type === 'scholarship' ? (current.scholarshipId ?? '') : '')) ||
+    (d.kind === 'sibling' && siblingsOf(rule) !== d.minSiblings)
+  if (conditionChanged) patch.condition = next.condition
   if (next.priority !== rule.priority) patch.priority = next.priority
   const cap = next.maxDiscountAmount ?? null
   if (cap !== (rule.maxDiscountAmount ?? null)) patch.maxDiscountAmount = cap
@@ -206,12 +274,17 @@ const SERVER_FIELDS: Record<string, RuleField> = {
   academicYearId: 'year',
 }
 
+function serverField(path: string): RuleField | undefined {
+  if (path === 'condition.studentIds' || path.startsWith('condition.studentIds.') || path === 'condition') return 'students'
+  return SERVER_FIELDS[path.split('.')[0] ?? '']
+}
+
 /** A validation refusal split into the form's fields and the messages that name no field. */
 export function serverValidation(err: unknown): { fields: RuleField[]; other: string[] } {
   const fields = new Set<RuleField>()
   const other: string[] = []
   for (const e of extractValidationErrors(err)) {
-    const field = SERVER_FIELDS[e.path.split('.')[0] ?? '']
+    const field = serverField(e.path)
     if (field) fields.add(field)
     else other.push(e.message)
   }

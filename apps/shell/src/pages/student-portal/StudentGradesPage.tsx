@@ -124,7 +124,7 @@ function CourseGridSection({
     courseName?: string
     courseId: string
     letterGrade?: string
-    numericGrade?: number
+    numericGrade?: number | null
     gpaPoints?: number
     isFinal: boolean
     teacherId: string
