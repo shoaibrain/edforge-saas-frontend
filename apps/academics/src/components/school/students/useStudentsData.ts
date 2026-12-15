@@ -197,8 +197,9 @@ export function useStudentsData(schoolId: string): StudentsData {
     const map = new Map<string, number>()
     if (!canViewAttendance) return map
     for (const r of rows) {
-      const rate = r.attendanceRate?.rate
-      if (rate !== null && rate !== undefined && statusGroup(r.status) === 'active') map.set(r.studentId, Math.min(100, rate))
+      const ar = r.attendanceRate as { rate?: number | null; markedRate?: number | null; recordedDays?: number } | undefined
+      const rate = ar?.markedRate !== undefined ? ar.markedRate : ar?.rate
+      if (rate !== null && rate !== undefined && ar?.recordedDays !== 0 && statusGroup(r.status) === 'active') map.set(r.studentId, Math.min(100, rate))
     }
     return map
   }, [rows, canViewAttendance])

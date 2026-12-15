@@ -129,7 +129,8 @@ export function buildPeopleRows(input: {
   const latestGrade = latestByStudent(grades)
   return roster.map((s) => {
     const trend = trends[s.studentId]
-    const attendance = trend ? { ...trend, series: asPercentSeries(trend.series) } : null
+    const validTrend = trend && trend.totalDays > 0 && trend.rate != null && (trend as { markedRate?: number | null }).markedRate !== null
+    const attendance = validTrend ? { ...trend, series: asPercentSeries(trend.series) } : null
     const lowAttendance = !!attendance && attendance.totalDays >= thresholds.minDays && attendance.rate < thresholds.atRiskPct
     const g = latestGrade.get(s.studentId)
     const mark = g && g.numericGrade != null ? { percent: Math.round(g.numericGrade), letter: unjudged ? '' : (g.letterGrade ?? '') } : null

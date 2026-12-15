@@ -61,6 +61,7 @@ export function useRecordGlance(student: StudentProfileResponseDto): RecordGlanc
 
   const records = useStudentAttendance({
     studentId: student.studentId,
+    schoolId,
     startDate: querySpan?.from ?? '',
     endDate: querySpan?.to ?? '',
     enabled: canViewAttendance && !!querySpan,
@@ -78,12 +79,13 @@ export function useRecordGlance(student: StudentProfileResponseDto): RecordGlanc
   const enrollmentId = student.currentEnrollment?.enrollmentId
   const results = usePublishedCards(enrollmentId)
   const ready = !!enrollmentId && !results.isLoading && !results.isError
+  const hasTrend = !!trend && trend.totalDays > 0 && trend.rate != null && (trend as { markedRate?: number | null }).markedRate !== null
 
   return {
     canViewAttendance,
     mark: marks ? todayMark(marks, today) : undefined,
     absentRun: marks ? longestAbsentRun(marks) : undefined,
-    trend: trend && trend.totalDays > 0 ? trend : null,
+    trend: hasTrend ? trend : null,
     trendLoading: trendLoading || (!!yearId && periods.isPending),
     window: querySpan,
     report: ready ? (results.cards.at(-1) ?? null) : undefined,

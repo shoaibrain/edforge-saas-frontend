@@ -206,4 +206,10 @@ describe('TakeAttendanceStep', () => {
     expect(screen.queryByRole('button', { name: 'Present' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
   })
+
+  it('does not show Saved header when only part of the roster has server marks (#1139)', () => {
+    records = [{ studentId: 's1', status: 'present' }]
+    render(<Harness />)
+    expect(screen.queryByRole('button', { name: /Change this day's attendance/ })).not.toBeInTheDocument()
+  })
 })

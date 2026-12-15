@@ -7124,6 +7124,7 @@
       "state": {
         "notSaved": "Not saved yet. Saving marks the class as taken; until then it is kept on this device."
       },
+      "pastUnrecorded": "Not yet recorded for this date — marks below are pre-filled as Present until saved.",
       "change": "Change",
       "changeLabel": "Change this day's attendance",
       "search": "Search {{value}} students",
