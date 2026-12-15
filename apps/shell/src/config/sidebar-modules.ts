@@ -30,7 +30,6 @@ import {
   Calendar,
   Baby,
   Bug,
-  History,
   CircleUser,
   SlidersHorizontal,
   ListChecks,
@@ -40,7 +39,6 @@ import {
   CalendarDays,
   Building2,
   UserCheck,
-  ShieldUser,
   Coins,
   ReceiptText,
   Shield,
@@ -388,19 +386,12 @@ const settingsModule: ModuleConfig = {
           tenantRoles: ['TenantAdmin'],
         },
         {
-          // Who can sign in, and what each school role can do: organization-wide, so Settings › Organization (S2-14, R4-2).
+          // People, roles and activity: one People & access area (edforge#1884 / #1156).
           id: 'users-access',
-          label: 'Users & access',
+          label: 'People & access',
           icon: UserCheck,
           href: '/settings/organization/access',
-          tenantRoles: ['TenantAdmin'],
-        },
-        {
-          id: 'rbac-security',
-          label: 'Roles & permissions',
-          icon: ShieldUser,
-          href: '/settings/organization/roles',
-          tenantRoles: ['TenantAdmin'],
+          visibleTo: (user, activeSchoolId) => user.globalRole === 'TenantAdmin' || canSeeActivity(user, activeSchoolId),
         },
         ...(import.meta.env.DEV
           ? [
@@ -414,18 +405,6 @@ const settingsModule: ModuleConfig = {
               } satisfies NavItem,
             ]
           : []),
-      ],
-    },
-    {
-      id: 'activity',
-      items: [
-        {
-          id: 'audit-trail',
-          label: 'Activity log',
-          icon: History,
-          href: '/settings/audit',
-          visibleTo: canSeeActivity,
-        },
       ],
     },
   ],

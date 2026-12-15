@@ -71,6 +71,7 @@ export interface UserResponseDto {
   accountStatus?: AccountStatus
   lastInvitedAt?: string
   lastLoginAt?: string
+  lastSeenAt?: string
   /** R4B-6: from the sign-in service; null when it could not say. */
   mfaEnabled?: boolean | null
   mfaMethod?: 'totp' | 'sms' | null
@@ -393,6 +394,12 @@ export interface SecurityOverview {
  */
 export async function getUser(userId: string): Promise<UserResponseDto> {
   return fromServer(await apiGet<UserResponseDto>(`/users/${userId}`))
+}
+
+export async function listUsersPresenceSummary(): Promise<{
+  items: Array<{ userId: string; lastSeenAt?: string; band?: 'today' | 'week' | 'older' | 'never'; coarse?: boolean }>
+}> {
+  return apiGet('/users/summary', { view: 'presence' }, { meta: { gracefulDegradation: true } })
 }
 
 /**

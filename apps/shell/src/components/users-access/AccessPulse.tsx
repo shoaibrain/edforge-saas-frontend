@@ -6,10 +6,12 @@
  */
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { PulseBand, PulseSection } from '@edforge/ui'
 import { cn } from '@/lib/utils'
-import { COUNT_PAGE_CAP, LIST_PAGE_LIMIT, RECENT_DAYS, type AccountCensus, type Translate } from '@/lib/users-access'
+import { isOnlineNow } from '@/lib/presence'
+import { usePresenceTick } from '@/hooks/usePresence'
+import type { PresenceSummaryItem } from '@/hooks/useUsers'
+import { COUNT_PAGE_CAP, LIST_PAGE_LIMIT, type AccountCensus, type Translate } from '@/lib/users-access'
 
 /** A share bar with its parts named for screen readers. */
 function ShareBar({ parts, label }: { parts: { value: number; className: string }[]; label: string }) {
@@ -37,10 +39,25 @@ function CheckFlag({ search, children }: { search: (prev: Record<string, unknown
   )
 }
 
-export function AccessPulse({ census, t, language, tenantName }: { census: AccountCensus; t: Translate; language: string; tenantName: string | null }) {
+export function AccessPulse({
+  census,
+  presenceMap,
+  t,
+  tenantName,
+}: {
+  census: AccountCensus
+  presenceMap?: ReadonlyMap<string, PresenceSummaryItem>
+  t: Translate
+  language?: string
+  tenantName: string | null
+}) {
+  const now = usePresenceTick()
   const counted = census.kind === 'counted' ? census : null
   const counts = counted?.counts ?? null
-  const recent = counted?.recent
+  const summaryOnline = presenceMap && presenceMap.size > 0
+    ? [...presenceMap.values()].filter((p) => isOnlineNow(p.lastSeenAt, now)).length
+    : null
+  const onlineCount = summaryOnline ?? counted?.onlineNow ?? null
   const notCounted = <span aria-label={t('usersAccess.pulse.notCounted')}>—</span>
   const reason =
     census.kind === 'capped'
@@ -53,14 +70,6 @@ export function AccessPulse({ census, t, language, tenantName }: { census: Accou
   const breakdown = counts
     ? t('usersAccess.pulse.breakdown', { active: counts.active, invited: counts.invited, expired: counts.expired, disabled: counts.disabled })
     : undefined
-  const latest = recent?.latest
-    ? t('usersAccess.pulse.latest', {
-        name: recent.latest.name,
-        when: `${formatSchoolDate(recent.latest.at, 'medium', { language })}, ${formatSchoolTime(recent.latest.at, { language })}`,
-      })
-    : recent
-      ? t('usersAccess.pulse.noneRecent', { days: RECENT_DAYS })
-      : undefined
   const toCheck = !!counts && counts.expired + counts.invited > 0
 
   return (
@@ -88,12 +97,12 @@ export function AccessPulse({ census, t, language, tenantName }: { census: Accou
       </PulseSection>
       <PulseSection
         tone="teal"
-        label={t('usersAccess.pulse.recent', { days: RECENT_DAYS })}
-        value={recent ? recent.count : notCounted}
-        unit={counts ? t('usersAccess.pulse.recentOf', { count: counts.people }) : undefined}
-        caption={latest}
+        label={t('usersAccess.pulse.onlineNow')}
+        value={onlineCount !== null ? onlineCount : notCounted}
+        unit={onlineCount !== null ? t('usersAccess.pulse.onlinePeople', { count: onlineCount }) : undefined}
+        caption={onlineCount === 0 ? t('usersAccess.pulse.noneOnline') : undefined}
       />
-      <PulseSection tone="orange" label={t('usersAccess.pulse.check')} caption={counts && !toCheck ? t('usersAccess.pulse.checkNone') : undefined}>
+      <PulseSection tone="orange" label={t('usersAccess.pulse.needsAttention')} caption={counts && !toCheck ? t('usersAccess.pulse.checkNone') : undefined}>
         {toCheck && (
           <span className="flex flex-wrap gap-2">
             {counts.expired > 0 && (

@@ -27,7 +27,9 @@ import { useShell } from '@/lib/shell-context'
 import type { Translate } from '@/lib/users-access'
 import { useAuthStore } from '@/stores/auth.store'
 
-export default function AuditTrailPage() {
+import { useState } from 'react'
+
+export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) {
   const { t: translate, i18n } = useTranslation('settings')
   const t: Translate = useCallback((key, values) => translate(key, values), [translate])
   const language = i18n.language ?? 'en'
@@ -38,12 +40,25 @@ export default function AuditTrailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const search = useSearch({ strict: false }) as AuditSearch
-  const tab: AuditTab = search.tab === 'academics' ? 'academics' : 'people'
+  const [embeddedArea, setEmbeddedArea] = useState<AuditTab>('people')
+  const tab: AuditTab = embedded ? embeddedArea : search.tab === 'academics' ? 'academics' : 'people'
 
   const setSearch = useCallback(
-    (patch: Partial<AuditSearch>) =>
-      void navigate({ to: '/settings/audit', search: ((prev: AuditSearch) => ({ ...prev, ...patch })) as never, replace: true }),
-    [navigate],
+    (patch: Partial<AuditSearch>) => {
+      if (embedded && 'tab' in patch) {
+        setEmbeddedArea(patch.tab === 'academics' ? 'academics' : 'people')
+        const { tab: _ignored, ...rest } = patch
+        if (Object.keys(rest).length === 0) return
+        void navigate({ to: '/settings/organization/access', search: ((prev: Record<string, unknown>) => ({ ...prev, ...rest, tab: 'activity' })) as never, replace: true })
+        return
+      }
+      void navigate({
+        to: embedded ? '/settings/organization/access' : '/settings/audit',
+        search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch, ...(embedded ? { tab: 'activity' } : {}) })) as never,
+        replace: true,
+      })
+    },
+    [navigate, embedded],
   )
 
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
@@ -123,8 +138,8 @@ export default function AuditTrailPage() {
     return null
   }
 
-  return (
-    <SettingsFrame title={t('audit.activity.title')} lead={t('audit.activity.lead')}>
+  const content = (
+    <>
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2.5">
           <SegmentedControl
@@ -212,6 +227,17 @@ export default function AuditTrailPage() {
           {...feedContext}
         />
       )}
+    </>
+  )
+
+  if (embedded) return <div className="flex flex-col gap-5">{content}</div>
+  return (
+    <SettingsFrame title={t('audit.activity.title')} lead={t('audit.activity.lead')}>
+      {content}
     </SettingsFrame>
   )
+}
+
+export default function AuditTrailPage() {
+  return <AuditTrailContent />
 }

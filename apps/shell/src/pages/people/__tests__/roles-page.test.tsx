@@ -186,9 +186,9 @@ describe('Roles & permissions page', () => {
     renderPage()
 
     const held = await screen.findByRole('link', { name: 'Held by 2 people' })
-    expect(held).toHaveAttribute('href', '/settings/organization/access?schoolRole=Principal')
-    expect(screen.getByRole('link', { name: 'Held by 1 person' })).toHaveAttribute('href', '/settings/organization/access?schoolRole=Teacher')
-    expect(screen.getByRole('link', { name: 'Organization admins' })).toHaveAttribute('href', '/settings/organization/access?role=TenantAdmin')
+    expect(held).toHaveAttribute('href', '/settings/organization/access?tab=people&schoolRole=Principal')
+    expect(screen.getByRole('link', { name: 'Held by 1 person' })).toHaveAttribute('href', '/settings/organization/access?tab=people&schoolRole=Teacher')
+    expect(screen.getByRole('link', { name: 'Organization admins' })).toHaveAttribute('href', '/settings/organization/access?tab=people&role=TenantAdmin')
   })
 
   it('reads "—" when the list is too long to count', async () => {
