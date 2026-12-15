@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { CourseResponseDto, ExamCourseResponseDto, ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from './status'
-import { defaultTerm, endState, examDateLines, examDays, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
+import { defaultTerm, endState, termById, examDateLines, examDays, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
 import { archetypePassPct, examGradeChoices, examGradeGroups, gradeListLabel, reportedAs } from './grades'
 import { suggestExamName } from './name'
+import { buildExamsView, termOf } from './list-view'
 import {
   applyMarksToPaper,
   autoSuggestSittings,
@@ -85,6 +86,17 @@ describe('dates', () => {
     const final = { name: 'Final Term', sequence: 3, startDate: '2026-11-01', endDate: '2026-12-20' }
     const list = toTerms([{ termId: 'x', ...final } as never, { termId: 'y', ...final } as never, { termId: 'z', ...final, name: 'Final Term', startDate: '2026-12-21', endDate: '2027-01-10' } as never])
     expect(list.map((t) => t.id)).toEqual(['x', 'z'])
+  })
+
+  it('keeps an exam saved on the folded duplicate in its term view and count (#1201)', () => {
+    const final = { name: 'Final Term', sequence: 3, startDate: '2026-11-01', endDate: '2026-12-20' }
+    const list = toTerms([{ termId: 'x', ...final } as never, { termId: 'y', ...final } as never])
+    expect(list).toHaveLength(1)
+    expect(termById(list, 'y')?.id).toBe('x')
+    expect(termOf({ termId: 'y', startDate: '2026-02-01' }, list)?.id).toBe('x')
+    const exams = [exam({ examId: 'e1', termId: 'x' } as never), exam({ examId: 'e2', termId: 'y' } as never)]
+    const view = buildExamsView({ exams, terms: list, draftsWithoutPapers: new Set(), draftCards: new Map(), search: { term: 'x' } as never, today: '2026-11-28' })
+    expect(view.strip[0]!.exams.map((e) => e.examId).sort()).toEqual(['e1', 'e2'])
   })
 
   it('checks a range against the term and counts both ends', () => {

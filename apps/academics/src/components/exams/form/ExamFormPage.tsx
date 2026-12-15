@@ -41,7 +41,7 @@ import { useSchoolCalendarRange } from '../../../hooks/useDayStatus'
 import { examKeys, useDeleteExam } from '../../../hooks/useExams'
 import { examCourseKeys } from '../../../hooks/useExamCourses'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
-import { defaultTerm, examDays, examLength, findOverlaps } from '../../../lib/exams/dates'
+import { defaultTerm, examDays, examLength, findOverlaps, termById } from '../../../lib/exams/dates'
 import { archetypePassPct, examGradeGroups, gradeListLabel } from '../../../lib/exams/grades'
 import { suggestExamName } from '../../../lib/exams/name'
 import {
@@ -112,7 +112,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   const isEdit = mode === 'edit' && !!exam
   const scheduled = isEdit && exam?.status === 'scheduled'
 
-  const initialTerm = exam?.termId ?? (prefill?.term && ctx.terms.some((tm) => tm.id === prefill.term) ? prefill.term : defaultTerm(ctx.terms, ctx.today)?.id) ?? ''
+  const initialTerm = termById(ctx.terms, exam?.termId)?.id ?? exam?.termId ?? (prefill?.term && ctx.terms.some((tm) => tm.id === prefill.term) ? prefill.term : defaultTerm(ctx.terms, ctx.today)?.id) ?? ''
   const initialType = exam?.examType ?? (prefill?.type && ctx.pattern.includes(prefill.type) ? prefill.type : ctx.pattern.includes('terminal') ? 'terminal' : (ctx.pattern[0] ?? ''))
   const term0 = ctx.terms.find((tm) => tm.id === initialTerm)
   const initial = useRef<ExamDraft & { description: string }>({
@@ -184,8 +184,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
 
   const ordinals = ['1', '2', '3', '4'].map((n) => t(`examModule.ordinals.${n}`))
   const termTypeCount = useMemo(
-    () => yearExams.filter((e) => e.examId !== exam?.examId && e.termId === draft.termId && e.examType === draft.type).length,
-    [yearExams, exam?.examId, draft.termId, draft.type],
+    () => yearExams.filter((e) => e.examId !== exam?.examId && termById(ctx.terms, e.termId)?.id === draft.termId && e.examType === draft.type).length,
+    [yearExams, exam?.examId, draft.termId, draft.type, ctx.terms],
   )
   const gradeSuffix = useMemo(() => {
     if (draft.grades.length === 0 || isWholeSchool) return ''
