@@ -6,22 +6,24 @@
 
 import { useEffect } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import type { PeopleAuditQueryDto } from '@aibrains/shared-types'
+import type { FinanceAuditQuery } from '@edforge/finance-services'
 import { readApiError } from '@edforge/api-client/errors'
-import { listAcademicAudit, listPeopleAudit } from '@/services/audit.service'
+import { listAcademicAudit, listFinanceAudit, listPeopleAudit, type ScopedPeopleAuditQueryDto } from '@/services/audit.service'
 import type { AcademicAuditQueryDto } from '@/types/wave1'
 
 export const AUDIT_PAGE_LIMIT = 25
 /** Empty pages followed in a row before waiting for "Show older" (and again after each press). */
 export const AUDIT_EMPTY_PAGES_FOLLOWED = 4
 
-export type PeopleAuditFilters = Omit<PeopleAuditQueryDto, 'limit' | 'cursor'>
+export type PeopleAuditFilters = Omit<ScopedPeopleAuditQueryDto, 'limit' | 'cursor'>
 export type AcademicAuditFilters = Omit<AcademicAuditQueryDto, 'limit' | 'cursor'>
+export type FinanceAuditFilters = Omit<FinanceAuditQuery, 'limit' | 'cursor'>
 
 export const auditKeys = {
   all: ['audit'] as const,
   people: (filters: PeopleAuditFilters) => [...auditKeys.all, 'people', filters] as const,
   academics: (filters: AcademicAuditFilters) => [...auditKeys.all, 'academics', filters] as const,
+  finance: (filters: FinanceAuditFilters) => [...auditKeys.all, 'finance', filters] as const,
 }
 
 /** A refusal or a bad request will not change on a retry; a dropped connection or a 5xx may. */
@@ -48,6 +50,18 @@ export function useAcademicAudit(filters: AcademicAuditFilters, enabled: boolean
     queryFn: ({ pageParam }) => listAcademicAudit({ ...filters, limit: AUDIT_PAGE_LIMIT, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.hasMore || last.partial ? last.lastEvaluatedKey : undefined),
+    enabled,
+    staleTime: 30 * 1000,
+    retry: retryTransient,
+  })
+}
+
+export function useFinanceAudit(filters: FinanceAuditFilters, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: auditKeys.finance(filters),
+    queryFn: ({ pageParam }) => listFinanceAudit({ ...filters, limit: AUDIT_PAGE_LIMIT, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
     enabled,
     staleTime: 30 * 1000,
     retry: retryTransient,

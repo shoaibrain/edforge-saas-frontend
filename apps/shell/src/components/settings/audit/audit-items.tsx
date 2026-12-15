@@ -8,6 +8,7 @@
 
 import type { PeopleAuditEventDto } from '@aibrains/shared-types'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
+import type { FinanceAuditEvent } from '@edforge/finance-services'
 import type { ActivityItem, ActivityTone } from '@edforge/ui'
 import type { RecordNameOf } from '@/hooks/useRecordNames'
 import { auditFromServer, changesBetween, fromChangeList, humanize, type ChangeContext } from '@/lib/audit-changes'
@@ -38,6 +39,7 @@ export function auditWhen(at: string, ctx: Pick<AuditItemContext, 'language' | '
 /** An entry on Activity: grouped under its school day, so `when` is the time alone. */
 export interface AuditEntry extends ActivityItem {
   at: string
+  area?: 'people' | 'academics' | 'finance' | 'signins'
 }
 
 /** "10:42 AM": the time in the school's zone, in the UI language's digits. */
@@ -53,6 +55,8 @@ function actorName(kind: 'user' | 'system', userId: string, ctx: AuditItemContex
 // PEOPLE (GET /audit/people)
 // ============================================================================
 
+const SIGNIN_ACTIONS = /(SIGN_IN|SIGNED_IN|LOGIN|LOGGED_IN|JOINED|INVITE_ACCEPTED)/
+
 function subjectName(subject: PeopleAuditEventDto['subject'], ctx: AuditItemContext): string {
   const name = subject.userId ? ctx.nameOf(subject.userId) : undefined
   if (name) return name
@@ -65,12 +69,27 @@ export function peopleAuditItems(events: readonly PeopleAuditEventDto[], ctx: Au
   return events.map((raw) => {
     const event = { ...raw, before: auditFromServer(raw.before), after: auditFromServer(raw.after) }
     const line = auditLine(event, ctx)
-    const about = ctx.t('audit.people.aboutBy', { name: subjectName(event.subject, ctx), actor: actorName(event.actor.kind, event.actor.userId, ctx) })
+    const actor = actorName(event.actor.kind, event.actor.userId, ctx)
+    const subject = subjectName(event.subject, ctx)
+    const isSignIn = SIGNIN_ACTIONS.test(event.action)
+
+    let title = line.what
+    if (isSignIn) {
+      title = event.action.includes('JOIN')
+        ? ctx.t('audit.activity.joinedSentence', { actor })
+        : ctx.t('audit.activity.signedInSentence', { actor })
+    } else if ((event.action === 'ROLE_ADDED' || event.action === 'ROLE_CHANGED') && typeof event.after?.role === 'string') {
+      const role = ctx.t(`usersAccess.roleNames.${event.after.role}`, { defaultValue: event.after.role })
+      title = ctx.t('audit.activity.roleChangedSentence', { actor, name: subject, role })
+    }
+
+    const about = ctx.t('audit.people.aboutBy', { name: subject, actor })
     return {
-      id: event.auditId,
+      id: `people:${event.auditId}`,
       kind: event.action,
+      area: isSignIn ? 'signins' : 'people',
       tone: line.tone,
-      title: line.what,
+      title,
       at: event.occurredAt,
       when: auditTime(event.occurredAt, ctx),
       detail: <AuditDetail lines={[about, line.detail]} changes={changesBetween(event.before, event.after)} t={ctx.t} language={ctx.language} />,
@@ -108,12 +127,20 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
     const record = t(`audit.academics.entity.${event.target.type}`, { defaultValue: humanize(event.target.type) })
     const name = academicSubjectName(event, ctx)
     const actor = actorName('user', event.changedBy, ctx)
+    const { sectionId } = academicSubjectOf(event.target)
+    const place = sectionId ? ctx.recordName?.({ kind: 'section', id: sectionId, schoolId: event.schoolId }) : undefined
+    const actionTitle = t(`audit.academics.action.${event.action}`, { defaultValue: humanize(event.action) })
+    const title =
+      event.action === 'SECTION_ATTENDANCE_RECORDED' && place
+        ? t('audit.activity.tookAttendanceFor', { actor, place })
+        : actionTitle
     const changes = event.changes.length > 0 ? fromChangeList(event.changes) : changesBetween(auditFromServer(event.before), auditFromServer(event.after))
     return {
-      id: event.auditId,
+      id: `academics:${event.auditId}`,
       kind: event.action,
+      area: 'academics',
       tone: academicTone(event.action),
-      title: t(`audit.academics.action.${event.action}`, { defaultValue: humanize(event.action) }),
+      title,
       at: event.changedAt,
       when: auditTime(event.changedAt, ctx),
       detail: (
@@ -124,6 +151,49 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
           language={ctx.language}
         />
       ),
+    }
+  })
+}
+
+// ============================================================================
+// FINANCE (GET /finance/audit/bulk-export)
+// ============================================================================
+
+const FINANCE_EVENT_KEY: Record<string, string> = {
+  'finance.bulk_export.requested': 'audit.activity.financeEvents.bulkExportRequested',
+  'finance.bulk_export.started': 'audit.activity.financeEvents.bulkExportStarted',
+  'finance.bulk_export.succeeded': 'audit.activity.financeEvents.bulkExportSucceeded',
+  'finance.bulk_export.failed': 'audit.activity.financeEvents.bulkExportFailed',
+  'finance.bulk_export.url_minted': 'audit.activity.financeEvents.bulkExportDownloaded',
+  'finance.opening_balance.set': 'audit.activity.financeEvents.openingBalanceSet',
+  'finance.opening_balance.revised': 'audit.activity.financeEvents.openingBalanceRevised',
+  'finance.bulk_generate.started': 'audit.activity.financeEvents.bulkGenerateStarted',
+  'finance.bulk_generate.succeeded': 'audit.activity.financeEvents.bulkGenerateSucceeded',
+  'finance.bulk_generate.failed': 'audit.activity.financeEvents.bulkGenerateFailed',
+  'finance.agreement.bypassed': 'audit.activity.financeEvents.agreementBypassed',
+}
+
+export function financeAuditItems(events: readonly FinanceAuditEvent[], ctx: AuditItemContext): AuditEntry[] {
+  const { t } = ctx
+  return events.map((event) => {
+    const actor = actorName('user', event.operatorId, ctx)
+    const key = FINANCE_EVENT_KEY[event.eventType] ?? 'audit.activity.financeEvents.fallback'
+    const title = t(key, { actor, count: event.documentCount ?? 0 })
+    const school = ctx.schoolName(event.schoolId)
+    const tone: ActivityTone = event.eventType.endsWith('.failed')
+      ? 'red'
+      : event.eventType === 'finance.agreement.bypassed'
+        ? 'gold'
+        : 'teal'
+    return {
+      id: `finance:${event.eventId}`,
+      kind: event.eventType,
+      area: 'finance',
+      tone,
+      title,
+      at: event.occurredAt,
+      when: auditTime(event.occurredAt, ctx),
+      detail: <AuditDetail lines={[school ? t('audit.by', { actor }) + ` · ${school}` : t('audit.by', { actor })]} changes={[]} t={ctx.t} language={ctx.language} />,
     }
   })
 }

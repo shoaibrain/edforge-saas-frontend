@@ -32,6 +32,7 @@ export interface AcademicAuditQueryDto {
   entity?: string
   id?: string
   action?: string
+  scope?: 'mine'
   from?: string
   to?: string
   limit?: number
