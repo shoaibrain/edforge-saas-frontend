@@ -21,9 +21,9 @@ describe('HIG theme contract', () => {
     const css = squash(CSS)
     const rule = (name: string) => css.match(new RegExp(`\\.${name} \\{ transition: ([^;]*); \\}`))?.[1]
     expect(rule('ef-dock-tab')).toBe(
-      'max-width 340ms cubic-bezier(0.2, 0.8, 0.2, 1), padding 340ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 220ms ease, background-color 200ms ease, height 300ms ease',
+      'background-color 200ms ease, height 300ms ease',
     )
-    expect(rule('ef-dock-label')).toBe('max-width 340ms ease, opacity 300ms ease')
+    expect(rule('ef-dock-label')).toBe('max-height 300ms ease, opacity 300ms ease')
     expect(rule('ef-dock-capsule')).toBe('transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1)')
     expect(rule('ef-dock-account')).toBe('opacity 250ms ease, transform 300ms ease')
     expect(css).toContain('.ef-dock-capsule[data-condensed] { transform: translateY(4px); }')
