@@ -48,12 +48,27 @@ export function ChangeLines({ changes, t, language }: { changes: readonly FieldC
 }
 
 export function AuditDetail({ lines, changes, t, language }: { lines: Array<string | undefined | false>; changes: readonly FieldChange[] } & ChangeContext) {
+  const [open, setOpen] = useState(false)
   return (
     <div className="flex flex-col gap-1">
       {lines.filter(Boolean).map((line) => (
         <p key={line as string}>{line}</p>
       ))}
-      <ChangeLines changes={changes} t={t} language={language} />
+      {changes.length > 0 && (
+        <div>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto px-0 text-xs"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? t('audit.activity.hideDetails') : t('audit.activity.details')}
+          </Button>
+          {open && <ChangeLines changes={changes} t={t} language={language} />}
+        </div>
+      )}
     </div>
   )
 }
