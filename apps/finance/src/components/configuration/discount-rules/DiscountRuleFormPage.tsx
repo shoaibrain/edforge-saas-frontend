@@ -76,7 +76,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
 
   const year = years.find((y) => y.yearId === d.academicYearId)
   const errors = validate(d)
-  const fieldError = (f: RuleField) => ((touched && errors.includes(f)) || serverFields.includes(f) ? k(`errors.${errorKey(f, d.type)}`) : undefined)
+  const fieldError = (f: RuleField) => (((touched || (f === 'priority' && d.priorityText.trim() !== '')) && errors.includes(f)) || serverFields.includes(f) ? k(`errors.${errorKey(f, d.type)}`) : undefined)
   const overlaps = overlapsOf(draftShape(d, rule?.id), rules)
   const preview = toCreate(d)
   const wasOther = rule && siblingsOf(rule) === null ? rule.condition.type : null
@@ -201,7 +201,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
                 onChange={(v) => put({ academicYearId: v ?? '' })}
               />
               <Field controlId="discount-rule-priority" label={k('priority')} error={fieldError('priority')} helperText={k('priorityHelp')}>
-                <Input inputMode="numeric" value={d.priorityText} maxLength={3} onChange={(e) => put({ priorityText: e.target.value.replace(/\D/g, '') })} />
+                <Input inputMode="numeric" value={d.priorityText} maxLength={10} onChange={(e) => put({ priorityText: e.target.value })} />
               </Field>
             </div>
           </Section>
