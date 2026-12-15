@@ -51,10 +51,10 @@ describe('overlapsOf', () => {
       rule({ id: 'me', priority: 9 }),
       rule({ id: 'x', academicYearId: 'y-old' }),
       rule({ id: 'y', applicableFeeTypes: ['transport'] }),
-      rule({ id: 'z', condition: { type: 'staff_child' } }),
+      rule({ id: 'z', condition: { type: 'staff_child', studentIds: ['s1'] } }),
     ]
     expect(overlapsOf(shapeOf(rule({ id: 'me' })), others)).toEqual([])
-    expect(overlapsOf(shapeOf(rule({ id: 'z', condition: { type: 'staff_child' } })), [two])).toEqual([])
+    expect(overlapsOf(shapeOf(rule({ id: 'z', condition: { type: 'staff_child', studentIds: ['s1'] } })), [two])).toEqual([])
   })
 })
 
@@ -96,7 +96,7 @@ describe('the draft', () => {
   })
 
   it('turns a kind invoices never apply into a sibling rule when saved', () => {
-    const legacy = rule({ condition: { type: 'scholarship', scholarshipId: 'x' } })
+    const legacy = rule({ condition: { type: 'early_payment', daysBefore: 5 } })
     expect(toUpdate(draftOf(legacy), legacy)).toEqual({ condition: { type: 'sibling', minSiblings: 2 } })
   })
 })
