@@ -52,6 +52,7 @@ No sentence restates what the cards below it show. There is no greeting text on 
 - Desktop is the same blocks in two columns (main about 1.55 fr, side 1 fr, max 1100 px; calendar 2.2 fr / 1 fr). Phone stacks main then side. See each page's `main` and `side` lists in `mockup.html` (object `PG`).
 - Press feedback is a fill, never a size change.
 - Responsive by container width (`@container`), not only by viewport.
+- **Graphs on phones (design-system rule).** On a phone, any data whose point is a trend or a pattern over days (attendance, money collected, marks over a term) is a compact graph: a bar chart or a day strip, with its total or percentage printed beside it and a tap to open the detail. Never a table or a month calendar on a phone for this. Desktop may show the calendar or table.
 
 ## 4. The adaptive dock (apps/shell PhoneDock)
 
@@ -108,7 +109,7 @@ Order of blocks is the order in the screenshots. Every block not listed here is 
 - **Today, support staff** (nurse, counsellor, driver, office): This week, From the school, My leave, Around the school.
 - **Academics**: term title and term bar, Attendance today grade grid, Needs you, Exams this year as a list with counts (zero is grey, never a badge), Coming up.
 - **People**: adoption title and card with one action, Around the school, Teams with counts, Leave.
-- **Finance**: amount owed as title, Paid so far with its denominator, How late as one bar plus a row per band, Received today, Collected each day (heat), audit footnote.
+- **Finance**: amount owed as title, Paid so far with its denominator, How late as one bar plus a row per band, Received today, Collected each day (phone: bar graph with the month total; desktop: heat calendar), audit footnote.
 - **Calendar**: as section 5.
 
 ## 7. Presence
