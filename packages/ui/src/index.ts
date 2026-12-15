@@ -359,6 +359,10 @@ export {
   type YearDayMarks,
   type KeyboardHelpProps,
   type CalendarKeyboardHandlers,
+  CalendarGrid,
+  type CalendarGridProps,
+  type GridMark,
+  type HeatState,
 } from './components/calendar'
 
 // Scheduling: the bell ribbon (SET-A6)
