@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   MAX_NAMED_STUDENTS,
+  MAX_NAME_LENGTH,
+  errorKey,
   draftOf,
   draftShape,
   emptyDraft,
@@ -98,5 +100,15 @@ describe('discount rule kinds', () => {
     expect(draftOf(sibling).minSiblings).toBe(4)
     expect(draftOf(sibling).studentIds).toEqual([])
     expect(studentsOf(sibling)).toEqual([])
+  })
+})
+
+describe('a long name (#1193)', () => {
+  it('is refused with its own message instead of being cut', () => {
+    const long = { ...base(), kind: 'sibling' as const, name: 'x'.repeat(MAX_NAME_LENGTH + 110) }
+    expect(validate(long)).toContain('name')
+    expect(errorKey('name', long.type, long)).toBe('nameLong')
+    expect(validate({ ...long, name: 'x'.repeat(MAX_NAME_LENGTH) })).not.toContain('name')
+    expect(errorKey('name', 'percentage', { name: '' })).toBe('name')
   })
 })
