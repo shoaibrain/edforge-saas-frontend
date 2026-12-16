@@ -676,7 +676,7 @@
     "originalAmount": "मूल रकम",
     "alreadyRefunded": "पहिले नै फिर्ता गरिएको",
     "maxRefundable": "अधिकतम फिर्तायोग्य",
-    "refundAmount": "फिर्ता रकम ({{currency}}) *",
+    "refundAmount": "फिर्ता रकम ({{currency}})",
     "reasonRequired": "कारण *",
     "refundReasonPlaceholder": "फिर्ताको कारण...",
     "exceedsRefundable": "फिर्तायोग्य रकमभन्दा बढी ({{amount}})",

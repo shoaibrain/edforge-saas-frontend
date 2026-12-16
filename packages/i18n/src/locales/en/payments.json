@@ -676,7 +676,7 @@
     "originalAmount": "Original amount",
     "alreadyRefunded": "Already refunded",
     "maxRefundable": "Left to refund",
-    "refundAmount": "Refund amount ({{currency}}) *",
+    "refundAmount": "Refund amount ({{currency}})",
     "reasonRequired": "Reason *",
     "refundReasonPlaceholder": "For example: paid twice",
     "exceedsRefundable": "Exceeds refundable amount ({{amount}})",
