@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { setupWarningText } from './setupWarnings'
 import type { CourseResponseDto, CreateExamCourseDto, ExamCourseResponseDto, ExamResponseDto, UpdateExamCourseDto, UpdateExamDto } from '@aibrains/shared-types'
 import {
   Button,
@@ -151,7 +152,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   const [serverWarnings, setServerWarnings] = useState<Map<string, ExamCourseWarning[]>>(() => new Map())
 
   const announceSetupWarnings = (warnings: ExamResponseDto['warnings']) => {
-    for (const w of warnings ?? []) toast.warning(k(`saved.setupWarnings.${w.code}`, { defaultValue: w.message }))
+    const text = setupWarningText(warnings, (key, options) => k(key, options))
+    if (text) toast.warning(text)
   }
   const [askDiscard, setAskDiscard] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
