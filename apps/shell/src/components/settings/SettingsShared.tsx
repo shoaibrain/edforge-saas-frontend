@@ -8,7 +8,7 @@
 import { useId, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
-import { Button, MobilePageFrame, PageHero, useIsPhone, type MobilePageBack } from '@edforge/ui'
+import { Button, MobilePageFrame, useIsPhone, type MobilePageBack } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@/lib/utils'
 
@@ -340,7 +340,8 @@ export function SettingsFrame({ title, lead, width = 'wide', back, children, cla
   const leadLine = lead && <p className="m-0 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{lead}</p>
   if (back && phone) {
     return (
-      <MobilePageFrame chrome="pushed" title={title} back={back}>
+      // Settings screens carry their name in the 44 pt bar, not a large title (owner taste rule: no big titles; #1246).
+      <MobilePageFrame chrome="pushed" title={title} back={back} titleDisplay="hidden">
         {leadLine}
         {children}
       </MobilePageFrame>
@@ -354,7 +355,7 @@ export function SettingsFrame({ title, lead, width = 'wide', back, children, cla
         className,
       )}
     >
-      {phone ? <h1 className="sr-only">{title}</h1> : <PageHero variant="page" title={title} className="pb-0 md:pb-0" />}
+      {phone ? <h1 className="sr-only">{title}</h1> : <h1 className="m-0 text-xl font-semibold leading-7 text-[rgb(var(--text-primary))]">{title}</h1>}
       {leadLine}
       {children}
     </div>

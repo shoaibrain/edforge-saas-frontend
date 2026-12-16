@@ -81,7 +81,8 @@ describe('Settings parts', () => {
 
     setPhone()
     render(page)
-    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).not.toHaveClass('sr-only')
+    // No large title on a settings screen (#1246): the name is in the 44 pt bar; the h1 stays for screen readers.
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign-in and security' })).toHaveClass('sr-only')
     expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/home')
     expect(screen.getByText('Your password and devices.')).toBeInTheDocument()
     expect(getPhoneChrome()?.chrome).toBe('pushed')
