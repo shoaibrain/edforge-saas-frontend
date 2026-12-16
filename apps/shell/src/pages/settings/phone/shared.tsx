@@ -67,7 +67,7 @@ export function PhoneSchoolPageFrame({
   const notice = !page.schoolId ? t('schoolPages.noSchool') : !page.canView ? t('schoolPages.noAccess') : null
 
   return (
-    <MobilePageFrame chrome="pushed" hideTabBar back={back} {...props} title={name} state={notice || ready || !page.isLoading ? 'ready' : 'loading'}>
+    <MobilePageFrame chrome="pushed" hideTabBar back={back} titleDisplay="hidden" {...props} title={name} state={notice || ready || !page.isLoading ? 'ready' : 'loading'}>
       {notice ? (
         <InlineAlert variant="info">{notice}</InlineAlert>
       ) : ready ? (

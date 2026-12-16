@@ -60,7 +60,7 @@ function Planner({ search }: { search: YearSearch }) {
   const message = !activeSchoolId ? t('year.noSchool') : !canEdit ? t('year.noAccess') : null
   if (message) {
     return phone ? (
-      <MobilePageFrame chrome="pushed" title={title} back={back}>
+      <MobilePageFrame chrome="pushed" title={title} titleDisplay="hidden" back={back}>
         <InlineAlert variant="info">{message}</InlineAlert>
       </MobilePageFrame>
     ) : (
@@ -104,7 +104,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     const alert = t('year.loadFailed')
     if (phone) {
       return (
-        <MobilePageFrame chrome="pushed" title={title} back={back} state={data.isLoading ? 'loading' : 'error'} onRetry={data.retry} errorTitle={alert}>
+        <MobilePageFrame chrome="pushed" title={title} titleDisplay="hidden" back={back} state={data.isLoading ? 'loading' : 'error'} onRetry={data.retry} errorTitle={alert}>
           {null}
         </MobilePageFrame>
       )
@@ -161,7 +161,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
       </div>
     )
     return phone ? (
-      <MobilePageFrame chrome="pushed" title={title} back={back} primaryAction={startYear ? { label: t('year.firstRun.start'), icon: Check, onPress: startYear } : undefined}>
+      <MobilePageFrame chrome="pushed" title={title} titleDisplay="hidden" back={back} primaryAction={startYear ? { label: t('year.firstRun.start'), icon: Check, onPress: startYear } : undefined}>
         {empty}
       </MobilePageFrame>
     ) : (

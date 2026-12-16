@@ -53,7 +53,7 @@ export function DeskYear(props: PlannerProps) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="m-0 text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{props.title}</h1>
+            <h1 className="m-0 text-xl font-semibold leading-7 text-[rgb(var(--text-primary))]">{props.title}</h1>
             <StatusBadge tone={STATUS_TONE[status]} size="md">
               {t(`year.status.${status}`)}
             </StatusBadge>

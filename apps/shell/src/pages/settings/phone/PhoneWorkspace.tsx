@@ -61,7 +61,7 @@ export function PhoneWorkspace() {
   const schoolCount = countedSchools(availableSchools, schoolsLoadFailed)
   const lead =
     schoolCount === null ? t('workspace.page.leadUnknown', { org: tenantName ?? '' }) : t('workspace.page.lead', { count: schoolCount, org: tenantName ?? '' })
-  const frame = { chrome: 'pushed' as const, hideTabBar: true, back, title: t('workspace.page.title') }
+  const frame = { chrome: 'pushed' as const, hideTabBar: true, back, title: t('workspace.page.title'), titleDisplay: 'hidden' as const }
 
   if (!allowed) {
     return (

@@ -83,6 +83,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
     <MobilePageFrame
       chrome="pushed"
       title={k('title')}
+      titleDisplay="hidden"
       subtitle={caption || undefined}
       back={back}
       state={state}

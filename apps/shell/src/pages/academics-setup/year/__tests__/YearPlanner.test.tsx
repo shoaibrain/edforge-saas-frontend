@@ -141,6 +141,9 @@ describe('desktop year page (DeskYear)', () => {
     renderPage()
     const title = await screen.findByRole('heading', { level: 1, name: 'School year 2083' })
     expect(within(title.parentElement!).getByText('Open')).toBeInTheDocument()
+    // A compact h1, not a hero title (#1264).
+    expect(title).toHaveClass('text-xl')
+    expect(title).not.toHaveClass('text-3xl')
     const steps = screen.getByRole('navigation', { name: 'Setup steps' })
     expect(within(steps).getByRole('link', { name: 'School year, Ready' })).toHaveAttribute('aria-current', 'step')
     await waitFor(() => expect(screen.getByText(new RegExp(`· ${LEDGER.instructionalDays} school days$`))).toBeInTheDocument())
@@ -330,7 +333,7 @@ describe('phone year (PhoneYear)', () => {
       auth.admin = true
       serve()
       renderPage()
-      expect(await screen.findByRole('heading', { level: 1, name: 'School year 2083' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 1, name: 'School year 2083' })).toHaveClass('sr-only')
       await waitFor(() => expect(screen.getByText(new RegExp(`${LEDGER.instructionalDays} school days$`))).toBeInTheDocument())
       const terms = screen.getByRole('heading', { name: 'Terms' }).closest('section') as HTMLElement
       expect(within(terms).getAllByText('Done')).toHaveLength(2)

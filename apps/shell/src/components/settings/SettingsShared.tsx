@@ -367,7 +367,7 @@ export function SettingsFrameSkeleton({ title, back }: { title: string; back?: M
   const phone = useIsPhone()
   if (back && phone) {
     return (
-      <MobilePageFrame chrome="pushed" title={title} back={back} state="loading">
+      <MobilePageFrame chrome="pushed" title={title} back={back} titleDisplay="hidden" state="loading">
         {null}
       </MobilePageFrame>
     )

@@ -553,7 +553,7 @@ function AccessFrame({ title, back, children }: { title: string; back: MobilePag
   const phone = useIsPhone()
   if (phone) {
     return (
-      <MobilePageFrame chrome="pushed" title={title} back={back}>
+      <MobilePageFrame chrome="pushed" title={title} back={back} titleDisplay="hidden">
         {children}
       </MobilePageFrame>
     )

@@ -160,6 +160,7 @@ function SetupHub({ schoolId, phone, isLeader }: { schoolId: string; phone: bool
       <MobilePageFrame
         chrome="pushed"
         title={t('setup.title')}
+        titleDisplay="hidden"
         subtitle={caption || undefined}
         back={back}
         state={state}
