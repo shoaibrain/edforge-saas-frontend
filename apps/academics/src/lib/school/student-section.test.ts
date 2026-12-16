@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { currentLetter, planSectionChange, targetLetters, type SectionRef } from './student-section'
+import { currentLetter, letterOf, planSectionChange, targetLetters, type SectionRef } from './student-section'
 
 const room = (sectionId: string, courseId: string, sectionNumber: string, extra: Partial<SectionRef> = {}): SectionRef => ({
   sectionId, courseId, courseName: courseId === 'eng' ? 'English' : 'Maths', sectionNumber, gradeLevel: '2', ...extra,
 })
 const all = [room('e-a', 'eng', 'A'), room('e-b', 'eng', 'B'), room('m-a', 'math', '2A'), room('m-b', 'math', 'Maths 2 B')]
+
+describe('letterOf with real section names', () => {
+  it('reads the name, not the running number', () => {
+    expect(letterOf({ sectionNumber: '001', sectionName: 'UKG SECTION A', courseName: 'English' })).toBe('A')
+    expect(letterOf({ sectionNumber: '002', sectionName: 'UKG Section B', gradeLevel: 'UKG' })).toBe('B')
+    expect(letterOf({ sectionNumber: 'B', gradeLevel: '5' })).toBe('B')
+  })
+})
 
 describe('currentLetter', () => {
   it('is the letter most classrooms share', () => {

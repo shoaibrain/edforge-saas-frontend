@@ -109,7 +109,7 @@ export function EnrollmentTab({ student, onEnroll, onAddToSection, onChangeSecti
   return (
     <div>
       {/* Action bar */}
-      <div className="flex items-center justify-end gap-2 mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
         {onChangeSection && currentEnrollment && (student.classrooms ?? []).length > 0 && (
           <Button variant="outline" size="sm" onClick={onChangeSection}>
             <Shuffle className="w-3.5 h-3.5 mr-1.5" />

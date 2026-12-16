@@ -60,6 +60,7 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
   const letters = useMemo(() => targetLetters(mine, all).filter((l) => l !== now), [mine, all, now])
   const plan = useMemo(() => (letter ? planSectionChange(mine, all, letter) : []), [mine, all, letter])
   const moves = plan.filter((s): s is Extract<SectionStep, { kind: 'move' }> => s.kind === 'move')
+  const partial = moves.length > 0 && plan.some((s) => s.kind !== 'move' && s.kind !== 'same')
   const loading = own.isLoading || school.isLoading
 
   const line = (s: SectionStep): string => {
@@ -128,6 +129,7 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
                 value={letter}
                 onChange={(v) => { setLetter(v ?? ''); setProblems([]) }}
                 disabled={working}
+                required
                 placeholder={t('studentProfile.section.change.targetPlaceholder')}
                 options={letters.map((l) => ({ value: l, label: l }))}
               />
@@ -142,6 +144,11 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
                 </ul>
               </div>
             )}
+            {partial && (
+              <p role="status" className="text-sm text-[rgb(var(--state-warning-fg))]">
+                {t('studentProfile.section.change.partialWarning', { done: moves.length, total: plan.length })}
+              </p>
+            )}
             {problems.length > 0 && (
               <ul role="alert" className="space-y-1 text-sm text-[rgb(var(--state-danger-fg))]">
                 {problems.map((p) => <li key={p}>{p}</li>)}
@@ -153,7 +160,7 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
       <ModalFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={working}>{t('actions.cancel')}</Button>
         <Button type="button" onClick={apply} disabled={working || moves.length === 0} className="min-w-32">
-          {working ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('studentProfile.section.change.working')}</>) : (<><Shuffle className="mr-2 h-4 w-4" />{t('studentProfile.section.change.apply')}</>)}
+          {working ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('studentProfile.section.change.working')}</>) : (<><Shuffle className="mr-2 h-4 w-4" />{partial ? t('studentProfile.section.change.applyPartial', { done: moves.length, total: plan.length }) : t('studentProfile.section.change.apply')}</>)}
         </Button>
       </ModalFooter>
     </Modal>

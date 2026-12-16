@@ -27,8 +27,21 @@ export type SectionStep =
   | { kind: 'ambiguous'; from: SectionRef; options: SectionRef[] }
   | { kind: 'full'; from: SectionRef; to: SectionRef }
 
-export const letterOf = (s: Pick<SectionRef, 'sectionNumber' | 'gradeLevel' | 'courseName'>): string =>
-  sectionLetter(s.sectionNumber, s.gradeLevel ?? '', s.courseName ?? '')
+/**
+ * The section's letter. Schools name a classroom ("UKG SECTION A", "Class 5 B")
+ * and give it a running number ("001"), so the name is read first and the
+ * number only when there is no name; "section X" always yields X.
+ */
+export const letterOf = (s: Pick<SectionRef, 'sectionNumber' | 'sectionName' | 'gradeLevel' | 'courseName'>): string => {
+  for (const id of [s.sectionName?.trim(), s.sectionNumber?.trim()]) {
+    if (!id) continue
+    const tagged = /\b(?:section|sec)\b[\s.:-]*([^\s]+)\s*$/i.exec(id)
+    if (tagged) return tagged[1].toUpperCase()
+    const letter = sectionLetter(id, s.gradeLevel ?? '', s.courseName ?? '')
+    if (letter) return letter
+  }
+  return ''
+}
 
 const open = (s: SectionRef) => s.isActive !== false && s.status !== 'closed'
 

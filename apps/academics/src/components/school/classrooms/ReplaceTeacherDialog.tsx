@@ -17,15 +17,19 @@ import { getSection, updateSection } from '../../../services/academics.service'
 import { sectionKeys } from '../../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { useAllSchoolSections } from '../../../hooks/useSections'
+import { classroomTitle } from '../../../lib/classroom-title'
 import { teachesHere, type ClassroomRow } from '../../../lib/school/classrooms'
 import { replaceTeacherInStaff, staffOf } from '../../../lib/school/replace-teacher'
+
+export type ReplaceRow = Pick<ClassroomRow, 'id' | 'title' | 'isActive' | 'teacherId' | 'coTeacherIds'>
 
 export interface ReplaceTeacherDialogProps {
   open: boolean
   onClose: () => void
   schoolId: string
-  rows: readonly ClassroomRow[]
-  teachers: readonly { staffId: string; name: string }[]
+  rows: readonly ReplaceRow[]
+  teachers?: readonly { staffId: string; name: string }[]
   defaultFromId?: string | null
 }
 
@@ -40,6 +44,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
   const [date, setDate] = useState(today)
   const [working, setWorking] = useState(false)
   const [problems, setProblems] = useState<string[]>([])
+  const [summary, setSummary] = useState<{ names: string[]; to: string; from: string; date: string } | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -47,10 +52,17 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
     setToId('')
     setDate(today)
     setProblems([])
+    setSummary(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultFromId])
 
   const staff = useMemo(() => flattenStaffData(staffQuery.data), [staffQuery.data])
+  const fromOptions = useMemo(
+    () => teachers
+      ? teachers.map((x) => ({ value: x.staffId, label: x.name }))
+      : staff.map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) })).sort((a, b) => a.label.localeCompare(b.label)),
+    [teachers, staff],
+  )
   const toOptions = useMemo(
     () => staff
       .filter((s) => s.staffId !== fromId && !(s.employmentStatus && ENDED_EMPLOYMENT.has(s.employmentStatus)))
@@ -66,6 +78,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
     setProblems([])
     const refused: string[] = []
     let done = 0
+    const changed: string[] = []
     for (const row of affected) {
       try {
         const section = await getSection(row.id, schoolId)
@@ -82,6 +95,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
           ...(typeof section.version === 'number' && { expectedVersion: section.version }),
         })
         done++
+        changed.push(row.title)
       } catch (err) {
         const e = readApiError(err)
         refused.push(t('school.classrooms.replace.refused', { classroom: row.title, reason: e.message || t('school.classrooms.replace.failed') }))
@@ -92,7 +106,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
     setWorking(false)
     if (refused.length === 0) {
       toast.success(t('school.classrooms.replace.done', { done, total: affected.length }))
-      onClose()
+      setSummary({ names: changed, to: toName, from: fromOptions.find((o) => o.value === fromId)?.label ?? '', date })
     } else {
       setProblems(refused)
     }
@@ -101,6 +115,15 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
   const same = !!fromId && fromId === toId
   return (
     <Modal presentation="panel" open={open} onClose={onClose} title={t('school.classrooms.replace.title')} description={t('school.classrooms.replace.description')} size="md">
+      {summary ? (
+        <div className="space-y-3" role="status">
+          <p className="text-sm font-medium">{t('school.classrooms.replace.summary', { to: summary.to, from: summary.from, date: summary.date, count: summary.names.length })}</p>
+          <ul className="max-h-56 space-y-1 overflow-y-auto text-sm text-[rgb(var(--text-secondary))]">
+            {summary.names.map((n) => <li key={n}>{n}</li>)}
+          </ul>
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.classrooms.replace.summaryNote')}</p>
+        </div>
+      ) : (
       <div className="space-y-4">
         <Select
           controlId="replaceFrom"
@@ -109,7 +132,8 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
           onChange={(v) => { setFromId(v ?? ''); setProblems([]) }}
           disabled={working}
           placeholder={t('school.classrooms.replace.pick')}
-          options={teachers.map((x) => ({ value: x.staffId, label: x.name }))}
+          required
+          options={fromOptions}
         />
         <Select
           controlId="replaceTo"
@@ -119,6 +143,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
           disabled={working || !fromId}
           placeholder={t('school.classrooms.replace.pick')}
           error={same ? t('school.classrooms.replace.different') : undefined}
+          required
           options={toOptions}
         />
         <DateInput
@@ -130,6 +155,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
           today={today}
           max={today}
         />
+        <p className="-mt-2 text-xs text-[rgb(var(--text-tertiary))]">{t('school.classrooms.replace.dateHelp')}</p>
         {fromId && (
           affected.length === 0 ? (
             <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.classrooms.replace.none')}</p>
@@ -153,12 +179,33 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
           </ul>
         )}
       </div>
+      )}
       <ModalFooter>
+        {summary ? (
+          <Button type="button" onClick={onClose} className="min-w-32">{t('school.classrooms.replace.close')}</Button>
+        ) : (<>
         <Button type="button" variant="outline" onClick={onClose} disabled={working}>{t('actions.cancel')}</Button>
         <Button type="button" onClick={apply} disabled={working || !fromId || !toId || same || affected.length === 0} className="min-w-32">
           {working ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('school.classrooms.replace.working')}</>) : (<><UserRoundCog className="mr-2 h-4 w-4" />{t('school.classrooms.replace.apply')}</>)}
         </Button>
+        </>)}
       </ModalFooter>
     </Modal>
   )
+}
+
+/** The phone's entry: reads the year's classrooms itself, so the list screen carries no extra read until it opens. */
+export function PhoneReplaceTeacher({ schoolId, yearId, onClose }: { schoolId: string; yearId: string; onClose: () => void }) {
+  const school = useAllSchoolSections(schoolId, yearId || undefined)
+  const rows = useMemo<ReplaceRow[]>(
+    () => school.sections.map((s) => ({
+      id: s.sectionId,
+      title: classroomTitle(s),
+      isActive: s.isActive !== false && s.status !== 'closed',
+      teacherId: s.primaryTeacherId ?? '',
+      coTeacherIds: s.coTeacherIds ?? [],
+    })),
+    [school.sections],
+  )
+  return <ReplaceTeacherDialog open onClose={onClose} schoolId={schoolId} rows={rows} />
 }
