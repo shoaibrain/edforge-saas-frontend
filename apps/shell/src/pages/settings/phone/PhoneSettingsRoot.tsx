@@ -99,7 +99,7 @@ export function PhoneSettingsRoot() {
   const back = useAccountBack(useBack(tNav('phoneTabs.today'), '/home'))
 
   return (
-    <MobilePageFrame chrome="pushed" hideTabBar={false} back={back} title={t('root.title')}>
+    <MobilePageFrame chrome="pushed" hideTabBar={false} back={back} title={t('root.title')} titleDisplay="hidden">
       {groups.map((group) => (
         <GroupedList
           key={group.id}

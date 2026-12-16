@@ -356,6 +356,7 @@ describe('Users & Access page', () => {
       const cards = await screen.findByRole('list', { name: 'People' })
       expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
       expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
       fireEvent.click(screen.getByRole('button', { name: 'List' }))
       await waitFor(() => expect(router.state.location.search).toEqual({ view: 'list' }))
     } finally {

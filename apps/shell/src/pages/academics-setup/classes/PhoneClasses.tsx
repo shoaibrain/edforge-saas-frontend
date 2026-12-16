@@ -106,6 +106,7 @@ export function PhoneClasses({ data, state, caption, canOpen, canAdd, canAddClas
     <MobilePageFrame
       chrome="pushed"
       title={k('title')}
+      titleDisplay="hidden"
       subtitle={caption || undefined}
       back={back}
       state={state}

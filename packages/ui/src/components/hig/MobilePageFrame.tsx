@@ -73,7 +73,8 @@ export interface MobilePageFrameProps {
   /**
    * `large` (default): a 30px bold title that scrolls away.
    * `hidden`: a screen-reader-only h1, for root screens whose name the shell
-   * already shows.
+   * already shows, and for pushed screens whose name sits in the 44pt bar
+   * (settings and setup: no big titles, #1264). `subtitle` stays as a quiet line.
    */
   titleDisplay?: 'large' | 'hidden'
   /** One line of context in plain words, e.g. "Class 5 A · Today". */
@@ -280,6 +281,7 @@ export function MobilePageFrame({
           <>
             <h1 className="sr-only">{title}</h1>
             {!pushed && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
+            {subtitle && <div className="px-4 pt-1 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
           </>
         )}
 
@@ -382,6 +384,7 @@ export function MobilePageFrame({
         <>
           <h1 className="sr-only">{title}</h1>
           {!back && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
+          {!root && subtitle && <div className="px-4 pt-1 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
         </>
       )}
 

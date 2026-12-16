@@ -44,6 +44,7 @@ function PhoneGlance(props: PlannerProps) {
     <MobilePageFrame
       chrome="pushed"
       title={t('year.glance.title', { year: name })}
+      titleDisplay="hidden"
       subtitle={lead || undefined}
       back={{ label: t('year.title'), onPress: () => setSearch({ view: undefined }) }}
       primaryAction={useAddHoliday(props)}
@@ -90,6 +91,7 @@ function PhoneYearList(props: PlannerProps) {
     <MobilePageFrame
       chrome="pushed"
       title={props.title}
+      titleDisplay="hidden"
       back={back}
       primaryAction={useAddHoliday(props)}
       trailing={

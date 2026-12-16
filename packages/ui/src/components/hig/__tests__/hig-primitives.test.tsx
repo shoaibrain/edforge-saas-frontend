@@ -283,6 +283,35 @@ describe('MobilePageFrame', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Students' })).toHaveClass('sr-only')
   })
 
+  it('names a pushed screen with a hidden title in the bar from the first frame and keeps its subtitle (#1264)', () => {
+    const { container } = render(
+      <MobilePageFrame chrome="pushed" title="School day" titleDisplay="hidden" subtitle="2 shifts · 7 periods" back={{ label: 'Academics', href: '/academics' }}>
+        <p>content</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'School day' })).toHaveClass('sr-only')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    const bar = container.querySelector('[data-compact-bar]')
+    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    expect(bar?.querySelector('[data-bar-title]')).toHaveTextContent('School day')
+    expect(bar?.querySelector('[data-bar-title]')).toHaveClass('opacity-100')
+    expect(screen.getByText('2 shifts · 7 periods')).toBeInTheDocument()
+  })
+
+  it('lays the bar out as a grid so a long title moves over rather than truncating the back label (#1264)', () => {
+    const { container } = render(
+      <MobilePageFrame chrome="pushed" title="Whole-school timetable" titleDisplay="hidden" back={{ label: 'Academics', href: '/academics' }}>
+        <p>content</p>
+      </MobilePageFrame>,
+    )
+    const row = container.querySelector('[data-compact-bar] > div')
+    expect(row).toHaveClass('grid', 'grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)]')
+    expect(screen.getByRole('link', { name: 'Academics' })).toHaveClass('max-w-[40vw]')
+    const title = row?.querySelector('[data-bar-title]')
+    expect(title).toHaveClass('min-w-0', 'truncate')
+    expect(title?.className).not.toMatch(/inset-x-/)
+  })
+
   it('leaves tablet and desktop untouched', () => {
     setDesktop()
     render(

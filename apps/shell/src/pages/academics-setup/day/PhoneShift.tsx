@@ -33,6 +33,7 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuc
     return (
       <MobilePageFrame
         chrome="pushed"
+        titleDisplay="hidden"
         title={bell ? f('editTitle', { name: bell.bellScheduleName }) : templateName ? f('successor.title', { name: templateName }) : f('newTitle')}
         back={{ label: f('cancel'), chevron: false, onPress: bell ? () => setEditing(false) : onCancel }}
         primaryAction={{ label: bell ? f('save') : f('add'), icon: Check, onPress: () => void form.submit(), enabled: !form.saving }}
@@ -58,6 +59,7 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuc
     <MobilePageFrame
       chrome="pushed"
       title={draft.name}
+      titleDisplay="hidden"
       subtitle={[span, text.days(draft.days)].filter(Boolean).join(' · ')}
       back={back}
       primaryAction={{ label: f('phone.edit'), icon: PencilLine, onPress: () => edit() }}

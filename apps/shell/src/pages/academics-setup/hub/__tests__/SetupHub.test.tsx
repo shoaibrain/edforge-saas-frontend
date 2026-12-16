@@ -212,7 +212,7 @@ describe('phone (PhoneHub)', () => {
   it('lists the steps as grouped rows, with no step bar', async () => {
     renderPage()
     await screen.findByRole('region', { name: 'In this order' })
-    expect(screen.getByRole('heading', { level: 1, name: 'School setup' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'School setup' })).toHaveClass('sr-only')
     expect(screen.queryByRole('navigation', { name: 'Setup steps' })).not.toBeInTheDocument()
     expect(steps().map((l) => l.getAttribute('href'))).toEqual(['/academics/setup/year', '/academics/setup/classes', '/academics/setup/day', '/academics/setup/rooms'])
     fireEvent.click(steps()[3])

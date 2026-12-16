@@ -619,6 +619,7 @@ function PhoneFirstYear({ props, form, outcome }: { props: FirstYearProps; form:
     <MobilePageFrame
       chrome="pushed"
       title={k('phone.title')}
+      titleDisplay="hidden"
       back={{ label: k('cancel'), chevron: false, onPress: props.onCancel }}
       primaryAction={
         outcome

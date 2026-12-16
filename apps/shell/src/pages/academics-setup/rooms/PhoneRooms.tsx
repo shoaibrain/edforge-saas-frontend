@@ -17,6 +17,7 @@ export function PhoneRooms({ data, state, caption, filter, onFilter, canCreate, 
     <MobilePageFrame
       chrome="pushed"
       title={k('title')}
+      titleDisplay="hidden"
       subtitle={caption || undefined}
       back={back}
       state={state}

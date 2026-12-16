@@ -98,6 +98,7 @@ function PhonePreferencesList() {
       hideTabBar
       back={back}
       title={t('preferences.title')}
+      titleDisplay="hidden"
       subtitle={saved ? t('preferences.page.saved') : t('preferences.page.savesAsYouGo')}
       state={preferences.isPending ? 'loading' : preferences.isError ? 'error' : 'ready'}
       errorTitle={t('preferences.page.loadFailed')}
@@ -209,6 +210,7 @@ function PhoneTopics() {
       hideTabBar
       back={back}
       title={t('preferences.page.notifications.topics')}
+      titleDisplay="hidden"
       state={isPending ? 'loading' : isError ? 'error' : 'ready'}
       errorTitle={t('preferences.page.loadFailed')}
       onRetry={() => void refetch()}
