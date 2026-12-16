@@ -155,7 +155,7 @@ beforeEach(() => {
   data.staff = 3
   data.onStaff = undefined
   data.exams = { count: 2, exam: 'Term 3' }
-  data.collected = { netCollected: 110700, completed: { count: 11, amount: 110700 }, partiallyRefunded: { count: 0 } }
+  data.collected = { netCollected: 110700, completed: { count: 11, amount: 110700 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
   data.feesEnabled = []
   data.finance = null
   data.drafts = undefined
@@ -415,7 +415,7 @@ describe('the accountant', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-07T08:00:00Z'))
-    data.collected = { netCollected: 21500, completed: { count: 2, amount: 21500 }, partiallyRefunded: { count: 0 } }
+    data.collected = { netCollected: 21500, completed: { count: 2, amount: 21500 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
     data.finance = {
       owed: owedOf([[0, 400, 1200000], [1, 30, 500000], [31, 10, 200000], [61, 6, 140000]]),
       accountsOver30: 64,
@@ -435,7 +435,7 @@ describe('the accountant', () => {
   })
 
   it('says how many it shows when the summary lists fewer than the day took', () => {
-    data.collected = { netCollected: 50000, completed: { count: 5, amount: 50000 }, partiallyRefunded: { count: 0 } }
+    data.collected = { netCollected: 50000, completed: { count: 5, amount: 50000 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
     show('accountant')
     expect(within(band()).getByText('The latest 2 of 5 payments, one block each, oldest first')).toBeInTheDocument()
   })

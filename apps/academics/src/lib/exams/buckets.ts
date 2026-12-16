@@ -6,6 +6,7 @@
  * "2 exams ready to publish · 51 result cards", never one word for both.
  */
 import type { ExamResponseDto } from '@aibrains/shared-types'
+import { examReadyToPublish, examResultsBuilt } from '@edforge/types'
 
 export interface DraftCardCount {
   drafts: number
@@ -33,12 +34,12 @@ export function listedDraftCards(exams: readonly Pick<ExamResponseDto, 'examId' 
 
 /** Closed with its results built: the exams whose draft cards are worth counting. */
 export function resultsBuilt(exam: Pick<ExamResponseDto, 'status' | 'resultGenerationStatus'>): boolean {
-  return exam.status === 'closed' && exam.resultGenerationStatus === 'generated'
+  return examResultsBuilt(exam)
 }
 
 /** Ready to publish: results built and draft cards left (an uncounted exam still counts). */
 export function readyToPublish(exam: ExamLike, draftCards: DraftCards): boolean {
-  return resultsBuilt(exam) && (draftCards.get(exam.examId)?.drafts ?? 1) > 0
+  return examReadyToPublish(exam, draftCards.get(exam.examId)?.drafts)
 }
 
 export interface ExamBuckets {

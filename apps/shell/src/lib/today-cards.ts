@@ -18,6 +18,7 @@
  *   under (T-3): "See the 2 classes" under "38 of 40 classes marked".
  */
 import { getArchetypeAttendanceDefaults, type AttendancePolicy } from '@aibrains/shared-types'
+import { examReadyToPublish } from '@edforge/types'
 import { basePersona, type PhonePersona } from './phone-persona'
 
 // ---------------------------------------------------------------------------
@@ -448,12 +449,7 @@ export function setupProgress(facts: {
 export function examResultsReady(
   exams: ReadonlyArray<{ examName: string; status: string; resultGenerationStatus?: string; resultCardsDraftCount?: number }>,
 ): { count: number; exam: string | null } {
-  const ready = exams.filter(
-    (e) =>
-      e.status === 'closed' &&
-      e.resultGenerationStatus === 'generated' &&
-      (typeof e.resultCardsDraftCount === 'number' ? e.resultCardsDraftCount > 0 : true),
-  )
+  const ready = exams.filter((e) => examReadyToPublish(e, e.resultCardsDraftCount))
   const names = new Set(ready.map((e) => e.examName))
   return { count: ready.length, exam: names.size === 1 ? ready[0].examName : null }
 }

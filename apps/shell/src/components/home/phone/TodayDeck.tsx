@@ -97,10 +97,11 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
             {num(value)} <small className="text-[0.45em] font-semibold">{rest}</small>
           </>
         )
+        const dueFigure = (node: ReactNode) => (classes ? <Figure name="classroomsDue" value={classes.total}>{node}</Figure> : node)
         const title = students
           ? figure(students.marked, t('phoneToday.deck.attendance.markedRest', { enrolled: num(students.enrolled) }))
           : classes
-            ? figure(classes.taken, t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) }))
+            ? dueFigure(figure(classes.taken, t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) })))
             : t('phoneToday.deck.attendance.noneMarked')
         const subtitle =
           rate != null && students
@@ -120,7 +121,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
             : classes
               ? { value: num(classes.taken), unit: t('phoneToday.deck.attendance.classesRest', { total: num(classes.total) }) }
               : undefined,
-          subtitle,
+          subtitle: subtitle ? dueFigure(subtitle) : subtitle,
           action: left ? link(t('phone.today.seeClasses', { count: left, n: num(left) }), ATTENDANCE_BOARD_HREF) : board,
         }
       }
@@ -171,7 +172,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
         const n = card.card.payments
         return {
           ...base,
-          title: n > 0 ? t('phoneToday.deck.takePayment.figure', { n: num(n) }) : t('phoneToday.deck.takePayment.none'),
+          title: n > 0 ? <Figure name="paymentsToday" value={n}>{t('phoneToday.deck.takePayment.figure', { n: num(n) })}</Figure> : t('phoneToday.deck.takePayment.none'),
           figure: n > 0 ? { value: num(n), unit: t('todayWide.paymentsToday', { count: n }) } : undefined,
           action,
         }
@@ -182,7 +183,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
           icon: Coins,
           eyebrow: t('phoneToday.deck.fees.label'),
           title: whole(card.collected),
-          subtitle: payments(card.payments),
+          subtitle: <Figure name="paymentsToday" value={card.payments}>{payments(card.payments)}</Figure>,
           action: link(t('phoneToday.deck.fees.action'), '/finance'),
         }
       case 'signIns':

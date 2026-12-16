@@ -11,7 +11,7 @@
  * the school-calendar day they came in, net of completed refunds; voided,
  * pending and failed payments hold no money.
  */
-import type { DashboardSummary, PaymentsSummary } from '@edforge/types'
+import { paymentsReceivedCount, type DashboardSummary, type PaymentsSummary } from '@edforge/types'
 import { roundMoney } from '../../utils/amount'
 import { monthFirstDay, monthLastDay } from './bill'
 import type { CalendarKind, CalendarMonth } from './calendar'
@@ -44,7 +44,7 @@ export function monthsPeriod(
 
 /** Money kept and the payments that brought it, refunded ones included, as Payments counts them. */
 export function receivedOf(s: Pick<PaymentsSummary, 'netCollected' | 'completed' | 'partiallyRefunded' | 'refunded'>): { net: number; count: number } {
-  return { net: roundMoney(s.netCollected), count: s.completed.count + s.partiallyRefunded.count + s.refunded.count }
+  return { net: roundMoney(s.netCollected), count: paymentsReceivedCount(s) }
 }
 
 export interface PreviousDues {

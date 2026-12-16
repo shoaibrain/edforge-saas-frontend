@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { usePermissionCheck } from '@edforge/abac'
 import { usePaymentsSummary } from '@edforge/finance-services'
-import { formatGatewayLabel } from '@edforge/types'
+import { formatGatewayLabel, paymentsReceivedCount } from '@edforge/types'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -169,7 +169,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   })
   // On a day off, name the holiday (#1051).
   const attendance: typeof card = card.state === 'no_school' ? { ...card, holiday: holidayOf(ahead.data, today) } : card
-  const paid = fees.data ? fees.data.completed.count + fees.data.partiallyRefunded.count : 0
+  const paid = fees.data ? paymentsReceivedCount(fees.data) : 0
   const cards = todayDeck(
     persona,
     {
@@ -392,7 +392,7 @@ export function useAccountantToday(schoolId: string): AccountantContent {
   const finance = useFinanceSummary(schoolId, year.data?.name)
   const drafts = useDraftInvoiceCount(schoolId, true)
 
-  const paid = summary.data ? summary.data.completed.count + summary.data.partiallyRefunded.count : 0
+  const paid = summary.data ? paymentsReceivedCount(summary.data) : 0
   const split = summary.data ? cashBankSplit(finance.data?.cashToday, today, summary.data.netCollected) : null
   const cards = todayDeck('accountant', {
     takePayment: summary.isLoading ? { state: 'loading' } : summary.data ? { state: 'ready', payments: paid } : { state: 'unavailable' },

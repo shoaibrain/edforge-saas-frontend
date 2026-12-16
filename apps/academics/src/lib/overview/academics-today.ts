@@ -3,6 +3,7 @@
  * over the reads the page already makes, so the band's picture strip and its
  * columns count the same classrooms Today counts.
  */
+import { classroomsExpectedToday } from '@edforge/types'
 import type { ScaleRoom } from '@edforge/ui'
 import type { AttendanceOverviewResponse } from '../../services/academics.service'
 
@@ -40,7 +41,7 @@ export function classroomsToday(
   const all = overview?.sectionCompletion?.sections
   if (!all || overview?.sectionCompletion.unavailable || (!classrooms && !classroomsFailed)) return null
   const byId = new Map((classrooms ?? []).filter((c) => c.isActive !== false).map((c) => [c.sectionId, c]))
-  const due = all.filter((s) => s.expected !== false && (!classrooms || byId.has(s.sectionId)))
+  const due = classroomsExpectedToday(all, classrooms ? new Set(byId.keys()) : null)
   const register = (s: OverviewSection) => (s.keepsDailyRegister ?? byId.get(s.sectionId)?.keepsDailyRegister) === true
   const counted = overview?.effectiveMode === 'daily_presence' && due.some(register) ? due.filter(register) : due
   return counted

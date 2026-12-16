@@ -31,6 +31,7 @@ import { schoolMarked } from '../lib/school/attendance'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
 import { useYearExams } from './useExams'
 import { useExamBuckets } from './useExamBuckets'
+import { useSectionsSummary } from './useSections'
 import { useExamPermissions } from './useExamsContext'
 import { classroomsToday, comingUp, type ComingUpItem } from '../lib/overview/academics-today'
 import { examPipeline, gradeRollup, termProgress, type ExamPipeline, type GradeRollupRow, type TermProgress } from '../lib/overview/academics-rollup'
@@ -89,6 +90,8 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const year = useCurrentAcademicYear(schoolId, !!schoolId)
   const yearId = year.data?.yearId ?? ''
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: canAttendance && !!yearId })
+  // The year's open classrooms, the set Today narrows the overview to; without them an old homeroom row would count here and not there (#1098).
+  const openRooms = useSectionsSummary({ schoolId, academicYearId: yearId }, canAttendance && !!yearId)
   const dashboard = useAcademicsOverview(schoolId || null, yearId || undefined)
   const alerts = useAtRiskStudents(schoolId || null, canAttendance ? yearId || undefined : undefined)
   const periods = useGradingPeriods(schoolId, yearId, (canAttendance || examPerms.view) && !!yearId)
@@ -108,11 +111,11 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const rooms = useMemo(
     () =>
       canAttendance
-        ? classroomsToday(overview.data, undefined, true, (id, taken) =>
+        ? classroomsToday(overview.data, openRooms.data?.items, openRooms.isError, (id, taken) =>
             router.buildLocation({ to: '/classrooms/$sectionId', params: { sectionId: id }, search: (taken ? {} : { tab: 'progress', mode: 'attendance' }) as never } as never).publicHref,
           )
         : null,
-    [canAttendance, overview.data, router],
+    [canAttendance, overview.data, openRooms.data, openRooms.isError, router],
   )
 
   const noSchool = overview.data?.isInstructionalDay === false
@@ -125,7 +128,7 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const termBegun = (periods.data ?? []).some((p) => p.startDate && p.startDate.slice(0, 10) <= today)
   const atRiskKnown = canAttendance && !!yearId && !alerts.isLoading && !periods.isPending
 
-  const settling = !!schoolId && (year.isLoading || (canAttendance && !!yearId && overview.isLoading) || dashboard.isLoading)
+  const settling = !!schoolId && (year.isLoading || (canAttendance && !!yearId && (overview.isLoading || openRooms.isLoading)) || dashboard.isLoading)
 
   const coming = useMemo(
     () => (canCalendar && blocks.isSuccess && (!examPerms.view || examRead.data) ? comingUp(today, blocks.data, exams ?? []) : null),

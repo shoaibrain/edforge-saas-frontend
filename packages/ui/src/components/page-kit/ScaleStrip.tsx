@@ -20,6 +20,7 @@
 import type { CSSProperties, MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
+import { figureAttrs } from './figure-attrs'
 import { useKitText } from './kit-labels'
 
 /** Above this many classrooms the tiles give way to grade rows. */
@@ -121,7 +122,7 @@ export function ScaleStrip({ rooms, onOpen, target, className }: ScaleStripProps
 
   if (rooms.length <= SCALE_TILE_LIMIT) {
     return (
-      <ul aria-label={t('pageKit.scale.classroomsToday', { defaultValue: 'Classrooms today' })} className={cn('m-0 grid list-none grid-cols-5 gap-1.5 p-0 md:gap-2 xl:grid-cols-10', className)}>
+      <ul {...figureAttrs('classroomsDue', rooms.length)} aria-label={t('pageKit.scale.classroomsToday', { defaultValue: 'Classrooms today' })} className={cn('m-0 grid list-none grid-cols-5 gap-1.5 p-0 md:gap-2 xl:grid-cols-10', className)}>
         {rooms.map((room) => (
           <li key={room.id} className="min-w-0">
             <a
@@ -165,6 +166,7 @@ export function ScaleStrip({ rooms, onOpen, target, className }: ScaleStripProps
   return (
     <div className={cn('grid gap-3', className)}>
       <ul
+        {...figureAttrs('classroomsDue', rooms.length)}
         aria-label={t('pageKit.scale.byGrade', { defaultValue: 'Classrooms today, by grade' })}
         className="m-0 grid list-none gap-1 p-0 xl:grid-flow-col xl:grid-cols-2 xl:grid-rows-[repeat(var(--rows),auto)] xl:gap-x-7"
         style={{ '--rows': Math.ceil(rows.length / 2) } as CSSProperties}
