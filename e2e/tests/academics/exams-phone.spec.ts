@@ -45,3 +45,49 @@ test.describe('Exams on a phone', () => {
     await expect(sheet.getByRole('button', { name: /^Publish \d+ results?$/ })).toBeVisible()
   })
 })
+
+test.describe('Exam papers on a phone', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockAcademicsApi(page)
+    await mockExamsApi(page)
+  })
+
+  // #1222: the end-time box ran past the paper card and the band's Pass box was cut.
+  test('E4 paper cards keep every field inside the card @phone', async ({ page }) => {
+    await page.goto('/academics/exams/new')
+    await page.getByRole('button', { name: 'Next' }).click()
+    const secondary = page.getByRole('group', { name: 'Secondary' })
+    await secondary.getByRole('button', { name: /Grade 9/ }).click()
+    await secondary.getByRole('button', { name: /Grade 10/ }).click()
+    await page.getByRole('region', { name: /Papers and timetable/ }).getByRole('button', { name: 'Change' }).click()
+    const step = page.locator('#sec-subjects')
+    await expect(step.getByLabel('Mathematics end time', { exact: true })).toBeVisible()
+    const clipped = await step.evaluate((root) => {
+      const out: string[] = []
+      const name = (el: Element) => el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30) ?? el.tagName
+      for (const box of Array.from(root.querySelectorAll<HTMLElement>('li, .overflow-hidden'))) {
+        if (box.scrollWidth > box.clientWidth) out.push(`${box.tagName.toLowerCase()} "${name(box)}" scrolls ${box.scrollWidth}/${box.clientWidth}`)
+        const b = box.getBoundingClientRect()
+        for (const el of Array.from(box.querySelectorAll('input:not([type="checkbox"]), select, button, label'))) {
+          const r = el.getBoundingClientRect()
+          if (r.width > 0 && (r.right > b.right + 0.5 || r.left < b.left - 0.5)) out.push(`${el.tagName.toLowerCase()} "${name(el)}" runs past its card`)
+        }
+      }
+      return out
+    })
+    expect(clipped, 'paper card fields that overflow').toEqual([])
+    const cutPlaceholders = await step.locator('input[inputmode="numeric"][placeholder]').evaluateAll((els) =>
+      (els as HTMLInputElement[])
+        .filter((el) => {
+          const cs = getComputedStyle(el)
+          const ctx = document.createElement('canvas').getContext('2d')!
+          ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+          const room = el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+          return ctx.measureText(el.placeholder).width > room + 0.5
+        })
+        .map((el) => el.placeholder),
+    )
+    expect(cutPlaceholders, 'placeholders cut short').toEqual([])
+    await expectNoHorizontalOverflow(page)
+  })
+})
