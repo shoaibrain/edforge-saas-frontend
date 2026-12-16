@@ -171,6 +171,51 @@ describe('staff profile lifecycle', () => {
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
   })
 
+  it('lets only an admin act on the Leave and records tab; others read it (F-13)', async () => {
+    route.search = { tab: 'records' }
+    admin.value = false
+    const view = renderPage()
+    expect(await screen.findAllByText('Staff Unique ID')).not.toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /Request Leave/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Show sensitive details/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add Credential/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add Training/ })).not.toBeInTheDocument()
+    view.unmount()
+
+    admin.value = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /Request Leave/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Show sensitive details/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /Add Credential/ })).toBeInTheDocument()
+  })
+
+  it('gives only an admin each assignment’s Edit and Remove, named for a screen reader (F-17)', async () => {
+    route.search = { tab: 'work' }
+    admin.value = false
+    const view = renderPage()
+    expect(await screen.findAllByText('Hillside School')).not.toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+    view.unmount()
+
+    admin.value = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Remove' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThan(0)
+  })
+
+  it('shows an incomplete staff record as plain text to someone who cannot edit it, not a dead button (F-22)', async () => {
+    admin.value = false
+    const view = renderPage()
+    const header = await screen.findByRole('banner')
+    expect(within(header).getByText('Staff record')).toBeInTheDocument()
+    expect(within(header).queryByRole('button', { name: /Staff record/ })).not.toBeInTheDocument()
+    view.unmount()
+
+    admin.value = true
+    renderPage()
+    expect(await within(await screen.findByRole('banner')).findByRole('button', { name: /Staff record/ })).toBeInTheDocument()
+  })
+
   it('offers no login to someone whose employment has ended', async () => {
     staff = { ...STAFF, employmentStatus: 'retired' }
     renderPage()

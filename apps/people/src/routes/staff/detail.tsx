@@ -172,7 +172,7 @@ function LoadingSkeleton() {
 // TAB CONTENT COMPONENTS
 // ============================================================================
 
-function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void }) {
+function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void; /** Show the sensitive-details toggle (a school admin); others keep them masked. */ canReveal?: boolean }) {
     const { t } = useTranslation('people')
     const [showSensitive, setShowSensitive] = useState(false)
     const mask = (value: string | undefined | null) => (!showSensitive && value ? '••••••••' : (value || '—'))
@@ -193,15 +193,19 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
             className="space-y-4"
         >
             {/* Privacy toggle */}
+            {canReveal && (
             <motion.div variants={fadeInUp} className="flex items-center justify-end">
                 <button
+                    type="button"
+                    aria-pressed={showSensitive}
                     onClick={() => setShowSensitive(!showSensitive)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
                 >
-                    {showSensitive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showSensitive ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
                     {showSensitive ? 'Hide sensitive details' : 'Show sensitive details'}
                 </button>
             </motion.div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Profile Information */}
@@ -578,7 +582,10 @@ function AssignmentsTab({
     yearName,
     schoolId,
     schoolDays,
+    canManage = false,
 }: {
+    /** Edit and remove each assignment: a school admin, as Assign to school. */
+    canManage?: boolean
     assignments: StaffAssignmentResponseDto[] | undefined
     isLoading: boolean
     staffId: string
@@ -740,28 +747,34 @@ function AssignmentsTab({
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-3">
+                                    {canManage && (
+                                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity flex-shrink-0 ml-3">
                                         <button
+                                            type="button"
                                             onClick={() => setEditingAssignment(assignment)}
-                                            className="p-1.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+                                            className="p-2.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
                                             title={t('actions.edit')}
+                                            aria-label={t('actions.edit')}
                                             disabled={isRemoving}
                                         >
-                                            <Edit2 className="w-3.5 h-3.5" />
+                                            <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => handleRemoveAssignment(assignment.assignmentId)}
-                                            className="p-1.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
+                                            className="p-2.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
                                             title={t('assignments.remove')}
+                                            aria-label={t('assignments.remove')}
                                             disabled={isRemoving}
                                         >
                                             {isRemoving ? (
-                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                                             ) : (
-                                                <Trash2 className="w-3.5 h-3.5" />
+                                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                             )}
                                         </button>
                                     </div>
+                                    )}
                                 </motion.div>
                             )
                         })}
@@ -1141,6 +1154,7 @@ function DesktopStaffDetail() {
                 today={roster.today}
                 schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                 onFact={onFact}
+                factLeads={(fact) => fact !== 'record' || isTenantAdmin}
                 onLoginAction={loginAction}
                 onRecordLeave={isTenantAdmin ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
                 menu={menu}
@@ -1180,15 +1194,15 @@ function DesktopStaffDetail() {
                                 </Button>
                             </div>
                         )}
-                        <AssignmentsTab schoolDays={schoolDays} assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
+                        <AssignmentsTab canManage={isTenantAdmin} schoolDays={schoolDays} assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
                     </div>
                 )}
                 {shown === 'records' && (
                     <div className="flex flex-col gap-6">
-                        <LeaveManagement staffId={staffId} staffName={row.name} />
-                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
-                        <CredentialsSection staffId={staffId} />
-                        <TrainingsSection staffId={staffId} />
+                        <LeaveManagement staffId={staffId} staffName={row.name} canDecide={isTenantAdmin} />
+                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={isTenantAdmin} />
+                        <CredentialsSection staffId={staffId} canManage={isTenantAdmin} />
+                        <TrainingsSection staffId={staffId} canManage={isTenantAdmin} />
                     </div>
                 )}
                 {shown === 'access' && (

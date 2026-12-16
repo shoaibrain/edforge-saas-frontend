@@ -30,6 +30,7 @@ const STATE_TONE: Record<LeaveState, 'warning' | 'success' | 'neutral'> = { wait
 export function PhonePersonRecord({ staffId, tab }: { staffId: string; tab: Exclude<ProfileTab, 'overview' | 'access'> }) {
   const { t } = useTranslation('people')
   const push = usePush()
+  const isAdmin = useIsTenantAdmin()
   const { staff, row, loading, error, refetch } = usePerson(staffId)
   const name = row?.name ?? ''
   const back = { label: name || t('staffList.title'), ...push({ to: '/staff/$staffId', params: { staffId }, search: {} }) }
@@ -43,8 +44,8 @@ export function PhonePersonRecord({ staffId, tab }: { staffId: string; tab: Excl
       {tab === 'leave' && <PersonLeave staffId={staffId} />}
       {tab === 'records' && (
         <>
-          <CredentialsSection staffId={staffId} />
-          <TrainingsSection staffId={staffId} />
+          <CredentialsSection staffId={staffId} canManage={isAdmin} />
+          <TrainingsSection staffId={staffId} canManage={isAdmin} />
         </>
       )}
       {tab === 'history' && <EmploymentHistory staff={staff} />}

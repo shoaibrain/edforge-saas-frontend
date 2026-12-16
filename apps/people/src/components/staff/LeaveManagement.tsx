@@ -134,9 +134,15 @@ function formatStatusLabel(status: string): string {
 export function LeaveManagement({
   staffId,
   staffName,
+  canDecide = false,
 }: {
   staffId: string
   staffName: string
+  /**
+   * Approve, turn down, cancel, request and export. The same rule as the
+   * leave board's deciding (a school admin); everyone else reads only.
+   */
+  canDecide?: boolean
 }) {
   const { t } = useTranslation('people')
   const { askReason, sheet: reasonSheet } = useConfirm()
@@ -230,7 +236,8 @@ export function LeaveManagement({
   )
 
   const columns: ColumnDef<LeaveRequestResponseDto, unknown>[] = useMemo(
-    () => [
+    () => {
+      const cols: ColumnDef<LeaveRequestResponseDto, unknown>[] = [
       {
         id: 'leaveType',
         accessorKey: 'leaveType',
@@ -353,8 +360,10 @@ export function LeaveManagement({
           )
         },
       },
-    ],
-    [actionLoading, t],
+      ]
+      return canDecide ? cols : cols.filter((c) => c.id !== 'actions')
+    },
+    [actionLoading, canDecide, t],
   )
 
   return (
@@ -372,13 +381,16 @@ export function LeaveManagement({
             {t('leave.description')}
           </p>
         </div>
+        {canDecide && (
         <button
+          type="button"
           onClick={() => setModalOpen(true)}
           className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors text-sm font-medium"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4" aria-hidden="true" />
           {t('leave.actions.request')}
         </button>
+        )}
       </motion.div>
 
       {/* Leave Balance Summary */}
@@ -446,7 +458,7 @@ export function LeaveManagement({
           defaultSort={[{ id: 'dates', desc: true }]}
           searchPlaceholder={t('leave.searchPlaceholder')}
           facets={facets}
-          exportOptions={{ filename: `leave-${staffId}`, formats: ['csv'] }}
+          exportOptions={canDecide ? { filename: `leave-${staffId}`, formats: ['csv'] } : undefined}
           emptyState={{
             icon: <CalendarDays className="w-10 h-10" />,
             title: t('leave.emptyTitle'),
@@ -456,12 +468,14 @@ export function LeaveManagement({
       </motion.div>
 
       {/* Create Leave Modal */}
+      {canDecide && (
       <CreateLeaveModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         staffId={staffId}
         staffName={staffName}
       />
+      )}
       {reasonSheet}
     </motion.div>
   )

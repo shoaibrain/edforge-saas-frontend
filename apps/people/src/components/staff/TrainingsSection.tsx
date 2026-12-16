@@ -89,7 +89,11 @@ const isHours = (value: unknown): value is number => typeof value === 'number' &
 // COMPONENT
 // ============================================================================
 
-export function TrainingsSection({ staffId }: { staffId: string }) {
+export function TrainingsSection({ staffId, canManage = false }: {
+  staffId: string
+  /** Add, edit and delete. Off: the records read only (a school admin manages them). */
+  canManage?: boolean
+}) {
   const { t } = useTranslation('people')
   const { ask, sheet: confirmSheet } = useConfirm()
   const { data: trainings, isLoading } = useStaffTrainings(staffId)
@@ -152,13 +156,16 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
             {sorted.length > 0 ? ` — ${totalHours}h completed` : ''}
           </p>
         </div>
+        {canManage && (
         <button
+          type="button"
           onClick={handleAdd}
           className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors text-sm font-medium"
         >
           <Plus className="w-4 h-4" />
           Add Training
         </button>
+        )}
       </motion.div>
 
       {/* Content */}
@@ -176,13 +183,16 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
             <p className="text-sm text-[rgb(var(--text-tertiary))] max-w-sm mx-auto">
               No training records have been added for this staff member yet.
             </p>
+            {canManage && (
             <button
+              type="button"
               onClick={handleAdd}
               className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-secondary-fg))] hover:text-[rgb(var(--action-secondary-fg))] transition-colors"
             >
               <Plus className="w-4 h-4" />
               Add First Training
             </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-4">
@@ -262,11 +272,14 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2">
+                  {canManage && (
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity flex-shrink-0 ml-2">
                     <button
                       onClick={() => handleEdit(training)}
                       className="p-2 rounded-lg hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
                       title="Edit training"
+                      aria-label="Edit training"
+                      type="button"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
@@ -275,6 +288,8 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
                       onClick={() => handleDelete(training.trainingId)}
                       className="p-2 rounded-lg hover:bg-[rgb(var(--state-danger-bg))]0/10 text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
                       title="Delete training"
+                      aria-label="Delete training"
+                      type="button"
                       disabled={deletingId === training.trainingId}
                     >
                       {deletingId === training.trainingId ? (
@@ -285,6 +300,7 @@ export function TrainingsSection({ staffId }: { staffId: string }) {
                     </button>
                     )}
                   </div>
+                  )}
                 </div>
               </motion.div>
               )
