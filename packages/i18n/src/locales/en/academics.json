@@ -530,6 +530,63 @@
           "family": "Guardians",
           "documents": "Documents",
           "demographics": "Background"
+        },
+        "page": {
+          "message": "Message",
+          "family": {
+            "title": "Family",
+            "viewFamilies": "View in Families",
+            "viewGuardians": "View guardians",
+            "main": "Main contact",
+            "pays": "Pays fees",
+            "pickup": "Can pick up",
+            "more": "{{count}} more",
+            "others": "Other contacts",
+            "mainAndPays": "Call {{name}} first. They pay the fees too.",
+            "mainPays": "Call {{main}} first. {{pays}} pays the fees.",
+            "mainOnly": "Call {{name}} first.",
+            "noMain": "No main contact is set yet.",
+            "emptyTitle": "No family added yet",
+            "emptyBody": "Guardians and brothers or sisters at the school will appear here once they are added.",
+            "emptyAction": "Add a guardian"
+          },
+          "attendance": {
+            "title": "Attendance",
+            "today": "Today: {{mark}}.",
+            "notToday": "Not marked today yet.",
+            "run_one": "Absent {{value}} school day in a row.",
+            "run_other": "Absent {{value}} school days in a row.",
+            "missed_one": "Missed {{value}} day in the last {{weeks}} weeks.",
+            "missed_other": "Missed {{value}} days in the last {{weeks}} weeks.",
+            "missedNone": "No days missed in the last {{weeks}} weeks.",
+            "week": "Week",
+            "day": "{{date}}: {{state}}",
+            "todayDay": "Today, {{label}}",
+            "present": "Present",
+            "late": "Late",
+            "absent": "Absent",
+            "upcoming": "To come",
+            "none": "Not marked",
+            "emptyTitle": "No attendance yet",
+            "emptyBody": "Days appear here as soon as a teacher takes attendance in this student's classroom.",
+            "presentTerm": "present this term",
+            "presentDays": "present in the last {{days}} days"
+          },
+          "fees": {
+            "title": "Fees",
+            "viewFinance": "View in Finance"
+          },
+          "marks": {
+            "title": "Marks",
+            "viewResults": "View in Results",
+            "classAverage": "Class average",
+            "best": "Strongest in {{subject}}.",
+            "bestAbove": "Strongest in {{subject}}, {{points}} points above the class.",
+            "from": "From the report card published {{date}}.",
+            "emptyTitle": "No marks yet",
+            "emptyBody": "Marks per subject appear here once a report card is published."
+          },
+          "markAttendance": "Mark attendance"
         }
       },
       "results": {

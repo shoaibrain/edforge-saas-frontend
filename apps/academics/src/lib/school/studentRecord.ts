@@ -15,7 +15,7 @@ interface MarkedDay {
 }
 
 /** One mark per day: the day's school mark wins over a period mark. */
-function byDay(records: readonly MarkedDay[]): Map<string, string> {
+export function marksByDay(records: readonly MarkedDay[]): Map<string, string> {
   const days = new Map<string, { status: string; school: boolean }>()
   for (const r of records) {
     const date = r.date.slice(0, 10)
@@ -29,7 +29,7 @@ function byDay(records: readonly MarkedDay[]): Map<string, string> {
 /** Today's mark, or null when today is not marked (yet). */
 export function todayMark(records: readonly MarkedDay[] | undefined, today: string): string | null {
   if (!records?.length) return null
-  return byDay(records).get(today) ?? null
+  return marksByDay(records).get(today) ?? null
 }
 
 /**
@@ -39,7 +39,7 @@ export function todayMark(records: readonly MarkedDay[] | undefined, today: stri
  */
 export function longestAbsentRun(records: readonly MarkedDay[] | undefined): number {
   if (!records?.length) return 0
-  const days = [...byDay(records)].sort(([a], [b]) => a.localeCompare(b))
+  const days = [...marksByDay(records)].sort(([a], [b]) => a.localeCompare(b))
   let best = 0
   let run = 0
   for (const [, status] of days) {

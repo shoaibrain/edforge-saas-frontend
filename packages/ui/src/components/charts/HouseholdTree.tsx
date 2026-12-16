@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { Coins, Home, Phone } from 'lucide-react'
+import { Coins, Home, Phone, UserCheck } from 'lucide-react'
 import { cn } from '../../utils'
 import { Avatar } from '../Avatar'
 
-export type HouseholdRole = 'main' | 'pays'
+export type HouseholdRole = 'main' | 'pays' | 'pickup'
 
 export interface HouseholdPerson {
   id: string
@@ -12,7 +12,7 @@ export interface HouseholdPerson {
   src?: string
   /** A short line under the name, e.g. "Mother" or "Class 5 A". */
   caption?: string
-  /** Badges on the avatar: the main contact (phone) and who pays fees (coin). */
+  /** Badges on the avatar: the main contact (phone), who pays fees (coin), who can pick up (check). */
   roles?: readonly HouseholdRole[]
   /** The student this page is about: drawn with a ring. */
   current?: boolean
@@ -20,37 +20,49 @@ export interface HouseholdPerson {
 
 export interface HouseholdTreeProps {
   guardians: readonly HouseholdPerson[]
-  children: readonly HouseholdPerson[]
+  /** The household's students at the school. */
+  students: readonly HouseholdPerson[]
+  /** People outside the household who may be called, e.g. an emergency contact: one small row under the tree. */
+  contacts?: readonly HouseholdPerson[]
+  /** Heading of the contacts row, e.g. "Other contacts". */
+  contactsLabel?: string
   /** One plain sentence about the household, e.g. who to call and who pays. */
   summary: ReactNode
   /** Names the role badges for screen readers. */
   roleLabels: Record<HouseholdRole, string>
-  /** Children past this many fold into "+N". The current student is always shown. */
-  maxChildren?: number
-  /** Label of the folded children, e.g. (n) => `${n} more`. */
+  /** Columns for students, the "+N" fold included, so names stay whole on a phone. The current student is always shown. */
+  maxStudents?: number
+  /** Label of the folded students, e.g. (n) => `${n} more`. */
   moreLabel?: (count: number) => string
+  /** Shown instead of the tree when there is nobody to draw. */
+  empty?: ReactNode
   className?: string
 }
 
-const ROLE_ICON: Record<HouseholdRole, typeof Phone> = { main: Phone, pays: Coins }
+const ROLE_ICON: Record<HouseholdRole, typeof Phone> = { main: Phone, pays: Coins, pickup: UserCheck }
 
 /**
  * A household drawn as one tree: the guardians on top, joined through a house
- * to the children at the school. Roles ride on the avatars as badges and the
+ * to the students at the school. Roles ride on the avatars as badges and the
  * sentence says the rest, so there are no nested cards or repeated buttons.
  */
 export function HouseholdTree({
   guardians,
-  children,
+  students,
+  contacts = [],
+  contactsLabel,
   summary,
   roleLabels,
-  maxChildren = 3,
+  maxStudents = 3,
   moreLabel = (n) => `+${n}`,
+  empty,
   className,
 }: HouseholdTreeProps) {
-  const current = children.filter((c) => c.current)
-  const others = children.filter((c) => !c.current)
-  const room = Math.max(0, maxChildren - current.length)
+  if (guardians.length === 0 && students.length === 0 && contacts.length === 0 && empty) return <>{empty}</>
+  const current = students.filter((c) => c.current)
+  const others = students.filter((c) => !c.current)
+  const fits = current.length + others.length <= maxStudents
+  const room = fits ? others.length : Math.max(0, maxStudents - current.length - 1)
   const shown = [...current, ...others.slice(0, room)]
   const folded = others.length - Math.min(others.length, room)
   const kids: Array<HouseholdPerson | { id: '__more'; count: number }> = folded > 0 ? [...shown, { id: '__more', count: folded }] : shown
@@ -107,6 +119,27 @@ export function HouseholdTree({
       )}
 
       <figcaption className="mt-4 text-center text-sm text-[rgb(var(--text-secondary))]">{summary}</figcaption>
+
+      {contacts.length > 0 && (
+        <div className="mt-4 border-t border-[rgb(var(--border-primary))] pt-3">
+          {contactsLabel && <p className="mb-2 text-xs font-medium text-[rgb(var(--text-tertiary))]">{contactsLabel}</p>}
+          <ul className="flex flex-wrap gap-x-4 gap-y-2">
+            {contacts.map((c) => (
+              <li key={c.id} className="flex min-w-0 items-center gap-2">
+                <Avatar name={c.name} src={c.src} size="sm" decorative />
+                <span className="min-w-0 text-sm leading-tight">
+                  <span className="block break-words text-[rgb(var(--text-primary))]">{c.name}</span>
+                  {(c.caption || c.roles?.length) && (
+                    <span className="block text-xs text-[rgb(var(--text-secondary))]">
+                      {[c.caption, ...(c.roles ?? []).map((r) => roleLabels[r])].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </figure>
   )
 }
@@ -136,9 +169,9 @@ function Person({ person, roleLabels }: { person: HouseholdPerson; roleLabels: R
           </span>
         )}
       </span>
-      <span className="line-clamp-2 w-full break-words text-sm font-medium leading-tight text-[rgb(var(--text-primary))]">{person.name}</span>
+      <span className="w-full hyphens-auto break-words text-sm font-medium leading-tight text-[rgb(var(--text-primary))]">{person.name}</span>
       {(person.caption || roles.length > 0) && (
-        <span className="w-full truncate text-xs text-[rgb(var(--text-secondary))]">
+        <span className="w-full break-words text-xs leading-tight text-[rgb(var(--text-secondary))]">
           {person.caption}
           {roles.length > 0 && <span className="sr-only">{`, ${roles.map((r) => roleLabels[r]).join(', ')}`}</span>}
         </span>

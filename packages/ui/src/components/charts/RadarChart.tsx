@@ -25,6 +25,8 @@ export interface RadarChartProps {
   maxSpokes?: number
   /** Largest drawn size in px; the chart scales down to its container. */
   size?: number
+  /** Shown instead of the chart when there are no subjects. */
+  empty?: ReactNode
   className?: string
 }
 
@@ -48,17 +50,19 @@ export function RadarChart({
   formatValue = (v) => `${Math.round(v)}%`,
   maxSpokes = 8,
   size = 320,
+  empty,
   className,
 }: RadarChartProps) {
   const titleId = useId()
   const hasCompare = !!compareLabel && subjects.some((s) => s.compare != null)
+  if (subjects.length === 0) return <>{empty ?? null}</>
 
   if (subjects.length < 3 || subjects.length > maxSpokes) {
     return (
       <figure className={cn('space-y-3', className)} aria-labelledby={titleId}>
         <figcaption id={titleId} className="text-sm text-[rgb(var(--text-secondary))]">{summary}</figcaption>
         <Legend valueLabel={valueLabel} compareLabel={hasCompare ? compareLabel : undefined} />
-        <RankedBars subjects={subjects} formatValue={formatValue} hasCompare={hasCompare} />
+        <RankedBars subjects={subjects} formatValue={formatValue} compareLabel={hasCompare ? compareLabel : undefined} />
       </figure>
     )
   }
@@ -147,7 +151,8 @@ function Legend({ valueLabel, compareLabel }: { valueLabel: string; compareLabel
   )
 }
 
-function RankedBars({ subjects, formatValue, hasCompare }: { subjects: readonly RadarSubject[]; formatValue: (v: number) => string; hasCompare: boolean }) {
+function RankedBars({ subjects, formatValue, compareLabel }: { subjects: readonly RadarSubject[]; formatValue: (v: number) => string; compareLabel?: string }) {
+  const hasCompare = !!compareLabel
   const ranked = [...subjects].sort((a, b) => b.value - a.value)
   return (
     <ul className="space-y-2">
@@ -164,7 +169,7 @@ function RankedBars({ subjects, formatValue, hasCompare }: { subjects: readonly 
           </span>
           <span className="tabular-nums text-[rgb(var(--text-secondary))]">
             {formatValue(s.value)}
-            {hasCompare && s.compare != null && <span className="sr-only">{` (${formatValue(s.compare)})`}</span>}
+            {hasCompare && s.compare != null && <span className="sr-only">{`, ${compareLabel} ${formatValue(s.compare)}`}</span>}
           </span>
         </li>
       ))}

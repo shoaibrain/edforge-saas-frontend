@@ -92,6 +92,7 @@ export {
   type ContextBarProps,
 } from './components/layout/ContextBar'
 export { SectionCard, type SectionCardProps } from './components/layout/SectionCard'
+export { ViewInLink, type ViewInLinkProps } from './components/layout/ViewInLink'
 export { Stack, stackVariants, type StackProps } from './components/layout/Stack'
 export { Heading, headingVariants, type HeadingProps } from './components/typography/Heading'
 export { Text, textVariants, type TextProps } from './components/typography/Text'

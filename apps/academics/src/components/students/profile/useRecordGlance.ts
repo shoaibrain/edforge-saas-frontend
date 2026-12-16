@@ -24,6 +24,8 @@ export interface RecordGlance {
   canViewAttendance: boolean
   /** Today's mark; null when not marked, undefined while unknown. */
   mark: string | null | undefined
+  /** The student's marked days in the window; undefined while unknown or unread. */
+  marks: ReadonlyArray<{ date: string; status: string; sectionId?: string }> | undefined
   /** The longest run of days marked absent; undefined while unknown. */
   absentRun: number | undefined
   /** The attendance the Students list shows, only once a day is marked. */
@@ -83,6 +85,7 @@ export function useRecordGlance(student: StudentProfileResponseDto): RecordGlanc
 
   return {
     canViewAttendance,
+    marks,
     mark: marks ? todayMark(marks, today) : undefined,
     absentRun: marks ? longestAbsentRun(marks) : undefined,
     trend: hasTrend ? trend : null,

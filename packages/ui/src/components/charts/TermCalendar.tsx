@@ -25,6 +25,10 @@ export interface TermCalendarProps {
   legend: Partial<Record<TermDayState, string>>
   /** One plain sentence, e.g. "Missed 4 days this term, 2 of them in Mangsir". */
   summary: ReactNode
+  /** Names today for screen readers, e.g. (label) => `Today, ${label}`. */
+  todayLabel?: (label: string) => string
+  /** Shown instead of the calendar when there are no weeks. */
+  empty?: ReactNode
   className?: string
 }
 
@@ -33,7 +37,8 @@ export interface TermCalendarProps {
  * half dot, a closed day a dash, and days to come a faint dot. Each state has
  * its own shape, so nothing is told by colour alone; today carries a ring.
  */
-export function TermCalendar({ weeks, dayLabels, weekLabel, weekHeading, legend, summary, className }: TermCalendarProps) {
+export function TermCalendar({ weeks, dayLabels, weekLabel, weekHeading, legend, summary, todayLabel = (l) => `Today, ${l}`, empty, className }: TermCalendarProps) {
+  if (weeks.length === 0) return <>{empty ?? null}</>
   const seen = new Set<TermDayState>()
   for (const w of weeks) for (const d of w) if (d) seen.add(d.state)
   const order: TermDayState[] = ['present', 'late', 'absent', 'closed', 'upcoming']
@@ -59,7 +64,7 @@ export function TermCalendar({ weeks, dayLabels, weekLabel, weekHeading, legend,
                   const day = week[di] ?? null
                   return (
                     <td key={di} className="text-center">
-                      {day ? <Mark day={day} /> : <span className="sr-only">-</span>}
+                      {day ? <Mark day={day} todayLabel={todayLabel} /> : <span className="sr-only">-</span>}
                     </td>
                   )
                 })}
@@ -80,17 +85,19 @@ export function TermCalendar({ weeks, dayLabels, weekLabel, weekHeading, legend,
   )
 }
 
-function Mark({ day }: { day: TermDay }) {
+function Mark({ day, todayLabel }: { day: TermDay; todayLabel: (label: string) => string }) {
+  const label = day.isToday ? todayLabel(day.label) : day.label
   return (
     <span
-      title={day.label}
+      title={label}
+      aria-current={day.isToday ? 'date' : undefined}
       className={cn(
         'mx-auto flex h-7 w-7 items-center justify-center rounded-full',
         day.isToday && 'ring-2 ring-[rgb(var(--text-primary))]',
       )}
     >
       <Glyph state={day.state} />
-      <span className="sr-only">{day.label}</span>
+      <span className="sr-only">{label}</span>
     </span>
   )
 }

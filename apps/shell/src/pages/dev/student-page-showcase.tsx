@@ -1,4 +1,4 @@
-import { HouseholdTree, RadarChart, SectionCard, TermCalendar, type TermDay, type TermDayState } from '@edforge/ui'
+import { HouseholdTree, RadarChart, SectionCard, TermCalendar, ViewInLink, type TermDay, type TermDayState } from '@edforge/ui'
 
 const subjects = [
   { id: 'eng', label: 'English', value: 82, compare: 71 },
@@ -23,7 +23,7 @@ const weeks: TermDay[][] = Array.from({ length: 12 }, (_, w) =>
 export function StudentPageShowcase() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <SectionCard title="Marks" footer={<a className="inline-flex min-h-11 items-center text-sm font-medium text-[rgb(var(--tint-ink))]" href="#results">View in Results</a>}>
+      <SectionCard title="Marks" footer={<ViewInLink href="#results">View in Results</ViewInLink>}>
         <RadarChart subjects={subjects} valueLabel="Aarav" compareLabel="Class average" summary="Aarav is strongest in Maths, 23 points above the class." />
       </SectionCard>
       <SectionCard title="Marks, 10 subjects">
@@ -34,30 +34,32 @@ export function StudentPageShowcase() {
           summary="Ten subjects read better as a ranked list."
         />
       </SectionCard>
-      <SectionCard title="Family" footer={<a className="inline-flex min-h-11 items-center text-sm font-medium text-[rgb(var(--tint-ink))]" href="#families">View in Families</a>}>
+      <SectionCard title="Family" footer={<ViewInLink href="#families">View in Families</ViewInLink>}>
         <HouseholdTree
           guardians={[
             { id: 'm', name: 'Sita Sharma', caption: 'Mother', roles: ['main'] },
-            { id: 'f', name: 'Ram Sharma', caption: 'Father', roles: ['pays'] },
+            { id: 'f', name: 'Ram Sharma', caption: 'Father', roles: ['pays', 'pickup'] },
           ]}
-          children={[
+          contacts={[{ id: 'u', name: 'Hari Sharma', caption: 'Uncle', roles: ['pickup'] }]}
+          contactsLabel="Other contacts"
+          students={[
             { id: 'a', name: 'Aarav Sharma', caption: 'Class 5 A', current: true },
             { id: 'b', name: 'Anya Sharma', caption: 'Class 2 B' },
           ]}
-          roleLabels={{ main: 'Main contact', pays: 'Pays fees' }}
+          roleLabels={{ main: 'Main contact', pays: 'Pays fees', pickup: 'Can pick up' }}
           summary="Call Sita first. Ram pays the fees."
         />
       </SectionCard>
       <SectionCard title="Family, one guardian, five children">
         <HouseholdTree
           guardians={[{ id: 'g', name: 'Maya Thapa', caption: 'Grandmother', roles: ['main', 'pays'] }]}
-          children={['Bikash Thapa', 'Sabina Thapa', 'Rojina Thapa', 'Kiran Thapa', 'Nabin Thapa'].map((name, i) => ({ id: String(i), name, current: i === 3 }))}
-          roleLabels={{ main: 'Main contact', pays: 'Pays fees' }}
+          students={['Bikash Thapa', 'Sabina Thapa', 'Rojina Thapa', 'Kiran Thapa', 'Nabin Thapa'].map((name, i) => ({ id: String(i), name, current: i === 3 }))}
+          roleLabels={{ main: 'Main contact', pays: 'Pays fees', pickup: 'Can pick up' }}
           moreLabel={(n) => `${n} more`}
           summary="Maya is the only contact and pays the fees."
         />
       </SectionCard>
-      <SectionCard title="Attendance this term" className="lg:col-span-2" footer={<a className="inline-flex min-h-11 items-center text-sm font-medium text-[rgb(var(--tint-ink))]" href="#attendance">View in Attendance</a>}>
+      <SectionCard title="Attendance this term" className="lg:col-span-2" footer={<ViewInLink href="#attendance">View in Attendance</ViewInLink>}>
         <TermCalendar
           weeks={weeks}
           dayLabels={DAYS}
