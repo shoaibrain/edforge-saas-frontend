@@ -137,7 +137,7 @@ EOF
   cat > "$tmp_dir/sample.env.example" <<'EOF'
 VITE_API_URL=
 VITE_COGNITO_CLIENT_ID=
-VITE_INTERNAL_TENANT_IDS=
+VITE_SAMPLE_UNSET_KEY=
 EOF
 
   local test_out="apps/shell/.env.selftest.local"
@@ -159,7 +159,7 @@ EOF
     rm -f "$test_out"
     fail "self-test failed: expected rendered key missing"
   fi
-  if ! echo "$out_text" | grep -q "VITE_INTERNAL_TENANT_IDS"; then
+  if ! echo "$out_text" | grep -q "VITE_SAMPLE_UNSET_KEY"; then
     rm -f "$test_out"
     fail "self-test failed: --audit did not report missing example key"
   fi

@@ -42,7 +42,7 @@ export function AccountsList(p: {
   const end = (f: FieldSpec<AccountRow>) => f.column?.align === 'end' && 'text-right'
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-      <Table className="w-full min-w-max text-sm xl:min-w-0">
+      <Table className={cn('w-full text-sm', !p.fields.some((f) => f.id === 'followUpActions') && 'min-w-max xl:min-w-0')}>
         <thead className="border-b border-[rgb(var(--border-secondary))]">
           <tr>
             {p.fields.map((f) => (

@@ -13,7 +13,7 @@
  * fetches; the page owns its reads (the account list's server pages).
  */
 import type { ReactNode } from 'react'
-import { Avatar, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '@edforge/ui'
+import { Avatar, ROW_LINK_CONTROL, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
 import { namedStudentStatus, type AccountRow } from './accounts-view'
@@ -130,7 +130,7 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
             value: (r: AccountRow) => <ContactCell row={r} t={c.t} />,
             card: 'none',
             column: { className: 'text-sm' },
-            priority: 1,
+            priority: 3,
           } satisfies FieldSpec<AccountRow>,
         ]
       : []),
@@ -152,7 +152,7 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
               <FollowUpActions name={r.name} t={c.t} onRemind={() => c.followUp!.onRemind(r)} onPromise={() => c.followUp!.onPromise(r)} onPlan={c.followUp!.onPlan ? () => c.followUp!.onPlan!(r) : undefined} />
             ),
             card: 'none',
-            column: { align: 'end' },
+            column: { align: 'end', className: ROW_LINK_CONTROL },
             priority: 1,
           } satisfies FieldSpec<AccountRow>,
         ]
@@ -164,7 +164,8 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
       value: (r) => (r.account.lastPaymentDate ? dayLabel(r.account.lastPaymentDate, c.calendar, c.lang) : <span className="text-[rgb(var(--text-tertiary))]">{k('table.never')}</span>),
       card: 'none',
       column: {},
-      priority: 2,
+      // The follow-up columns need the tablet's width.
+      priority: c.followUp ? 3 : 2,
     },
   ]
   return {

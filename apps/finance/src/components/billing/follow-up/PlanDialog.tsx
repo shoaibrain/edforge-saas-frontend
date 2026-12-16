@@ -83,13 +83,13 @@ export function PlanDialog({ studentName, owed, today, calendarSystem, money, da
 
   const field = 'h-11 w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-sm text-[rgb(var(--text-primary))]'
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(var(--background-overlay)/0.40)] p-4 sm:pt-24">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(var(--background-overlay)/0.40)] p-4 sm:pt-24 [@media(max-height:500px)]:!pt-2">
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="plan-dialog-title"
-        className="w-full max-w-md space-y-4 rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl"
+        className="max-h-[calc(100dvh-1rem)] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl"
       >
         <h3 id="plan-dialog-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">
           {k('title', { name: studentName })}
@@ -171,7 +171,7 @@ export function PlanDialog({ studentName, owed, today, calendarSystem, money, da
           </p>
         )}
 
-        <div className="flex justify-end gap-2">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] px-6 py-3">
           <Button className="min-h-11" variant="outline" onClick={onClose} disabled={saving}>
             {k('cancel')}
           </Button>

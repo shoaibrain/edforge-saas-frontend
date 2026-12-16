@@ -66,11 +66,11 @@ export function FollowUpActions({
     fn()
   }
   const btn = cn(
-    large ? 'min-h-11 min-w-11 px-4 text-sm' : 'px-2.5 py-1 text-xs',
+    large ? 'min-h-11 min-w-11 px-4 text-sm' : 'min-h-10 px-3 text-sm',
     'rounded-lg border border-[rgb(var(--border-primary))] font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
   )
   return (
-    <span className="flex gap-1.5">
+    <span className="flex flex-wrap justify-end gap-1.5">
       <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={stop(onRemind)}>
         {t('followUp.actions.remind')}
       </button>
