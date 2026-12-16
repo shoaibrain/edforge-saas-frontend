@@ -110,8 +110,8 @@ importers:
   apps/academics:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -210,8 +210,8 @@ importers:
   apps/finance:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -301,8 +301,8 @@ importers:
   apps/people:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -392,8 +392,8 @@ importers:
   apps/shell:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -547,8 +547,8 @@ importers:
   packages/api-client:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/auth':
         specifier: workspace:*
         version: link:../auth
@@ -646,8 +646,8 @@ importers:
   packages/date-utils:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -704,8 +704,8 @@ importers:
   packages/finance-services:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/api-client':
         specifier: workspace:*
         version: link:../api-client
@@ -735,8 +735,8 @@ importers:
   packages/forms:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -874,8 +874,8 @@ importers:
   packages/types:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -896,8 +896,8 @@ importers:
   packages/ui:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.121.0
-        version: 0.121.0(zod@3.24.4)
+        specifier: ^0.122.0
+        version: 0.122.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -987,8 +987,8 @@ packages:
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
 
-  '@aibrains/shared-types@0.121.0':
-    resolution: {integrity: sha512-YZIIRvHAk/xq5HZY6VAjIX3KllKeBuqOwMbIBP7knGg+y0HgdA3RWza4CSIXJSErJWSo6wlZNZRI26oBBG2xLg==}
+  '@aibrains/shared-types@0.122.0':
+    resolution: {integrity: sha512-Bgt3FEKg9M53dxAeMY9+VtauUEruKlnhFO1NmRsd211oLCujKPbhHCDSOsmr6aS3fOzLtdtXUkMUBcKPZpVRFA==}
     peerDependencies:
       zod: ~3.24.4
 
@@ -1824,6 +1824,7 @@ packages:
   '@mswjs/http-middleware@0.10.3':
     resolution: {integrity: sha512-6CoX9IivDF7hggORdA4vX6uz+pkY1urGQMhmviHmYya/0b4EXwmhaXlGLQG3G29heqb3qdjp61V0+E2xRtyR5A==}
     engines: {node: '>=18'}
+    deprecated: This package has been deprecated in favor of @msw/serve.
     peerDependencies:
       msw: '>=2.0.0'
 
@@ -2260,6 +2261,9 @@ packages:
   '@smithy/smithy-client@4.12.12':
     resolution: {integrity: sha512-daO7SJn4eM6ArbmrEs+/BTbH7af8AEbSL3OMQdcRvvn8tuUcR5rU2n6DgxIV53aXMS42uwK8NgKKCh5XgqYOPQ==}
     engines: {node: '>=18.0.0'}
+    deprecated: |-
+      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with
+        this version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
 
   '@smithy/types@2.12.0':
     resolution: {integrity: sha512-QwYgloJ0sVNBeBuBs65cIkTbfzV/Q6ZNPCJ99EICFEdJYG50nGIY/uYXp+TbsdJReIuPr0a0kXmCvren3MbRRw==}
@@ -3289,6 +3293,7 @@ packages:
   eslint@9.39.4:
     resolution: {integrity: sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -4678,7 +4683,7 @@ snapshots:
 
   '@adobe/css-tools@4.4.4': {}
 
-  '@aibrains/shared-types@0.121.0(zod@3.24.4)':
+  '@aibrains/shared-types@0.122.0(zod@3.24.4)':
     dependencies:
       zod: 3.24.4
 

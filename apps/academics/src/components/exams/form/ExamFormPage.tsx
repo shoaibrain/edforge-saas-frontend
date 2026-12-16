@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { setupWarningText } from './setupWarnings'
 import type { CourseResponseDto, CreateExamCourseDto, ExamCourseResponseDto, ExamResponseDto, UpdateExamCourseDto, UpdateExamDto } from '@aibrains/shared-types'
 import {
   Button,
@@ -149,6 +150,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   const [conflict, setConflict] = useState(false)
   const [serverErrors, setServerErrors] = useState<ErrorSummaryItem[]>(() => (exam ? (pendingFailures.get(exam.examId) ?? []) : []))
   const [serverWarnings, setServerWarnings] = useState<Map<string, ExamCourseWarning[]>>(() => new Map())
+
+  const announceSetupWarnings = (warnings: ExamResponseDto['warnings']) => {
+    const text = setupWarningText(warnings, (key, options) => k(key, options))
+    if (text) toast.warning(text)
+  }
   const [askDiscard, setAskDiscard] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -424,6 +430,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       }
       if (schedule) await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled')
       toast.success(schedule ? k('saved.scheduled') : k('saved.draft'))
+      announceSetupWarnings(created.warnings)
       if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
       await finish(created.examId, 'detail')
     } catch (error) {
@@ -464,7 +471,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           : [],
       )
       for (const id of stranded) await updateExamCourse(exam.examId, id, { sittingDate: null, startTime: null, endTime: null } as unknown as UpdateExamCourseDto)
-      if (Object.keys(data).length) await updateExam(exam.examId, ctx.schoolId, data)
+      const updated = Object.keys(data).length ? await updateExam(exam.examId, ctx.schoolId, data) : undefined
       const base = savedPapers.map((p) => (stranded.has(p.examCourseId) ? { ...p, sittingDate: undefined, startTime: undefined, endTime: undefined } : p))
       const diff = diffPapers(base, draft.papers)
       const failures: ErrorSummaryItem[] = []
@@ -509,6 +516,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         return
       }
       toast.success(k('saved.changes'))
+      announceSetupWarnings(updated?.warnings)
       if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
       await finish(exam.examId, 'detail')
     } catch (error) {

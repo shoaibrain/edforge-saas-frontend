@@ -2742,7 +2742,12 @@
         "partial_one": "The exam was saved, but {{count}} paper wasn't.",
         "partial_other": "The exam was saved, but {{count}} papers weren't.",
         "warnings_one": "Saved with {{count}} timetable notice to review.",
-        "warnings_other": "Saved with {{count}} timetable notices to review."
+        "warnings_other": "Saved with {{count}} timetable notices to review.",
+        "setupWarnings": {
+          "EXAM_NAME_DUPLICATE": "Another exam this year has the same name. Saved anyway.",
+          "EXAM_DATES_OVERLAP": "These dates overlap another exam for the same grades. Saved anyway.",
+          "EXAM_FINAL_NOT_LAST_TERM": "A Final exam is set in a term that is not the last of the year. Saved anyway."
+        }
       },
       "rail": {
         "label": "Summary",
