@@ -44,7 +44,7 @@ import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../compon
 import { useIsPhone } from '@edforge/ui'
 import { PhoneStaff } from './phone/PhoneStaff'
 
-const CHIP = 'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const CHIP = 'inline-flex h-9 touch:h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
 const KEY = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
