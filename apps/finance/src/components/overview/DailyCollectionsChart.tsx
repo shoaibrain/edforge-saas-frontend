@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { CalendarGrid, ChartFigure, ColumnChart, gregorianMonthCells, useIsPhone, type ChartBar, type HeatState } from '@edforge/ui'
+import { bsMonthMatrix, bsOf, formatSchoolDate } from '@edforge/date-utils'
+import { calendarKind } from '../../lib/finance/calendar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import type { FinanceOverview } from './useFinanceOverview'
 import { PHONE_SURFACE } from './overview-view'
@@ -22,7 +24,10 @@ export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   const last = sorted[sorted.length - 1]!
   const total = sorted.reduce((sum, d) => sum + d.collected, 0)
   const best = sorted.reduce((a, b) => (b.collected > a.collected ? b : a))
-  const dayLabel = (iso: string) => new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+  const kind = calendarKind(data.settings.calendarSystem)
+  const dateOptions = { calendar: kind === 'bs' ? 'bikram_sambat' : 'gregorian', language: i18n.language } as const
+  const dayLabel = (iso: string) => formatSchoolDate(iso, 'monthDay', dateOptions)
+  const dayNumber = (iso: string) => (kind === 'bs' ? (bsOf(iso)?.day ?? Number(iso.slice(8))) : Number(iso.slice(8)))
   const table = {
     caption: c('daily.title'),
     head: [c('daily.date'), c('daily.collected'), c('daily.payments')],
@@ -33,13 +38,13 @@ export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   if (isPhone) {
     const columns: ChartBar[] = sorted.slice(-PHONE_DAYS).map((d) => ({
       id: d.date,
-      label: num(Number(d.date.slice(8))),
+      label: num(dayNumber(d.date)),
       value: d.collected,
       display: short(d.collected),
       tone: 'teal',
     }))
     return (
-      <ChartFigure className={PHONE_SURFACE} title={c('daily.titlePhone', { n: num(columns.length) })} takeaway={takeaway} table={table}>
+      <ChartFigure className={PHONE_SURFACE} title={c('daily.titlePhone', { count: columns.length })} takeaway={takeaway} table={table}>
         <ColumnChart columns={columns} />
       </ChartFigure>
     )
@@ -51,17 +56,18 @@ export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
     const share = amount / max
     return share > 0.75 ? 4 : share > 0.5 ? 3 : share > 0.25 ? 2 : 1
   }
-  const cells = gregorianMonthCells(last.date.slice(0, 7), 0)
+  const lastBs = kind === 'bs' ? bsOf(last.date) : null
+  const cells = lastBs ? bsMonthMatrix(lastBs.year, lastBs.month, 0).flat() : gregorianMonthCells(last.date.slice(0, 7), 0)
   return (
-    <ChartFigure title={c('daily.title')} takeaway={c('daily.total', { amount: short(total), month: dayLabel(last.date).split(' ').pop() ?? '' })} table={table}>
+    <ChartFigure title={c('daily.title')} takeaway={c('daily.total', { amount: short(total) })} table={table}>
       <div className="p-3">
         <CalendarGrid
           days={cells}
           density="heat"
-          numeral="ad"
+          numeral={lastBs ? 'bs' : 'ad'}
           label={c('daily.title')}
           heat={(cell) => (cell.inMonth ? level(byDate.get(cell.ad)?.collected ?? 0) : undefined)}
-          dayLabel={(cell) => `${dayLabel(cell.ad)}: ${short(byDate.get(cell.ad)?.collected ?? 0)}`}
+          dayLabel={(cell) => (cell.inMonth ? `${dayLabel(cell.ad)}: ${short(byDate.get(cell.ad)?.collected ?? 0)}` : dayLabel(cell.ad))}
         />
       </div>
     </ChartFigure>
