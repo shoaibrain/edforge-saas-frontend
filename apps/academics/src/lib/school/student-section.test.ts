@@ -19,6 +19,13 @@ describe('letterOf with real section names', () => {
     expect(letterOf({ sectionNumber: '005', sectionName: 'World Around Us', gradeLevel: 'UKG' })).toBe('')
     expect(letterOf({ sectionNumber: '001', gradeLevel: 'UKG' })).toBe('')
     expect(letterOf({ sectionNumber: 'क', gradeLevel: '5' })).toBe('क')
+    expect(letterOf({ sectionNumber: 'कि', gradeLevel: '5' })).toBe('कि')
+  })
+
+  it('falls back to the section number when the name carries no section code', () => {
+    expect(letterOf({ sectionNumber: 'B', sectionName: 'Class 5', gradeLevel: '5' })).toBe('B')
+    expect(letterOf({ sectionNumber: 'A', sectionName: 'Grade 5', gradeLevel: '5' })).toBe('A')
+    expect(letterOf({ sectionNumber: 'B', sectionName: 'Mathematics', courseName: 'Mathematics' })).toBe('B')
   })
 })
 

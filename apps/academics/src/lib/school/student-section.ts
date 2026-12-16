@@ -29,22 +29,24 @@ export type SectionStep =
 
 // A section is a short code ("A", "B2", "क"). What is left of a name such as
 // "Opt. Math - Grade 9/10 Split" or "World Around Us" is not one.
-const SECTION_CODE = /^[\p{L}\p{N}]{1,3}$/u
+const SECTION_CODE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]{0,3}$/u
 // "001" is the classroom's running number, not a section.
 const RUNNING_NUMBER = /^0\d*$/
 
 /**
  * The section's letter. Schools name a classroom ("UKG SECTION A", "Class 5 B")
  * and give it a running number ("001"), so the name is read first and the
- * number only when there is no name; "section X" always yields X. A classroom
- * whose name carries no section code has none ('').
+ * number when the name carries no section code; "section X" always yields X.
+ * A running number is never a section.
  */
 export const letterOf = (s: Pick<SectionRef, 'sectionNumber' | 'sectionName' | 'gradeLevel' | 'courseName'>): string => {
-  const id = s.sectionName?.trim() || s.sectionNumber?.trim()
-  if (!id) return ''
-  const tagged = /\b(?:section|sec)\b[\s.:-]*([\p{L}\p{N}]+)/iu.exec(id)
-  const letter = tagged ? tagged[1].toUpperCase() : sectionLetter(id, s.gradeLevel ?? '', s.courseName ?? '')
-  return SECTION_CODE.test(letter) && !RUNNING_NUMBER.test(letter) ? letter : ''
+  for (const id of [s.sectionName?.trim(), s.sectionNumber?.trim()]) {
+    if (!id) continue
+    const tagged = /\b(?:section|sec)\b[\s.:-]*([\p{L}\p{M}\p{N}]+)/iu.exec(id)
+    const letter = tagged ? tagged[1].toUpperCase() : sectionLetter(id, s.gradeLevel ?? '', s.courseName ?? '')
+    if (SECTION_CODE.test(letter) && !RUNNING_NUMBER.test(letter)) return letter
+  }
+  return ''
 }
 
 const open = (s: SectionRef) => s.isActive !== false && s.status !== 'closed'
