@@ -45,7 +45,7 @@ interface BsDatePickerProps {
 }
 
 const SELECT_CLASS =
-  'min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50'
+  'min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm'
 
 function deviceToday(): string {
   const now = new Date()
@@ -205,7 +205,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
 
   return (
     <div
-      className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-2 w-80 ${className || ''}`}
+      className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-2 w-80 phone:w-[min(22rem,calc(100vw-1rem))] ${className || ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Bikram Sambat calendar: ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
@@ -255,7 +255,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         <button
           type="button"
           onClick={() => navigateYear(-1)}
-          className="p-1 rounded text-xs text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+          className="p-1 rounded text-xs text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors phone:inline-flex phone:min-h-11 phone:min-w-11 phone:items-center phone:justify-center phone:text-sm"
           aria-label={`Previous year: ${viewYear - 1}`}
         >
           &laquo;
@@ -274,7 +274,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         <button
           type="button"
           onClick={() => navigateYear(1)}
-          className="p-1 rounded text-xs text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+          className="p-1 rounded text-xs text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors phone:inline-flex phone:min-h-11 phone:min-w-11 phone:items-center phone:justify-center phone:text-sm"
           aria-label={`Next year: ${viewYear + 1}`}
         >
           &raquo;
@@ -286,7 +286,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         <button
           type="button"
           onClick={() => navigateMonth(-1)}
-          className="p-1.5 rounded-lg hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] transition-colors"
+          className="p-1.5 rounded-lg hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] transition-colors phone:inline-flex phone:min-h-11 phone:min-w-11 phone:items-center phone:justify-center"
           aria-label="Previous month"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -310,7 +310,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         <button
           type="button"
           onClick={() => navigateMonth(1)}
-          className="p-1.5 rounded-lg hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] transition-colors"
+          className="p-1.5 rounded-lg hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] transition-colors phone:inline-flex phone:min-h-11 phone:min-w-11 phone:items-center phone:justify-center"
           aria-label="Next month"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
