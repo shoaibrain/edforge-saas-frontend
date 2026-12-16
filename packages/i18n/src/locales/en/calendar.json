@@ -645,6 +645,8 @@
     "twoMonths": "{{from}} to {{to}}"
   },
   "day": {
+    "classes": "Your classes this day",
+    "schoolTimetable": "See the whole-school timetable for this day",
     "schoolDay": "School day",
     "schoolDayNothing": "School day · nothing else today",
     "nothing": "Nothing on this day",
