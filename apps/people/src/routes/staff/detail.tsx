@@ -73,7 +73,7 @@ import { apiGet } from '../../lib/api'
 import { invalidatePeople, retryNewLogin, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
+import { DESKTOP_GROUP, DESKTOP_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
@@ -1054,6 +1054,7 @@ function DesktopStaffDetail() {
     const search = useSearch({ strict: false }) as ProfileSearch
     const navigate = useNavigate()
     const tab: ProfileTab = search.tab ?? 'overview'
+    const shown = DESKTOP_GROUP[tab]
     const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
@@ -1099,14 +1100,14 @@ function DesktopStaffDetail() {
     const { data: security, isLoading: isLoadingSecurity } = useQuery({
         queryKey: ['user', staff?.userId, 'security'],
         queryFn: () => peopleService.getUserSecurity(staff!.userId!),
-        enabled: !!staff?.userId && (tab === 'access' || tab === 'records'),
+        enabled: !!staff?.userId && (shown === 'access' || shown === 'records'),
         retry: retryNewLogin,
         retryDelay: 3_000,
     })
     const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
         queryKey: ['user', staff?.userId, 'sessions'],
         queryFn: () => peopleService.getUserSessions(staff!.userId!),
-        enabled: tab === 'access' && !!staff?.userId,
+        enabled: shown === 'access' && !!staff?.userId,
     })
 
     // S4.6 — "Terminate all sessions" is TenantAdmin-only (delete:staff), as on the server.
@@ -1168,12 +1169,12 @@ function DesktopStaffDetail() {
     }
     const loginAction = !isTenantAdmin ? undefined : row.login === 'invited' && staff.userId ? () => void sendAgain() : openGiveLogin
     const waiting = leaveRequests.filter((l) => isWaiting(l.status)).length
-    const counts: Partial<Record<ProfileTab, number>> = {
+    const counts: Partial<Record<DesktopTab, number>> = {
         work: row.teaching.classrooms.length || undefined,
-        leave: waiting || undefined,
+        records: waiting || undefined,
         access: row.onStaff && row.login !== 'active' ? 1 : undefined,
     }
-    const tabs = PROFILE_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const tabs = DESKTOP_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
     const menu: ProfileMenuItem[] = !isTenantAdmin
         ? []
         : [
@@ -1203,9 +1204,9 @@ function DesktopStaffDetail() {
 
             {repair && <MissingPrimaryBanner staff={staff} repair={repair} schoolName={schoolMap.get(staff.primarySchoolId) ?? staff.primarySchoolName} />}
 
-            <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
+            <Tabs tabs={tabs} value={shown} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
 
-            <div role="tabpanel" aria-label={t(`profile.tabs.${tab}`)}>
+            <div role="tabpanel" aria-label={t(`profile.tabs.${shown}`)}>
                 <TabErrorBoundary key={tab} onRetry={retryTab}>
                 {tab === 'overview' && (
                     <ProfileSummary
@@ -1236,15 +1237,15 @@ function DesktopStaffDetail() {
                         <AssignmentsTab assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
                     </div>
                 )}
-                {tab === 'leave' && <LeaveManagement staffId={staffId} staffName={row.name} />}
-                {tab === 'records' && (
+                {shown === 'records' && (
                     <div className="flex flex-col gap-6">
+                        <LeaveManagement staffId={staffId} staffName={row.name} />
                         <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
                         <CredentialsSection staffId={staffId} />
                         <TrainingsSection staffId={staffId} />
                     </div>
                 )}
-                {tab === 'access' && (
+                {shown === 'access' && (
                     <div className="flex flex-col gap-5">
                         {isLead && (
                             <SchoolRolesCard
@@ -1280,9 +1281,9 @@ function DesktopStaffDetail() {
                                 {openGiveLogin && <Button className="mt-4" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
                             </section>
                         )}
+                        <EmploymentHistory staff={staff} />
                     </div>
                 )}
-                {tab === 'history' && <EmploymentHistory staff={staff} />}
                 </TabErrorBoundary>
             </div>
 
