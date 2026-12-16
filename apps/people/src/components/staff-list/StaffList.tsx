@@ -132,7 +132,7 @@ export function StaffList(p: {
                   className={cn(
                     ROW_LINK_ROW,
                     'cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)]',
-                    on && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft)/0.55)]',
+                    on && 'bg-[rgb(var(--tint-soft))]',
                   )}
                 >
                   {p.checked && (

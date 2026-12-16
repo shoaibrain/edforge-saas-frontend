@@ -147,7 +147,7 @@ export function PaymentsList(p: PaymentsListProps) {
                     className={cn(
                       'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
                       p.selected.has(pay.id) && 'bg-[rgb(var(--tint-soft)/0.3)]',
-                      p.selectedId === pay.id && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
+                      p.selectedId === pay.id && 'bg-[rgb(var(--tint-soft))]',
                       isVoided(pay) && 'opacity-70',
                     )}
                   >

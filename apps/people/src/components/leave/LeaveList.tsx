@@ -62,7 +62,7 @@ export function LeaveList({ spec, rows, selectedId, onOpen, emptyText, onClear, 
                 className={cn(
                   ROW_LINK_ROW,
                   'cursor-pointer border-0 hover:bg-[rgb(var(--background-tertiary)/0.6)]',
-                  on && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
+                  on && 'bg-[rgb(var(--tint-soft))]',
                 )}
               >
                 {fields.map((f, i) => (

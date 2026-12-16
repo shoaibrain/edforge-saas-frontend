@@ -65,7 +65,7 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
         ROW_LINK_ROW,
         'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)]',
         selected.has(inv.id) && 'bg-[rgb(var(--crayon-teal-soft)/0.3)]',
-        selectedId === inv.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+        selectedId === inv.id && 'bg-[rgb(var(--tint-soft))]',
       )}
     >
       <td className={cn(TD, ROW_LINK_CONTROL, 'pr-0')}>

@@ -97,7 +97,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
                   aria-label={k('table.rowAria', { student: name ?? k('table.unnamed'), type: k(`types.${n.type}`), left: p.money(n.remainingAmount), state: k(`state.${state}`) })}
                   className={cn(
                     'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                    p.selectedId === n.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+                    p.selectedId === n.id && 'bg-[rgb(var(--tint-soft))]',
                   )}
                 >
                   <td className={TD}>

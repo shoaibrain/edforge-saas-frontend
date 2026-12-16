@@ -161,7 +161,7 @@ export function AgreementsList(p: AgreementsListProps) {
                   aria-label={k('table.rowAria', { title: a.title, children: k('table.children', { count: r.kids.length }), agreed: p.money(r.agreed), standing: st.text })}
                   className={cn(
                     'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                    p.selectedId === a.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+                    p.selectedId === a.id && 'bg-[rgb(var(--tint-soft))]',
                   )}
                 >
                   <td className={TD}>

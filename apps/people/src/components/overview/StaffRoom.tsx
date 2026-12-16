@@ -63,7 +63,7 @@ function Key({ children, mark }: { children: ReactNode; mark: 'working' | 'away'
           'block h-2.5 w-2.5 rounded-[3px]',
           mark === 'working' && 'bg-[rgb(var(--tint-soft))] shadow-[inset_0_0_0_1px_rgb(var(--tint))]',
           mark === 'away' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-orange))]',
-          mark === 'cant' && 'rounded-full bg-[rgb(var(--crayon-red))]',
+          mark === 'cant' && 'rounded-full bg-[rgb(var(--state-warning-mark))]',
         )}
       />
       {children}
