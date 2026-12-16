@@ -101,7 +101,7 @@ export function PulseSection({
       {/* The column's name in sentence case, not a tracked-out uppercase eyebrow: it names the
           figure under it, it does not decorate it. The dot stays as the legend for a StackBar. */}
       <span className="flex items-start gap-2 text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">
-        <i className={cn('mt-[5px] block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
+        <i className={cn('mt-1.25 block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
         <span className="min-w-0">{label}</span>
       </span>
       {(value !== undefined || unit) && (
