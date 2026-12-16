@@ -16,6 +16,7 @@
  * in `[data-phone-bar-slot="trailing"]`. A pushed page keeps only the tabs
  * there, since it draws its own bar.
  */
+import { PhoneSearchField } from '../search/GlobalSearch'
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
@@ -225,6 +226,12 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
       >
         <div className="flex min-w-0 flex-1 flex-col">
           <RootTitle title={rootTitle} compact={false} />
+          {/* Today's one search, under the large title as iOS puts it (Shell deep review: the app had none). */}
+          {onHome && (
+            <div className="pr-2 pt-2.5">
+              <PhoneSearchField />
+            </div>
+          )}
         </div>
       </header>
     )
