@@ -302,7 +302,46 @@
   },
   "search": {
     "label": "Search for a student, parent, teacher, class or invoice",
-    "hint": "Search for a name"
+    "hint": "Search for a name",
+    "button": "Search",
+    "title": "Search EdForge",
+    "placeholder": "Students, staff, invoices, pages…",
+    "cancel": "Cancel",
+    "none": "Nothing matches “{{query}}”. Try a name, a student or invoice number, or a page.",
+    "hintMove": "↑↓ to move",
+    "hintOpen": "↵ to open",
+    "hintScope": "Searches this school",
+    "hintMore": "Type one more letter to search records",
+    "number": "No. {{number}}",
+    "invoice": "Invoice",
+    "due": "{{amount}} due",
+    "group": {
+      "recent": "Recent",
+      "actions": "Do",
+      "pages": "Go to",
+      "students": "Students",
+      "staff": "Staff",
+      "invoices": "Invoices"
+    },
+    "action": {
+      "admit": "Admit a student",
+      "import": "Import students",
+      "classroom": "New classroom",
+      "exam": "Create an exam",
+      "payment": "Take a payment",
+      "invoices": "Bill students",
+      "event": "Add to the calendar"
+    },
+    "module": {
+      "home": "Today",
+      "academics": "Academics",
+      "people": "People",
+      "finance": "Finance",
+      "calendar": "Calendar",
+      "settings": "Settings",
+      "home-student": "Portal",
+      "home-parent": "Portal"
+    }
   },
   "account": {
     "title": "Your account",

@@ -149,7 +149,7 @@ describe('Settings root — phone', () => {
 
   it('says under each group what it controls and who it affects', () => {
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
-    expect(screen.getByText(/Applies to Scoggins Middle School, the school picked at the top/)).toBeInTheDocument()
+    expect(screen.getByText(/Applies to Scoggins Middle School, your current school/)).toBeInTheDocument()
     expect(screen.getByText('Applies to every school in your organization.')).toBeInTheDocument()
   })
 

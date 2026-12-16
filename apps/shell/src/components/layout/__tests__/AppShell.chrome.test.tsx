@@ -17,7 +17,10 @@ import { MobilePageFrame } from '@edforge/ui'
 
 const layout = vi.hoisted(() => ({ current: 'phone-portrait' as 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tablet' }))
 
+// Search has its own tests (search/__tests__); the layout only needs it out of the way.
+vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null, SearchButton: () => null, PhoneSearchField: () => null }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => () => undefined,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/finance', search: {} } }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
