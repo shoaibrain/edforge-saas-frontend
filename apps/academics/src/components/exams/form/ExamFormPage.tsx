@@ -34,6 +34,7 @@ import { Input, Textarea } from '@edforge/ui/forms'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import { ArrowLeft, Award, BookOpen, Calendar, CalendarDays, ClipboardCheck, FileCheck2, Layers, School, UserCheck, Users } from 'lucide-react'
 import { ExamStatusChip } from '../ExamStatusChip'
+import { ExamPolicyField } from './ExamPolicyField'
 import { ExamGradePicker } from './ExamGradePicker'
 import { PapersEditor } from './PapersEditor'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
@@ -86,6 +87,9 @@ const TYPE_HUE: Record<string, 'teal' | 'blue' | 'orange' | 'violet'> = {
   pre_board: 'orange',
   final: 'violet',
 }
+/** Flip to true once shared-types 0.121.0 (exam gradingPolicyId) is pinned and backend release 6 is live (edforge#1929). */
+const GRADING_POLICY_SELECTOR_READY = false
+
 const TYPE_ICON: Record<string, typeof ClipboardCheck> = {
   unit_test: ClipboardCheck,
   monthly_test: Calendar,
@@ -176,6 +180,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
 
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }))
   const term = ctx.terms.find((tm) => tm.id === draft.termId)
+  const [gradingPolicyId, setGradingPolicyId] = useState<string | null>((exam as { gradingPolicyId?: string | null } | undefined)?.gradingPolicyId ?? null)
   const rules = formRules(draft, { term, pattern: ctx.pattern, hasDefaultPolicy: !ctx.policyMissing })
   const dp = dateProblem(draft, term)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial.current)
@@ -398,6 +403,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         startDate: draft.startDate,
         endDate: draft.endDate,
         ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
+        ...(GRADING_POLICY_SELECTOR_READY && gradingPolicyId ? { gradingPolicyId } : {}),
       })
       const failures: ErrorSummaryItem[] = []
       const warningsMap = new Map<string, ExamCourseWarning[]>()
@@ -445,6 +451,9 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       if (draft.startDate !== i0.startDate) data.startDate = draft.startDate
       if (draft.endDate !== i0.endDate) data.endDate = draft.endDate
       if (draft.description.trim() !== i0.description.trim() && draft.description.trim()) data.description = draft.description.trim()
+      if (GRADING_POLICY_SELECTOR_READY && gradingPolicyId !== ((exam as { gradingPolicyId?: string | null }).gradingPolicyId ?? null)) {
+        ;(data as { gradingPolicyId?: string | null }).gradingPolicyId = gradingPolicyId
+      }
       if (exam.status === 'draft') {
         if (draft.type !== i0.type) data.examType = draft.type as UpdateExamDto['examType']
         if (JSON.stringify(draft.grades) !== JSON.stringify(i0.grades)) data.gradeLevels = draft.grades
@@ -669,7 +678,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             )}
             <div className="grid gap-4 md:grid-cols-2">
               <LockedValue label={k('fields.year')} value={k('yearValue', { year: ctx.yearLabel })} reason={k('locks.year')} />
-              {ctx.policy ? (
+              {GRADING_POLICY_SELECTOR_READY && ctx.policy && (!isEdit || exam?.status === 'draft' || exam?.status === 'scheduled') ? (
+                <ExamPolicyField
+                  schoolId={ctx.schoolId}
+                  label={k('fields.policy')}
+                  schoolDefaultLabel={k('policyDefault', { name: ctx.policy.policyName })}
+                  schoolDefaultHint={k('policyNote')}
+                  value={gradingPolicyId}
+                  onChange={setGradingPolicyId}
+                />
+              ) : ctx.policy ? (
                 <LockedValue label={k('fields.policy')} value={k('policyValue', { name: ctx.policy.policyName })} reason={k('policyNote')} />
               ) : (
                 <InlineAlert variant="danger" title={k('noPolicyTitle')}>
@@ -850,6 +868,15 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               </p>
             ) : (
               !dp && term && <p className="text-sm text-[rgb(var(--state-success-fg))]">{k('insideTerm', { term: term.name })}</p>
+            )}
+            {term?.examStartDate && term.examEndDate && (draft.startDate !== term.examStartDate || draft.endDate !== term.examEndDate) && (
+              <button
+                type="button"
+                className="min-h-11 self-start rounded-full border border-[rgb(var(--border-primary)/0.5)] px-4 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:border-[rgb(var(--crayon-teal))]"
+                onClick={() => set({ startDate: term.examStartDate!, endDate: term.examEndDate! })}
+              >
+                {k('useTermWindow', { range: schoolDateRangeParts(term.examStartDate, term.examEndDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })?.primary ?? '' })}
+              </button>
             )}
             {nonSchoolExamDays.allClosed && (
               <InlineAlert variant="warning">{k('allDaysClosedWarning')}</InlineAlert>
