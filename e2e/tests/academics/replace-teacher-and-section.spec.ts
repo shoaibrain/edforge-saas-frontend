@@ -51,6 +51,7 @@ test.describe('Replace a teacher and change a section', () => {
   test('replacing a teacher sends one dated staff update per classroom @smoke', async ({ page }) => {
     await mockAcademicsApi(page, { sections: SECTIONS })
     await page.route('**/api/schools/*/staff**', (r) => r.fulfill(json({ items: STAFF, total: STAFF.length })))
+    await page.route('**/api/academics/sections/check', (r) => r.fulfill(json({ errors: [], warnings: [] })))
     const patches: Array<{ id: string; body: Record<string, unknown> }> = []
     await page.route('**/api/academics/sections/*', (r) => {
       if (r.request().method() !== 'PATCH') return r.fallback()
@@ -114,5 +115,18 @@ test.describe('Replace a teacher and change a section', () => {
 
     await expect.poll(() => moves.length).toBe(2)
     expect(moves.map((m) => [m.from, m.body.toSectionId]).sort()).toEqual([[ENG_A, ENG_B], [MATH_A, MATH_B]].sort())
+  })
+
+  test('replace a teacher opens on a phone held upright @smoke @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mockAcademicsApi(page, { sections: SECTIONS })
+    await page.route('**/api/schools/*/staff**', (r) => r.fulfill(json({ items: STAFF, total: STAFF.length })))
+    await page.goto('/academics/classrooms')
+    await page.getByRole('button', { name: 'Replace a teacher' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByLabel('Teacher who is leaving')).toBeVisible()
+    await dialog.getByLabel('Teacher who is leaving').click()
+    await page.getByRole('option', { name: 'Mina Karki' }).click()
+    await expect(dialog.getByText('Classrooms to change: 2')).toBeVisible()
   })
 })

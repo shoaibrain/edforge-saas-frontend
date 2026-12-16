@@ -11,12 +11,13 @@ import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, DateInput, Modal, ModalFooter, Select } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { schoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client/errors'
-import { getSection, updateSection } from '../../../services/academics.service'
+import { checkSection, getSection, updateSection } from '../../../services/academics.service'
 import { sectionKeys } from '../../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import type { UpdateSectionBody } from '../../../types/wave1'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { classroomTitle } from '../../../lib/classroom-title'
 import { teachesHere, type ClassroomRow } from '../../../lib/school/classrooms'
@@ -76,36 +77,53 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
   const apply = async () => {
     setWorking(true)
     setProblems([])
-    const refused: string[] = []
-    let done = 0
-    const changed: string[] = []
+    const reasonOf = (err: unknown) => readApiError(err).message || t('school.classrooms.replace.failed')
+    // Read and dry-run every classroom first; nothing is written while one would be refused.
+    const plan: Array<{ title: string; id: string; body: UpdateSectionBody }> = []
+    let untouched = 0
+    const clashes: string[] = []
     for (const row of affected) {
       try {
         const section = await getSection(row.id, schoolId)
         if (section.status === 'closed') continue
         const next = replaceTeacherInStaff(staffOf(section), fromId, toId)
         if (next.kind === 'absent') {
-          done++
+          untouched++
           continue
         }
-        await updateSection(row.id, schoolId, {
+        const body: UpdateSectionBody = {
           staff: next.staff,
           ...(next.primaryTeacherId && { primaryTeacherId: next.primaryTeacherId }),
           effectiveDate: date,
           ...(typeof section.version === 'number' && { expectedVersion: section.version }),
-        })
-        done++
-        changed.push(row.title)
+        }
+        const check = await checkSection({ mode: 'update', schoolId, sectionId: row.id, section: body })
+        for (const issue of check.errors) clashes.push(t('school.classrooms.replace.refused', { classroom: row.title, reason: issue.message }))
+        plan.push({ title: row.title, id: row.id, body })
       } catch (err) {
-        const e = readApiError(err)
-        refused.push(t('school.classrooms.replace.refused', { classroom: row.title, reason: e.message || t('school.classrooms.replace.failed') }))
+        clashes.push(t('school.classrooms.replace.refused', { classroom: row.title, reason: reasonOf(err) }))
+      }
+    }
+    if (clashes.length > 0) {
+      setProblems([t('school.classrooms.replace.nothingChanged'), ...clashes])
+      setWorking(false)
+      return
+    }
+    const refused: string[] = []
+    const changed: string[] = []
+    for (const item of plan) {
+      try {
+        await updateSection(item.id, schoolId, item.body)
+        changed.push(item.title)
+      } catch (err) {
+        refused.push(t('school.classrooms.replace.refused', { classroom: item.title, reason: reasonOf(err) }))
       }
     }
     await queryClient.invalidateQueries({ queryKey: sectionKeys.all })
     await queryClient.invalidateQueries({ queryKey: ['classrooms'] })
     setWorking(false)
     if (refused.length === 0) {
-      toast.success(t('school.classrooms.replace.done', { done, total: affected.length }))
+      toast.success(t('school.classrooms.replace.done', { done: changed.length + untouched, total: affected.length }))
       setSummary({ names: changed, to: toName, from: fromOptions.find((o) => o.value === fromId)?.label ?? '', date })
     } else {
       setProblems(refused)
@@ -117,7 +135,7 @@ export function ReplaceTeacherDialog({ open, onClose, schoolId, rows, teachers, 
     <Modal presentation="panel" open={open} onClose={onClose} title={t('school.classrooms.replace.title')} description={t('school.classrooms.replace.description')} size="md">
       {summary ? (
         <div className="space-y-3" role="status">
-          <p className="text-sm font-medium">{t('school.classrooms.replace.summary', { to: summary.to, from: summary.from, date: summary.date, count: summary.names.length })}</p>
+          <p className="text-sm font-medium">{t('school.classrooms.replace.summary', { to: summary.to, from: summary.from, date: formatSchoolDate(summary.date, 'medium', { calendar: regional?.calendarSystem ?? 'gregorian' }), count: summary.names.length })}</p>
           <ul className="max-h-56 space-y-1 overflow-y-auto text-sm text-[rgb(var(--text-secondary))]">
             {summary.names.map((n) => <li key={n}>{n}</li>)}
           </ul>

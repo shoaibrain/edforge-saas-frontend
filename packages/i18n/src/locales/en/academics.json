@@ -4856,6 +4856,7 @@
         "summary": "{{to}} now teaches {{count}} classrooms from {{date}}, replacing {{from}}.",
         "summaryNote": "Earlier days keep the old teacher in the routine and registers.",
         "close": "Done",
+        "nothingChanged": "Nothing was changed. Fix these first, then try again.",
         "title": "Replace a teacher",
         "description": "Put another teacher in every classroom the teacher who is leaving is on. Days before the start date keep the old teacher.",
         "from": "Teacher who is leaving",

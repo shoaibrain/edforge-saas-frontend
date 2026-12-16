@@ -62,7 +62,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
   }),
 }))
 
-const TEACHER = { id: 'user-1' }
+const TEACHER = { id: 'user-1', assignments: {} }
 const ADMIN = { id: 'user-2', globalRole: 'TenantAdmin' }
 const show = (user: object) =>
   render(

@@ -11,6 +11,7 @@ describe('letterOf with real section names', () => {
     expect(letterOf({ sectionNumber: '001', sectionName: 'UKG SECTION A', courseName: 'English' })).toBe('A')
     expect(letterOf({ sectionNumber: '002', sectionName: 'UKG Section B', gradeLevel: 'UKG' })).toBe('B')
     expect(letterOf({ sectionNumber: 'B', gradeLevel: '5' })).toBe('B')
+    expect(letterOf({ sectionNumber: '003', sectionName: 'UKG Section A (Morning)' })).toBe('A')
   })
 })
 

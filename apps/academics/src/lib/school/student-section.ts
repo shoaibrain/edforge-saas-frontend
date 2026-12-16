@@ -35,7 +35,7 @@ export type SectionStep =
 export const letterOf = (s: Pick<SectionRef, 'sectionNumber' | 'sectionName' | 'gradeLevel' | 'courseName'>): string => {
   for (const id of [s.sectionName?.trim(), s.sectionNumber?.trim()]) {
     if (!id) continue
-    const tagged = /\b(?:section|sec)\b[\s.:-]*([^\s]+)\s*$/i.exec(id)
+    const tagged = /\b(?:section|sec)\b[\s.:-]*([^\s]+)/i.exec(id)
     if (tagged) return tagged[1].toUpperCase()
     const letter = sectionLetter(id, s.gradeLevel ?? '', s.courseName ?? '')
     if (letter) return letter

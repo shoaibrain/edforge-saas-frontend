@@ -21,10 +21,12 @@
  * filters by Attendance and Grade, a teacher by When and Needs.
  */
 import { useMemo, useState, type ReactNode } from 'react'
+import { UserRoundCog } from 'lucide-react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
-import { useIsSchoolLead } from '@edforge/abac'
+import { useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
 import { periodClockLabel } from '@edforge/date-utils'
 import {
+  Button,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -33,7 +35,6 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
-  MoreMenu,
   StatusBadge,
   decodeFilters,
   encodeFilters,
@@ -79,6 +80,7 @@ export function PhoneClassrooms() {
   const portrait = useIsPhonePortrait()
   const data = usePhoneClasses()
   const lead = useIsSchoolLead(data.schoolId)
+  const canSchedule = !!useResourcePermissions('scheduling', data.schoolId || undefined).edit
   const [replacing, setReplacing] = useState(false)
   const view: 'sections' | 'mine' | 'list' = !portrait ? 'list' : lead ? 'sections' : 'mine'
   const periods = useSchoolClassPeriods(data.schoolId, view === 'mine')
@@ -258,12 +260,6 @@ export function PhoneClassrooms() {
       title={t('classrooms.phone.listTitle')}
       chrome={portrait ? 'root' : undefined}
       titleDisplay="hidden"
-      trailing={lead && data.schoolId ? (
-        <MoreMenu
-          label={t('school.classrooms.replace.menu')}
-          items={[{ label: t('school.classrooms.replace.action'), onSelect: () => setReplacing(true) }]}
-        />
-      ) : undefined}
       accessory={
         <ListToolbar
           listName={listName}
@@ -277,6 +273,14 @@ export function PhoneClassrooms() {
         />
       }
     >
+      {canSchedule && data.schoolId && !data.error && !loading && (
+        <div className="px-4 pb-2 pt-1">
+          <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setReplacing(true)}>
+            <UserRoundCog className="mr-2 h-4 w-4" aria-hidden />
+            {t('school.classrooms.replace.action')}
+          </Button>
+        </div>
+      )}
       {data.error && !loading ? (
         // A read failed: say so and offer it again, never "No classes".
         <MobileCardList
