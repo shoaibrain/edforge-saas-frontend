@@ -66,4 +66,16 @@ describe('Edit student: clearing the middle name', () => {
     const call = (h.update.mock.calls[0] as unknown as [{ data: { middleName?: string } }])[0]
     expect(call.data.middleName).toBe('Devi')
   })
+
+  it('sends no middle name for a student who never had one', async () => {
+    const noMiddle = { ...(student as object), middleName: undefined, fullName: 'Asha Thakur' } as never
+    render(<EditStudentModal open onClose={vi.fn()} student={noMiddle} />)
+    fireEvent.change(field('firstName'), { target: { value: 'Asmita' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
+    })
+    await waitFor(() => expect(h.update).toHaveBeenCalledTimes(1))
+    const call = (h.update.mock.calls[0] as unknown as [{ data: { middleName?: string } }])[0]
+    expect(call.data.middleName).toBeUndefined()
+  })
 })

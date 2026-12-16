@@ -14,6 +14,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import * as XLSX from 'xlsx'
+import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
@@ -141,14 +142,11 @@ export function ImportStudentsPage() {
     // Importing admits students: roles that can't admit see why, not a wizard
     // that fails at its last step.
     return (
-      <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
-        <h1 className="sr-only">{t('school.students.importStudents')}</h1>
-        <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('school.students.add.back')}
-        </Link>
-        <InlineAlert variant="info" className="mt-4">{t('school.students.add.adminOnly')}</InlineAlert>
-      </div>
+      <ReadOnlyFormNotice
+        title={t('school.students.importStudents')}
+        message={t('school.students.add.adminOnly')}
+        back={{ label: t('school.students.add.back'), href: '/students' }}
+      />
     )
   }
   return <ImportStudentsForm />
