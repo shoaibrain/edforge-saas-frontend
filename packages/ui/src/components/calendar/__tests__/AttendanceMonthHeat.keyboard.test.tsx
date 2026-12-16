@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -22,5 +23,64 @@ describe('AttendanceMonthHeat keyboard (#1213)', () => {
     expect(document.activeElement).toBe(grid.querySelector('[data-ad="2026-12-02"]'))
     await userEvent.keyboard('{ArrowDown}')
     expect(document.activeElement).toBe(grid.querySelector('[data-ad="2026-12-09"]'))
+  })
+})
+
+function Controlled({ onMonthChange }: { onMonthChange?: (ym: string) => void }) {
+  const [ym, setYm] = useState('2026-12')
+  return (
+    <AttendanceMonthHeat
+      yearMonth={ym}
+      monthLabel={ym}
+      days={ym === '2026-12' ? days : []}
+      onMonthChange={(next) => { onMonthChange?.(next); setYm(next) }}
+    />
+  )
+}
+
+const cell = (ad: string) => document.querySelector<HTMLButtonElement>(`[data-ad="${ad}"]`)!
+
+describe('AttendanceMonthHeat roving grid (#1209)', () => {
+  it('moves the one tab stop with focus', async () => {
+    render(<Controlled />)
+    cell('2026-12-03').focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(cell('2026-12-04'))
+    const stops = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-ad]')).filter((b) => b.tabIndex === 0)
+    expect(stops).toEqual([cell('2026-12-04')])
+  })
+
+  it('Home and End go to the week\'s ends inside the month', async () => {
+    render(<Controlled />)
+    // 1 Dec 2026 is a Tuesday: the first row starts with November days.
+    cell('2026-12-03').focus()
+    await userEvent.keyboard('{Home}')
+    expect(document.activeElement).toBe(cell('2026-12-01'))
+    await userEvent.keyboard('{End}')
+    expect(document.activeElement).toBe(cell('2026-12-05'))
+    await userEvent.keyboard('{ArrowDown}{Home}')
+    expect(document.activeElement).toBe(cell('2026-12-06'))
+  })
+
+  it('Page Down and Page Up change month and keep the day', async () => {
+    const onMonthChange = vi.fn()
+    render(<Controlled onMonthChange={onMonthChange} />)
+    cell('2026-12-03').focus()
+    await userEvent.keyboard('{PageDown}')
+    expect(onMonthChange).toHaveBeenLastCalledWith('2027-01')
+    expect(document.activeElement).toBe(cell('2027-01-03'))
+    await userEvent.keyboard('{PageUp}')
+    expect(onMonthChange).toHaveBeenLastCalledWith('2026-12')
+    expect(document.activeElement).toBe(cell('2026-12-03'))
+  })
+
+  it('an arrow past the 1st turns to the previous month on its last day', async () => {
+    const onMonthChange = vi.fn()
+    render(<Controlled onMonthChange={onMonthChange} />)
+    cell('2026-12-01').focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(onMonthChange).toHaveBeenLastCalledWith('2026-11')
+    expect(document.activeElement).toBe(cell('2026-11-30'))
+    expect(cell('2026-11-30').tabIndex).toBe(0)
   })
 })

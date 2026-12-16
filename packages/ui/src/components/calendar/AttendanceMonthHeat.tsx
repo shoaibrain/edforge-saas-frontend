@@ -5,6 +5,8 @@
  * Takes the same per-day data (`HeatmapDay`, Gregorian month) and renders the
  * 44 px heat cells with a month name at 17/600 beside the month arrows.
  * Every state is a word in the legend and in the spoken label, never colour alone.
+ * Keyboard (#1209): one tab stop; arrows move a day or a week and turn the month at its
+ * edges, Home/End go to the week's ends, Page Up/Page Down change month.
  */
 import { useMemo, type HTMLAttributes } from 'react'
 import { adToBS, type CalendarCell } from '@edforge/date-utils'
@@ -138,6 +140,7 @@ export function AttendanceMonthHeat({
         label={monthLabel}
         today={today}
         daysOff={daysOff}
+        onPage={(direction) => onMonthChange(shiftMonth(yearMonth, direction))}
         heat={(c) => {
           const d = c.inMonth ? byDate.get(c.ad) : undefined
           return d ? heatStateOf(d.status) : undefined
