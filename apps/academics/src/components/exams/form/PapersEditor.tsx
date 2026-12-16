@@ -215,7 +215,7 @@ export function PapersEditor({
     ]
 
     return (
-      <div className="flex flex-col gap-3">
+      <div className="@container flex min-w-0 flex-col gap-3">
         <div className="flex flex-col">
           <span className="flex flex-wrap items-center gap-1.5">
             <b className="font-semibold text-[rgb(var(--text-primary))]">{p.courseName}</b>
@@ -273,22 +273,22 @@ export function PapersEditor({
                   )
                 })}
               </select>
-              <span className="flex w-full items-center gap-1">
+              <span className="grid grid-cols-1 gap-1 @[17rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[17rem]:items-center">
                 <Input
                   size="sm"
                   type="time"
-                  className="w-32 phone:w-auto phone:flex-1"
+                  className="min-w-0"
                   disabled={dis || !p.sittingDate}
                   value={p.startTime ?? ''}
                   aria-label={k('startAria', { name: p.courseName })}
                   invalid={sitErrors.length > 0}
                   onChange={(e) => update(p.key, { startTime: e.target.value || undefined })}
                 />
-                <span aria-hidden="true">–</span>
+                <span aria-hidden="true" className="hidden @[17rem]:inline">–</span>
                 <Input
                   size="sm"
                   type="time"
-                  className="w-32 phone:w-auto phone:flex-1"
+                  className="min-w-0"
                   disabled={dis || !p.sittingDate}
                   value={p.endTime ?? ''}
                   aria-label={k('endAria', { name: p.courseName })}
@@ -503,11 +503,12 @@ export function PapersEditor({
                           {k(`preset.${presetId}`)}
                         </button>
                       ))}
-                      <span className="mx-1 h-4 w-px bg-[rgb(var(--border-secondary))]" aria-hidden="true" />
+                      <span className="mx-1 h-4 w-px bg-[rgb(var(--border-secondary))] phone:hidden" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5">
                       <Input
                         size="sm"
                         inputMode="numeric"
-                        className="w-14 text-right tabular-nums"
+                        className={NUM}
                         placeholder={k('bulkFull')}
                         aria-label={k('bulkFullAria', { band: t(`examModule.form.gradeGroups.${archetypeKey}.${band}`) })}
                         value={bulk.full}
@@ -517,7 +518,7 @@ export function PapersEditor({
                       <Input
                         size="sm"
                         inputMode="numeric"
-                        className="w-14 text-right tabular-nums"
+                        className={NUM}
                         placeholder={k('bulkPass')}
                         aria-label={k('bulkPassAria', { band: t(`examModule.form.gradeGroups.${archetypeKey}.${band}`) })}
                         value={bulk.pass}
@@ -530,6 +531,7 @@ export function PapersEditor({
                       >
                         {k('applyBand')}
                       </button>
+                      </span>
                     </div>
                   )}
                 </div>
