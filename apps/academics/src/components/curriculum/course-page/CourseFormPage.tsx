@@ -170,7 +170,11 @@ export function CourseFormPage(props: CourseFormPageProps) {
     const name = course?.courseName?.trim() || course?.courseCode?.trim()
     return (
       <ReadOnlyFormNotice
-        title={name ? t('curriculumModule.coursePage.editTitle', { name }) : t('curriculumModule.coursePage.createTitle')}
+        title={
+          name
+            ? t('curriculumModule.coursePage.editTitle', { name })
+            : t(course ? 'curriculumModule.coursePage.editTitleUnnamed' : 'curriculumModule.coursePage.createTitle')
+        }
         message={t('curriculumModule.coursePage.readOnly')}
         back={
           course

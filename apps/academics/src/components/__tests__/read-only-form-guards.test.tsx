@@ -52,6 +52,14 @@ describe('read-only roles see why, not a form', () => {
     expect(screen.getByText(/can't add or change courses/)).toBeInTheDocument()
   })
 
+  it('an unnamed record still reads as an edit page', () => {
+    render(<CourseFormPage mode="edit" course={{ courseId: 'c-2', courseName: '' } as never} />)
+    expect(screen.getByRole('heading', { name: 'Edit course' })).toBeInTheDocument()
+    cleanup()
+    render(<ClassroomFormPage mode="edit" section={{ sectionId: 'sec-2' } as never} />)
+    expect(screen.getByRole('heading', { name: 'Edit classroom' })).toBeInTheDocument()
+  })
+
   it('Import students', () => {
     render(<ImportStudentsPage />)
     expect(screen.getByText('Only school admins can admit students.')).toBeInTheDocument()

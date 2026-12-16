@@ -196,7 +196,7 @@ export function ClassroomFormPage(props: ClassroomFormPageProps) {
     const name = section?.sectionName?.trim() || withCourse(section?.courseName, section?.sectionNumber ?? '')
     return (
       <ReadOnlyFormNotice
-        title={name ? t('classrooms.page.editTitle', { name }) : t('classrooms.page.createTitle')}
+        title={name ? t('classrooms.page.editTitle', { name }) : t('classrooms.page.editTitleUnnamed')}
         message={t('classrooms.page.readOnlyEdit')}
         back={section ? { label: t('classrooms.page.backToClassroom'), href: `/classrooms/${section.sectionId}` } : { label: t('classrooms.page.backToClassrooms'), href: '/classrooms' }}
       />
