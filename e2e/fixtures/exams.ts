@@ -286,7 +286,7 @@ export async function mockExamsApi(page: Page, opts: ExamsMockOptions = {}): Pro
     if (targetStatus === 'closed') exam.resultGenerationStatus = 'pending'
     return r.fulfill(json(exam))
   })
-  await page.route('**/api/academics/exams/*/courses', (r) => {
+  await page.route('**/api/academics/exams/*/courses**', (r) => {
     const id = pathOf(r).split('/')[3]!
     if (r.request().method() === 'GET') return r.fulfill(json({ items: state.papers[id] ?? [], hasMore: false }))
     record(r)

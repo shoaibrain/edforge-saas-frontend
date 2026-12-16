@@ -14,9 +14,11 @@ test.describe('Exams on a phone', () => {
     await mockExamsApi(page)
   })
 
-  test('E1 groups the term by where each exam is (Ready to publish, Entering marks, Coming up, Published), with no table @phone', async ({ page }) => {
+  test('E1 groups the term by where each exam is (Ready to publish, Entering marks, Coming up, Published), with no table @phone', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'phone-landscape', 'Landscape lists the exams under one Needs you group, not these four')
     await page.goto('/academics/exams')
-    await expect(page.getByRole('region', { name: 'Ready to publish' })).toBeVisible()
+    // The first visit compiles the lazy academics remote on a cold dev server.
+    await expect(page.getByRole('region', { name: 'Ready to publish' })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('region', { name: 'Published' })).toBeVisible()
     const needs = page.getByRole('region', { name: 'Entering marks' })
     await expect(needs.getByRole('link', { name: /Mid-term Exam/ })).toBeVisible()
