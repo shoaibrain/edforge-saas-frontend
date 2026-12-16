@@ -61,6 +61,17 @@ describe('GlobalSearch', () => {
     expect(options()).toContain('Admit a student')
   })
 
+  it('leaves "/" to a page that already answers it, such as Calendar\'s own search', async () => {
+    render(<GlobalSearch />)
+    const own = (e: KeyboardEvent) => e.key === '/' && e.preventDefault()
+    document.addEventListener('keydown', own)
+    fireEvent.keyDown(document.body, { key: '/' })
+    document.removeEventListener('keydown', own)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(document.body, { key: '/' })
+    expect(await screen.findByRole('dialog', { name: 'Search EdForge' })).toBeInTheDocument()
+  })
+
   it('opens from the header button, which names its shortcut', async () => {
     render(
       <>
