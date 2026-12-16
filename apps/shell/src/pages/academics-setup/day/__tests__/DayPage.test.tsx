@@ -84,7 +84,7 @@ describe('desktop (DeskDay)', () => {
     expect(await screen.findByText('Open 6:00 AM to 4:00 PM')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'School day' })).toBeInTheDocument()
     const lists = within(timeline()).getAllByRole('list')
-    expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'School day (fallback)'])
+    expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'Day shift (fallback)'])
     expect(within(timeline()).getByText('Playgroup – Nursery')).toBeInTheDocument()
     expect(within(timeline()).getByText('every other grade')).toBeInTheDocument()
     expect(within(timeline()).getAllByTestId('bell-now')).toHaveLength(2)
@@ -93,7 +93,7 @@ describe('desktop (DeskDay)', () => {
     expect(screen.getByText('School default')).toBeInTheDocument()
     const now = screen.getByRole('region', { name: 'Right now · 9:20 AM' })
     expect(now).toHaveTextContent('Morning shift, Period 5')
-    expect(now).toHaveTextContent('ends in 30 min. School day (fallback) arrives at 10:00 AM.')
+    expect(now).toHaveTextContent('ends in 30 min. Day shift (fallback) arrives at 10:00 AM.')
     expect(screen.getByRole('navigation', { name: 'Setup steps' }).querySelector('[aria-current="step"]')).toHaveAttribute('href', '/academics/setup/day')
   })
 
@@ -142,7 +142,7 @@ describe('desktop (DeskDay)', () => {
     expect(await screen.findByText(/Next school day: .*2/)).toBeInTheDocument()
     expect(svc.dates).toHaveBeenCalledWith('school-hill', expect.objectContaining({ academicYearId: 'y-1', startDate: '2026-06-02', isInstructionalDay: true }))
     expect(screen.queryByRole('region', { name: /Right now/ })).not.toBeInTheDocument()
-    expect(within(timeline()).getAllByRole('list').map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'School day (fallback)'])
+    expect(within(timeline()).getAllByRole('list').map((l) => l.getAttribute('aria-label'))).toEqual(['Morning shift', 'Day shift (fallback)'])
   })
 
   it('says a weekend in words', async () => {

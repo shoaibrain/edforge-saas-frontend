@@ -131,7 +131,8 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
     <SettingsFrame title={t('timetable.title')} lead={date} back={back}>
       <div className="flex flex-col gap-4.5">
         {dayPicker}
-        {bell?.name && (
+        {/* With grade groups on different shifts the list below names them; one school bell line would name the wrong one (#1246). */}
+        {bell?.name && shifts.length === 0 && (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {bell.name}
             {bell.source && ` · ${t(`day.source.${bell.source}`)}`}
