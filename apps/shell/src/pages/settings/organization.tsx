@@ -88,8 +88,12 @@ function DesktopOrganization() {
     <SettingsFrame title={t('organization.page.title')}>
       <div className="flex min-h-10 flex-wrap items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
         <span>
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>
-          {' · '}
+          {tenantName && (
+            <>
+              <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>
+              {' · '}
+            </>
+          )}
           {t('organization.page.summary', {
             count: schoolTotal,
             locals: localTotal,
