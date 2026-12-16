@@ -4853,7 +4853,8 @@
       "replace": {
         "action": "Replace a teacher",
         "menu": "More actions",
-        "summary": "{{to}} now teaches {{count}} classrooms from {{date}}, replacing {{from}}.",
+        "summary_one": "{{to}} now teaches {{count}} classroom from {{date}}, replacing {{from}}.",
+        "summary_other": "{{to}} now teaches {{count}} classrooms from {{date}}, replacing {{from}}.",
         "summaryNote": "Earlier days keep the old teacher in the routine and registers.",
         "close": "Done",
         "nothingChanged": "Nothing was changed. Fix these first, then try again.",

@@ -13,6 +13,13 @@ describe('letterOf with real section names', () => {
     expect(letterOf({ sectionNumber: 'B', gradeLevel: '5' })).toBe('B')
     expect(letterOf({ sectionNumber: '003', sectionName: 'UKG Section A (Morning)' })).toBe('A')
   })
+
+  it('gives no section for a classroom name without a section code (QA #1269)', () => {
+    expect(letterOf({ sectionNumber: '004', sectionName: 'OPT. MATH - GRADE 9/10 SPLIT - PERIOD 3', courseName: 'Opt. Math' })).toBe('')
+    expect(letterOf({ sectionNumber: '005', sectionName: 'World Around Us', gradeLevel: 'UKG' })).toBe('')
+    expect(letterOf({ sectionNumber: '001', gradeLevel: 'UKG' })).toBe('')
+    expect(letterOf({ sectionNumber: 'क', gradeLevel: '5' })).toBe('क')
+  })
 })
 
 describe('currentLetter', () => {
@@ -22,6 +29,14 @@ describe('currentLetter', () => {
 
   it('is null when no classroom names a section', () => {
     expect(currentLetter([room('x', 'eng', '2')])).toBeNull()
+  })
+
+  it('ignores classrooms whose names carry no section', () => {
+    const odd = room('w', 'evs', '009', { sectionName: 'World Around Us', gradeLevel: 'UKG' })
+    const ukg = room('u', 'eng', '001', { sectionName: 'UKG SECTION A', gradeLevel: 'UKG' })
+    expect(currentLetter([odd, ukg])).toBe('A')
+    expect(currentLetter([odd])).toBeNull()
+    expect(targetLetters([odd], [odd, room('w2', 'evs', '010', { sectionName: 'Opt. Math Split', gradeLevel: 'UKG' })])).toEqual([])
   })
 })
 

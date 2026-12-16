@@ -52,6 +52,7 @@ vi.mock('../../../components/students/profile', async () => ({
 vi.mock('../../../components/enrollment/EnrollExistingStudentModal', () => ({ EnrollExistingStudentModal: () => null }))
 vi.mock('../../../components/students/EditStudentModal', () => ({ EditStudentModal: () => null }))
 vi.mock('../../../components/students/profile/AddToSectionModal', () => ({ AddToSectionModal: () => null }))
+vi.mock('../../../components/students/profile/ChangeSectionModal', () => ({ ChangeSectionModal: () => null }))
 vi.mock('../../../components/students/profile/AddGuardianModal', () => ({ AddGuardianModal: () => null }))
 vi.mock('../../../components/students/profile/EditGuardianModal', () => ({ EditGuardianModal: () => null }))
 vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div>, PermissionDenied: () => <div>denied</div> }))
