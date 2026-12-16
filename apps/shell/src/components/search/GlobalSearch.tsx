@@ -70,7 +70,8 @@ export function useGlobalSearchShortcut() {
   const typing = useTextEntryFocused()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isSearchShortcut(e, typing)) return
+      // A page that already answers the key (Calendar's own "/" search) keeps it; ⌘K still opens this.
+      if (e.defaultPrevented || !isSearchShortcut(e, typing)) return
       e.preventDefault()
       setOpen(true)
     }
@@ -111,8 +112,8 @@ export function GlobalSearch() {
   // Until a word is typed the field teaches what it finds: one example at a time ("a student's name", "take a
   // payment"…). Under Reduce Motion the plain placeholder stays.
   const reduceMotion = useReducedMotion()
-  const examples = t('search.examples', { returnObjects: true }) as unknown as string[]
-  const cycling = !query && !reduceMotion && Array.isArray(examples) && examples.length > 0
+  const examples = Object.values((t('search.examples', { returnObjects: true }) as unknown as Record<string, string>) ?? {})
+  const cycling = !query && !reduceMotion && examples.length > 0
   const [recent, setRecent] = useState<SearchHit[]>([])
   useGlobalSearchShortcut()
 

@@ -307,15 +307,15 @@
     "title": "Search EdForge",
     "placeholder": "Search students, staff, invoices or type a task",
     "exampleLead": "Try",
-    "examples": [
-      "a student’s name",
-      "an SR number",
-      "INV-2083-0042",
-      "a teacher",
-      "“take a payment”",
-      "“bill students”",
-      "attendance"
-    ],
+    "examples": {
+      "name": "a student’s name",
+      "sr": "an SR number",
+      "invoice": "INV-2083-0042",
+      "teacher": "a teacher",
+      "pay": "“take a payment”",
+      "bill": "“bill students”",
+      "attendance": "attendance"
+    },
     "cancel": "Cancel",
     "none": "Nothing called “{{query}}”. Try a name, an SR number or an invoice number.",
     "noneAt": "Nothing called “{{query}}” at {{school}}. Try a name, an SR number or an invoice number.",
