@@ -4547,7 +4547,9 @@
       "PROMISE_BROKEN": "Promised {{date}}, not paid",
       "PROMISE_PENDING": "Promised to pay by {{date}}",
       "REMINDED_RECENTLY_one": "Reminded {{count}} day ago",
-      "REMINDED_RECENTLY_other": "Reminded {{count}} days ago"
+      "REMINDED_RECENTLY_other": "Reminded {{count}} days ago",
+      "PLAN_BROKEN": "Missed an instalment",
+      "ON_PLAN": "On an instalment plan"
     },
     "promiseState": {
       "pending": "Promise pending",
@@ -4560,7 +4562,9 @@
       "remind": "Remind",
       "promise": "Promise",
       "remindFor": "Remind the family of {{name}}",
-      "promiseFor": "Record a promise for {{name}}"
+      "promiseFor": "Record a promise for {{name}}",
+      "plan": "Plan",
+      "planFor": "Make an instalment plan for {{name}}"
     },
     "remind": {
       "title": "Remind {{name}}'s family",
@@ -4621,6 +4625,30 @@
       "close": "Please contact the school office if you have questions. Thank you.",
       "schoolFallback": "the school"
     },
-    "everyoneOwing": "Everyone who owes"
+    "everyoneOwing": "Everyone who owes",
+    "planState": {
+      "active": "On a plan",
+      "completed": "Plan paid",
+      "broken": "Plan missed"
+    },
+    "plan": {
+      "title": "Instalment plan: {{name}}",
+      "owed": "Owed now: {{amount}}",
+      "count": "Number of parts",
+      "every": "Every",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "first": "First payment due",
+      "preview": "Parts of the plan",
+      "part": "Part {{n}}: {{date}}",
+      "cannotSplit": "This amount cannot be split that way.",
+      "outOfWindow": "All parts must fall within {{days}} days from today.",
+      "help": "The family pays in cash as usual. The plan only keeps track of what was promised; it does not change the bills.",
+      "note": "Note (optional)",
+      "save": "Save plan",
+      "cancel": "Close",
+      "nothingToPlan": "This family no longer owes enough for a plan.",
+      "failed": "The plan could not be saved. Try again."
+    }
   }
 }

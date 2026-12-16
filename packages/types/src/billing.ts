@@ -196,6 +196,8 @@ export interface StudentAccount {
   followUp?: FollowUp
   lastNotice?: { sentAt: string; channel: CollectionChannel }
   promise?: CollectionPromise
+  instalmentPlan?: InstalmentPlan
+  reminder?: ReminderSuggestion
 }
 
 export type FollowUpPriority = 'high' | 'medium' | 'low' | 'none'
@@ -208,6 +210,8 @@ export type FollowUpReasonCode =
   | 'ON_AGREEMENT'
   | 'PROMISE_BROKEN'
   | 'PROMISE_PENDING'
+  | 'PLAN_BROKEN'
+  | 'ON_PLAN'
   | 'REMINDED_RECENTLY'
 export interface FollowUpReason {
   code: FollowUpReasonCode
@@ -227,6 +231,32 @@ export interface CollectionPromise {
   amount: number
   promisedDate: string
   state: PromiseState
+}
+export type InstalmentState = 'kept' | 'upcoming' | 'due' | 'late'
+export type InstalmentPlanState = 'active' | 'completed' | 'broken' | 'cancelled' | 'superseded'
+/** edforge#1875: a dated promise to pay a balance in parts. Dates are AD school days. */
+export interface InstalmentPlan {
+  id: string
+  studentId: string
+  state: InstalmentPlanState
+  instalments: Array<{ seq: number; dueDate: string; amount: number; state?: InstalmentState; owed?: number }>
+  totalPaidAtPlan: number
+  balanceAtPlan: number
+  remaining?: number
+  note?: string
+  createdAt: string
+  cancelledAt?: string
+}
+export interface InstalmentPlanInput {
+  studentId: string
+  instalments: Array<{ dueDate: string; amount: number }>
+  note?: string
+}
+/** The reminder the server offers for an account; the screen words it and a person sends it. */
+export interface ReminderSuggestion {
+  kind: 'INSTALMENT_LATE' | 'PROMISE_BROKEN' | 'INSTALMENT_DUE' | 'OVERDUE'
+  amount: number
+  dueDate?: string
 }
 export type CollectionNoteInput =
   | { kind: 'notice'; studentId: string; channel: CollectionChannel; text: string }

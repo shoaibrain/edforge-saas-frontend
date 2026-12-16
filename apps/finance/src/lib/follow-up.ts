@@ -9,6 +9,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /** The most telling reasons first; a reason the server sends that this list does not know is dropped. */
 const REASON_ORDER: readonly FollowUpReasonCode[] = [
+  'PLAN_BROKEN',
   'PROMISE_BROKEN',
   'DAYS_LATE',
   'NEVER_PAID',
@@ -16,6 +17,7 @@ const REASON_ORDER: readonly FollowUpReasonCode[] = [
   'PREVIOUS_DUES',
   'HIGH_BALANCE',
   'PROMISE_PENDING',
+  'ON_PLAN',
   'ON_AGREEMENT',
   'REMINDED_RECENTLY',
 ]
@@ -44,6 +46,9 @@ export const priorityOf = (followUp: FollowUp | undefined): FollowUpPriority | n
 export const PROMISE_STATES_SHOWN: readonly PromiseState[] = ['pending', 'kept', 'broken']
 export const promiseChipState = (p: CollectionPromise | undefined): 'pending' | 'kept' | 'broken' | null =>
   p && (PROMISE_STATES_SHOWN as readonly string[]).includes(p.state) ? (p.state as 'pending' | 'kept' | 'broken') : null
+
+export const planChipState = (p: { state: string } | undefined): 'active' | 'completed' | 'broken' | null =>
+  p && (p.state === 'active' || p.state === 'completed' || p.state === 'broken') ? p.state : null
 
 export interface ReminderFacts {
   family: string

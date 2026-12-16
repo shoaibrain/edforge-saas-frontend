@@ -21,7 +21,7 @@ import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { useFinanceFlag } from '@edforge/abac'
-import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useCreateInstalmentPlan, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
@@ -38,6 +38,7 @@ import { AccountsList } from '../../../components/billing/accounts-list/Accounts
 import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { DESKTOP_ACCOUNT_CHIPS, FOLLOW_UP_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { PlanDialog } from '../../../components/billing/follow-up/PlanDialog'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
@@ -112,8 +113,10 @@ function DesktopStudentAccounts() {
   const followUpRows = contract && ranked && list.items.some((a) => a.followUp)
   const [remind, setRemind] = useState<AccountRow | null>(null)
   const [promise, setPromise] = useState<AccountRow | null>(null)
+  const [plan, setPlan] = useState<AccountRow | null>(null)
   const notes = useCreateCollectionNote(schoolId)
-  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText, ranked, followUp: followUpRows ? { onRemind: setRemind, onPromise: setPromise } : undefined })
+  const plans = useCreateInstalmentPlan(schoolId)
+  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText, ranked, followUp: followUpRows ? { onRemind: setRemind, onPromise: setPromise, onPlan: setPlan } : undefined })
 
   // Every row of the list, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
@@ -353,6 +356,21 @@ function DesktopStudentAccounts() {
             setPromise(null)
           }}
           onClose={() => setPromise(null)}
+        />
+      )}
+      {plan && (
+        <PlanDialog
+          studentName={plan.name}
+          owed={plan.owed}
+          today={today}
+          calendarSystem={settings.calendarSystem}
+          money={money}
+          dayLabel={(iso) => dayLabel(iso, calendar, lang)}
+          onSave={async (v) => {
+            await plans.mutateAsync({ studentId: plan.account.studentId, instalments: v.instalments, ...(v.note ? { note: v.note } : {}) })
+            setPlan(null)
+          }}
+          onClose={() => setPlan(null)}
         />
       )}
     </div>

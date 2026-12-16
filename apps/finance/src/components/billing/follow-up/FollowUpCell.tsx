@@ -2,7 +2,7 @@
 import type { MouseEvent } from 'react'
 import type { StudentAccount } from '@edforge/types'
 import { cn } from '@edforge/ui'
-import { hasFollowUp, priorityOf, promiseChipState, reasonWords, topReasons } from '../../../lib/follow-up'
+import { hasFollowUp, planChipState, priorityOf, promiseChipState, reasonWords, topReasons } from '../../../lib/follow-up'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -16,6 +16,7 @@ export function FollowUpCell({ account, t, dayLabel }: { account: StudentAccount
   const priority = priorityOf(account.followUp)
   if (!priority || !hasFollowUp(account.followUp)) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
   const promiseState = promiseChipState(account.promise)
+  const planState = planChipState(account.instalmentPlan)
   const dated = account.promise ? { promisedDate: account.promise.promisedDate, dateLabel: dayLabel(account.promise.promisedDate) } : undefined
   return (
     <span className="flex min-w-0 flex-col gap-1">
@@ -23,6 +24,11 @@ export function FollowUpCell({ account, t, dayLabel }: { account: StudentAccount
         <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', PRIORITY_TONE[priority === 'none' ? 'low' : priority])}>
           {t(`followUp.priority.${priority}`)}
         </span>
+        {planState && (
+          <span className="rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium text-[rgb(var(--text-secondary))]">
+            {t(`followUp.planState.${planState}`)}
+          </span>
+        )}
         {promiseState && (
           <span className="rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium text-[rgb(var(--text-secondary))]">
             {t(`followUp.promiseState.${promiseState}`)}
@@ -43,12 +49,14 @@ export function FollowUpActions({
   t,
   onRemind,
   onPromise,
+  onPlan,
   large = false,
 }: {
   name: string
   t: Translate
   onRemind: () => void
   onPromise: () => void
+  onPlan?: () => void
   /** Phone: 44 px targets that do not open the row under them. */
   large?: boolean
 }) {
@@ -69,6 +77,11 @@ export function FollowUpActions({
       <button type="button" className={btn} aria-label={t('followUp.actions.promiseFor', { name })} onClick={stop(onPromise)}>
         {t('followUp.actions.promise')}
       </button>
+      {onPlan && (
+        <button type="button" className={btn} aria-label={t('followUp.actions.planFor', { name })} onClick={stop(onPlan)}>
+          {t('followUp.actions.plan')}
+        </button>
+      )}
     </span>
   )
 }

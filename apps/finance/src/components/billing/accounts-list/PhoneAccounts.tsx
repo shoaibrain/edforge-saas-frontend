@@ -48,13 +48,14 @@ import {
   useListFilters,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
-import { owedSummary, useCreateCollectionNote, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useCreateCollectionNote, useCreateInstalmentPlan, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { calendarKind, dayLabel, withPageReset, type AccountsSearch } from '../../../lib/finance'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { FollowUpActions, FollowUpCell, FollowUpViewToggle } from '../follow-up/FollowUpCell'
+import { PlanDialog } from '../follow-up/PlanDialog'
 import { PromiseDialog } from '../follow-up/PromiseDialog'
 import { RemindDialog } from '../follow-up/RemindDialog'
 import { accountFilters, accountGroups, accountsAnyStatus } from '../../../lib/phone-list-filters'
@@ -90,7 +91,9 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const today = useSchoolToday()
   const [remind, setRemind] = useState<AccountRow | null>(null)
   const [promise, setPromise] = useState<AccountRow | null>(null)
+  const [plan, setPlan] = useState<AccountRow | null>(null)
   const notes = useCreateCollectionNote(schoolId)
+  const plans = useCreateInstalmentPlan(schoolId)
   const chip = accountChipOf(search, contract)
   const everyone = chip === 'all'
   const searching = query.length >= MIN_SEARCH
@@ -165,7 +168,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
           {followUpOn && r.account.followUp && <FollowUpCell account={r.account} t={t} dayLabel={(iso) => dayLabel(iso, 'ad', lang)} />}
           <ContactCell row={r} t={t} />
           {followUpOn && r.account.followUp && (
-            <FollowUpActions large name={r.name} t={t} onRemind={() => setRemind(r)} onPromise={() => setPromise(r)} />
+            <FollowUpActions large name={r.name} t={t} onRemind={() => setRemind(r)} onPromise={() => setPromise(r)} onPlan={() => setPlan(r)} />
           )}
         </span>
       ) : (
@@ -281,6 +284,21 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             setPromise(null)
           }}
           onClose={() => setPromise(null)}
+        />
+      )}
+      {plan && (
+        <PlanDialog
+          studentName={plan.name}
+          owed={plan.owed}
+          today={today}
+          calendarSystem={settings.calendarSystem}
+          money={formatWhole}
+          dayLabel={(iso) => dayLabel(iso, calendarKind(settings.calendarSystem), lang)}
+          onSave={async (v) => {
+            await plans.mutateAsync({ studentId: plan.account.studentId, instalments: v.instalments, ...(v.note ? { note: v.note } : {}) })
+            setPlan(null)
+          }}
+          onClose={() => setPlan(null)}
         />
       )}
       <FilterSheet

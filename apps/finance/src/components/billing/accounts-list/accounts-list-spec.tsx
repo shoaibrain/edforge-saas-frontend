@@ -37,7 +37,7 @@ export interface AccountsSpecContext {
   /** The Late ranking: adds days late and Who to call. */
   ranked?: boolean
   /** Follow up first (edforge#1875): the server sent a `followUp`, so rows add priority, reasons and the Remind and Promise actions. */
-  followUp?: { onRemind: (row: AccountRow) => void; onPromise: (row: AccountRow) => void }
+  followUp?: { onRemind: (row: AccountRow) => void; onPromise: (row: AccountRow) => void; onPlan?: (row: AccountRow) => void }
 }
 
 /** Who to call about a row: the payer's name and relationship, with a call link; "No one to call" when null; nothing when not read. */
@@ -149,7 +149,7 @@ export function accountsListSpec(c: AccountsSpecContext): ListSpec<AccountRow> {
             id: 'followUpActions',
             label: '',
             value: (r: AccountRow) => (
-              <FollowUpActions name={r.name} t={c.t} onRemind={() => c.followUp!.onRemind(r)} onPromise={() => c.followUp!.onPromise(r)} />
+              <FollowUpActions name={r.name} t={c.t} onRemind={() => c.followUp!.onRemind(r)} onPromise={() => c.followUp!.onPromise(r)} onPlan={c.followUp!.onPlan ? () => c.followUp!.onPlan!(r) : undefined} />
             ),
             card: 'none',
             column: { align: 'end' },

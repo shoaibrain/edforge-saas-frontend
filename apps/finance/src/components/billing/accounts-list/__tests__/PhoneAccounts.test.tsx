@@ -37,6 +37,7 @@ vi.mock('@edforge/finance-services', async () => ({
   ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   useStudentAccountsInfinite: (_s: string, filters: unknown) => (h.filters.push(filters), { items: h.items, isLoading: false, error: null, hasMore: h.hasMore, isFetchingNextPage: false, loadMore: h.loadMore, refetch: vi.fn() }),
   useCreateCollectionNote: () => ({ mutateAsync: vi.fn() }),
+  useCreateInstalmentPlan: () => ({ mutateAsync: vi.fn() }),
   useCurrentAcademicYear: () => ({ data: { yearId: 'y', name: '2083' } }),
   useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), { data: h.dashboard }),
 }))

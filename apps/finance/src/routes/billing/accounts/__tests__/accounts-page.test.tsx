@@ -32,6 +32,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@edforge/finance-services', async () => ({
   ...(await vi.importActual<typeof OwedModule>('../../../../../../../packages/finance-services/src/utils/owed')),
   useCreateCollectionNote: () => ({ mutateAsync: vi.fn() }),
+  useCreateInstalmentPlan: () => ({ mutateAsync: vi.fn() }),
   useStudentAccountsInfinite: (...args: unknown[]) => {
     h.listArgs.push(args)
     return { items: ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }

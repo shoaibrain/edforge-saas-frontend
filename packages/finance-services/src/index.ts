@@ -435,3 +435,5 @@ export {
 
 export { getCollectionNotes, createCollectionNote } from './services/collection-notes.service'
 export { useCollectionNotes, useCreateCollectionNote, collectionNoteKeys } from './hooks/useCollectionNotes'
+export { getInstalmentPlans, createInstalmentPlan, cancelInstalmentPlan } from './services/instalment-plans.service'
+export { useInstalmentPlans, useCreateInstalmentPlan, useCancelInstalmentPlan, instalmentPlanKeys } from './hooks/useInstalmentPlans'
