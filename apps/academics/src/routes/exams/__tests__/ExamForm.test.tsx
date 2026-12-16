@@ -178,6 +178,38 @@ describe('Create exam', () => {
     expect(within(summary).getByText(/at least one grade/)).toBeInTheDocument()
     expect(apiPost).not.toHaveBeenCalled()
   })
+
+  it('warns on a name another exam this year has, and still saves it (#1201 EX-003)', async () => {
+    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => (url === '/academics/exams' ? { ...body, examId: 'new-1' } : { examCourseId: 'p1', ...body }))
+    renderPage(<ExamCreatePage />)
+    await screen.findByLabelText(/^Exam name/)
+    next()
+    const secondary = await screen.findByRole('group', { name: 'Secondary' })
+    fireEvent.click(within(secondary).getByRole('button', { name: /Grade 9/ }))
+    fireEvent.change(await screen.findByLabelText(/^Exam name/), { target: { value: 'mid-term exam' } })
+    expect(screen.getByText(/You can still save it/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
+    next(2)
+    expect(screen.getAllByText('Another exam this year has this name').length).toBeGreaterThan(0)
+    saveDraft()
+    await waitFor(() => expect(apiPost.mock.calls[0]?.[1]).toMatchObject({ examName: 'mid-term exam' }))
+  })
+
+  it('keeps a 300-character name whole and says it is over 200 instead of cutting it (#1201 EX-006)', async () => {
+    renderPage(<ExamCreatePage />)
+    await screen.findByLabelText(/^Exam name/)
+    next(2)
+    const name = await screen.findByLabelText(/^Exam name/)
+    fireEvent.change(name, { target: { value: 'x'.repeat(300) } })
+    expect(name).toHaveValue('x'.repeat(300))
+    expect(name).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('The name is 300 characters. Keep it to 200 or fewer.')).toBeInTheDocument()
+    saveDraft()
+    const summary = await screen.findByRole('alert', { name: /wasn't saved/ })
+    expect(within(summary).getByText(/The name is 300 characters/)).toBeInTheDocument()
+    expect(apiPost).not.toHaveBeenCalled()
+  })
 })
 
 describe('Edit exam', () => {

@@ -17,11 +17,13 @@ export interface Term {
   examEndDate?: string
   /** Ids of other term records with the same name and dates, folded into this one (#1201). */
   alsoIds?: string[]
+  /** 1-based place in the year: the sequence when it rises with the dates, else the date order (#1201 EX-002). */
+  order?: number
 }
 
-/** Grading periods as terms, in sequence order. */
+/** Grading periods as terms, in date order (terms never overlap; a record's `sequence` can be wrong, #1201). */
 export function toTerms(periods: readonly GradingPeriodResponseDto[] | undefined): Term[] {
-  return [...(periods ?? [])]
+  const terms = [...(periods ?? [])]
     .map((p) => ({
       id: p.termId ?? p.periodId ?? '',
       name: p.name,
@@ -32,14 +34,17 @@ export function toTerms(periods: readonly GradingPeriodResponseDto[] | undefined
       examEndDate: p.examEndDate,
     }))
     .filter((t) => !!t.id)
-    .sort((a, b) => a.sequence - b.sequence || a.startDate.localeCompare(b.startDate))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.sequence - b.sequence)
     // Two periods with the same name and dates are one term to a person: list it once, keep the other ids so their exams still belong to it (#1194, #1201).
     .reduce<Term[]>((out, t) => {
-      const same = out.find((o) => o.name === t.name && o.startDate === t.startDate && o.endDate === t.endDate)
+      const same = out.find((o) => o.name.trim().toLowerCase() === t.name.trim().toLowerCase() && o.startDate === t.startDate && o.endDate === t.endDate)
       if (same) same.alsoIds = [...(same.alsoIds ?? []), t.id]
       else out.push(t)
       return out
     }, [])
+  // A record's sequence is trusted while it rises with the dates; otherwise (a Final Term saved as 1) the date order names it (#1201 EX-002).
+  const trusted = terms.every((t, i) => t.sequence > 0 && (i === 0 || t.sequence > terms[i - 1]!.sequence))
+  return terms.map((t, i) => ({ ...t, order: trusted ? t.sequence : i + 1 }))
 }
 
 /** The term an id belongs to: the term itself, or the one it was folded into. */

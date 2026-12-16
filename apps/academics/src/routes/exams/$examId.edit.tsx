@@ -41,7 +41,7 @@ export function ExamEditPage() {
   }, [locked, examId, navigate, t])
 
   if (!ctx.perms.edit && !exam.isLoading) return <PermissionDenied />
-  if (exam.isLoading || papers.isLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || locked) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
+  if (exam.isLoading || papers.isLoading || year.isLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || locked) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
   if (exam.isError || !exam.data) return <EmptyState className="py-24" title={t('examModule.form.notFound')} />
   return (
     <ExamFormPage
