@@ -19,7 +19,7 @@ export function ExamCreatePage() {
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
   if (!ctx.perms.create) return <PermissionDenied />
-  if (ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
+  if (ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || year.isLoading) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
   return <ExamFormPage ctx={ctx} mode="create" yearExams={year.data?.items ?? []} withMarks={new Set()} marksCount={0} prefill={search} />
 }
 

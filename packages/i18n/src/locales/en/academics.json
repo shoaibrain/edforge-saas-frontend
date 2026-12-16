@@ -2226,6 +2226,7 @@
     },
     "checks": {
       "name": "Has a name",
+      "duplicateName": "Another exam this year has this name",
       "type": "Type is in the exam pattern",
       "grades": "At least one grade",
       "dates": "Dates inside {{term}}",
@@ -2725,6 +2726,7 @@
         "summary_one": "The exam wasn't saved. Fix {{count}} thing first:",
         "summary_other": "The exam wasn't saved. Fix {{count}} things first:",
         "name": "Give the exam a name of 2 to 200 characters.",
+        "nameLong": "The name is {{value}} characters. Keep it to 200 or fewer.",
         "type": "Pick an exam type from the pattern.",
         "grades": "Pick at least one grade.",
         "missing": "Pick both days.",

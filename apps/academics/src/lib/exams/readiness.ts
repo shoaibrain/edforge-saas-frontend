@@ -29,6 +29,8 @@ export interface FormContext {
   term?: Term
   pattern: readonly string[]
   hasDefaultPolicy: boolean
+  /** Another exam this year has the same name: a warning, never a block (#1201 EX-003). */
+  duplicateName?: boolean
 }
 
 export type DateProblem = 'missing' | 'order' | 'outside' | null
@@ -60,6 +62,7 @@ export function formRules(d: ExamDraft, ctx: FormContext): FormRules {
   const outside = papersOutsideGrades(d.papers, d.grades)
   const checks: Check[] = [
     { id: 'name', status: nameOk ? 'ok' : 'error', key: 'name' },
+    ...(ctx.duplicateName ? [{ id: 'duplicate', status: 'warn' as const, key: 'duplicateName' }] : []),
     { id: 'type', status: typeOk ? 'ok' : 'error', key: 'type' },
     { id: 'grades', status: gradesOk ? 'ok' : 'error', key: 'grades' },
     { id: 'dates', status: dp ? 'error' : 'ok', key: 'dates', values: { term: ctx.term?.name ?? '' } },

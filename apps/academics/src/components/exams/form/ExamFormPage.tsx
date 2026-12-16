@@ -179,7 +179,10 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }))
   const term = ctx.terms.find((tm) => tm.id === draft.termId)
   const [gradingPolicyId, setGradingPolicyId] = useState<string | null>(exam?.gradingPolicyId ?? null)
-  const rules = formRules(draft, { term, pattern: ctx.pattern, hasDefaultPolicy: !ctx.policyMissing })
+  const duplicate = yearExams.some((e) => e.examId !== exam?.examId && e.examName.trim().toLowerCase() === draft.name.trim().toLowerCase())
+  const nameLength = draft.name.trim().length
+  const nameLong = nameLength > 200
+  const rules = formRules(draft, { term, pattern: ctx.pattern, hasDefaultPolicy: !ctx.policyMissing, duplicateName: duplicate })
   const dp = dateProblem(draft, term)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial.current)
 
@@ -264,7 +267,6 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     return { closedCount, totalDays: days.length, allClosed: days.length > 0 && closedCount === days.length }
   }, [calendarDays, draft.startDate, draft.endDate, dp])
 
-  const duplicate = yearExams.some((e) => e.examId !== exam?.examId && e.examName.trim().toLowerCase() === draft.name.trim().toLowerCase())
   const overlaps = findOverlaps({ examId: exam?.examId, startDate: draft.startDate, endDate: draft.endDate, gradeLevels: draft.grades }, yearExams)
   const secondFinal = draft.type === 'final' && yearExams.some((e) => e.examId !== exam?.examId && e.examType === 'final' && (e.gradeLevels ?? []).some((g) => draft.grades.includes(g)))
   const eligible = eligibleCourses(courses, draft.grades, draft.papers)
@@ -344,7 +346,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     ? [
         ...(!draft.type || !ctx.pattern.includes(draft.type) ? [{ fieldId: 'sec-type', message: k('errors.type') }] : []),
         ...(draft.grades.length === 0 ? [{ fieldId: 'sec-grades', message: k('errors.grades') }] : []),
-        ...(draft.name.trim().length < 2 ? [{ fieldId: 'exam-name', message: k('errors.name') }] : []),
+        ...(nameLength < 2 ? [{ fieldId: 'exam-name', message: k('errors.name') }] : nameLong ? [{ fieldId: 'exam-name', message: k('errors.nameLong', { value: formatNumber(nameLength) }) }] : []),
         ...(dp ? [{ fieldId: 'exam-start', message: dp === 'outside' ? k('errors.outside', { term: term?.name ?? '' }) : k(`errors.${dp}`) }] : []),
         ...(rules.checks.find((c) => c.id === 'parts')?.status === 'error' ? [{ fieldId: 'sec-subjects', message: k('errors.parts') }] : []),
       ]
@@ -813,8 +815,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               <Input
                 id="exam-name"
                 value={draft.name}
-                maxLength={200}
-                invalid={tried && draft.name.trim().length < 2}
+                invalid={(tried && nameLength < 2) || nameLong}
                 aria-describedby="exam-name-help"
                 onChange={(e) => {
                   setNameEdited(true)
@@ -822,7 +823,13 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 }}
               />
               <p id="exam-name-help" className="text-xs text-[rgb(var(--text-secondary))]">
-                {tried && draft.name.trim().length < 2 ? <span className="text-[rgb(var(--state-danger-fg))]">{k('errors.name')}</span> : k('nameHelp')}{' '}
+                {nameLong ? (
+                  <span className="text-[rgb(var(--state-danger-fg))]">{k('errors.nameLong', { value: formatNumber(nameLength) })}</span>
+                ) : tried && nameLength < 2 ? (
+                  <span className="text-[rgb(var(--state-danger-fg))]">{k('errors.name')}</span>
+                ) : (
+                  k('nameHelp')
+                )}{' '}
                 {suggestion && suggestion !== draft.name && (
                   <button
                     type="button"

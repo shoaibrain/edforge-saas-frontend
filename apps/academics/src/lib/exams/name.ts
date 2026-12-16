@@ -1,6 +1,6 @@
 /**
  * The exam-name suggestion (plan §4.2): "First Terminal Exam" from the term's
- * sequence for terminals, "{type} · {term}" otherwise, the year added for a
+ * place in the year for terminals, "{type} · {term}" otherwise, the year added for a
  * Final; never a name the year already has.
  */
 import type { Term } from './dates'
@@ -23,7 +23,7 @@ export function suggestExamName({
   termTypeCount,
 }: {
   type: string
-  term?: Pick<Term, 'name' | 'sequence'>
+  term?: Pick<Term, 'name' | 'sequence' | 'order'>
   yearLabel?: string
   existing: readonly string[]
   words: NameWords
@@ -34,8 +34,9 @@ export function suggestExamName({
   termTypeCount?: number
 }): string {
   let base: string
-  if (type === 'terminal' && term && words.ordinals[term.sequence - 1]) {
-    base = `${words.ordinals[term.sequence - 1]} ${words.typeLabel}`
+  const place = term ? (term.order ?? term.sequence) : 0
+  if (type === 'terminal' && term && words.ordinals[place - 1]) {
+    base = `${words.ordinals[place - 1]} ${words.typeLabel}`
   } else if (type === 'unit_test' || type === 'monthly_test') {
     const n = (termTypeCount ?? 0) + 1
     base = `${words.typeLabel} ${n}`

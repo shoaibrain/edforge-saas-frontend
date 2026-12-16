@@ -99,6 +99,22 @@ describe('dates', () => {
     expect(view.strip[0]!.exams.map((e) => e.examId).sort()).toEqual(['e1', 'e2'])
   })
 
+  it('folds a duplicate whose name differs only in case or spaces, and orders terms by date when a sequence is wrong (#1201)', () => {
+    const list = toTerms([
+      { termId: 'f1', name: 'Final Term', sequence: 1, startDate: '2026-11-01', endDate: '2026-12-20' } as never,
+      { termId: 'a', name: 'First Term', sequence: 1, startDate: '2026-04-14', endDate: '2026-07-15' } as never,
+      { termId: 'b', name: 'Second Term', sequence: 2, startDate: '2026-07-16', endDate: '2026-10-31' } as never,
+      { termId: 'f2', name: 'final term ', sequence: 3, startDate: '2026-11-01', endDate: '2026-12-20' } as never,
+    ])
+    expect(list.map((t) => [t.id, t.order])).toEqual([['a', 1], ['b', 2], ['f1', 3]])
+    expect(termById(list, 'f2')?.id).toBe('f1')
+  })
+
+  it('keeps the sequence as the order while it rises with the dates', () => {
+    const list = toTerms([{ termId: 'a', name: 'A', sequence: 1, startDate: '2026-04-14', endDate: '2026-07-15' } as never, { termId: 'c', name: 'C', sequence: 3, startDate: '2026-10-17', endDate: '2027-01-14' } as never])
+    expect(list.map((t) => t.order)).toEqual([1, 3])
+  })
+
   it('checks a range against the term and counts both ends', () => {
     expect(insideTerm('2026-12-06', '2026-12-14', terms[2]!)).toBe(true)
     expect(insideTerm('2026-10-10', '2026-10-20', terms[2]!)).toBe(false)
@@ -163,6 +179,11 @@ describe('name', () => {
     expect(suggestExamName({ type: 'terminal', term: terms[1], existing: [], words })).toBe('Second Terminal Exam')
     expect(suggestExamName({ type: 'terminal', term: terms[1], existing: ['second terminal exam'], words })).toBe('Second Terminal Exam (2)')
     expect(suggestExamName({ type: 'final', yearLabel: '2083', existing: [], words: { ...words, typeLabel: 'Final Exam' } })).toBe('Final Exam 2083')
+  })
+  it('names a terminal by the term chosen, not by a wrong stored sequence (#1201 EX-002)', () => {
+    const final = { id: 'f', name: 'Final Term', sequence: 1, order: 3, startDate: '2026-11-01', endDate: '2026-12-20' }
+    expect(suggestExamName({ type: 'terminal', term: final, existing: [], words })).toBe('Third Terminal Exam')
+    expect(suggestExamName({ type: 'terminal', term: { ...final, order: 1 }, existing: [], words })).toBe('First Terminal Exam')
   })
 })
 
@@ -256,6 +277,17 @@ describe('readiness', () => {
     expect(r.saveBlocked).toBe(false)
     expect(r.scheduleBlocked).toBe(true)
     expect(r.firstBlocking?.id).toBe('papers')
+  })
+  it('warns on a name another exam has, without blocking (#1201 EX-003)', () => {
+    const r = formRules(draft, { ...ctx, duplicateName: true })
+    expect(r.checks.find((c) => c.id === 'duplicate')).toMatchObject({ status: 'warn', key: 'duplicateName' })
+    expect(r.saveBlocked).toBe(false)
+    expect(r.firstBlocking?.id).toBe('papers')
+    expect(formRules(draft, ctx).checks.some((c) => c.id === 'duplicate')).toBe(false)
+  })
+  it('blocks saving a name over 200 characters (#1201 EX-006)', () => {
+    expect(formRules({ ...draft, name: 'x'.repeat(201) }, ctx).saveBlocked).toBe(true)
+    expect(formRules({ ...draft, name: 'x'.repeat(200) }, ctx).saveBlocked).toBe(false)
   })
   it('blocks saving with dates outside the term or a bad paper', () => {
     expect(formRules({ ...draft, startDate: '2026-10-01' }, ctx).saveBlocked).toBe(true)
