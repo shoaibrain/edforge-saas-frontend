@@ -3861,6 +3861,16 @@
         "payments": "Payments",
         "best": "most in {{month}}: {{amount}}",
         "none": "nothing collected yet this year"
+      },
+      "daily": {
+        "title": "Collected each day",
+        "titlePhone": "Collected, last {{n}} days",
+        "date": "Day",
+        "collected": "Collected",
+        "payments": "Payments",
+        "best": "most on {{day}}: {{amount}}",
+        "none": "nothing collected yet this year",
+        "total": "{{amount}} this year, shaded by day"
       }
     }
   },

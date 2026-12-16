@@ -24,6 +24,7 @@ import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { OverviewBand } from '../components/overview/OverviewBand'
 import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
 import { MethodsChart, MonthlyCollectionsChart, OwedByAgeChart } from '../components/overview/OverviewCharts'
+import { DailyCollectionsChart } from '../components/overview/DailyCollectionsChart'
 import { useFinanceOverview, type FinanceOverview } from '../components/overview/useFinanceOverview'
 import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
@@ -149,6 +150,7 @@ function OverviewBody({ data }: { data: FinanceOverview }) {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
         <div className="flex min-w-0 flex-col gap-4">
           {data.owed?.ok && <OwedByAgeChart owed={data.owed} short={data.currency.formatShort} />}
+          <DailyCollectionsChart data={data} />
           <MonthlyCollectionsChart data={data} />
           <MethodsChart data={data} />
         </div>

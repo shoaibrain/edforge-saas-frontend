@@ -269,7 +269,7 @@ export interface PaymentFilterDto {
 // DASHBOARD SUMMARY
 // ============================================================================
 
-export interface DashboardSummary extends Pick<SharedDashboardSummary, 'collectedPaymentCount'> {
+export interface DashboardSummary extends Pick<SharedDashboardSummary, 'collectedPaymentCount' | 'dailyCollections'> {
   totalInvoiced: number
   /**
    * Money received in the period by payment date (school day), net of
