@@ -1415,6 +1415,8 @@
     "rooms": {
       "caption": "{{year}} · {{n}} कक्षा, {{students}} विद्यार्थी",
       "captionNoYear": "{{n}} कक्षा, {{students}} विद्यार्थी",
+      "freeDay": "कक्षा छैन",
+      "unscheduled": "समयतालिकामा अझै छैन",
       "all": "सबै कक्षा",
       "line": "सेक्सन {{id}} · {{n}} विद्यार्थी",
       "lineNamed": "{{id}} · {{n}} विद्यार्थी",

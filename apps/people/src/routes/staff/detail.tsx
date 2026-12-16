@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { academicYearLabel, formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
-import { Tabs, Button, ConfirmSheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Tabs, Button, ConfirmSheet } from '@edforge/ui'
 import {
     User,
     Mail,
@@ -41,7 +41,6 @@ import {
     Edit2,
     Trash2,
     Loader2,
-    BookOpen,
     Phone,
     Heart,
 } from 'lucide-react'
@@ -75,6 +74,7 @@ import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/useP
 import { useActiveSchoolId } from '../../stores/app.store'
 import { DESKTOP_GROUP, DESKTOP_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
+import { ClassSchedule } from '../../components/profile/ClassSchedule'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
 import { SchoolRolesCard } from '../../components/profile/SchoolRolesCard'
@@ -577,6 +577,7 @@ function AssignmentsTab({
     teaching,
     yearName,
     schoolId,
+    schoolDays,
 }: {
     assignments: StaffAssignmentResponseDto[] | undefined
     isLoading: boolean
@@ -586,6 +587,7 @@ function AssignmentsTab({
     teaching: Teaching
     yearName?: string
     schoolId: string | null
+    schoolDays: readonly number[]
 }) {
     const { t, i18n } = useTranslation('people')
     const rooms = useMemo(() => {
@@ -785,70 +787,14 @@ function AssignmentsTab({
                         </div>
                     </div>
 
-                    {/* Sections grouped by school */}
-                    {Object.entries(
-                        rooms.reduce<Record<string, SectionData[]>>((acc, section) => {
-                            const key = schoolMap.get(section.schoolId) || section.schoolId || 'Unknown School'
-                            if (!acc[key]) acc[key] = []
-                            acc[key].push(section)
-                            return acc
-                        }, {})
-                    ).map(([schoolName, schoolSections]) => (
-                        <div key={schoolName}>
-                            <h4 className="text-xs font-medium text-[rgb(var(--text-tertiary))] mb-2 flex items-center gap-1.5">
-                                <BookOpen className="w-3.5 h-3.5" />
-                                {schoolName}
-                                <span className="font-normal">({schoolSections.length})</span>
-                            </h4>
-                            <div className="overflow-hidden rounded-lg border border-[rgb(var(--border-secondary))]">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="bg-[rgb(var(--background-tertiary))]">
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.course')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.section')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.period')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.room')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.enrolled')}</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody className="divide-y divide-[rgb(var(--border-secondary))]">
-                                        {schoolSections.map((section) => (
-                                            <TableRow
-                                                key={section.sectionId}
-                                                className="border-0 bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-                                            >
-                                                <TableCell className="px-3 py-2">
-                                                    <p className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
-                                                        {section.courseName || '\u2014'}
-                                                    </p>
-                                                    {section.courseCode && (
-                                                        <p className="text-xs text-[rgb(var(--text-tertiary))]">{section.courseCode}</p>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2">
-                                                    <p className="text-sm text-[rgb(var(--text-secondary))]">
-                                                        {section.sectionName || section.sectionNumber}
-                                                    </p>
-                                                    {section.sectionName && (
-                                                        <p className="text-xs text-[rgb(var(--text-tertiary))]">#{section.sectionNumber}</p>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
-                                                    {section.periodName || '\u2014'}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
-                                                    {section.locationRoomNumber || '\u2014'}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
-                                                    {section.currentEnrollment} / {section.maxEnrollment}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </div>
-                    ))}
+                    <ClassSchedule
+                        rooms={rooms.map((r) => {
+                            const c = teaching.classrooms.find((x) => x.sectionId === r.sectionId)
+                            return c ? { classroom: c, periodName: r.periodName, roomNumber: r.locationRoomNumber, enrolled: r.currentEnrollment, capacity: r.maxEnrollment, support: !!c.primaryTeacherId && c.primaryTeacherId !== staffId } : null
+                        }).filter((r): r is NonNullable<typeof r> => r !== null)}
+                        schoolId={schoolId}
+                        schoolDays={schoolDays}
+                    />
                 </motion.div>
             ) : null}
             {confirmSheet}
@@ -1234,7 +1180,7 @@ function DesktopStaffDetail() {
                                 </Button>
                             </div>
                         )}
-                        <AssignmentsTab assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
+                        <AssignmentsTab schoolDays={schoolDays} assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
                     </div>
                 )}
                 {shown === 'records' && (
