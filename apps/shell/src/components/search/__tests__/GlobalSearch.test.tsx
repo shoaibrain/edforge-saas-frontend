@@ -23,6 +23,7 @@ vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknow
 vi.mock('../../../hooks/useSecureNavItems', () => ({
   useSecureNavItems: (items: Array<{ id: string }>) => items.filter((i) => !state.hidden.includes(i.id)),
 }))
+vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({ activeSchool: { name: 'Scoggins Middle School' } }) }))
 vi.mock('../../../hooks/useTextEntryFocused', () => ({ useTextEntryFocused: () => false }))
 vi.mock('../useSearchRecords', () => ({ MIN_RECORD_QUERY: 2, useSearchRecords: () => state.records }))
 
@@ -100,17 +101,27 @@ describe('GlobalSearch', () => {
     await vi.waitFor(() => expect(screen.getByText('Stuti Rai')).toBeInTheDocument())
     await userEvent.keyboard('{Enter}')
     expect(navigate).toHaveBeenCalledWith({ to: '/academics/students/s1' })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     act(() => useGlobalSearch.getState().setOpen(true))
     expect(await screen.findByText('Recent')).toBeInTheDocument()
     expect(screen.getByText('Stuti Rai')).toBeInTheDocument()
+  })
+
+  it('teaches what it finds with one example at a time until a word is typed', async () => {
+    render(<GlobalSearch />)
+    act(() => useGlobalSearch.getState().setOpen(true))
+    const input = await screen.findByRole('combobox')
+    expect(screen.getByText('Try')).toBeInTheDocument()
+    expect(screen.getByText('a student’s name')).toBeInTheDocument()
+    await userEvent.type(input, 'a')
+    expect(screen.queryByText('a student’s name')).toBeNull()
   })
 
   it('says plainly when nothing matches', async () => {
     render(<GlobalSearch />)
     act(() => useGlobalSearch.getState().setOpen(true))
     await userEvent.type(await screen.findByRole('combobox'), 'zzqx')
-    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Nothing matches “zzqx”'))
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Nothing called “zzqx” at Scoggins Middle School. Try a name, an SR number or an invoice number.'))
   })
 
   it('never offers a place the sidebar hides', async () => {
