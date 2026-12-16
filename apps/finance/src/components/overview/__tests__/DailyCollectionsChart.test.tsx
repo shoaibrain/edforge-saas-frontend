@@ -12,8 +12,8 @@ import { DailyCollectionsChart } from '../DailyCollectionsChart'
 import type { FinanceOverview } from '../useFinanceOverview'
 
 const day = (date: string, collected: number) => ({ date, collected, paymentCount: collected > 0 ? 1 : 0, byMethod: { cash: collected, bank: 0, cheque: 0, wallet: 0 } })
-const data = (days?: ReturnType<typeof day>[]) =>
-  ({ server: days ? { dailyCollections: days } : {}, currency: { formatShort: (n: number) => `Rs ${n}` } }) as unknown as FinanceOverview
+const data = (days?: ReturnType<typeof day>[], calendarSystem = 'gregorian') =>
+  ({ server: days ? { dailyCollections: days } : {}, settings: { calendarSystem }, currency: { formatShort: (n: number) => `Rs ${n}` } }) as unknown as FinanceOverview
 
 afterEach(() => {
   cleanup()
@@ -38,5 +38,18 @@ describe('DailyCollectionsChart', () => {
     render(<DailyCollectionsChart data={data([day('2026-12-01', 100), day('2026-12-02', 400)])} />)
     expect(screen.getByText('overviewPage.charts.daily.titlePhone')).toBeInTheDocument()
     expect(document.querySelector('[data-heat]')).toBeNull()
+  })
+
+  it('reads days in Bikram Sambat on a BS school', () => {
+    render(<DailyCollectionsChart data={data([day('2026-12-16', 100), day('2026-12-17', 50)], 'bikram_sambat')} />)
+    expect(screen.getAllByText(/Poush/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^Dec 16/)).toBeNull()
+    expect(document.querySelector('[data-heat="4"]')).not.toBeNull()
+  })
+
+  it('numbers phone columns by the BS day on a BS school', () => {
+    h.phone = true
+    render(<DailyCollectionsChart data={data([day('2026-12-16', 100)], 'bikram_sambat')} />)
+    expect(screen.getAllByText('1').length).toBeGreaterThan(0)
   })
 })

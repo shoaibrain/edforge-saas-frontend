@@ -3864,7 +3864,8 @@
       },
       "daily": {
         "title": "Collected each day",
-        "titlePhone": "Collected, last {{n}} days",
+        "titlePhone_one": "Collected, last {{count}} day",
+        "titlePhone_other": "Collected, last {{count}} days",
         "date": "Day",
         "collected": "Collected",
         "payments": "Payments",

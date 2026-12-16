@@ -123,6 +123,8 @@ describe('the shift of each grade group', () => {
     const list = screen.getByText('Shift for each grade group').closest('section') ?? document.body
     expect(within(list as HTMLElement).getByText('Morning shift')).toBeInTheDocument()
     expect(within(list as HTMLElement).getByText('Day shift')).toBeInTheDocument()
+    expect(within(list as HTMLElement).getByText('Grade 1, Grade 2')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('wizard.')
   })
 
   it('shows no shift list when the day has no graded shifts', () => {

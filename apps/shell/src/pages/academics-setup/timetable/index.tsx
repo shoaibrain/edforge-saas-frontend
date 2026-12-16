@@ -58,6 +58,7 @@ export default function SchoolTimetablePage() {
 
 export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: MobilePageBack }) {
   const { t, i18n } = useTranslation('scheduling')
+  const { t: ts } = useTranslation('settings')
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
   // Any day, not only today (#1051): `?date=` in the URL, so a chosen day survives a reload or a shared link.
@@ -69,8 +70,8 @@ export function SchoolTimetable({ schoolId, back }: { schoolId: string; back: Mo
   const profile = useShiftProfile(schoolId, day)
   const gradeNames = useSchoolEnabledGradeOptions(schoolId)
   const shifts = useMemo(
-    () => shiftRows(profile.data).map((row) => ({ ...row, label: row.grades.map((g) => ownGradeName(gradeNames.labels, g, i18n.language) ?? gradeLabel(t, g)).join(', ') })),
-    [profile.data, gradeNames.labels, i18n.language, t],
+    () => shiftRows(profile.data).map((row) => ({ ...row, label: row.grades.map((g) => ownGradeName(gradeNames.labels, g, i18n.language) ?? gradeLabel(ts, g)).join(', ') })),
+    [profile.data, gradeNames.labels, i18n.language, ts],
   )
   const n = (value: number) => localDigits(value, i18n.language)
   const clock = (time: string) => clock12(time, i18n.language)

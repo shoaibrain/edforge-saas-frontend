@@ -4,7 +4,7 @@
  * share the cache; Day adds the year's ledger for "School day 170 of 274".
  * 768–1023 and phones get the compact week (N12).
  */
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { DayView, WeekView, type CalendarEvent } from '@edforge/ui'
 import type { DayStatus, LayeredEvent } from '../../lib/calendar/source'
 import type { MonthData } from '../../lib/calendar/useCalendarRanges'
@@ -25,9 +25,11 @@ export interface AgendaPaneProps {
   compact: boolean
   onSelectDay: (day: string) => void
   onSelectEvent: (event: CalendarEvent) => void
+  /** Day only: the caller's classes that day (#1245). */
+  classes?: ReactNode
 }
 
-export default function AgendaPane({ mode, day, week, months, yearDays, today, daysOff, compact, onSelectDay, onSelectEvent }: AgendaPaneProps) {
+export default function AgendaPane({ mode, day, week, months, yearDays, today, daysOff, compact, onSelectDay, onSelectEvent, classes }: AgendaPaneProps) {
   const text = usePageText()
   const { events, days } = useMemo(() => {
     const seen = new Set<string>()
@@ -48,14 +50,17 @@ export default function AgendaPane({ mode, day, week, months, yearDays, today, d
 
   if (mode === 'day') {
     return (
-      <DayView
-        day={day}
-        today={today}
-        events={events}
-        status={dayStatus(day, known, events, text, year)}
-        onSelectEvent={onSelectEvent}
-        className="px-5 py-2 phone:px-0"
-      />
+      <>
+        <DayView
+          day={day}
+          today={today}
+          events={events}
+          status={dayStatus(day, known, events, text, year)}
+          onSelectEvent={onSelectEvent}
+          className="px-5 py-2 phone:px-0"
+        />
+        {classes}
+      </>
     )
   }
 

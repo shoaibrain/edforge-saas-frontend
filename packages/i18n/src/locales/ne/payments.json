@@ -3864,7 +3864,8 @@
       },
       "daily": {
         "title": "दैनिक उठेको रकम",
-        "titlePhone": "उठेको रकम, पछिल्ला {{n}} दिन",
+        "titlePhone_one": "उठेको रकम, पछिल्लो {{count}} दिन",
+        "titlePhone_other": "उठेको रकम, पछिल्ला {{count}} दिन",
         "date": "दिन",
         "collected": "उठेको",
         "payments": "भुक्तानी",
