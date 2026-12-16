@@ -148,4 +148,14 @@ describe('CalendarGrid', () => {
     const zeros = Array.from(buttons).filter((b) => (b as HTMLElement).tabIndex === 0)
     expect(zeros).toHaveLength(1)
   })
+
+  it('prints the AD day beneath the BS day only when asked', () => {
+    const days = makeCells(7)
+    const { container, unmount } = render(<CalendarGrid days={days} density="month" label="Month" />)
+    expect(container.querySelector('[data-ad-day]')).toBeNull()
+    unmount()
+    const { container: withAd } = render(<CalendarGrid days={days} density="month" label="Month" adBeneath />)
+    const first = withAd.querySelector('[data-ad-day]')
+    expect(first?.textContent).toBe('13')
+  })
 })

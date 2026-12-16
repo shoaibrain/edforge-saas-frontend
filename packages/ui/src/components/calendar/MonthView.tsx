@@ -235,7 +235,7 @@ export function MonthView({
                       closure?.provisional && PROVISIONAL_CLASSES,
                     )}
                   >
-                    <div className="flex items-start justify-between gap-1 px-1">
+                    <div className="flex flex-col items-start px-1">
                       <button
                         type="button"
                         data-bs={`${c.bs.year}-${c.bs.month}-${c.bs.day}`}
@@ -266,7 +266,7 @@ export function MonthView({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'whitespace-nowrap pt-1.5 tabular-nums',
+                          'whitespace-nowrap px-1 tabular-nums',
                           small,
                           c.inMonth ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--cal-outside-text))]',
                         )}

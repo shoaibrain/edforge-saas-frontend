@@ -130,6 +130,7 @@ export default function MonthPane({ month, data, today, selected, daysOff, phone
       <CalendarGrid
         days={gridDays}
         density={folded ? 'week' : 'month'}
+        adBeneath
         label={title}
         today={today}
         daysOff={daysOff}

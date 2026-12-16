@@ -25,6 +25,8 @@ export interface CalendarGridProps {
   edgeLabel?: (day: CalendarCell) => string | undefined
   /** Which numeral the heat cells print: the BS day (default) or the AD day of month. */
   numeral?: 'bs' | 'ad'
+  /** Month density: print the AD day of month in small type beneath the BS day (#1222). */
+  adBeneath?: boolean
 }
 
 const DOT_COLOR: Record<GridMark, string> = {
@@ -62,6 +64,7 @@ export function CalendarGrid(props: CalendarGridProps) {
     dayLabel,
     edgeLabel,
     numeral = 'bs',
+    adBeneath = false,
   } = props
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -392,6 +395,11 @@ export function CalendarGrid(props: CalendarGridProps) {
                       )}
                     >
                       {day.bs.day}
+                    </span>
+                  )}
+                  {adBeneath && !isFull && !edgeLabel?.(day) && (
+                    <span aria-hidden="true" data-ad-day className="text-phone-footnote leading-none tabular-nums text-[rgb(var(--text-tertiary))]">
+                      {Number(day.ad.slice(-2))}
                     </span>
                   )}
                   {edgeLabel?.(day) && (

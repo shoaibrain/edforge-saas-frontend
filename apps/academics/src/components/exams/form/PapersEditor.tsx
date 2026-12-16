@@ -57,7 +57,7 @@ export interface PapersEditorProps {
   serverWarnings?: ReadonlyMap<string, readonly ExamCourseWarning[]>
 }
 
-const NUM = 'w-16 text-right tabular-nums'
+const NUM = 'w-16 phone:w-20 text-right tabular-nums'
 
 const BAND_ACCENT: Record<GradeGroup, string> = {
   pre: 'border-l-4 border-l-[rgb(var(--tint-gold-border))] bg-[rgb(var(--tint-gold-bg)/0.25)]',
@@ -273,11 +273,11 @@ export function PapersEditor({
                   )
                 })}
               </select>
-              <span className="inline-flex items-center gap-1">
+              <span className="flex w-full items-center gap-1">
                 <Input
                   size="sm"
                   type="time"
-                  className="w-28"
+                  className="w-32 phone:w-auto phone:flex-1"
                   disabled={dis || !p.sittingDate}
                   value={p.startTime ?? ''}
                   aria-label={k('startAria', { name: p.courseName })}
@@ -288,7 +288,7 @@ export function PapersEditor({
                 <Input
                   size="sm"
                   type="time"
-                  className="w-28"
+                  className="w-32 phone:w-auto phone:flex-1"
                   disabled={dis || !p.sittingDate}
                   value={p.endTime ?? ''}
                   aria-label={k('endAria', { name: p.courseName })}
@@ -306,7 +306,7 @@ export function PapersEditor({
           <span className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('full')}</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="flex items-center gap-2">
-              {p.split && <span className="w-20 text-sm text-[rgb(var(--text-secondary))]">{k('theory')}</span>}
+              {p.split && <span className="w-20 phone:w-16 text-sm text-[rgb(var(--text-secondary))]">{k('theory')}</span>}
           <span className="inline-flex items-center gap-1">
             <Input
               size="sm"
@@ -341,7 +341,7 @@ export function PapersEditor({
             </span>
             {p.split && (
               <span className="flex items-center gap-2">
-                <span className="w-20 text-sm text-[rgb(var(--text-secondary))]">{k('practical')}</span>
+                <span className="w-20 phone:w-16 text-sm text-[rgb(var(--text-secondary))]">{k('practical')}</span>
             <span className="inline-flex items-center gap-1">
               <Input
                 size="sm"
@@ -534,7 +534,7 @@ export function PapersEditor({
                   )}
                 </div>
 
-                <ul className="m-0 grid list-none gap-3 p-3 lg:grid-cols-2">
+                <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 phone:gap-2 phone:p-2 lg:grid-cols-2">
                   {bandCourses.map((c) => {
                     const p = paperByCourseId.get(c.courseId)
                     const hasMarks = !!p?.examCourseId && withMarks.has(p.examCourseId)
@@ -565,7 +565,7 @@ export function PapersEditor({
                       )
                     }
                     return (
-                      <li key={p.key} className="flex gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-3">
+                      <li key={p.key} className="flex min-w-0 gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-3 phone:gap-2 phone:p-2.5">
                         <input
                           type="checkbox"
                           checked
@@ -584,11 +584,11 @@ export function PapersEditor({
           })}
 
           {outsidePapers.length > 0 && (
-            <ul className="m-0 grid list-none gap-3 rounded-2xl border border-[rgb(var(--state-danger-border)/0.5)] bg-[rgb(var(--background-secondary))] p-3 lg:grid-cols-2">
+            <ul className="m-0 grid list-none grid-cols-1 gap-3 phone:gap-2 phone:p-2 rounded-2xl border border-[rgb(var(--state-danger-border)/0.5)] bg-[rgb(var(--background-secondary))] p-3 lg:grid-cols-2">
               {outsidePapers.map((p) => {
                 const hasMarks = !!p.examCourseId && withMarks.has(p.examCourseId)
                 return (
-                  <li key={p.key} className="flex gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-3">
+                  <li key={p.key} className="flex min-w-0 gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] p-3 phone:gap-2 phone:p-2.5">
                     <input
                       type="checkbox"
                       checked

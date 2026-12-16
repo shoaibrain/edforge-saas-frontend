@@ -205,7 +205,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
 
   return (
     <div
-      className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-2 w-80 phone:w-[min(22rem,calc(100vw-1rem))] ${className || ''}`}
+      className={`bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl shadow-popover p-2 w-80 phone:w-[min(22rem,calc(100vw-1rem))] phone:p-1 ${className || ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Bikram Sambat calendar: ${bsMonthName(viewMonth, bsLocale)} ${viewYear}`}
@@ -432,10 +432,12 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
     const rect = triggerRef.current.getBoundingClientRect()
     const spaceBelow = window.innerHeight - rect.bottom
     const openAbove = spaceBelow < 320
+    // The panel is 20rem, or on a phone up to 22rem and never wider than the screen less 1rem; keep 8px clear on both sides.
+    const width = window.innerWidth < 768 ? Math.min(352, window.innerWidth - 16) : 320
 
     return {
       position: 'fixed',
-      left: Math.min(rect.left, window.innerWidth - 336), // 320px picker + 16px margin
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
       top: openAbove ? undefined : rect.bottom + 4,
       bottom: openAbove ? window.innerHeight - rect.top + 4 : undefined,
       zIndex: 9999,
