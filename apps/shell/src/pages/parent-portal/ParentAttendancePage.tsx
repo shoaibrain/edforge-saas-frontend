@@ -19,7 +19,7 @@ import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
 import { buildHeatmapDays } from '../portal-shared/heatmap'
 import { weekendDays } from '../portal-shared/insights'
-import { formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
+import { adToBS, bsMonthName, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // COMPONENT
@@ -67,12 +67,19 @@ function ParentAttendanceContent({
     const [y, m] = heatmapMonth.split('-').map(Number)
     const start = new Date(Date.UTC(y, m - 1, 1))
     const endDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
-    return {
-      startDate: `${heatmapMonth}-01`,
-      endDate: `${heatmapMonth}-${String(endDay).padStart(2, '0')}`,
-      monthLabel: new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start),
-    }
-  }, [heatmapMonth])
+    const first = `${heatmapMonth}-01`
+    const last = `${heatmapMonth}-${String(endDay).padStart(2, '0')}`
+    const adLabel = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start)
+    const bsA = adToBS(first)
+    const bsB = adToBS(last)
+    const bsLabel =
+      settings?.calendarSystem === 'bikram_sambat' && bsA && bsB
+        ? bsA.month === bsB.month
+          ? `${bsMonthName(bsA.month)} ${bsA.year}`
+          : `${bsMonthName(bsA.month)} – ${bsMonthName(bsB.month)} ${bsB.year}`
+        : null
+    return { startDate: first, endDate: last, monthLabel: bsLabel ? `${adLabel} · ${bsLabel}` : adLabel }
+  }, [heatmapMonth, settings?.calendarSystem])
 
   const { data: summary, isLoading: summaryLoading } =
     usePortalAttendanceSummary(studentId, schoolId, { academicYearId: yearId })
