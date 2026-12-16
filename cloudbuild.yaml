@@ -45,7 +45,7 @@ steps:
       - '-c'
       - |
         corepack enable
-        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck && pnpm check:icons && pnpm turbo lint && pnpm lint:test-collection && pnpm vitest run --maxWorkers=2 --testTimeout=15000'
+        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck --concurrency=2 && pnpm check:icons && pnpm turbo lint --concurrency=2 && pnpm lint:test-collection && pnpm vitest run --maxWorkers=2 --testTimeout=15000'
 
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
     id: 'playwright-e2e'
