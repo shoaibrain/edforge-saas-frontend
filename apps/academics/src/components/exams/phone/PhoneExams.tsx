@@ -147,7 +147,9 @@ export function PhoneExams() {
               ? [e.publishedAt ? t('phoneLists.exams.publishedOn', { date: format(e.publishedAt, 'monthDay') }) : formatRange(e.startDate, e.endDate, 'monthDay'), subjects(e)].filter(Boolean).join(' · ')
               : e.status === 'in_progress'
                 ? [formatRange(e.startDate, e.endDate, 'monthDay'), subjects(e)].filter(Boolean).join(' · ')
-                : formatRange(e.startDate, e.endDate, 'monthDay')
+                : (e.status === 'draft' || e.status === 'scheduled') && e.endDate < ctx.today
+                  ? warn(t('phoneLists.exams.passedOn', { range: formatRange(e.startDate, e.endDate, 'monthDay') }))
+                  : formatRange(e.startDate, e.endDate, 'monthDay')
     return (
       <ListRow
         key={e.examId}
@@ -159,13 +161,19 @@ export function PhoneExams() {
       />
     )
   }
+  // A draft or scheduled exam whose last day has passed is not coming up (#1244): it heads the list so it gets new dates or is deleted.
+  const passed = (e: ExamResponseDto) => (e.status === 'draft' || e.status === 'scheduled') && e.endDate < ctx.today
+  const stale = rows.filter(passed).sort((a, b) => b.endDate.localeCompare(a.endDate))
   // The same stages as the desktop list (S8-07).
-  const byStage = EXAM_STAGES.map((stage) => ({
-    ...stage,
-    rows: rows
-      .filter((e) => (stage.statuses as readonly string[]).includes(e.status))
-      .sort((a, b) => (stage.key === 'published' ? b.endDate.localeCompare(a.endDate) : a.startDate.localeCompare(b.startDate))),
-  })).filter((stage) => stage.rows.length > 0)
+  const byStage = [
+    ...(stale.length > 0 ? [{ key: 'passed', label: 'phoneLists.exams.datesPassed', statuses: [] as readonly string[], rows: stale }] : []),
+    ...EXAM_STAGES.map((stage) => ({
+      ...stage,
+      rows: rows
+        .filter((e) => (stage.statuses as readonly string[]).includes(e.status) && !passed(e))
+        .sort((a, b) => (stage.key === 'published' ? b.endDate.localeCompare(a.endDate) : a.startDate.localeCompare(b.startDate))),
+    })),
+  ].filter((stage) => stage.rows.length > 0)
 
   const term = view.term
   const listName = t('phoneLists.exams.list')
