@@ -76,6 +76,7 @@ import type { CourseResponseDto, CreateCourseDto, UpdateCourseDto } from '../../
 import type { CourseRuleIssue, CourseStandardIds, GradeSectionCount } from '../../../types/wave1'
 import { SubjectChip } from '../SubjectChip'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
+import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { MaterialsList, ObjectivesInput } from './CourseExtras'
 import { CourseImpactNote, CurriculumPlacement, RuleIssues } from './CourseRuleNotes'
 import { CourseStandardsPicker } from './CourseStandardsPicker'
@@ -164,18 +165,19 @@ export function CourseFormPage(props: CourseFormPageProps) {
   const allowed = props.mode === 'create' ? perms.create : perms.edit
   if (!allowed) {
     // Read-only roles reach this page by URL: say so instead of a form whose
-    // save the server refuses.
+    // save the server refuses. An edit page keeps its edit title.
+    const course = props.mode === 'edit' ? props.course : undefined
+    const name = course?.courseName?.trim() || course?.courseCode?.trim()
     return (
-      <div className="mx-auto w-full max-w-3xl px-6 py-6">
-        <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
-          {props.mode === 'create'
-            ? t('curriculumModule.coursePage.createTitle')
-            : props.course?.courseName ?? t('curriculumModule.coursePage.createTitle')}
-        </h1>
-        <InlineAlert variant="info" className="mt-4">
-          {t('curriculumModule.coursePage.readOnly')}
-        </InlineAlert>
-      </div>
+      <ReadOnlyFormNotice
+        title={name ? t('curriculumModule.coursePage.editTitle', { name }) : t('curriculumModule.coursePage.createTitle')}
+        message={t('curriculumModule.coursePage.readOnly')}
+        back={
+          course
+            ? { label: t('curriculumModule.coursePage.backToCourse'), href: `/curriculum/${course.courseId}` }
+            : { label: t('curriculumModule.coursePage.backToCurriculum'), href: '/curriculum?tab=courses' }
+        }
+      />
     )
   }
   return <CourseForm {...props} />

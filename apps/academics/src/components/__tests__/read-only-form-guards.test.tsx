@@ -17,7 +17,7 @@ vi.mock('@edforge/abac', async (importOriginal) => ({
 }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  Link: ({ children }: { children: ReactNode }) => <a href="/students">{children}</a>,
+  Link: ({ children, to }: { children: ReactNode; to?: string }) => <a href={to ?? '/students'}>{children}</a>,
   useNavigate: () => vi.fn(),
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))
@@ -31,7 +31,9 @@ afterEach(cleanup)
 describe('read-only roles see why, not a form', () => {
   it('Edit classroom', () => {
     render(<ClassroomFormPage mode="edit" section={{ sectionId: 'sec-1', sectionName: 'Grade 9 A' } as never} />)
-    expect(screen.getByRole('heading', { name: 'Grade 9 A' })).toBeInTheDocument()
+    // An edit page keeps its edit title, never "Add classroom", and has one way back.
+    expect(screen.getByRole('heading', { name: 'Edit Grade 9 A' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to classroom/i })).toHaveAttribute('href', '/classrooms/sec-1')
     expect(screen.getByText(/can't change it/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument()
   })
@@ -44,13 +46,16 @@ describe('read-only roles see why, not a form', () => {
 
   it('Edit course', () => {
     render(<CourseFormPage mode="edit" course={{ courseId: 'c-1', courseName: 'Mathematics' } as never} />)
-    expect(screen.getByRole('heading', { name: 'Mathematics' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Edit Mathematics' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Add course' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to course/i })).toHaveAttribute('href', '/curriculum/c-1')
     expect(screen.getByText(/can't add or change courses/)).toBeInTheDocument()
   })
 
   it('Import students', () => {
     render(<ImportStudentsPage />)
     expect(screen.getByText('Only school admins can admit students.')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /students/i })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /choose/i })).not.toBeInTheDocument()
   })
 })
