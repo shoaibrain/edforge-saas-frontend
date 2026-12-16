@@ -116,13 +116,17 @@ function ByGrade({ grades, phone }: { grades: GradeToday[]; phone: boolean }) {
       </section>
     )
   }
-  // Two lists, Nursery down the first: side by side from 1024 px, so 13 grades fit one screen.
+  // Two lists, Nursery down the first, side by side once the panel itself is wide enough
+  // (a container query, not the viewport): beside Follow up the panel is half the page,
+  // and two quarter-width lists broke "Grade 1" over two lines.
   const half = Math.ceil(grades.length / 2)
   return (
     <OverviewPanel title={title}>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {list(grades.slice(0, half))}
-        {grades.length > half && list(grades.slice(half))}
+      <div className="@container">
+        <div className="grid gap-4 @2xl:grid-cols-2">
+          {list(grades.slice(0, half))}
+          {grades.length > half && list(grades.slice(half))}
+        </div>
       </div>
     </OverviewPanel>
   )

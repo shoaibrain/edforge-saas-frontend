@@ -82,13 +82,13 @@ export interface OverviewLinksProps {
   className?: string
 }
 
-/** A quiet row of links (round 4 `lrow`): a small uppercase name, then one pill per page. */
+/** A quiet row of links (round 4 `lrow`): a short name, then one pill per page. */
 export function OverviewLinks({ label, items, className }: OverviewLinksProps) {
   const kit = useKitText()
   const id = useId()
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <span id={id} className="mr-1 text-xs font-bold uppercase tracking-[0.06em] text-[rgb(var(--text-tertiary))]">
+      <span id={id} className="mr-1 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
         {label}
       </span>
       <ul aria-labelledby={id} className="m-0 flex list-none flex-wrap gap-2 p-0">

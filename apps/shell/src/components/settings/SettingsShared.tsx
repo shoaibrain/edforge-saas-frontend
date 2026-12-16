@@ -135,7 +135,7 @@ export function SettingsCard({
         <div className={cn('flex flex-col gap-4 px-5.5 pb-5 pt-4 phone:px-4', bodyClassName)}>{children}</div>
       )}
       {footer && (
-        <div className="flex items-center gap-2.5 border-t border-[rgb(var(--border-secondary))] px-5.5 py-3 text-sm text-[rgb(var(--text-tertiary))]">
+        <div className="flex items-center gap-2.5 border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] px-5.5 py-3 text-sm text-[rgb(var(--text-tertiary))]">
           {footer}
         </div>
       )}
@@ -166,7 +166,7 @@ export function SettingsRow({ icon: Icon, title, description, action, stacked, c
       role="group"
       aria-labelledby={titleId}
       className={cn(
-        'grid items-center gap-4 border-t border-[rgb(var(--border-secondary))] py-3.5 first:border-t-0 first:pt-1',
+        'grid items-center gap-4 border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] py-3.5 first:border-t-0 first:pt-1',
         // Phones stack the control under its label, so nothing squeezes beside the text.
         stacked ? 'grid-cols-1 gap-2.5' : 'grid-cols-[minmax(0,1fr)_auto] phone:grid-cols-1 phone:gap-2.5',
         className,

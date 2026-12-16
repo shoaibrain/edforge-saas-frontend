@@ -78,7 +78,11 @@ export function AccessPulse({
       head={
         <>
           {tenantName && <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>}
-          <span>· {counts ? t('usersAccess.pulse.head', { count: counts.people }) : t('usersAccess.pulse.headUncounted')}</span>
+          <span>
+            {/* The dot separates the name from the count; with no name it led the line on its own. */}
+            {tenantName && <span aria-hidden="true">· </span>}
+            {counts ? t('usersAccess.pulse.head', { count: counts.people }) : t('usersAccess.pulse.headUncounted')}
+          </span>
         </>
       }
     >
