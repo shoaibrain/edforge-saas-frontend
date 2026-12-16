@@ -26,11 +26,8 @@ import {
   Button,
   Checkbox,
   ChipsShowing,
-  FilterChips,
   Flag,
   InlineAlert,
-  ListKey,
-  ListKeyTerm,
   ListState,
   Pager,
   ListToolbar,
@@ -56,7 +53,6 @@ import {
   useListUrlState,
   useQuickLook,
   visibleFields,
-  type FilterChip,
   type ListSearch,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -446,6 +442,18 @@ export function ClassroomsTab() {
         onRemoveChip={() => undefined}
         controls={
           <>
+            {todayKind === 'school' && rows.length > 0 && (
+              <PillSelect
+                label={t('school.classrooms.todayFilter')}
+                value={preset ?? ''}
+                active={!!preset}
+                onChange={(v) => setFilter('today', v || undefined)}
+                options={[
+                  { value: '', label: t('school.classrooms.allGrades'), count: formatNumber(base.length) },
+                  ...TODAY_PRESETS.map((p) => ({ value: p, label: t(`school.classrooms.preset.${p}`), count: formatNumber(presetCount(p)) })),
+                ]}
+              />
+            )}
             <PillSelect
               label={t('school.classrooms.teacher')}
               value={teacherId ?? ''}
@@ -490,16 +498,6 @@ export function ClassroomsTab() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        {todayKind === 'school' && rows.length > 0 && (
-          <FilterChips
-            label={t('school.classrooms.todayFilter')}
-            chips={[
-              { id: '', label: t('school.classrooms.allGrades'), count: formatNumber(base.length), pressed: !preset },
-              ...TODAY_PRESETS.map<FilterChip>((p) => ({ id: p, label: t(`school.classrooms.preset.${p}`), count: formatNumber(presetCount(p)), pressed: preset === p })),
-            ]}
-            onPick={(id) => setFilter('today', !id || preset === id ? undefined : id)}
-          />
-        )}
         <ChipsShowing>
           <span aria-live="polite" className="text-sm text-[rgb(var(--text-secondary))]">
             {filterOn ? t('school.classrooms.showingSome', { shown: shown.length, total: inStatus.length }) : t('school.classrooms.showingAll', { count: shown.length })}
@@ -511,40 +509,6 @@ export function ClassroomsTab() {
           )}
         </ChipsShowing>
       </div>
-
-      {rows.length > 0 && (
-        <ListKey
-          items={[
-            <>
-              <ListKeyTerm>{t('school.key.today')}</ListKeyTerm>
-              {LEGEND_TODAY.map((x) => (
-                <span key={x.key} className={cn('inline-flex h-6 items-center rounded-md px-2 font-semibold', x.cls)}>
-                  {t(`school.key.${x.key}`)}
-                </span>
-              ))}
-            </>,
-            ...(view === 'cards'
-              ? [
-                  <>
-                    <ListKeyTerm>{t('school.key.seats')}</ListKeyTerm>
-                    {LEGEND_SEATS.map((x) => (
-                      <span key={x.key} className="inline-flex items-center gap-1.5">
-                        <i className={cn('block h-1.5 w-4 rounded-full', x.cls)} aria-hidden="true" />
-                        {t(`school.key.${x.key}`)}
-                      </span>
-                    ))}
-                  </>,
-                ]
-              : []),
-            <>
-              <ListKeyTerm>{termName}</ListKeyTerm>
-              <span className="font-semibold text-[rgb(var(--text-primary))]">{t('school.key.average')}</span>
-              <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.key.blanks')}</span>
-              <span className="font-medium">{t('school.key.noMarks')}</span>
-            </>,
-          ]}
-        />
-      )}
 
       {year && <GradeMismatches schoolId={schoolId} yearId={year.yearId} t={t} />}
 
@@ -753,19 +717,6 @@ function GradeMismatches({ schoolId, yearId, t }: { schoolId: string; yearId: st
     </InlineAlert>
   )
 }
-
-const LEGEND_TODAY: { key: string; cls: string }[] = [
-  { key: 'taken', cls: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
-  { key: 'inProgressKey', cls: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
-  { key: 'notTaken', cls: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' },
-  { key: 'off', cls: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
-]
-
-const LEGEND_SEATS: { key: string; cls: string }[] = [
-  { key: 'filling', cls: 'bg-[rgb(var(--tint))]' },
-  { key: 'full', cls: 'bg-[rgb(var(--state-warning-fg))]' },
-  { key: 'low', cls: 'bg-[rgb(var(--state-warning-fg))]' },
-]
 
 const NOTE_TONE = {
   blue: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',

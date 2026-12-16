@@ -22,14 +22,10 @@ import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import {
   AlertChip,
-  ChipsDivider,
   ChipsShowing,
   ConfirmSheet,
   EmptyState,
-  FilterChips,
   InlineAlert,
-  ListKey,
-  ListKeyTerm,
   ListState,
   ListToolbar,
   PageHero,
@@ -245,6 +241,13 @@ export function ExamsPage() {
                 <PillSelect label={k('toolbar.term')} value={termValue} options={termOptions} active={termValue !== 'all'} onChange={(v) => set({ term: v, flag: undefined })} />
                 <PillSelect label={k('toolbar.grade')} value={search.grade ?? ''} options={gradeOptions} active={!!search.grade} onChange={(v) => set({ grade: v || undefined })} />
                 <PillSelect label={k('toolbar.type')} value={search.type ?? ''} options={typeOptions} active={!!search.type} onChange={(v) => set({ type: v || undefined })} />
+                <PillSelect
+                  label={k('chips.label')}
+                  value={search.flag ? 'all' : search.chip ?? 'all'}
+                  active={!search.flag && !!search.chip}
+                  options={STATUS_CHIPS.map((id) => ({ value: id, label: id === 'all' ? k('chips.all') : t(`examModule.status.${id}`), count: formatNumber(view.chips[id]) }))}
+                  onChange={(id) => set({ chip: id === 'all' ? undefined : (id as ExamsSearch['chip']), flag: undefined })}
+                />
               </>
             }
             end={
@@ -271,27 +274,14 @@ export function ExamsPage() {
               </>
             }
           />
-          {/* The status chips that add up, Needs action, and the showing line at the end. */}
+          {/* Needs action, and the showing line at the end; the status filter is in the toolbar. */}
           <div className="flex flex-wrap items-center gap-2">
-            <FilterChips
-              label={k('chips.label')}
-              chips={STATUS_CHIPS.map((id) => ({ id, label: id === 'all' ? k('chips.all') : t(`examModule.status.${id}`), count: view.chips[id], pressed: !search.flag && (search.chip ?? 'all') === id }))}
-              onPick={(id) => set({ chip: id === 'all' ? undefined : (id as ExamsSearch['chip']), flag: undefined })}
-            />
-            <ChipsDivider />
             <AlertChip label={k('chips.action')} count={view.actionIds.size} pressed={search.flag === 'action'} onClick={() => set({ flag: search.flag === 'action' ? undefined : 'action', chip: undefined })} />
-            <ChipsShowing>{showing}</ChipsShowing>
+            <ChipsShowing>
+              {showing}
+              {ctx.bs && <span className="ml-2 text-[rgb(var(--text-tertiary))]">{k('key.datesBs')}</span>}
+            </ChipsShowing>
           </div>
-          <ListKey
-            items={[
-              <>
-                <ListKeyTerm>{k('key.late')}</ListKeyTerm>
-                <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('key.lateSample')}</b>
-                {k('key.lateText')}
-              </>,
-            ]}
-            end={ctx.bs ? k('key.datesBs') : undefined}
-          />
         </div>
       )}
       {listState ? (

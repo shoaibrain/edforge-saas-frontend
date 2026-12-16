@@ -20,9 +20,6 @@ import {
   Button,
   Checkbox,
   ChipsShowing,
-  FilterChips,
-  ListKey,
-  ListKeyTerm,
   ListState,
   Modal,
   Pager,
@@ -100,8 +97,7 @@ import { GiveLoginDialog } from '../../students/GiveLoginDialog'
 import { TestRecordDialog } from './TestRecordDialog'
 import { ReEnrollStudentDialog } from './ReEnrollDialog'
 import { NoShowDialog, TransferSchoolDialog, movingStudent, type MovingStudent } from './MoveStudentDialogs'
-import { StudentStatusBadge } from './StudentStatusBadge'
-import { BAND_FILL, STUDENTS_FILTER_IDS, studentName, studentsListSpec, tableFields } from './studentsListSpec'
+import { STUDENTS_FILTER_IDS, studentName, studentsListSpec, tableFields } from './studentsListSpec'
 import { defaultKeep } from '../../../lib/school/merge'
 
 /** The To fix column, in the board's order; test records last, and only when there are some. */
@@ -412,6 +408,19 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         chips={[]}
         onRemoveChip={() => undefined}
         controls={
+          <>
+          {gradeChips.length > 1 && (
+            <PillSelect
+              label={t('school.students.gradeFilter')}
+              value={grade ?? ''}
+              active={!!grade}
+              onChange={(v) => setFilter('grade', v || undefined)}
+              options={[
+                { value: '', label: t('school.students.allGrades'), count: formatNumber(usingEnrolledChips ? enrolled.total! : anyGrade.length) },
+                ...gradeChips.map((c) => ({ value: c.grade, label: gradeName(c.grade, t), count: formatNumber(c.count) })),
+              ]}
+            />
+          )}
           <PillSelect
             label={t('school.students.statusLabel')}
             value={status}
@@ -419,6 +428,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
             onChange={(v) => setFilter('status', v === DEFAULT_STUDENT_STATUS ? undefined : v)}
             options={STATUS_FILTERS.map((value) => ({ value, label: t(`school.students.status.${value}`), count: rosterReady ? formatNumber(byStatus[value]) : undefined }))}
           />
+          </>
         }
         end={
           <>
@@ -439,21 +449,6 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        {gradeChips.length > 1 && (
-          <FilterChips
-            label={t('school.students.gradeFilter')}
-            chips={[
-              {
-                id: '',
-                label: usingEnrolledChips ? t('school.students.allEnrolledThisYear') : t('school.students.allGrades'),
-                count: formatNumber(usingEnrolledChips ? enrolled.total! : anyGrade.length),
-                pressed: !grade,
-              },
-              ...gradeChips.map((c) => ({ id: c.grade, label: gradeName(c.grade, t), count: formatNumber(c.count), pressed: grade === c.grade })),
-            ]}
-            onPick={(id) => setFilter('grade', !id || grade === id ? undefined : id)}
-          />
-        )}
         {activeNotEnrolledCount > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] px-3 py-1 text-xs font-medium text-[rgb(var(--text-secondary))]">
             {t('school.students.activeNotEnrolled')}
@@ -477,32 +472,6 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
             {t('school.students.retry')}
           </Button>
         </div>
-      )}
-
-      {students.length > 0 && (
-        <ListKey
-          items={[
-            ...(data.attendanceOn
-              ? [
-                  <>
-                    <ListKeyTerm>{t('school.students.keyAttendance')}</ListKeyTerm>
-                    {(['good', 'low'] as const).map((b) => (
-                      <span key={b} className="inline-flex items-center gap-1.5">
-                        <i className={cn('block h-1.5 w-4 rounded-full', BAND_FILL[b])} aria-hidden="true" />
-                        {t(`school.students.band.${b}`, { pct: LOW_ATTENDANCE_THRESHOLD })}
-                      </span>
-                    ))}
-                  </>,
-                ]
-              : []),
-            <>
-              <ListKeyTerm>{t('school.students.col.status')}</ListKeyTerm>
-              {(['active', 'pending', 'left'] as const).map((g) => (
-                <StudentStatusBadge key={g} group={g} t={t} />
-              ))}
-            </>,
-          ]}
-        />
       )}
 
       {check === 'duplicate' && (

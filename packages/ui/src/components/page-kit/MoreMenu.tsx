@@ -143,7 +143,7 @@ export function MoreMenu({ label, items, text, className }: MoreMenuProps) {
         }}
         className={cn(
           text
-            ? 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-[rgb(var(--background-tertiary))] pl-1.5 pr-3.5 text-sm font-semibold text-[rgb(var(--text-primary))]'
+            ? 'inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-[rgb(var(--tint-ink))]'
             : 'grid h-11 w-11 place-items-center rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))]',
           'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
           open && 'bg-[rgb(var(--background-tertiary))]',
@@ -152,9 +152,7 @@ export function MoreMenu({ label, items, text, className }: MoreMenuProps) {
       >
         {text ? (
           <>
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]" aria-hidden="true">
-              <MoreHorizontal className="h-4 w-4" />
-            </span>
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             {text}
           </>
         ) : (

@@ -5,6 +5,11 @@
  * Round 4 adds the page head's tones: `tint` (Import, Reports), `neutral`
  * (More on a tablet), and `shape="round"`: the phone's 44 px circle that shows
  * only the icon and keeps the words as its name.
+ *
+ * Design pass 2 (owner call, 2026-12-16): one filled button per head. As a
+ * pill, only `primary` is filled; every other tone is words in the tint with a
+ * bare icon, no fill and no icon tile, so the one action that matters reads
+ * first. The round phone circle keeps its fill: it needs a surface to be seen.
  */
 import type { ReactNode } from 'react'
 import { cn, focusRing } from '../../utils'
@@ -24,17 +29,8 @@ const BODY: Record<BandActionTone, string> = {
   neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
 }
 
-const TILE: Record<BandActionTone, string> = {
-  blue: 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]',
-  violet: 'bg-[rgb(var(--crayon-violet-ink))] text-[rgb(var(--crayon-violet-soft))]',
-  orange: 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]',
-  teal: 'bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--crayon-teal-soft))]',
-  gold: 'bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--crayon-gold-soft))]',
-  red: 'bg-[rgb(var(--crayon-red-ink))] text-[rgb(var(--crayon-red-soft))]',
-  primary: 'bg-[rgb(var(--action-primary-fg)/0.18)]',
-  tint: 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]',
-  neutral: 'bg-[rgb(var(--text-secondary))] text-[rgb(var(--background-primary))]',
-}
+/** A pill that is not the head's one primary action: words in the tint, no fill. */
+const PLAIN = 'bg-transparent text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft)/0.6)]'
 
 export interface BandActionProps {
   tone: BandActionTone
@@ -54,10 +50,9 @@ export function BandAction({ tone, icon, children, href, onClick, busy, disabled
   const round = shape === 'round' && !!icon
   const cls = cn(
     'inline-flex items-center no-underline disabled:cursor-not-allowed disabled:opacity-50',
-    round ? 'h-11 w-11 shrink-0 justify-center rounded-full' : 'h-10 gap-2 whitespace-nowrap rounded-xl pl-1.5 pr-3.5 text-sm font-semibold',
+    round ? 'h-11 w-11 shrink-0 justify-center rounded-full' : 'h-10 gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold',
     focusRing,
-    BODY[tone],
-    !icon && 'pl-3.5',
+    round || tone === 'primary' ? BODY[tone] : PLAIN,
     className,
   )
   const body = round ? (
@@ -67,7 +62,7 @@ export function BandAction({ tone, icon, children, href, onClick, busy, disabled
     </>
   ) : (
     <>
-      {icon && <span className={cn('grid h-7 w-7 place-items-center rounded-lg', TILE[tone])} aria-hidden="true">{icon}</span>}
+      {icon && <span className="inline-flex" aria-hidden="true">{icon}</span>}
       {children}
     </>
   )

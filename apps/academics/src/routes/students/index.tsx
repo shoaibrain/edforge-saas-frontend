@@ -46,8 +46,10 @@ function NoSchoolGuard() {
 }
 
 const ACTION =
-  'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl pl-1.5 pr-3.5 text-sm font-semibold transition-transform hover:-translate-y-px hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
+  'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+/** A header's other actions: words in the tint, no fill, so the one filled button reads first. */
+const PLAIN =
+  'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-[rgb(var(--tint-ink))] no-underline hover:bg-[rgb(var(--tint-soft)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 
 export function StudentsModule() {
   const schoolId = useActiveSchoolId()
@@ -99,8 +101,8 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
                     icon: <Upload className="h-4 w-4" aria-hidden="true" />,
                     onSelect: () => void navigate({ to: '/students/import' }),
                     node: (
-                      <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+                      <Link to="/students/import" className={cn(PLAIN)}>
+                        <Upload className="h-4 w-4" aria-hidden="true" />
                         {t('school.students.importStudents')}
                       </Link>
                     ),
@@ -110,16 +112,16 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
                     icon: <FileText className="h-4 w-4" aria-hidden="true" />,
                     onSelect: () => void navigate({ to: '/students/reports' }),
                     node: (
-                      <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                      <Link to="/students/reports" className={cn(PLAIN)}>
+                        <FileText className="h-4 w-4" aria-hidden="true" />
                         {t('school.students.reports')}
                       </Link>
                     ),
                   },
                 ]}
                 primary={
-                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
+                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 px-4 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
+                    <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
                     {t('school.students.addStudent')}
                   </Link>
                 }

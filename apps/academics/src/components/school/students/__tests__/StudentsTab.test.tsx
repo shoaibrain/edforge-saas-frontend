@@ -172,6 +172,15 @@ beforeEach(() => {
   dupState = { loading: false, failed: false }
 })
 
+
+/** The Grade pill's options as they read: the label then the count. */
+async function gradeOptions(): Promise<(string | null)[]> {
+  await userEvent.click(screen.getByRole('button', { name: /^Grade/ }))
+  const options = screen.getAllByRole('option').map((o) => o.textContent)
+  await userEvent.keyboard('{Escape}')
+  return options
+}
+
 describe('StudentsTab hero', () => {
   it('shows enrolled this year from the server, and today and each check from the roster', () => {
     render(<StudentsTab />)
@@ -297,25 +306,24 @@ describe('StudentsTab list', () => {
     expect(heads).toEqual(['Gupta family · 2 students', 'Not linked to a family · 4 students'])
   })
 
-  it('grade chips count with other filters, and search finds a guardian', async () => {
+  it('the Grade pill counts each grade, and search finds a guardian', async () => {
     render(<StudentsTab />)
-    const chips = within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button').map((b) => b.textContent)
-    expect(chips).toEqual(['All enrolled this year261', 'ECD30', 'Grade 340', 'Grade 6100', 'Grade 750', 'Grade 841'])
+    expect(await gradeOptions()).toEqual(['All261', 'ECD30', 'Grade 340', 'Grade 6100', 'Grade 750', 'Grade 841'])
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), 'mohan')
     expect(screen.getByText('Showing 1 of 6 active')).toBeInTheDocument()
   })
 
-  it('labels the list by its scope, apart from the enrolled count: one active headline (S3-04)', () => {
+  it('labels the list by its scope, apart from the enrolled count: one active headline (S3-04)', async () => {
     const view = render(<StudentsTab />)
     expect(screen.getByText('6 active')).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('All enrolled this year261')
+    expect((await gradeOptions())[0]).toBe('All261')
     search = { status: 'active_pending' }
     view.rerender(<StudentsTab />)
     expect(screen.getByText('7 active or pending')).toBeInTheDocument()
     search = { status: 'all' }
     view.rerender(<StudentsTab />)
     expect(screen.getByText('8 on file')).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('All8')
+    expect((await gradeOptions())[0]).toBe('All8')
   })
 
   it('the Status pill shows each scope with its count and writes ?status= (P-2 "Filters")', async () => {

@@ -188,15 +188,16 @@ describe('the band (PulseBand, round 4)', () => {
 })
 
 describe('BandAction page tones', () => {
-  it('adds tint and neutral pills', () => {
+  it('draws every pill but the primary as plain words in the tint: one filled button per head', () => {
     render(
       <>
         <BandAction tone="tint" icon={<Plus />}>Import</BandAction>
         <BandAction tone="neutral">More</BandAction>
       </>,
     )
-    expect(screen.getByRole('button', { name: 'Import' })).toHaveClass('bg-[rgb(var(--tint-soft))]', 'text-[rgb(var(--tint-ink))]', 'h-10', 'rounded-xl')
-    expect(screen.getByRole('button', { name: 'More' })).toHaveClass('bg-[rgb(var(--background-tertiary))]')
+    expect(screen.getByRole('button', { name: 'Import' })).toHaveClass('bg-transparent', 'text-[rgb(var(--tint-ink))]', 'h-10', 'rounded-xl')
+    expect(screen.getByRole('button', { name: 'More' })).toHaveClass('bg-transparent')
+    expect(screen.getByRole('button', { name: 'Import' }).querySelector('.rounded-lg')).toBeNull()
   })
 
   it('draws a round link with the icon alone and the words as its name', async () => {

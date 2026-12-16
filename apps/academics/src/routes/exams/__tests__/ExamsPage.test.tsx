@@ -53,9 +53,8 @@ describe('Exams list (wave 4)', () => {
     renderAs(userAs('Principal', 'TenantAdmin'))
     expect(await screen.findByRole('button', { name: /still open after its end date/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /ends today/ })).not.toBeInTheDocument()
-    // Not in the key either: it says "ends today or has ended", never a bare "ends today" (#976 QA P1-7).
+    // Nowhere on the page as a bare "ends today" (#976 QA P1-7); the colour key above the list is gone (design pass 2).
     expect(screen.queryByText('ends today')).not.toBeInTheDocument()
-    expect(screen.getByText('ends today or has ended')).toBeInTheDocument()
   })
 
   it('refuses a Principal before B1 and never calls the list', async () => {

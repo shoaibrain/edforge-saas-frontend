@@ -175,9 +175,9 @@ describe('ClassroomsTab hero', () => {
 describe('ClassroomsTab toolbar and presets', () => {
   it('offers All, Not marked and Marked today, counting a part-marked classroom as not marked', async () => {
     const view = render(<ClassroomsTab />)
-    const presets = within(screen.getByRole('group', { name: 'Today' })).getAllByRole('button').map((b) => b.textContent)
-    expect(presets).toEqual(['All4', 'Not marked2', 'Marked today2'])
-    await userEvent.click(screen.getByRole('button', { name: 'Not marked2' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Today/ }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['All4', 'Not marked2', 'Marked today2'])
+    await userEvent.click(screen.getByRole('option', { name: /^Not marked/ }))
     expect(search.today).toBe('not_marked')
     view.rerender(<ClassroomsTab />)
     expect(screen.getAllByRole('link', { name: /^Quick look at / }).map((a) => a.textContent)).toEqual(['Grade 5 Section B', 'Social Studies 5B'])
