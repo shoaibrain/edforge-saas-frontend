@@ -1,6 +1,6 @@
 {
   "title": "Fee Payments",
-  "description": "View invoices, make payments, and download receipts",
+  "description": "See fees and what is due. Pay at the school office.",
   "overview": {
     "selectSchoolDescription": "Choose a school from the top navigation to view financial data.",
     "kpi": {
@@ -671,19 +671,19 @@
     "gateway": "Gateway",
     "date": "Date",
     "voidPayment": "Void receipt",
-    "refundPayment": "Refund Payment",
-    "refundPartial": "Refund (Partial)",
+    "refundPayment": "Refund payment",
+    "refundPartial": "Refund part",
     "originalAmount": "Original amount",
     "alreadyRefunded": "Already refunded",
-    "maxRefundable": "Max refundable",
-    "refundAmount": "Refund Amount ({{currency}}) *",
+    "maxRefundable": "Left to refund",
+    "refundAmount": "Refund amount ({{currency}}) *",
     "reasonRequired": "Reason *",
-    "refundReasonPlaceholder": "Reason for refund...",
+    "refundReasonPlaceholder": "For example: paid twice",
     "exceedsRefundable": "Exceeds refundable amount ({{amount}})",
     "refundAmountUpdated": "What's left to refund is now {{amount}}, so the amount was changed to it.",
-    "voidSuccess": "Payment voided successfully",
+    "voidSuccess": "Receipt voided",
     "voidFailed": "The receipt could not be voided. Try again.",
-    "refundSuccess": "Refund initiated successfully",
+    "refundSuccess": "Refund recorded",
     "refundFailed": "Failed to create refund",
     "refundConsequence": "The refunded amount becomes due again on the invoice.",
     "refundBlocked": {
@@ -1371,7 +1371,7 @@
         "bodyNoName": "{{amount}} goes back on the student's account as owed. This can't be undone.",
         "reason": "Reason",
         "reasonPlaceholder": "Reason, for example: wrong student",
-        "confirm": "Void Receipt"
+        "confirm": "Void receipt"
       }
     },
     "backToPayments": "Back to Payments",
@@ -2153,6 +2153,7 @@
       "cancelled_one": "{{count}} invoice cancelled",
       "cancelled_other": "{{count}} invoices cancelled",
       "cancelFailed": "{{invoice}} could not be cancelled: {{reason}}",
+      "cancelError": "Nothing was cancelled. Check the connection and try again.",
       "draftsMany_one": "{{count}} student already has a {{label}} draft, so no new bill is made for them.",
       "draftsMany_other": "{{count}} students already have a {{label}} draft, so no new bill is made for them."
     },

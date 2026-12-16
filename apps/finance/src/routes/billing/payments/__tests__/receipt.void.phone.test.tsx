@@ -1,7 +1,7 @@
 /**
  * Void a receipt on a phone (#717 I3): the bar's More menu, then one centred
  * alert naming the money and each student, with a required reason and a
- * primary (not red) Void Receipt. A voided receipt has no menu and a neutral
+ * primary (not red) Void receipt. A voided receipt has no menu and a neutral
  * Voided badge.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,7 +14,12 @@ const h = vi.hoisted(() => ({
   payment: undefined as unknown,
   navigate: vi.fn(),
   voidMutate: vi.fn(),
+  canReverse: true,
 }))
+
+// Void and refund need the delete-billing permission; these specs are about
+// the receipt itself, so the reader holds it.
+vi.mock('@edforge/abac', () => ({ usePermission: () => h.canReverse }))
 
 vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({ data: h.receipt, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
@@ -64,6 +69,7 @@ beforeEach(() => {
   cleanup()
   h.receipt = RECEIPT
   h.payment = PAYMENT
+  h.canReverse = true
   h.navigate.mockReset()
   h.voidMutate.mockReset().mockResolvedValue({})
 })
@@ -80,7 +86,7 @@ describe('void a receipt on a phone', () => {
     const alert = await openVoid()
     expect(within(alert).getByText('Void receipt R-1182?')).toBeTruthy()
     expect(alert.textContent).toMatch(/8,000 goes back on Rohan Shrestha's account as owed\. This can't be undone\./)
-    const confirm = within(alert).getByRole('button', { name: 'Void Receipt' }) as HTMLButtonElement
+    const confirm = within(alert).getByRole('button', { name: 'Void receipt' }) as HTMLButtonElement
     expect(confirm.disabled).toBe(true)
     expect(confirm.className).not.toContain('action-danger')
     fireEvent.change(within(alert).getByRole('textbox', { name: 'Reason' }), { target: { value: 'Wrong student' } })
@@ -119,5 +125,10 @@ describe('void a receipt on a phone', () => {
     const badge = screen.getByText(en.receiptDetail.state.voided)
     expect(badge.className).toContain('background-tertiary')
     expect(badge.className).not.toContain('danger')
+  })
+  it('offers no Void to a role that cannot reverse money (a Vice Principal)', () => {
+    h.canReverse = false
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByRole('button', { name: en.receiptDetail.moreActions })).toBeNull()
   })
 })
