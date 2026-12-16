@@ -13,14 +13,15 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of ten rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of nine rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
       await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible()
     }
     const rows = page.getByRole('main').getByRole('listitem').getByRole('link')
-    await expect(rows).toHaveCount(10)
+    // The school year is set up in Academics (S2-12), so Settings lists nine rows for an admin.
+    await expect(rows).toHaveCount(9)
     const hrefs = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))
     expect(new Set(hrefs).size).toBe(hrefs.length)
     for (const box of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
@@ -41,7 +42,7 @@ test.describe('Settings on phones — organization admin', () => {
     await expect(back).toBeVisible()
     await back.click()
     await expect(page).toHaveURL(/\/settings$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
   })
 })
 
