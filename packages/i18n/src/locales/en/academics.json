@@ -2538,6 +2538,7 @@
       "days_other": "{{count}} days",
       "lengthNote": "Counted from the two days.",
       "insideTerm": "Inside {{term}}.",
+      "useTermWindow": "Use the term's exam window ({{range}})",
       "allDaysClosedWarning": "Every day in this range is a weekend or holiday on the school calendar. You can still save, or pick instructional days.",
       "someDaysClosedNote_one": "{{count}} day in this range is a weekend or holiday on the school calendar.",
       "someDaysClosedNote_other": "{{count}} days in this range are weekends or holidays on the school calendar.",
