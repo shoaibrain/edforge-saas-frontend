@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import {
   FormProvider,
   SelectField,
@@ -158,7 +158,30 @@ const cleanText = (value: string | undefined) => (value && value.trim() ? value.
 const NO_IDS: readonly string[] = []
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
-export function CourseFormPage({ mode, course }: CourseFormPageProps) {
+export function CourseFormPage(props: CourseFormPageProps) {
+  const { t } = useAcademicsI18n()
+  const perms = useResourcePermissions('courses')
+  const allowed = props.mode === 'create' ? perms.create : perms.edit
+  if (!allowed) {
+    // Read-only roles reach this page by URL: say so instead of a form whose
+    // save the server refuses.
+    return (
+      <div className="mx-auto w-full max-w-3xl px-6 py-6">
+        <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
+          {props.mode === 'create'
+            ? t('curriculumModule.coursePage.createTitle')
+            : props.course?.courseName ?? t('curriculumModule.coursePage.createTitle')}
+        </h1>
+        <InlineAlert variant="info" className="mt-4">
+          {t('curriculumModule.coursePage.readOnly')}
+        </InlineAlert>
+      </div>
+    )
+  }
+  return <CourseForm {...props} />
+}
+
+function CourseForm({ mode, course }: CourseFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback(
     (key: string, values?: Record<string, unknown>) => t(`curriculumModule.coursePage.${key}`, values),

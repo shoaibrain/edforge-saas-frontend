@@ -183,8 +183,20 @@ export interface ClassroomFormPageProps {
 
 export function ClassroomFormPage(props: ClassroomFormPageProps) {
   const { t } = useAcademicsI18n()
-  const canCreate = useResourcePermissions('scheduling').create
-  if (props.mode === 'create' && !canCreate) {
+  const schedulingPerms = useResourcePermissions('scheduling')
+  if (props.mode === 'edit' && !schedulingPerms.edit) {
+    // Read-only roles open edit by URL or an old link: say so instead of a form
+    // whose Save the server refuses.
+    return (
+      <div className="mx-auto w-full max-w-3xl px-6 py-6">
+        <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{props.section?.sectionName?.trim() || props.section?.courseName || t('classrooms.page.createTitle')}</h1>
+        <InlineAlert variant="info" className="mt-4">
+          {t('classrooms.page.readOnlyEdit')}
+        </InlineAlert>
+      </div>
+    )
+  }
+  if (props.mode === 'create' && !schedulingPerms.create) {
     return (
       <div className="mx-auto w-full max-w-3xl px-6 py-6">
         <h1 className="text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{t('classrooms.page.createTitle')}</h1>

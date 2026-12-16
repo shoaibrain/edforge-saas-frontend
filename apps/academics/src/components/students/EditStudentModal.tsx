@@ -345,7 +345,9 @@ export function EditStudentModal({
           data: {
           firstName: data.firstName,
           lastName: data.lastName,
-          middleName: data.middleName || undefined,
+          // A cleared middle name is sent as '' so the server removes it;
+          // undefined would leave the old one in place (design review).
+          middleName: data.middleName?.trim() ?? '',
           dateOfBirth: data.dateOfBirth,
           gender: data.gender,
           currentGradeLevel: data.currentGradeLevel,
