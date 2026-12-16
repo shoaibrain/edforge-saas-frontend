@@ -2277,7 +2277,10 @@
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
     "saved": "Attendance saved for {{date}}",
-    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again."
+    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again.",
+    "search": "Search a name",
+    "discardTitle": "Discard the marks for {{date}}?",
+    "discardBody": "You marked people here but haven't saved. Another day drops these marks."
   },
   "time": {
     "today": "today",
