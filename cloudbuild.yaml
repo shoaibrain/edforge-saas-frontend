@@ -1,7 +1,9 @@
 # Google Cloud Build — Heavy / Full Frontend Suites (DR-035)
 # Offloads full 30-package typecheck, 20-package lint, 4,600+ Vitest unit tests,
 # and Playwright E2E regressions from GitHub Actions private-repo minutes to
-# Google Cloud Build (Developer Program credits) on an 8-vCPU runner (~4-6 min).
+# Google Cloud Build (Developer Program credits) on the default machine type. The 8-vCPU
+# runner queued for an hour and expired without starting (FE#1268, #1279, #1280), as the
+# backend's did before edforge#2017.
 #
 # Substitutions:
 #   _RUN_E2E: 'false' for fast full-Vitest PR/main verification; 'true' for nightly E2E.
@@ -34,19 +36,23 @@ steps:
     id: 'full-typecheck-lint-vitest'
     waitFor: ['install-and-packages']
     entrypoint: 'bash'
+    env:
+      - 'GATE_TIMEOUT=2700'
+      - 'NODE_OPTIONS=--max-old-space-size=4096'
     args:
       - '-euo'
       - 'pipefail'
       - '-c'
       - |
         corepack enable
-        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck && pnpm check:icons && pnpm turbo lint && pnpm lint:test-collection && pnpm vitest run --maxWorkers=4 --testTimeout=15000'
+        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck && pnpm check:icons && pnpm turbo lint && pnpm lint:test-collection && pnpm vitest run --maxWorkers=2 --testTimeout=15000'
 
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
     id: 'playwright-e2e'
     waitFor: ['install-and-packages']
     entrypoint: 'bash'
     env:
+      - 'GATE_TIMEOUT=2700'
       - 'VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000'
       - 'VITE_COGNITO_CLIENT_ID=e2eclient000'
       - 'VITE_COGNITO_DOMAIN=e2e.auth.local'
@@ -84,5 +90,5 @@ steps:
 
 options:
   logging: CLOUD_LOGGING_ONLY
-  machineType: 'E2_HIGHCPU_8'
-timeout: '1200s'
+# Gates are cut off at GATE_TIMEOUT inside gate-capture.sh, so the report step still runs.
+timeout: '3600s'
