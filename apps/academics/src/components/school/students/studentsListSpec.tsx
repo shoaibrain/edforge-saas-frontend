@@ -154,8 +154,10 @@ export function studentsListSpec(ctx: StudentsSpecContext): ListSpec<StudentResp
                     </b>
                   </span>
                   {detail?.coveragePct != null && (
-                    <span className={cn('text-2xs', detail.coveragePct < 100 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
-                      {t('school.students.coveragePct', { pct: Math.round(detail.coveragePct) })}
+                    <span className={cn('text-xs', detail.coveragePct < 100 ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
+                      {detail.recordedDays != null && detail.expectedDays != null
+                        ? t('school.students.coverageDays', { recorded: detail.recordedDays, expected: detail.expectedDays })
+                        : t('school.students.coveragePct', { pct: Math.round(detail.coveragePct) })}
                     </span>
                   )}
                 </span>
