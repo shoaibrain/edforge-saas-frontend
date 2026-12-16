@@ -1,6 +1,7 @@
 /** Global search's pure half: matching, ranking, the shortcut, pages and recent records. */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Home } from 'lucide-react'
+import { purgeUserScopedStorage } from '@edforge/config/user-storage'
 import { collectPages, fold, isSearchShortcut, matchScore, rankHits, readRecent, rememberRecent, type SearchHit } from '../global-search'
 
 const hit = (title: string, detail?: string): SearchHit => ({ key: title, kind: 'page', title, detail, href: `/${title}` })
@@ -65,13 +66,25 @@ describe('collectPages', () => {
 describe('recent records', () => {
   beforeEach(() => localStorage.clear())
   it('keeps the last five records opened, newest first, and never pages', () => {
-    rememberRecent({ key: 'page:/x', kind: 'page', title: 'X', href: '/x' })
-    for (let i = 1; i <= 6; i++) rememberRecent({ key: `student:${i}`, kind: 'student', title: `S${i}`, href: `/s/${i}` })
-    rememberRecent({ key: 'student:3', kind: 'student', title: 'S3', href: '/s/3' })
-    expect(readRecent().map((h) => h.title)).toEqual(['S3', 'S6', 'S5', 'S4', 'S2'])
+    rememberRecent('sch-1', { key: 'page:/x', kind: 'page', title: 'X', href: '/x' })
+    for (let i = 1; i <= 6; i++) rememberRecent('sch-1', { key: `student:${i}`, kind: 'student', title: `S${i}`, href: `/s/${i}` })
+    rememberRecent('sch-1', { key: 'student:3', kind: 'student', title: 'S3', href: '/s/3' })
+    expect(readRecent('sch-1').map((h) => h.title)).toEqual(['S3', 'S6', 'S5', 'S4', 'S2'])
+  })
+  it('keeps each school apart, and remembers nothing without one', () => {
+    rememberRecent('sch-1', { key: 'student:1', kind: 'student', title: 'S1', href: '/s/1' })
+    rememberRecent(null, { key: 'student:2', kind: 'student', title: 'S2', href: '/s/2' })
+    expect(readRecent('sch-2')).toEqual([])
+    expect(readRecent(null)).toEqual([])
+    expect(readRecent('sch-1').map((h) => h.title)).toEqual(['S1'])
+  })
+  it('is wiped with everything else at sign-out', () => {
+    rememberRecent('sch-1', { key: 'student:1', kind: 'student', title: 'S1', href: '/s/1' })
+    purgeUserScopedStorage()
+    expect(readRecent('sch-1')).toEqual([])
   })
   it('reads nothing from a broken store', () => {
-    localStorage.setItem('edforge.search.recent', '{not json')
-    expect(readRecent()).toEqual([])
+    localStorage.setItem('edforge-search-recent:sch-1', '{not json')
+    expect(readRecent('sch-1')).toEqual([])
   })
 })
