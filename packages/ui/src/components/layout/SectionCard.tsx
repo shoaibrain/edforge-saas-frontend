@@ -1,6 +1,6 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../utils'
-import { Card, CardContent, CardHeader } from '../Card'
+import { Card, CardContent, CardFooter, CardHeader } from '../Card'
 import { Heading } from '../typography/Heading'
 import { Text } from '../typography/Text'
 
@@ -10,6 +10,8 @@ export interface SectionCardProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   actions?: ReactNode
   children?: ReactNode
   contentClassName?: string
+  /** A closing link to the area's full page, e.g. "View in Attendance". */
+  footer?: ReactNode
 }
 
 export const SectionCard = forwardRef<HTMLDivElement, SectionCardProps>(
@@ -21,6 +23,7 @@ export const SectionCard = forwardRef<HTMLDivElement, SectionCardProps>(
       actions,
       children,
       contentClassName,
+      footer,
       ...props
     },
     ref
@@ -40,6 +43,9 @@ export const SectionCard = forwardRef<HTMLDivElement, SectionCardProps>(
         </CardHeader>
       ) : null}
       <CardContent className={contentClassName}>{children}</CardContent>
+      {footer ? (
+        <CardFooter className="py-1">{footer}</CardFooter>
+      ) : null}
     </Card>
   )
 )

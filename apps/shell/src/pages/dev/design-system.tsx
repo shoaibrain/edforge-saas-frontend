@@ -44,6 +44,7 @@ import {
 import { useState } from 'react'
 import { Archive, Upload, UserPlus } from 'lucide-react'
 import { PageKitShowcase } from './page-kit-showcase'
+import { StudentPageShowcase } from './student-page-showcase'
 
 const surfaceTokens = [
   ['background.primary', 'var(--background-primary)'],
@@ -578,6 +579,10 @@ export default function DesignSystemDevPage() {
         </SectionCard>
 
         <PageKitShowcase />
+
+        <SectionCard title="Student page pieces" description="Radar chart, household tree, term calendar and the View in footer (fake data).">
+          <StudentPageShowcase />
+        </SectionCard>
       </Stack>
     </PageShell>
   )

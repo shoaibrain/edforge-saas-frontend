@@ -386,6 +386,9 @@ export {
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'
+export { RadarChart, type RadarChartProps, type RadarSubject } from './components/charts/RadarChart'
+export { HouseholdTree, type HouseholdTreeProps, type HouseholdPerson, type HouseholdRole } from './components/charts/HouseholdTree'
+export { TermCalendar, type TermCalendarProps, type TermDay, type TermDayState } from './components/charts/TermCalendar'
 export { GpaRing, type GpaRingProps, type GpaRingSize } from './components/GpaRing'
 export { CategoryBar, type CategoryBarProps } from './components/CategoryBar'
 export { CourseCard, type CourseCardProps, type CourseCardCategory } from './components/CourseCard'
