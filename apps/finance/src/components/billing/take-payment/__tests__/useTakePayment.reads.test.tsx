@@ -38,6 +38,8 @@ beforeEach(() => {
     http.get('*/finance/schools/:schoolId/student-accounts', () => HttpResponse.json({ items: [ACCOUNT], hasMore: false })),
     http.get('*/finance/schools/:schoolId/payments/summary', () => HttpResponse.json({ completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0, amount: 0, refundedAmount: 0, netAmount: 0 }, refunded: { count: 0, amount: 0 }, voided: { count: 0, amount: 0 }, pending: { count: 0, amount: 0 }, failed: { count: 0, amount: 0 }, netCollected: 0, totalRefunded: 0, totalCount: 0 })),
     http.get('*/finance/*', () => HttpResponse.json({ items: [], hasMore: false })),
+    // The family lookup gates the history read; unmocked it went to the network and outlived waitFor.
+    http.get('*/academics/students/:studentId/family', () => HttpResponse.json({ family: null, siblings: [] })),
   )
 })
 afterEach(() => server.events.removeListener('request:start', record))
