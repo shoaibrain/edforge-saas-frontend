@@ -16,6 +16,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { useNavigate } from '@tanstack/react-router'
 import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions, Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Clock, Loader2, Search } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useIsPhone } from '@edforge/ui'
@@ -28,6 +29,7 @@ import { cn } from '../../lib/utils'
 import { phonePersona } from '../../lib/phone-persona'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
+import { useShell } from '../../lib/shell-context'
 import { MIN_RECORD_QUERY, useSearchRecords } from './useSearchRecords'
 
 const NO_ITEMS: NavItem[] = []
@@ -38,6 +40,10 @@ interface SearchStore {
 }
 
 /** Open and close search from anywhere in the shell (the header button, the phone's Today field). */
+// Motion tokens (design language M-2, M-4): base 220 ms ease-out in, 120 ms ease-in out.
+const EASE_OUT = [0.16, 1, 0.3, 1] as const
+const EASE_IN = [0.4, 0, 1, 1] as const
+
 export const useGlobalSearch = create<SearchStore>((set) => ({ open: false, setOpen: (open) => set({ open }) }))
 
 const STAFF_PAGES = collectPages(STAFF_SEARCH_MODULES.map((id) => SIDEBAR_MODULES[id]))
@@ -96,11 +102,17 @@ export function GlobalSearch() {
   const settled = useSettled(query)
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const { activeSchool } = useShell()
   // Staff search the school's modules; a student or a parent (no staff persona) searches the portal.
   const staff = !!user && phonePersona(user, schoolId) !== null
   const pages = useSecureNavItems(staff ? STAFF_ITEMS : PORTAL_ITEMS)
   const actions = useSecureNavItems(staff ? (SEARCH_ACTIONS as NavItem[]) : NO_ITEMS)
   const records = useSearchRecords(settled)
+  // Until a word is typed the field teaches what it finds: one example at a time ("a student's name", "take a
+  // payment"…). Under Reduce Motion the plain placeholder stays.
+  const reduceMotion = useReducedMotion()
+  const examples = t('search.examples', { returnObjects: true }) as unknown as string[]
+  const cycling = !query && !reduceMotion && Array.isArray(examples) && examples.length > 0
   const [recent, setRecent] = useState<SearchHit[]>([])
   useGlobalSearchShortcut()
 
@@ -150,96 +162,149 @@ export function GlobalSearch() {
     void navigate({ to: hit.href as never })
   }
 
+  let row = 0
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} className="relative z-[70]">
-      <div aria-hidden="true" className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.35)] backdrop-blur-[2px]" />
-      <div className={cn('fixed inset-0 flex justify-center', isPhone ? 'items-stretch' : 'items-start px-4 pt-[12vh]')}>
-        <DialogPanel
-          className={cn(
-            'flex w-full flex-col overflow-hidden bg-[rgb(var(--background-elevated))]',
-            isPhone ? 'h-full pt-[var(--safe-top)]' : 'max-h-[70vh] max-w-160 rounded-2xl shadow-[var(--shadow-float)] ring-[0.5px] ring-[rgb(var(--border-primary)/0.15)]',
-          )}
-        >
-          <DialogTitle className="sr-only">{t('search.title')}</DialogTitle>
-          <Combobox<SearchHit | null> value={null} onChange={choose} immediate>
-            <div className={cn('flex flex-none items-center gap-2 border-b-[0.5px] border-[rgb(var(--border-primary)/0.15)]', isPhone ? 'px-3 py-2' : 'px-4')}>
-              <div className={cn('flex min-w-0 flex-1 items-center gap-2.5', isPhone && 'h-11 rounded-xl bg-[rgb(var(--background-tertiary))] px-3')}>
-                {waiting ? (
-                  <Loader2 aria-hidden="true" className="h-5 w-5 flex-none animate-spin text-[rgb(var(--text-tertiary))]" />
-                ) : (
-                  <Search aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" />
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open && (
+          <Dialog static open onClose={() => setOpen(false)} className="relative z-[70]">
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.22, ease: EASE_OUT } }}
+              exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_IN } }}
+              className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.35)] backdrop-blur-[2px]"
+            />
+            <div className={cn('fixed inset-0 flex justify-center', isPhone ? 'items-stretch' : 'items-start px-4 pt-[12vh]')}>
+              <DialogPanel
+                as={motion.div}
+                initial={{ opacity: 0, scale: isPhone ? 1 : 0.98, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
+                exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_IN } }}
+                className={cn(
+                  'flex w-full flex-col overflow-hidden bg-[rgb(var(--background-elevated))]',
+                  isPhone ? 'h-full pt-[var(--safe-top)]' : 'max-h-[70vh] max-w-160 rounded-2xl shadow-[var(--shadow-float)] ring-[0.5px] ring-[rgb(var(--border-primary)/0.15)]',
                 )}
-                <ComboboxInput
-                  autoFocus
-                  aria-label={t('search.title')}
-                  placeholder={t('search.placeholder')}
-                  autoComplete="off"
-                  spellCheck={false}
-                  enterKeyHint="go"
-                  maxLength={100}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className={cn(
-                    'min-w-0 flex-1 border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))] focus:ring-0',
-                    isPhone ? 'h-11 text-base' : 'h-14 text-lg',
+              >
+                <DialogTitle className="sr-only">{t('search.title')}</DialogTitle>
+                <Combobox<SearchHit | null> value={null} onChange={choose} immediate>
+                  <div className={cn('flex flex-none items-center gap-2 border-b-[0.5px] border-[rgb(var(--border-primary)/0.15)]', isPhone ? 'px-3 py-2' : 'px-4')}>
+                    <div className={cn('relative flex min-w-0 flex-1 items-center gap-2.5', isPhone && 'h-11 rounded-xl bg-[rgb(var(--background-tertiary))] px-3')}>
+                      {waiting ? (
+                        <Loader2 aria-hidden="true" className="h-5 w-5 flex-none animate-spin text-[rgb(var(--text-tertiary))]" />
+                      ) : (
+                        <Search aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" />
+                      )}
+                      <ComboboxInput
+                        autoFocus
+                        aria-label={t('search.title')}
+                        placeholder={cycling ? '' : t('search.placeholder')}
+                        autoComplete="off"
+                        spellCheck={false}
+                        enterKeyHint="go"
+                        maxLength={100}
+                        onChange={(e) => setQuery(e.target.value)}
+                        className={cn(
+                          'min-w-0 flex-1 border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))] focus:ring-0',
+                          isPhone ? 'h-11 text-base' : 'h-14 text-lg',
+                        )}
+                      />
+                      {cycling && <ExampleHint examples={examples} lead={t('search.exampleLead')} isPhone={isPhone} />}
+                    </div>
+                    {isPhone ? (
+                      <button type="button" onClick={() => setOpen(false)} className="h-11 flex-none px-1 text-base font-medium text-[rgb(var(--tint))]">
+                        {t('search.cancel')}
+                      </button>
+                    ) : (
+                      <kbd className="flex-none rounded-md border-[0.5px] border-[rgb(var(--border-primary)/0.3)] px-1.5 py-0.5 font-sans text-xs text-[rgb(var(--text-tertiary))]">esc</kbd>
+                    )}
+                  </div>
+
+                  <ComboboxOptions static className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2 empty:hidden">
+                    {groups.map((g) => (
+                      <Fragment key={g.id}>
+                        <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))] first:pt-1">
+                          {g.label}
+                        </p>
+                        {g.hits.map((hit) => {
+                          const Icon = hit.icon
+                          const order = Math.min(row++, 8)
+                          return (
+                            <ComboboxOption
+                              key={hit.key}
+                              value={hit}
+                              as={motion.div}
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0, transition: { duration: 0.15, ease: EASE_OUT, delay: order * 0.02 } }}
+                              className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--tint-soft))] data-[focus]:text-[rgb(var(--tint-ink))]"
+                            >
+                              {Icon && <Icon aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))] group-data-[focus]:text-[rgb(var(--tint-ink))]" strokeWidth={1.9} />}
+                              <span className="flex min-w-0 flex-1 flex-col">
+                                <span className="truncate text-sm font-semibold leading-5">{hit.title}</span>
+                                {hit.detail && <span className="truncate text-phone-footnote text-[rgb(var(--text-secondary))]">{hit.detail}</span>}
+                              </span>
+                              <ArrowRight aria-hidden="true" className="h-4 w-4 flex-none opacity-0 group-data-[focus]:opacity-100" />
+                            </ComboboxOption>
+                          )
+                        })}
+                      </Fragment>
+                    ))}
+                  </ComboboxOptions>
+
+                  {q && count === 0 && !waiting && (
+                    <p role="status" className="px-6 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">
+                      {activeSchool?.name ? t('search.noneAt', { query: q, school: activeSchool.name }) : t('search.none', { query: q })}
+                    </p>
                   )}
-                />
-              </div>
-              {isPhone ? (
-                <button type="button" onClick={() => setOpen(false)} className="h-11 flex-none px-1 text-base font-medium text-[rgb(var(--tint))]">
-                  {t('search.cancel')}
-                </button>
-              ) : (
-                <kbd className="flex-none rounded-md border-[0.5px] border-[rgb(var(--border-primary)/0.3)] px-1.5 py-0.5 font-sans text-xs text-[rgb(var(--text-tertiary))]">esc</kbd>
-              )}
+                  {!isPhone && (
+                    <p className="flex flex-none gap-4 border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] px-4 py-2 text-xs text-[rgb(var(--text-tertiary))]">
+                      <span>{t('search.hintMove')}</span>
+                      <span>{t('search.hintOpen')}</span>
+                      <span className="ml-auto">{q.length > 0 && q.length < MIN_RECORD_QUERY ? t('search.hintMore') : t('search.hintScope')}</span>
+                    </p>
+                  )}
+                </Combobox>
+              </DialogPanel>
             </div>
-
-            <ComboboxOptions static className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2 empty:hidden">
-              {groups.map((g) => (
-                <Fragment key={g.id}>
-                  <p role="presentation" className="px-2.5 pb-1 pt-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))] first:pt-1">
-                    {g.label}
-                  </p>
-                  {g.hits.map((hit) => {
-                    const Icon = hit.icon
-                    return (
-                      <ComboboxOption
-                        key={hit.key}
-                        value={hit}
-                        className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--tint-soft))] data-[focus]:text-[rgb(var(--tint-ink))]"
-                      >
-                        {Icon && <Icon aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))] group-data-[focus]:text-[rgb(var(--tint-ink))]" strokeWidth={1.9} />}
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-sm font-semibold leading-5">{hit.title}</span>
-                          {hit.detail && <span className="truncate text-phone-footnote text-[rgb(var(--text-secondary))]">{hit.detail}</span>}
-                        </span>
-                        <ArrowRight aria-hidden="true" className="h-4 w-4 flex-none opacity-0 group-data-[focus]:opacity-100" />
-                      </ComboboxOption>
-                    )
-                  })}
-                </Fragment>
-              ))}
-            </ComboboxOptions>
-
-            {q && count === 0 && !waiting && (
-              <p role="status" className="px-6 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">
-                {t('search.none', { query: q })}
-              </p>
-            )}
-            {!isPhone && (
-              <p className="flex flex-none gap-4 border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] px-4 py-2 text-xs text-[rgb(var(--text-tertiary))]">
-                <span>{t('search.hintMove')}</span>
-                <span>{t('search.hintOpen')}</span>
-                <span className="ml-auto">{q.length > 0 && q.length < MIN_RECORD_QUERY ? t('search.hintMore') : t('search.hintScope')}</span>
-              </p>
-            )}
-          </Combobox>
-        </DialogPanel>
-      </div>
-    </Dialog>
+          </Dialog>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   )
 }
 
 /** The header's search button (tablet and desktop): looks like a field, opens the panel. */
+/** The field's cycling hint: a fixed lead ("Search") and one example that settles in every few seconds. */
+function ExampleHint({ examples, lead, isPhone }: { examples: string[]; lead: string; isPhone: boolean }) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = window.setInterval(() => setI((n) => (n + 1) % examples.length), 2600)
+    return () => window.clearInterval(id)
+  }, [examples.length])
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none absolute inset-y-0 flex items-center gap-1 overflow-hidden whitespace-nowrap text-[rgb(var(--text-tertiary))]',
+        isPhone ? 'left-10.5 text-base' : 'left-7.5 text-lg',
+      )}
+    >
+      <span>{lead}</span>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={i}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
+          exit={{ opacity: 0, y: -8, transition: { duration: 0.12, ease: EASE_IN } }}
+          className="truncate"
+        >
+          {examples[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
 export function SearchButton({ className }: { className?: string }) {
   const { t } = useTranslation('nav')
   const setOpen = useGlobalSearch((s) => s.setOpen)
