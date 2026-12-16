@@ -3,8 +3,9 @@
  * docs/frontend-catch-up/05-flag-readiness.md). The frontend cannot read the backend's
  * flags, so a control that would be wrong while a flag is off is gated here.
  *
- * Each flag is 'off', 'internal' (tenants listed in VITE_INTERNAL_TENANT_IDS, so no ids live
- * in the repo) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
+ * Each flag is 'off', 'internal' (the server says the signed-in tenant is internal:
+ * `isInternalTenant` on GET /tenants/my/settings, so no tenant ids live in the repo or the
+ * bundle) or 'all'. Every flag starts 'off'; each flip is a one-line PR after the backend
  * has flipped it.
  *
  * The wave-4 frontend-only rollout flags (acadCourseDetail, acadOverviewToday) are retired
@@ -49,10 +50,6 @@ export const ACAD_UI_FLAGS = {
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
 
-export function internalTenantIds(raw: string | undefined): string[] {
-  return (raw ?? '').split(',').map((id) => id.trim()).filter(Boolean)
-}
-
 const STATES: readonly AcadFlagState[] = ['off', 'internal', 'all']
 
 /**
@@ -81,12 +78,11 @@ export function withFlagOverrides(
 
 export function isAcadFlagOn(
   flag: AcadFlag,
-  tenantId: string | undefined,
-  internalIds: readonly string[],
+  isInternalTenant: boolean | null | undefined,
   flags: Readonly<Record<AcadFlag, AcadFlagState>> = ACAD_UI_FLAGS,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
-  if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  if (state === 'internal') return isInternalTenant === true
   return false
 }

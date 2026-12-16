@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { ACAD_UI_FLAGS, internalTenantIds, isAcadFlagOn, withFlagOverrides, type AcadFlag, type AcadFlagState } from '../acad-flags'
+import { ACAD_UI_FLAGS, isAcadFlagOn, withFlagOverrides, type AcadFlag, type AcadFlagState } from '../acad-flags'
 
 describe('acad flag allowlist', () => {
   it('is internal-only until the tenant list names a school (four held flags stay off)', () => {
     const held = ['acadTestRecords', 'acadStudentMerge', 'acadRederiveLetters', 'acadCourseArchive']
     expect(Object.entries(ACAD_UI_FLAGS).filter(([k]) => !held.includes(k)).every(([, v]) => v === 'internal')).toBe(true)
     expect(held.every((k) => ACAD_UI_FLAGS[k as AcadFlag] === 'off')).toBe(true)
-    expect(isAcadFlagOn('acadRollNumbers', 't-1', [])).toBe(false)
-    expect(isAcadFlagOn('acadRollNumbers', 't-1', ['t-1'])).toBe(true)
+    expect(isAcadFlagOn('acadRollNumbers', false)).toBe(false)
+    expect(isAcadFlagOn('acadRollNumbers', true)).toBe(true)
   })
 
   it('no longer carries the retired wave-4 rollout flags (S2-10)', () => {
@@ -15,19 +15,18 @@ describe('acad flag allowlist', () => {
     expect(ACAD_UI_FLAGS).not.toHaveProperty('acadOverviewToday')
   })
 
-  it('internal means only the tenants listed in the env', () => {
+  it('internal means only when the server says the tenant is internal', () => {
     const flags = { ...ACAD_UI_FLAGS, acadCourseArchive: 'off' } as Record<AcadFlag, AcadFlagState>
-    const ids = internalTenantIds(' t-1, t-2 ,,')
-    expect(ids).toEqual(['t-1', 't-2'])
-    expect(isAcadFlagOn('acadSectionClosedLock', 't-1', ids, flags)).toBe(true)
-    expect(isAcadFlagOn('acadSectionClosedLock', 't-3', ids, flags)).toBe(false)
-    expect(isAcadFlagOn('acadSectionClosedLock', undefined, ids, flags)).toBe(false)
-    expect(isAcadFlagOn('acadCourseArchive', 't-1', ids, flags)).toBe(false)
+    expect(isAcadFlagOn('acadSectionClosedLock', true, flags)).toBe(true)
+    expect(isAcadFlagOn('acadSectionClosedLock', false, flags)).toBe(false)
+    expect(isAcadFlagOn('acadSectionClosedLock', null, flags)).toBe(false)
+    expect(isAcadFlagOn('acadSectionClosedLock', undefined, flags)).toBe(false)
+    expect(isAcadFlagOn('acadCourseArchive', true, flags)).toBe(false)
   })
 
   it('all means every tenant', () => {
     const flags = { ...ACAD_UI_FLAGS, acadRollNumbers: 'all' } as Record<AcadFlag, AcadFlagState>
-    expect(isAcadFlagOn('acadRollNumbers', 'anyone', [], flags)).toBe(true)
+    expect(isAcadFlagOn('acadRollNumbers', false, flags)).toBe(true)
   })
 
   it('applies dev/e2e overrides outside production only', () => {
