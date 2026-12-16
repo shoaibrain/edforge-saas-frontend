@@ -28,6 +28,7 @@ import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
+import { useStaffRights } from '../hooks/useStaffRights'
 import { staffService } from '../services/staff.service'
 import { CHIPS, FLAGS, JOB_FAMILIES, LOGIN_FILTERS, filterRoster, hasFlag, jobKey, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
 import { StaffBand } from '../components/staff-list/StaffBand'
@@ -58,6 +59,7 @@ function DesktopStaff() {
   const schoolId = useActiveSchoolId()
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
+  const { canAddStaff } = useStaffRights(schoolId)
   const { format, calendar } = useSchoolDate()
   const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
   const presence = usePresenceSummary()
@@ -166,7 +168,7 @@ function DesktopStaff() {
     )
   }
 
-  const addStaff = isAdmin && (
+  const addStaff = canAddStaff && (
     <TileButton solid icon={<Plus />} onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</TileButton>
   )
   const emails = checkedRows.map((r) => shownEmail(r.staff.email)).filter(Boolean) as string[]

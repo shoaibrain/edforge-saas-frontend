@@ -91,7 +91,7 @@ const isHours = (value: unknown): value is number => typeof value === 'number' &
 
 export function TrainingsSection({ staffId, canManage = false }: {
   staffId: string
-  /** Add, edit and delete. Off: the records read only (a school admin manages them). */
+  /** Add, edit and delete. Off: the records read only (edit:staff manages them: the Principal or a TenantAdmin). */
   canManage?: boolean
 }) {
   const { t } = useTranslation('people')

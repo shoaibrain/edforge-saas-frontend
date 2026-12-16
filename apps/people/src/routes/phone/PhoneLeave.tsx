@@ -21,7 +21,7 @@ import { CalendarPlus, ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { useIsSchoolLead } from '@edforge/abac'
 import {
   Button,
   EmptyState,
@@ -50,6 +50,7 @@ import { buildLeaveBoard, calendarKindOf, leaveTypeKey, monthLabel, schoolMonthO
 import { LEAVE_LEGACY_CLEARED, leaveFilters, leaveGroups } from '../../lib/people/list-filters'
 import { LeaveDecisionSheet } from './LeaveDecisionSheet'
 import { useLeaveDecisions } from '../../hooks/useLeaveDecisions'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { usePush } from './push'
 
 const PAGE = 25
@@ -62,8 +63,9 @@ export function PhoneLeave() {
   const push = usePush()
   const search = useSearch({ strict: false }) as LeaveSearch
   const schoolId = useActiveSchoolId()
-  const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
+  // Deciding and recording leave is manage:staff (the Principal or a TenantAdmin).
+  const { canDecideLeave } = useStaffRights(schoolId)
   const portrait = useIsPhonePortrait()
   const archetype = useTenantContext().archetype ?? null
   const { today, calendar, format, formatRange } = useSchoolDate()
@@ -145,7 +147,7 @@ export function PhoneLeave() {
       subtitle={portrait ? undefined : monthButton}
       back={back}
       trailing={
-        isAdmin ? (
+        canDecideLeave ? (
           <Button variant="ghost" size="icon" aria-label={t('leaveBoard.record.open')} onClick={() => set({ rec: true, sel: undefined })}>
             <Plus className="h-5 w-5" aria-hidden="true" />
           </Button>
@@ -166,7 +168,7 @@ export function PhoneLeave() {
     >
       {portrait && monthButton}
       {/* Upright, the frame drops `trailing` (#756 §5), so Record leave is a row above the list, as Add school on Schools. */}
-      {portrait && isAdmin && (
+      {portrait && canDecideLeave && (
         <GroupedList aria-label={t('leaveBoard.record.open')}>
           <ListRow icon={CalendarPlus} title={t('leaveBoard.record.open')} onPress={() => set({ rec: true, sel: undefined })} />
         </GroupedList>
@@ -213,7 +215,7 @@ export function PhoneLeave() {
       <LeaveDecisionSheet
         decision={selected}
         person={selected ? personOf(selected.leave.staffId) : undefined}
-        canDecide={isAdmin}
+        canDecide={canDecideLeave}
         busy={!!selected && decisions.busy === selected.leave.leaveId}
         today={today}
         schoolDays={schoolDays}

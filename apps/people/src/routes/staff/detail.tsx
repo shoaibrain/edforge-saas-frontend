@@ -71,8 +71,9 @@ import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { invalidatePeople, retryNewLogin, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { DESKTOP_GROUP, DESKTOP_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
+import { DESKTOP_GROUP, DESKTOP_TABS, PRIVATE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ClassSchedule } from '../../components/profile/ClassSchedule'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
@@ -1012,8 +1013,7 @@ function DesktopStaffDetail() {
     const { staffId } = useParams({ from: '/staff/$staffId' })
     const search = useSearch({ strict: false }) as ProfileSearch
     const navigate = useNavigate()
-    const tab: ProfileTab = search.tab ?? 'overview'
-    const shown = DESKTOP_GROUP[tab]
+    const requested: ProfileTab = search.tab ?? 'overview'
     const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
@@ -1026,12 +1026,18 @@ function DesktopStaffDetail() {
     const schoolId = useActiveSchoolId()
     const { data: staff, isLoading: isLoadingStaff } = useStaffDetail(staffId)
     const isTenantAdmin = useIsTenantAdmin()
+    const rights = useStaffRights(schoolId)
+    // A colleague's confidential details are the school's leads', an admin's and their own (16 Dec):
+    // anyone else sees Overview and Work only, and a typed ?tab=records or ?tab=access opens the Overview.
+    const confidential = rights.seesConfidential(staff)
+    const tab: ProfileTab = confidential || !PRIVATE_TABS.includes(DESKTOP_GROUP[requested]) ? requested : 'overview'
+    const shown = DESKTOP_GROUP[tab]
     const changeEmail = useChangeLoginEmailAction(staff)
     const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true, accounts: true })
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
     const { calendar } = useSchoolDate()
     const schoolDays = useSchoolDays(schoolId)
-    const ownLeave = useStaffLeaveRequests(staffId).data
+    const ownLeave = useStaffLeaveRequests(confidential ? staffId : undefined).data
     const leaveRequests = useMemo(() => personLeave(staffId, ownLeave, roster.leaves), [ownLeave, roster.leaves, staffId])
     const isLead = useIsSchoolLead(schoolId)
     const audit = usePeopleAudit(schoolId, isLead).data ?? []
@@ -1059,14 +1065,14 @@ function DesktopStaffDetail() {
     const { data: security, isLoading: isLoadingSecurity } = useQuery({
         queryKey: ['user', staff?.userId, 'security'],
         queryFn: () => peopleService.getUserSecurity(staff!.userId!),
-        enabled: !!staff?.userId && (shown === 'access' || shown === 'records'),
+        enabled: confidential && !!staff?.userId && (shown === 'access' || shown === 'records'),
         retry: retryNewLogin,
         retryDelay: 3_000,
     })
     const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
         queryKey: ['user', staff?.userId, 'sessions'],
         queryFn: () => peopleService.getUserSessions(staff!.userId!),
-        enabled: shown === 'access' && !!staff?.userId,
+        enabled: confidential && shown === 'access' && !!staff?.userId,
     })
 
     // S4.6 — "Terminate all sessions" is TenantAdmin-only (delete:staff), as on the server.
@@ -1114,7 +1120,7 @@ function DesktopStaffDetail() {
         if (fact === 'login' && openGiveLogin) openGiveLogin()
         else if (fact === 'login') setTab('access')
         else if (fact === 'classrooms' || fact === 'job') setTab('work')
-        else if (isTenantAdmin) openEdit()
+        else if (rights.canEditStaff) openEdit()
     }
     const sendAgain = async () => {
         if (!staff.userId) return
@@ -1133,11 +1139,12 @@ function DesktopStaffDetail() {
         records: waiting || undefined,
         access: row.onStaff && row.login !== 'active' ? 1 : undefined,
     }
-    const tabs = DESKTOP_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const tabs = DESKTOP_TABS.filter((id) => confidential || !PRIVATE_TABS.includes(id)).map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const editItem: ProfileMenuItem[] = rights.canEditStaff ? [{ label: t('profile.edit'), onClick: openEdit }] : []
     const menu: ProfileMenuItem[] = !isTenantAdmin
-        ? []
+        ? editItem
         : [
-              { label: t('profile.edit'), onClick: openEdit },
+              ...editItem,
               ...(openGiveLogin ? [{ label: t('staffLook.do.giveLogin'), onClick: openGiveLogin }] : []),
               ...(changeEmail.open ? [{ label: t('changeEmail.action'), onClick: changeEmail.open }] : []),
               ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
@@ -1154,9 +1161,9 @@ function DesktopStaffDetail() {
                 today={roster.today}
                 schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                 onFact={onFact}
-                factLeads={(fact) => fact !== 'record' || isTenantAdmin}
+                factLeads={(fact) => (fact === 'record' ? rights.canEditStaff : fact === 'login' ? confidential : true)}
                 onLoginAction={loginAction}
-                onRecordLeave={isTenantAdmin ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
+                onRecordLeave={rights.canDecideLeave ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
                 menu={menu}
             />
 
@@ -1179,8 +1186,9 @@ function DesktopStaffDetail() {
                         schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                         audit={audit}
                         canManage={isLead}
+                        confidential={confidential}
                         onTab={setTab}
-                        onEdit={isTenantAdmin ? openEdit : undefined}
+                        onEdit={rights.canEditStaff ? openEdit : undefined}
                         onLoginAction={loginAction}
                     />
                 )}
@@ -1199,10 +1207,10 @@ function DesktopStaffDetail() {
                 )}
                 {shown === 'records' && (
                     <div className="flex flex-col gap-6">
-                        <LeaveManagement staffId={staffId} staffName={row.name} canDecide={isTenantAdmin} />
-                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={isTenantAdmin} />
-                        <CredentialsSection staffId={staffId} canManage={isTenantAdmin} />
-                        <TrainingsSection staffId={staffId} canManage={isTenantAdmin} />
+                        <LeaveManagement staffId={staffId} staffName={row.name} canDecide={rights.canDecideLeave} />
+                        <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} canReveal={confidential} />
+                        <CredentialsSection staffId={staffId} canManage={rights.canEditStaff} />
+                        <TrainingsSection staffId={staffId} canManage={rights.canEditStaff} />
                     </div>
                 )}
                 {shown === 'access' && (

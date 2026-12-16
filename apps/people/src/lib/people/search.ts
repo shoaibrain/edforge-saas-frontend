@@ -77,6 +77,8 @@ export type ProfileTab = (typeof PROFILE_TABS)[number]
 export const DESKTOP_TABS = ['overview', 'work', 'records', 'access'] as const
 export type DesktopTab = (typeof DESKTOP_TABS)[number]
 export const DESKTOP_GROUP: Record<ProfileTab, DesktopTab> = { overview: 'overview', work: 'work', leave: 'records', records: 'records', access: 'access', history: 'access' }
+/** The profile's confidential tabs (leave, records, sign-in and history): a colleague who is not a lead sees neither (16 Dec). */
+export const PRIVATE_TABS: readonly DesktopTab[] = ['records', 'access']
 
 export interface ProfileSearch {
   tab?: ProfileTab

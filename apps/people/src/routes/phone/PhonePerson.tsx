@@ -16,6 +16,7 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, cn, focusRing, type MoreMenuItem } from '@edforge/ui'
 import { useStaffLeaveRequests } from '../../hooks'
 import { useSchoolDays } from '../../hooks/usePeopleData'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { calendarKindOf, isTaken, jobKey, monthLabel, schoolMonthOf, workingDaysOff, type PersonRow, type ProfileTab, type Readiness } from '../../lib/people'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { ArchiveStaffDialog, EmploymentStatusDialog, GiveLoginDialog } from '../../components/staff'
@@ -36,8 +37,11 @@ export function PhonePerson({ staffId }: { staffId: string }) {
   const isAdmin = useIsTenantAdmin()
   const { schoolId, staff, row, roster, loading, error, refetch } = usePerson(staffId)
   const isLead = useIsSchoolLead(schoolId)
+  const rights = useStaffRights(schoolId)
+  // Personal phone, leave, records, sign-in and history are confidential: the school's leads, an admin and the person themselves (16 Dec).
+  const confidential = rights.seesConfidential(staff)
   const schoolDays = useSchoolDays(schoolId)
-  const ownLeave = useStaffLeaveRequests(staffId).data
+  const ownLeave = useStaffLeaveRequests(confidential ? staffId : undefined).data
   const status = useStatusLine(row)
   const [dialog, setDialog] = useState<null | 'login' | 'status' | 'rehire' | 'archive'>(null)
   const n = (v: number) => localDigits(v, i18n.language)
@@ -79,7 +83,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
             : t('profile.phone.rooms', { rooms: n(roomNames.length), count: subjects, n: n(subjects) })
     }
   }
-  const factLink = (k: keyof Readiness) => (k === 'record' ? (isAdmin ? { onPress: edit } : {}) : k === 'login' ? openTab('access') : openTab('work'))
+  const factLink = (k: keyof Readiness) => (k === 'record' ? (rights.canEditStaff ? { onPress: edit } : {}) : k === 'login' ? openTab('access') : openTab('work'))
   const facts = READY_ORDER.filter((k) => row.readiness[k] !== null)
 
   const recordValue = (tab: ProfileTab): ReactNode => {
@@ -89,10 +93,11 @@ export function PhonePerson({ staffId }: { staffId: string }) {
     return undefined
   }
 
+  const editItem: MoreMenuItem[] = rights.canEditStaff ? [{ label: t('profile.phone.editRecord'), onSelect: edit }] : []
   const menu: MoreMenuItem[] = !isAdmin
-    ? []
+    ? editItem
     : [
-        { label: t('profile.phone.editRecord'), onSelect: edit },
+        ...editItem,
         ...(canGiveLogin(staff) ? [{ label: t('staffLook.do.giveLogin'), onSelect: () => setDialog('login') }] : []),
         ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onSelect: () => setDialog('rehire') }] : []),
         ...(row.today.kind === 'left'
@@ -100,8 +105,8 @@ export function PhonePerson({ staffId }: { staffId: string }) {
           : [{ label: t('staffLook.changeStatus'), onSelect: () => setDialog('status'), danger: true }]),
       ]
 
-  const tel = staff.phone?.replace(/\s+/g, '')
-  const canRecord = isAdmin && row.onStaff
+  const tel = confidential ? staff.phone?.replace(/\s+/g, '') : undefined
+  const canRecord = rights.canDecideLeave && row.onStaff
   return (
     <MobilePageFrame
       title={row.name}
@@ -167,7 +172,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       )}
 
       <GroupedList header={t('profile.phone.records')}>
-        {RECORDS.map((tab) => (
+        {RECORDS.filter((tab) => confidential || tab === 'work').map((tab) => (
           <ListRow key={tab} title={t(`profile.phone.tab.${tab}`)} value={recordValue(tab)} {...openTab(tab)} />
         ))}
       </GroupedList>

@@ -140,7 +140,7 @@ export function LeaveManagement({
   staffName: string
   /**
    * Approve, turn down, cancel, request and export. The same rule as the
-   * leave board's deciding (a school admin); everyone else reads only.
+   * leave board's deciding (manage:staff: the Principal or a TenantAdmin); everyone else reads only.
    */
   canDecide?: boolean
 }) {

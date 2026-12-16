@@ -14,6 +14,8 @@ import { isTaken, jobKey, staffCode, workingDaysOff, type PersonRow, type Readin
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
+import { useStaffRights } from '../../hooks/useStaffRights'
+import { useActiveSchoolId } from '../../stores/app.store'
 import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-action'
 import { TodayChip } from '../people-ui/parts'
 import { personPicture } from '@edforge/ui/avatar'
@@ -41,7 +43,9 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
   const schoolId = row.staff.primarySchoolId
   const schoolDays = useSchoolDays(schoolId)
   const year = useCurrentAcademicYear(schoolId).data
-  const leaveQuery = useStaffLeaveRequests(row.id)
+  // Personal phone and leave are confidential: the school's leads, an admin and the person themselves (16 Dec).
+  const confidential = useStaffRights(useActiveSchoolId()).seesConfidential(row.staff)
+  const leaveQuery = useStaffLeaveRequests(confidential ? row.id : undefined)
   const leave = leaveQuery.data
   const leaveFailed = leaveMissing || leaveQuery.isError
   const leaveDays = useMemo(() => {
@@ -75,7 +79,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       returnFocus={returnFocus}
       status={
         <span className="flex items-center gap-1.5">
-          {row.staff.phone && (
+          {confidential && row.staff.phone && (
             <a href={`tel:${row.staff.phone.replace(/\s+/g, '')}`} className={cn(ICON, SOFT.neutral)} aria-label={t('staffLook.call', { name: row.name })}>
               <Phone aria-hidden="true" />
             </a>
@@ -120,10 +124,10 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
         </div>
       }
     >
-      <div className="grid grid-cols-3 gap-2">
+      <div className={cn('grid gap-2', confidential ? 'grid-cols-3' : 'grid-cols-2')}>
         <Stat value={row.readiness.classrooms === null && row.teaching.classrooms.length === 0 ? '—' : n(row.teaching.classrooms.length)} label={t('staffLook.classroomsLow')} />
         <Stat value={row.teaching.students ? n(row.teaching.students) : '—'} label={t('staffLook.students')} />
-        <Stat value={leaveDays === null ? '—' : t('staffLook.days', { count: leaveDays, n: n(leaveDays) })} label={t('staffLook.leaveYear')} />
+        {confidential && <Stat value={leaveDays === null ? '—' : t('staffLook.days', { count: leaveDays, n: n(leaveDays) })} label={t('staffLook.leaveYear')} />}
       </div>
 
       {row.readyOf > 0 && (

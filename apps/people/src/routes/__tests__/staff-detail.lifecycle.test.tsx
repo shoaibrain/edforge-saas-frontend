@@ -26,13 +26,16 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill', useAppStore: () => ({}) }))
 const admin = vi.hoisted(() => ({ value: true }))
+const lead = vi.hoisted(() => ({ value: true }))
+// The matrix as it stands for these personas: a TenantAdmin holds every pair; a lead or a teacher holds staff:view.
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
-  return { ABACContext: createContext(null), usePermission: () => true, useIsTenantAdmin: () => admin.value, useIsSchoolLead: () => true }
+  return { ABACContext: createContext(null), usePermission: (action: string) => action === 'view' || admin.value, useIsTenantAdmin: () => admin.value, useIsSchoolLead: () => lead.value || admin.value }
 })
 
 import { toast } from 'sonner'
 import { apiGet, apiPatch, apiPost } from '../../lib/api'
+import { ABACContext, type ABACContextValue } from '@edforge/abac'
 import StaffDetailPage from '../staff/detail'
 
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
@@ -55,12 +58,14 @@ const PRIMARY = { assignmentId: 'assign-1', staffId: 'staff-1', schoolId: 'schoo
 let staff: Record<string, unknown>
 let assignments: Array<Record<string, unknown>>
 
-function renderPage() {
+function renderPage(signedInAs?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <StaffDetailPage />
-    </QueryClientProvider>,
+    <ABACContext.Provider value={(signedInAs ? { user: { id: signedInAs } } : null) as ABACContextValue}>
+      <QueryClientProvider client={client}>
+        <StaffDetailPage />
+      </QueryClientProvider>
+    </ABACContext.Provider>,
   )
 }
 
@@ -71,6 +76,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   admin.value = true
+  lead.value = true
   route.search = {}
   staff = { ...STAFF }
   assignments = [PRIMARY]
@@ -123,6 +129,56 @@ describe('what the profile shows of the record (HQ QA P2)', () => {
   })
 })
 
+describe('a colleague’s confidential details follow the hierarchy (16 Dec)', () => {
+  const PRIVATE = { ...STAFF, userId: 'user-1', accessStatus: 'active', birthDate: '1990-04-12', phone: '+977 9851020470', emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }
+
+  it('shows a teacher on a colleague’s profile no Leave and records or Access tab, no date of birth, phone or emergency contact', async () => {
+    admin.value = false
+    lead.value = false
+    staff = PRIVATE
+    renderPage('user-teacher')
+    expect(await screen.findByRole('tab', { name: /Overview/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Work/ })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Leave and records/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Access and history/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Born')).not.toBeInTheDocument()
+    expect(screen.queryByText('Emergency contact')).not.toBeInTheDocument()
+    expect(screen.queryByText('+977 9851020470')).not.toBeInTheDocument()
+    expect(screen.queryByText('Leave this year')).not.toBeInTheDocument()
+    expect(screen.getByText('asha@school.example')).toBeInTheDocument()
+    expect(mock(apiGet).mock.calls.map(([url]) => url)).not.toContain('/staff/staff-1/leave')
+  })
+
+  it('opens the Overview, not the sign-in details, when a teacher types ?tab=access', async () => {
+    admin.value = false
+    lead.value = false
+    staff = PRIVATE
+    route.search = { tab: 'access' }
+    renderPage('user-teacher')
+    expect(await screen.findByRole('tab', { name: /Overview/, selected: true })).toBeInTheDocument()
+    expect(screen.queryByText(/Two-step/i)).not.toBeInTheDocument()
+    expect(mock(apiGet).mock.calls.map(([url]) => url)).not.toContain('/users/user-1/security')
+  })
+
+  it('shows a teacher their own profile in full', async () => {
+    admin.value = false
+    lead.value = false
+    staff = PRIVATE
+    renderPage('user-1')
+    expect(await screen.findByRole('tab', { name: /Leave and records/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Access and history/ })).toBeInTheDocument()
+    expect(screen.getByText('Born')).toBeInTheDocument()
+  })
+
+  it('shows a lead every tab and the date of birth', async () => {
+    admin.value = false
+    staff = PRIVATE
+    renderPage('user-vp')
+    expect(await screen.findByRole('tab', { name: /Access and history/ })).toBeInTheDocument()
+    expect(screen.getByText('Born')).toBeInTheDocument()
+  })
+})
+
 describe('staff profile lifecycle', () => {
   it('gives a login from the header and refreshes the record', async () => {
     const user = userEvent.setup()
@@ -171,13 +227,13 @@ describe('staff profile lifecycle', () => {
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
   })
 
-  it('lets only an admin act on the Leave and records tab; others read it (F-13)', async () => {
+  it('lets only who decides leave act on the Leave and records tab; a lead without it reads it (F-13)', async () => {
     route.search = { tab: 'records' }
     admin.value = false
     const view = renderPage()
     expect(await screen.findAllByText('Staff Unique ID')).not.toHaveLength(0)
     expect(screen.queryByRole('button', { name: /Request Leave/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Show sensitive details/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Show sensitive details/ })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('button', { name: /Add Credential/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add Training/ })).not.toBeInTheDocument()
     view.unmount()

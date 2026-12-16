@@ -31,7 +31,6 @@ import { useTranslation } from '@edforge/i18n'
 import { useConfirm } from '../people-ui/confirm'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { useIsTenantAdmin } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
 import { InlineAlert, StickySaveBar, cn, isVersionConflict, onVersionConflict } from '@edforge/ui'
@@ -44,6 +43,7 @@ import { invalidatePeople, staffKeys, useStaffEmploymentHistory } from '../../ho
 import { useDepartments } from '../../hooks/useDepartments'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { canEditHireDate, canGiveLogin, statusLabel } from '../../lib/staff-lifecycle'
 import {
   APPOINTMENT_TYPES,
@@ -128,7 +128,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const qc = useQueryClient()
   const activeSchoolId = useActiveSchoolId()
   const schoolId = editing ? staff.primarySchoolId : activeSchoolId
-  const isAdmin = useIsTenantAdmin()
+  // Add needs create:staff and Edit needs edit:staff at the school (Principal or a TenantAdmin).
+  const rights = useStaffRights(schoolId)
+  const allowed = editing ? rights.canEditStaff : rights.canAddStaff
   const archetype = useTenantContext().archetype ?? null
   const isPabson = archetype === 'PABSON'
   const { today, format } = useSchoolDate()
@@ -349,7 +351,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     }
   }
 
-  if (!isAdmin) {
+  if (!allowed) {
     return (
       <div className="p-6">
         <InlineAlert variant="info">{editing ? t('addStaff.edit.adminOnly') : t('addStaff.adminOnly')}</InlineAlert>

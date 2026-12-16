@@ -1,6 +1,6 @@
 /**
  * Record leave on someone's behalf (they phoned in): who, the type, the days,
- * a half day, why. It is saved and approved in one go (a create, then the
+ * a half day (the morning or the afternoon), why. It is saved and approved in one go (a create, then the
  * approval), so it counts as away at once.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -21,7 +21,8 @@ export interface RecordLeaveInput {
   leaveType: LeaveType
   startDate: string
   endDate: string
-  half: boolean
+  /** A half day says which half, as the server keeps it (F-03). */
+  durationType: 'full_day' | 'half_day_am' | 'half_day_pm'
   reason: string
 }
 
@@ -45,6 +46,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
   const [from, setFrom] = useState(defaultDay ?? today)
   const [to, setTo] = useState(defaultDay ?? today)
   const [half, setHalf] = useState(false)
+  const [halfOf, setHalfOf] = useState<'half_day_am' | 'half_day_pm'>('half_day_am')
   const [reason, setReason] = useState('')
   const [tried, setTried] = useState(false)
   const options = useMemo(() => people.filter((p) => p.onStaff && p.today.kind !== 'suspended').map((p) => ({ value: p.id, label: p.name })), [people])
@@ -76,7 +78,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
       }
       actions={
         <>
-          <Button className="flex-1" isLoading={busy} onClick={() => (bad ? setTried(true) : onSave({ staffId: staffId!, leaveType: type, startDate: from, endDate: end, half, reason: reason.trim() }))}>
+          <Button className="flex-1" isLoading={busy} onClick={() => (bad ? setTried(true) : onSave({ staffId: staffId!, leaveType: type, startDate: from, endDate: end, durationType: half ? halfOf : 'full_day', reason: reason.trim() }))}>
             {t('leaveBoard.record.save')}
           </Button>
           <Button variant="outline" onClick={onClose}>{t('addStaff.cancel')}</Button>
@@ -95,6 +97,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
         </div>
       </div>
       <Segmented label={t('leaveBoard.record.length')} value={half ? 'half' : 'full'} options={[{ value: 'full', label: t('leaveBoard.record.fullDays') }, { value: 'half', label: t('leaveBoard.record.halfDay') }]} onChange={(v) => setHalf(v === 'half')} />
+      {half && <Segmented label={t('leaveBoard.phone.when')} value={halfOf} options={[{ value: 'half_day_am', label: t('leaveBoard.phone.morning') }, { value: 'half_day_pm', label: t('leaveBoard.phone.afternoon') }]} onChange={setHalfOf} />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SchoolDateField label={half ? t('leaveBoard.record.on') : t('leaveBoard.record.from')} id="record-from" required value={from} onChange={(d) => { setFrom(d); if (to < d) setTo(d) }} />
         {!half && <SchoolDateField label={t('leaveBoard.record.to')} id="record-to" required value={to} onChange={setTo} error={tried && to < from ? t('leaveBoard.record.order') : undefined} />}

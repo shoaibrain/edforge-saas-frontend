@@ -16,7 +16,6 @@ const staffService = vi.hoisted(() => ({ createStaff: vi.fn(), createStaffWithUs
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../services/staff.service', () => ({ staffService }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill' }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
 const rosterRows = vi.hoisted(() => [
   { id: 'old-sabina', name: 'Sabina Thapa', staff: { staffId: 'old-sabina', firstName: 'Sabina', lastSurname: 'Thapa', role: 'teacher', staffUniqueId: 'ST3092', gender: 'female' }, today: { kind: 'left', status: 'resigned', on: '2026-03-20' } },
   { id: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', name: 'Bibhuti Mukhiya', staff: { staffId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', firstName: 'Bibhuti', lastSurname: 'Mukhiya', role: 'principal', staffUniqueId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10' }, today: { kind: 'left', status: 'resigned' } },
@@ -32,15 +31,20 @@ vi.mock('../../hooks/useDepartments', () => ({ useDepartments: () => ({ data: de
 
 import { toast } from 'sonner'
 import StaffNewPage from '../staff/new'
+import { AsPersona, type Persona } from '../../__tests__/as-persona'
+
+let persona: Persona = 'TenantAdmin'
 
 const LOGIN = { userId: 'user-9', email: 'sunita.rai@school.np', firstName: 'Sunita', lastName: 'Rai', globalRole: 'TenantAdmin', status: 'active', accountStatus: 'active' }
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <StaffNewPage />
-    </QueryClientProvider>,
+    <AsPersona persona={persona}>
+      <QueryClientProvider client={client}>
+        <StaffNewPage />
+      </QueryClientProvider>
+    </AsPersona>,
   )
 }
 
@@ -50,6 +54,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  persona = 'TenantAdmin'
   tenant.archetype = null
   departments.value = []
   staffService.getStaffByEmail.mockRejectedValue(new Error('404'))
@@ -64,6 +69,22 @@ async function fillBasics(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('radio', { name: 'Teacher' }))
   await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.np')
 }
+
+describe('who may add staff: the ABAC matrix, create:staff (16 Dec)', () => {
+  it('opens the form for the Principal', async () => {
+    persona = 'Principal'
+    renderPage()
+    expect(screen.getByLabelText(/First name/)).toBeInTheDocument()
+    expect(screen.queryByText(/can add staff/)).not.toBeInTheDocument()
+  })
+
+  it.each(['VicePrincipal', 'Teacher', 'Accountant'] as const)('refuses a %s, naming who can', (who) => {
+    persona = who
+    renderPage()
+    expect(screen.getByText('Only the principal or an organization admin can add staff.')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
+  })
+})
 
 describe('Add staff', () => {
   it('sends nothing until name, job and email are there, and says how many things to fix', async () => {
