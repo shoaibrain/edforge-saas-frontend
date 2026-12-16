@@ -16,7 +16,7 @@ import { readApiError } from '@edforge/api-client'
 import { isSchoolLead, useAcadFlag } from '@edforge/abac'
 import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type YearMoney } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import { staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
+import { classroomsExpectedToday, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
 import { LOW_ATTENDANCE_THRESHOLD, ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
 import { academicYearLabel, addIsoDays, localDigits, schoolDateParts, schoolToday, type AcademicYearForLabel } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
@@ -577,7 +577,7 @@ export function classroomsDueToday(
   const all = overview?.sectionCompletion?.sections
   if (!all || (!classrooms && !classroomsFailed)) return undefined
   const open = classrooms ? new Set(classrooms.map((c) => c.sectionId)) : null
-  return all.filter((s) => s.expected !== false && (!open || open.has(s.sectionId)))
+  return classroomsExpectedToday(all, open)
 }
 
 export interface TodayAttendance {

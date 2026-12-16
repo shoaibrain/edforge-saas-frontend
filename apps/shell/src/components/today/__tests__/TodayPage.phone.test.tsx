@@ -162,7 +162,7 @@ beforeEach(() => {
   data.exams = { count: 2, exam: 'Term 3' }
   data.examsLoading = false
   data.financeLoading = false
-  data.collected = { netCollected: 184500, completed: { count: 23, amount: 184500 }, partiallyRefunded: { count: 0 } }
+  data.collected = { netCollected: 184500, completed: { count: 23, amount: 184500 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
   data.finance = null
   data.drafts = undefined
   data.periods = null
@@ -416,7 +416,7 @@ describe('an empty school', () => {
     data.detail = { status: 'ready', sections: [], students: null, classroomsInYear: 0 }
     data.staff = 0
     data.exams = undefined
-    data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 } }
+    data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
     show('admin')
     expect(cardNames()).toEqual(['Attendance'])
     expect(within(card('Attendance')).getByText('No classes yet')).toBeInTheDocument()
@@ -659,7 +659,7 @@ describe('the accountant (T4)', () => {
   })
 
   it('before the first payment the brand card says none yet and the collected card is left out', () => {
-    data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 } }
+    data.collected = { netCollected: 0, completed: { count: 0, amount: 0 }, partiallyRefunded: { count: 0 }, refunded: { count: 0 } }
     show('accountant')
     expect(cardNames()).toEqual(['Take a payment', 'Late'])
     expect(within(card('Take a payment')).getByText('None yet')).toBeInTheDocument()

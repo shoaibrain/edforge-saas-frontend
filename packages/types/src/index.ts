@@ -28,6 +28,9 @@ export * from './finance-utils'
 // Academics utilities (attendance color, grade sorting/formatting)
 export * from './academics-utils'
 
+// Figures shown on more than one screen (Today and the module pages)
+export * from './figures'
+
 // Staff summary figures
 export * from './staff-utils'
 

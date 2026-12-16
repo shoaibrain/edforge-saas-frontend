@@ -12,7 +12,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { FileMinus, FileSignature, Files, Percent, Receipt, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, GroupedListSkeleton, IconChip, ListRow, OverviewLinks, OverviewPanel, RowInitials, encodeFilters, type OverviewLink } from '@edforge/ui'
+import { Button, Figure, GroupedList, GroupedListSkeleton, IconChip, ListRow, OverviewLinks, OverviewPanel, RowInitials, encodeFilters, type OverviewLink } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { paymentMoment, type PaymentMethod } from '../../lib/finance'
@@ -70,7 +70,7 @@ export function TodayPanel({ data }: { data: FinanceOverview }) {
         </GroupedList>
       ) : (
         <GroupedList aria-label={k('todayPanel.label')}>
-          <ListRow title={received.count > 0 ? portrait('paymentsToday', { count: received.count }) : t('overviewPage.phone.todayNone')} href={received.count > 0 ? more.href : undefined} onPress={received.count > 0 ? more.onClick : undefined} />
+          <ListRow title={received.count > 0 ? <Figure name="paymentsToday" value={received.count}>{portrait('paymentsToday', { count: received.count })}</Figure> : t('overviewPage.phone.todayNone')} href={received.count > 0 ? more.href : undefined} onPress={received.count > 0 ? more.onClick : undefined} />
         </GroupedList>
       )}
     </OverviewPanel>
