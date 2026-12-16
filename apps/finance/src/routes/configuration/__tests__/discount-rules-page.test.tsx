@@ -87,7 +87,7 @@ describe('Discount rules page', () => {
     const two = screen.getByText('Two or more').closest('tr') as HTMLElement
     expect(within(two).getByText('discountRules.amount.percent {"value":10}')).toBeTruthy()
     expect(within(two).getByText('discountRules.amount.cap {"amount":"Rs 2000"}')).toBeTruthy()
-    expect(within(two).getByText('feeForm.types.exam')).toBeTruthy()
+    expect(within(two).getAllByText('feeForm.types.exam').length).toBeGreaterThan(0)
     const three = screen.getByText('Three or more').closest('tr') as HTMLElement
     expect(within(three).getByText('Rs 500')).toBeTruthy()
     expect(within(three).getByText('discountRules.condition.short {"children":3}')).toBeTruthy()
