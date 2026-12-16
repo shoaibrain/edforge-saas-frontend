@@ -1071,6 +1071,7 @@
       "createTitle": "Add course",
       "createLede": "A course is a catalog entry the school schedules into sections each year. Most fields can change later; the code can't.",
       "editTitle": "Edit {{name}}",
+      "editTitleUnnamed": "Edit course",
       "editLede": "Changes apply to future sections, timetables and report cards. Past report cards keep what was true when they were issued.",
       "loading": "Loading the course…",
       "notFound": "This course can't be found. It may have been removed.",
@@ -3482,6 +3483,7 @@
       },
       "backToClassroom": "Back to classroom",
       "editTitle": "Edit {{name}}",
+      "editTitleUnnamed": "Edit classroom",
       "editLede": "Name, size, teachers, room and timetable can change. Attendance already taken stays with the teacher and periods it was taken under.",
       "close": {
         "title": "Close classroom",
