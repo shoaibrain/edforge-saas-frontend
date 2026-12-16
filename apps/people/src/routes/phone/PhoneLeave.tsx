@@ -17,7 +17,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronDown, Plus } from 'lucide-react'
+import { CalendarPlus, ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
@@ -28,6 +28,7 @@ import {
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
+  ListRow,
   ListToolbar,
   MobileCardList,
   MobileCardRow,
@@ -164,6 +165,12 @@ export function PhoneLeave() {
       }
     >
       {portrait && monthButton}
+      {/* Upright, the frame drops `trailing` (#756 §5), so Record leave is a row above the list, as Add school on Schools. */}
+      {portrait && isAdmin && (
+        <GroupedList aria-label={t('leaveBoard.record.open')}>
+          <ListRow icon={CalendarPlus} title={t('leaveBoard.record.open')} onPress={() => set({ rec: true, sel: undefined })} />
+        </GroupedList>
+      )}
       {state === 'empty' && (filters.on || !!q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...LEAVE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
       ) : state !== 'ready' ? (

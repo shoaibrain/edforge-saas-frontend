@@ -188,6 +188,17 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(h.approve).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'anita', leaveId: 'new-1' }))
   })
 
+  it('gives an admin Record leave as a row above the list when upright, where the frame drops its trailing button (persona #5)', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<LeavePage />)
+    await user.click(screen.getByRole('button', { name: 'Record leave' }))
+    expect(h.navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ rec: true })
+    unmount()
+    h.admin = false
+    render(<LeavePage />)
+    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+  })
+
   it('keeps Record leave for admins only', () => {
     h.admin = false
     h.search = { rec: true }
