@@ -87,8 +87,6 @@ const TYPE_HUE: Record<string, 'teal' | 'blue' | 'orange' | 'violet'> = {
   pre_board: 'orange',
   final: 'violet',
 }
-/** Flip to true once shared-types 0.121.0 (exam gradingPolicyId) is pinned and backend release 6 is live (edforge#1929). */
-const GRADING_POLICY_SELECTOR_READY = false
 
 const TYPE_ICON: Record<string, typeof ClipboardCheck> = {
   unit_test: ClipboardCheck,
@@ -180,7 +178,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
 
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }))
   const term = ctx.terms.find((tm) => tm.id === draft.termId)
-  const [gradingPolicyId, setGradingPolicyId] = useState<string | null>((exam as { gradingPolicyId?: string | null } | undefined)?.gradingPolicyId ?? null)
+  const [gradingPolicyId, setGradingPolicyId] = useState<string | null>(exam?.gradingPolicyId ?? null)
   const rules = formRules(draft, { term, pattern: ctx.pattern, hasDefaultPolicy: !ctx.policyMissing })
   const dp = dateProblem(draft, term)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial.current)
@@ -403,7 +401,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         startDate: draft.startDate,
         endDate: draft.endDate,
         ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
-        ...(GRADING_POLICY_SELECTOR_READY && gradingPolicyId ? { gradingPolicyId } : {}),
+        ...(gradingPolicyId ? { gradingPolicyId } : {}),
       })
       const failures: ErrorSummaryItem[] = []
       const warningsMap = new Map<string, ExamCourseWarning[]>()
@@ -451,8 +449,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       if (draft.startDate !== i0.startDate) data.startDate = draft.startDate
       if (draft.endDate !== i0.endDate) data.endDate = draft.endDate
       if (draft.description.trim() !== i0.description.trim() && draft.description.trim()) data.description = draft.description.trim()
-      if (GRADING_POLICY_SELECTOR_READY && gradingPolicyId !== ((exam as { gradingPolicyId?: string | null }).gradingPolicyId ?? null)) {
-        ;(data as { gradingPolicyId?: string | null }).gradingPolicyId = gradingPolicyId
+      if (gradingPolicyId !== (exam.gradingPolicyId ?? null)) {
+        data.gradingPolicyId = gradingPolicyId
       }
       if (exam.status === 'draft') {
         if (draft.type !== i0.type) data.examType = draft.type as UpdateExamDto['examType']
@@ -678,7 +676,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             )}
             <div className="grid gap-4 md:grid-cols-2">
               <LockedValue label={k('fields.year')} value={k('yearValue', { year: ctx.yearLabel })} reason={k('locks.year')} />
-              {GRADING_POLICY_SELECTOR_READY && ctx.policy && (!isEdit || exam?.status === 'draft' || exam?.status === 'scheduled') ? (
+              {ctx.policy && (!isEdit || exam?.status === 'draft' || exam?.status === 'scheduled') ? (
                 <ExamPolicyField
                   schoolId={ctx.schoolId}
                   label={k('fields.policy')}

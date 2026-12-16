@@ -16,7 +16,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.119.0",
+    "@aibrains/shared-types": "^0.121.0",
     "@edforge/config": "workspace:*"
   },
   "peerDependencies": {
