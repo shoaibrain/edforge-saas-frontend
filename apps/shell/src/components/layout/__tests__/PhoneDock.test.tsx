@@ -372,6 +372,22 @@ describe('Pushed', () => {
     expect(router.back).not.toHaveBeenCalled()
   })
 
+  it('one back per screen: when the page’s own bar goes back, the dock keeps only the actions', () => {
+    const take = vi.fn()
+    at('/academics/classrooms/cls-1', ADMIN, { canGoBack: true })
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: '5 A', hideTabBar: false, back: true, primaryAction: { label: 'Take attendance', icon: Check, onPress: take } })
+    renderDock()
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(take).toHaveBeenCalledTimes(1)
+  })
+
+  it('a Settings page: the shell’s "‹ Settings" is the back, so the dock draws none', () => {
+    at('/settings/preferences')
+    renderDock()
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+  })
+
   it('a disabled action cannot be pressed', () => {
     const take = vi.fn()
     at('/academics/classrooms/cls-1')

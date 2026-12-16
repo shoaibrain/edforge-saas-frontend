@@ -191,6 +191,7 @@ export function MobilePageFrame({
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
+          back: (pushed && back !== undefined) || undefined,
         }
       : null,
   )

@@ -46,6 +46,8 @@ export interface PhoneChrome {
   primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
+  /** Pushed screens: the page's own bar has a back button, so the dock draws none (one back per screen). */
+  back?: boolean
 }
 
 export interface PhoneChromeHandle {
@@ -86,6 +88,7 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     a.title === b.title &&
     a.hideTabBar === b.hideTabBar &&
     (a.accessory ?? false) === (b.accessory ?? false) &&
+    (a.back ?? false) === (b.back ?? false) &&
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
     sameAction(a.secondaryAction, b.secondaryAction)

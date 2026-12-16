@@ -1946,10 +1946,10 @@ The next polish wave works through this list to close every remaining desktop-on
 3. No `<table>` on phones (§0 rule 4).
 4. Every overlay is a sheet on phones (§0 rule 5).
 5. Every tap target ≥ 44px; every field ≥ 16px (§0 rule 7).
-6. Status colours only for status; no crayons (P2).
+6. Status colours only for status; no crayons (P2). Overview band columns carry no colour dot unless the column names trouble (owner call, 2026-12-16).
 7. Faces on every person row (P9).
 8. Nepali: Devanagari digits, no caps or tracking, nothing truncated that matters (R3-1, C5).
-9. Leaving the screen through the account sheet and the back gesture lands where expected (P10, F-3).
+9. Leaving the screen through the account sheet and the back gesture lands where expected (P10, F-3). One back button per screen: when the page's bar or the shell's "‹ Settings" goes back, the pushed dock shows only the screen's actions (owner call, 2026-12-16).
 10. Copy follows W-1 to W-9.
 
 **Screens.** Routes are traced to the component they render (DR-029).

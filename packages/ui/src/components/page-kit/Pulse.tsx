@@ -9,13 +9,13 @@ import { cn, focusRing } from '../../utils'
 
 export type PulseTone = 'blue' | 'violet' | 'orange' | 'teal' | 'gold' | 'red'
 
-const DOT: Record<PulseTone, string> = {
-  blue: 'bg-[rgb(var(--crayon-blue))]',
-  violet: 'bg-[rgb(var(--crayon-violet))]',
-  orange: 'bg-[rgb(var(--crayon-orange))]',
-  teal: 'bg-[rgb(var(--crayon-teal))]',
-  gold: 'bg-[rgb(var(--crayon-gold))]',
-  red: 'bg-[rgb(var(--crayon-red))]',
+/**
+ * A column's dot is status, never decoration (owner call, 2026-12): the band
+ * stays monochrome and only a column that names trouble (`red`) keeps its dot.
+ * The other tones still colour the column's flags and share bars.
+ */
+const STATUS_DOT: Partial<Record<PulseTone, string>> = {
+  red: 'bg-[rgb(var(--state-danger-mark))]',
 }
 
 const FLAG: Record<PulseTone, string> = {
@@ -99,9 +99,9 @@ export function PulseSection({
   return (
     <div className="flex min-w-0 flex-col gap-2 px-3.5 py-3 md:px-4 lg:gap-1.5 lg:px-5 lg:pb-2.25 lg:pt-2.5">
       {/* The column's name in sentence case, not a tracked-out uppercase eyebrow: it names the
-          figure under it, it does not decorate it. The dot stays as the legend for a StackBar. */}
+          figure under it, it does not decorate it. */}
       <span className="flex items-start gap-2 text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">
-        <i className={cn('mt-1.25 block h-2 w-2 shrink-0 rounded-full', DOT[tone])} aria-hidden="true" />
+        {STATUS_DOT[tone] && <i className={cn('mt-1.25 block h-2 w-2 shrink-0 rounded-full', STATUS_DOT[tone])} aria-hidden="true" />}
         <span className="min-w-0">{label}</span>
       </span>
       {(value !== undefined || unit) && (

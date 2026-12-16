@@ -385,6 +385,9 @@ function PushedDock({ parent }: { parent: string }) {
   const primary = chrome?.chrome === 'pushed' ? chrome.primaryAction : undefined
   const secondary = chrome?.chrome === 'pushed' ? chrome.secondaryAction : undefined
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  // One back per screen: when the page's bar (or the shell's "‹ Settings") already goes back, the dock keeps only the actions.
+  const settingsPage = /^\/settings\/./.test(pathname)
+  const topBack = (chrome?.chrome === 'pushed' && chrome.back === true) || (settingsPage && chrome?.chrome !== 'pushed' && chrome?.chrome !== 'root')
   // On the account sheet's trip the dock's back is the page's "‹ Account": the opener, with the sheet again (#760).
   const back = () => {
     if (returnToAccount(pathname)) return
@@ -393,9 +396,11 @@ function PushedDock({ parent }: { parent: string }) {
   }
   return (
     <>
-      <button type="button" aria-label={t('dock.back')} onClick={back} className={cn(CIRCLE, 'text-[rgb(var(--text-primary))]')}>
-        <ChevronLeft aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
-      </button>
+      {!topBack && (
+        <button type="button" aria-label={t('dock.back')} onClick={back} className={cn(CIRCLE, 'text-[rgb(var(--text-primary))]')}>
+          <ChevronLeft aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
+        </button>
+      )}
       {primary && (
         <button
           type="button"
