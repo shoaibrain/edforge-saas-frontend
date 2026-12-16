@@ -7195,6 +7195,8 @@
       "subjects_other": "{{value}} विषय",
       "grade": "कक्षा",
       "coming": "आउँदै",
+      "datesPassed": "मिति नाघिसकेको",
+      "passedOn": "मिति नाघिसक्यो: {{range}}। मिति बदल्नुहोस् वा परीक्षा हटाउनुहोस्",
       "resultsReady": "नतिजा तयार",
       "resultsPending": "नतिजा अझै बनेको छैन",
       "publish": "प्रकाशित गर्नुहोस्",

@@ -7195,6 +7195,8 @@
       "subjects_other": "{{value}} subjects",
       "grade": "Grade",
       "coming": "Coming up",
+      "datesPassed": "Dates passed",
+      "passedOn": "Dates passed: {{range}}. Change them or delete the exam",
       "resultsReady": "Results ready",
       "resultsPending": "Results not built yet",
       "publish": "Publish",

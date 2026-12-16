@@ -48,7 +48,7 @@ const EXAMS = [
   exam('e1', 'First Terminal', 'closed', ['8'], { resultGenerationStatus: 'generated' }),
   exam('e2', 'Second Terminal', 'in_progress', ['8', '9']),
   exam('e3', 'Unit Test', 'published', ['10']),
-  exam('e4', 'Final', 'scheduled', ['9']),
+  exam('e4', 'Final', 'scheduled', ['9'], { startDate: '2026-12-10', endDate: '2026-12-14' }),
 ]
 let items = EXAMS
 vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: { items, complete: true }, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }))
@@ -112,6 +112,15 @@ describe('Exams on a phone', () => {
     expect(marking).not.toHaveTextContent('In progress')
     expect(within(within(screen.getByRole('region', { name: 'Published' })).getByRole('link', { name: /Unit Test · Grade 10/ })).queryByText('Publish')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Term/ })).not.toBeInTheDocument()
+  })
+
+  it('puts a draft whose dates have passed under Dates passed, not Coming up (#1244)', () => {
+    items = [...EXAMS, exam('e5', 'Old Draft', 'draft', ['9'], { startDate: '2026-07-21', endDate: '2026-07-26' })]
+    render(<PhoneExams />)
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Dates passed', 'Ready to publish', 'Entering marks', 'Coming up', 'Published'])
+    const passed = within(screen.getByRole('region', { name: 'Dates passed' })).getByRole('link', { name: /Old Draft/ })
+    expect(passed).toHaveTextContent(/Dates passed: .*Change them or delete the exam/)
+    expect(within(screen.getByRole('region', { name: 'Coming up' })).queryByRole('link', { name: /Old Draft/ })).not.toBeInTheDocument()
   })
 
   it('names an exam every grade sits, or one that names no grade, for all grades', () => {
