@@ -193,6 +193,8 @@ export interface WorkspaceSettings {
   policies: {
     defaultAttendancePolicy: 'daily' | 'period' | 'both'
   }
+  /** Only on GET /tenants/my/settings: the tenant is tagged internal on the server. */
+  isInternalTenant?: boolean
   /** Lock status - prevents changes when academic year is active */
   isLocked: boolean
   lockReason?: string

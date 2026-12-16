@@ -4647,7 +4647,11 @@
       "note": "Note (optional)",
       "save": "Save plan",
       "cancel": "Close",
-      "nothingToPlan": "This family no longer owes enough for a plan.",
+      "nothingToPlan": "This family has nothing left to pay, so there is nothing to plan.",
+      "balanceChanged": "This family now owes less than this plan adds up to, probably because a payment came in. Close this, check what they owe, and make the plan again.",
+      "datesRefused": "These dates were not accepted. Pick a first date from today up to the limit, and try again.",
+      "replaces": "This replaces the plan they already have. Their next part, {{amount}} due {{date}}, will no longer count. The old plan stays on record.",
+      "replacesNoNext": "This replaces the plan they already have. The old plan stays on record.",
       "failed": "The plan could not be saved. Try again."
     }
   }

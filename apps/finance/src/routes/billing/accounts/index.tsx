@@ -363,6 +363,7 @@ function DesktopStudentAccounts() {
           studentName={plan.name}
           owed={plan.owed}
           today={today}
+          existing={plan.account.instalmentPlan}
           calendarSystem={settings.calendarSystem}
           money={money}
           dayLabel={(iso) => dayLabel(iso, calendar, lang)}

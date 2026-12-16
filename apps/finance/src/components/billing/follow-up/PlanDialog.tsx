@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, DateInput, useFocusTrap } from '@edforge/ui'
+import type { InstalmentPlan } from '@edforge/types'
 import { PLAN_MAX_DAYS, PLAN_MAX_PARTS, PLAN_MIN_PARTS, addDaysIso, evenParts, planWithinWindow } from '../../../lib/instalment-plan'
 
 export interface PlanDialogProps {
@@ -17,9 +18,21 @@ export interface PlanDialogProps {
   money: (n: number) => string
   /** A readable date for the preview. */
   dayLabel: (iso: string) => string
+  /** The family's current plan, when it has one: a new plan replaces it. */
+  existing?: InstalmentPlan | null
   /** Rejects with the API error when the server refuses. */
   onSave: (v: { instalments: Array<{ dueDate: string; amount: number }>; note?: string }) => Promise<void>
   onClose: () => void
+}
+
+const DATE_REFUSALS = new Set(['INSTALMENT_PLAN_DATE_INVALID', 'INSTALMENT_PLAN_DATE_OUT_OF_RANGE', 'INSTALMENT_PLAN_DATES_NOT_ASCENDING'])
+
+/** The reason a save was refused, in words that match what went wrong. */
+export function refusalKey(code: string | undefined): 'nothingToPlan' | 'balanceChanged' | 'datesRefused' | 'failed' {
+  if (code === 'INSTALMENT_PLAN_NOTHING_OWED') return 'nothingToPlan'
+  if (code === 'INSTALMENT_PLAN_TOTAL_EXCEEDS_BALANCE') return 'balanceChanged'
+  if (code && DATE_REFUSALS.has(code)) return 'datesRefused'
+  return 'failed'
 }
 
 const refusalCode = (err: unknown): string | undefined => {
@@ -29,7 +42,7 @@ const refusalCode = (err: unknown): string | undefined => {
   return typeof e?.code === 'string' ? e.code : undefined
 }
 
-export function PlanDialog({ studentName, owed, today, calendarSystem, money, dayLabel, onSave, onClose }: PlanDialogProps) {
+export function PlanDialog({ studentName, owed, today, calendarSystem, money, dayLabel, existing, onSave, onClose }: PlanDialogProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`followUp.plan.${key}`, o)
   const [count, setCount] = useState(3)
@@ -40,6 +53,9 @@ export function PlanDialog({ studentName, owed, today, calendarSystem, money, da
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   useFocusTrap(box, true)
+
+  const replaced = existing && (existing.state === 'active' || existing.state === 'broken') ? existing : null
+  const replacedNext = replaced?.instalments.find((i) => i.state !== 'kept')
 
   const parts = useMemo(() => evenParts(owed, count, first, every), [owed, count, first, every])
   const valid = parts.length > 0 && planWithinWindow(parts, today)
@@ -59,8 +75,7 @@ export function PlanDialog({ studentName, owed, today, calendarSystem, money, da
       await onSave({ instalments: parts, note: note.trim() || undefined })
       onClose()
     } catch (err) {
-      const code = refusalCode(err)
-      setError(code === 'INSTALMENT_PLAN_TOTAL_EXCEEDS_BALANCE' || code === 'INSTALMENT_PLAN_NOTHING_OWED' ? k('nothingToPlan') : k('failed'))
+      setError(k(refusalKey(refusalCode(err))))
     } finally {
       setSaving(false)
     }
@@ -80,6 +95,11 @@ export function PlanDialog({ studentName, owed, today, calendarSystem, money, da
           {k('title', { name: studentName })}
         </h3>
         <p className="text-sm text-[rgb(var(--text-secondary))]">{k('owed', { amount: money(owed) })}</p>
+        {replaced && (
+          <p role="status" className="rounded-lg bg-[rgb(var(--state-warning-bg))] p-3 text-sm text-[rgb(var(--state-warning-fg))]">
+            {replacedNext ? k('replaces', { date: dayLabel(replacedNext.dueDate), amount: money(replacedNext.owed ?? replacedNext.amount) }) : k('replacesNoNext')}
+          </p>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">

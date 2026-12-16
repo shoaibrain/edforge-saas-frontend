@@ -293,7 +293,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   } = useQuery({
     queryKey: ['myWorkspaceSettings', user?.tenantId],
     queryFn: () => tenantService.getMyWorkspaceSettings(),
-    enabled: isAuthenticated && !!user?.tenantId && !isTenantAdmin,
+    enabled: isAuthenticated && !!user?.tenantId,
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
@@ -645,8 +645,9 @@ export function ShellProvider({ children }: ShellProviderProps) {
       activeSchoolId,
       isFullAccess: myPermissions?.isFullAccess ?? false,
       permissionsBySchool,
+      isInternalTenant: myRegionalSettingsData?.isInternalTenant ?? null,
     }),
-    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool]
+    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool, myRegionalSettingsData?.isInternalTenant]
   )
 
   return (

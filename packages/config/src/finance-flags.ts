@@ -10,7 +10,9 @@
  *   usage views, forecast and unbilled totals, agreements view/preview/end,
  *   cashier drawer close).
  *
- * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS) or 'all'.
+ * Each flag is 'off', 'internal' (the signed-in tenant is tagged internal by the
+ * server: `isInternalTenant` on GET /tenants/my/settings, derived from the
+ * tenant's immutable tenantTag, so no tenant id ships in the bundle) or 'all'.
  * Non-production builds may override with VITE_FINANCE_UI_FLAG_OVERRIDES, a JSON map of flag → state.
  */
 
@@ -47,12 +49,11 @@ export function withFinanceFlagOverrides(
 
 export function isFinanceFlagOn(
   flag: FinanceFlag,
-  tenantId: string | undefined,
-  internalIds: readonly string[],
+  isInternalTenant: boolean | null | undefined,
   flags: Readonly<Record<FinanceFlag, FinanceFlagState>> = FINANCE_UI_FLAGS,
 ): boolean {
   const state = flags[flag]
   if (state === 'all') return true
-  if (state === 'internal') return !!tenantId && internalIds.includes(tenantId)
+  if (state === 'internal') return isInternalTenant === true
   return false
 }

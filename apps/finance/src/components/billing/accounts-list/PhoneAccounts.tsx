@@ -291,6 +291,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
           studentName={plan.name}
           owed={plan.owed}
           today={today}
+          existing={plan.account.instalmentPlan}
           calendarSystem={settings.calendarSystem}
           money={formatWhole}
           dayLabel={(iso) => dayLabel(iso, calendarKind(settings.calendarSystem), lang)}

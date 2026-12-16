@@ -27,6 +27,8 @@ import type { ServerPermissions } from './server-permissions'
 export interface ABACContextValue extends ServerPermissions {
   user: UserIdentity | null
   activeSchoolId: string | null
+  /** The server's verdict that the tenant is tagged internal; null or absent until read, and after a failed read. */
+  isInternalTenant?: boolean | null
 }
 
 export const ABACContext = createContext<ABACContextValue | null>(null)
