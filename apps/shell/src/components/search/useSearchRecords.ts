@@ -9,6 +9,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, GraduationCap, UserRound } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { personPicture } from '@edforge/ui/avatar'
 import { formatGradeLabel } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { apiGet } from '../../lib/api'
@@ -35,6 +36,7 @@ interface StudentRow {
   lastName?: string
   studentNumber?: string
   currentGradeLevel?: string
+  photoUrl?: string | null
 }
 interface StaffRow {
   staffId: string
@@ -42,6 +44,7 @@ interface StaffRow {
   lastName?: string
   email?: string
   positionTitle?: string
+  photoUrl?: string | null
 }
 interface InvoiceRow {
   id: string
@@ -107,6 +110,7 @@ export function useSearchRecords(query: string): SearchRecords {
         detail: [s.currentGradeLevel ? formatGradeLabel(s.currentGradeLevel) : '', s.studentNumber ? t('search.number', { number: s.studentNumber }) : ''].filter(Boolean).join(' · ') || undefined,
         href: `/academics/students/${s.studentId}`,
         icon: GraduationCap,
+        person: { picture: personPicture('student', s.studentId, s.photoUrl) },
       })),
       staff: rows(staff.data).slice(0, LIMIT).map((s) => ({
         key: `staff:${s.staffId}`,
@@ -115,6 +119,7 @@ export function useSearchRecords(query: string): SearchRecords {
         detail: s.positionTitle || s.email || undefined,
         href: `/people/staff/${s.staffId}`,
         icon: UserRound,
+        person: { picture: personPicture('staff', s.staffId, s.photoUrl) },
       })),
       invoices: rows(invoices.data).slice(0, LIMIT).map((i) => ({
         key: `invoice:${i.id}`,

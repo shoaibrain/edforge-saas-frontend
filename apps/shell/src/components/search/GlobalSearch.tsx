@@ -12,14 +12,14 @@
  * and the phone's Today search field. Headless UI's Combobox carries the
  * ARIA: arrows move, Enter opens, Escape closes.
  */
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { useNavigate } from '@tanstack/react-router'
 import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions, Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Clock, Loader2, Search } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { useIsPhone } from '@edforge/ui'
+import { Avatar, useIsPhone } from '@edforge/ui'
 import { SIDEBAR_MODULES, type NavItem } from '../../config/sidebar-modules'
 import { useSecureNavItems } from '../../hooks/useSecureNavItems'
 import { useNavItemLabel } from '../../hooks/useShellNav'
@@ -109,6 +109,16 @@ export function GlobalSearch() {
   const pages = useSecureNavItems(staff ? STAFF_ITEMS : PORTAL_ITEMS)
   const actions = useSecureNavItems(staff ? (SEARCH_ACTIONS as NavItem[]) : NO_ITEMS)
   const records = useSearchRecords(settled)
+  // Headless UI leaves focus on the dialog on touch screens; search opens ready to type everywhere (verifier, 16 Dec).
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const id = window.requestAnimationFrame(() => {
+      if (document.activeElement !== inputRef.current) inputRef.current?.focus({ preventScroll: true })
+      releaseKeyboardPrimer()
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [open])
   // Until a word is typed the field teaches what it finds: one example at a time ("a student's name", "take a
   // payment"…). Under Reduce Motion the plain placeholder stays.
   const reduceMotion = useReducedMotion()
@@ -118,7 +128,7 @@ export function GlobalSearch() {
   useGlobalSearchShortcut()
 
   useEffect(() => {
-    if (open) setRecent(readRecent())
+    if (open) setRecent(readRecent(schoolId))
     else setQuery('')
   }, [open])
 
@@ -158,7 +168,7 @@ export function GlobalSearch() {
 
   const choose = (hit: SearchHit | null) => {
     if (!hit) return
-    rememberRecent(hit)
+    rememberRecent(schoolId, hit)
     setOpen(false)
     void navigate({ to: hit.href as never })
   }
@@ -168,7 +178,7 @@ export function GlobalSearch() {
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {open && (
-          <Dialog static open onClose={() => setOpen(false)} className="relative z-[70]">
+          <Dialog static open initialFocus={inputRef} onClose={() => setOpen(false)} className="relative z-[70]">
             <motion.div
               aria-hidden="true"
               initial={{ opacity: 0 }}
@@ -197,6 +207,7 @@ export function GlobalSearch() {
                         <Search aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-tertiary))]" />
                       )}
                       <ComboboxInput
+                        ref={inputRef}
                         autoFocus
                         aria-label={t('search.title')}
                         placeholder={cycling ? '' : t('search.placeholder')}
@@ -239,7 +250,13 @@ export function GlobalSearch() {
                               animate={{ opacity: 1, y: 0, transition: { duration: 0.15, ease: EASE_OUT, delay: order * 0.02 } }}
                               className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--tint-soft))] data-[focus]:text-[rgb(var(--tint-ink))]"
                             >
-                              {Icon && <Icon aria-hidden="true" className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))] group-data-[focus]:text-[rgb(var(--tint-ink))]" strokeWidth={1.9} />}
+                              {hit.person ? (
+                                <Avatar name={hit.title} src={hit.person.picture} size="sm" decorative className="flex-none" />
+                              ) : (
+                                <span className="flex h-8 w-8 flex-none items-center justify-center">
+                                  {Icon && <Icon aria-hidden="true" className="h-5 w-5 text-[rgb(var(--text-secondary))] group-data-[focus]:text-[rgb(var(--tint-ink))]" strokeWidth={1.9} />}
+                                </span>
+                              )}
                               <span className="flex min-w-0 flex-1 flex-col">
                                 <span className="truncate text-sm font-semibold leading-5">{hit.title}</span>
                                 {hit.detail && <span className="truncate text-phone-footnote text-[rgb(var(--text-secondary))]">{hit.detail}</span>}
@@ -306,23 +323,48 @@ function ExampleHint({ examples, lead, isPhone }: { examples: string[]; lead: st
   )
 }
 
+/**
+ * iOS shows the keyboard only for a focus made inside the tap itself, and the search field doesn't exist yet at
+ * that moment. So a touch opener focuses an invisible field first; moving focus to the real one keeps the keyboard.
+ */
+let primer: HTMLInputElement | null = null
+function primeKeyboard(): void {
+  if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)').matches) return
+  releaseKeyboardPrimer()
+  primer = document.createElement('input')
+  primer.setAttribute('aria-hidden', 'true')
+  primer.tabIndex = -1
+  primer.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none'
+  document.body.appendChild(primer)
+  primer.focus({ preventScroll: true })
+}
+function releaseKeyboardPrimer(): void {
+  primer?.remove()
+  primer = null
+}
+
+function openSearch(setOpen: (open: boolean) => void) {
+  primeKeyboard()
+  setOpen(true)
+}
+
 export function SearchButton({ className }: { className?: string }) {
   const { t } = useTranslation('nav')
   const setOpen = useGlobalSearch((s) => s.setOpen)
   return (
     <button
       type="button"
-      onClick={() => setOpen(true)}
+      onClick={() => openSearch(setOpen)}
       aria-keyshortcuts="Meta+K Control+K"
       data-search-button=""
       className={cn(
-        'flex h-9 min-w-0 items-center gap-2 rounded-lg bg-[var(--shell-ni-hover)] px-3 text-sm text-[var(--shell-text-3)] transition-colors hover:text-[var(--shell-text-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]',
+        'flex h-9 min-w-0 items-center gap-2 rounded-lg bg-[var(--shell-ni-hover)] px-3 text-sm text-[var(--shell-text-2)] transition-colors hover:text-[var(--shell-text-1)] pointer-coarse:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]',
         className,
       )}
     >
       <Search aria-hidden="true" className="h-4 w-4 flex-none" strokeWidth={2} />
       <span className="min-w-0 flex-1 truncate text-left">{t('search.button')}</span>
-      <kbd aria-hidden="true" className="flex-none font-sans text-xs opacity-80">
+      <kbd aria-hidden="true" className="flex-none font-sans text-xs">
         {searchShortcutLabel()}
       </kbd>
     </button>
@@ -336,9 +378,9 @@ export function PhoneSearchField() {
   return (
     <button
       type="button"
-      onClick={() => setOpen(true)}
+      onClick={() => openSearch(setOpen)}
       data-search-button=""
-      className="flex h-11 w-full items-center gap-2 rounded-xl bg-[rgb(var(--background-tertiary))] px-3 text-left text-base text-[rgb(var(--text-tertiary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
+      className="flex h-11 w-full items-center gap-2 rounded-xl bg-[rgb(var(--background-tertiary))] px-3 text-left text-base text-[rgb(var(--text-secondary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]"
     >
       <Search aria-hidden="true" className="h-5 w-5 flex-none" />
       <span className="truncate">{t('search.button')}</span>
