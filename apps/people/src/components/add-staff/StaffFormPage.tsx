@@ -178,7 +178,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     return e
   }, [form, isPabson, editing, hireDateEditable])
   const patch = useMemo(() => (editing ? toUpdateStaff(before, form, { isPabson, hireDateEditable }) : {}), [editing, before, form, isPabson, hireDateEditable])
-  const dirty = editing && Object.keys(patch).length > 0
+  // Add: anything typed counts; Edit: what Save would send.
+  const dirty = editing ? Object.keys(patch).length > 0 : JSON.stringify(form) !== JSON.stringify(before)
 
   // The app's unsaved-changes pattern: the browser warns on reload or close; Cancel asks first.
   useEffect(() => {
@@ -187,6 +188,12 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+
+  // A refusal shows at the top while Save sits in the dock below: bring it into view.
+  const hasRefusal = !!serverError || lockedFields.length > 0
+  useEffect(() => {
+    if (hasRefusal) document.getElementById('add-error')?.scrollIntoView?.({ block: 'center' })
+  }, [hasRefusal, serverError, lockedFields])
 
   const show = (field: AddStaffField) => (tried && errors[field] ? t(`addStaff.error.${errors[field]}`) : undefined)
   const set = (patch: Partial<AddStaffForm>) => setForm((prev) => ({ ...prev, ...patch }))
@@ -227,7 +234,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     go()
   }
   const toTab = (tab: ProfileTab) => leave(() => editing && void navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId }, search: { tab } }))
-  const cancel = editing ? leave(backToProfile) : () => void navigate({ to: '/staff' })
+  const cancel = editing ? leave(backToProfile) : leave(() => void navigate({ to: '/staff' }))
 
   const lookUp = (email: string) => {
     if (lookup.current?.email !== email) {
@@ -327,7 +334,11 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         setForm(emptyAddStaffForm(today))
         setDigits(String(Math.floor(1000 + Math.random() * 9000)))
         setTried(false)
-        window.scrollTo({ top: 0 })
+        // The page scrolls inside the shell's main, not the window: back to the top, typing the next first name.
+        window.setTimeout(() => {
+          document.getElementById('main-content')?.scrollTo?.({ top: 0 })
+          document.getElementById('add-first')?.focus({ preventScroll: true })
+        }, 0)
       } else {
         void navigate({ to: '/staff/$staffId', params: { staffId: newId }, search: form.classroomsNow && isTeacher ? { tab: 'work' } : {} })
       }
@@ -366,6 +377,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       : []),
   ]
   const doneCount = steps.filter((s) => s.done).length
+  // The dock's line: the job, then when they start (only once a job is picked, so it never opens on a lone "·").
+  const dockParts = [jobName, jobName && startsOn ? t('addStaff.dock.starts', { date: startsOn }) : ''].filter(Boolean)
   const registerFilled = !!(form.emisStaffId.trim() && !errors.emisStaffId)
   let section = 0
   const next = () => ++section
@@ -392,13 +405,17 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>
       </header>
 
-      {serverError && <InlineAlert variant="danger">{serverError}</InlineAlert>}
-      {lockedFields.length > 0 && (
-        <InlineAlert variant="warning" title={t('addStaff.edit.notEditable')}>
-          <ul className="list-disc pl-4">
-            {lockedFields.map((field) => <li key={field}>{t(`addStaff.edit.lockedField.${field}`, { defaultValue: field })}</li>)}
-          </ul>
-        </InlineAlert>
+      {hasRefusal && (
+        <div id="add-error" className="flex flex-col gap-3 scroll-mt-6">
+          {serverError && <InlineAlert variant="danger" role="alert">{serverError}</InlineAlert>}
+          {lockedFields.length > 0 && (
+            <InlineAlert variant="warning" role="alert" title={t('addStaff.edit.notEditable')}>
+              <ul className="list-disc pl-4">
+                {lockedFields.map((field) => <li key={field}>{t(`addStaff.edit.lockedField.${field}`, { defaultValue: field })}</li>)}
+              </ul>
+            </InlineAlert>
+          )}
+        </div>
       )}
 
       <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -577,6 +594,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                     onChange={(e) => {
                       set({ email: e.target.value })
                       setFoundLogin(null)
+                      setEmailTaken(null)
                     }}
                     onBlur={() => void checkEmail()}
                     autoComplete="email"
@@ -784,10 +802,10 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         layout="inline"
         className="-mx-6 mt-auto px-6"
         summary={
-          name || jobName || startsOn ? (
+          name || dockParts.length > 0 ? (
             <span className="block min-w-0 truncate font-normal text-[rgb(var(--text-secondary))]">
               {name && <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>}
-              {[jobName, startsOn && t('addStaff.dock.starts', { date: startsOn })].filter(Boolean).map((p, i) => <span key={i}> · {p}</span>)}
+              {dockParts.map((p, i) => <span key={i}>{name || i > 0 ? ' · ' : ''}{p}</span>)}
             </span>
           ) : undefined
         }

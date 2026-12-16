@@ -6,7 +6,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
@@ -181,6 +181,54 @@ describe('Add staff', () => {
     await user.tab()
     expect(await screen.findByRole('radio', { name: 'Send now' })).toBeInTheDocument()
     expect(screen.queryByText(/already has a login with this email/)).not.toBeInTheDocument()
+  })
+
+  it('leaves an empty form at once, and asks before Cancel throws away one that has been typed in (F-26)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/staff' })
+    navigate.mockClear()
+    await user.type(screen.getByLabelText(/First name/), 'Sunita')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(/First name/)).toHaveValue('Sunita')
+  })
+
+  it('after Add another, clears the form and puts the cursor back in First name (F-25)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('switch', { name: /Add another/ }))
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await waitFor(() => expect(screen.getByLabelText(/First name/)).toHaveFocus())
+    expect(screen.getByLabelText(/First name/)).toHaveValue('')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows a refusal as an alert and brings it into view (F-27)', async () => {
+    const user = userEvent.setup()
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    staffService.createStaff.mockRejectedValue({ response: { status: 500, data: { message: 'The server is down' } } })
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.closest('#add-error')).not.toBeNull()
+    expect(scrolled).toHaveBeenCalled()
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  it('never opens the dock line on a lone "·" before a job is picked', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    // The dock's start date waits for a job, so nothing hangs off an empty name.
+    expect(screen.queryByText(/^· starts /)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    expect(screen.getByText(/^· starts /)).toBeInTheDocument()
   })
 
   it('says so and drops the offer when the login was linked elsewhere in the meantime', async () => {
