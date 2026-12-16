@@ -46,6 +46,7 @@ import {
 import { EnrollExistingStudentModal } from '../../components/enrollment/EnrollExistingStudentModal'
 import { EditStudentModal } from '../../components/students/EditStudentModal'
 import { AddToSectionModal } from '../../components/students/profile/AddToSectionModal'
+import { ChangeSectionModal } from '../../components/students/profile/ChangeSectionModal'
 import { AddGuardianModal } from '../../components/students/profile/AddGuardianModal'
 import { EditGuardianModal } from '../../components/students/profile/EditGuardianModal'
 import { HistoricalRecordBanner } from '../../components/students/profile/HistoricalRecordBanner'
@@ -177,6 +178,7 @@ export function StudentProfilePage() {
   const canEdit = !!studentPerms.edit
   const canDelete = !!studentPerms.delete
   const canMove = !!useResourcePermissions('enrollment').edit
+  const canSchedule = !!useResourcePermissions('scheduling').edit
 
   // Actions hook — must be called before any conditional returns (Rules of Hooks)
   const actions = useStudentProfileActions()
@@ -267,6 +269,7 @@ export function StudentProfilePage() {
                   student={student}
                   onEnroll={canEdit ? actions.openEnroll : undefined}
                   onAddToSection={canEdit ? actions.openAddToSection : undefined}
+                  onChangeSection={canEdit && canSchedule ? actions.openChangeSection : undefined}
                 />
               )}
               {id === 'family' && (
@@ -310,6 +313,11 @@ export function StudentProfilePage() {
           <AddToSectionModal
             open={actions.addToSectionModalOpen}
             onClose={() => actions.setAddToSectionModalOpen(false)}
+            student={student}
+          />
+          <ChangeSectionModal
+            open={actions.changeSectionModalOpen}
+            onClose={() => actions.setChangeSectionModalOpen(false)}
             student={student}
           />
           <AddGuardianModal

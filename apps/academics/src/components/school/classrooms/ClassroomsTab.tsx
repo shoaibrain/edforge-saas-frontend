@@ -20,7 +20,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Bell, ChevronRight, Download, FileText, MessageSquare } from 'lucide-react'
+import { Bell, ChevronRight, Download, FileText, MessageSquare, UserRoundCog } from 'lucide-react'
 import { useAttendanceReminders } from '../../../hooks/useAttendanceReminders'
 import {
   Button,
@@ -60,6 +60,7 @@ import {
   type ListSearch,
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { ReplaceTeacherDialog } from './ReplaceTeacherDialog'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
@@ -147,6 +148,7 @@ export function ClassroomsTab() {
   const yearName = useYearLabel()(year)
   const yearFile = useYearFileLabel()(year)
   const view = search.view === 'cards' ? 'cards' : 'list'
+  const [replacing, setReplacing] = useState(false)
 
   const writeUrl = useCallback(
     (next: ListSearch) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
@@ -481,6 +483,12 @@ export function ClassroomsTab() {
                 {t('school.classrooms.listView')}
               </button>
             </div>
+            {schedPerms.edit && (
+              <Button variant="outline" className="rounded-full" onClick={() => setReplacing(true)} disabled={rows.length === 0}>
+                <UserRoundCog className="h-4 w-4" aria-hidden="true" />
+                {t('school.classrooms.replace.action')}
+              </Button>
+            )}
             <Button variant="outline" className="rounded-full" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
               <Download className="h-4 w-4" aria-hidden="true" />
               {t('school.classrooms.export')}
@@ -714,6 +722,8 @@ export function ClassroomsTab() {
       )}
 
       {rows.length > 0 && <Notes rows={shown} todayKind={todayKind} t={t} />}
+
+      <ReplaceTeacherDialog open={replacing} onClose={() => setReplacing(false)} schoolId={schoolId} rows={rows} teachers={data.teachers} defaultFromId={teacherId} />
     </div>
   )
 }

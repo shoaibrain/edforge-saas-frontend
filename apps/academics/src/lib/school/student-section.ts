@@ -1,0 +1,71 @@
+/**
+ * Putting a student in a section ("B") across all their subject classrooms.
+ * A student sits in one classroom per course; the school's section is the
+ * letter its classrooms share ("7B" and "Science 7 B" are both B). Pure: the
+ * plan lists each classroom's sibling in the target section, and the profile
+ * moves the student classroom by classroom.
+ */
+import { sectionLetter } from '../grade-sections'
+
+export interface SectionRef {
+  sectionId: string
+  courseId?: string
+  courseName?: string
+  sectionNumber: string
+  sectionName?: string
+  gradeLevel?: string
+  isActive?: boolean
+  status?: string
+  currentEnrollment?: number
+  maxEnrollment?: number
+}
+
+export type SectionStep =
+  | { kind: 'move'; from: SectionRef; to: SectionRef }
+  | { kind: 'same'; from: SectionRef }
+  | { kind: 'missing'; from: SectionRef }
+  | { kind: 'ambiguous'; from: SectionRef; options: SectionRef[] }
+  | { kind: 'full'; from: SectionRef; to: SectionRef }
+
+export const letterOf = (s: Pick<SectionRef, 'sectionNumber' | 'gradeLevel' | 'courseName'>): string =>
+  sectionLetter(s.sectionNumber, s.gradeLevel ?? '', s.courseName ?? '')
+
+const open = (s: SectionRef) => s.isActive !== false && s.status !== 'closed'
+
+/** The classrooms of the same course and grade, the student's own included. */
+function siblingsOf(own: SectionRef, all: readonly SectionRef[]): SectionRef[] {
+  if (!own.courseId) return []
+  return all.filter((s) => s.courseId === own.courseId && open(s) && (!own.gradeLevel || !s.gradeLevel || s.gradeLevel === own.gradeLevel))
+}
+
+/** The letter most of the student's classrooms share; null when none has one. */
+export function currentLetter(mine: readonly SectionRef[]): string | null {
+  const count = new Map<string, number>()
+  for (const s of mine) {
+    const l = letterOf(s)
+    if (l) count.set(l, (count.get(l) ?? 0) + 1)
+  }
+  return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null
+}
+
+/** Every letter a sibling of the student's classrooms carries, in order. */
+export function targetLetters(mine: readonly SectionRef[], all: readonly SectionRef[]): string[] {
+  const letters = new Set<string>()
+  for (const own of mine) for (const s of siblingsOf(own, all)) {
+    const l = letterOf(s)
+    if (l) letters.add(l)
+  }
+  return [...letters].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+}
+
+export function planSectionChange(mine: readonly SectionRef[], all: readonly SectionRef[], letter: string): SectionStep[] {
+  return mine.map((from): SectionStep => {
+    const matches = siblingsOf(from, all).filter((s) => letterOf(s) === letter)
+    if (matches.some((s) => s.sectionId === from.sectionId)) return { kind: 'same', from }
+    if (matches.length === 0) return { kind: 'missing', from }
+    if (matches.length > 1) return { kind: 'ambiguous', from, options: matches }
+    const to = matches[0]
+    if (to.maxEnrollment !== undefined && (to.currentEnrollment ?? 0) >= to.maxEnrollment) return { kind: 'full', from, to }
+    return { kind: 'move', from, to }
+  })
+}

@@ -15,6 +15,7 @@ export function useStudentProfileActions() {
   const [enrollModalOpen, setEnrollModalOpen] = useState(false)
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [addToSectionModalOpen, setAddToSectionModalOpen] = useState(false)
+  const [changeSectionModalOpen, setChangeSectionModalOpen] = useState(false)
   const [addGuardianModalOpen, setAddGuardianModalOpen] = useState(false)
   const [editGuardianId, setEditGuardianId] = useState<string | null>(null)
 
@@ -22,6 +23,7 @@ export function useStudentProfileActions() {
   const openEnroll = () => setEnrollModalOpen(true)
   const openEdit = () => setEditModalOpen(true)
   const openAddToSection = () => setAddToSectionModalOpen(true)
+  const openChangeSection = () => setChangeSectionModalOpen(true)
   const openAddGuardian = () => setAddGuardianModalOpen(true)
   const openEditGuardian = (guardianId: string) => setEditGuardianId(guardianId)
   const closeEditGuardian = () => setEditGuardianId(null)
@@ -41,6 +43,11 @@ export function useStudentProfileActions() {
     addToSectionModalOpen,
     setAddToSectionModalOpen,
     openAddToSection,
+
+    // Change section modal
+    changeSectionModalOpen,
+    setChangeSectionModalOpen,
+    openChangeSection,
 
     // Add guardian modal
     addGuardianModalOpen,

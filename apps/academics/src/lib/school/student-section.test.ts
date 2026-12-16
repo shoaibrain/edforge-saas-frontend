@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { currentLetter, planSectionChange, targetLetters, type SectionRef } from './student-section'
+
+const room = (sectionId: string, courseId: string, sectionNumber: string, extra: Partial<SectionRef> = {}): SectionRef => ({
+  sectionId, courseId, courseName: courseId === 'eng' ? 'English' : 'Maths', sectionNumber, gradeLevel: '2', ...extra,
+})
+const all = [room('e-a', 'eng', 'A'), room('e-b', 'eng', 'B'), room('m-a', 'math', '2A'), room('m-b', 'math', 'Maths 2 B')]
+
+describe('currentLetter', () => {
+  it('is the letter most classrooms share', () => {
+    expect(currentLetter([all[0], all[2], all[3]])).toBe('A')
+  })
+
+  it('is null when no classroom names a section', () => {
+    expect(currentLetter([room('x', 'eng', '2')])).toBeNull()
+  })
+})
+
+describe('targetLetters', () => {
+  it('lists the letters the siblings of the student classrooms carry', () => {
+    expect(targetLetters([all[0], all[2]], all)).toEqual(['A', 'B'])
+  })
+})
+
+describe('planSectionChange', () => {
+  it('moves each classroom to its sibling in the target section', () => {
+    const plan = planSectionChange([all[0], all[2]], all, 'B')
+    expect(plan.map((s) => [s.kind, s.from.sectionId, 'to' in s ? s.to.sectionId : null])).toEqual([
+      ['move', 'e-a', 'e-b'],
+      ['move', 'm-a', 'm-b'],
+    ])
+  })
+
+  it('leaves a classroom already in the section', () => {
+    expect(planSectionChange([all[1]], all, 'B')[0].kind).toBe('same')
+  })
+
+  it('reports a course with no classroom in the section', () => {
+    const only = all.filter((s) => s.sectionId !== 'm-b')
+    expect(planSectionChange([all[2]], only, 'B')[0].kind).toBe('missing')
+  })
+
+  it('reports two classrooms of the same course and section', () => {
+    const twin = [...all, room('e-b2', 'eng', 'B')]
+    const step = planSectionChange([all[0]], twin, 'B')[0]
+    expect(step).toMatchObject({ kind: 'ambiguous' })
+  })
+
+  it('does not plan a move into a full or closed classroom', () => {
+    const full = all.map((s) => (s.sectionId === 'e-b' ? { ...s, currentEnrollment: 30, maxEnrollment: 30 } : s))
+    expect(planSectionChange([all[0]], full, 'B')[0].kind).toBe('full')
+    const closed = all.map((s) => (s.sectionId === 'e-b' ? { ...s, status: 'closed' } : s))
+    expect(planSectionChange([all[0]], closed, 'B')[0].kind).toBe('missing')
+  })
+
+  it('keeps grades apart on a course that spans several', () => {
+    const span = [...all, room('e-b-3', 'eng', 'B', { gradeLevel: '3' })]
+    expect(planSectionChange([all[0]], span, 'B')[0]).toMatchObject({ kind: 'move', to: { sectionId: 'e-b' } })
+  })
+})

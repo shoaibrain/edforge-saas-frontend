@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Plus,
   BookOpen,
+  Shuffle,
 } from 'lucide-react'
 import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -28,6 +29,7 @@ export interface EnrollmentTabProps {
   student: StudentProfileResponseDto
   onEnroll?: () => void
   onAddToSection?: () => void
+  onChangeSection?: () => void
 }
 
 type CurrentEnrollment = NonNullable<StudentProfileResponseDto['currentEnrollment']>
@@ -77,7 +79,7 @@ function CurrentEnrollmentSection({ enrollment }: { enrollment: CurrentEnrollmen
 // MAIN COMPONENT
 // ============================================================================
 
-export function EnrollmentTab({ student, onEnroll, onAddToSection }: EnrollmentTabProps) {
+export function EnrollmentTab({ student, onEnroll, onAddToSection, onChangeSection }: EnrollmentTabProps) {
   const { t } = useTranslation('academics')
   const currentEnrollment = student.currentEnrollment
   const enrollmentHistory = (student.enrollmentHistory || [])
@@ -108,6 +110,12 @@ export function EnrollmentTab({ student, onEnroll, onAddToSection }: EnrollmentT
     <div>
       {/* Action bar */}
       <div className="flex items-center justify-end gap-2 mb-4">
+        {onChangeSection && currentEnrollment && (student.classrooms ?? []).length > 0 && (
+          <Button variant="outline" size="sm" onClick={onChangeSection}>
+            <Shuffle className="w-3.5 h-3.5 mr-1.5" />
+            {t('studentProfile.section.change.action')}
+          </Button>
+        )}
         {onEnroll && (
           <Button variant="outline" size="sm" onClick={onEnroll}>
             <Plus className="w-3.5 h-3.5 mr-1.5" />
