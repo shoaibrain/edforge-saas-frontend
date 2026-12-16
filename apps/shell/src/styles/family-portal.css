@@ -396,9 +396,9 @@
   color: #FAF7F2;
 }
 [data-family-portal] .fp-a-hero-stats {
-  display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px dashed rgba(255,255,255,.2); padding-top: 20px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; border-top: 1px dashed rgba(255,255,255,.2); padding-top: 20px;
 }
-[data-family-portal] .fp-a-hero-stats > div { display: flex; flex-direction: column; gap: 6px; }
+[data-family-portal] .fp-a-hero-stats > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 [data-family-portal] .fp-a-hero-stats strong { font-size: 20px; font-weight: 600; font-family: var(--fp-font-display); letter-spacing: -.01em; color: #FAF7F2; }
 [data-family-portal] .fp-a-hero-stats span { font-family: var(--fp-font-mono); font-size: 10px; opacity: .7; text-transform: uppercase; letter-spacing: .05em; color: #FAF7F2; }
 

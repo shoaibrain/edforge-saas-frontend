@@ -119,8 +119,6 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
     } catch { return true }
   }, [viewYear, viewMonth, minDate, maxDate])
 
-  const gridRef = useRef<HTMLDivElement>(null)
-  const pendingFocus = useRef(false)
   const gridCells = useMemo(() => bsMonthMatrix(viewYear, viewMonth).flat(), [viewYear, viewMonth])
   const todayIso = useMemo(() => {
     try { return bsToGregorian(todayBs.year, todayBs.month, todayBs.day) } catch { return undefined }
@@ -130,13 +128,6 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
     if ((minDate && iso < minDate) || (maxDate && iso > maxDate)) return
     onChange(iso)
   }
-  // After Page Up / Page Down changes the month, keep keyboard focus in the grid.
-  useEffect(() => {
-    if (!pendingFocus.current) return
-    pendingFocus.current = false
-    gridRef.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus()
-  }, [viewYear, viewMonth])
-
   const navigateMonth = (delta: number) => {
     let newMonth = viewMonth + delta
     let newYear = viewYear
@@ -327,7 +318,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
       </div>
 
       {/* Day grid: the shared CalendarGrid, month density, one day picked. */}
-      <div ref={gridRef}>
+      <div>
         <CalendarGrid
           days={gridCells}
           density="month"
@@ -338,7 +329,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           disabled={(c) => disabled || !c.inMonth || isOutOfRange(c.bs.day, c.bs)}
           dayLabel={(c) => `${c.bs.day} ${bsMonthName(c.bs.month, bsLocale)} ${c.bs.year}`}
           onChange={(v) => { if (typeof v === 'string') handleIsoPick(v) }}
-          onPage={(dir) => { pendingFocus.current = true; navigateMonth(dir) }}
+          onPage={navigateMonth}
         />
       </div>
 
@@ -424,6 +415,15 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
     }
     window.addEventListener('keydown', handleKeyDown, true)
     return () => window.removeEventListener('keydown', handleKeyDown, true)
+  }, [showPicker])
+
+  // Re-place the popup when the window changes size (a phone rotating) while it is open.
+  const [, setViewport] = useState(0)
+  useEffect(() => {
+    if (!showPicker) return
+    const onResize = () => setViewport((n) => n + 1)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
   }, [showPicker])
 
   // Calculate popup position

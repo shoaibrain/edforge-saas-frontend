@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn, focusRingInset } from '../../utils'
 import type { CalendarCell } from '@edforge/date-utils'
 
@@ -13,7 +13,10 @@ export interface CalendarGridProps {
   closed?: (day: CalendarCell) => boolean
   /** Days that cannot be picked: not focusable by arrows, dimmed, `disabled`. */
   disabled?: (day: CalendarCell) => boolean
-  /** Page Up / Page Down move by month: when given, they call this instead of stepping 28 days. */
+  /**
+   * Page Up / Page Down move by month: when given, they call this instead of stepping 28 days,
+   * and an arrow onto a day outside the month calls it too, then focuses that day in the new month.
+   */
   onPage?: (direction: -1 | 1) => void
   today?: string
   daysOff?: readonly number[]
@@ -33,6 +36,13 @@ const DOT_COLOR: Record<GridMark, string> = {
   exam: 'bg-[rgb(var(--area-academics-mark))]',
   event: 'bg-[rgb(var(--crayon-gold))]',
   due: 'bg-[rgb(var(--area-finance-mark))]',
+}
+
+/** Indices from `from` toward `to`, both included. */
+function range(from: number, to: number): number[] {
+  const out: number[] = []
+  for (let i = from; from <= to ? i <= to : i >= to; i += from <= to ? 1 : -1) out.push(i)
+  return out
 }
 
 function heatFill(state: HeatState | undefined): string | undefined {
@@ -67,6 +77,10 @@ export function CalendarGrid(props: CalendarGridProps) {
     adBeneath = false,
   } = props
   const containerRef = useRef<HTMLDivElement>(null)
+  // Roving tabindex: the tab stop follows the day that last had focus.
+  const [activeAd, setActiveAd] = useState<string | null>(null)
+  // Where focus goes once a month change (onPage) brings in the new days.
+  const pending = useRef<{ ad?: string; day?: number } | null>(null)
 
   const isSelected = (ad: string): boolean => {
     if (selection === 'none' || value == null) return false
@@ -92,6 +106,7 @@ export function CalendarGrid(props: CalendarGridProps) {
 
   const tabbableAd = useMemo(() => {
     const has = (ad: string) => days.some((d) => d.ad === ad && !disabled?.(d))
+    if (activeAd && has(activeAd)) return activeAd
     if (selection !== 'none' && value != null) {
       if (typeof value === 'string' && has(value)) return value
       if (typeof value === 'object' && value.start && has(value.start)) return value.start
@@ -99,7 +114,7 @@ export function CalendarGrid(props: CalendarGridProps) {
     if (today && has(today)) return today
     const firstInMonth = days.find((d) => d.inMonth && !disabled?.(d))
     return (firstInMonth ?? days.find((d) => !disabled?.(d)) ?? days[0])?.ad
-  }, [days, selection, value, today, disabled])
+  }, [days, selection, value, today, disabled, activeAd])
 
   const spoken = (day: CalendarCell): string => {
     if (dayLabel) return dayLabel(day)
@@ -137,61 +152,75 @@ export function CalendarGrid(props: CalendarGridProps) {
     el?.focus()
   }
 
+  useEffect(() => {
+    const want = pending.current
+    if (!want) return
+    pending.current = null
+    const open = days.filter((d) => d.inMonth && !disabled?.(d))
+    const dayOf = (d: CalendarCell) => (numeral === 'ad' && density === 'heat' ? Number(d.ad.slice(-2)) : d.bs.day)
+    const hit =
+      (want.ad && open.find((d) => d.ad === want.ad)) ||
+      (want.day != null && (open.find((d) => dayOf(d) === want.day) ?? open.filter((d) => dayOf(d) < want.day!).pop()))
+    if (hit) {
+      setActiveAd(hit.ad)
+      focusAd(hit.ad)
+    } else {
+      containerRef.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus()
+    }
+    // Only a new set of days completes a pending move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days])
+
+  const shiftAd = (ad: string, by: number): string => {
+    const [y, m, d] = ad.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d + by)).toISOString().slice(0, 10)
+  }
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, day: CalendarCell) => {
     const idx = days.findIndex((d) => d.ad === day.ad)
     if (idx < 0) return
-    let target = -1
+    pending.current = null
     const rowStart = idx - (idx % 7)
     const rowEnd = Math.min(rowStart + 6, days.length - 1)
     const wholeRow = density === 'week' || density === 'strip'
-    switch (e.key) {
-      case 'ArrowLeft':
-        target = idx - 1
-        break
-      case 'ArrowRight':
-        target = idx + 1
-        break
-      case 'ArrowUp':
-        target = idx - 7
-        break
-      case 'ArrowDown':
-        target = idx + 7
-        break
-      case 'Home':
-        target = wholeRow ? 0 : rowStart
-        break
-      case 'End':
-        target = wholeRow ? days.length - 1 : rowEnd
-        break
-      case 'PageUp':
-        if (onPage) {
-          e.preventDefault()
-          onPage(-1)
-          return
-        }
-        target = Math.max(0, idx - 28)
-        break
-      case 'PageDown':
-        if (onPage) {
-          e.preventDefault()
-          onPage(1)
-          return
-        }
-        target = Math.min(days.length - 1, idx + 28)
-        break
-      default:
+    const open = (i: number) => i >= 0 && i < days.length && !disabled?.(days[i])
+    const page = (direction: -1 | 1, want: { ad?: string; day?: number }) => {
+      e.preventDefault()
+      pending.current = want
+      onPage!(direction)
+    }
+    const arrow: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+    let target = -1
+    if (e.key in arrow) {
+      const by = arrow[e.key]
+      const next = idx + by
+      // Past the month's edge: with onPage, turn the month and land on that day.
+      if (onPage && !wholeRow && (next < 0 || next >= days.length || !days[next].inMonth)) {
+        page(by < 0 ? -1 : 1, { ad: shiftAd(day.ad, by) })
         return
+      }
+      target = next
+      while (target >= 0 && target < days.length && disabled?.(days[target]) && days[target].inMonth) target += by
+    } else if (e.key === 'Home' || e.key === 'End') {
+      if (wholeRow) {
+        target = e.key === 'Home' ? 0 : days.length - 1
+      } else {
+        // The row's first (last) day that can be picked, preferring this month's days.
+        const row = e.key === 'Home' ? range(rowStart, idx) : range(rowEnd, idx)
+        target = row.find((i) => open(i) && days[i].inMonth) ?? row.find(open) ?? idx
+      }
+    } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const direction = e.key === 'PageUp' ? -1 : 1
+      if (onPage) {
+        page(direction, { day: numeral === 'ad' && density === 'heat' ? Number(day.ad.slice(-2)) : day.bs.day })
+        return
+      }
+      target = direction < 0 ? Math.max(0, idx - 28) : Math.min(days.length - 1, idx + 28)
+    } else {
+      return
     }
-    if (target < 0 || target >= days.length) return
-    // Step past days that cannot be picked, in the direction of travel.
-    const step = target >= idx ? 1 : -1
-    const stride = e.key === 'ArrowUp' || e.key === 'ArrowDown' ? 7 : 1
-    while (target >= 0 && target < days.length && disabled?.(days[target])) {
-      if (e.key === 'Home' || e.key === 'End' || e.key.startsWith('Page')) break
-      target += step * stride
-    }
-    if (target < 0 || target >= days.length || disabled?.(days[target])) return
     e.preventDefault()
+    if (!open(target)) return
     focusAd(days[target].ad)
   }
 
@@ -216,6 +245,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                   tabIndex={day.ad === tabbableAd ? 0 : -1}
                   onClick={() => handleClick(day)}
                   onKeyDown={(e) => handleKeyDown(e, day)}
+                  onFocus={() => setActiveAd(day.ad)}
                   className={cn(
                     focusRingInset,
                     'h-6 w-6 rounded-sm',
@@ -254,6 +284,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                   tabIndex={day.ad === tabbableAd ? 0 : -1}
                   onClick={() => handleClick(day)}
                   onKeyDown={(e) => handleKeyDown(e, day)}
+                  onFocus={() => setActiveAd(day.ad)}
                   className={cn(
                     focusRingInset,
                     'flex min-h-11 min-w-11 flex-col items-center justify-center rounded-md px-1 py-1',
@@ -313,6 +344,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                     tabIndex={day.ad === tabbableAd ? 0 : -1}
                     onClick={() => handleClick(day)}
                     onKeyDown={(e) => handleKeyDown(e, day)}
+                  onFocus={() => setActiveAd(day.ad)}
                     className={cn(
                       focusRingInset,
                       'flex min-h-11 w-full items-center justify-center rounded-md text-phone-footnote',
@@ -367,6 +399,7 @@ export function CalendarGrid(props: CalendarGridProps) {
                   tabIndex={day.ad === tabbableAd ? 0 : -1}
                   onClick={() => handleClick(day)}
                   onKeyDown={(e) => handleKeyDown(e, day)}
+                  onFocus={() => setActiveAd(day.ad)}
                   className={cn(
                     focusRingInset,
                     'flex min-h-11 w-full flex-col items-center justify-center rounded-md px-1',
