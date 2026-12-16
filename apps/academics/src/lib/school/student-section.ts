@@ -67,6 +67,11 @@ export function currentLetter(mine: readonly SectionRef[]): string | null {
   return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null
 }
 
+/** Every letter the student's classrooms carry, in order; more than one means a split. */
+export function lettersOf(mine: readonly SectionRef[]): string[] {
+  return [...new Set(mine.map(letterOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+}
+
 /** Every letter a sibling of the student's classrooms carries, in order. */
 export function targetLetters(mine: readonly SectionRef[], all: readonly SectionRef[]): string[] {
   const letters = new Set<string>()

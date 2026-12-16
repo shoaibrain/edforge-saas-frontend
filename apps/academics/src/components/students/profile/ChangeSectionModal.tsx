@@ -17,6 +17,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { rosterRefusal } from '../../../lib/roster-errors'
 import {
   currentLetter,
+  lettersOf,
   planSectionChange,
   targetLetters,
   type SectionRef,
@@ -57,10 +58,15 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
   )
   const all = school.sections as SectionRef[]
   const now = currentLetter(mine)
-  const letters = useMemo(() => targetLetters(mine, all).filter((l) => l !== now), [mine, all, now])
+  const held = useMemo(() => lettersOf(mine), [mine])
+  const split = held.length > 1
+  // A split student may be gathered into any section, their main one included.
+  const letters = useMemo(() => targetLetters(mine, all).filter((l) => split || l !== now), [mine, all, now, split])
   const plan = useMemo(() => (letter ? planSectionChange(mine, all, letter) : []), [mine, all, letter])
   const moves = plan.filter((s): s is Extract<SectionStep, { kind: 'move' }> => s.kind === 'move')
   const partial = moves.length > 0 && plan.some((s) => s.kind !== 'move' && s.kind !== 'same')
+  // A subject already in the section needs no move, so it is not counted.
+  const toMove = plan.filter((s) => s.kind !== 'same').length
   const loading = own.isLoading || school.isLoading
 
   const line = (s: SectionStep): string => {
@@ -118,7 +124,9 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
         ) : (
           <>
             <p className="text-sm text-[rgb(var(--text-secondary))]">
-              {now ? t('studentProfile.section.change.now', { letter: now }) : t('studentProfile.section.change.noSection')}
+              {split
+                ? t('studentProfile.section.change.split', { letters: held.join(', ') })
+                : now ? t('studentProfile.section.change.now', { letter: now }) : t('studentProfile.section.change.noSection')}
             </p>
             {letters.length === 0 ? (
               <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('studentProfile.section.change.noTargets')}</p>
@@ -146,7 +154,7 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
             )}
             {partial && (
               <p role="status" className="text-sm text-[rgb(var(--state-warning-fg))]">
-                {t('studentProfile.section.change.partialWarning', { done: moves.length, total: plan.length })}
+                {t('studentProfile.section.change.partialWarning', { done: moves.length, total: toMove })}
               </p>
             )}
             {problems.length > 0 && (
@@ -160,7 +168,7 @@ export function ChangeSectionModal({ open, onClose, student }: ChangeSectionModa
       <ModalFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={working}>{t('actions.cancel')}</Button>
         <Button type="button" onClick={apply} disabled={working || moves.length === 0} className="min-w-32">
-          {working ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('studentProfile.section.change.working')}</>) : (<><Shuffle className="mr-2 h-4 w-4" />{partial ? t('studentProfile.section.change.applyPartial', { done: moves.length, total: plan.length }) : t('studentProfile.section.change.apply')}</>)}
+          {working ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('studentProfile.section.change.working')}</>) : (<><Shuffle className="mr-2 h-4 w-4" />{partial ? t('studentProfile.section.change.applyPartial', { done: moves.length, total: toMove }) : t('studentProfile.section.change.apply')}</>)}
         </Button>
       </ModalFooter>
     </Modal>

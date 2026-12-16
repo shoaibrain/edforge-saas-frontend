@@ -283,6 +283,7 @@
         "description": "Put {{student}} in the same section in every subject classroom.",
         "now": "Now in section {{letter}}",
         "noSection": "Not in a section yet",
+        "split": "Split across sections {{letters}}. Choose one section to put all their classes in.",
         "target": "Move to section",
         "targetPlaceholder": "Choose a section...",
         "noClassrooms": "{{student}} is not in a classroom this year. Add them to a classroom first.",

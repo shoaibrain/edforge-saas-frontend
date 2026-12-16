@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentLetter, letterOf, planSectionChange, targetLetters, type SectionRef } from './student-section'
+import { currentLetter, letterOf, lettersOf, planSectionChange, targetLetters, type SectionRef } from './student-section'
 
 const room = (sectionId: string, courseId: string, sectionNumber: string, extra: Partial<SectionRef> = {}): SectionRef => ({
   sectionId, courseId, courseName: courseId === 'eng' ? 'English' : 'Maths', sectionNumber, gradeLevel: '2', ...extra,
@@ -44,6 +44,14 @@ describe('currentLetter', () => {
     expect(currentLetter([odd, ukg])).toBe('A')
     expect(currentLetter([odd])).toBeNull()
     expect(targetLetters([odd], [odd, room('w2', 'evs', '010', { sectionName: 'Opt. Math Split', gradeLevel: 'UKG' })])).toEqual([])
+  })
+})
+
+describe('lettersOf', () => {
+  it('lists every section the student sits in, so a split shows', () => {
+    expect(lettersOf([all[0], all[3]])).toEqual(['A', 'B'])
+    expect(lettersOf([all[0], all[2]])).toEqual(['A'])
+    expect(lettersOf([room('x', 'eng', '2')])).toEqual([])
   })
 })
 
