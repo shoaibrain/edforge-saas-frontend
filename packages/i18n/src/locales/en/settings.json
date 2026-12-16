@@ -323,7 +323,7 @@
       "safe": {
         "title": "How EdForge keeps your account safe",
         "strongPassword": "Every password has to meet a strong rule.",
-        "adminTwoStep": "Organization admins must use two-step sign-in.",
+        "adminTwoStep": "Organization admins should use two-step sign-in.",
         "devices": "You can see every device you're signed in on, and sign any of them out.",
         "recorded": "Every sign-in is recorded and kept for 180 days.",
         "keptApart": "Each organization's data is kept apart from every other organization's."
@@ -965,6 +965,8 @@
       "adminsOnly": "Only organization admins can open Organization.",
       "summary_one": "{{count}} school in {{locals}} {{localPlural}}",
       "summary_other": "{{count}} schools in {{locals}} {{localPlural}}",
+      "summaryNoneIn_one": "{{count}} school, not in a {{local}} yet",
+      "summaryNoneIn_other": "{{count}} schools, none in a {{local}} yet",
       "newSchool": "New school",
       "authoritySub": "Where your reports go",
       "setUp": "Set up",
@@ -1110,7 +1112,7 @@
       "onlineNow": "Online now",
       "onlinePeople_one": "{{count}} person",
       "onlinePeople_other": "{{count}} people",
-      "noneOnline": "No one else is here right now.",
+      "noneOnline": "Only you right now",
       "needsAttention": "Needs attention",
       "check": "To check",
       "checkNone": "Nothing to check.",
@@ -2034,7 +2036,7 @@
     },
     "footer": {
       "you": "You and your organization's admins can see these. They set how EdForge looks for you and how you sign in.",
-      "thisSchool": "Applies to {{school}}, the school picked at the top. Changes reach everyone who works there.",
+      "thisSchool": "Applies to {{school}}, your current school. Changes reach everyone who works there.",
       "organization": "Applies to every school in your organization.",
       "activityAdmin": "Who changed what, and when, in every school.",
       "activityPrincipal": "Who changed what, and when, at {{school}}."

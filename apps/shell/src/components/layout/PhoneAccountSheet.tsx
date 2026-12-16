@@ -51,7 +51,7 @@ import { SchoolChoiceList } from './SchoolSwitcher'
 
 const LANGUAGES: { id: SupportedLanguage; short: string; nameKey: string }[] = [
   { id: 'en', short: 'EN', nameKey: 'languageEnglish' },
-  { id: 'ne', short: 'ने', nameKey: 'languageNepali' },
+  { id: 'ne', short: 'नेपाली', nameKey: 'languageNepali' },
 ]
 
 /** Tap order of Appearance: Light, Dark, Automatic (this device), then Light again. */

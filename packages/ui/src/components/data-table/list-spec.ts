@@ -21,12 +21,14 @@ import type { DataTableColumnMeta } from './types'
 export type FieldPriority = 1 | 2 | 3
 
 /**
- * Hides a table cell from 768 to 1023 px (S7-03): a hand-drawn table puts it
+ * Hides a table cell from 768 to 1279 px (S7-03): a hand-drawn table puts it
  * on the `<th>` and `<td>` of each column the board marks `tb: false`, the
  * columns a priority-3 field would be. CSS, so the one desktop table narrows
- * on a tablet without a second render.
+ * on a tablet without a second render. It runs through iPad landscape (1024
+ * and 1180 px, beside the sidebar), where the third-rank column wrapped a role
+ * pill to six lines (Shell deep review).
  */
-export const TABLET_HIDDEN = 'md:max-lg:hidden'
+export const TABLET_HIDDEN = 'md:max-xl:hidden'
 
 /** The `MobileCardRow` slot a field fills on the phone; `none` keeps it to the wide table. */
 export type CardSlot = 'title' | 'meta' | 'trailing' | 'none'

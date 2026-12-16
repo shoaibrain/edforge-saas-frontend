@@ -669,8 +669,8 @@ describe('StudentsTab on the list board (S8-02)', () => {
   it('desktop shows every column, no Family column (siblings sit under the guardian); a tablet drops Classrooms by CSS (priority 3)', () => {
     render(<StudentsTab />)
     expect(heads()).toEqual(['Student', 'Classrooms', 'Primary guardian', 'Attendance, this term', 'Status', 'Open'])
-    expect(screen.getByRole('columnheader', { name: 'Classrooms' })).toHaveClass('md:max-lg:hidden')
-    expect(screen.getByRole('columnheader', { name: 'Primary guardian' })).not.toHaveClass('md:max-lg:hidden')
+    expect(screen.getByRole('columnheader', { name: 'Classrooms' })).toHaveClass('md:max-xl:hidden')
+    expect(screen.getByRole('columnheader', { name: 'Primary guardian' })).not.toHaveClass('md:max-xl:hidden')
   })
 
   it('with Quick look open the table keeps Student, Guardian and Status, beside a 384 px card', () => {

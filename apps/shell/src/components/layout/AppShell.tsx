@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, useKeyboardOpen, useMediaQuery } from '@edforge/ui'
@@ -62,6 +62,25 @@ export function AppShell({ children }: AppShellProps) {
   const desktop = layout === 'desktop'
   const collapsed = desktop && sidebarCollapsed(choice, pathname, wide)
   const toggleSidebar = () => setCollapsed(!collapsed)
+
+  // A new page opens at its top (Shell deep review: Settings kept the last page's scroll).
+  // Back and Forward leave the pane alone, so the browser keeps the reader's place.
+  const popped = useRef(false)
+  useEffect(() => {
+    const onPop = () => {
+      popped.current = true
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  useEffect(() => {
+    if (popped.current) {
+      popped.current = false
+      return
+    }
+    const pane = document.getElementById('main-content')
+    if (pane) pane.scrollTop = 0
+  }, [pathname])
 
   // ⌘\ or Ctrl+\ folds and opens the desktop sidebar (Round 4 C-10). A modifier chord, so typing is never caught.
   useEffect(() => {

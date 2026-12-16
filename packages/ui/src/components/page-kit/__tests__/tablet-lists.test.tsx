@@ -127,7 +127,7 @@ const staffFields: FieldSpec<Person>[] = [
 
 describe('Tablet columns at 820 px', () => {
   it('drops a priority-3 column on a tablet: the desktop columns mark it TABLET_HIDDEN, head and cells', () => {
-    expect(TABLET_HIDDEN).toBe('md:max-lg:hidden')
+    expect(TABLET_HIDDEN).toBe('md:max-xl:hidden')
     const columns = fieldColumns(staffFields, { layout: 'desktop' })
     render(<DataTable columns={columns} data={[{ id: 'p1', name: 'Gita Bista', classrooms: 2, login: 'Signs in' }]} />)
     const head = screen.getByRole('columnheader', { name: 'Classrooms' })

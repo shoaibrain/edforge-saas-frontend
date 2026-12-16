@@ -475,12 +475,8 @@ export default function SecurityPage() {
       </Button>
     </>
   ) : (
-    <>
-      <StatusBadge tone="warning">{t('security.page.off')}</StatusBadge>
-      <Button variant="outline" size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
-        {t('security.twoStep.turnOn')}
-      </Button>
-    </>
+    // Asked once, in the status header above (Shell deep review): the row only states it.
+    <StatusBadge tone="neutral">{t('security.page.off')}</StatusBadge>
   )
 
   const revokeCount = groupToRevoke?.sessions.length ?? 0

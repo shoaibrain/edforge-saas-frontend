@@ -196,7 +196,7 @@ describe('Invoices on the list board (S8-04)', () => {
     const { unmount } = renderPage()
     const heads = () => screen.getAllByRole('columnheader').map((h) => h.textContent)
     expect(heads()).toEqual(['', 'invoicesMonth.table.invoice', 'invoicesMonth.table.student', 'invoicesMonth.table.paid', 'invoicesMonth.table.owed', 'invoicesMonth.table.due', 'invoicesMonth.table.status'])
-    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.paid' }).className).toContain('md:max-lg:hidden')
+    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.paid' }).className).toContain('md:max-xl:hidden')
     expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.due' }).getAttribute('aria-sort')).toBe('ascending')
     unmount()
     state.search = { sel: 'a', sort: 'owed' }

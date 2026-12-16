@@ -131,12 +131,17 @@ export function PhoneOrganization() {
   )
   const schoolTotal = groups.reduce((n, g) => n + g.schools.length, 0)
   const localTotal = groups.filter((g) => g.id && g.active).length
+  // "5 schools in 1 district" read wrong while every school sat under No district (Shell deep review).
+  const placedTotal = groups.filter((g) => g.id && g.active).reduce((n, g) => n + g.schools.length, 0)
   const local = t(labels.local).toLowerCase()
-  const summary = t('organization.page.summary', {
-    count: schoolTotal,
-    locals: localTotal,
-    localPlural: localTotal === 1 ? local : t(labels.localPlural),
-  })
+  const summary =
+    schoolTotal > 0 && placedTotal === 0
+      ? t('organization.page.summaryNoneIn', { count: schoolTotal, local })
+      : t('organization.page.summary', {
+          count: schoolTotal,
+          locals: localTotal,
+          localPlural: localTotal === 1 ? local : t(labels.localPlural),
+        })
   const groupCount = networks.data?.items?.length
   const frame = { chrome: 'pushed' as const, hideTabBar: true, back, title: t('organization.page.title'), titleDisplay: 'hidden' as const }
 

@@ -102,8 +102,9 @@ export function AccessPulse({
       <PulseSection
         tone="teal"
         label={t('usersAccess.pulse.onlineNow')}
-        value={onlineCount !== null ? onlineCount : notCounted}
-        unit={onlineCount !== null ? t('usersAccess.pulse.onlinePeople', { count: onlineCount }) : undefined}
+        // Zero is said once, in words: "Only you right now", not "0 · 0 people · No one else is here".
+        value={onlineCount === 0 ? undefined : onlineCount !== null ? onlineCount : notCounted}
+        unit={onlineCount ? t('usersAccess.pulse.onlinePeople', { count: onlineCount }) : undefined}
         caption={onlineCount === 0 ? t('usersAccess.pulse.noneOnline') : undefined}
       />
       <PulseSection tone="orange" label={t('usersAccess.pulse.needsAttention')} caption={counts && !toCheck ? t('usersAccess.pulse.checkNone') : undefined}>

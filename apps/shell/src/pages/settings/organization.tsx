@@ -74,6 +74,8 @@ function DesktopOrganization() {
   )
   const schoolTotal = groups.reduce((n, g) => n + g.schools.length, 0)
   const localTotal = groups.filter((g) => g.id && g.active).length
+  // "5 schools in 1 district" read wrong while every school sat under No district (Shell deep review).
+  const placedTotal = groups.filter((g) => g.id && g.active).reduce((n, g) => n + g.schools.length, 0)
 
   if (!isAdmin) {
     return (
@@ -90,11 +92,13 @@ function DesktopOrganization() {
         <span>
           <b className="font-semibold text-[rgb(var(--text-primary))]">{tenantName}</b>
           {' · '}
-          {t('organization.page.summary', {
-            count: schoolTotal,
-            locals: localTotal,
-            localPlural: localTotal === 1 ? t(labels.local).toLowerCase() : t(labels.localPlural),
-          })}
+          {schoolTotal > 0 && placedTotal === 0
+            ? t('organization.page.summaryNoneIn', { count: schoolTotal, local: t(labels.local).toLowerCase() })
+            : t('organization.page.summary', {
+                count: schoolTotal,
+                locals: localTotal,
+                localPlural: localTotal === 1 ? t(labels.local).toLowerCase() : t(labels.localPlural),
+              })}
         </span>
         <span className="ml-auto flex gap-2">
           <Button variant="outline" onClick={() => setLea({ mode: 'create' })}>
