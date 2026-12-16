@@ -10,6 +10,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { CalendarPlus, ClipboardPlus, FilePlus2, HandCoins, School, Upload, UserPlus } from 'lucide-react'
 import type { NavItem, NavItemGroup, SidebarModule } from '../config/sidebar-modules'
+import { searchRecentKey } from '@edforge/config/user-storage'
 
 export type SearchKind = 'page' | 'action' | 'student' | 'staff' | 'invoice' | 'recent'
 
@@ -22,6 +23,8 @@ export interface SearchHit {
   detail?: string
   href: string
   icon?: LucideIcon
+  /** A student or staff member: the row shows their face (photo, or the app's avatar, or initials), not an icon. */
+  person?: { picture?: string }
 }
 
 /**
@@ -94,13 +97,16 @@ export function rankHits(query: string, hits: readonly SearchHit[], limit: numbe
     .map((x) => x.hit)
 }
 
-const RECENT_KEY = 'edforge.search.recent'
 const RECENT_MAX = 5
 
-/** The last records the person opened from search, newest first (this device only). */
-export function readRecent(): SearchHit[] {
+/**
+ * The last records the person opened from search at this school, newest first. Kept on this device only, under a
+ * user-scoped key, so sign-out (or another person signing in) wipes it and one school never shows another's names.
+ */
+export function readRecent(schoolId: string | null | undefined): SearchHit[] {
+  if (!schoolId) return []
   try {
-    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(RECENT_KEY)
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(searchRecentKey(schoolId))
     const list = raw ? (JSON.parse(raw) as SearchHit[]) : []
     return Array.isArray(list) ? list.filter((h) => h && typeof h.href === 'string' && typeof h.title === 'string').slice(0, RECENT_MAX) : []
   } catch {
@@ -108,12 +114,12 @@ export function readRecent(): SearchHit[] {
   }
 }
 
-export function rememberRecent(hit: SearchHit): void {
-  if (hit.kind !== 'student' && hit.kind !== 'staff' && hit.kind !== 'invoice') return
+export function rememberRecent(schoolId: string | null | undefined, hit: SearchHit): void {
+  if (!schoolId || (hit.kind !== 'student' && hit.kind !== 'staff' && hit.kind !== 'invoice')) return
   try {
     const { icon: _icon, ...plain } = hit
-    const next = [plain, ...readRecent().filter((h) => h.key !== hit.key)].slice(0, RECENT_MAX)
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+    const next = [plain, ...readRecent(schoolId).filter((h) => h.key !== hit.key)].slice(0, RECENT_MAX)
+    localStorage.setItem(searchRecentKey(schoolId), JSON.stringify(next))
   } catch {
     // Private mode or a full store: search still works, it just forgets.
   }

@@ -55,6 +55,15 @@ describe('Exams list (wave 4)', () => {
     expect(screen.queryByRole('button', { name: /ends today/ })).not.toBeInTheDocument()
     // Nowhere on the page as a bare "ends today" (#976 QA P1-7); the colour key above the list is gone (design pass 2).
     expect(screen.queryByText('ends today')).not.toBeInTheDocument()
+    // …but one line still says what the red date means while a late exam is on screen.
+    expect(screen.getByText('Red').closest('span')).toHaveTextContent('Red means late: the last day has passed and marks are still open.')
+  })
+
+  it('leaves out the red-date line when nothing is late', async () => {
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'fin', examName: 'Final Exam', status: 'draft', startDate: day(30), endDate: day(40) })], hasMore: false } : undefined)))
+    renderAs(userAs('Principal', 'TenantAdmin'))
+    expect(await screen.findByText('Final Exam')).toBeInTheDocument()
+    expect(screen.queryByText(/means late/)).not.toBeInTheDocument()
   })
 
   it('refuses a Principal before B1 and never calls the list', async () => {

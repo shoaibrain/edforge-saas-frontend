@@ -51,6 +51,7 @@ import { useDeleteExam, useYearExams, examKeys } from '../../hooks/useExams'
 import { useExamBuckets } from '../../hooks/useExamBuckets'
 import { useStaffNames } from '../../hooks/useStaff'
 import { buildExamsView, termOf } from '../../lib/exams/list-view'
+import { whenNote } from '../../lib/exams/dates'
 import { validateExamsSearch, type ExamFlag, type ExamsSearch, type DetailTab } from '../../lib/exams/search'
 import { examAbilities } from '../../lib/exams/abilities'
 import { nextStatus } from '../../lib/exams/status'
@@ -96,6 +97,8 @@ export function ExamsPage() {
   const staffName = useStaffNames(ctx.schoolId, k('quick.someone'), ctx.perms.view, [selectedExam?.createdBy, selectedExam?.updatedBy])
   const grouped = search.group === 'grade' ? 'grade' : 'stage'
   const ordered = useMemo(() => examsInOrder(view.rows, grouped, ctx.gradeOrder), [view.rows, grouped, ctx.gradeOrder])
+  // A red "Ends today" or "Ended" under a date means late; say so once, only while one is on screen (verifier, 16 Dec).
+  const anyLate = useMemo(() => view.rows.some((e) => { const w = whenNote(e, ctx.today); return w?.kind === 'endsToday' || w?.kind === 'ended' }), [view.rows, ctx.today])
   const size = search.size ?? 25
   const pages = Math.max(1, Math.ceil(ordered.length / size))
   const page = Math.min(search.page ?? 1, pages)
@@ -279,6 +282,11 @@ export function ExamsPage() {
             <AlertChip label={k('chips.action')} count={view.actionIds.size} pressed={search.flag === 'action'} onClick={() => set({ flag: search.flag === 'action' ? undefined : 'action', chip: undefined })} />
             <ChipsShowing>
               {showing}
+              {anyLate && (
+                <span className="ml-2 text-[rgb(var(--text-secondary))]">
+                  <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('key.redDate')}</b> {k('key.redDateText')}
+                </span>
+              )}
               {ctx.bs && <span className="ml-2 text-[rgb(var(--text-tertiary))]">{k('key.datesBs')}</span>}
             </ChipsShowing>
           </div>

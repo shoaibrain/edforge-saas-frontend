@@ -2374,7 +2374,9 @@
         "late": "Late",
         "lateText": "last exam day and marks still open",
         "datesBs": "Dates in BS, AD beneath",
-        "lateSample": "ends today or has ended"
+        "lateSample": "ends today or has ended",
+        "redDate": "Red",
+        "redDateText": "means late: the last day has passed and marks are still open."
       },
       "table": {
         "exam": "Exam",
