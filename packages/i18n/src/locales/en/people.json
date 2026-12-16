@@ -1308,8 +1308,8 @@
       "overview": "Overview",
       "work": "Work",
       "leave": "Leave",
-      "records": "Records",
-      "access": "Access",
+      "records": "Leave and records",
+      "access": "Access and history",
       "history": "History",
       "needsYou": "needs you"
     },
@@ -1415,6 +1415,8 @@
     "rooms": {
       "caption": "{{year}} · {{n}} classrooms, {{students}} students",
       "captionNoYear": "{{n}} classrooms, {{students}} students",
+      "freeDay": "No classes",
+      "unscheduled": "Not on the timetable yet",
       "all": "All classrooms",
       "line": "Section {{id}} · {{n}} students",
       "lineNamed": "{{id}} · {{n}} students",

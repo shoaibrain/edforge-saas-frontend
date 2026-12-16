@@ -148,8 +148,14 @@ describe('staff profile lifecycle', () => {
     await user.click(within(await screen.findByRole('banner')).getByRole('button', { name: 'Give login' }))
     expect(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('tab', { name: 'Records' }))
+    await user.click(screen.getByRole('tab', { name: 'Leave and records' }))
     expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: { tab: 'records' } }))
+  })
+
+  it('shows four tabs, and the old leave and history links open inside them', async () => {
+    renderPage()
+    const tabs = await screen.findAllByRole('tab')
+    expect(tabs.map((x) => x.textContent?.replace(/\d+$/, '').trim())).toEqual(['Overview', 'Work', 'Leave and records', 'Access and history'])
   })
 
   it('offers a login only to a tenant admin, on the Access tab too', async () => {

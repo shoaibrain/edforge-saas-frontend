@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { academicYearLabel, formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
-import { Tabs, Button, ConfirmSheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Tabs, Button, ConfirmSheet } from '@edforge/ui'
 import {
     User,
     Mail,
@@ -41,7 +41,6 @@ import {
     Edit2,
     Trash2,
     Loader2,
-    BookOpen,
     Phone,
     Heart,
 } from 'lucide-react'
@@ -73,8 +72,9 @@ import { apiGet } from '../../lib/api'
 import { invalidatePeople, retryNewLogin, useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
 import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
+import { DESKTOP_GROUP, DESKTOP_TABS, isWaiting, personLeave, personRow, jobKey, staffCode, type DesktopTab, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness, type Teaching } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
+import { ClassSchedule } from '../../components/profile/ClassSchedule'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { ScheduledChangeBanner } from '../../components/profile/ScheduledChangeBanner'
 import { SchoolRolesCard } from '../../components/profile/SchoolRolesCard'
@@ -577,6 +577,7 @@ function AssignmentsTab({
     teaching,
     yearName,
     schoolId,
+    schoolDays,
 }: {
     assignments: StaffAssignmentResponseDto[] | undefined
     isLoading: boolean
@@ -586,6 +587,7 @@ function AssignmentsTab({
     teaching: Teaching
     yearName?: string
     schoolId: string | null
+    schoolDays: readonly number[]
 }) {
     const { t, i18n } = useTranslation('people')
     const rooms = useMemo(() => {
@@ -785,70 +787,14 @@ function AssignmentsTab({
                         </div>
                     </div>
 
-                    {/* Sections grouped by school */}
-                    {Object.entries(
-                        rooms.reduce<Record<string, SectionData[]>>((acc, section) => {
-                            const key = schoolMap.get(section.schoolId) || section.schoolId || 'Unknown School'
-                            if (!acc[key]) acc[key] = []
-                            acc[key].push(section)
-                            return acc
-                        }, {})
-                    ).map(([schoolName, schoolSections]) => (
-                        <div key={schoolName}>
-                            <h4 className="text-xs font-medium text-[rgb(var(--text-tertiary))] mb-2 flex items-center gap-1.5">
-                                <BookOpen className="w-3.5 h-3.5" />
-                                {schoolName}
-                                <span className="font-normal">({schoolSections.length})</span>
-                            </h4>
-                            <div className="overflow-hidden rounded-lg border border-[rgb(var(--border-secondary))]">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="bg-[rgb(var(--background-tertiary))]">
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.course')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.section')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.period')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.room')}</TableHead>
-                                            <TableHead className="h-auto px-3 py-2 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('detail.overview.table.enrolled')}</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody className="divide-y divide-[rgb(var(--border-secondary))]">
-                                        {schoolSections.map((section) => (
-                                            <TableRow
-                                                key={section.sectionId}
-                                                className="border-0 bg-[rgb(var(--background-secondary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-                                            >
-                                                <TableCell className="px-3 py-2">
-                                                    <p className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
-                                                        {section.courseName || '\u2014'}
-                                                    </p>
-                                                    {section.courseCode && (
-                                                        <p className="text-xs text-[rgb(var(--text-tertiary))]">{section.courseCode}</p>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2">
-                                                    <p className="text-sm text-[rgb(var(--text-secondary))]">
-                                                        {section.sectionName || section.sectionNumber}
-                                                    </p>
-                                                    {section.sectionName && (
-                                                        <p className="text-xs text-[rgb(var(--text-tertiary))]">#{section.sectionNumber}</p>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
-                                                    {section.periodName || '\u2014'}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
-                                                    {section.locationRoomNumber || '\u2014'}
-                                                </TableCell>
-                                                <TableCell className="px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
-                                                    {section.currentEnrollment} / {section.maxEnrollment}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </div>
-                    ))}
+                    <ClassSchedule
+                        rooms={rooms.map((r) => {
+                            const c = teaching.classrooms.find((x) => x.sectionId === r.sectionId)
+                            return c ? { classroom: c, periodName: r.periodName, roomNumber: r.locationRoomNumber, enrolled: r.currentEnrollment, capacity: r.maxEnrollment, support: !!c.primaryTeacherId && c.primaryTeacherId !== staffId } : null
+                        }).filter((r): r is NonNullable<typeof r> => r !== null)}
+                        schoolId={schoolId}
+                        schoolDays={schoolDays}
+                    />
                 </motion.div>
             ) : null}
             {confirmSheet}
@@ -1054,6 +1000,7 @@ function DesktopStaffDetail() {
     const search = useSearch({ strict: false }) as ProfileSearch
     const navigate = useNavigate()
     const tab: ProfileTab = search.tab ?? 'overview'
+    const shown = DESKTOP_GROUP[tab]
     const setTab = (next: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId }, search: next === 'overview' ? {} : { tab: next }, replace: true })
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
@@ -1099,14 +1046,14 @@ function DesktopStaffDetail() {
     const { data: security, isLoading: isLoadingSecurity } = useQuery({
         queryKey: ['user', staff?.userId, 'security'],
         queryFn: () => peopleService.getUserSecurity(staff!.userId!),
-        enabled: !!staff?.userId && (tab === 'access' || tab === 'records'),
+        enabled: !!staff?.userId && (shown === 'access' || shown === 'records'),
         retry: retryNewLogin,
         retryDelay: 3_000,
     })
     const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
         queryKey: ['user', staff?.userId, 'sessions'],
         queryFn: () => peopleService.getUserSessions(staff!.userId!),
-        enabled: tab === 'access' && !!staff?.userId,
+        enabled: shown === 'access' && !!staff?.userId,
     })
 
     // S4.6 — "Terminate all sessions" is TenantAdmin-only (delete:staff), as on the server.
@@ -1168,12 +1115,12 @@ function DesktopStaffDetail() {
     }
     const loginAction = !isTenantAdmin ? undefined : row.login === 'invited' && staff.userId ? () => void sendAgain() : openGiveLogin
     const waiting = leaveRequests.filter((l) => isWaiting(l.status)).length
-    const counts: Partial<Record<ProfileTab, number>> = {
+    const counts: Partial<Record<DesktopTab, number>> = {
         work: row.teaching.classrooms.length || undefined,
-        leave: waiting || undefined,
+        records: waiting || undefined,
         access: row.onStaff && row.login !== 'active' ? 1 : undefined,
     }
-    const tabs = PROFILE_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const tabs = DESKTOP_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
     const menu: ProfileMenuItem[] = !isTenantAdmin
         ? []
         : [
@@ -1203,9 +1150,9 @@ function DesktopStaffDetail() {
 
             {repair && <MissingPrimaryBanner staff={staff} repair={repair} schoolName={schoolMap.get(staff.primarySchoolId) ?? staff.primarySchoolName} />}
 
-            <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
+            <Tabs tabs={tabs} value={shown} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
 
-            <div role="tabpanel" aria-label={t(`profile.tabs.${tab}`)}>
+            <div role="tabpanel" aria-label={t(`profile.tabs.${shown}`)}>
                 <TabErrorBoundary key={tab} onRetry={retryTab}>
                 {tab === 'overview' && (
                     <ProfileSummary
@@ -1233,18 +1180,18 @@ function DesktopStaffDetail() {
                                 </Button>
                             </div>
                         )}
-                        <AssignmentsTab assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
+                        <AssignmentsTab schoolDays={schoolDays} assignments={assignments} isLoading={isLoadingAssignments} staffId={staffId} schoolMap={schoolMap} sections={sections} teaching={row.teaching} schoolId={schoolId} yearName={year ? localDigits(academicYearLabel(year, calendar), i18n.language) || undefined : undefined} />
                     </div>
                 )}
-                {tab === 'leave' && <LeaveManagement staffId={staffId} staffName={row.name} />}
-                {tab === 'records' && (
+                {shown === 'records' && (
                     <div className="flex flex-col gap-6">
+                        <LeaveManagement staffId={staffId} staffName={row.name} />
                         <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
                         <CredentialsSection staffId={staffId} />
                         <TrainingsSection staffId={staffId} />
                     </div>
                 )}
-                {tab === 'access' && (
+                {shown === 'access' && (
                     <div className="flex flex-col gap-5">
                         {isLead && (
                             <SchoolRolesCard
@@ -1280,9 +1227,9 @@ function DesktopStaffDetail() {
                                 {openGiveLogin && <Button className="mt-4" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
                             </section>
                         )}
+                        <EmploymentHistory staff={staff} />
                     </div>
                 )}
-                {tab === 'history' && <EmploymentHistory staff={staff} />}
                 </TabErrorBoundary>
             </div>
 
