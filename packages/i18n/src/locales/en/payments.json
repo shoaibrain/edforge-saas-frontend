@@ -3869,8 +3869,8 @@
         "collected": "Collected",
         "payments": "Payments",
         "best": "most on {{day}}: {{amount}}",
-        "none": "nothing collected yet this year",
-        "total": "{{amount}} this year, shaded by day"
+        "none": "nothing collected yet this month",
+        "total": "{{amount}} this month, shaded by day"
       }
     }
   },

@@ -7,7 +7,7 @@ import { PHONE_SURFACE } from './overview-view'
 
 const PHONE_DAYS = 14
 
-/** Money per day for the year so far; the figures are the server's `dailyCollections` (absent on a backend older than edforge#1894). */
+/** Money per day this month (the server's current month up to today); the figures are the server's `dailyCollections` (absent on a backend older than edforge#1894). */
 export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   const { t, i18n } = useTranslation('payments')
   const { num, vals } = useLocalNumbers()
