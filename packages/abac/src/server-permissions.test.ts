@@ -131,11 +131,14 @@ describe('exam pairs (wave 4)', () => {
     expect(serverDecides('result-cards', 'edit', ['Principal'], ['result-cards:view'])).toBe(false)
   })
 
-  it('follows the B1 default grants: Teachers enter scores but cannot change an exam', () => {
+  it('follows the B1 default grants: Teachers enter scores and read enrolments but cannot change an exam', () => {
     const teacher = serverDefaults.get('Teacher') ?? []
     expect(serverDecides('exams', 'view', ['Teacher'], teacher)).toBe(true)
     expect(serverDecides('exam-scores', 'edit', ['Teacher'], teacher)).toBe(true)
     expect(serverDecides('exams', 'edit', ['Teacher'], teacher)).toBe(false)
+    expect(serverDecides('enrollment', 'view', ['Teacher'], teacher)).toBe(true)
+    expect(serverDecides('enrollment', 'edit', ['Teacher'], teacher)).toBe(false)
+    expect(ROLE_PERMISSIONS.Teacher?.enrollment).toEqual(['view'])
     expect(serverDecides('exams', 'delete', ['VicePrincipal'], serverDefaults.get('VicePrincipal') ?? [])).toBe(false)
   })
 })

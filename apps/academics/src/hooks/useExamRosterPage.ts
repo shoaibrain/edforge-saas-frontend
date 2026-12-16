@@ -1,7 +1,7 @@
 /**
  * One grade's roster, one page at a time (plan §5.3.5): the school's
  * enrolments are never drained. Server search; active statuses kept in the
- * page. Needs enrollment:view, which Teacher lacks until B11 or D13 (R29).
+ * page. Needs enrollment:view, which Teacher holds by default.
  */
 import { useQuery } from '@tanstack/react-query'
 import type { EnrollmentResponseDto } from '@aibrains/shared-types'

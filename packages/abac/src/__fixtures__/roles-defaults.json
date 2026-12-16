@@ -63,6 +63,7 @@
         "courses:view",
         "scheduling:view",
         "gradelevels:view",
+        "enrollment:view",
         "exams:view",
         "exam-scores:enter"
       ]
