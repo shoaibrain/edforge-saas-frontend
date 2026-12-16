@@ -2052,7 +2052,7 @@
       "lockAfter": "Marks are locked because the exam is {{status}}. Result cards use them as they are.",
       "lockNotYours": "You don't teach this subject in Grade {{grades}}, so you can read these marks but not change them.",
       "noRosterTitle": "Mark entry needs the class list",
-      "noRosterBody": "Your role can't read enrolments yet, so the mark sheet can't list students. This is waiting on EdForge; the principal can enter marks meanwhile.",
+      "noRosterBody": "Your role can't read enrolments, so the mark sheet can't list students. Ask the principal to grant enrolment view access; they can enter marks meanwhile.",
       "switchGuard_one": "{{count}} unsaved mark in {{subject}}. Save or discard it before switching.",
       "switchGuard_other": "{{count}} unsaved marks in {{subject}}. Save or discard them before switching.",
       "othersChanged_one": "{{count}} row was saved by someone else while you were typing. It was left out: check it and save again.",

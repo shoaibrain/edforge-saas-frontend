@@ -263,6 +263,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     grades: ['view', 'create', 'edit'],
     exams: ['view'],
     'exam-scores': ['edit'],
+    enrollment: ['view'],
     gradelevels: ['view'],
     classes: ['view'],
     classrooms: ['view'],
