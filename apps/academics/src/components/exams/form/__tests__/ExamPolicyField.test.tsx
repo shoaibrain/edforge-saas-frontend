@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../../../../hooks/useGrades', () => ({
   useGradingPolicies: () => ({
     data: [
-      { policyId: 'p1', policyName: 'Standard', isActive: true },
+      { policyId: 'p1', policyName: 'Standard', isActive: true, isDefault: true },
       { policyId: 'p2', policyName: 'Old', isActive: false },
       { policyId: 'p3', policyName: 'Science', isActive: true },
     ],
@@ -22,6 +22,9 @@ describe('ExamPolicyField', () => {
     expect(screen.getByRole('radio', { name: /School default/ })).toBeChecked()
     expect(screen.getByRole('radio', { name: /Science/ })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /Old/ })).not.toBeInTheDocument()
+    // The default policy is the School default pill only, never a second pill by its own name (#1246).
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent ?? '')).not.toContainEqual(expect.stringMatching(/^Standard/))
+    expect(screen.getAllByRole('radio')).toHaveLength(2)
   })
 
   it('reports a chosen policy id, and null for the school default', async () => {

@@ -466,7 +466,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={`
             w-full flex items-center text-left transition-all border bg-[rgb(var(--background-secondary))]
-            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap' : 'gap-2 px-3 py-2 rounded-xl text-sm phone:min-h-11 phone:text-base'}
+            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap phone:h-11' : 'gap-2 px-3 py-2 rounded-xl text-sm phone:min-h-11 phone:text-base'}
             ${showPicker
               ? 'border-[rgb(var(--border-focus))] ring-2 ring-[rgb(var(--border-focus)/0.24)]'
               : 'border-[rgb(var(--border-primary))] hover:border-[rgb(var(--border-secondary))]'
@@ -488,14 +488,14 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
               role="button"
               tabIndex={-1}
               onClick={(e) => { e.stopPropagation(); onChange(''); setShowPicker(false) }}
-              className="ml-auto shrink-0 text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+              className="ml-auto flex shrink-0 items-center justify-center text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors phone:-mr-2.5 phone:h-11 phone:w-11"
               aria-label="Clear date"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
             </span>
           ) : compact ? (
             // Keep the clear button's slot so the field does not change size when a date is picked.
-            <span className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="ml-auto h-3.5 w-3.5 shrink-0 phone:-mr-2.5 phone:h-11 phone:w-11" aria-hidden="true" />
           ) : null}
         </button>
         {/* Headless Portal: inside a Headless dialog the popup registers as
@@ -527,7 +527,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
   if (compact) {
     return (
       <div className={className}>
-        <label className={`flex h-8 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
+        <label className={`flex h-8 items-center gap-1.5 rounded-lg phone:h-11 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
           {label && <span className="whitespace-nowrap text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>}
           <input
             id={id}

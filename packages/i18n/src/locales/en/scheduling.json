@@ -740,6 +740,7 @@
         "empty": "Give both a start and an end time."
       }
     },
+    "fallbackNamed": "{{name}} (fallback)",
     "fallbackLabel": "School day (fallback)",
     "fallbackCovered": "Fallback: the shifts cover every grade",
     "routines": {

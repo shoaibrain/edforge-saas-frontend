@@ -17,7 +17,8 @@ const DEFAULT_VALUE = ''
 
 export function ExamPolicyField({ schoolId, label, schoolDefaultLabel, schoolDefaultHint, value, onChange, className }: ExamPolicyFieldProps) {
   const { data } = useGradingPolicies(schoolId)
-  const active = (data ?? []).filter((p) => p.isActive !== false)
+  // The school default is the first pill; listing it again by name would offer the same policy twice (#1246).
+  const active = (data ?? []).filter((p) => p.isActive !== false && !p.isDefault)
   return (
     <OptionCardGroup
       shape="pill"

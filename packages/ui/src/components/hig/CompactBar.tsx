@@ -40,9 +40,10 @@ export interface CompactBarProps {
 /** The bar's height: the safe area plus 44. Content below a sticky bar sticks at this offset. */
 export const COMPACT_BAR_HEIGHT = 'calc(var(--safe-top) + 44px)'
 
-// Capped at the title's inset so a long back label truncates instead of running under the title (#1069).
+// Capped at the title's inset while the title shows, so a long back label truncates instead of running under it (#1069);
+// with the title hidden the label has the room it needs ("Academics", not "Aca…", #1246).
 const BACK =
-  'pointer-events-auto flex h-11 min-w-11 max-w-24 items-center gap-0.5 rounded-lg border-0 bg-transparent px-2 text-phone-body font-normal text-[rgb(var(--tint))] no-underline'
+  'pointer-events-auto flex h-11 min-w-11 items-center gap-0.5 rounded-lg border-0 bg-transparent px-2 text-phone-body font-normal text-[rgb(var(--tint))] no-underline'
 
 export function CompactBar({ title, collapsed, back, overlay = false, hairline = true, trailing, className }: CompactBarProps) {
   const onBack = back?.onPress
@@ -76,11 +77,11 @@ export function CompactBar({ title, collapsed, back, overlay = false, hairline =
       <div className="absolute inset-x-0 bottom-0 flex h-11 items-center ps-[max(0.5rem,var(--safe-left))] pe-[max(0.5rem,var(--safe-right))]">
         {back &&
           (back.href !== undefined ? (
-            <a href={back.href} onClick={onBack} className={cn(BACK, !chevron && 'ps-3', focusRingInset)}>
+            <a href={back.href} onClick={onBack} className={cn(BACK, collapsed ? 'max-w-24' : 'max-w-[60vw]', !chevron && 'ps-3', focusRingInset)}>
               {backContent}
             </a>
           ) : (
-            <button type="button" onClick={back.onPress} className={cn(BACK, !chevron && 'ps-3', focusRingInset)}>
+            <button type="button" onClick={back.onPress} className={cn(BACK, collapsed ? 'max-w-24' : 'max-w-[60vw]', !chevron && 'ps-3', focusRingInset)}>
               {backContent}
             </button>
           ))}
