@@ -623,8 +623,9 @@ export function ClassroomsTab() {
                       className={cn(
                         ROW_LINK_ROW,
                         'border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] hover:bg-[rgb(var(--background-primary))]',
-                        (isOpen || selected) && 'bg-[rgb(var(--tint-soft)/0.5)]',
-                        isOpen && 'shadow-[inset_3px_0_0_rgb(var(--tint))]',
+                        // The open row is filled with the tint, as a Mac list selects; no side stripe.
+                        selected && !isOpen && 'bg-[rgb(var(--tint-soft)/0.5)]',
+                        isOpen && 'bg-[rgb(var(--tint-soft))]',
                       )}
                     >
                       <TableCell className={cn('w-10 py-2.5 pl-4', ROW_LINK_CONTROL)}>

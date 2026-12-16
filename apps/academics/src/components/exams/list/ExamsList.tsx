@@ -85,7 +85,7 @@ export function ExamsList(p: ExamsListProps) {
           ROW_LINK_ROW,
           'cursor-pointer border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] text-sm hover:bg-[rgb(var(--background-primary)/0.6)]',
           selected && 'bg-[rgb(var(--tint-soft)/0.3)]',
-          isOpen && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
+          isOpen && 'bg-[rgb(var(--tint-soft))]',
         )}
       >
         {sel && (

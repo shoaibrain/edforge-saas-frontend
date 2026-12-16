@@ -33,6 +33,7 @@ import { useYearExams } from './useExams'
 import { useExamBuckets } from './useExamBuckets'
 import { useSectionsSummary } from './useSections'
 import { useExamPermissions } from './useExamsContext'
+import { useYearLabel } from './useYearLabel'
 import { classroomsToday, comingUp, type ComingUpItem } from '../lib/overview/academics-today'
 import { examPipeline, gradeRollup, termProgress, type ExamPipeline, type GradeRollupRow, type TermProgress } from '../lib/overview/academics-rollup'
 
@@ -88,6 +89,7 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const examPerms = useExamPermissions(schoolId)
 
   const year = useCurrentAcademicYear(schoolId, !!schoolId)
+  const yearLabel = useYearLabel()
   const yearId = year.data?.yearId ?? ''
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: canAttendance && !!yearId })
   // The year's open classrooms, the set Today narrows the overview to; without them an old homeroom row would count here and not there (#1098).
@@ -147,7 +149,8 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
     noYear: year.isSuccess && !year.data,
     failed: year.isError,
     retry: () => void year.refetch(),
-    yearName: year.data?.name ?? null,
+    // As captions show a year ("2083"), never the generated "2083-academic-year".
+    yearName: year.data ? yearLabel(year.data) : null,
     rooms: noSchool ? null : rooms,
     settling,
     attendance: {
