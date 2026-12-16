@@ -56,7 +56,8 @@ describe('GlobalSearch', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     const dialog = await screen.findByRole('dialog', { name: 'Search EdForge' })
     expect(within(dialog).getByRole('combobox', { name: 'Search EdForge' })).toHaveFocus()
-    expect(within(dialog).getByText('Do')).toBeInTheDocument()
+    expect(within(dialog).getByText('Quick actions')).toBeInTheDocument()
+    expect(within(dialog).getByText('Searching Scoggins Middle School')).toBeInTheDocument()
     expect(within(dialog).getByText('Go to')).toBeInTheDocument()
     expect(options()).toContain('Admit a student')
   })
@@ -132,7 +133,7 @@ describe('GlobalSearch', () => {
     render(<GlobalSearch />)
     act(() => useGlobalSearch.getState().setOpen(true))
     await userEvent.type(await screen.findByRole('combobox'), 'zzqx')
-    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Nothing called “zzqx” at Scoggins Middle School. Try a name, an SR number or an invoice number.'))
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Nothing called “zzqx” at Scoggins Middle School. Try a name, a student number or an invoice number.'))
   })
 
   it('never offers a place the sidebar hides', async () => {

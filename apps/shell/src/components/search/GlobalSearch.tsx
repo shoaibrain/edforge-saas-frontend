@@ -278,7 +278,7 @@ export function GlobalSearch() {
                     <p className="flex flex-none gap-4 border-t-[0.5px] border-[rgb(var(--border-primary)/0.15)] px-4 py-2 text-xs text-[rgb(var(--text-tertiary))]">
                       <span>{t('search.hintMove')}</span>
                       <span>{t('search.hintOpen')}</span>
-                      <span className="ml-auto">{q.length > 0 && q.length < MIN_RECORD_QUERY ? t('search.hintMore') : t('search.hintScope')}</span>
+                      <span className="ml-auto">{q.length > 0 && q.length < MIN_RECORD_QUERY ? t('search.hintMore') : activeSchool?.name ? t('search.hintScopeAt', { school: activeSchool.name }) : t('search.hintScope')}</span>
                     </p>
                   )}
                 </Combobox>
