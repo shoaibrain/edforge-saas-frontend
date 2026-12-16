@@ -5,9 +5,17 @@
 #
 # Substitutions:
 #   _RUN_E2E: 'false' for fast full-Vitest PR/main verification; 'true' for nightly E2E.
+#   _PR_NUMBER: set by the Cloud Build pull request trigger; empty on other builds.
+#
+# Failure logs for agents: the two gate steps run through scripts/ci/gate-capture.sh and the
+# last step (scripts/ci/failure_report.py) posts the redacted tail of any failing gate as one
+# PR comment, then fails the build. Needs the optional secret edforge-ci-github-token; without
+# it the comment is skipped and the build still fails (setup: scripts/ci/README.md in the
+# backend repo).
 
 substitutions:
   _RUN_E2E: 'false'
+  _PR_NUMBER: ''
 
 steps:
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
@@ -32,11 +40,7 @@ steps:
       - '-c'
       - |
         corepack enable
-        pnpm turbo typecheck
-        pnpm check:icons
-        pnpm turbo lint
-        pnpm lint:test-collection
-        pnpm vitest run --maxWorkers=4 --testTimeout=15000
+        bash scripts/ci/gate-capture.sh full-typecheck-lint-vitest -- bash -euo pipefail -c 'pnpm turbo typecheck && pnpm check:icons && pnpm turbo lint && pnpm lint:test-collection && pnpm vitest run --maxWorkers=4 --testTimeout=15000'
 
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
     id: 'playwright-e2e'
@@ -61,13 +65,22 @@ steps:
           exit 0
         fi
         corepack enable
-        bash scripts/build-deploy.sh
-        pnpm bundle:budget
-        node scripts/e2e/serve-output.mjs output 3000 &
-        SERVER_PID=$!
-        trap 'kill $$SERVER_PID 2>/dev/null || true' EXIT
-        npx wait-on http://localhost:3000 --timeout 120000
-        pnpm test:e2e:full
+        bash scripts/ci/gate-capture.sh playwright-e2e -- bash scripts/ci/e2e-full.sh
+
+  # Always last. Fails the build when a gate above failed and posts its redacted tail on the PR.
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    id: 'report'
+    waitFor: ['full-typecheck-lint-vitest', 'playwright-e2e']
+    entrypoint: 'bash'
+    env:
+      - 'REPO=shoaibrain/edforge-saas-frontend'
+      - 'PR_NUMBER=$_PR_NUMBER'
+      - 'COMMIT_SHA=$COMMIT_SHA'
+      - 'BUILD_ID=$BUILD_ID'
+    args:
+      - '-c'
+      - |
+        python3 -I scripts/ci/failure_report.py
 
 options:
   logging: CLOUD_LOGGING_ONLY
