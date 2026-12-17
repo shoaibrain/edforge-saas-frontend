@@ -128,6 +128,26 @@ them — the auth config returns null instead of throwing outside PROD.
   Project → Settings → Deployment Protection → Protection Bypass for Automation)
   and `E2E_ALLOWED_HOSTS` is not needed — the preview's own host is allowed.
 
+## Design parity (W0-7)
+
+`pnpm design:parity [outDir]` puts each approved design-review screen next to
+its React route — `scripts/design-parity/map.json` maps screen id → route,
+persona, devices, theme, language, state and size, and marks screens with no
+React route `not built yet` — at 390 / 820 / 1440 in light and dark
+(deviceScaleFactor 1), on the mocked session and parity school, and writes
+design, React, diff and side-by-side PNGs, a pixel-match score per capture and
+an `index.html` to `outDir` (default `/tmp/design-parity-out`; never commit
+the images). `pnpm design:sweep [outDir]` runs the design team's machine
+checks against React with their rules unchanged (`probes.mjs`: the matrix
+sweep's per-page checks, `wide.js`, the glass probe and the voice lint), and
+`--target design` runs the same loading on the approved HTML as a baseline.
+Both copy `screens/` and `ds/` from `DESIGN_REVIEW_DIR` (default
+`/mnt/project-files/design-review/`) to `/tmp/design-parity-review/` and serve
+it, and start the shell dev server on a free port unless `PLAYWRIGHT_BASE_URL`
+is set; narrow a run with `--screens <regex> --devices phone,desktop --themes
+light`. They report and never fail on a difference: React differing from the
+design is expected until a screen is rebuilt.
+
 ## Watching the browser
 
 Three ways to *see* what a run does — pick by where you are.
