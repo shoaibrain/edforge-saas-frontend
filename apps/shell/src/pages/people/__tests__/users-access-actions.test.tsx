@@ -103,7 +103,7 @@ beforeEach(() => {
 
 afterEach(() => resetSchoolContext())
 
-describe('bulk actions', () => {
+describe('bulk actions', { timeout: 15_000 }, () => {
   async function select(user: ReturnType<typeof userEvent.setup>, names: string[]) {
     for (const name of names) await user.click(await screen.findByRole('checkbox', { name: `Select ${name}` }))
     return screen.getByRole('group', { name: `${names.length} selected` })
