@@ -1,0 +1,31 @@
+{
+  "$comment": "Guardrail ratchet (scripts/check-guardrails.mjs). Counts may only go down: `pnpm check:guardrails --update` lowers them and never raises one.",
+  "counts": {
+    "boundaries/country-branch": 10,
+    "boundaries/cross-app-import": 9,
+    "copy/no-ai": 0,
+    "copy/slop-tags": 2,
+    "dead-code/binaries": 0,
+    "dead-code/catalog": 0,
+    "dead-code/catalogReferences": 0,
+    "dead-code/dependencies": 14,
+    "dead-code/devDependencies": 2,
+    "dead-code/duplicates": 28,
+    "dead-code/enumMembers": 0,
+    "dead-code/exports": 667,
+    "dead-code/files": 25,
+    "dead-code/namespaceMembers": 0,
+    "dead-code/optionalPeerDependencies": 0,
+    "dead-code/subpaths": 0,
+    "dead-code/types": 277,
+    "dead-code/unlisted": 8,
+    "dead-code/unresolved": 0,
+    "deps/lucide-single-version": 2,
+    "deps/no-react-spring": 6,
+    "style/decorative-gradient": 20,
+    "style/uppercase-microlabel": 233,
+    "voice/first-person": 95,
+    "voice/honorifics": 4,
+    "voice/roll": 0
+  }
+}
