@@ -860,6 +860,7 @@ export function useBulkIssueInvoices(schoolId: string) {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
     },
   })
 }
