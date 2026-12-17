@@ -43,7 +43,7 @@ export interface RollStudent {
 export const LOCK_ALLOWED: readonly RollStatus[] = ['present', 'absent', 'late', 'excused', 'remote', 'half_day', 'early_departure']
 const NEEDS_REASON: readonly RollStatus[] = ['absent', 'excused']
 
-export function emptyEntry(): RollEntry {
+function emptyEntry(): RollEntry {
   return { status: null, reason: '', note: '' }
 }
 

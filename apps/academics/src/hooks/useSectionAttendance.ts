@@ -19,7 +19,6 @@ import {
   recordSectionAttendance,
   recordBulkSectionAttendance,
   getSectionAttendanceByDate,
-  getStudentSectionAttendance,
   updateSectionAttendance,
   clearSectionAttendance,
   parseApiError,
@@ -210,29 +209,6 @@ export function useUpdateSectionAttendance() {
 // ============================================================================
 // STUDENT SECTION ATTENDANCE HISTORY
 // ============================================================================
-
-export function useStudentSectionAttendance({
-  studentId,
-  sectionId,
-  schoolId,
-  startDate,
-  endDate,
-  enabled = true,
-}: {
-  studentId: string
-  sectionId?: string
-  schoolId?: string
-  startDate?: string
-  endDate?: string
-  enabled?: boolean
-}) {
-  return useQuery<SectionAttendanceRecord[], Error>({
-    queryKey: sectionAttendanceKeys.studentHistory(studentId, sectionId),
-    queryFn: () => getStudentSectionAttendance(studentId, { sectionId, schoolId, startDate, endDate }),
-    enabled: enabled && !!studentId,
-    staleTime: 2 * 60 * 1000,
-  })
-}
 
 /** Clears one saved mark; the caller words the outcome and any refusal. */
 export function useClearSectionAttendance() {

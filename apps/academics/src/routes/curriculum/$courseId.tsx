@@ -8,5 +8,3 @@ import { CourseDetailW4Page } from './CourseDetailW4Page'
 export function CourseDetailPage() {
   return <CourseDetailW4Page />
 }
-
-export default CourseDetailPage

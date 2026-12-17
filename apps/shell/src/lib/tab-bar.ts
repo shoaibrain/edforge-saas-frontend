@@ -69,7 +69,7 @@ export function remoteForPath(href: string): 'academics' | 'people' | 'finance' 
 /** Press and hold opens the module switcher after this long. */
 export const DOCK_HOLD_MS = 420
 /** The dock ignores taps until the content has been still this long, so a tap that only stops a fling never lands on a tab. */
-export const DOCK_STILL_MS = 120
+const DOCK_STILL_MS = 120
 /** Stopped scrolling this long, the condensed dock comes back as it was. */
 export const DOCK_RESTORE_MS = 1000
 /** Within this distance of the top the dock is always full (§4.3). */

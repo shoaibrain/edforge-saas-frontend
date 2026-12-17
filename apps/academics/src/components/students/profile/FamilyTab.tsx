@@ -424,30 +424,3 @@ export function FamilyTab({
     </div>
   )
 }
-
-// ============================================================================
-// SKELETON
-// ============================================================================
-
-export function FamilyTabSkeleton() {
-  return (
-    <div className="space-y-8">
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-4 h-4 rounded bg-surface-tertiary animate-pulse" />
-          <div className="h-4 w-24 bg-surface-tertiary rounded animate-pulse" />
-        </div>
-        {[...Array(2)].map((_, i) => (
-          <div key={i} className="py-4 border-b border-border-tertiary">
-            <div className="h-5 w-36 bg-surface-tertiary rounded animate-pulse mb-2" />
-            <div className="h-4 w-20 bg-surface-tertiary rounded animate-pulse mb-2" />
-            <div className="flex gap-2">
-              <div className="h-5 w-20 bg-surface-tertiary rounded-full animate-pulse" />
-              <div className="h-5 w-20 bg-surface-tertiary rounded-full animate-pulse" />
-            </div>
-          </div>
-        ))}
-      </section>
-    </div>
-  )
-}

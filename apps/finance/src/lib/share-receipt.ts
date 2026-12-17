@@ -18,7 +18,7 @@ export function receiptFileName(paymentId: string, receiptNumber?: string | null
   return `${receiptNumber || `receipt-${paymentId.slice(0, 8)}`}.pdf`
 }
 
-export function canShareFile(file: File, nav: ShareNavigator = navigator): boolean {
+function canShareFile(file: File, nav: ShareNavigator = navigator): boolean {
   return typeof nav.share === 'function' && typeof nav.canShare === 'function' && nav.canShare({ files: [file] })
 }
 

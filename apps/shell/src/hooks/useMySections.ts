@@ -18,7 +18,7 @@ export type MySections =
   | { state: 'loading'; sections: []; timetable?: undefined }
   | { state: 'ready'; sections: TeacherSectionItem[]; timetable: SectionTimetableResponseDto }
 
-export const mySectionsKeys = {
+const mySectionsKeys = {
   timetable: (schoolId: string) => ['home', 'my-timetable', schoolId] as const,
 }
 

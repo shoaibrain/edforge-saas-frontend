@@ -106,5 +106,3 @@ export function ExamDetailPage() {
     </div>
   )
 }
-
-export default ExamDetailPage

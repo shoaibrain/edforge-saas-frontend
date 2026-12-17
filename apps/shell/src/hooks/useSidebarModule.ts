@@ -105,14 +105,6 @@ export function useSidebarModule(): UseSidebarModuleReturn {
 }
 
 /**
- * Hook to check if we're currently in a specific module
- */
-export function useIsInModule(targetModule: SidebarModule): boolean {
-  const { moduleId } = useSidebarModule()
-  return moduleId === targetModule
-}
-
-/**
  * Custom hook to get current search params with guaranteed reactivity.
  */
 function useSearchParams(): Record<string, unknown> {

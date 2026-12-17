@@ -31,7 +31,6 @@ import type {
   CreateExamCourseDto,
   UpdateExamCourseDto,
   ExamScoreResponseDto,
-  CreateExamScoreDto,
   UpdateExamScoreDto,
   BulkExamScoreDto,
   BulkExamScoreResponseDto,
@@ -119,18 +118,12 @@ import type {
   EnrollmentResponseDto,
   CourseResponseDto,
   CourseListResponseDto,
-  CourseFilterDto,
   CreateCourseDto,
   SectionResponseDto,
   SectionListResponseDto,
   SectionFilterDto,
   SectionRosterResponseDto,
   StudentSectionResponseDto,
-  CourseOfferingResponseDto,
-  CourseOfferingListResponseDto,
-  CourseOfferingFilterDto,
-  CreateCourseOfferingDto,
-  UpdateCourseOfferingDto,
   ClassPeriodListResponseDto,
   LocationListResponseDto,
   ClassworkItemResponseDto,
@@ -800,21 +793,6 @@ export async function getIemisImportJob(jobId: string): Promise<IemisImportJob> 
   return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`)
 }
 
-/**
- * @deprecated Use `previewIemisImport` (dryRun) or `startIemisImport` (commit)
- * directly. Kept temporarily to avoid breaking callers during the C4 rollout.
- */
-export async function importStudentsIemis(
-  data: IemisImportRequest,
-): Promise<IemisImportResult> {
-  const response = await api.post<IemisImportResult>(
-    '/academics/students/import/iemis',
-    data,
-    { timeout: 120_000 },
-  )
-  return response.data
-}
-
 // ============================================================================
 // ENROLLMENT OPERATIONS
 // ============================================================================
@@ -887,25 +865,6 @@ export async function getCourses(
 }
 
 /**
- * Fetch every course matching `params` by walking the cursor across all pages.
- * Used by the catalog CSV export so the file reflects the full filtered set,
- * not just the loaded page. Iteration is capped defensively.
- */
-export async function getAllCourses(
-  params: CourseFilterDto
-): Promise<CourseResponseDto[]> {
-  const all: CourseResponseDto[] = []
-  let cursor: string | undefined
-  for (let i = 0; i < 50; i++) {
-    const page = await getCourses({ ...params, limit: 200, cursor })
-    all.push(...page.items)
-    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
-    if (!cursor) break
-  }
-  return all
-}
-
-/**
  * Get course by ID
  * GET /academics/courses/:id?schoolId=
  */
@@ -936,17 +895,6 @@ export async function updateCourse(
   data: UpdateCourseBody
 ): Promise<CourseResponseDto> {
   return apiPatch<CourseResponseDto>(`/academics/courses/${courseId}?schoolId=${schoolId}`, data)
-}
-
-/**
- * Delete (deactivate) course
- * DELETE /academics/courses/:id?schoolId=
- */
-export async function deleteCourse(
-  courseId: string,
-  schoolId: string
-): Promise<void> {
-  return apiDelete(`/academics/courses/${courseId}?schoolId=${schoolId}`)
 }
 
 // ============================================================================
@@ -1548,25 +1496,6 @@ export async function getSectionAttendanceByDate(
 }
 
 /**
- * Get student section attendance history
- * GET /academics/section-attendance/student/:studentId?sectionId=&schoolId=&startDate=&endDate=
- */
-export async function getStudentSectionAttendance(
-  studentId: string,
-  params?: { sectionId?: string; schoolId?: string; startDate?: string; endDate?: string }
-): Promise<SectionAttendanceRecord[]> {
-  const queryParams: Record<string, string> = {}
-  if (params?.sectionId) queryParams.sectionId = params.sectionId
-  if (params?.schoolId) queryParams.schoolId = params.schoolId
-  if (params?.startDate) queryParams.startDate = params.startDate
-  if (params?.endDate) queryParams.endDate = params.endDate
-  return apiGet<SectionAttendanceRecord[]>(
-    `/academics/section-attendance/student/${studentId}`,
-    queryParams,
-  )
-}
-
-/**
  * Update section attendance (correction)
  * PATCH /academics/section-attendance/:date/:sectionId/:studentId?schoolId=
  */
@@ -1856,29 +1785,6 @@ export async function markNoShow(
   )
 }
 
-/**
- * Close all open enrollments for a completed academic year
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/close-year
- */
-export async function closeAcademicYearEnrollments(
-  schoolId: string,
-  yearId: string,
-  lastDayOfSchool: string,
-): Promise<{ closed: number; alreadyClosed: number; errors: number }> {
-  return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/close-year`,
-    { lastDayOfSchool }
-  )
-}
-
-/**
- * Export enrollments as CSV file download
- * GET /academics/schools/:schoolId/years/:yearId/enrollments/export
- */
-export function getEnrollmentExportUrl(schoolId: string, yearId: string): string {
-  return `/academics/schools/${schoolId}/years/${yearId}/enrollments/export`
-}
-
 // ============================================================================
 // GRADING POLICY & GRADE TYPES (from @aibrains/shared-types)
 // ============================================================================
@@ -1915,17 +1821,6 @@ export async function getGradingPolicies(
     { schoolId }
   )
   return Array.isArray(result) ? result : result.items
-}
-
-/**
- * Get a single grading policy
- * GET /academics/grading-policies/:id?schoolId=
- */
-export async function getGradingPolicy(
-  policyId: string,
-  schoolId: string
-): Promise<GradingPolicyResponse> {
-  return apiGet<GradingPolicyResponse>(`/academics/grading-policies/${policyId}`, { schoolId })
 }
 
 /**
@@ -2100,16 +1995,6 @@ export type BulkFinalizeParams = BulkFinalizeParamsDto
 export type BulkFinalizeResponse = BulkFinalizeResponseDto
 
 /**
- * Get grade overview for a school
- * GET /academics/grades/overview?schoolId=&academicYearId=
- */
-export async function getGradeOverview(
-  params: { schoolId: string; academicYearId: string }
-): Promise<GradeOverviewResponse> {
-  return apiGet<GradeOverviewResponse>('/academics/grades/overview', params)
-}
-
-/**
  * Get student's grades
  * GET /academics/students/:id/grades?schoolId=&academicYearId=&termId=
  */
@@ -2118,17 +2003,6 @@ export async function getStudentGrades(
   params?: { schoolId?: string; academicYearId?: string; termId?: string }
 ): Promise<StudentGradesResponse> {
   return apiGet<StudentGradesResponse>(`/academics/students/${studentId}/grades`, params)
-}
-
-/**
- * Finalize a grade (lock it)
- * PATCH /academics/grades/:gradeId/finalize?schoolId=
- */
-export async function finalizeGrade(gradeId: string, schoolId?: string): Promise<void> {
-  const url = schoolId
-    ? `/academics/grades/${gradeId}/finalize?schoolId=${schoolId}`
-    : `/academics/grades/${gradeId}/finalize`
-  return apiPatch(url, {})
 }
 
 /**
@@ -2164,78 +2038,6 @@ export async function updateAssessment(assignmentId: string, data: UpdateAssessm
 export async function deleteAssessment(assignmentId: string, ref: AssessmentRef): Promise<AssessmentChangeResult> {
   const query = new URLSearchParams({ schoolId: ref.schoolId, sectionId: ref.sectionId, courseId: ref.courseId, termId: ref.termId })
   return apiDelete<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}?${query}`)
-}
-
-// ============================================================================
-// COURSE OFFERING CRUD OPERATIONS (Sprint 3)
-// ============================================================================
-
-/**
- * List course offerings with optional filters
- * GET /academics/course-offerings
- */
-export async function getCourseOfferings(
-  params: CourseOfferingFilterDto & PaginationQuery
-): Promise<CourseOfferingListResponseDto> {
-  const queryParams: Record<string, unknown> = {}
-
-  if (params.schoolId) queryParams.schoolId = params.schoolId
-  if (params.courseId) queryParams.courseId = params.courseId
-  if (params.academicSessionId) queryParams.academicSessionId = params.academicSessionId
-  if (params.limit) queryParams.limit = params.limit
-  if (params.cursor) queryParams.cursor = params.cursor
-
-  return apiGet<CourseOfferingListResponseDto>('/academics/course-offerings', queryParams)
-}
-
-/**
- * Get course offering by ID
- * GET /academics/course-offerings/:id?schoolId=
- */
-export async function getCourseOffering(
-  courseOfferingId: string,
-  schoolId: string
-): Promise<CourseOfferingResponseDto> {
-  return apiGet<CourseOfferingResponseDto>(
-    `/academics/course-offerings/${courseOfferingId}`,
-    { schoolId }
-  )
-}
-
-/**
- * Create a new course offering
- * POST /academics/course-offerings
- */
-export async function createCourseOffering(
-  data: CreateCourseOfferingDto
-): Promise<CourseOfferingResponseDto> {
-  return apiPost<CourseOfferingResponseDto>('/academics/course-offerings', data)
-}
-
-/**
- * Update course offering
- * PATCH /academics/course-offerings/:id?schoolId=
- */
-export async function updateCourseOffering(
-  courseOfferingId: string,
-  schoolId: string,
-  data: UpdateCourseOfferingDto
-): Promise<CourseOfferingResponseDto> {
-  return apiPatch<CourseOfferingResponseDto>(
-    `/academics/course-offerings/${courseOfferingId}?schoolId=${schoolId}`,
-    data
-  )
-}
-
-/**
- * Delete course offering
- * DELETE /academics/course-offerings/:id?schoolId=
- */
-export async function deleteCourseOffering(
-  courseOfferingId: string,
-  schoolId: string
-): Promise<void> {
-  return apiDelete(`/academics/course-offerings/${courseOfferingId}?schoolId=${schoolId}`)
 }
 
 // ============================================================================
@@ -2330,27 +2132,6 @@ export async function getCalendarBlocks(
 ): Promise<CalendarBlockListItemDto[]> {
   const res = await apiGet<CalendarBlockListResponseDto>('/calendar-blocks', { schoolId, from, to, limit: 50 }, { signal })
   return res.items ?? []
-}
-
-// ============================================================================
-// ATTENDANCE TREND (Sprint 5)
-// ============================================================================
-
-/**
- * Get attendance trend data (for line chart)
- * GET /academics/attendance/trend?schoolId=&startDate=&endDate=
- */
-export async function getAttendanceTrend(
-  schoolId: string,
-  startDate: string,
-  endDate: string,
-): Promise<DailyAttendanceSummary[]> {
-  if (DEBUG) console.debug('[Academics Service] getAttendanceTrend', { schoolId, startDate, endDate })
-  return apiGet<DailyAttendanceSummary[]>('/academics/attendance/trend', {
-    schoolId,
-    startDate,
-    endDate,
-  })
 }
 
 // ============================================================================
@@ -2919,16 +2700,6 @@ export async function getExamScores(
 }
 
 /**
- * Record a single score. POST /academics/exams/{examId}/scores
- */
-export async function createExamScore(
-  examId: string,
-  data: CreateExamScoreDto,
-): Promise<ExamScoreResponseDto> {
-  return apiPost<ExamScoreResponseDto>(`/academics/exams/${examId}/scores`, data)
-}
-
-/**
  * Bulk-write scores for an exam (≤250 per request; server chunks at 100).
  * POST /academics/exams/{examId}/scores/bulk?schoolId=…
  *
@@ -3231,120 +3002,6 @@ export async function getSiblingDismissals(schoolId: string): Promise<SiblingDis
 /** Mark a sibling suggestion "not a family"; repeating it keeps the first. POST /academics/schools/:schoolId/sibling-dismissals */
 export async function dismissSiblingSuggestion(schoolId: string, studentIds: string[]): Promise<SiblingDismissal> {
   return apiPost<SiblingDismissal>(`/academics/schools/${schoolId}/sibling-dismissals`, { studentIds })
-}
-
-// ============================================================================
-// EXPORTED SERVICE OBJECT
-// ============================================================================
-
-export const academicsService = {
-  getExams,
-  getExam,
-  getExamPattern,
-  createExam,
-  updateExam,
-  transitionExamStatus,
-  getExamCourses,
-  createExamCourse,
-  updateExamCourse,
-  deleteExamCourse,
-  getExamScores,
-  createExamScore,
-  createBulkExamScores,
-  updateExamScore,
-  deleteExamScore,
-  getResultCards,
-  updateResultCardConduct,
-  updateResultCardRemark,
-  publishResultCard,
-  // Student CRUD
-  getStudents,
-  getStudent,
-  getStudentProfile,
-  createStudent,
-  updateStudent,
-  deleteStudent,
-  // Enrollment
-  createEnrollment,
-  getEnrollments,
-  getEnrollmentSummary,
-  withdrawStudent,
-  transferStudent,
-  markNoShow,
-  closeAcademicYearEnrollments,
-  getEnrollmentExportUrl,
-  // Course CRUD
-  getCourses,
-  getCourse,
-  createCourse,
-  updateCourse,
-  deleteCourse,
-  // Section CRUD
-  getSections,
-  getSection,
-  createSection,
-  updateSection,
-  deleteSection,
-  // Section Roster
-  getSectionRoster,
-  enrollStudentInSection,
-  removeStudentFromSection,
-  // Course Offerings
-  getCourseOfferings,
-  getCourseOffering,
-  createCourseOffering,
-  updateCourseOffering,
-  deleteCourseOffering,
-  // De-duplication (Sprint 4)
-  checkDuplicateStudents,
-  // Generic import
-  previewStudentImport,
-  importStudents,
-  startStudentImport,
-  // Cross-service (Identity)
-  getClassPeriods,
-  getLocations,
-  // Attendance
-  getAttendanceSummary,
-  getStudentAttendance,
-  getStudentAttendanceSummary,
-  // Grading Policies
-  getGradingPolicies,
-  getGradingPolicy,
-  createGradingPolicy,
-  updateGradingPolicy,
-  // Grades
-  recordGrade,
-  recordBulkGrades,
-  getSectionGrades,
-  getStudentGrades,
-  finalizeGrade,
-  // Calendar Date (Sprint 5)
-  getCalendarDate,
-  // Attendance Trend & Alerts (Sprint 5)
-  getAttendanceTrend,
-  getAttendanceAlerts,
-  // Portal Access
-  createStudentAccount,
-  repairGuardianLink,
-  // Family (family-billing)
-  getStudentFamily,
-  listFamilies,
-  getFamilyMembers,
-  createFamily,
-  updateFamily,
-  deactivateFamily,
-  addFamilyMember,
-  removeFamilyMember,
-  // Classwork (Sprint 3B)
-  getClassworkItems,
-  createClassworkItem,
-  updateClassworkItem,
-  deleteClassworkItem,
-  createClassworkTopic,
-  updateClassworkTopic,
-  deleteClassworkTopic,
-  reorderClassworkItems,
 }
 
 // ============================================================================

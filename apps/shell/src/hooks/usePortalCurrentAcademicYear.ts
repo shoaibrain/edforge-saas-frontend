@@ -12,13 +12,13 @@ import { apiGet } from '../lib/api'
 // KEY FACTORIES
 // ============================================================================
 
-export const portalAcademicYearKeys = {
+const portalAcademicYearKeys = {
   all: ['portal-academic-year'] as const,
   current: (schoolId: string) =>
     [...portalAcademicYearKeys.all, 'current', schoolId] as const,
 }
 
-export const portalGradingPeriodKeys = {
+const portalGradingPeriodKeys = {
   all: ['portal-grading-periods'] as const,
   list: (schoolId: string, yearId: string) =>
     [...portalGradingPeriodKeys.all, schoolId, yearId] as const,

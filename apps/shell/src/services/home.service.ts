@@ -117,25 +117,6 @@ export async function getEnrollmentSummary(
 
 // ── Alert & Trend endpoints ─────────────────────────────────────────────
 
-/** The alerts list is paged; only its `totalAtRiskCount` is read, so one row is enough. */
-export async function getLowAttendanceCount(
-  schoolId: string,
-  academicYearId: string,
-  threshold: number,
-  startDate: string,
-  endDate: string,
-): Promise<LowAttendanceCount> {
-  const res = await apiGet<{ totalAtRiskCount: number; partial?: boolean }>('/academics/attendance/alerts', {
-    schoolId,
-    academicYearId,
-    threshold,
-    startDate,
-    endDate,
-    limit: 1,
-  })
-  return { total: res.totalAtRiskCount, partial: res.partial === true }
-}
-
 export async function getAttendanceTrend(
   schoolId: string,
   startDate: string,
@@ -296,10 +277,6 @@ export async function getTeacherSections(
  */
 export async function getMyTimetable(schoolId: string): Promise<SectionTimetableResponseDto> {
   return apiGet<SectionTimetableResponseDto>('/academics/sections', { schoolId, view: 'timetable', teacher: 'me' })
-}
-
-export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {
-  return apiGet<SectionRosterResponse>(`/academics/sections/${sectionId}/students`, { schoolId })
 }
 
 /**

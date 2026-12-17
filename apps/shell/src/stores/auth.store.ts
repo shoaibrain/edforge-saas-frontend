@@ -74,7 +74,7 @@ export interface PersistedAuth {
   user: Pick<UserIdentity, 'id' | 'tenantId' | 'globalRole'> | null
 }
 
-export function toPersistedAuth(state: Pick<AuthStore, 'isAuthenticated' | 'user'>): PersistedAuth {
+function toPersistedAuth(state: Pick<AuthStore, 'isAuthenticated' | 'user'>): PersistedAuth {
   const { user } = state
   return {
     isAuthenticated: state.isAuthenticated,
@@ -82,7 +82,7 @@ export function toPersistedAuth(state: Pick<AuthStore, 'isAuthenticated' | 'user
   }
 }
 
-export function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthenticated' | 'user'> | null {
+function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthenticated' | 'user'> | null {
   const p = persisted as Partial<PersistedAuth> | null | undefined
   const u = p?.user
   if (!p?.isAuthenticated || !u?.id || !u.tenantId || !u.globalRole) return null

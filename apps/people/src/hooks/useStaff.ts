@@ -15,9 +15,7 @@ import type {
   StaffResponseDto,
   StaffFilterDto,
   CreateStaffDto,
-  CreateStaffWithUserDto,
   UpdateStaffDto,
-  StaffWithUserResponseDto,
   AssignStaffToSchoolDto,
   UpdateStaffAssignmentDto,
   StaffAssignmentResponseDto,
@@ -165,18 +163,6 @@ export function useCreateStaff() {
 }
 
 /**
- * Create a staff member with linked user account (atomic)
- */
-export function useCreateStaffWithUser() {
-  const queryClient = useQueryClient()
-
-  return useMutation<StaffWithUserResponseDto, Error, CreateStaffWithUserDto>({
-    mutationFn: (data) => staffService.createStaffWithUser(data),
-    onSuccess: () => invalidatePeople(queryClient),
-  })
-}
-
-/**
  * Update a staff member
  */
 export function useUpdateStaff() {
@@ -231,7 +217,7 @@ export function useChangeLoginEmail(staffId: string) {
   })
 }
 
-export function applyLoginEmailChange(queryClient: QueryClient, staffId: string, result: LoginEmailChangeResultDto): void {
+function applyLoginEmailChange(queryClient: QueryClient, staffId: string, result: LoginEmailChangeResultDto): void {
   rememberMovedLogin(staffId, result)
   queryClient.setQueryData<StaffResponseDto>(staffKeys.detail(staffId), (old) => (old ? withMovedLogin(old) : old))
   const former = result.previousUserId

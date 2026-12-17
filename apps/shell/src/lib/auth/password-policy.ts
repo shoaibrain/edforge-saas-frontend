@@ -16,7 +16,7 @@ export interface PasswordRule {
   test: (password: string) => boolean
 }
 
-export const PASSWORD_MIN_LENGTH = 8
+const PASSWORD_MIN_LENGTH = 8
 
 export const PASSWORD_RULES: readonly PasswordRule[] = [
   { key: 'length', labelKey: 'passwordRules.length', fallback: 'At least 8 characters', test: (p) => p.length >= PASSWORD_MIN_LENGTH },

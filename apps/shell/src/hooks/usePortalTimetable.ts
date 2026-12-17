@@ -21,7 +21,7 @@ export interface PortalTimetable {
   nonSchoolDates: string[]
 }
 
-export const portalTimetableKeys = {
+const portalTimetableKeys = {
   week: (schoolId: string, from: string, to: string, academicYearId?: string) =>
     ['portal-timetable', schoolId, from, to, academicYearId ?? ''] as const,
 }

@@ -15,7 +15,7 @@ import { dialable, followUps, type FollowUp } from '../../lib/follow-ups'
 import { useSettings } from '../../lib/shell-context'
 import { useNum } from '../home/phone/hooks'
 
-export const followUpsKey = (schoolId: string, date: string) => ['home', 'follow-ups', schoolId, date] as const
+const followUpsKey = (schoolId: string, date: string) => ['home', 'follow-ups', schoolId, date] as const
 
 function Contact({ row }: { row: FollowUp }) {
   const { t } = useTranslation('dashboard')

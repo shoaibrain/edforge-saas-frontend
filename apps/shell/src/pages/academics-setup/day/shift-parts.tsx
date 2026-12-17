@@ -97,7 +97,7 @@ const NAME_KINDS = new Set(['nameMissing', 'nameLong', 'nameTaken'])
 const HOUR_KINDS = new Set(['hoursMissing', 'hoursBackwards', 'outsideHours', 'startsInPast', 'endsBeforeStart'])
 const GRADE_KINDS = new Set(['defaultHasGrades'])
 
-export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
+function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const { f, time } = text
   const { draft, set } = form
   const graded = isGraded(draft)
@@ -193,7 +193,7 @@ export function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   )
 }
 
-export function GradesStep({ form, grades, movedClassrooms, nameOf, defaultName, text }: Omit<StepsProps, 'schoolId' | 'isNew'>) {
+function GradesStep({ form, grades, movedClassrooms, nameOf, defaultName, text }: Omit<StepsProps, 'schoolId' | 'isNew'>) {
   const { f, n } = text
   const { into, out } = form.moves
   const notes = new Map(into.filter((m) => m.from).map((m) => [m.code, f('fromShift', { name: m.from })]))
@@ -274,7 +274,7 @@ function BlockDetails({ form, schoolId, text }: Pick<StepsProps, 'form' | 'schoo
 
 const PERIOD_KINDS = new Set(['noPeriods', 'blocksOverlap', 'periodNameMissing', 'periodNameLong', 'periodNameTwice', 'periodTwice', 'setOverlap'])
 
-export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'form' | 'schoolId' | 'isNew' | 'text'>) {
+function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'form' | 'schoolId' | 'isNew' | 'text'>) {
   const { f, n, names } = text
   const { draft } = form
   const graded = isGraded(draft)
@@ -321,7 +321,7 @@ export function PeriodsStep({ form, schoolId, isNew, text }: Pick<StepsProps, 'f
   )
 }
 
-export function DaysStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
+function DaysStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
   const { f, language } = text
   const chips = WEEKDAYS.map((_, d) => ({ code: String(d), label: weekdayName(d, language, 'short') }))
   return (

@@ -224,23 +224,6 @@ export function deriveBalanceInsight(
 }
 
 // ============================================================================
-// COURSES INSIGHT
-// ============================================================================
-
-export function deriveCoursesInsight(courseCount: number, gradedCount: number = 0): { display: string; subtitle: string } {
-  if (courseCount === 0) {
-    return { display: '0', subtitle: 'Not enrolled yet' }
-  }
-  if (gradedCount === 0) {
-    return { display: String(courseCount), subtitle: `${courseCount === 1 ? 'Course' : 'Courses'} this term` }
-  }
-  return {
-    display: String(courseCount),
-    subtitle: `${gradedCount} of ${courseCount} graded`,
-  }
-}
-
-// ============================================================================
 // HERO NARRATIVE — context line for HeroGreeting
 // ============================================================================
 

@@ -203,5 +203,3 @@ export function QuickSchoolReassign({
     </Modal>
   )
 }
-
-export default QuickSchoolReassign

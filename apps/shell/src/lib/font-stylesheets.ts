@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 // Google Fonts stylesheets that only some pages use; appended when their pages
 // mount. Inter, the app font, is self-hosted (bootstrap.tsx).
-export const FONT_STYLESHEETS = {
+const FONT_STYLESHEETS = {
   // Signed-out pages (sign in, password reset, legal pages): Outfit (display),
   // Caveat (handwritten captions), Mukta (Devanagari).
   signIn:
@@ -14,7 +14,7 @@ export const FONT_STYLESHEETS = {
 
 export type FontStylesheet = keyof typeof FONT_STYLESHEETS
 
-export function loadFontStylesheet(font: FontStylesheet): void {
+function loadFontStylesheet(font: FontStylesheet): void {
   if (typeof document === 'undefined') return
   const href = FONT_STYLESHEETS[font]
   if (document.head.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return

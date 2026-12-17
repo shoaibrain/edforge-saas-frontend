@@ -32,7 +32,7 @@ import { groupByGrade } from '../../../lib/exams/list-view'
 import { groupByStage, STAGE_ROWS_FROM } from '../../../lib/exams/stages'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
-export const EXAM_PAGE_SIZES = [25, 50, 100] as const
+const EXAM_PAGE_SIZES = [25, 50, 100] as const
 
 export interface ExamsListProps {
   /** The visible columns (`visibleFields` of the spec's table fields). */

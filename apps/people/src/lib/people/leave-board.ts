@@ -34,7 +34,7 @@ export interface StripDay {
   marks: Array<{ series: LeaveSeries; waiting: boolean; half: boolean; leaveId: string }>
 }
 
-export function leaveState(l: LeaveRequestResponseDto, today: string): LeaveState {
+function leaveState(l: LeaveRequestResponseDto, today: string): LeaveState {
   if (isWaiting(l.status)) return 'wait'
   if (l.status === 'rejected') return 'no'
   if (l.status === 'cancelled') return 'cancelled'

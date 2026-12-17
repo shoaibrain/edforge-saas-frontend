@@ -34,14 +34,14 @@ import { formatDate } from '../../../utils/format-date'
 import { AGREEMENT_DATE_REFUSAL_KEYS } from '../../../lib/agreement-errors'
 
 /** Max students an agreement may cover (backend invariant). */
-export const MAX_AGREEMENT_STUDENTS = 30
+const MAX_AGREEMENT_STUDENTS = 30
 /** Max per_student lines (backend invariant: 30 students × 10 fee types). */
-export const MAX_AGREEMENT_LINES = 300
+const MAX_AGREEMENT_LINES = 300
 /** Allocation-sum tolerance — matches the backend's ±0.01 (SPEC-14). */
 export const AMOUNT_SUM_TOLERANCE = 0.01
 export const MAX_TITLE_LENGTH = 160
-export const MAX_PAYER_NAME_LENGTH = 120
-export const MAX_PAYER_PHONE_LENGTH = 20
+const MAX_PAYER_NAME_LENGTH = 120
+const MAX_PAYER_PHONE_LENGTH = 20
 export const MAX_NOTES_LENGTH = 500
 
 export interface WizardMember {

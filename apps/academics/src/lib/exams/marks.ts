@@ -223,7 +223,7 @@ export function dirtyRows(edits: Readonly<Record<string, MarkEdit>>, saved: Read
     .map(([id]) => id)
 }
 
-export const MARKS_CHUNK = 250
+const MARKS_CHUNK = 250
 
 export function chunk<T>(items: readonly T[], size = MARKS_CHUNK): T[][] {
   const out: T[][] = []

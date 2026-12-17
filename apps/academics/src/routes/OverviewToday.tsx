@@ -124,5 +124,3 @@ export function OverviewToday() {
     </div>
   )
 }
-
-export default OverviewToday

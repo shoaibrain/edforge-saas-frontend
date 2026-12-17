@@ -12,9 +12,9 @@ import { GroupedList, ListRow, StatusBadge } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { SettingsCard } from '@/components/settings/SettingsShared'
 
-export const archivedSchoolsKey = (tenantId: string) => ['schools', 'archived', tenantId] as const
+const archivedSchoolsKey = (tenantId: string) => ['schools', 'archived', tenantId] as const
 
-export function useArchivedSchools(tenantId: string | undefined, enabled: boolean) {
+function useArchivedSchools(tenantId: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: archivedSchoolsKey(tenantId ?? ''),
     queryFn: () => tenantService.getArchivedSchools(tenantId!),

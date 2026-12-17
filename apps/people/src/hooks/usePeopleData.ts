@@ -22,7 +22,7 @@ import { staffService } from '../services/staff.service'
 const ROSTER_PAGE = 100
 const ROSTER_MAX_PAGES = 20
 
-export const peopleKeys = {
+const peopleKeys = {
   roster: (schoolId: string) => [...staffKeys.all, 'roster', schoolId] as const,
   leave: (schoolId: string, from: string, to: string) => [...staffKeys.all, 'school-leave', schoolId, from, to] as const,
   leaveAll: (schoolId: string) => [...staffKeys.all, 'school-leave', schoolId] as const,
@@ -36,7 +36,7 @@ export const peopleKeys = {
 }
 
 /** Every staff member of the school, ended employment included (archived rows are dropped by the roster). */
-export function useSchoolRoster(schoolId: string | null | undefined) {
+function useSchoolRoster(schoolId: string | null | undefined) {
   return useQuery<{ items: StaffResponseDto[]; truncated: boolean }>({
     queryKey: peopleKeys.roster(schoolId ?? ''),
     enabled: !!schoolId,
@@ -67,7 +67,7 @@ export function useSchoolLeave(schoolId: string | null | undefined, from: string
 }
 
 /** This year's active classrooms of the school, every page. */
-export function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined, enabled = true) {
+function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined, enabled = true) {
   return useQuery<SectionLite[]>({
     queryKey: peopleKeys.sections(schoolId ?? '', academicYearId ?? ''),
     enabled: enabled && !!schoolId && !!academicYearId,
@@ -168,7 +168,7 @@ interface UserRow {
 }
 
 /** The school's user accounts (GET /users?schoolId): invites, last sign-in, 2-step and sign-in roles. Organization admins only: the server refuses anyone else. */
-export function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
+function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
   return useQuery<Map<string, AccountInfo>>({
     queryKey: peopleKeys.accounts(schoolId ?? ''),
     enabled: enabled && !!schoolId,

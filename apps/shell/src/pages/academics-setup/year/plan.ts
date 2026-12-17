@@ -231,7 +231,7 @@ export function monthIndexOf(months: readonly PlanMonth[], iso: string): number 
 }
 
 /** The day of its month (1-based) a date is. */
-export function dayOfMonth(month: PlanMonth, iso: string): number {
+function dayOfMonth(month: PlanMonth, iso: string): number {
   return diffDays(month.start, iso) + 1
 }
 

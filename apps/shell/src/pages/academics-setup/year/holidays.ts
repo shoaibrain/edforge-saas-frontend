@@ -35,7 +35,7 @@ import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import { useTenant } from '@/lib/shell-context'
 import type { PlanTerm, PlanYear } from './plan'
 
-export const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
+const holidaysKey = (schoolId: string, yearId: string) => ['calendar-blocks', schoolId, yearId] as const
 
 /** The kinds the panel offers for a day off. */
 export const HOLIDAY_KINDS = ['federal', 'break', 'school', 'professional_development'] as const
@@ -46,7 +46,7 @@ export const EVENT_KINDS = ['event', 'monthly_test', 'short_day'] as const
 export type EventKind = (typeof EVENT_KINDS)[number]
 export type DayKind = HolidayKind | EventKind
 
-export function isEventKind(kind: DayKind): kind is EventKind {
+function isEventKind(kind: DayKind): kind is EventKind {
   return (EVENT_KINDS as readonly string[]).includes(kind)
 }
 
@@ -182,7 +182,7 @@ export function holidayBody(draft: HolidayDraft, original?: PlanDay | null): Hol
 }
 
 /** The holiday as it was, to create it back. */
-export function restoreBody(holiday: PlanDay): HolidayBody {
+function restoreBody(holiday: PlanDay): HolidayBody {
   return {
     name: holiday.name,
     date: holiday.date,
@@ -194,7 +194,7 @@ export function restoreBody(holiday: PlanDay): HolidayBody {
 }
 
 /** POST /calendar-blocks for a holiday in the year. */
-export function blockBody(schoolId: string, yearId: string, body: HolidayBody): CreateCalendarBlockDto {
+function blockBody(schoolId: string, yearId: string, body: HolidayBody): CreateCalendarBlockDto {
   return {
     schoolId,
     academicYearId: yearId,
@@ -208,7 +208,7 @@ export function blockBody(schoolId: string, yearId: string, body: HolidayBody): 
 }
 
 /** The PATCH for an edit that keeps the dates and event type (only name and descriptor can change); null when it can't be a PATCH. */
-export function patchBody(body: HolidayBody, original: PlanDay): UpdateCalendarBlockDto | null {
+function patchBody(body: HolidayBody, original: PlanDay): UpdateCalendarBlockDto | null {
   if (body.date !== original.date || (body.endDate ?? body.date) !== (original.endDate ?? original.date) || body.eventType !== original.eventType) return null
   return {
     ...(body.name !== original.name ? { blockName: body.name } : {}),
@@ -217,7 +217,7 @@ export function patchBody(body: HolidayBody, original: PlanDay): UpdateCalendarB
 }
 
 /** The single PATCH that moves a block's dates or event type (edforge#1765); the server rewrites the block and its days in one transaction. */
-export function atomicBody(body: HolidayBody, original: PlanDay): UpdateCalendarBlockDto {
+function atomicBody(body: HolidayBody, original: PlanDay): UpdateCalendarBlockDto {
   return {
     ...(body.name !== original.name ? { blockName: body.name } : {}),
     ...(body.descriptor !== original.descriptor ? { blockDescriptor: body.descriptor } : {}),

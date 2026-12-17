@@ -22,7 +22,7 @@ const filterParam = (v: unknown): string | undefined => {
   const s = str(v)
   return s && s.length <= 500 ? s : undefined
 }
-export const STAFF_SORTS = ['look', 'name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
+const STAFF_SORTS = ['look', 'name', 'ready', 'joined'] as const satisfies readonly StaffSort[]
 export const LOGIN_FILTERS = ['active', 'invited', 'none', 'disabled'] as const
 
 export interface StaffSearch {
@@ -44,12 +44,12 @@ export interface StaffSearch {
 }
 
 /** A page number above 1, or undefined (page 1 stays out of the URL). */
-export const pageParam = (v: unknown): number | undefined => {
+const pageParam = (v: unknown): number | undefined => {
   const n = Number(str(v))
   return Number.isInteger(n) && n > 1 ? n : undefined
 }
 /** 50 or 100 rows a page; 25, the default, stays out of the URL. */
-export const sizeParam = (v: unknown): number | undefined => {
+const sizeParam = (v: unknown): number | undefined => {
   const n = Number(str(v))
   return n === 50 || n === 100 ? n : undefined
 }
@@ -100,7 +100,7 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
 }
 
 /** Leave board filters, one at a time; absent = Waiting. */
-export const LEAVE_FILTERS = ['wait', 'away', 'ok', 'no', 'back', 'all'] as const
+const LEAVE_FILTERS = ['wait', 'away', 'ok', 'no', 'back', 'all'] as const
 export type LeaveFilter = (typeof LEAVE_FILTERS)[number]
 
 export interface LeaveSearch {

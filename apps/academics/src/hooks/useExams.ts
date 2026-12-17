@@ -13,7 +13,6 @@ import { useAcadFlag } from '@edforge/abac'
 import { readAllPages } from '../lib/exams/paging'
 import { useAcademicsI18n } from '../lib/i18n'
 import type {
-  CreateExamDto,
   UpdateExamDto,
   ExamListResponseDto,
   ExamResponseDto,
@@ -22,15 +21,11 @@ import type {
 import {
   getExams,
   getExam,
-  getExamSummary,
   getExamPattern,
-  createExam,
-  updateExam,
   deleteExam,
   transitionExamStatus,
   parseApiError,
   type ExamListParams,
-  type ExamSummary,
 } from '../services/academics.service'
 import { transitionRefusal } from '../lib/exams/transition-guards'
 
@@ -46,7 +41,7 @@ export const examKeys = {
 }
 
 /** Pages read for the year's exams before the list says some may be missing. */
-export const YEAR_EXAM_PAGES = 10
+const YEAR_EXAM_PAGES = 10
 
 export interface YearExams {
   items: ExamResponseDto[]
@@ -70,17 +65,6 @@ export function useYearExams(schoolId: string, academicYearId: string, enabled =
     },
     enabled: enabled && !!schoolId && !!academicYearId,
     staleTime: 60 * 1000,
-  })
-}
-
-/** What is entered and left for one exam (a teacher sees their own sections only). Off without acadExamReads. */
-export function useExamSummary(examId: string, schoolId: string, enabled = true) {
-  const on = useAcadFlag('acadExamReads')
-  return useQuery<ExamSummary, Error>({
-    queryKey: examKeys.summary(examId, schoolId),
-    queryFn: () => getExamSummary(examId, schoolId),
-    enabled: on && enabled && !!examId && !!schoolId,
-    staleTime: 30 * 1000,
   })
 }
 
@@ -126,43 +110,10 @@ export function useExamPattern(schoolId: string, enabled = true) {
   })
 }
 
-export function useCreateExam(opts: { quiet?: boolean } = {}) {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<ExamResponseDto, Error, CreateExamDto>({
-    mutationFn: (data) => createExam(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: examKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'year'] })
-      if (!opts.quiet) toast.success(t('examModule.toasts.created'))
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message)
-    },
-  })
-}
-
 export interface UpdateExamVars {
   examId: string
   schoolId: string
   data: UpdateExamDto
-}
-
-export function useUpdateExam(opts: { quiet?: boolean } = {}) {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<ExamResponseDto, Error, UpdateExamVars>({
-    mutationFn: ({ examId, schoolId, data }) => updateExam(examId, schoolId, data),
-    onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: [...examKeys.details(), updated.examId] })
-      queryClient.invalidateQueries({ queryKey: examKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: [...examKeys.all, 'year'] })
-      if (!opts.quiet) toast.success(t('examModule.toasts.updated'))
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message)
-    },
-  })
 }
 
 export interface TransitionExamStatusVars {

@@ -28,7 +28,7 @@ import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { usePeopleData } from '../people/usePeopleData'
 import type { CountingPolicy } from '../../../lib/school/attendance'
 
-export const REGISTER_DAYS = 10
+const REGISTER_DAYS = 10
 
 export interface PolicyCategory {
   id: string

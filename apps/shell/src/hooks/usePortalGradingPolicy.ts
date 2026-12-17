@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
-export const portalGradingPolicyKeys = {
+const portalGradingPolicyKeys = {
   all: ['portal-grading-policies'] as const,
   list: (schoolId: string) =>
     [...portalGradingPolicyKeys.all, schoolId] as const,

@@ -1,7 +1,7 @@
 /** The attendance backlog window (#1628 R4B-4): whole school days, 1–30; the server's default is 5. */
 export const BACKLOG_MIN = 1
 export const BACKLOG_MAX = 30
-export const BACKLOG_DEFAULT = 5
+const BACKLOG_DEFAULT = 5
 
 export function backlogDaysValid(value: string): boolean {
   if (!/^\d+$/.test(value.trim())) return false

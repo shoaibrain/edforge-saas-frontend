@@ -42,9 +42,6 @@ export const AD_HOC_FEE_TYPES = [
 
 export type AdHocFeeType = (typeof AD_HOC_FEE_TYPES)[number]
 
-/** The server accepts at most this many one-off lines per invoice. */
-export const MAX_CUSTOM_LINES = 10
-
 export interface CustomLine {
   /** Stable local ID for React keying; NOT sent to backend. */
   id: string
@@ -62,16 +59,6 @@ export type SelectedFeesMap = Record<string, true>
 // ---------------------------------------------------------------------------
 // Invoice settings (both modes)
 // ---------------------------------------------------------------------------
-
-/**
- * Stored on the invoice as typed. Kept in English so the duplicate-period
- * guard matches across operators whatever language they use; the chips show
- * translated labels.
- */
-export const TERM_OPTIONS = ['First Term', 'Second Term', 'Third Term', 'Fourth Term'] as const
-
-/** The server's limit on `billingPeriod`. */
-export const BILLING_PERIOD_MAX = 50
 
 export interface InvoiceSettings {
   academicYear: string

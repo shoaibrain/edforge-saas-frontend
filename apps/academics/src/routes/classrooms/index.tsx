@@ -49,7 +49,6 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
   policies: 'settings',
 }
 
-
 // ============================================================================
 // CLASSROOMS MODULE (main export)
 // ============================================================================
@@ -176,5 +175,3 @@ function ClassroomsPage() {
     </div>
   )
 }
-
-export default ClassroomsModule
