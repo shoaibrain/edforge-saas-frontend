@@ -23,16 +23,6 @@ import enPortal from "./locales/en/portal.json";
 import enBranding from "./locales/en/branding.json";
 import enIdentifiers from "./locales/en/identifiers.json";
 
-// Nepali translations
-import neCommon from "./locales/ne/common.json";
-import neAuth from "./locales/ne/auth.json";
-import neNav from "./locales/ne/nav.json";
-import neSettings from "./locales/ne/settings.json";
-import neDashboard from "./locales/ne/dashboard.json";
-import neErrors from "./locales/ne/errors.json";
-import nePortal from "./locales/ne/portal.json";
-import neBranding from "./locales/ne/branding.json";
-import neIdentifiers from "./locales/ne/identifiers.json";
 
 export const SUPPORTED_LANGUAGES = ["en", "ne"] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -60,8 +50,12 @@ export const NAMESPACES = [
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
-/** Namespaces every screen can need: bundled, so the shell never shows a raw key. */
-const CORE_RESOURCES = {
+/**
+ * Namespaces every screen can need. English is bundled, so the shell never
+ * shows a raw key; Nepali is one chunk (core-ne.ts) fetched when Nepali is
+ * the language, before the first render (`i18nReady`) or on a switch.
+ */
+const CORE_RESOURCES: Record<string, Record<string, ResourceLanguage>> = {
   en: {
     common: enCommon,
     auth: enAuth,
@@ -72,17 +66,6 @@ const CORE_RESOURCES = {
     portal: enPortal,
     branding: enBranding,
     identifiers: enIdentifiers,
-  },
-  ne: {
-    common: neCommon,
-    auth: neAuth,
-    nav: neNav,
-    settings: neSettings,
-    dashboard: neDashboard,
-    errors: neErrors,
-    portal: nePortal,
-    branding: neBranding,
-    identifiers: neIdentifiers,
   },
 };
 
@@ -112,11 +95,23 @@ const LAZY_LOADERS: Record<SupportedLanguage, Record<LazyNamespace, Loader>> = {
   },
 };
 
+const CORE_LOADERS: Partial<Record<SupportedLanguage, () => Promise<Record<string, ResourceLanguage>>>> = {
+  ne: () => import("./core-ne").then((m) => m.CORE_NE),
+};
+
+function loaderFor(language: string, namespace: string): Loader | undefined {
+  const lazy = LAZY_LOADERS[language as SupportedLanguage]?.[namespace as LazyNamespace];
+  if (lazy) return lazy;
+  const core = CORE_LOADERS[language as SupportedLanguage];
+  if (!core) return undefined;
+  return () => core().then((all) => ({ default: all[namespace] ?? {} }));
+}
+
 const lazyNamespaceBackend: BackendModule = {
   type: "backend",
   init() {},
   read(language, namespace, callback) {
-    const load = LAZY_LOADERS[language as SupportedLanguage]?.[namespace as LazyNamespace];
+    const load = loaderFor(language, namespace);
     if (!load) return callback(null, {});
     load().then(
       (module) => callback(null, module.default),
@@ -126,6 +121,7 @@ const lazyNamespaceBackend: BackendModule = {
 };
 
 let bundledResources: Record<string, Record<string, ResourceLanguage>> = CORE_RESOURCES;
+let ready: Promise<unknown> = Promise.resolve();
 
 /**
  * Tests only: bundle every namespace (from `@edforge/i18n/resources`) so a
@@ -147,7 +143,7 @@ export function loadNamespaces(...namespaces: LazyNamespace[]): Promise<void> {
 export function initI18n() {
   if (i18n.isInitialized) return i18n;
 
-  i18n
+  ready = i18n
     .use(LanguageDetector)
     .use(lazyNamespaceBackend)
     .use(initReactI18next)
@@ -172,6 +168,11 @@ export function initI18n() {
     });
 
   return i18n;
+}
+
+/** Resolves once the first language's core strings are in: render after it, so Nepali never flashes English. */
+export function i18nReady(): Promise<unknown> {
+  return ready;
 }
 
 export { i18n };

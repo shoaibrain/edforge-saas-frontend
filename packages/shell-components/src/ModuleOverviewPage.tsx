@@ -15,7 +15,6 @@ import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
-import { useSpring, animated } from '@react-spring/web'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { 
     ArrowRight, 
@@ -398,23 +397,10 @@ interface ActionCardInternalProps {
 function ActionCard({ card, delay = 0, accentClasses }: ActionCardInternalProps) {
     const [hovered, setHovered] = useState(false)
 
-    const springProps = useSpring({
-        scale: hovered ? 1.02 : 1,
-        y: hovered ? -6 : 0,
-        config: { tension: 300, friction: 20 },
-    })
-
-    const arrowSpring = useSpring({
-        x: hovered ? 4 : 0,
-        opacity: hovered ? 1 : 0.6,
-        config: { tension: 400, friction: 25 },
-    })
-
     return (
-        <animated.div
-            style={{
-                transform: springProps.scale.to(s => `scale(${s}) translateY(${springProps.y.get()}px)`),
-            }}
+        <motion.div
+            animate={{ scale: hovered ? 1.02 : 1, y: hovered ? -6 : 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
         >
@@ -429,14 +415,13 @@ function ActionCard({ card, delay = 0, accentClasses }: ActionCardInternalProps)
                             <div className={`p-3 rounded-xl ${card.iconBg} transition-colors duration-200`}>
                                 <card.icon className={`w-6 h-6 ${card.iconColor}`} />
                             </div>
-                            <animated.div
-                                style={{
-                                    transform: arrowSpring.x.to(x => `translateX(${x}px)`),
-                                    opacity: arrowSpring.opacity,
-                                }}
+                            <motion.div
+                                initial={false}
+                                animate={{ x: hovered ? 4 : 0, opacity: hovered ? 1 : 0.6 }}
+                                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                             >
                                 <ArrowRight className="w-5 h-5 text-[rgb(var(--text-tertiary))]" />
-                            </animated.div>
+                            </motion.div>
                         </div>
                         <h3 className={`font-semibold text-[rgb(var(--text-primary))] mb-1 ${accentClasses.titleHover} transition-colors`}>
                             {card.title}
@@ -447,7 +432,7 @@ function ActionCard({ card, delay = 0, accentClasses }: ActionCardInternalProps)
                     </Card>
                 </Link>
             </motion.div>
-        </animated.div>
+        </motion.div>
     )
 }
 
