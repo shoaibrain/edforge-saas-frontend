@@ -6,7 +6,6 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { useSpring, animated, config } from '@react-spring/web'
 import { ArrowLeft, ArrowRight, Check, Loader2, SkipForward } from 'lucide-react'
 import { useWizard } from './WizardContext'
 import { cn } from './utils'
@@ -28,14 +27,6 @@ function AnimatedButton({
   className,
   ...props
 }: AnimatedButtonProps) {
-  const [hovered, setHovered] = React.useState(false)
-
-  const springProps = useSpring({
-    scale: hovered && !disabled ? 1.02 : 1,
-    y: hovered && !disabled ? -2 : 0,
-    config: config.wobbly,
-  })
-
   const variants = {
     primary: cn(
       'text-white brand-gradient-warm',
@@ -59,18 +50,12 @@ function AnimatedButton({
   }
 
   return (
-    <animated.button
+    <button
       {...props}
       disabled={disabled || loading}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        transform: springProps.scale.to(
-          (s) => `scale(${s}) translateY(${springProps.y.get()}px)`
-        ),
-      }}
       className={cn(
         'flex items-center justify-center gap-2 px-5 py-2.5',
+        'motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:hover:scale-[1.02]',
         'text-sm font-semibold rounded-xl',
         'transition-all duration-200',
         'focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:ring-offset-2',
@@ -83,7 +68,7 @@ function AnimatedButton({
       {!loading && icon && iconPosition === 'left' && icon}
       {children}
       {!loading && icon && iconPosition === 'right' && icon}
-    </animated.button>
+    </button>
   )
 }
 
