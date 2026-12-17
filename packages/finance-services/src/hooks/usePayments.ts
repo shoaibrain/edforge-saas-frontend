@@ -31,7 +31,6 @@ import {
   cancelInvoicesOneByOne,
   adjustInvoiceCharge,
   bulkGenerateInvoices,
-  bulkIssueInvoices,
   bulkCancelDrafts,
   issueInvoicesInChunks,
   downloadInvoicePdf,
@@ -50,6 +49,7 @@ import type {
   BulkGenerateOptions,
   BulkGenerateResult,
   BulkIssueInvoicesDto,
+  BulkIssueInvoicesResponse,
   BulkCancelDraftsDto,
   BulkPreviewParams,
   BulkPreviewResponse,
@@ -843,13 +843,20 @@ export function useBulkPreview(
 // BULK ISSUE INVOICES
 // ============================================================================
 
+/**
+ * The server refuses more than 100 ids in one bulk-issue request, so the
+ * selection goes out in `issueInvoicesInChunks` chunks; a failed chunk does
+ * not stop the later ones, and the counts are summed.
+ */
 export function useBulkIssueInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: BulkIssueInvoicesDto) =>
-      bulkIssueInvoices(schoolId, data),
-    onSuccess: () => {
+    mutationFn: async (data: BulkIssueInvoicesDto): Promise<BulkIssueInvoicesResponse> => {
+      const { issued, failedIds } = await issueInvoicesInChunks(schoolId, data.invoiceIds)
+      return { issued, failed: failedIds.length }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
