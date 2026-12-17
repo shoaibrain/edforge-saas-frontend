@@ -11,7 +11,7 @@ import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRou
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 
 vi.mock('../../../lib/api', () => ({
   apiGet: vi.fn(),
@@ -103,7 +103,10 @@ beforeEach(() => {
   mock(apiGet).mockResolvedValue({ items: ROWS, hasMore: false })
 })
 
-afterEach(() => resetSchoolContext())
+afterEach(() => {
+  resetSchoolContext()
+  resetViewport()
+})
 
 describe('Users & Access page', () => {
   it('a school Principal gets only the Activity tab: no People or Roles tab, and the user list is never read', async () => {
@@ -194,6 +197,7 @@ describe('Users & Access page', () => {
   })
 
   it('shows each account badge and note, with the last sign-in BS first and AD beneath', async () => {
+    setDesktop()
     renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     const active = rowOf('Avery Example')

@@ -6,7 +6,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setPhone, setTablet } from '../../../../../../test-utils/phone'
 import { PUPILS, Pupils, address, pupilSheet, ran } from './harness'
 
 beforeAll(async () => {
@@ -165,7 +165,7 @@ describe('DataTable: keyboard (DT-4)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Aarav Sharma' }))
     fireEvent.click(within(rowOf('Bina Gurung')).getByRole('button', { name: 'Call' }))
     expect(onOpen).not.toHaveBeenCalled()
-    fireEvent.click(within(rowOf('Bina Gurung')).getByText('Maya Gurung'))
+    fireEvent.click(within(rowOf('Bina Gurung')).getByText('Grade 7'))
     expect(onOpen).toHaveBeenCalledWith(PUPILS[1])
   })
 })
@@ -220,6 +220,13 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils beside />)
     expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Class' })).toBeInTheDocument()
+  })
+
+  it('an iPad drops the besideHidden column too', () => {
+    setTablet()
+    render(<Pupils />)
+    expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Today' })).toBeInTheDocument()
   })
 
   it('a state keeps the toolbar and shows the state in place of the grid', () => {

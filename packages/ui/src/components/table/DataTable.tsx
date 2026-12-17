@@ -133,7 +133,7 @@ export function DataTable<Row>({
   const labels = useTableLabels();
   const breakpoint = useBreakpoint();
   const phone = breakpoint === "phone";
-  const columns = columnsOf(sheet, beside);
+  const columns = columnsOf(sheet, beside || breakpoint === "tablet");
   const sort = url.query.sort;
 
   const rows = useMemo(() => {
@@ -373,9 +373,8 @@ export function DataTable<Row>({
           phone
             ? "-mx-4 flex-wrap px-4 py-2 [--ef-table-top:calc(var(--safe-top,0px)+44px)]"
             : "flex-nowrap",
-          stuck
-            ? "ef-glass ef-glass-hairline -mx-3 px-3"
-            : "bg-background-primary",
+          stuck && "ef-glass ef-glass-hairline",
+          stuck && !phone && "-mx-3 px-3",
         )}
       >
         {selectable && count > 0 ? (

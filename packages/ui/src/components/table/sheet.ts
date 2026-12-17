@@ -24,7 +24,7 @@ export interface SheetColumn<Row> {
   align?: 'start' | 'end'
   /** Secondary words (a guardian, a reference): `text-secondary`, one line. */
   quiet?: boolean
-  /** Dropped while a quick look or record pane sits beside the grid (the reference's Guardian). */
+  /** Dropped on iPad and while a quick look or record pane sits beside the grid (the reference's Guardian). */
   besideHidden?: boolean
 }
 
