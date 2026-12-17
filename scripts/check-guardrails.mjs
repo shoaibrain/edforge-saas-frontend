@@ -11,6 +11,10 @@
  *   voice/first-person          "we" / "our" in UI copy
  *   style/uppercase-microlabel  `uppercase` with `tracking-*` or tiny text (CSS: uppercase + letter-spacing)
  *   style/decorative-gradient   `bg-gradient-*` (and v4 `bg-linear-*` / radial / conic)
+ *   type/display-in-rows        Anek only in titles (T-1): a title or figure style, `ef-display` or
+ *                               `var(--font-display)` on or inside a row, cell, field or button (JSX
+ *                               and CSS). The parity sweep's display-font-in-row-or-control is the
+ *                               same rule on the rendered page.
  *   deps/lucide-single-version  extra lucide-react versions in pnpm-lock.yaml
  *   deps/no-react-spring        react-spring imports and package.json declarations
  *   boundaries/cross-app-import a file in apps/<a>/ importing apps/<b>/src
@@ -37,6 +41,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  countCssDisplayInRows,
   countCssMicroLabels,
   findAiMentions,
   findFirstPerson,
@@ -44,12 +49,14 @@ import {
   findHonorifics,
   findRollWording,
   findSlopTags,
+  hasDisplayClass,
   isCountryBranch,
   isReactSpringSpecifier,
+  isRowOrControl,
   isUppercaseMicroLabel,
   lockfileVersions,
 } from './guardrails/matchers.mjs'
-import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, flattenLocale, parse, walk } from './guardrails/extract.mjs'
+import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, findDisplayInRows, flattenLocale, parse, walk } from './guardrails/extract.mjs'
 import { compare, formatReport, lowerBaseline } from './guardrails/ratchet.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -75,6 +82,7 @@ ensure(
   'voice/first-person',
   'style/uppercase-microlabel',
   'style/decorative-gradient',
+  'type/display-in-rows',
   'deps/lucide-single-version',
   'deps/no-react-spring',
   'boundaries/cross-app-import',
@@ -169,6 +177,10 @@ for (const file of sourceFiles) {
     }
   }
 
+  for (const { line, tag, within } of findDisplayInRows(sf, { isDisplay: hasDisplayClass, isRowOrControl })) {
+    if (!isAllowed('type/display-in-rows', line)) add('type/display-in-rows', `${rel(file)}:${line}`, `display face on <${tag}>${tag === within ? '' : ` inside <${within}>`}`)
+  }
+
   for (const { line, spec } of extractSpecifiers(sf)) {
     if (isReactSpringSpecifier(spec) && !isAllowed('deps/no-react-spring', line)) add('deps/no-react-spring', `${rel(file)}:${line}`, `imports ${spec}`)
   }
@@ -178,11 +190,14 @@ for (const file of sourceFiles) {
   })
 }
 
-// ---- CSS micro-labels ----
+// ---- CSS micro-labels and the display face in rows ----
 for (const dir of srcRoots) {
   for (const file of walk(dir, (f) => f.endsWith('.css'))) {
-    const n = countCssMicroLabels(readFileSync(file, 'utf8'))
+    const css = readFileSync(file, 'utf8')
+    const n = countCssMicroLabels(css)
     for (let i = 0; i < n; i++) add('style/uppercase-microlabel', rel(file), 'text-transform: uppercase + letter-spacing')
+    const d = countCssDisplayInRows(css)
+    for (let i = 0; i < d; i++) add('type/display-in-rows', rel(file), 'font-family: var(--font-display) on a row, cell, field or button')
   }
 }
 

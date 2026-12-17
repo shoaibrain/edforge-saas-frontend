@@ -259,7 +259,7 @@ export function MobilePageFrame({
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
-              <h1 ref={titleRef} className="m-0 mt-0.5 text-phone-title2 font-bold leading-8 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+              <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
                 {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
               </h1>
             </div>
@@ -270,7 +270,7 @@ export function MobilePageFrame({
           >
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
-              <h1 ref={titleRef} className="m-0 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+              <h1 ref={titleRef} className="large-title m-0 text-[rgb(var(--text-primary))]">
                 {title}
               </h1>
               {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
@@ -373,7 +373,7 @@ export function MobilePageFrame({
         <div className={cn('flex items-start gap-3 px-4 pb-1', back ? 'pt-1' : 'pt-3')}>
           {leading && <div className="flex-none">{leading}</div>}
           <div className="min-w-0 flex-1">
-            <h1 ref={titleRef} className="m-0 text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text-primary))]">
+            <h1 ref={titleRef} className="large-title m-0 text-[rgb(var(--text-primary))]">
               {title}
             </h1>
             {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}

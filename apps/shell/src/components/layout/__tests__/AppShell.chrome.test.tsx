@@ -128,7 +128,7 @@ describe('AppShell phone chrome', () => {
     expect(within(screen.getByRole('dialog', { name: 'Finance' })).getByRole('link', { name: /Overview/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('a root page’s title is 28 / 34 and the compact bar fills with glass and shows it past 28 (D3)', () => {
+  it('a root page’s title is the large title and the compact bar fills with glass and shows it past 28 (D3)', () => {
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Finance">
@@ -136,7 +136,7 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('large-title')
     const main = screen.getByRole('main')
     const bars = main.querySelectorAll('[data-compact-bar]')
     expect(bars).toHaveLength(1)

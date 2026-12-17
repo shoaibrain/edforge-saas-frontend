@@ -206,3 +206,58 @@ export function allowedLines(src, ruleId) {
   })
   return allowed
 }
+
+function jsxTag(opening) {
+  const name = opening.tagName
+  if (ts.isIdentifier(name)) return name.text
+  if (ts.isPropertyAccessExpression(name)) return name.name.text
+  return ''
+}
+
+/** Every string in an expression, calls included: `cn('title-2', x && 'mt-2')`. */
+function allStrings(node, out = []) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) out.push(node.text)
+  ts.forEachChild(node, (child) => {
+    allStrings(child, out)
+  })
+  return out
+}
+
+function jsxAttr(opening, attrName) {
+  for (const prop of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(prop) || propertyName(prop.name) !== attrName || !prop.initializer) continue
+    return allStrings(prop.initializer).join(' ')
+  }
+  return ''
+}
+
+/** The inline style of an element, as source text (to find `var(--font-display)`). */
+function jsxStyleText(sf, opening) {
+  for (const prop of opening.attributes.properties) {
+    if (ts.isJsxAttribute(prop) && propertyName(prop.name) === 'style' && prop.initializer) return prop.initializer.getText(sf)
+  }
+  return ''
+}
+
+/**
+ * JSX elements that set the display face (`isDisplay(className)` or an inline
+ * `var(--font-display)`) while they, or an element around them in the same
+ * file, are a row, a cell, a field or a button (`isRowOrControl(tag, role)`).
+ */
+export function findDisplayInRows(sf, { isDisplay, isRowOrControl }) {
+  const out = []
+  const visit = (node, inside) => {
+    let here = inside
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const opening = ts.isJsxElement(node) ? node.openingElement : node
+      const tag = jsxTag(opening)
+      const role = jsxAttr(opening, 'role')
+      if (isRowOrControl(tag, role)) here = here ?? tag
+      const display = isDisplay(jsxAttr(opening, 'className')) || /--font-display|Anek/.test(jsxStyleText(sf, opening))
+      if (display && here) out.push({ line: lineOf(sf, opening), tag, within: here })
+    }
+    ts.forEachChild(node, (child) => visit(child, here))
+  }
+  visit(sf, null)
+  return out
+}

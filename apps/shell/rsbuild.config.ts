@@ -38,6 +38,9 @@ export default defineConfig({
   environments: {
     web: {
       source: { entry: { index: './src/main.tsx' } },
+      // The title face's Latin 650 cut alone (T-1, FS-3): every screen's title draws in it.
+      // The 600 cut and the Devanagari cuts load when a title needs them.
+      performance: { preload: { type: 'all-assets', include: [/anek-latin-650\.[\w]+\.woff2$/] } },
     },
     sw: {
       source: {

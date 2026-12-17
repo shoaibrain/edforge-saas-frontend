@@ -130,7 +130,7 @@ function TodayMomentCard({
       <div className="flex min-w-0 items-center gap-4 phone-landscape:flex-1">
         {visual && <div className="flex-none phone-landscape:hidden">{visual}</div>}
         <div className="min-w-0 flex-1">
-          <Heading className={cn('m-0 text-2xl font-bold leading-tight tracking-tight phone-landscape:text-lg', INK[area])}>{title}</Heading>
+          <Heading className={cn('ef-display m-0 text-2xl leading-tight phone-landscape:text-lg', INK[area])}>{title}</Heading>
           {subtitle && <p className="m-0 mt-0.5 text-base text-[rgb(var(--text-secondary))]">{subtitle}</p>}
         </div>
       </div>
@@ -221,9 +221,9 @@ function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingL
           </span>
         )}
         {/* text-inherit: the base h2 rule would paint the label text-primary on the card's gradient or fill. */}
-        {eyebrow && <Heading className="m-0 min-w-0 truncate text-phone-subhead font-semibold text-inherit">{eyebrow}</Heading>}
+        {eyebrow && <Heading className="m-0 min-w-0 truncate font-sans text-phone-subhead font-semibold text-inherit">{eyebrow}</Heading>}
       </div>
-      <Figure className="m-0 mt-auto truncate text-phone-figure font-bold leading-9.5 tracking-[-0.02em] tabular-nums text-inherit">{title}</Figure>
+      <Figure className="ef-display m-0 mt-auto truncate text-phone-figure leading-9.5 tabular-nums text-inherit">{title}</Figure>
       <p className="m-0 mt-0.5 line-clamp-2 min-h-9.5 text-sm leading-4.75 text-inherit">{subtitle}</p>
       {action && <TodayDeckButton action={action} variant={variant} />}
     </section>
