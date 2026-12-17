@@ -43,7 +43,9 @@
     "check:icons": "node scripts/check-icon-coverage.mjs",
     "check:hig": "node scripts/check-hig-ratchet.mjs",
     "check:guardrails": "node scripts/check-guardrails.mjs",
-    "check:dead": "knip --no-exit-code"
+    "check:dead": "knip --no-exit-code",
+    "check:tokens": "node packages/theme/scripts/generate-tokens.mjs --check",
+    "tokens:generate": "node packages/theme/scripts/generate-tokens.mjs"
   },
   "devDependencies": {
     "@mswjs/http-middleware": "0.10.3",

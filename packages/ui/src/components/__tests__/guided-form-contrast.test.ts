@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as wcag from 'wcag-contrast'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { resolveThemes, rgbOf } from '../../../../theme/src/token-themes.mjs'
 import { GUIDED_ACCENT, type GuidedAccent } from '../guided-form/accent'
 
 // Every colour pair the guided-form primitives draw text or icons with, in both
@@ -9,30 +8,20 @@ import { GUIDED_ACCENT, type GuidedAccent } from '../guided-form/accent'
 
 type Rgb = [number, number, number]
 
-const css = readFileSync(resolve(process.cwd(), 'packages/theme/src/base.css'), 'utf8')
-
-function tokens(selector: ':root' | '.dark'): Record<string, Rgb> {
-  const block = css.match(new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([\\s\\S]*?)\\n\\}`, 'm'))?.[1] ?? ''
-  const raw: Record<string, string> = {}
-  for (const m of block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) raw[m[1]] = m[2].trim()
+function tokens(vars: Record<string, string>): Record<string, Rgb> {
   const out: Record<string, Rgb> = {}
-  const resolveVar = (name: string, depth = 0): Rgb | undefined => {
-    const value = raw[name]
-    if (!value || depth > 5) return undefined
-    const rgb = value.match(/^(\d+)\s+(\d+)\s+(\d+)$/)
-    if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
-    const alias = value.match(/^var\(--([a-z0-9-]+)\)$/)
-    return alias ? resolveVar(alias[1], depth + 1) : undefined
-  }
-  for (const name of Object.keys(raw)) {
-    const v = resolveVar(name)
-    if (v) out[name] = v
+  for (const name of Object.keys(vars)) {
+    try {
+      out[name] = rgbOf(vars, name) as Rgb
+    } catch {
+      // not a colour token
+    }
   }
   return out
 }
 
-const light = tokens(':root')
-const themes = { light, dark: { ...light, ...tokens('.dark') } }
+const resolved = resolveThemes() as Record<string, Record<string, string>>
+const themes = Object.fromEntries(Object.entries(resolved).map(([name, vars]) => [name, tokens(vars)]))
 
 function over(top: Rgb, alpha: number, bottom: Rgb): Rgb {
   return top.map((c, i) => Math.round(c * alpha + bottom[i] * (1 - alpha))) as Rgb

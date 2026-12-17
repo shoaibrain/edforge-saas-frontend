@@ -1,0 +1,17 @@
+{
+  "scope": "retired-tokens",
+  "owner": "FS-2 / FS-21 — retired tokens move to role tokens; packages/theme holds the aliases until FS-21",
+  "paths": [
+    "apps",
+    "packages"
+  ],
+  "exclude": [
+    "packages/theme"
+  ],
+  "metrics": [
+    "retiredTokens"
+  ],
+  "counts": {
+    "retiredTokens": 1107
+  }
+}

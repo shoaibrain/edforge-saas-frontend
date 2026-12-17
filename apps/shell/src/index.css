@@ -109,7 +109,8 @@ body {
  * ============================================================================ */
 
 :root {
-  /* Seamless shell surface — topbar, sidebar, page bg ALL identical */
+  /* RETIRED (design language §3): use rgb(var(--background-primary)). Kept as
+     an alias until FS-21; `pnpm check:hig` counts its uses (retiredTokens). */
   --shell-page-bg: rgb(var(--background-primary));
 
   /* Content pane card */
