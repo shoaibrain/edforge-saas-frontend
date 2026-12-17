@@ -221,15 +221,14 @@ describe('Users & Access page', () => {
     expect(within(disabled).queryByRole('button', { name: /Resend|New invite/ })).not.toBeInTheDocument()
   })
 
-  it('keeps the row actions in view at 1280 px: below 2xl the global role sits under the name, not in its own column', async () => {
-    mock(apiGet).mockResolvedValue({ items: [row('user-a', 'Avery', 'expired', { globalRole: 'TenantAdmin', lastInvitedAt: '2026-11-10T06:00:00.000Z' })], hasMore: false })
+  it('gives each row one action at most: Resend or New invite while waiting, the rest in the quick look (DT-6)', async () => {
     renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
-    expect(screen.getByRole('columnheader', { name: 'Global role' })).toHaveClass('hidden', '2xl:table-cell')
-    const [underName, inColumn] = within(rowOf('Avery Example')).getAllByText('Organization admin')
-    expect(underName).toHaveClass('2xl:hidden')
-    expect(inColumn.closest('td')).toHaveClass('hidden', '2xl:table-cell')
-    expect(within(rowOf('Avery Example')).getByRole('button', { name: 'New invite' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /More actions/ })).not.toBeInTheDocument()
+    for (const name of ['Avery Example', 'Blake Example', 'Casey Example', 'Drew Example']) {
+      expect(within(rowOf(name)).queryAllByRole('button').length).toBeLessThanOrEqual(1)
+    }
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
   })
 
   it('Resend sends one invite, toasts its end date and refetches', async () => {
@@ -265,18 +264,19 @@ describe('Users & Access page', () => {
     expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
   })
 
-  it('puts Invite a person in the page header row above the band, so the toolbar keeps to one row', async () => {
+  it('puts Invite a person in the page header row above the band, and export in the toolbar\'s More', async () => {
     renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
     const invite = screen.getByRole('button', { name: 'Invite a person' })
     const band = screen.getByRole('region', { name: 'Accounts at a glance' })
     const search = screen.getByRole('searchbox', { name: 'Search people' })
-    const view = screen.getByRole('group', { name: 'View' })
-    const exportCsv = screen.getByRole('button', { name: 'Export as CSV' })
+    const view = screen.getByRole('radiogroup', { name: 'View' })
+    const more = screen.getByRole('button', { name: 'More' })
     expect(invite.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(search.closest('div')?.contains(invite)).toBe(false)
-    expect(exportCsv).toHaveAttribute('title', 'Export as CSV')
-    expect(view.compareDocumentPosition(exportCsv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(search.closest('[data-table-toolbar]')?.contains(invite)).toBe(false)
+    expect(view.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(more)
+    expect(screen.getByRole('menuitem', { name: 'Export as CSV' })).toBeInTheDocument()
   })
 
   it('shows the school-role filter from the Roles page as a pill that clears it', async () => {
@@ -286,14 +286,14 @@ describe('Users & Access page', () => {
     expect(screen.getByRole('button', { name: /School role/ })).toBeInTheDocument()
   })
 
-  it('drops URL values outside the allowed sets before GET /users, and the pills say All', async () => {
+  it('drops URL values outside the allowed sets before GET /users, and the presets and pills say All', async () => {
     renderAt('/settings/organization/access?account=bogus&role=Owner&view=grid')
     await screen.findByText('Avery Example')
     expect(mock(apiGet).mock.calls).toEqual(expect.arrayContaining([['/users', { limit: 100 }], ['/users', { limit: 25 }]]))
     expect(mock(apiGet).mock.calls.filter(([u]) => u === '/users')).toHaveLength(2)
-    expect(screen.getByRole('button', { name: 'Account: All' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Show' })).toContainElement(screen.getByRole('button', { name: /^All/, pressed: true }))
     expect(screen.getByRole('button', { name: 'Role: All' })).toBeInTheDocument()
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('grid', { name: 'People' })).toBeInTheDocument()
   })
 
   it("drops a school that is not one of the tenant's schools, from the request and the URL", async () => {
@@ -341,24 +341,24 @@ describe('Users & Access page', () => {
   it('shows the same people as cards, and remembers the view in the URL', async () => {
     const router = renderAt('/settings/organization/access')
     await screen.findByText('Avery Example')
-    fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Cards' }))
     await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards' }))
     const cards = screen.getByRole('list', { name: 'People' })
     expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cards).getByText('Sent 7 Mangsir · lasts 7 days')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
 
-  it('opens on cards on a phone, and List is kept in the URL (S13-13, #954)', async () => {
+  it('gives a phone list rows with three fields, never a table or a view switch (DT-5)', async () => {
     setPhone()
     try {
-      const router = renderAt('/settings/organization/access')
-      const cards = await screen.findByRole('list', { name: 'People' })
-      expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      renderAt('/settings/organization/access?view=cards')
+      const rows = await screen.findByRole('list', { name: 'People' })
+      expect(within(rows).getAllByRole('listitem')).toHaveLength(4)
+      expect(within(rows).getByRole('button', { name: /Blake Example\s*Invited/ })).toBeInTheDocument()
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+      expect(screen.queryByRole('radiogroup', { name: 'View' })).not.toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
-      fireEvent.click(screen.getByRole('button', { name: 'List' }))
-      await waitFor(() => expect(router.state.location.search).toEqual({ view: 'list' }))
     } finally {
       resetViewport()
     }
