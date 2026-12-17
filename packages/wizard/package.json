@@ -29,7 +29,6 @@
     "zod": "~3.24.4"
   },
   "devDependencies": {
-    "@edforge/ui": "workspace:*",
     "@types/react": "^19.1.4",
     "typescript": "^5.9.3"
   },

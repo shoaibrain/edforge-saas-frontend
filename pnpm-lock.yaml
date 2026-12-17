@@ -154,9 +154,6 @@ importers:
       '@tanstack/react-table':
         specifier: 8.21.3
         version: 8.21.3(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
-      '@tanstack/react-virtual':
-        specifier: 3.13.24
-        version: 3.13.24(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       axios:
         specifier: ^1.7.8
         version: 1.15.2
@@ -330,9 +327,6 @@ importers:
       '@edforge/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@edforge/wizard':
-        specifier: workspace:*
-        version: link:../../packages/wizard
       '@headlessui/react':
         specifier: ^2.2.0
         version: 2.2.10(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -430,9 +424,6 @@ importers:
       '@edforge/people':
         specifier: workspace:*
         version: link:../people
-      '@edforge/shell-components':
-        specifier: workspace:*
-        version: link:../../packages/shell-components
       '@edforge/theme':
         specifier: workspace:*
         version: link:../../packages/theme
@@ -454,9 +445,6 @@ importers:
       '@hookform/resolvers':
         specifier: ^3.10.0
         version: 3.10.0(react-hook-form@7.73.1(react@19.2.5))
-      '@react-spring/web':
-        specifier: ^10.0.3
-        version: 10.0.3(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@tanstack/react-query':
         specifier: 5.99.2
         version: 5.99.2(react@19.2.5)
@@ -490,9 +478,6 @@ importers:
       react-hook-form:
         specifier: ^7.73.1
         version: 7.73.1(react@19.2.5)
-      recharts:
-        specifier: ^3.7.0
-        version: 3.8.1(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react-is@19.2.5)(react@19.2.5)(redux@5.0.1)
       sonner:
         specifier: ^1.7.0
         version: 1.7.4(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -664,19 +649,10 @@ importers:
 
   packages/editor:
     dependencies:
-      '@lexical/history':
-        specifier: ^0.21.0
-        version: 0.21.0
-      '@lexical/html':
-        specifier: ^0.21.0
-        version: 0.21.0
       '@lexical/link':
         specifier: ^0.21.0
         version: 0.21.0
       '@lexical/list':
-        specifier: ^0.21.0
-        version: 0.21.0
-      '@lexical/markdown':
         specifier: ^0.21.0
         version: 0.21.0
       '@lexical/react':
@@ -920,9 +896,6 @@ importers:
         specifier: ^3.4.0
         version: 3.5.0
     devDependencies:
-      '@edforge/types':
-        specifier: workspace:*
-        version: link:../types
       '@tanstack/react-table':
         specifier: 8.21.3
         version: 8.21.3(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -969,9 +942,6 @@ importers:
         specifier: ~3.24.4
         version: 3.24.4
     devDependencies:
-      '@edforge/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@types/react':
         specifier: ^19.1.4
         version: 19.2.14
