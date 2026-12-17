@@ -39,9 +39,7 @@
     "bundle:budget": "node scripts/check-bundle-budget.mjs output",
     "i18n:dead-keys": "node scripts/i18n/check-dead-keys.mjs",
     "check:icons": "node scripts/check-icon-coverage.mjs",
-    "check:hig": "node scripts/check-hig-ratchet.mjs",
-    "docker:dev": "docker-compose -f docker/docker-compose.dev.yml up",
-    "docker:build": "docker-compose -f docker/docker-compose.dev.yml build"
+    "check:hig": "node scripts/check-hig-ratchet.mjs"
   },
   "devDependencies": {
     "@mswjs/http-middleware": "0.10.3",
