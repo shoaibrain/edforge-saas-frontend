@@ -168,7 +168,7 @@ const homeModule: ModuleConfig = {
           permission: { action: 'view', resource: 'calendar' },
         },
         // Analytics is PARKED (backend 403) — hidden from nav. The /analytics
-        // route renders a placeholder. See docs/deferred/parked-mfes.md.
+        // route renders a placeholder.
         {
           id: 'settings',
           label: 'Settings',

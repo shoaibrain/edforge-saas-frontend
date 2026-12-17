@@ -15,7 +15,7 @@ import { useAcademicsI18n } from './i18n'
 export type PendingEndpoint =
   | 'POST /messages · classroom teachers, guardians of absent students'
   | 'Guardian roles · name another emergency contact (edforge#1261)'
-  // Wave 4 exams (docs/design/wave-4/specs/academics-exams-implementation-plan.md §8)
+  // Wave 4 exams
   | 'POST /academics/exams/:id/results/regenerate (B4)'
   | 'POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'
   | 'GET /academics/exams/:id/summary · cursor + sort on result cards (B17)'

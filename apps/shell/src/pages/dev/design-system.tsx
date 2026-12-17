@@ -435,7 +435,7 @@ export default function DesignSystemDevPage() {
 
         <SectionCard
           title="Dashboard surfaces"
-          description="The canonical recipes for Home + module Overview: ⑤ WidgetCard grid plus the PageHeader greeting mode (page-scoped alerts live in the ⑧ AttentionCorner — see the Header Zone section). See docs/design-system/retrospective-s0-s2-academics.md."
+          description="The canonical recipes for Home + module Overview: ⑤ WidgetCard grid plus the PageHeader greeting mode (page-scoped alerts live in the ⑧ AttentionCorner — see the Header Zone section)."
         >
           <Stack space="lg">
             {/* PageHeader — greeting mode (Home) */}

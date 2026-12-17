@@ -15,8 +15,7 @@
 
 /**
  * Entity kinds that carry a human-facing identifier somewhere in the UI.
- * Mirrors the `EntityKind` union in the merged identifier-display plan
- * (docs/archetype-identifier-display-sprint-plan.md S1-T2).
+ * Mirrors the `EntityKind` union in the merged identifier-display plan.
  */
 export type EntityKind =
   | 'student'
