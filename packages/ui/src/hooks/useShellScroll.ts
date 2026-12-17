@@ -39,7 +39,7 @@ export interface ShellScrollState {
 
 export type ShellScrollPart = 'bar' | 'dock' | 'title'
 
-/** The scroll edge is full this far down (#756 §5). */
+/** The scroll edge is full this far down (phone spec §5). */
 const SCROLL_EDGE_DISTANCE = 28
 /** Within this distance of the top the dock is always full (§4.3). */
 export const DOCK_TOP_ZONE = 24
@@ -291,7 +291,7 @@ class ShellScrollStore {
     if (!s || s.r.top > barRect.bottom + 8) return none
     const bg = s.cs.backgroundColor
     const barZ = Number(getComputedStyle(bar).zIndex) || 5
-    const onGround = bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' || bg === this.groundColour(pane)
+    const onGround = bg === 'transparent' || /^rgba\(.*,\s*0\)$/.test(bg) || bg === this.groundColour(pane)
     if (s.r.width >= paneRect.width * 0.5 && (Number(s.cs.zIndex) || 0) < barZ && onGround) {
       const f = this.stuckAt(pane, paneRect.top, s.r.bottom + 4, x)
       return { band: s.el, flat: !!(f && f.r.top <= s.r.bottom + 2), top: s.t }
