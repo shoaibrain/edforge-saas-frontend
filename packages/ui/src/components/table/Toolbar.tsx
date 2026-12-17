@@ -1,0 +1,228 @@
+/**
+ * The table's toolbar (DT-1, DT-2, D-17): one search field, the dropdown
+ * filter pills, the status presets (plain until chosen), the List/Cards
+ * switch and ⋯ More (export). On a phone the search has its own row and the
+ * pills join the presets in one row that scrolls sideways. Once rows are
+ * ticked the bulk bar takes the toolbar's place, same footprint (DT-4).
+ */
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { LayoutGrid, List, Search, X } from 'lucide-react'
+import { cn, focusRing } from '../../utils'
+import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
+import type { TableLabels } from './labels'
+import { FilterPill } from './parts'
+import type { SheetBulkAction, SheetChoice, TableSheet } from './sheet'
+import type { TableUrlState } from './url-state'
+
+export type TableView = 'list' | 'cards'
+
+const PRESET =
+  'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150'
+
+function Preset({ choice, count, on, alert, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; alert?: boolean; onPress: () => void; fmt: (n: number) => string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onPress}
+      className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
+    >
+      {alert && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-state-warning-mark" />}
+      {choice.label}
+      {count !== undefined && (
+        <b className={cn('font-semibold tabular-nums', on ? 'text-tint-ink' : count === 0 ? 'text-text-tertiary' : 'text-text-primary')}>{fmt(count)}</b>
+      )}
+    </button>
+  )
+}
+
+export interface ToolbarProps<Row> {
+  sheet: TableSheet<Row>
+  url: TableUrlState
+  labels: TableLabels
+  phone: boolean
+  /** Counts per preset value; `''` is All. */
+  counts?: Readonly<Record<string, number>>
+  view?: TableView
+  onView?: (view: TableView) => void
+  more?: readonly MoreMenuItem[]
+  debounceMs: number
+}
+
+export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onView, more, debounceMs }: ToolbarProps<Row>) {
+  const committed = url.query.q ?? ''
+  const [text, setText] = useState(committed)
+  const last = useRef(committed)
+  useEffect(() => {
+    if (committed === last.current) return
+    last.current = committed
+    setText(committed)
+  }, [committed])
+  useEffect(() => {
+    const term = text.trim()
+    if (term === last.current) return
+    const timer = setTimeout(() => {
+      last.current = term
+      url.set({ q: term || undefined })
+    }, debounceMs)
+    return () => clearTimeout(timer)
+  }, [text, debounceMs, url])
+
+  const search =
+    sheet.search === false ? null : (
+      <label
+        className={cn(
+          'flex h-10 touch:h-11 min-w-0 items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
+          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
+          phone ? 'flex-[1_1_100%]' : 'w-60 flex-none',
+        )}
+      >
+        <Search className="h-4 w-4 flex-none" aria-hidden="true" />
+        <input
+          type="search"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={sheet.search.placeholder}
+          aria-label={sheet.search.label ?? labels.search(sheet.label)}
+          maxLength={sheet.search.maxLength ?? 200}
+          className="min-w-0 flex-1 border-0 bg-transparent text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary touch:text-base [&::-webkit-search-cancel-button]:hidden"
+        />
+        {text && (
+          <button type="button" onClick={() => setText('')} aria-label={labels.clearSearch} className={cn('grid h-6 w-6 place-items-center rounded-full', focusRing)}>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </label>
+    )
+
+  const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
+  const p = sheet.presets
+  const presets = p ? (
+    <>
+      <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} fmt={labels.formatNumber} />
+      {p.choices.map((c) => (
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} fmt={labels.formatNumber} />
+      ))}
+      {p.alert && (
+        <>
+          <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />
+          <Preset choice={p.alert} count={counts?.[p.alert.value]} alert on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} fmt={labels.formatNumber} />
+        </>
+      )}
+    </>
+  ) : null
+  const fade = '[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] [scrollbar-width:none]'
+  const viewSwitch =
+    view && onView && !phone ? (
+      <span role="radiogroup" aria-label={labels.view} className="ms-auto inline-flex flex-none rounded-full bg-background-tertiary p-0.5">
+        {(['list', 'cards'] as const).map((v) => {
+          const Icon = v === 'list' ? List : LayoutGrid
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={view === v}
+              aria-label={v === 'list' ? labels.list : labels.cards}
+              onClick={() => onView(v)}
+              className={cn('grid h-8 w-9 touch:h-10 place-items-center rounded-full text-text-secondary', view === v && 'bg-background-secondary text-text-primary shadow-raised', focusRing)}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )
+        })}
+      </span>
+    ) : null
+  const menu = more && more.length > 0 ? <MoreMenu label={labels.more} items={more} className={cn(!viewSwitch && 'ms-auto', 'flex-none')} /> : null
+
+  if (phone) {
+    return (
+      <>
+        {search}
+        {(pills.length > 0 || presets || menu) && (
+          <div role="group" aria-label={labels.show} className={cn('-mx-4 flex flex-[1_1_100%] items-center gap-1 overflow-x-auto px-4', fade)}>
+            {pills}
+            {pills.length > 0 && presets && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
+            {presets}
+            {menu}
+          </div>
+        )}
+      </>
+    )
+  }
+  return (
+    <>
+      {search}
+      {pills}
+      {presets && (
+        <div role="group" aria-label={labels.show} className={cn('flex min-w-0 flex-1 items-center gap-1 overflow-x-auto', fade)}>
+          {presets}
+        </div>
+      )}
+      {!presets && <span className="flex-1" />}
+      {viewSwitch}
+      {menu}
+    </>
+  )
+}
+
+export interface BulkBarProps<Row> {
+  actions: readonly SheetBulkAction<Row>[]
+  /** The selected rows on hand. */
+  rows: readonly Row[]
+  count: number
+  /** "All N selected, except K" (the server's scope). */
+  allExcept?: { total: number; except: number }
+  offerAll?: number
+  onSelectAll: () => void
+  onClear: () => void
+  onRun: (action: SheetBulkAction<Row>) => void
+  labels: TableLabels
+  note?: ReactNode
+}
+
+/** The bulk bar: clear, "3 selected", Select all N, then the actions, plain words, one filled at most. */
+export function BulkBar<Row>({ actions, rows, count, allExcept, offerAll, onSelectAll, onClear, onRun, labels, note }: BulkBarProps<Row>) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onClear}
+        aria-label={labels.clear}
+        className={cn('relative grid h-8 w-8 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary after:absolute after:-inset-1.5', focusRing)}
+      >
+        <X className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+      </button>
+      <b className="whitespace-nowrap text-phone-subhead font-semibold tabular-nums text-text-primary">
+        {allExcept ? labels.selectedAllExcept(allExcept.total, allExcept.except) : labels.selected(count)}
+      </b>
+      {offerAll !== undefined && (
+        <button type="button" onClick={onSelectAll} className={cn('whitespace-nowrap rounded-md text-sm font-medium text-tint-ink', focusRing)}>
+          {labels.selectAll(offerAll)}
+        </button>
+      )}
+      {note}
+      <span className="flex-1" />
+      {actions.map((a) => {
+        const reason = a.disabledReason?.(rows)
+        return (
+          <button
+            key={a.id}
+            type="button"
+            disabled={!!reason}
+            title={reason}
+            onClick={() => onRun(a)}
+            className={cn(
+              'inline-flex h-9 touch:h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40',
+              focusRing,
+              a.primary ? 'bg-tint text-on-tint hover:bg-tint-pressed' : a.danger ? 'text-state-danger-fg hover:bg-state-danger-bg' : 'text-tint-ink hover:bg-tint-soft',
+            )}
+          >
+            {a.icon}
+            {a.label(count)}
+          </button>
+        )
+      })}
+    </>
+  )
+}

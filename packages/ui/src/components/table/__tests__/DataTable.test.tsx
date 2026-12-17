@@ -1,0 +1,267 @@
+/**
+ * The table kit (FS-13): keyboard (DT-4), what a screen reader hears, the
+ * bulk bar in the toolbar's place, the count line, the phone's list rows and
+ * the cards. The address round trip is in url-state.test.tsx.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { initI18n } from '@edforge/i18n'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
+import { PUPILS, Pupils, address, pupilSheet, ran } from './harness'
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  ran.length = 0
+})
+
+afterEach(() => resetViewport())
+
+const grid = () => screen.getByRole('grid', { name: 'Students' })
+const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement
+const live = () => screen.getByRole('status')
+
+describe('DataTable: what a screen reader hears', () => {
+  it('is a named, multi-selectable grid with a labelled box on every row and on the head', () => {
+    render(<Pupils />)
+    expect(grid()).toHaveAttribute('aria-multiselectable', 'true')
+    expect(grid()).toHaveAttribute('aria-rowcount', String(PUPILS.length + 1))
+    expect(screen.getByRole('checkbox', { name: 'Select all 5 shown' })).toBeInTheDocument()
+    for (const p of PUPILS) expect(screen.getByRole('checkbox', { name: `Select ${p.name}` })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Call' })).toBeInTheDocument()
+  })
+
+  it('the head box says mixed while some rows are ticked, and rows say they are selected', () => {
+    render(<Pupils />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    const head = screen.getByRole('checkbox', { name: 'Select all 5 shown' })
+    expect(head).toHaveAttribute('aria-checked', 'mixed')
+    expect((head as HTMLInputElement).indeterminate).toBe(true)
+    expect(rowOf('Bina Gurung')).toHaveAttribute('aria-selected', 'true')
+    expect(rowOf('Aarav Sharma')).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('a polite live region says "N selected", then "Selection cleared"', async () => {
+    render(<Pupils />)
+    expect(live()).toHaveAttribute('aria-live', 'polite')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Aarav Sharma' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Chiran Thapa' }))
+    await waitFor(() => expect(live()).toHaveTextContent('3 selected'))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    await waitFor(() => expect(live()).toHaveTextContent('Selection cleared'))
+  })
+
+  it('sortable heads are buttons and say their order', () => {
+    render(<Pupils />)
+    const head = screen.getByRole('columnheader', { name: 'Class' })
+    expect(head).toHaveAttribute('aria-sort', 'none')
+    fireEvent.click(within(head).getByRole('button', { name: 'Class' }))
+    expect(screen.getByRole('columnheader', { name: 'Class' })).toHaveAttribute('aria-sort', 'ascending')
+    fireEvent.click(within(screen.getByRole('columnheader', { name: 'Class' })).getByRole('button'))
+    expect(screen.getByRole('columnheader', { name: 'Class' })).toHaveAttribute('aria-sort', 'descending')
+    expect(screen.getByRole('columnheader', { name: 'Today' })).not.toHaveAttribute('aria-sort')
+  })
+
+  it('the open row is current', () => {
+    render(<Pupils />)
+    fireEvent.click(screen.getByText('Diya Rai'))
+    expect(rowOf('Diya Rai')).toHaveAttribute('aria-current', 'true')
+  })
+})
+
+describe('DataTable: keyboard (DT-4)', () => {
+  it('the grid is one tab stop; the rows own controls are out of the tab order', () => {
+    render(<Pupils />)
+    const rows = within(grid()).getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1])
+    for (const box of within(grid()).getAllByRole('checkbox').slice(1)) expect(box).toHaveAttribute('tabindex', '-1')
+    expect(within(rowOf('Bina Gurung')).getByRole('button', { name: 'Call' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('↑ ↓ Home End move between rows and carry the tab stop', () => {
+    render(<Pupils />)
+    const first = rowOf('Aarav Sharma')
+    act(() => first.focus())
+    fireEvent.keyDown(first, { key: 'ArrowDown' })
+    expect(rowOf('Bina Gurung')).toHaveFocus()
+    expect(rowOf('Bina Gurung').tabIndex).toBe(0)
+    expect(first.tabIndex).toBe(-1)
+    fireEvent.keyDown(document.activeElement!, { key: 'End' })
+    expect(rowOf('Eshan Karki')).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    expect(rowOf('Eshan Karki')).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    expect(rowOf('Diya Rai')).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' })
+    expect(first).toHaveFocus()
+  })
+
+  it('Space ticks the row; Enter opens it', () => {
+    const onOpen = vi.fn()
+    render(<Pupils onOpen={onOpen} />)
+    const row = rowOf('Chiran Thapa')
+    act(() => row.focus())
+    fireEvent.keyDown(row, { key: ' ' })
+    expect(screen.getByRole('checkbox', { name: 'Select Chiran Thapa' })).toBeChecked()
+    fireEvent.keyDown(row, { key: 'Enter' })
+    expect(onOpen).toHaveBeenLastCalledWith(PUPILS[2])
+  })
+
+  it('→ and ← walk the row controls and back to the row', () => {
+    render(<Pupils />)
+    const row = rowOf('Bina Gurung')
+    act(() => row.focus())
+    fireEvent.keyDown(row, { key: 'ArrowRight' })
+    const box = screen.getByRole('checkbox', { name: 'Select Bina Gurung' })
+    expect(box).toHaveFocus()
+    fireEvent.keyDown(box, { key: 'ArrowRight' })
+    const call = within(row).getByRole('button', { name: 'Call' })
+    expect(call).toHaveFocus()
+    fireEvent.keyDown(call, { key: 'ArrowLeft' })
+    expect(box).toHaveFocus()
+    fireEvent.keyDown(box, { key: 'ArrowLeft' })
+    expect(row).toHaveFocus()
+  })
+
+  it('⌘A / Ctrl+A ticks every row shown', () => {
+    render(<Pupils />)
+    const row = rowOf('Aarav Sharma')
+    act(() => row.focus())
+    fireEvent.keyDown(row, { key: 'a', ctrlKey: true })
+    expect(screen.getByRole('checkbox', { name: 'Select all 5 shown' })).toBeChecked()
+    expect(screen.getByRole('group', { name: '5 selected' })).toBeInTheDocument()
+  })
+
+  it('Esc clears the ticks first, then closes the open row', () => {
+    const onOpen = vi.fn()
+    render(<Pupils onOpen={onOpen} />)
+    const row = rowOf('Diya Rai')
+    fireEvent.click(screen.getByText('Diya Rai'))
+    act(() => row.focus())
+    fireEvent.keyDown(row, { key: ' ' })
+    fireEvent.keyDown(row, { key: 'Escape' })
+    expect(screen.getByRole('checkbox', { name: 'Select Diya Rai' })).not.toBeChecked()
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(row, { key: 'Escape' })
+    expect(onOpen).toHaveBeenLastCalledWith(undefined)
+    expect(rowOf('Diya Rai')).not.toHaveAttribute('aria-current')
+  })
+
+  it('Shift-click a second box ticks the range', () => {
+    render(<Pupils />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Diya Rai' }), { shiftKey: true })
+    for (const name of ['Bina Gurung', 'Chiran Thapa', 'Diya Rai']) expect(screen.getByRole('checkbox', { name: `Select ${name}` })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Select Aarav Sharma' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Select Eshan Karki' })).not.toBeChecked()
+  })
+
+  it('a box click ticks without opening; a row click opens; the inline action does not open', () => {
+    const onOpen = vi.fn()
+    render(<Pupils onOpen={onOpen} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Aarav Sharma' }))
+    fireEvent.click(within(rowOf('Bina Gurung')).getByRole('button', { name: 'Call' }))
+    expect(onOpen).not.toHaveBeenCalled()
+    fireEvent.click(within(rowOf('Bina Gurung')).getByText('Maya Gurung'))
+    expect(onOpen).toHaveBeenCalledWith(PUPILS[1])
+  })
+})
+
+describe('DataTable: the bulk bar', () => {
+  it('takes the toolbar place on the first tick and runs on the ticked rows', () => {
+    render(<Pupils />)
+    expect(screen.getByRole('searchbox', { name: 'Search Students' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Aarav Sharma' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Eshan Karki' }))
+    const bar = screen.getByRole('group', { name: '2 selected' })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    fireEvent.click(within(bar).getByRole('button', { name: 'Message 2 guardians' }))
+    expect(ran).toEqual([{ action: 'message', ids: ['p1', 'p5'], scope: { all: false, ids: ['p1', 'p5'] } }])
+    fireEvent.click(within(bar).getByRole('button', { name: 'Clear selection' }))
+    expect(screen.getByRole('searchbox', { name: 'Search Students' })).toBeInTheDocument()
+  })
+
+  it('a paged list offers "Select all N" and then names the rows left out', async () => {
+    render(<Pupils total={40} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all 5 shown' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Select all 40' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Chiran Thapa' }))
+    await waitFor(() => expect(live()).toHaveTextContent('All 40 selected, except 1'))
+    fireEvent.click(screen.getByRole('button', { name: /Message 39 guardians/ }))
+    expect(ran[0]!.scope).toEqual({ all: true, except: ['p3'] })
+  })
+
+  it('a sheet with no bulk actions draws no checkbox column', () => {
+    render(<Pupils sheet={{ ...pupilSheet, bulk: undefined }} />)
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(grid()).not.toHaveAttribute('aria-multiselectable')
+  })
+})
+
+describe('DataTable: toolbar, count line, states', () => {
+  it('presets are pressed buttons with counts in a Show group; the count line appears once narrowed', () => {
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
+    const show = screen.getByRole('group', { name: 'Show' })
+    expect(within(show).getByRole('button', { name: /All\s*5/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(document.querySelector('[data-table-count]')).toBeNull()
+    fireEvent.click(within(show).getByRole('button', { name: /Absent\s*2/ }))
+    expect(within(show).getByRole('button', { name: /Absent\s*2/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(grid()).getAllByRole('row')).toHaveLength(3)
+    expect(screen.getByText('2 of 5 students', { exact: false })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(within(grid()).getAllByRole('row')).toHaveLength(6)
+    expect(address.search).toEqual({})
+  })
+
+  it('the besideHidden column steps out while a pane sits beside the grid', () => {
+    render(<Pupils beside />)
+    expect(screen.queryByRole('columnheader', { name: 'Guardian' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Class' })).toBeInTheDocument()
+  })
+
+  it('a state keeps the toolbar and shows the state in place of the grid', () => {
+    render(<Pupils state="error" onRetry={() => {}} />)
+    expect(screen.getByRole('searchbox', { name: 'Search Students' })).toBeInTheDocument()
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+
+  it('row groups are row-group heads in the grid', () => {
+    render(<Pupils groups={[{ at: 0, label: 'Grade 6', sub: '3 students' }, { at: 3, label: 'Grade 7' }]} />)
+    const head = screen.getByText('Grade 6', { selector: 'th' })
+    expect(head).toHaveAttribute('scope', 'rowgroup')
+  })
+})
+
+describe('DataTable: cards and phone', () => {
+  it('cards are a named list; each card opens by its name and ticks by its own box', () => {
+    const onOpen = vi.fn()
+    render(<Pupils view="cards" onOpen={onOpen} />)
+    const list = screen.getByRole('list', { name: 'Students' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5)
+    fireEvent.click(within(list).getByRole('button', { name: 'Diya Rai' }))
+    expect(onOpen).toHaveBeenCalledWith(PUPILS[3])
+    fireEvent.click(within(list).getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    expect(screen.getByRole('group', { name: '1 selected' })).toBeInTheDocument()
+  })
+
+  it('a phone gets list rows with three fields: no grid, no boxes, no view switch', () => {
+    setPhone()
+    const onOpen = vi.fn()
+    render(<Pupils onOpen={onOpen} />)
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).not.toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Students' })
+    const first = within(list).getAllByRole('button')[0]!
+    expect(first).toHaveTextContent('Aarav Sharma')
+    expect(first).toHaveTextContent('Grade 6')
+    expect(first).toHaveTextContent('In')
+    expect(first).not.toHaveTextContent('Ramesh Sharma')
+    fireEvent.click(first)
+    expect(onOpen).toHaveBeenCalledWith(PUPILS[0])
+  })
+})
