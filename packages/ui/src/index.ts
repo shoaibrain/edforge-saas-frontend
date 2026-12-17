@@ -148,8 +148,8 @@ export { Tabs, SegmentedControl, type TabItem, type TabsProps } from './componen
 
 // TanStack Data Table
 export {
-  DataTable,
-  DataTable as TanstackDataTable,
+  LegacyDataTable,
+  LegacyDataTable as TanstackDataTable,
   DataTableColumnHeader,
   DataTablePagination,
   DataTableToolbar,

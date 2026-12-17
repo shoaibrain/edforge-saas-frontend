@@ -18,7 +18,7 @@ import type {
 } from './types'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 
-export function DataTable<TData>({
+export function LegacyDataTable<TData>({
   columns,
   data,
   getRowId,
