@@ -254,6 +254,63 @@
       "state": "default",
       "size": "few"
     },
+    "shell-table-students-kit": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-13 table kit on the review fixture rows (DEV-only route)."
+    },
+    "shell-table-students-kit-selection": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=selection",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "selection",
+      "size": "few",
+      "note": "FS-13 table kit, three rows ticked (DEV-only route)."
+    },
+    "shell-table-students-kit-accountant": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=accountant",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-13 table kit, the accountant sheet (DEV-only route)."
+    },
     "onboarding-start-sign-up": {
       "status": "not built yet",
       "design": "screens/onboarding/start/sign-up.html",
