@@ -116,7 +116,7 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
   })
 
   it('defines the glass material, its edge and the floating shadow', () => {
-    for (const token of ['material-glass', 'material-glass-edge']) expect(theme[token]).toMatch(/^rgba\(/)
+    for (const token of ['glass-bg', 'glass-edge']) expect(theme[token]).toMatch(/^rgba\(|^#/)
     expect(theme['shadow-float']).toMatch(/rgba\(/)
     for (const token of ['glass-clear-bg', 'glass-clear-filter', 'scroll-edge-bg', 'glass-fallback']) expect(theme[token]).toBeTruthy()
   })
@@ -176,11 +176,13 @@ describe('approved tint values (#711)', () => {
 })
 
 describe('phone experience tokens (#756 §3.1)', () => {
-  it('glass is the boards’ material in each theme', () => {
-    expect(THEMES.light['material-glass']).toBe('rgba(255, 255, 255, 0.66)')
-    expect(THEMES.dark['material-glass']).toBe('rgba(30, 43, 40, 0.62)')
-    expect(THEMES.light['material-glass-edge']).toBe('rgba(29, 53, 51, 0.12)')
-    expect(THEMES.dark['material-glass-edge']).toBe('rgba(228, 237, 232, 0.12)')
+  it('clear glass is 36% light and 42% dark with a 12px blur, solid in the more-contrast themes (R-45)', () => {
+    expect(THEMES.light['glass-clear-bg']).toBe('rgba(255,253,249,0.36)')
+    expect(THEMES.dark['glass-clear-bg']).toBe('rgba(44,41,37,0.42)')
+    expect(THEMES.light['glass-clear-filter']).toContain('blur(12px)')
+    expect(THEMES.dark['glass-clear-filter']).toContain('blur(12px)')
+    expect(THEMES['light-more-contrast']['glass-clear-filter']).toBe('none')
+    expect(THEMES['dark-more-contrast']['scroll-edge-filter']).toBe('none')
   })
 
   it('the light badge is #B4443F; the lead card gradient is one value for both themes', () => {
