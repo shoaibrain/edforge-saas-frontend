@@ -39,6 +39,8 @@
     "e2e:auth-states": "node scripts/e2e/write-auth-states.mjs",
     "e2e:mock-api": "node scripts/e2e/mock-api-server.mjs",
     "i18n:audit": "node scripts/i18n/audit-hardcoded-strings.mjs",
+    "check:no-mocks": "node scripts/check-no-mocks-in-bundle.mjs",
+    "verify:pr": "node scripts/verify-pr.mjs",
     "bundle:budget": "node scripts/check-bundle-budget.mjs output",
     "i18n:dead-keys": "node scripts/i18n/check-dead-keys.mjs",
     "check:icons": "node scripts/check-icon-coverage.mjs",
