@@ -128,6 +128,37 @@ describe('People › Attendance', () => {
     expect(within(bar as HTMLElement).getByRole('status')).toHaveTextContent('Changes not saved yet')
   })
 
+  it('asks before another day drops marks not saved yet, and stays when told to keep editing (F-33)', async () => {
+    const user = userEvent.setup()
+    renderUi()
+    await screen.findByText(/Marked by Gita/)
+    // Nothing changed: the previous day opens at once.
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(route.navigate).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Mark everyone else present' }))
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(await screen.findByText(`Discard the marks for ${TODAY}?`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(route.navigate).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    await user.click(await screen.findByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(route.navigate).toHaveBeenCalledTimes(2))
+  })
+
+  it('says the staff are loading, then which search found nobody (F-34)', async () => {
+    let answer: (v: unknown) => void = () => {}
+    const staff = new Promise((resolve) => { answer = resolve })
+    const read = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation((url: string) => (url === '/staff' ? staff : read(url)))
+    route.search = { mode: 'mark', q: 'zz' }
+    renderUi()
+    const register = await screen.findByRole('list', { name: 'Staff register' })
+    expect(within(register).getByRole('status')).toHaveTextContent('Loading staff…')
+    answer({ items: [person('anita')], hasMore: false })
+    expect(await within(register).findByText('No one on staff matches “zz”')).toBeInTheDocument()
+    expect(screen.queryByText('No leave matches.')).not.toBeInTheDocument()
+  })
+
   it('sends no version for a day never saved', async () => {
     const user = userEvent.setup()
     savedDays = []

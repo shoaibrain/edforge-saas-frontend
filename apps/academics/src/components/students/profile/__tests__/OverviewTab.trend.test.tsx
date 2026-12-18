@@ -6,7 +6,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
@@ -15,21 +15,6 @@ import { OverviewTab } from '../OverviewTab'
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }) }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a> }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  AreaChart: ({ data }: { data: ReadonlyArray<{ date: string; displayDate: string }> }) => (
-    <ol aria-label="axis">
-      {data.map((d) => (
-        <li key={d.date}>{d.displayDate}</li>
-      ))}
-    </ol>
-  ),
-  Area: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  Tooltip: () => null,
-  ReferenceLine: () => null,
-}))
 vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('../../../school/gradebook/useStudentRates', () => ({ useStudentTrends: () => ({ trends: new Map(), isLoading: false }) }))
 vi.mock('../../../../hooks/useAttendance', () => ({
@@ -78,7 +63,7 @@ describe('Student Overview, attendance trend', () => {
   it('labels the axis and the daily strip with the BS day and month on a Bikram Sambat school', () => {
     school('bikram_sambat')
     render(<OverviewTab student={student} />)
-    const axis = within(screen.getByRole('list', { name: 'axis' })).getAllByRole('listitem').map((li) => li.textContent)
+    const axis = [...screen.getByTestId('trend-axis').querySelectorAll('text')].map((label) => label.textContent)
     expect(axis).toEqual(['28 Kartik', '1 Mangsir'])
     expect(screen.getByTitle('28 Kartik: present')).toBeInTheDocument()
     expect(screen.queryByText(/Nov/)).not.toBeInTheDocument()
@@ -87,7 +72,7 @@ describe('Student Overview, attendance trend', () => {
   it('keeps the Gregorian day on a Gregorian school', () => {
     school('gregorian')
     render(<OverviewTab student={student} />)
-    const axis = within(screen.getByRole('list', { name: 'axis' })).getAllByRole('listitem').map((li) => li.textContent)
+    const axis = [...screen.getByTestId('trend-axis').querySelectorAll('text')].map((label) => label.textContent)
     expect(axis).toEqual(['Nov 14', 'Nov 17'])
     expect(screen.getByTitle('Nov 14: present')).toBeInTheDocument()
   })
