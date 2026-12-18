@@ -94,7 +94,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
   const whoLine =
     d.kind === 'sibling' ? w.k('condition.long', { children: d.minSiblings }) : w.k('condition.named', { count: d.studentIds.length })
 
-  const done = (id: string) => void navigate({ to: '/configuration/discount-rules', search: { sel: id } })
+  const done = (id: string) => void navigate({ to: '/configuration/fee-structures', search: { tab: 'discounts', rule: id } })
   const save = async () => {
     setTouched(true)
     setRefused(null)
@@ -346,8 +346,8 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
               {editing ? k('save') : k('add')}
             </Button>
             <Link
-              to="/configuration/discount-rules"
-              search={rule ? { sel: rule.id } : {}}
+              to="/configuration/fee-structures"
+              search={rule ? { tab: 'discounts', rule: rule.id } : { tab: 'discounts' }}
               className="inline-flex h-10 items-center rounded-lg border border-[rgb(var(--border-primary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]"
             >
               {k('cancel')}

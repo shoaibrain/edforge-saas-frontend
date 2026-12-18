@@ -1,5 +1,5 @@
 /**
- * S4-07 (#871): Fee structures reads fee structures and their usage summary.
+ * S4-07 (#871): Fee setup reads fee structures and their usage summary.
  * Against the real finance services and MSW, the page reads the school's
  * years, the fee structures (once), the year's `fee-structures/usage` (once)
  * and the school's grades, and no invoices or agreements.
@@ -58,12 +58,11 @@ afterEach(() => {
   cleanup()
 })
 
-describe('Fee structures reads (S4-07)', () => {
+describe('Fee setup reads (S4-07)', () => {
   it("reads the fee structures and the year's usage once each, and no invoices or agreements", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><Page /></QueryClientProvider>)
-    await waitFor(() => expect(document.querySelector('[data-row-id="spt"]')).not.toBeNull(), { timeout: 5000 })
-    expect(screen.getByRole('button', { name: /feesPage\.chips\.in_use/ })).toHaveTextContent('2')
+    await waitFor(() => expect(screen.getByText('Sports Fee')).toBeInTheDocument(), { timeout: 5000 })
 
     expect(paths.filter((p) => /\/fee-structures(\?|$)/.test(p))).toHaveLength(1)
     await waitFor(() => expect(reads('/fee-structures/usage')).toEqual(['/finance/schools/sch-1/fee-structures/usage?academicYear=2083']))
@@ -73,6 +72,7 @@ describe('Fee structures reads (S4-07)', () => {
     expect(reads('/agreements')).toEqual([])
     expect(reads('/payments')).toEqual([])
     expect(reads('/student-accounts')).toEqual([])
-    expect(paths.filter((p) => !/\/academic-years|\/fee-structures|\/schools\/sch-1$/.test(p.split('?')[0]))).toEqual([])
+    // Discounts are one tab away, so their rules come with the page.
+    expect(paths.filter((p) => !/\/academic-years|\/fee-structures|\/discount-rules|\/schools\/sch-1$/.test(p.split('?')[0]))).toEqual([])
   })
 })

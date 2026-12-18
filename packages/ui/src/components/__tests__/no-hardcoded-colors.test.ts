@@ -23,8 +23,6 @@ const SCANNED = [
 const ALLOWED = new Set([
   // Recharts takes literal colours; the hook mirrors the crayon tokens per theme.
   'packages/ui/src/hooks/useV2ChartColors.ts',
-  // The printed fee schedule is a standalone page in its own window, outside the theme.
-  'apps/finance/src/components/configuration/fees-page/fee-sheet.ts',
 ])
 
 const LITERAL = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?!-)|\brgba?\(\s*\d/

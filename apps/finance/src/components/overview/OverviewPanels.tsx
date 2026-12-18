@@ -99,7 +99,7 @@ export function FinanceLinks({ data }: { data: FinanceOverview }) {
   ]
   const setUp: OverviewLink[] = [
     link('fees', '/configuration/fee-structures', k('links.fees'), SlidersHorizontal, 'gold'),
-    link('discounts', '/configuration/discount-rules', k('links.discounts'), Percent, 'blue'),
+    link('discounts', '/configuration/fee-structures?tab=discounts', k('links.discounts'), Percent, 'blue'),
   ]
   return (
     <div className="flex flex-col gap-3">

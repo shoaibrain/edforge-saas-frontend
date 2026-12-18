@@ -21,7 +21,7 @@ export function EditDiscountRulePage() {
   const { ruleId } = useParams({ strict: false }) as { ruleId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const query = useDiscountRule(schoolId, ruleId)
-  const back = <Link to="/configuration/discount-rules" className="font-semibold underline">{k('back')}</Link>
+  const back = <Link to="/configuration/fee-structures" search={{ tab: 'discounts' }} className="font-semibold underline">{k('back')}</Link>
 
   if (query.isLoading) return <p role="status" className="p-6 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p>
   if (query.isError) {

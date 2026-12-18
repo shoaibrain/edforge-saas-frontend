@@ -4677,5 +4677,99 @@
       "replaced": "Replaced",
       "cancelled": "Cancelled"
     }
+  },
+  "feeSetup": {
+    "title": "Fee setup",
+    "year": "{{year}}",
+    "tabs": {
+      "label": "Fee setup",
+      "fees": "Fees",
+      "discounts": "Discounts",
+      "methods": "Ways to pay"
+    },
+    "offline": "Offline. You can look; changes wait until you are back online.",
+    "noAccess": {
+      "title": "Fee setup is for billing staff",
+      "body": "The principal, an admin or the accountant sets fees, discounts and ways to pay."
+    },
+    "classes": "Classes",
+    "classValue": "{{amount}} tuition a month",
+    "noTuition": "No tuition",
+    "forMost": "{{amount}} a month for most",
+    "rhythm": {
+      "monthly": "Monthly",
+      "quarterly": "Every quarter",
+      "annual": "Once a year",
+      "one_time": "Once"
+    },
+    "who": {
+      "everyone": "everyone",
+      "chosen": "students who take it",
+      "new": "new students only",
+      "some": "some students only"
+    },
+    "addFee": "Add a fee",
+    "nextBill": "A change applies from the next bill. Invoices already issued keep their amounts.",
+    "retired_one": "Show 1 retired fee",
+    "retired_other": "Show {{count}} retired fees",
+    "hideRetired": "Hide retired fees",
+    "retiredHeader": "Retired",
+    "noClassFees": "{{grade}} has no fees yet.",
+    "loading": "Loading fee setup",
+    "loadFailed": "Fee setup didn’t load",
+    "loadFailedBody": "Nothing changed. Try again in a moment.",
+    "retry": "Try again",
+    "empty": {
+      "title": "No fees yet",
+      "body": "Start with tuition for one class, then add each fee that differs. Every bill fills itself from here.",
+      "action": "Add tuition for {{grade}}",
+      "actionAny": "Add tuition"
+    },
+    "discounts": {
+      "automatic": "Applied on their own",
+      "automaticNote": "Invoices take these off by themselves, for every family they fit.",
+      "granted": "Granted by someone",
+      "grantedNote": "These go only to the students someone names.",
+      "line": "{{amount}} {{per}} on {{fees}}",
+      "add": "Add a discount",
+      "emptyTitle": "No discounts yet",
+      "emptyBody": "A sibling discount comes off by itself; a scholarship goes to the students you name.",
+      "loadFailed": "Discounts didn’t load"
+    },
+    "methods": {
+      "counter": "At the counter",
+      "counterNote": "Recorded by whoever takes the payment, with the reference when there is one.",
+      "online": "Online",
+      "onlineNote": "Families can choose a method only after it is connected and turned on.",
+      "cash": "At the office counter",
+      "bank_transfer": "Matched by the reference on the transfer",
+      "cheque": "Recorded with the cheque number",
+      "chequeClears": "Counted when it clears",
+      "on": "Families can choose it",
+      "onTest": "Test mode · no real money moves",
+      "off": "Connected, turned off. Families can’t choose it.",
+      "notConnected": "Not connected. Families can’t choose it yet.",
+      "merchant": "Merchant {{code}}",
+      "connect": "Connect",
+      "keys": "Change keys",
+      "turnOn": "Let families pay with {{name}}",
+      "saved": "{{name}} saved",
+      "turnedOn": "Families can now choose {{name}}",
+      "turnedOff": "{{name}} is turned off",
+      "saveFailed": "{{name}} didn’t save. Nothing changed.",
+      "loadFailed": "Ways to pay didn’t load",
+      "sheet": {
+        "title": "Connect {{name}}",
+        "titleKeys": "{{name}} keys",
+        "body": "The keys come from your {{name}} merchant account. They are stored encrypted and shown masked after saving.",
+        "test": "Test mode",
+        "testHelp": "No real money moves until you turn it off.",
+        "show": "Show",
+        "hide": "Hide",
+        "save": "Save",
+        "cancel": "Cancel",
+        "keep": "Leave blank to keep the saved key"
+      }
+    }
   }
 }

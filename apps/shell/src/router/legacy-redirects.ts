@@ -124,6 +124,9 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/finance/billing/accounts', to: '/finance/accounts' },
   // The old Bulk Generate page is the Batch tab of Generate invoices.
   { from: '/finance/invoices/bulk-generate', to: '/finance/invoices/generate', search: { mode: 'batch' } },
+  // Fee setup is one page (F-9): discount rules and payment gateways are its Discounts and Ways to pay.
+  { from: '/finance/configuration/discount-rules', to: '/finance/configuration/fee-structures', search: { tab: 'discounts' } },
+  { from: '/finance/configuration/payment-gateways', to: '/finance/configuration/fee-structures', search: { tab: 'methods' } },
 
   // The analytics app is deleted (S2-05, D5): anything under /analytics is Today.
   { from: '/analytics/$', to: '/home' },

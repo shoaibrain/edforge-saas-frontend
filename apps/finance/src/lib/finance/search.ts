@@ -242,37 +242,30 @@ export function validateOverviewSearch(raw: Raw): OverviewSearch {
   return { year: str(raw.year) }
 }
 
-export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const
-export const FEE_CHIPS = ['in_use', 'on_enrolment', 'never_billed', 'retired', 'all'] as const
-export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as const
+export const FEE_SETUP_TABS = ['discounts', 'methods'] as const
 
 export interface FeesSearch {
+  /** Absent: Fees. */
+  tab?: (typeof FEE_SETUP_TABS)[number]
   /** Academic year id; absent = the current year. */
   year?: string
-  view?: 'sheet'
-  q?: string
-  type?: (typeof FEE_GROUPS)[number]
-  /** Absent: in use. */
-  chip?: (typeof FEE_CHIPS)[number]
-  flag?: (typeof FEE_FLAGS)[number]
+  /** The class whose fees show; absent = the first class. */
   grade?: string
-  per?: 'term' | 'month'
+  /** The fee in the quick look. */
   sel?: string
+  /** The discount rule in the quick look. */
+  rule?: string
   /** An opt-in fee whose students are being assigned. */
   assign?: string
 }
 
 export function validateFeesSearch(raw: Raw): FeesSearch {
   return {
+    tab: oneOf(raw.tab, FEE_SETUP_TABS),
     year: str(raw.year),
-    view: oneOf(raw.view, ['sheet'] as const),
-    q: typed(raw.q),
-    type: oneOf(raw.type, FEE_GROUPS),
-    chip: oneOf(raw.chip, FEE_CHIPS),
-    flag: oneOf(raw.flag, FEE_FLAGS),
     grade: str(raw.grade),
-    per: oneOf(raw.per, ['term', 'month'] as const),
     sel: str(raw.sel),
+    rule: str(raw.rule),
     assign: str(raw.assign),
   }
 }
@@ -304,14 +297,6 @@ export interface NewCreditNoteSearch {
 
 export function validateNewCreditNoteSearch(raw: Raw): NewCreditNoteSearch {
   return { studentId: str(raw.studentId) }
-}
-
-export interface DiscountRulesSearch {
-  sel?: string
-}
-
-export function validateDiscountRulesSearch(raw: Raw): DiscountRulesSearch {
-  return { sel: str(raw.sel) }
 }
 
 /** Review repeats: the academic year, as Invoices and the Overview carry it, and one student when a student account links here. */

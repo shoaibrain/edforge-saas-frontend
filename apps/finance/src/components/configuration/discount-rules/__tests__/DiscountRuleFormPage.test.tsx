@@ -74,14 +74,14 @@ describe('New discount rule', () => {
     expect(screen.getByText('discountRules.form.billing')).toBeTruthy()
   })
 
-  it('creates a sibling rule on the current year, then opens it in the list', async () => {
+  it('creates a sibling rule on the current year, then opens it in Fee setup, on Discounts', async () => {
     h.apiPost.mockResolvedValue({ id: 'dr-new' })
     renderPage()
     await fill()
     fireEvent.click(screen.getByRole('button', { name: 'discountRules.form.childrenOption {"children":3}' }))
     fireEvent.change(document.getElementById('discount-rule-cap')!, { target: { value: '2000' } })
     fireEvent.click(save())
-    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/configuration/discount-rules', search: { sel: 'dr-new' } }))
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/configuration/fee-structures', search: { tab: 'discounts', rule: 'dr-new' } }))
     expect(h.apiPost).toHaveBeenCalledWith(LIST, {
       name: 'Sibling discount',
       academicYearId: 'y-now',
@@ -177,7 +177,7 @@ describe('Edit discount rule', () => {
     fireEvent.change(document.getElementById('discount-rule-priority')!, { target: { value: '4' } })
     fireEvent.change(document.getElementById('discount-rule-cap')!, { target: { value: '' } })
     fireEvent.click(save('discountRules.form.save'))
-    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/configuration/discount-rules', search: { sel: 'dr-1' } }))
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/configuration/fee-structures', search: { tab: 'discounts', rule: 'dr-1' } }))
     expect(h.apiPatch).toHaveBeenCalledWith(`${LIST}/dr-1`, { priority: 4, maxDiscountAmount: null })
   })
 

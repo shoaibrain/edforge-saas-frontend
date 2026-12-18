@@ -17,7 +17,7 @@ import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
 import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
-import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
+import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
@@ -35,8 +35,6 @@ const FeeStructuresPage = lazyRouteComponent(() => import(/* webpackChunkName: "
 const EditFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'EditFeePage')
 const NewFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'NewFeePage')
 const PriceFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'PriceFeePage')
-const PaymentGatewaysPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/payment-gateways'))
-const DiscountRulesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/discount-rules'))
 const EditDiscountRulePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/discount-rule-form'), 'EditDiscountRulePage')
 const NewDiscountRulePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/discount-rule-form'), 'NewDiscountRulePage')
 const AgreementsListPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-agreements" */ './routes/billing/agreements/index'))
@@ -231,7 +229,7 @@ const newCreditNoteRoute = createRoute({
     validateSearch: validateNewCreditNoteSearch,
 })
 
-// Configuration > Fee Structures
+// Configuration > Fee setup: Fees, Discounts and Ways to pay (F-9)
 const feeStructuresRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/configuration/fee-structures',
@@ -257,14 +255,7 @@ const priceFeeRoute = createRoute({
     component: PriceFeePage,
 })
 
-// Configuration > Discount rules: sibling discounts applied by invoice generation
-const discountRulesRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/configuration/discount-rules',
-    validateSearch: validateDiscountRulesSearch,
-    component: DiscountRulesPage,
-})
-
+// Configuration > Discount rules: New and Edit (the list is Fee setup's Discounts)
 const newDiscountRuleRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/configuration/discount-rules/new',
@@ -275,13 +266,6 @@ const editDiscountRuleRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/configuration/discount-rules/$ruleId/edit',
     component: EditDiscountRulePage,
-})
-
-// Configuration > Payment Gateways
-const paymentGatewaysRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/configuration/payment-gateways',
-    component: PaymentGatewaysPage,
 })
 
 // Old finance URLs (/billing/…, /dashboard, /invoices/bulk-generate) are
@@ -313,10 +297,8 @@ const routeTree = rootRoute.addChildren([
     newFeeRoute,
     editFeeRoute,
     priceFeeRoute,
-    discountRulesRoute,
     newDiscountRuleRoute,
     editDiscountRuleRoute,
-    paymentGatewaysRoute,
 ])
 
 export const router = createRemoteRouter({
