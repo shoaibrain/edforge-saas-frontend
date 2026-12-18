@@ -354,7 +354,7 @@ function PushedDock({ parent }: { parent: string }) {
   const router = useRouter()
   const navigate = useNavigate()
   const chrome = usePhoneChrome()
-  const framed = chrome?.chrome === 'pushed'
+  const framed = chrome?.chrome === 'pushed' || !!chrome?.back
   const primary = framed ? chrome.primaryAction : undefined
   const secondary = framed ? chrome.secondaryAction : undefined
   const instead = framed ? chrome.back : undefined
@@ -438,8 +438,8 @@ export function Dock({ device }: { device: DockDevice }) {
   const counts = useDockCounts(persona, allowed)
   const chrome = usePhoneChrome()
   const hideTabBar = chrome?.hideTabBar
-  // A list in selection mode turns any level's dock into Done plus its action (DT-4).
-  const selecting = chrome?.chrome === 'pushed' && !!chrome.back
+  // A list in selection mode turns any level's dock into Done plus its action (DT-4), on a root screen too.
+  const selecting = !!chrome?.back
   const derived = useMemo(
     () => deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
     [pathname, location.search, persona, counts, allowed, hideTabBar],

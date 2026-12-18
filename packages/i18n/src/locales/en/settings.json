@@ -561,7 +561,8 @@
         "locked_during_active_year": "locked once a school year opens. Only EdForge support can change it.",
         "immutable": "set when the organization was created and can't change.",
         "always_editable": "couldn't be saved. Try again."
-      }
+      },
+      "currencyNotOffered": "No longer offered. Choose another to change it."
     }
   },
   "common": {
@@ -1215,7 +1216,8 @@
     "list": {
       "label": "People",
       "selectAll": "Select everyone shown",
-      "select": "Select {{name}}"
+      "select": "Select {{name}}",
+      "noun": "people"
     },
     "actions": {
       "resend": "Resend",

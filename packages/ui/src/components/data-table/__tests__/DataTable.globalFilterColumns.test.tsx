@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface PaymentRow {
@@ -28,7 +28,7 @@ const PAYMENTS: PaymentRow[] = [
 
 function renderTable(data: PaymentRow[]) {
   return render(
-    <DataTable<PaymentRow>
+    <LegacyDataTable<PaymentRow>
       columns={columns}
       data={data}
       getRowId={(r) => r.id}
@@ -40,7 +40,7 @@ function renderTable(data: PaymentRow[]) {
 
 const bodyRows = (c: HTMLElement) => Array.from(c.querySelectorAll('tbody tr')).filter((tr) => tr.querySelectorAll('td').length > 1)
 
-describe('DataTable global search: column eligibility does not depend on the first row', () => {
+describe('LegacyDataTable global search: column eligibility does not depend on the first row', () => {
   beforeEach(() => localStorage.clear())
 
   it('finds a student name when the first row has none', () => {

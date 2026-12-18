@@ -5,6 +5,7 @@
  */
 import { Check, ChevronRight, Plus } from 'lucide-react'
 import { Checkbox, PresenceDot, cn, isPresenceOnline, presenceBandOf, type PresenceSummaryItem, Avatar } from '@edforge/ui'
+import { StaffAvatar } from '../../common/StaffAvatar'
 import { sparkPoints, type PeopleRow, type TodayStatus } from '../../../lib/people-insights'
 import type { Teacher } from './usePeopleData'
 
@@ -295,7 +296,7 @@ export function TeachersStrip({
               key={x.staffId}
               className="flex min-w-64 max-w-md flex-1 items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3"
             >
-              <Avatar personKind="staff" personId={x.staffId} name={x.name || '?'} size="md" />
+              <StaffAvatar staffId={x.staffId} photoUrl={x.photoUrl} name={x.name || '?'} size="md" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{x.name || t('classrooms.people.unknownTeacher')}</span>
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">

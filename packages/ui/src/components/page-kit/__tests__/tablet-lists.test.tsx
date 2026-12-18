@@ -11,7 +11,7 @@ import { i18n, initI18n } from '@edforge/i18n'
 import { Download, Upload } from 'lucide-react'
 import { resetViewport, setTablet } from '../../../../../../test-utils/phone'
 import { useBreakpoint } from '../../../hooks/useBreakpoint'
-import { DataTable } from '../../data-table/DataTable'
+import { LegacyDataTable } from '../../data-table/DataTable'
 import { TABLET_HIDDEN, fieldColumns, type FieldSpec } from '../../data-table/list-spec'
 import { PageActions } from '../PageActions'
 import { expectAccessible } from './a11y-check'
@@ -129,7 +129,7 @@ describe('Tablet columns at 820 px', () => {
   it('drops a priority-3 column on a tablet: the desktop columns mark it TABLET_HIDDEN, head and cells', () => {
     expect(TABLET_HIDDEN).toBe('md:max-lg:hidden')
     const columns = fieldColumns(staffFields, { layout: 'desktop' })
-    render(<DataTable columns={columns} data={[{ id: 'p1', name: 'Gita Bista', classrooms: 2, login: 'Signs in' }]} />)
+    render(<LegacyDataTable columns={columns} data={[{ id: 'p1', name: 'Gita Bista', classrooms: 2, login: 'Signs in' }]} />)
     const head = screen.getByRole('columnheader', { name: 'Classrooms' })
     expect(head.className).toContain(TABLET_HIDDEN)
     expect(screen.getByRole('cell', { name: '2 classrooms' }).className).toContain(TABLET_HIDDEN)

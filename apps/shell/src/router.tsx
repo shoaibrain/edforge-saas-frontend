@@ -104,6 +104,7 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
+const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
 const AttendanceDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/attendance')) : null
@@ -503,15 +504,15 @@ const schoolsRoute = createRoute({
   component: SchoolsPage,
 })
 
-const devRoutes = DesignSystemDevPage && FreshDevPage && AttendanceDevPage
-  ? [
-      createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage }),
-      createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage }),
-      createRoute({ getParentRoute: () => protectedRoute, path: '/dev/attendance', component: AttendanceDevPage }),
-      ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
-      ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
-    ]
-  : []
+const devRoutes = [
+  ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
+  // FS-13: the Students fixture through the table kit, held next to the review's Students table.
+  ...(TableDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/table', component: TableDevPage })] : []),
+  ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
+  ...(AttendanceDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/attendance', component: AttendanceDevPage })] : []),
+  ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
+  ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
+]
 const importKitDevRoutes = ImportKitDevPage
   ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })]
   : []
