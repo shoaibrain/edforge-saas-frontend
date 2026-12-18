@@ -17,7 +17,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn, useIsPhonePortrait } from '@edforge/ui'
+import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useFeeStructureUsage, useFeeStructures } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
@@ -43,7 +43,7 @@ import { SetupFrame } from '../../components/configuration/SetupFrame'
 export default function FeeStructuresPage() {
   // A phone's pushed frame names the screen, so its head row says only the
   // year; wider, the head row's label is the h1.
-  const phone = useIsPhonePortrait()
+  const phone = useIsPhone()
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'

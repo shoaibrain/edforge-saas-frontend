@@ -16,8 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => () => undefined,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: env.path, search: {} } }),
 }))
-vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useMediaQuery: () => env.wide }))
-vi.mock('../../../hooks/useShellLayout', () => ({ useShellLayout: () => env.layout }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useMediaQuery: () => env.wide, useBreakpoint: () => env.layout }))
 vi.mock('../../../hooks/useFocusManagement', () => ({ useRouteFocus: () => undefined, useRouteAnnouncement: () => undefined }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ isSchoolTransitioning: false }) }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModules: () => undefined, shouldPreloadOnIdle: () => false }))
