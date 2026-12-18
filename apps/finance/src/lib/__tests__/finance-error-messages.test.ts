@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import en from '../../../../../packages/i18n/src/locales/en/payments.json'
 import ne from '../../../../../packages/i18n/src/locales/ne/payments.json'
-import { FINANCE_ERROR_KEYS, cancelRefusal, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
+import { FINANCE_ERROR_KEYS, cancelRefusal, chequeClearanceRefusal, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
 
 const refusal = (code: string) => Object.assign(new Error('x'), { response: { status: 400, data: { code, message: 'raw' } } })
 const lookup = (bundle: unknown, key: string): unknown =>
@@ -13,6 +13,25 @@ describe('finance error messages', () => {
     expect(financeErrorMessage(refusal('INVOICE_HAS_PAYMENTS'), t)).toBe('T:financeErrors.invoiceHasPayments')
     expect(financeErrorMessage(refusal('BILLED_BEFORE_JOINING'), t)).toBe('T:financeErrors.billedBeforeJoining')
     expect(financeErrorMessage(refusal('IDENTITY_UNAVAILABLE'), t)).toBe('T:financeErrors.identityUnavailable')
+  })
+
+  it('a refused cheque clearance (#1505) reads in plain words, in English and Nepali', () => {
+    const at = (status: number, code?: string) => Object.assign(new Error('x'), { response: { status, data: { code, message: 'raw' } } })
+    const cases: Array<[Error, string]> = [
+      [at(409, 'CHEQUE_ALREADY_SETTLED'), 'financeErrors.chequeAlreadySettled'],
+      [at(400, 'PAYMENT_NOT_A_CHEQUE'), 'financeErrors.paymentNotACheque'],
+      [at(404, 'FEATURE_DISABLED'), 'financeErrors.chequeClearance.off'],
+      [at(400, 'PAYMENT_VOID_NOT_COMPLETED'), 'financeErrors.chequeClearance.notCompleted'],
+      [at(403), 'financeErrors.chequeClearance.notAllowed'],
+      [at(404, 'PAYMENT_NOT_FOUND'), 'financeErrors.chequeClearance.gone'],
+      [at(409, 'CONCURRENT_UPDATE'), 'financeErrors.chequeClearance.changed'],
+      [new Error('network'), 'financeErrors.chequeClearance.failed'],
+    ]
+    for (const [err, key] of cases) {
+      expect(chequeClearanceRefusal(err, (k) => k)).toBe(key)
+      expect(typeof lookup(en, key)).toBe('string')
+      expect(typeof lookup(ne, key)).toBe('string')
+    }
   })
 
   it('leaves an unlisted code, or no code, to the server message', () => {
