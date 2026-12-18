@@ -22,11 +22,11 @@ test.describe('Settings navigation', () => {
     await page.goto('/settings')
     await expect(page).toHaveURL(/\/settings\/account/)
     const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    // Users & access and Roles & permissions are Settings › Organization rows again (S2-14, R4-2).
-    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'Users & access', 'Roles & permissions', 'Activity log']) {
+    // People, roles and activity are one People & access row under Settings › Organization (#1160).
+    for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'People & access', 'Activity log']) {
       await expect(nav.getByRole('link', { name: item, exact: true })).toBeVisible()
     }
-    for (const gone of ['Overview', 'Calendar & terms']) {
+    for (const gone of ['Overview', 'Calendar & terms', 'Users & access', 'Roles & permissions']) {
       await expect(nav.getByRole('link', { name: gone, exact: true })).toHaveCount(0)
     }
   })
@@ -80,9 +80,9 @@ test.describe('Settings gating — Teacher', () => {
 test.describe('Moved out of Settings (#711 PR-5) — one-release redirects', () => {
   test('old Settings URLs land on their new homes, keeping the query @smoke', async ({ page }) => {
     for (const [from, to] of [
-      // Users & access and Roles & permissions live under Settings › Organization (S2-14).
+      // People & access lives under Settings › Organization (S2-14); Roles is its tab (#1160).
       ['/settings/access?account=expired', /\/settings\/organization\/access\?account=expired/],
-      ['/settings/roles', /\/settings\/organization\/roles$/],
+      ['/settings/roles', /\/settings\/organization\/access\?tab=roles$/],
       ['/settings/school/grades', /\/academics\/setup\/classes$/],
       ['/settings/school/rooms', /\/academics\/setup\/rooms$/],
     ] as const) {

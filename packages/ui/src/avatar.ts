@@ -109,3 +109,11 @@ export function personPicture(
   const photo = typeof photoUrl === 'string' ? photoUrl.trim() : ''
   return photo || avatarUrl(kind, id)
 }
+
+/** True for a generated `/avatar/v1/` picture, false for a real photo. */
+export function isGeneratedAvatar(url: string | null | undefined): boolean {
+  return typeof url === 'string' && url.startsWith('/avatar/v1/')
+}
+
+/** Masks a real photo of a person from session replay (Microsoft Clarity, D-14). */
+export const PHOTO_PRIVACY_ATTRIBUTES = { 'data-clarity-mask': 'true' } as const

@@ -236,6 +236,24 @@
       "state": "default",
       "size": "few"
     },
+    "kit-stream-schedule": {
+      "status": "partial",
+      "design": "screens/shell/calendar/schedule.html",
+      "route": "/dev/stream?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 dated event list beside the calendar Schedule view (same day grouping and time column, different content)."
+    },
     "shell-table-students": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
@@ -510,6 +528,172 @@
         "ipad",
         "desktop"
       ]
+    },
+    "kit-stream-default": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-empty": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=empty",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-loading": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=loading",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-offline": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=offline",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-error": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=error",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-no-access": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=no-access",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-parent": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=default&persona=parent",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-week": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 Week sheet over the stream (design opens it from the Week button).",
+      "open": {
+        "role": "button",
+        "name": "^Week$"
+      }
+    },
+    "kit-stream-earlier": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=earlier",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 Tuesday to Sunday alone (marks, exam routine, meeting slots, quiet attendance strips); compare with the design scrolled to the same days."
     },
     "academics-classes-rollcall": {
       "status": "not built yet",

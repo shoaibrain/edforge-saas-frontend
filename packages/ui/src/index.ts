@@ -21,6 +21,7 @@ export {
   type PdfActionProps,
 } from './components/PdfAction'
 export * from './components/import-kit'
+export * from './components/stream-kit'
 export {
   Card,
   CardHeader,
@@ -542,3 +543,6 @@ export {
   type PresenceDotProps,
   type PresenceSummaryItem,
 } from './components/PresenceDot'
+
+// School paper (SP-1..SP-6): what a school hands out, in the school's brand
+export * from './components/school-paper'

@@ -9,8 +9,7 @@ import { addIsoDays } from '@edforge/date-utils'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Check, CircleAlert, Lock } from 'lucide-react'
-import { Button, Checkbox, cn } from '@edforge/ui'
-import { UserAvatar } from '../../../common/UserAvatar'
+import { Button, Checkbox, cn, Avatar } from '@edforge/ui'
 import { gradeKeys } from '../../../../hooks/useGrades'
 import { bulkFinalizeGrades } from '../../../../services/academics.service'
 import { gradeRefusal } from '../../../../lib/grade-refusals'
@@ -181,7 +180,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
                   <tr key={r.studentId} className="border-t border-[rgb(var(--border-secondary))]">
                     <th scope="row" className="py-2 font-normal">
                       <span className="flex items-center gap-2.5">
-                        <UserAvatar userId={r.studentId} userName={r.name} size="sm" />
+                        <Avatar personKind="student" personId={r.studentId} name={r.name} size="xs" />
                         <span className="font-semibold text-[rgb(var(--text-primary))]">{r.name}</span>
                       </span>
                     </th>
