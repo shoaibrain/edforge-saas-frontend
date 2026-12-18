@@ -61,8 +61,11 @@ export type Step = { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menu
 
 export interface Gap {
   design: string
-  react: string
+  /** Optional with mode "remove": React may draw nothing where the data is missing. */
+  react?: string
   reason: string
+  /** "remove" takes the design element out before capture so the frame reflows the way React does without that data; the default paints both sides grey. */
+  mode?: 'remove'
 }
 
 export const GAP_REASON = /#\d+/
@@ -276,15 +279,29 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   return undefined
 }
 
-/** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */
+/**
+ * The gap masks for one side: each selector's locator and how many elements it matched (it must be 1).
+ * On the design side a "remove" gap is taken out of the page here, after it is counted, so the frame
+ * reflows; it is reported with mode "remove" and no locator to paint.
+ */
 export async function gapMasks(page: Page, gaps: Gap[] | undefined, side: 'design' | 'react') {
-  const out: { locator: ReturnType<Page['locator']>; selector: string; count: number; reason: string }[] = []
+  const out: { locator?: ReturnType<Page['locator']>; selector: string; count: number; reason: string; mode?: 'remove' }[] = []
   for (const g of gaps ?? []) {
-    const locator = page.locator(g[side])
-    out.push({ locator, selector: g[side], count: await locator.count(), reason: g.reason })
+    const selector = g[side]
+    if (!selector) continue
+    const locator = page.locator(selector)
+    const count = await locator.count()
+    if (g.mode === 'remove' && side === 'design') {
+      if (count === 1) await locator.evaluate((el) => el.remove())
+      out.push({ selector, count, reason: g.reason, mode: 'remove' })
+    } else out.push({ locator, selector, count, reason: g.reason, mode: g.mode })
   }
+  if (side === 'design' && out.some((m) => m.mode === 'remove')) await page.waitForTimeout(100)
   return out
 }
+
+export const paintable = (masks: Awaited<ReturnType<typeof gapMasks>>) =>
+  masks.flatMap((m) => (m.locator && m.mode !== 'remove' ? [m.locator] : []))
 
 /**
  * A loading capture's wait: the page's own loading placeholder (aria-busy or a

@@ -183,8 +183,9 @@ if (!STATIC) {
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
       for (const g of e.gaps ?? []) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
-        if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
-        else if (/,/.test(g.design + g.react)) lines.push(`${what} lists several selectors; one mask covers one element group`)
+        if (g.mode !== undefined && g.mode !== 'remove') lines.push(`${what} has mode ${JSON.stringify(g.mode)}; the only mode is "remove"`)
+        if (!g.design || (!g.react && g.mode !== 'remove')) lines.push(`${what} needs a "design" and a "react" selector (only a "remove" gap may leave out "react")`)
+        else if (/,/.test(g.design + (g.react ?? ''))) lines.push(`${what} lists several selectors; one mask covers one element group`)
         if (!/#\d+/.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask (#2200 Qnn or its row)`)
       }
       const devices = e.devices ?? []
@@ -209,7 +210,7 @@ if (!STATIC) {
         for (const t of ['light', 'dark']) {
           const r = last.get(`${k}|${d}|${t}`)
           for (const m of r?.masks ?? []) {
-            maskLines.push(`${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched): ${m.reason}`)
+            maskLines.push(`${k} ${d} ${t} ${m.side}${m.mode === 'remove' ? ' removed' : ''} \`${m.selector}\` (${m.count} matched): ${m.reason}`)
             if (m.count !== 1) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` matched ${m.count} elements on the ${m.side} side; it must match exactly one`)
           }
           if (!r) lines.push(`${k} ${d} ${t}: no capture (see the run above)`)
@@ -223,7 +224,7 @@ if (!STATIC) {
   }
   if (lines.length) failures.push(`parity: ${lines.length}`)
   section(`3. Parity against the approved HTML (pass mark ${calibration.faithful})`, lines)
-  if (maskLines.length) section('3b. Gap masks (painted out on both sides; the verifier checks each reason)', maskLines)
+  if (maskLines.length) section('3b. Gaps (painted out on both sides, or removed from the design so it reflows; the verifier checks each reason)', maskLines)
 
   const sweepLines = []
   if (captures.length) {

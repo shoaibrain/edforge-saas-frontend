@@ -17,7 +17,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
-import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
+import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, paintable, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
 
@@ -33,7 +33,7 @@ for (const s of screens()) {
           const url = designUrl(s, d, theme, s.lang ?? 'en')
           await openDesign(design, url)
           const designMasks = await gapMasks(design, s.gaps, 'design')
-          const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
+          const designPng = await design.screenshot({ animations: 'disabled', mask: paintable(designMasks), maskColor: MASK_COLOR })
           await design.close()
 
           let openNote: string | undefined
@@ -48,8 +48,8 @@ for (const s of screens()) {
             throw e
           }
           const reactMasks = await gapMasks(page, s.gaps, 'react')
-          const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
-          const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, reason }) => ({ side, selector, count, reason }))
+          const reactPng = await page.screenshot({ animations: 'disabled', mask: paintable(reactMasks), maskColor: MASK_COLOR })
+          const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, reason, mode }) => ({ side, selector, count, reason, mode }))
 
           const tool = await context.newPage()
           const r = await tool.evaluate(composeDiff, [
