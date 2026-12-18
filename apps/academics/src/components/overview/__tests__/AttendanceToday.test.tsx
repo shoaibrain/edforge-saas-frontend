@@ -39,6 +39,8 @@ describe('Attendance today on a large school (the review big state)', () => {
     render(<AttendanceToday rows={rows} open asOf="10:20 AM" canRemind reminded={new Set()} onRemind={onRemind} onSeeWaiting={onSeeWaiting} />)
     expect(screen.queryByRole('list', { name: 'Attendance today' })).not.toBeInTheDocument()
     expect(screen.getByText(/57 of 64 classes/).closest('p')).toHaveTextContent('57 of 64 classes marked. 7 are still waiting. As of 10:20 AM')
+    expect(screen.getByTestId('figure-classesMarked')).toHaveAttribute('data-value', '57/64')
+    expect(screen.getByTestId('figure-classroomsDue')).toHaveAttribute('data-value', '64')
     fireEvent.click(screen.getByRole('button', { name: 'Remind all 7' }))
     expect(onRemind).toHaveBeenCalledWith(rows.slice(57))
     fireEvent.click(screen.getByRole('button', { name: 'See them' }))

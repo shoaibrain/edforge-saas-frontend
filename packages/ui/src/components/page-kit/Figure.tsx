@@ -1,8 +1,8 @@
 /**
  * A shared figure, marked for the figure-parity spec (S3-21): one
  * number shown in two places must be the same number. `name` is the
- * glossary word (owed, late, paidSoFar, students, classrooms, marked,
- * readyToPublish); `value` is the raw figure the text was formatted from,
+ * glossary word (owed, late, paidSoFar, students, classesMarked,
+ * readyToPublish, paymentsToday, classroomsDue); `value` is the raw figure the text was formatted from,
  * so a figure written "2.0 crore" on a phone and "NPR 2,00,00,000" on a
  * desktop still compares. No visual change.
  */

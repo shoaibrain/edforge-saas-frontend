@@ -14,6 +14,7 @@ import { formatSchoolDate, localDigits } from '@edforge/date-utils'
 import { csvCell } from '@edforge/ui/csv'
 import {
   Button,
+  Figure,
   DataTable,
   MobilePageFrame,
   PageHeader,
@@ -224,6 +225,7 @@ function ClassesTable({ c }: { c: Classes }) {
   const state: ListStateKind | null = shown.length === 0 ? 'filtered' : null
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
+  const due = rows.filter((r) => r.today !== null).length
   const students = rows.reduce((s, r) => s + r.students, 0)
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
@@ -237,12 +239,16 @@ function ClassesTable({ c }: { c: Classes }) {
         </div>
       )}
       <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
-        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.sections', { count: rows.length })} · {n(students)}{' '}
-        {t('classes.facts.students', { count: students })}
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.sections', { count: rows.length })} ·{' '}
+        <Figure name="students" value={students}>
+          {n(students)} {t('classes.facts.students', { count: students })}
+        </Figure>
         {!counselor && dayKnown && (
           <>
             {' · '}
-            {n(notMarked)} {t('classes.facts.notMarked')}
+            <Figure name="classesMarked" value={`${due - notMarked}/${due}`}>
+              {n(notMarked)} {t('classes.facts.notMarked')}
+            </Figure>
             {asOf && <span className="text-phone-footnote leading-4.5"> · {t('classes.facts.asOf', { time: asOf })}</span>}
           </>
         )}

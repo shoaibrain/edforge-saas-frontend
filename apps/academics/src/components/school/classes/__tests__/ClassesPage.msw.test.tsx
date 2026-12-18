@@ -97,6 +97,9 @@ describe('Classes (AC-07) over the review school', () => {
     expect(within(table).getByText('7 B')).toBeInTheDocument()
     expect(within(table).getAllByText('No class teacher').length).toBeGreaterThan(0)
     expect(screen.queryByRole('tab', { name: /Gradebook|Attendance/ })).not.toBeInTheDocument()
+    const students = screen.getByTestId('figure-students')
+    expect(students).toHaveTextContent(`${students.getAttribute('data-value')} students`)
+    expect(screen.getByTestId('figure-classesMarked').getAttribute('data-value')).toMatch(/^\d+\/\d+$/)
   })
 
   it('empty: the columns stay and the page offers to add grades and sections', async () => {

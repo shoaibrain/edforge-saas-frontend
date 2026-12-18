@@ -5,7 +5,7 @@
  * school gets the line and its two actions instead of the board.
  */
 import { Bell } from 'lucide-react'
-import { Button, Register, useIsPhone, type RegisterCell, type RegisterColumn, type RegisterRow } from '@edforge/ui'
+import { Button, Figure, Register, useIsPhone, type RegisterCell, type RegisterColumn, type RegisterRow } from '@edforge/ui'
 import { localDigits } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { gradeRank, gradeWord, sectionLetter, type ClassRow } from '../school/classes/classes-model'
@@ -63,7 +63,12 @@ export function AttendanceToday({ rows, open, closedName, asOf, canRemind, remin
         : t(waiting.length === 1 ? k('waitingOne') : k('waitingNamed'), { list: list.format(waiting.map(named)) })
   const lead = (
     <>
-      <b className="font-semibold text-[rgb(var(--text-primary))]">{t(k('count'), { marked: num(due.length - waiting.length), total: num(due.length) })}</b> {t(k('marked'))}
+      <Figure name="classroomsDue" value={due.length}>
+        <Figure name="classesMarked" value={`${due.length - waiting.length}/${due.length}`}>
+          <b className="font-semibold text-[rgb(var(--text-primary))]">{t(k('count'), { marked: num(due.length - waiting.length), total: num(due.length) })}</b>
+        </Figure>
+      </Figure>{' '}
+      {t(k('marked'))}
       {waitingText && ` ${waitingText}`}
       {asOf && (
         <>

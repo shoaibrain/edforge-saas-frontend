@@ -4,12 +4,15 @@
  * Serves the parity school through page.route (e2e/fixtures/scale.ts) and, at
  * phone, tablet and desktop width, reads every shared figure each surface
  * shows by its data-testid ("figure-<name>", raw value in data-value): owed,
- * late, paid so far, students, classrooms, the attendance sentence (marked,
- * classrooms taken), exams ready to publish, payments received today and
- * classrooms expected today (#1098). "Marked" is students marked of
- * the school's enrolled on Academics, Students and Classrooms › Attendance
- * alike (#976 QA P0-2). One figure has one value on
- * every surface that shows it (L-1, L-2, L-15, L-23).
+ * late, paid so far, students, classes marked today, exams ready to publish,
+ * payments received today and classes expected today (#1098). The figures are
+ * the approved screens' (AC-07 Classes, AC-15 Overview): "students" is the
+ * school's enrolled students on Students and on the Classes facts line;
+ * "classesMarked" is classes marked today of the classes due, the Overview's
+ * attendance sentence and the Classes facts line ("2 not marked") alike;
+ * "classroomsDue" is the classes expected today on Today and the Overview.
+ * One figure has one value on every surface that shows it (L-1, L-2, L-15,
+ * L-23).
  */
 
 import type { Page } from '@playwright/test'
@@ -26,8 +29,7 @@ type Size = keyof typeof VIEWPORTS
 
 /**
  * Every surface that shows a shared figure (Home's tile and its financial overview card both show owed).
- * Classrooms › Attendance folded into the Academics overview (S10-01); the Classrooms page's band shows
- * the classrooms taken today.
+ * The Academics overview carries the day's attendance sentence; Classes carries the facts line.
  */
 const SURFACES = ['/home', '/finance', '/finance/accounts', '/finance/invoices', '/academics', '/academics/students', '/academics/classrooms']
 
@@ -58,7 +60,7 @@ async function serveReadyExams(page: Page): Promise<void> {
 }
 
 /** Figures that must be read on at least two surfaces somewhere, or the parity check says nothing. */
-const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'readyToPublish', 'paymentsToday', 'classroomsDue']
+const MUST_COMPARE = ['owed', 'late', 'students', 'classesMarked', 'readyToPublish', 'paymentsToday', 'classroomsDue']
 
 const QUIET_MS = 2_000
 const CAP_MS = 20_000
