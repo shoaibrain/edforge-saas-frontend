@@ -7,7 +7,7 @@
  */
 
 import { createContext, useContext, useState, useEffect } from 'react'
-import { Outlet } from '@tanstack/react-router'
+import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
 import { Skeleton, Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -44,6 +44,8 @@ export default function ParentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { children, isLoading, error, refetch } = useParentChildren()
+  // Family Today shows every child at once; the picker is for the one-child pages.
+  const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
   const [activeChildId, setActiveChildId] = useState<string | null>(null)
 
   // Auto-select first child
@@ -91,9 +93,10 @@ export default function ParentPortalLayout() {
   return (
     <PortalRoleProvider value="Parent">
       <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId }}>
-        <div data-family-portal="true">
+        {/* Family Today is built on the shell kit; the other portal pages keep the older portal look until they are rebuilt. */}
+        <div data-family-portal={onToday ? undefined : 'true'}>
           {/* Child selector (shown when parent has multiple children) */}
-          {children.length > 1 && (
+          {children.length > 1 && !onToday && (
             <ChildSelector
               children={children}
               activeChildId={activeChildId}
