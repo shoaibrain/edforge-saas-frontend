@@ -620,7 +620,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
                             // (HQ QA, Students at 1280 beside Quick look).
                             <TableCell key={f.id} className="min-h-13 w-full max-w-0 px-3 py-2">
                               <span className="flex min-w-0 max-w-xs items-center gap-3">
-                                <Avatar personKind="student" personId={s.studentId} name={name} size="xs" />
+                                <Avatar decorative personKind="student" personId={s.studentId} name={name} size="md" />
                                 <span className="flex min-w-0 flex-col">
                                   <RowLink
                                     href={ql.href(s.studentId)}
