@@ -24,7 +24,7 @@ import {
   Skeleton,
   cn,
   useAccountBack,
-  useIsPhonePortrait,
+  useIsPhone,
   useTableUrlState,
   type ListSearch,
   type SheetFilter,
@@ -49,7 +49,7 @@ type T = (key: string, o?: Record<string, unknown>) => string
 export function CollectionsReport() {
   const { t, i18n } = useTranslation('payments')
   const navigate = useNavigate()
-  const phone = useIsPhonePortrait()
+  const phone = useIsPhone()
   const data = useCollectionsReport()
   const { num, vals } = useLocalNumbers()
   const k: T = (key, o) => t(`reportsPage.${key}`, vals(o))

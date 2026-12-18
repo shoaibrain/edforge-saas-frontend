@@ -5901,7 +5901,7 @@
       "title": "Collections report",
       "task": "F-10",
       "route": "/finance/reports",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {

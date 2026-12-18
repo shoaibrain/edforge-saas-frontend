@@ -318,6 +318,9 @@ describe('DataTable: a sheet with nothing to choose', () => {
     const { container } = render(<Pupils sheet={bare} />)
     expect(container.querySelector('[data-table-toolbar]')).toBeNull()
     expect(screen.getByRole('grid')).toBeInTheDocument()
+    // Its heads stick under the page's top, not under the 60px toolbar fallback.
+    const withVar = [...container.querySelectorAll<HTMLElement>('*')].find((el) => el.style.getPropertyValue('--ef-table-bar-h'))
+    expect(withVar?.style.getPropertyValue('--ef-table-bar-h')).toBe('0px')
   })
 
   it('keeps the toolbar when the sheet has a search', () => {

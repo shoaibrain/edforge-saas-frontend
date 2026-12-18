@@ -266,24 +266,34 @@ export function DataTable<Row>({
     action.run(picked, selection.scope);
   };
 
+  // A sheet with no search, filters, presets, view switch or ⋯ More draws no empty bar above its rows.
+  const bare =
+    sheet.search === false &&
+    !sheet.filters?.length &&
+    !sheet.presets &&
+    !(onView && !phone) &&
+    !more?.length &&
+    !selectable;
+
   // Sticky: the toolbar under the bar (the shell's scroll owner joins it to the bar's glass); the heads under the toolbar.
   const root = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = bar.current;
-    if (!el) return;
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      const h = `${el.offsetHeight}px`;
+    const setBarHeight = (h: string) => {
       root.current?.style.setProperty("--ef-table-bar-h", h);
       // The quick look and the record pane stick under the toolbar too.
       root.current
         ?.closest<HTMLElement>("[data-table-beside]")
         ?.style.setProperty("--ef-table-bar-h", h);
-    });
+    };
+    const el = bar.current;
+    // A bare table has no bar: its heads stick right under the page's top, not under a 60px fallback.
+    if (!el) return setBarHeight("0px");
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setBarHeight(`${el.offsetHeight}px`));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [phone]);
+  }, [phone, bare]);
 
   // The grid is one tab stop: the row in focus, and the rows' own controls are reached with →.
   const body = useRef<HTMLTableSectionElement>(null);
@@ -494,15 +504,6 @@ export function DataTable<Row>({
         }
       : null,
   );
-
-  // A sheet with no search, filters, presets, view switch or ⋯ More draws no empty bar above its rows.
-  const bare =
-    sheet.search === false &&
-    !sheet.filters?.length &&
-    !sheet.presets &&
-    !(onView && !phone) &&
-    !more?.length &&
-    !selectable;
 
   const toolbar = bare ? null : (
     <>
