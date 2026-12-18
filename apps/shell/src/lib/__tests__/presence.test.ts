@@ -109,4 +109,15 @@ describe('usePresenceHeartbeat (#1156)', () => {
     rerender({ enabled: true })
     expect(mockPut).toHaveBeenCalledTimes(1)
   })
+
+  it('sends one heartbeat when the effect mounts twice at once (StrictMode)', async () => {
+    let settle: (value: unknown) => void = () => {}
+    mockPut.mockReturnValueOnce(new Promise((resolve) => { settle = resolve }))
+    const first = renderHook(() => usePresenceHeartbeat(true))
+    first.unmount()
+    renderHook(() => usePresenceHeartbeat(true))
+    expect(mockPut).toHaveBeenCalledTimes(1)
+    settle({})
+    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1))
+  })
 })

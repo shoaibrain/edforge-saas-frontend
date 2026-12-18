@@ -18,12 +18,15 @@ export {
 export {
   SECTION_ATTENDANCE_KIND,
   reconcileSectionAttendance,
+  refreshSectionAttendance,
   sectionAttendanceSaveHandler,
   sortSectionAttendanceOutcomes,
   type SectionAttendanceAnswer,
+  type SectionAttendanceHandlerOptions,
   type SectionAttendanceOutcome,
   type SectionAttendancePayload,
   type SectionAttendanceRecord,
+  type SectionAttendanceVersion,
   type SortedSectionAttendance,
 } from './section-attendance'
 export {

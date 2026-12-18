@@ -82,7 +82,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
         {abilities.transition && (
           <button
             type="button"
-            className="mt-2 inline-flex h-10 items-center rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))]"
+            className="mt-2 inline-flex h-10 items-center rounded-xl bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))]"
             onClick={() => pending('rebuildResults', ['POST /academics/exams/:id/results/regenerate (B4)'], { everyClick: true })}
           >
             {k('failed.retry')}
@@ -269,7 +269,7 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
       actions={
         <>
           {canEdit && (
-            <button type="button" disabled={saving || (!changedConduct && !changedRemark)} onClick={() => void save()} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] disabled:opacity-50">
+            <button type="button" disabled={saving || (!changedConduct && !changedRemark)} onClick={() => void save()} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] disabled:opacity-50">
               {k('save')}
             </button>
           )}
