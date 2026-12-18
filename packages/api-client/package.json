@@ -10,6 +10,7 @@
     "./errors": "./src/errors.ts",
     "./idempotency": "./src/idempotency.ts",
     "./request-gate": "./src/request-gate.ts",
+    "./request-guard": "./src/request-guard.ts",
     "./rate-limit": "./src/rate-limit.ts",
     "./school-reads": "./src/school-reads/index.ts",
     "./save-queue": "./src/save-queue/index.ts",
