@@ -25,7 +25,7 @@ import { useBulkSectionRosters, useSections, flattenSectionPages } from '../../.
 import { blankEdit, changedByOthers, dirtyRows, editFromSaved, markRowState, markSheetDiff, notTakingEdit, type MarkEdit, type MarkPaper, type SavedScore } from '../../../lib/exams/marks'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import type { ScoreErrorCode } from '../../../lib/exams/score-errors'
-import { cleanOldDrafts, draftKey, readDraft, writeDraft } from './mark-draft'
+import { cleanOldDrafts, draftKey, readDraftEntry, savedSinceDraft, savedStamp, writeDraft } from './mark-draft'
 
 export interface UseMarkSheetOptions {
   ctx: ExamsContext
@@ -105,9 +105,22 @@ export function useMarkSheet({ ctx, exam, data, abilities, paper, grade, section
   // after a save, rows not typed since take the new saved value.
   const seedKey = `${paper?.examCourseId}|${grade}|${cursor ?? ''}`
   useEffect(() => {
-    if (!mp || !data.scores.isComplete) return
+    // Wait for the roster too: seeding before its rows arrive would mark the page seeded and drop the draft.
+    if (!mp || !data.scores.isComplete || !roster.data) return
     const fresh = seededFrom.current !== seedKey
-    const kept = fresh && draft ? readDraft(draft) : {}
+    const entry = fresh && draft ? readDraftEntry(draft) : null
+    const kept: Record<string, MarkEdit> = {}
+    const clashes: OtherSave[] = []
+    // A draft typed over a save the server has since replaced is not applied: both saves are shown to choose from.
+    for (const e of rows) {
+      const mine = entry?.edits[e.enrollmentId]
+      if (!entry || !mine) continue
+      const now = saved.get(e.enrollmentId)
+      if (dirtyRows({ [e.enrollmentId]: mine }, saved, mp).length === 0) continue
+      if (savedSinceDraft(entry, e.enrollmentId, now)) clashes.push({ enrollmentId: e.enrollmentId, theirs: editFromSaved(now, mp), mine, at: now?.updatedAt })
+      else kept[e.enrollmentId] = mine
+    }
+    if (clashes.length) setOthers((cur) => [...cur.filter((o) => !clashes.some((c) => c.enrollmentId === o.enrollmentId)), ...clashes])
     setEdits((cur) => {
       const dirty = fresh ? new Set<string>() : new Set(dirtyRows(cur, saved, mp))
       const next: Record<string, MarkEdit> = {}
@@ -118,16 +131,24 @@ export function useMarkSheet({ ctx, exam, data, abilities, paper, grade, section
     })
     seededFrom.current = seedKey
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mp is derived from paper, which seedKey names
-  }, [seedKey, rows, saved, data.scores.isComplete])
+  }, [seedKey, rows, saved, data.scores.isComplete, roster.data])
 
   const dirty = mp ? dirtyRows(edits, saved, mp) : []
   const dirtyKey = dirty.map((id) => `${id}:${JSON.stringify(edits[id])}`).join('|')
   useEffect(() => {
     if (!draft || !mp || !data.scores.isComplete) return
-    const merged = { ...readDraft(draft) }
-    for (const e of rows) delete merged[e.enrollmentId]
-    for (const id of dirty) merged[id] = edits[id]!
-    writeDraft(draft, merged)
+    const stored = readDraftEntry(draft)
+    const merged = { ...stored.edits }
+    const bases = { ...stored.bases }
+    for (const e of rows) {
+      delete merged[e.enrollmentId]
+      delete bases[e.enrollmentId]
+    }
+    for (const id of dirty) {
+      merged[id] = edits[id]!
+      bases[id] = savedStamp(saved.get(id))
+    }
+    writeDraft(draft, merged, bases)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dirtyKey names what changed
   }, [draft, dirtyKey, data.scores.isComplete])
 
@@ -183,9 +204,10 @@ export function useMarkSheet({ ctx, exam, data, abilities, paper, grade, section
       }
       setSavedAt(Date.now())
       if (draft) {
-        const merged = readDraft(draft)
+        const stored = readDraftEntry(draft)
+        const merged = { ...stored.edits }
         for (const id of keep) delete merged[id]
-        writeDraft(draft, merged)
+        writeDraft(draft, merged, stored.bases)
       }
     } finally {
       sendingRef.current = false

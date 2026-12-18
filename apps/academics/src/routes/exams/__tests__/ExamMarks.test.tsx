@@ -44,6 +44,7 @@ const schoolContext = vi.hoisted(() => ({ resolvedSettings: { timezone: 'Asia/Ka
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => schoolContext, onSchoolChange: () => () => undefined, navigateApp: vi.fn() }))
 
 import { ExamMarksModule } from '../$examId.marks'
+import { draftKey, writeDraft } from '../../../components/exams/marks/mark-draft'
 
 type Persona = 'lead' | 'parent'
 const ROLE: Record<Persona, [string, string, string[]]> = {
@@ -188,6 +189,32 @@ describe('Enter marks (AC-10)', () => {
     const line = await screen.findByText(/Someone else saved 40 \+ 10/, undefined, { timeout: 4000 })
     fireEvent.click(within(line).getByRole('button', { name: 'Keep 40 + 10' }))
     await waitFor(() => expect(theory).toHaveValue('40'))
+  })
+
+  it('does not lay a device draft over a newer server save: it shows both to choose from, and sends nothing', async () => {
+    const writes: string[] = []
+    scenario('conflict', [http.post('*/academics/exams/:examId/scores/*', ({ request }) => (writes.push(request.url), HttpResponse.json({ created: 0, failed: [] })))])
+    const first = fx.reviewUuid(80, GRADE_8[0]!.index + 1)
+    writeDraft(draftKey(EXAM, MARKS_PAPER.id, '8'), { [first]: { components: { theory: '20', practical: '5' } } }, { [first]: 'x0|1|25|0' })
+    renderAs('lead')
+    const theory = await cell('Theory', 0)
+    await waitFor(() => expect(theory).toHaveValue('30'))
+    const line = await screen.findByText(/Someone else saved 30 \+/, undefined, { timeout: 4000 })
+    expect(line).toHaveTextContent('20 + 5')
+    await new Promise((r) => setTimeout(r, 1300))
+    expect(writes).toHaveLength(0)
+    fireEvent.click(within(line).getByRole('button', { name: /Use 20 \+ 5/ }))
+    await waitFor(() => expect(theory).toHaveValue('20'))
+  })
+
+  it('lays a device draft typed after the last server save back over the sheet', async () => {
+    scenario('conflict')
+    const first = fx.reviewUuid(80, GRADE_8[0]!.index + 1)
+    writeDraft(draftKey(EXAM, MARKS_PAPER.id, '8'), { [first]: { components: { theory: '20', practical: '5' } } })
+    renderAs('lead')
+    const theory = await cell('Theory', 0)
+    await waitFor(() => expect(theory).toHaveValue('20'))
+    expect(screen.queryByText(/Someone else saved/)).not.toBeInTheDocument()
   })
 
   it('before the paper is sat: marks are not open yet, and nothing can be typed', async () => {
