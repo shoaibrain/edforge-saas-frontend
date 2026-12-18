@@ -62,6 +62,9 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
+const ConversationsPage = lazyRouteComponent(() => loadNamespaces('messages').then(() => import('./pages/messages/ConversationsPage')))
+const NotificationsPage = lazyRouteComponent(() => loadNamespaces('messages').then(() => import('./pages/messages/NotificationsPage')))
+const InboxPage = lazyRouteComponent(() => loadNamespaces('messages').then(() => import('./pages/messages/InboxPage')))
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
@@ -715,6 +718,23 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Messages from the school (gap 1, acadSystemMessages): every role's own notes; the page itself says when the switch is off.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: InboxPage,
+})
+
+const conversationsRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/messages/conversations', component: ConversationsPage })
+const conversationsNewRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/messages/conversations/new', component: ConversationsPage })
+const conversationRoute = createRoute({ getParentRoute: () => protectedRoute, path: '/messages/conversations/$conversationId', component: ConversationsPage })
+
+const messageNotificationsRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/notifications',
+  component: NotificationsPage,
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -932,6 +952,11 @@ const routeTree = rootRoute.addChildren([
     academicsYearRoute,
     academicsRoute,
     calendarRoute,
+    messagesRoute,
+    messageNotificationsRoute,
+    conversationsRoute,
+    conversationsNewRoute,
+    conversationRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

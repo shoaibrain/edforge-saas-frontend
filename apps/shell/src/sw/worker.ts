@@ -15,6 +15,7 @@ import {
   precacheUrls,
   runtimeName,
 } from './strategy'
+import { lockScreenOf } from './push'
 
 interface ExtendableEventLike {
   waitUntil(p: Promise<unknown>): void
@@ -29,6 +30,13 @@ interface MessageEventLike extends ExtendableEventLike {
 interface ClientLike {
   url: string
   navigate?(url: string): Promise<unknown>
+  focus?(): Promise<unknown>
+}
+interface PushEventLike extends ExtendableEventLike {
+  data: { text(): string } | null
+}
+interface NotificationEventLike extends ExtendableEventLike {
+  notification: { close(): void; data?: { url?: string } | null }
 }
 
 export interface WorkerScope {
@@ -36,11 +44,13 @@ export interface WorkerScope {
   caches: CacheStorage
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   skipWaiting(): Promise<void>
-  clients: { claim(): Promise<void>; matchAll(opts?: { type?: string }): Promise<readonly ClientLike[]> }
-  registration: { unregister(): Promise<boolean> }
+  clients: { claim(): Promise<void>; matchAll(opts?: { type?: string; includeUncontrolled?: boolean }): Promise<readonly ClientLike[]>; openWindow?(url: string): Promise<unknown> }
+  registration: { unregister(): Promise<boolean>; showNotification?(title: string, options?: object): Promise<void> }
   addEventListener(type: 'install' | 'activate', fn: (e: ExtendableEventLike) => void): void
   addEventListener(type: 'fetch', fn: (e: FetchEventLike) => void): void
   addEventListener(type: 'message', fn: (e: MessageEventLike) => void): void
+  addEventListener(type: 'push', fn: (e: PushEventLike) => void): void
+  addEventListener(type: 'notificationclick', fn: (e: NotificationEventLike) => void): void
 }
 
 export interface WorkerOptions {
@@ -92,6 +102,26 @@ export function startWorker(scope: WorkerScope, { build, kill = false }: WorkerO
         })(),
       )
     }
+  })
+
+  // Web push (acadMessagePrefs): the lock screen gets the title only; a tap opens the inbox.
+  scope.addEventListener('push', (event) => {
+    const { title, options } = lockScreenOf(event.data?.text())
+    event.waitUntil(scope.registration.showNotification?.(title, options) ?? Promise.resolve())
+  })
+
+  scope.addEventListener('notificationclick', (event) => {
+    event.notification.close()
+    const url = new URL(event.notification.data?.url || '/messages', scope.location.origin).href
+    event.waitUntil(
+      (async () => {
+        const open = (await scope.clients.matchAll({ type: 'window', includeUncontrolled: true })).find((c) => new URL(c.url).origin === scope.location.origin)
+        if (open?.navigate) {
+          await open.navigate(url)
+          await open.focus?.()
+        } else await scope.clients.openWindow?.(url)
+      })(),
+    )
   })
 
   scope.addEventListener('fetch', (event) => {

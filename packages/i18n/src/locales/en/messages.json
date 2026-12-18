@@ -1,0 +1,154 @@
+{
+  "inbox": {
+    "title": "Messages",
+    "titleStaff": "From the school",
+    "backToday": "Back to Today",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "newCount": "{{n}} new",
+    "markRead": "Mark as read",
+    "showBefore": "Show notes before {{date}}",
+    "openConversation": "Open the conversation",
+    "read": "Read",
+    "justRead": "Marked read as you opened it",
+    "failed": "Messages didn’t load",
+    "empty": {
+      "title": "Nothing from the school yet",
+      "parent": "When your child gets on the bus, when a notice goes out and when the school has news, the note lands here, on its time.",
+      "student": "Reminders, notices and your school’s news land here, on their time.",
+      "staff": "Reminders and notices from the school land here, on their time."
+    },
+    "off": {
+      "title": "The school shares its news another way",
+      "body": "Notes from the school don’t come through EdForge. The office can tell you how they reach families."
+    }
+  },
+  "category": {
+    "attendance": "Attendance",
+    "transport": "Bus",
+    "reminder": "Reminder",
+    "notice": "Notice",
+    "billing": "Fees",
+    "general": "From the school"
+  },
+  "bus": {
+    "headMorning": "{{route}} this morning",
+    "headAfternoon": "{{route}} this afternoon",
+    "theirStop": "{{stop}} · {{name}}’s stop",
+    "gotOnHere": "{{stop}} · {{name}} got on here at {{time}}",
+    "gotOffHere": "{{stop}} · {{name}} got off here at {{time}}",
+    "yourChild": "your child",
+    "noTrip": "{{route}} isn’t running right now.",
+    "unavailable": "The bus’s stops didn’t load. The note has what happened."
+  },
+  "notify": {
+    "title": "Notifications",
+    "back": "Settings",
+    "backInbox": "Messages",
+    "device": {
+      "headThis": "This device",
+      "headThisComputer": "This computer",
+      "showHere": "Show notifications here",
+      "on": "On for this device",
+      "off": "Off for this device",
+      "limit": "Each device is set on its own, up to 5.",
+      "blocked": "Notifications are blocked in this browser. Allow them in the site settings, then come back.",
+      "unsupported": "This browser can't show notifications. Notes still arrive in Messages.",
+      "unavailable": "Notifications aren't available from the school right now. Notes still arrive in Messages.",
+      "full": "You already have 5 devices on. Turn one off on that device, then try again.",
+      "failed": "That didn't work. Try again."
+    },
+    "all": {
+      "head": "On all your devices",
+      "notifications": "Notifications",
+      "notificationsBody": "Switch off to stop them on every device",
+      "quiet": "Quiet hours",
+      "quietBody": "Nothing buzzes between these times",
+      "to": "to",
+      "from": "From",
+      "until": "Until",
+      "quietNote": "School time. Notes that come in these hours still wait in Messages."
+    },
+    "kinds": {
+      "head": "What may buzz",
+      "attendance": "Attendance",
+      "transport": "Bus",
+      "reminder": "Reminders",
+      "notice": "Notices",
+      "billing": "Fees",
+      "general": "From the school",
+      "attendanceEx": "Marked late",
+      "transportEx": "On the bus",
+      "reminderEx": "Reminder",
+      "noticeEx": "New notice",
+      "billingEx": "Fees due",
+      "generalEx": "New message"
+    },
+    "preview": {
+      "head": "At the corner of your screen",
+      "headPhone": "On this phone's lock screen",
+      "empty": "Nothing would show here.",
+      "muted": "Kinds you turn off don't show here. Their notes stay in Messages.",
+      "titles": "Titles only.",
+      "titlesBody": "What a note says stays inside EdForge, behind your sign-in.",
+      "app": "EdForge"
+    },
+    "failed": "Notification settings didn't open",
+    "saveFailed": "That didn't save. Try again.",
+    "choose": "Choose what reaches you",
+    "entry": "Notifications"
+  },
+  "conv": {
+    "title": "Messages",
+    "head": "Conversations",
+    "new": "New",
+    "unread": "{{n}} unread",
+    "asOf": "As of",
+    "empty": {
+      "title": "No conversations yet",
+      "body": "Start one with a colleague, or a group for a class or a committee."
+    },
+    "pick": "Choose a conversation to read it.",
+    "people": "{{count}} people · {{names}} and you",
+    "direct": "Only you and {{name}}",
+    "you": "You",
+    "someone": "Someone",
+    "startedGroup": "{{name}} started this group on {{date}}. Messages are kept for 400 days.",
+    "kept": "Messages are kept for 400 days.",
+    "readUpTo": "Read up to here",
+    "readBy": "Read by",
+    "placeholder": "Message {{title}}",
+    "send": "Send",
+    "sending": "Sending",
+    "failed": "Didn't send",
+    "retry": "Retry",
+    "discard": "Discard",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel reply",
+    "earlier": "Show earlier messages",
+    "today": "Today",
+    "loadFailed": "Messages didn't open",
+    "threadFailed": "This conversation didn't open",
+    "noStaff": "This account has no staff record, so it can't send messages here.",
+    "back": "Messages",
+    "off": {
+      "title": "Staff messages aren't on for this school",
+      "body": "Notes from the school still arrive in the inbox."
+    },
+    "start": {
+      "head": "New conversation",
+      "to": "To",
+      "search": "Search colleagues",
+      "none": "No colleague by that name",
+      "failed": "Colleagues didn't load.",
+      "group": "Group name",
+      "groupHint": "Name the group",
+      "first": "Message",
+      "go": "Start",
+      "chosen": "{{n}} chosen",
+      "remove": "Remove {{name}}",
+      "failedStart": "That didn't start. Try again."
+    }
+  }
+}

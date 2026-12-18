@@ -115,7 +115,8 @@
     "school-overview": "विद्यालय प्रोफाइल",
     "academics-setup": "विद्यालय सेटअप",
     "school-attendance": "हाजिरी नीति",
-    "agreements": "सम्झौताहरू"
+    "agreements": "सम्झौताहरू",
+    "messages": "सन्देश"
   },
   "group": {
     "main": "मुख्य",
@@ -131,7 +132,8 @@
     "organization": "संस्था",
     "activity": "गतिविधि",
     "setup": "सेटअप",
-    "also-finance": "वित्तमा थप"
+    "also-finance": "वित्तमा थप",
+    "messages": "सन्देश"
   },
   "module": {
     "home": "आज",
@@ -271,7 +273,8 @@
     "grades": "नतिजा",
     "schedule": "तालिका",
     "paymentPlans": "भुक्तानी योजना",
-    "feeSetup": "शुल्क सेटअप"
+    "feeSetup": "शुल्क सेटअप",
+    "messages": "सन्देश"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",

@@ -85,7 +85,7 @@ describe('accountant: Finance is their places', () => {
   it('lists Today, Payments, Invoices, Accounts, Payment plans and Fee setup, then Calendar and Settings', () => {
     const { kind, items } = wide('/finance/payments', user)
     expect(kind).toBe('places')
-    expect(items).toEqual(['home', 'payments', 'invoices', 'accounts', 'finance:payment-plans', 'finance:fee-setup', 'calendar', 'settings'])
+    expect(items).toEqual(['home', 'payments', 'invoices', 'accounts', 'finance:payment-plans', 'finance:fee-setup', 'messages', 'calendar', 'settings'])
   })
 
   it.each([

@@ -92,8 +92,8 @@ installRateLimitBackoff(api)
 // REQUEST INTERCEPTOR — JWT + tenant + correlation ID + role context
 // ============================================================================
 
-// Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
-const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
+// Only the academics service reads X-Role-Context (it also serves /messages); the other services' CORS preflights refuse it.
+const ACADEMICS_URL = /^\/?(academics|messages)(\/|\?|$)/
 
 /**
  * The token and tenant go only to the API: a request whose URL, as the

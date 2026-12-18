@@ -343,8 +343,8 @@ async function getWorkspaceSettings(tenantId: string): Promise<WorkspaceSettings
  * regional display settings (currency, calendar, locale) for non-admins.
  * GET /tenants/my/settings
  */
-async function getMyWorkspaceSettings(): Promise<WorkspaceSettings> {
-  return apiGet<WorkspaceSettings>('/tenants/my/settings')
+async function getMyWorkspaceSettings(): Promise<WorkspaceSettings & { featureSwitches?: unknown }> {
+  return apiGet<WorkspaceSettings & { featureSwitches?: unknown }>('/tenants/my/settings', { include: 'switches' })
 }
 
 /**

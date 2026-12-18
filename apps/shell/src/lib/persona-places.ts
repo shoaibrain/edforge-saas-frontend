@@ -19,7 +19,7 @@
  */
 import type { LucideIcon } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
-import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, MessageSquareText, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { basePersona, type PhonePersona, type PortalPersona } from './phone-persona'
 
@@ -56,6 +56,8 @@ export interface PlaceDef {
   permission?: NavItem['permission']
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
+  /** The tenant feature switch the place waits on. */
+  feature?: NavItem['feature']
   /** A place counted on its own (the teacher's Classrooms, the accountant's Accounts). */
   count?: CountKey
   /** A Level 1 module place: its badge is the module's lead count (§4.5). */
@@ -104,8 +106,8 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
 
 /**
  * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
- * Calendar). Messages is left out: the family inbox is not in V1 (errata
- * E-6), and a place with nowhere to go is not drawn. A family's Today is
+ * Calendar). Messages shows while the school's messages are switched on
+ * (acadSystemMessages); a place with nowhere to go is not drawn. A family's Today is
  * the family overview; its other pages (grades, attendance, schedule) open
  * from there and keep Today lit. A student's places are their own pages.
  */
@@ -113,6 +115,7 @@ export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   parent: [
     { id: 'home', labelKey: 'today', href: '/parent-portal', icon: Home, glyph: 'today', permission: { action: 'view', resource: 'parent-portal' } },
     { id: 'fees', labelKey: 'fees', href: '/parent-portal/fees', icon: Wallet, glyph: 'fees', permission: { action: 'view', resource: 'parent-portal:fees' } },
+    { id: 'messages', labelKey: 'messages', href: '/messages', icon: MessageSquareText, glyph: 'messages', feature: 'acadSystemMessages' },
     CALENDAR,
   ],
   student: [
@@ -205,14 +208,17 @@ export function moduleOfPath(pathname: string): DockModule | null {
 const SETTINGS: PlaceDef = { id: 'settings', labelKey: 'settings', wideLabelKey: 'sidebar.settings', href: '/settings', icon: Settings, glyph: 'settings', permission: { action: 'view', resource: 'settings' } }
 
 /** What the rail and the sidebar add under Level 1 (the dock has the account circle instead). */
+/** Staff conversations (gap 2): a place on the rail and the sidebar while acadConversations is on; a phone reaches it from Today. */
+const STAFF_MESSAGES: PlaceDef = { id: 'messages', labelKey: 'messages', wideLabelKey: 'sidebar.messages', href: '/messages/conversations', owns: ['/messages'], icon: MessageSquareText, glyph: 'messages', feature: 'acadConversations' }
+
 const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
-  admin: [CALENDAR, SETTINGS],
-  principal: [CALENDAR, SETTINGS],
-  vp: [SETTINGS],
-  staff: [SETTINGS],
+  admin: [STAFF_MESSAGES, CALENDAR, SETTINGS],
+  principal: [STAFF_MESSAGES, CALENDAR, SETTINGS],
+  vp: [STAFF_MESSAGES, SETTINGS],
+  staff: [STAFF_MESSAGES, SETTINGS],
   // The teacher's Calendar is one of their places.
-  teacher: [SETTINGS],
-  accountant: [CALENDAR, SETTINGS],
+  teacher: [STAFF_MESSAGES, SETTINGS],
+  accountant: [STAFF_MESSAGES, CALENDAR, SETTINGS],
 }
 
 /** Finance's sidebar-only pages (the kit's `more`): Payment plans, and Fee setup for those who set fees. Reports waits for its page. */
@@ -232,6 +238,7 @@ function toNavItem(def: PlaceDef, wide: boolean): NavItem {
     permission: def.permission,
     requiresActiveSchool: def.requiresActiveSchool,
     requiresSchoolFeature: def.requiresSchoolFeature,
+    feature: def.feature,
   }
 }
 

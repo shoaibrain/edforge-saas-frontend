@@ -19,6 +19,7 @@ import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
 import { mapApiAcademicYear, tenantService } from '../services/tenant.service'
 import { currentAcademicYearKey, getCurrentAcademicYear } from '../services/home.service'
+import { buildTimeSwitches, featureSwitchesKey, isFeatureKey, type FeatureSwitches } from '@edforge/api-client/features'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
@@ -110,6 +111,14 @@ const ShellContext = createContext<ShellContextValue | null>(null)
 
 interface ShellProviderProps {
   children: ReactNode
+}
+
+function switchesOf(raw: unknown): FeatureSwitches {
+  const out: FeatureSwitches = {}
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [key, value] of Object.entries(raw)) if (isFeatureKey(key) && typeof value === 'boolean') out[key] = value
+  }
+  return out
 }
 
 export function ShellProvider({ children }: ShellProviderProps) {
@@ -292,7 +301,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
     isSuccess: isMyRegionalSettingsSuccess,
   } = useQuery({
     queryKey: ['myWorkspaceSettings', user?.tenantId],
-    queryFn: () => tenantService.getMyWorkspaceSettings(),
+    queryFn: async () => {
+      const settings = await tenantService.getMyWorkspaceSettings()
+      queryClient.setQueryData(featureSwitchesKey(), buildTimeSwitches() ?? switchesOf(settings.featureSwitches))
+      return settings
+    },
     enabled: isAuthenticated && !!user?.tenantId && !isTenantAdmin,
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes

@@ -46,15 +46,15 @@ describe('wideNavGroups: the rail and the sidebar', () => {
   it('admin, principal and teacher: their places, then Calendar and Settings below a rule', () => {
     expect(wide('admin')).toEqual([
       ['places', ['/home', '/academics', '/people', '/finance']],
-      ['more', ['/calendar', '/settings']],
+      ['more', ['/messages/conversations', '/calendar', '/settings']],
     ])
     expect(wide('principal')).toEqual([
       ['places', ['/home', '/academics', '/people']],
-      ['more', ['/calendar', '/settings']],
+      ['more', ['/messages/conversations', '/calendar', '/settings']],
     ])
     expect(wide('teacher')).toEqual([
       ['places', ['/home', '/academics/classrooms', '/academics/students', '/calendar']],
-      ['more', ['/settings']],
+      ['more', ['/messages/conversations', '/settings']],
     ])
     expect(wideNavGroups('admin').find((g) => g.id === 'more')?.separated).toBe(true)
   })
@@ -62,7 +62,7 @@ describe('wideNavGroups: the rail and the sidebar', () => {
   it("accountant: their places with Finance's Payment plans and Fee setup under them, then Calendar and Settings", () => {
     expect(wide('accountant')).toEqual([
       ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts', '/finance/agreements', '/finance/configuration/fee-structures']],
-      ['more', ['/calendar', '/settings']],
+      ['more', ['/messages/conversations', '/calendar', '/settings']],
     ])
     expect(wideNavGroups('accountant').some((g) => g.label)).toBe(false)
   })
@@ -76,6 +76,7 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       invoices: 'phoneTabs.invoices',
       'finance:payment-plans': 'phoneTabs.paymentPlans',
       'finance:fee-setup': 'phoneTabs.feeSetup',
+      messages: 'sidebar.messages',
       calendar: 'sidebar.calendar',
       settings: 'sidebar.settings',
     })

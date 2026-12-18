@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   path: '/home',
   search: {} as Record<string, unknown>,
   hidden: [] as string[],
+  features: [] as string[],
   counts: {} as Record<string, number | undefined>,
   canGoBack: false,
 }))
@@ -48,10 +49,13 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({
-  useSecureNavGroups: (groups: Array<{ items: Array<{ id: string }> }>) =>
-    groups.map((g) => ({ ...g, items: g.items.filter((i) => !state.hidden.includes(i.id)) })).filter((g) => g.items.length > 0),
+  useSecureNavGroups: (groups: Array<{ items: Array<{ id: string; feature?: string }> }>) =>
+    groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => !state.hidden.includes(i.id) && (!i.feature || state.features.includes(i.feature))) }))
+      .filter((g) => g.items.length > 0),
 }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+vi.mock('../../../hooks/useMessagesUnread', () => ({ useMessagesUnread: () => 0 }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
@@ -71,7 +75,7 @@ const STUDENT = { userId: 'u-3', name: 'Sita Student', displayName: 'Sita Studen
 let chrome: PhoneChromeHandle | null = null
 
 function at(path: string, user: Record<string, unknown> = ADMIN, extra: Partial<typeof state> = {}) {
-  Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, canGoBack: false }, extra)
+  Object.assign(state, { path, user, search: {}, hidden: [], features: [], counts: {}, canGoBack: false }, extra)
 }
 
 function renderDock(device: DockDevice = 'phone') {
@@ -557,6 +561,14 @@ describe('Students and parents', () => {
     expect(screen.getByRole('button', { name: 'Your account, Pooja Parent' })).toBeInTheDocument()
     expect(row()).toHaveAttribute('data-dock', 'portal')
     unregister()
+  })
+
+  it('a parent with family messages switched on: Today, Fees, Messages, Calendar', () => {
+    at('/messages', PARENT, { features: ['acadSystemMessages'] })
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(linkNames(dock)).toEqual(['Today', 'Fees', 'Messages', 'Calendar'])
+    expect(within(dock).getByRole('link', { name: 'Messages' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('a student: Today, Grades, Attendance, Schedule, with you', () => {

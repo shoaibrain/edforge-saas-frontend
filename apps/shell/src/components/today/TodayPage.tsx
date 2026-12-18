@@ -17,7 +17,7 @@
  */
 import type { ReactNode } from 'react'
 import { isSchoolLead, useAcadFlag, usePermissionCheck } from '@edforge/abac'
-import { GroupedList, ListRow, MobilePageFrame, OfflineBanner, OverviewPanel, useBreakpoint } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, OfflineBanner, OverviewPanel, useBreakpoint, useMediaQuery } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { useAuthStore } from '../../stores/auth.store'
@@ -34,6 +34,7 @@ import { useNum } from '../home/phone/hooks'
 import { useAccountantToday, useLeaderToday, useTeacherToday, type AccountantContent, type LeaderContent, type TeacherContent } from './useTodayContent'
 import { DayPanel, NeedsPanel, TodayBand, TodayFrame } from './WideToday'
 import { PaymentStrip, PeriodStrip } from './TodayStrips'
+import { MessagesRow } from './MessagesRow'
 import { FollowUpSection } from './FollowUp'
 import { RemindersSection } from './Reminders'
 import { RoutinesSection } from './Routines'
@@ -172,6 +173,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
   if (lead) content.push(['lead', lead])
   if (teach) content.push(['teach', teach])
   if (money) content.push(['money', money])
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const merged: MergedToday = mergeToday(content, { tiles: phone ? 'keep' : 'drop' })
   const readOnly: readonly DeckId[] = lead?.readOnly ?? []
 
@@ -188,6 +190,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
           <NeedsYou rows={merged.needs} />
           {lead && byGrade.length > 0 && <ByGrade grades={byGrade} phone />}
           {followUp && <FollowUpSection schoolId={schoolId} absent={followUp.absent} phone />}
+          <MessagesRow phone />
           {remindersOn && <RemindersSection schoolId={schoolId} phone />}
           {routinesOn && <RoutinesSection schoolId={schoolId} phone />}
           {yourDay && <DayList title={t('todayPage.yourClasses')} items={yourDay} />}
@@ -205,6 +208,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
   const sections = [
     lead && byGrade.length > 0 ? <ByGrade key="grades" grades={byGrade} phone={false} /> : null,
     followUp ? <FollowUpSection key="follow-up" schoolId={schoolId} absent={followUp.absent} phone={false} /> : null,
+    touch ? <MessagesRow key="messages" phone={false} /> : null,
     remindersOn ? <RemindersSection key="reminders" schoolId={schoolId} phone={false} /> : null,
     routinesOn ? <RoutinesSection key="routines" schoolId={schoolId} phone={false} /> : null,
     yourDay ? <DayPanel key="classes" title={t('todayPage.yourClasses')} items={yourDay} /> : null,
