@@ -376,7 +376,7 @@ export * from './components/scheduling'
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
-export { StatusPill, type StatusPillProps, type StatusPillVariant } from './components/StatusPill'
+export { StatusWord, type StatusWordProps, type StatusWordTone } from './components/StatusWord'
 export { StatStrip, type StatStripProps, type StatStripItem } from './components/StatStrip'
 export {
   StatBand,

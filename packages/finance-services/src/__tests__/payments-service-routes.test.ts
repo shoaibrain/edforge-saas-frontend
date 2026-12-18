@@ -30,6 +30,7 @@ import {
   recordManualPayment,
   getFamilyOpenInvoices,
   voidPayment,
+  setChequeClearance,
   createRefund,
   downloadReceiptPdf,
 } from '../services/payments.service'
@@ -130,6 +131,14 @@ describe('payments.service route shapes', () => {
     expect(mockApiPost).toHaveBeenCalledWith(
       `/finance/schools/${SCHOOL}/payments/${PAYMENT}/void`,
       {},
+    )
+  })
+
+  it('setChequeClearance → POST .../payments/:paymentId/clearance (#1505)', async () => {
+    await setChequeClearance(SCHOOL, PAYMENT, { outcome: 'bounced', reason: 'Insufficient funds' })
+    expect(mockApiPost).toHaveBeenCalledWith(
+      `/finance/schools/${SCHOOL}/payments/${PAYMENT}/clearance`,
+      { outcome: 'bounced', reason: 'Insufficient funds' },
     )
   })
 

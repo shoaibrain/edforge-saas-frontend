@@ -25,7 +25,7 @@ function getInitialsBgColor(name: string): string {
     'bg-[rgb(var(--state-success-fg))]',
     'bg-[rgb(var(--state-warning-fg))]',
     'bg-[rgb(var(--state-danger-fg))]',
-    'bg-[rgb(var(--action-primary-bg))]',
+    'bg-[rgb(var(--tint))]',
     'bg-[rgb(var(--action-secondary-fg))]',
     'bg-[rgb(var(--state-info-fg))]',
     'bg-[rgb(var(--state-success-fg))]',
@@ -44,7 +44,7 @@ export function UserAvatar({ userId, userName, role = 'student', size = 'md', cl
     return (
       <div
         // allow-presentation-style: avatar font-size scales with the px size prop
-        className={`inline-flex items-center justify-center rounded-full text-[rgb(var(--action-primary-fg))] font-medium flex-shrink-0 ${getInitialsBgColor(userName)} ${className}`}
+        className={`inline-flex items-center justify-center rounded-full text-[rgb(var(--on-tint))] font-medium flex-shrink-0 ${getInitialsBgColor(userName)} ${className}`}
         style={{ width: px, height: px, fontSize: px * 0.4 }}
         aria-label={userName}
       >

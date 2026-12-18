@@ -17,7 +17,7 @@ import { cancelRefusal, financeErrorMessage } from '../../../lib/finance-error-m
 export function DraftNotice({ text, invoice }: { text: string; invoice: { id: string; invoiceNumber: string } }) {
   const { t } = useTranslation('payments')
   return (
-    <div role="note" className="flex gap-3 rounded-2xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">
+    <div role="note" className="flex gap-3 rounded-2xl bg-[rgb(var(--area-finance-soft))] px-4 py-3 text-sm text-[rgb(var(--area-finance-ink))]">
       <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
       <p>
         <b>{text}</b>{' '}

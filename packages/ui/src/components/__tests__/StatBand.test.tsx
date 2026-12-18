@@ -70,15 +70,14 @@ describe('StatBand', () => {
     expect(screen.getByText('+6')).toBeTruthy()
   })
 
-  it('renders the status pill by composing StatusPill', () => {
+  it('renders the status pill by composing StatusWord', () => {
     render(
       <StatBand
         metrics={[{ label: 'At-risk', value: '20', state: 'critical', pill: { tone: 'critical', text: '20 critical' } }]}
       />,
     )
-    // StatusPill renders a bordered span with the danger tokens.
     const pill = screen.getByText('20 critical')
-    expect(pill.className).toContain('border')
+    expect(pill).toHaveAttribute('data-tone', 'danger')
     expect(pill.className).toContain('state-danger-fg')
   })
 
