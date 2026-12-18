@@ -5,9 +5,10 @@
  * (finance's `.f-err`): a `state-danger-bg` band with the step on its right.
  */
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
-import { CircleAlert, TriangleAlert } from 'lucide-react'
+import { CircleAlert, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
+import { stateButton } from './state-button'
 
 export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /** What did not open: "Students couldn't load". */
@@ -15,13 +16,23 @@ export interface ErrorStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   description?: ReactNode
   /** The buttons: Try again first. */
   action?: ReactNode
+  /** Draws the one Try again button when no `action` is given. */
+  onRetry?: () => void
   /** `card` (default) and `page` draw the card; `inline` the band inside a page whose other parts loaded. */
   size?: 'inline' | 'card' | 'page'
 }
 
 export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
-  ({ className, title, description, action, size = 'card', ...props }, ref) => {
+  ({ className, title, description, action, onRetry, size = 'card', ...props }, ref) => {
     const { t } = useTranslation('common')
+    const buttons =
+      action ??
+      (onRetry ? (
+        <button type="button" className={size === 'inline' ? stateButton.plain : stateButton.gray} onClick={onRetry}>
+          <RefreshCw aria-hidden="true" />
+          {t('states.tryAgain', { defaultValue: 'Try again' })}
+        </button>
+      ) : null)
     if (size === 'inline') {
       return (
         <div
@@ -38,7 +49,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
             <p className="m-0 font-semibold">{title ?? t('states.error.title', { defaultValue: "This page couldn't open" })}</p>
             {description ? <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{description}</div> : null}
           </div>
-          {action ? <div className="flex flex-none items-center gap-2">{action}</div> : null}
+          {buttons ? <div className="flex flex-none items-center gap-2">{buttons}</div> : null}
         </div>
       )
     }
@@ -70,7 +81,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
                 defaultValue: "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
               })}
           </div>
-          {action ? <div className="mt-1 flex flex-wrap items-center gap-2">{action}</div> : null}
+          {buttons ? <div className="mt-1 flex flex-wrap items-center gap-2">{buttons}</div> : null}
         </div>
       </div>
     )

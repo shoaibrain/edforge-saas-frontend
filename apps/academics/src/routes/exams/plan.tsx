@@ -15,7 +15,7 @@ export function ExamPlanPage() {
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view)
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
-  if (!ctx.perms.create) return <NoAccess title={t('noAccess.planExams')} />
+  if (!ctx.perms.create) return <NoAccess title={t('noAccess.planExams')} who={t('noAccess.examsWho')} />
   if (ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || year.isLoading) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
   return <PlanYearPage ctx={ctx} yearExams={year.data?.items ?? []} />
 }

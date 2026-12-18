@@ -18,7 +18,6 @@ import { useTranslation } from '@edforge/i18n'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  RefreshCw,
   User,
   GraduationCap,
   Users,
@@ -26,7 +25,7 @@ import {
   IdCard,
   FolderOpen,
 } from 'lucide-react'
-import { Button, MobilePageFrame, NoAccess, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
+import { ErrorState, MobilePageFrame, NoAccess, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useCurrentAcademicYear, useDeleteStudent, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { canReEnroll, statusGroup } from '../../lib/school/students'
@@ -117,33 +116,6 @@ function ProfileLoadingState() {
         <div className="min-h-128 pt-6">
           <OverviewTabSkeleton />
         </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// ERROR STATE
-// ============================================================================
-
-function ProfileErrorState({ onRetry }: { onRetry: () => void }) {
-  const { t } = useTranslation('academics')
-  return (
-    <div className="min-h-[60vh] flex items-center justify-center px-6">
-      <div className="text-center max-w-md">
-        <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] flex items-center justify-center">
-          <User className="w-7 h-7 text-[rgb(var(--state-danger-fg))]" />
-        </div>
-        <h2 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">
-          {t('error.failedToLoad')}
-        </h2>
-        <p className="text-[rgb(var(--text-secondary))] mb-6">
-          {t('error.failedToLoadDescription')}
-        </p>
-        <Button onClick={onRetry} variant="outline">
-          <RefreshCw className="w-4 h-4 mr-2" />
-          {t('error.retry')}
-        </Button>
       </div>
     </div>
   )
@@ -241,7 +213,11 @@ export function StudentProfilePage() {
         <NoAccess title={t('noAccess.studentProfile')} who={t('noAccess.studentProfileWho')} />
       )
     }
-    return <ProfileErrorState onRetry={() => refetch()} />
+    return (
+      <div className="px-4 py-6 sm:px-6">
+        <ErrorState size="page" title={t('error.recordFailed')} onRetry={() => void refetch()} />
+      </div>
+    )
   }
 
   // No data

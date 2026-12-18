@@ -110,6 +110,14 @@ describe('ErrorState and RouteError', () => {
     log.mockRestore()
   })
 
+  it('draws the one Try again for onRetry', () => {
+    const retry = vi.fn()
+    render(<ErrorState size="page" title="This student's record couldn't open" onRetry={retry} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing you entered was lost.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
   it('draws the danger tile from state tokens', () => {
     render(<ErrorState title="Students couldn't load" />)
     const tile = screen.getByRole('alert').querySelector('[aria-hidden="true"]')!
@@ -140,6 +148,31 @@ describe('NoAccess', () => {
     expect(screen.getByText('Your school admin can give you access.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     expect(document.body.textContent).not.toMatch(/403|permission/i)
+  })
+
+  it('goes back through the app router on a plain click and leaves a new-tab click to the browser', () => {
+    const heard = vi.fn((e: Event) => e.preventDefault())
+    window.addEventListener('edforge:navigate', heard)
+    render(<NoAccess />)
+    const link = screen.getByRole('link', { name: 'Back to Today' })
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
+    link.dispatchEvent(plain)
+    const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true })
+    link.dispatchEvent(newTab)
+    window.removeEventListener('edforge:navigate', heard)
+    expect(plain.defaultPrevented).toBe(true)
+    expect(heard).toHaveBeenCalledTimes(1)
+    expect((heard.mock.calls[0]![0] as CustomEvent<{ to: string }>).detail.to).toBe('/home')
+    expect(newTab.defaultPrevented).toBe(false)
+  })
+
+  it('calls the given way back instead, still as a link', () => {
+    const onClick = vi.fn()
+    render(<NoAccess back={{ label: 'Back to the family portal', href: '/parent-portal', onClick }} />)
+    const link = screen.getByRole('link', { name: 'Back to the family portal' })
+    expect(link).toHaveAttribute('href', '/parent-portal')
+    fireEvent.click(link)
+    expect(onClick).toHaveBeenCalledTimes(1)
   })
 
   it('says it in Nepali', async () => {

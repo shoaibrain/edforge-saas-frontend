@@ -43,9 +43,8 @@
     "documents": "Documents"
   },
   "error": {
-    "failedToLoad": "Failed to Load Profile",
-    "failedToLoadDescription": "We couldn't load this student's profile. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "recordFailed": "This student's record couldn't open"
   },
   "status": {
     "active": "Active",
@@ -2418,8 +2417,8 @@
         "retry": "Try again"
       },
       "refused": {
-        "title": "Exams are not turned on for your role yet",
-        "body": "Ask EdForge to grant exam permissions for your role. Nothing is wrong with your school's data."
+        "title": "Exams are run by teaching staff",
+        "body": "Your school admin can give you access."
       },
       "selection": {
         "label": "Selected exams",
@@ -7333,9 +7332,11 @@
   },
   "noAccess": {
     "editExam": "You can't edit this exam",
-    "planExams": "You can't plan exams",
-    "addExam": "You can't add exams",
+    "planExams": "Exams are planned by the principal's office",
     "studentProfile": "You can't open this student's profile",
-    "studentProfileWho": "This student may not be in your classes. Your school admin can give you access."
+    "studentProfileWho": "This student may not be in your classes. Your school admin can give you access.",
+    "examsWho": "Ask the principal or the exam coordinator.",
+    "exam": "This exam is for teaching staff",
+    "examWho": "Your school admin can give you access."
   }
 }

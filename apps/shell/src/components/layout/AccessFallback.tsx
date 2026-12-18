@@ -1,25 +1,24 @@
 /**
  * Fallback for a permission-gated route. The gate refused: the one no-access
- * pattern, naming the area, who can grant it and one way back (a student or a
- * parent goes back to their portal). When the user's profile (and so their
+ * pattern under the screen's title, in the reviewed screen's words (what it
+ * is for, who can help), and Back to Today. When the user's profile (and so their
  * school roles) failed to load, the gate cannot know the answer: show a retry
  * instead of telling a permitted user they are denied.
  */
 
+import { useRouterState } from '@tanstack/react-router'
 import { RefreshCw } from 'lucide-react'
-import { Button, ErrorState, NoAccess } from '@edforge/ui'
+import { Button, ErrorState, NoAccess, PageHero } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useShell } from '../../lib/shell-context'
-import { useAuthStore } from '../../stores/auth.store'
-import { useAppStore } from '../../stores/app.store'
+import { SCREEN_TITLES, academicsScreen } from './academics-screen'
 
 export type GatedArea = 'academics' | 'finance' | 'people'
 
 export function AccessFallback({ area }: { area: GatedArea }) {
   const { profileLoadFailed, retryProfileLoad } = useShell()
   const { t } = useTranslation('errors')
-  const user = useAuthStore((s) => s.user)
-  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   if (profileLoadFailed) {
     return (
@@ -39,13 +38,13 @@ export function AccessFallback({ area }: { area: GatedArea }) {
     )
   }
 
-  const role = activeSchoolId ? user?.assignments?.[activeSchoolId] : null
-  const back =
-    role === 'Student'
-      ? { href: '/student-portal/grades', label: t('accessDenied.backMyPortal') }
-      : role === 'Parent'
-        ? { href: '/parent-portal', label: t('accessDenied.backFamilyPortal') }
-        : undefined
-
-  return <NoAccess title={t(`accessDenied.${area}`)} who={t('accessDenied.who')} back={back} />
+  const screen = area === 'academics' ? academicsScreen(pathname) : null
+  if (!screen) return <NoAccess title={t(`accessDenied.${area}`)} who={t('accessDenied.who')} />
+  const page = SCREEN_TITLES.has(screen) ? t(`accessDenied.screens.${screen}.page`) : null
+  return (
+    <div className="flex flex-col p-6 max-sm:px-4">
+      {page && <PageHero variant="page" title={page} />}
+      <NoAccess level={page ? 2 : 1} title={t(`accessDenied.screens.${screen}.title`)} who={t(`accessDenied.screens.${screen}.who`)} />
+    </div>
+  )
 }

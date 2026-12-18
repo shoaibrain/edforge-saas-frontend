@@ -49,7 +49,7 @@ export function ExamDetailPage() {
   )
 
   if (!ctx.perms.view || readApiError(examQuery.error).status === 403) {
-    return <NoAccess title={t('examModule.list.refused.title')} who={t('examModule.list.refused.body')} />
+    return <NoAccess title={t('noAccess.exam')} who={t('noAccess.examWho')} />
   }
   if (examQuery.isLoading) return <LoadingState className="py-24" label={t('examModule.detail.loading')} />
   if (!exam) return <div className="p-6"><EmptyState title={t('examModule.detail.notFoundTitle')} description={t('examModule.detail.notFoundDescription')} /></div>
