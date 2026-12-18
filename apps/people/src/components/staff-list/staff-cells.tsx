@@ -56,6 +56,7 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
 }
 
 const FAINT = 'text-[rgb(var(--text-tertiary))]'
+const WORDS = 'whitespace-nowrap'
 
 /** Last seen in plain words on the school's clock. `onGive`: TenantAdmin's "Give one" beside No login yet. */
 export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; name: string; onGive?: () => void; short?: boolean }) {
@@ -76,21 +77,21 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
         </span>
       )
     case 'wasOn':
-      return <span>{t('staffDir.seen.wasOn', { time: time(seen.at) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.wasOn', { time: time(seen.at) })}</span>
     case 'minutes':
-      return <span>{t('staffDir.seen.minutes', { count: seen.n, n: localDigits(seen.n, lang) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.minutes', { count: seen.n, n: localDigits(seen.n, lang) })}</span>
     case 'hour':
-      return <span>{t('staffDir.seen.hour')}</span>
+      return <span className={WORDS}>{t('staffDir.seen.hour')}</span>
     case 'morning':
-      return <span>{t('staffDir.seen.morning', { time: time(seen.at, true) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.morning', { time: time(seen.at, true) })}</span>
     case 'today':
-      return <span>{t('staffDir.seen.today', { time: time(seen.at) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.today', { time: time(seen.at) })}</span>
     case 'night':
-      return <span className={FAINT}>{t('staffDir.seen.night', { time: time(seen.at) })}</span>
+      return <span className={cn(FAINT, WORDS)}>{t('staffDir.seen.night', { time: time(seen.at) })}</span>
     case 'yesterday':
-      return <span className={FAINT}>{t('staffDir.seen.yesterday', { time: time(seen.at) })}</span>
+      return <span className={cn(FAINT, WORDS)}>{t('staffDir.seen.yesterday', { time: time(seen.at) })}</span>
     case 'since':
-      return <span className={FAINT}>{t('staffDir.seen.since', { date: format(seen.day, 'monthDay') })}</span>
+      return <span className={cn(FAINT, WORDS)}>{t('staffDir.seen.since', { date: format(seen.day, 'monthDay') })}</span>
     case 'band':
       return <span className={FAINT}>{t(`presence.${seen.band}`)}</span>
     case 'off':
