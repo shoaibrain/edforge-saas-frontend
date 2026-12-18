@@ -207,7 +207,7 @@ if (mode === 'parity') {
   const sw = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).expect
   const swCombos = srows('sweep.jsonl').length
   const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
-  const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss')
+  const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss') && cal.some((x) => x.check === 'structure')
   const bad = cal.filter((x) => !x.ok)
   const lines = [
     '| Check | A | B | Device | Theme | Score | Parts (pixels / regions / worst) | Expect | Result |',

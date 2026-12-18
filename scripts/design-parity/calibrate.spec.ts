@@ -9,7 +9,11 @@
  *           anyway, stays < max
  *
  *   nearMiss the approved Today with one deliberate fault (a serif font, a grey
- *           ground, everything shifted) scores < max, so the score stays sensitive
+ *           ground) scores < max, so the score stays sensitive
+ *   structure each approved screen against an edited copy of itself (structure.mjs):
+ *           self and shifted pass, an added breadcrumb fails exactly one check, other
+ *           row texts still pass, a serif font or a grey ground fails a critical check;
+ *           uat's old pages (slop) fail at least `minFailed` checks
  *
  * One JSON line per check in DESIGN_PARITY_OUT/calibration.jsonl, with `ok`.
  * Run it through `pnpm design:calibrate`, which also runs the design sweep on
@@ -24,10 +28,19 @@ import { test } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import { composeDiff } from './probes.mjs'
+import { compareStructure, landmarks } from './structure.mjs'
 import { CALIBRATION, MAP, OUT, designUrl, openDesign, openReact, settle, slug, viewport, type Device, type Screen } from './common'
 
 interface Expect { screens?: string[]; screen?: string; base?: string; others?: string[]; devices: Device[]; themes: string[]; min?: number; max?: number; faults?: string[]; shift?: number }
 const X = CALIBRATION.expect as unknown as Record<'self' | 'cross' | 'broken' | 'nearMiss', Expect>
+interface StructureExpect {
+  screens: string[]
+  devices: Device[]
+  themes: string[]
+  cases: Record<string, { min?: number; failed?: number; critical?: number }>
+  slop: { screens: string[]; devices: Device[]; themes: string[]; minFailed: number }
+}
+const XS = (CALIBRATION.expect as unknown as { structure: StructureExpect }).structure
 
 mkdirSync(OUT, { recursive: true })
 const record = (row: Record<string, unknown>) => appendFileSync(join(OUT, 'calibration.jsonl'), JSON.stringify(row) + '\n')
@@ -96,7 +109,21 @@ async function applyFault(page: Page, fault: string, shift: number): Promise<voi
       }
     })
   } else if (fault === 'shifted') {
-    await page.addStyleTag({ content: `body { transform: translate(${shift}px, ${shift}px) !important; }` })
+    await page.addStyleTag({ content: `main > :first-child { margin-top: ${shift}px !important; }` })
+  } else if (fault === 'breadcrumb') {
+    await page.evaluate(() => {
+      const nav = document.createElement('nav')
+      nav.setAttribute('aria-label', 'Breadcrumb')
+      nav.style.cssText = 'height: 36px'
+      nav.textContent = 'Today › Page'
+      document.querySelector('main')?.prepend(nav)
+    })
+  } else if (fault === 'texts') {
+    await page.evaluate(() => {
+      for (const cell of document.querySelectorAll('main td, main li')) {
+        for (const leaf of cell.querySelectorAll('*')) if (!leaf.children.length && leaf.textContent?.trim()) leaf.textContent = `Other ${leaf.textContent.length}`
+      }
+    })
   } else {
     throw new Error(`calibration.json names the fault ${fault}, which calibrate.spec.ts does not know`)
   }
@@ -164,5 +191,48 @@ for (const d of X.broken.devices) {
         record({ check: 'broken', a: broken.id, b: 'blank ground', device: d, theme, gate, ...r, expect: `FAILED (load), picture < ${X.broken.max}`, ok: gate.startsWith('FAILED (load)') && r.score < X.broken.max! })
       })
     })
+  }
+}
+
+test('structure', async ({ context }) => {
+  test.setTimeout(300_000)
+  const [one, two] = [await context.newPage(), await context.newPage()]
+  for (const id of XS.screens) {
+    const s = screen(id)
+    for (const d of XS.devices.filter((x) => s.devices.includes(x))) {
+      for (const theme of XS.themes) {
+        await shootDesign(one, s, d, theme)
+        const base = await one.evaluate(landmarks, [])
+        for (const [fault, want] of Object.entries(XS.cases)) {
+          await shootDesign(two, s, d, theme)
+          if (fault !== 'self') await applyFault(two, fault, 20)
+          const r = compareStructure(base, await two.evaluate(landmarks, []), CALIBRATION.structure)
+          const ok = (want.min == null || r.score >= want.min) && (want.failed == null || r.failed.length === want.failed) && (want.critical == null || r.critical >= want.critical)
+          const expect = [want.min != null && `>= ${want.min}`, want.failed != null && `exactly ${want.failed} failed`, want.critical != null && `>= ${want.critical} critical`].filter(Boolean).join(', ')
+          record({ check: 'structure', a: id, b: fault, device: d, theme, score: r.score, pixels: '-', regions: '-', worst: '-', failed: r.failed.map((c) => c.name), expect, ok })
+        }
+      }
+    }
+  }
+})
+
+for (const id of XS.slop.screens) {
+  const s = screen(id)
+  for (const d of XS.slop.devices.filter((x) => s.devices.includes(x))) {
+    for (const theme of XS.slop.themes) {
+      test.describe(`slop ${id} ${d} ${theme}`, () => {
+        test.use({ role: s.role, theme: theme as 'light' | 'dark', colorScheme: theme as 'light' | 'dark', language: s.lang ?? 'en', deviceScaleFactor: 1 })
+        test(`slop ${id} ${d} ${theme}`, async ({ page, context }) => {
+          test.setTimeout(180_000)
+          const helper = await context.newPage()
+          await shootDesign(helper, s, d, theme)
+          const design = await helper.evaluate(landmarks, [])
+          await openReact(page, s, d)
+          const r = compareStructure(design, await page.evaluate(landmarks, []), CALIBRATION.structure)
+          const ok = r.failed.length >= XS.slop.minFailed && (r.score < CALIBRATION.structure.pass || r.critical > 0)
+          record({ check: 'structure', a: id, b: 'uat React (old page)', device: d, theme, score: r.score, pixels: '-', regions: '-', worst: '-', failed: r.failed.map((c) => c.name), expect: `fails, >= ${XS.slop.minFailed} failed checks`, ok })
+        })
+      })
+    }
   }
 }

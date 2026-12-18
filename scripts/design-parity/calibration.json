@@ -91,7 +91,7 @@
       "max": 60
     },
     "nearMiss": {
-      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey, everything shifted by `shift` px. Each must score under max, so a parameter change cannot blunt the score's sensitivity.",
+      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey. Each must score under max on pixels, so a parameter change cannot blunt the score's sensitivity. A shift is not a fault: structure ignores it.",
       "screen": "shell-today-today",
       "devices": [
         "phone",
@@ -102,8 +102,7 @@
       ],
       "faults": [
         "serif-font",
-        "grey-ground",
-        "shifted"
+        "grey-ground"
       ],
       "shift": 12,
       "max": 80
@@ -122,6 +121,55 @@
         "ne"
       ],
       "maxFindings": 0
+    },
+    "structure": {
+      "$comment": "(f) Structure (structure.mjs). Each approved screen against an edited copy of itself: as loaded (self), its content pushed down 20 px (shifted), a breadcrumb row added (breadcrumb), other row texts (texts), a serif font, a grey ground. Then uat's old pages (slop), whose React routes must fail.",
+      "screens": [
+        "shell-table-students",
+        "shell-today-today",
+        "shell-schools-all-schools"
+      ],
+      "devices": [
+        "phone",
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
+      "cases": {
+        "self": {
+          "min": 100
+        },
+        "shifted": {
+          "min": 95
+        },
+        "breadcrumb": {
+          "failed": 1
+        },
+        "texts": {
+          "min": 90
+        },
+        "serif-font": {
+          "critical": 1
+        },
+        "grey-ground": {
+          "critical": 1
+        }
+      },
+      "slop": {
+        "screens": [
+          "shell-today-today",
+          "shell-table-students"
+        ],
+        "devices": [
+          "phone",
+          "desktop"
+        ],
+        "themes": [
+          "light"
+        ],
+        "minFailed": 3
+      }
     }
   }
 }
