@@ -2522,7 +2522,7 @@
       "state": "error",
       "size": "few",
       "scenario": "people-staff-staff-directory:error",
-      "expect": "couldn.t load"
+      "expect": "load the staff list"
     }
   }
 }
