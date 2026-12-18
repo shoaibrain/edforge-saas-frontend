@@ -139,5 +139,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /student-portal/attendance
 /student-portal/grades
 /student-portal/schedule
-/terms"
+/terms
+/verify/$token"
 `;

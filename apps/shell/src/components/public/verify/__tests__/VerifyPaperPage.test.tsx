@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { VerifyPaperPage } from '../VerifyPaperPage'
+import { documentTypeLabel } from '../paper-check'
+
+function reply(status: number, body?: unknown) {
+  return vi.fn().mockResolvedValue(new Response(body ? JSON.stringify(body) : null, { status }))
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('VerifyPaperPage', () => {
+  it('shows a genuine paper with school, type and issue date, and sends the token only in the path', async () => {
+    const fetchMock = reply(200, { status: 'valid', schoolName: 'Scoggins Academy', documentType: 'transfer_certificate', issuedOn: '2026-12-01' })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<VerifyPaperPage token="abc/def" />)
+    expect(await screen.findByRole('heading', { name: 'This paper is genuine' })).toBeInTheDocument()
+    expect(screen.getByText('Scoggins Academy')).toBeInTheDocument()
+    expect(screen.getByText('Transfer certificate')).toBeInTheDocument()
+    expect(screen.getByText('December 1, 2026')).toBeInTheDocument()
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/tenants/verify/abc%2Fdef')
+    expect(init.credentials).toBe('omit')
+    expect(init.headers).toEqual({ Accept: 'application/json' })
+  })
+
+  it('names the duplicate copy', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'valid', schoolName: 'S', documentType: 'id_card', issuedOn: '2026-12-01', duplicateNumber: 2 }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByText(/Duplicate copy/)).toBeInTheDocument()
+  })
+
+  it('says a revoked paper is no longer valid', async () => {
+    vi.stubGlobal('fetch', reply(200, { status: 'revoked', schoolName: 'S', documentType: 'certificate', issuedOn: '2026-12-01' }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'This paper is no longer valid' })).toBeInTheDocument()
+  })
+
+  it('answers 404 with one neutral state', async () => {
+    vi.stubGlobal('fetch', reply(404, { message: 'x' }))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'Could not verify this paper' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('never calls an outage a forgery, and retries', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'valid', schoolName: 'S', documentType: 'id_card', issuedOn: '2026-12-01' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'Try again later' })).toBeInTheDocument()
+    expect(screen.getByText(/does not mean the paper is false/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'This paper is genuine' })).toBeInTheDocument()
+  })
+
+  it('shows an offline state when the request cannot be made', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    render(<VerifyPaperPage token="t" />)
+    expect(await screen.findByRole('heading', { name: 'No connection' })).toBeInTheDocument()
+  })
+
+  it('shows loading first and asks search engines to skip the page', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)))
+    const { unmount } = render(<VerifyPaperPage token="t" />)
+    expect(screen.getByText('Checking this paper')).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow'))
+    unmount()
+    expect(document.querySelector('meta[name="robots"]')).toBeNull()
+  })
+
+  it('writes a document type in words', () => {
+    expect(documentTypeLabel('admit_card')).toBe('Admit card')
+    expect(documentTypeLabel('TransferCertificate')).toBe('Transfer certificate')
+  })
+})
