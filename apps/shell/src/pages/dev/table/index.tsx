@@ -87,7 +87,7 @@ export default function TableDevPage() {
   const sub = teacher ? 'Your 4 classes · 7 B, 8 A, 9 A and 10 A' : state === 'empty' ? 'Second term · no students yet' : `Second term · ${total.toLocaleString('en-IN')} students`
 
   return (
-    <PageShell as="div" className="flex flex-col gap-4">
+    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
       <PageHeader
         title="Students"
         description={sub}
