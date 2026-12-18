@@ -4636,5 +4636,37 @@
       "schoolFallback": "the school"
     },
     "everyoneOwing": "Everyone who owes"
+  },
+  "words": {
+    "method": {
+      "cash": "Cash",
+      "esewa": "eSewa",
+      "khalti": "Khalti",
+      "fonepay": "Fonepay QR",
+      "connectips": "connectIPS",
+      "bank": "Bank transfer",
+      "cheque": "Cheque",
+      "card": "Card"
+    },
+    "notLate": "Not late",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "invoice": {
+      "draft": "Draft",
+      "due": "Due",
+      "partPaid": "Part paid",
+      "paid": "Paid",
+      "voided": "Voided",
+      "writtenOff": "Written off"
+    },
+    "payment": {
+      "voided": "Voided",
+      "refunded": "Refunded",
+      "partRefunded": "Part refunded",
+      "failed": "Failed",
+      "checking": "Being checked",
+      "chequeNotCleared": "Cheque not cleared",
+      "bounced": "Cheque bounced"
+    }
   }
 }
