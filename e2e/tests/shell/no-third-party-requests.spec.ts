@@ -16,7 +16,7 @@ test.describe('No third-party requests', () => {
   for (const route of ROUTES) {
     test(`${route} requests only allowlisted hosts @smoke`, async ({ page }) => {
       await page.goto(route)
-      await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+      await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
       await page.waitForLoadState('networkidle')
     })
   }

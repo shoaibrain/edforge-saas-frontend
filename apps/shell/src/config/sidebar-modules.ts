@@ -40,18 +40,12 @@ import {
   CalendarDays,
   Building2,
   UserCheck,
-  Coins,
-  ReceiptText,
-  Shield,
-  User,
-  Bell,
   FileSignature,
 } from 'lucide-react'
+import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
-import type { CrayonHue } from '@edforge/ui'
 import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
-import type { PhonePersona } from '../lib/phone-persona'
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -68,6 +62,8 @@ export interface NavItem {
   /** The full `nav:` key of the name, when it is not `sidebar.<id>` (a persona place, lib/persona-places). */
   labelKey?: string
   icon: LucideIcon
+  /** EdForge's own place glyph (DK-14); the rail and the sidebar draw it in place of `icon`. */
+  glyph?: PlaceGlyphId
   href?: string
   onClick?: () => void
 
@@ -715,86 +711,7 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   calendar: calendarModule,
 }
 
-// ============================================================================
-// ACCOUNT SHEET - the phone's account sheet (#760, phone spec §6.6) shows the
-// setup and settings items above, regrouped by module. It adds no link of its
-// own: each row names an item of a module group by id, with the sheet's icon.
-// ============================================================================
-
-export type AccountSheetGroupId = 'school-setup' | 'finance-setup' | 'organization' | 'you'
-
-interface AccountSheetSource {
-  /** The crayon of the group's icon chips. */
-  tone: CrayonHue
-  module: SidebarModule
-  group: string
-  /** Item ids of that group, in the sheet's order, each with the sheet's icon; a third entry names another group of the module. */
-  rows: [itemId: string, icon: LucideIcon, fromGroup?: string][]
-}
-
-const ACCOUNT_SHEET_SOURCES: Record<AccountSheetGroupId, AccountSheetSource> = {
-  'school-setup': {
-    tone: 'violet',
-    module: 'academics',
-    group: 'setup',
-    rows: [['academics-setup', ListChecks]],
-  },
-  // Family agreements open from here on a phone (Round 4, C-08): an accountant upright never lands on the Finance overview.
-  'finance-setup': { tone: 'gold', module: 'finance', group: 'setup', rows: [['agreements', FileSignature, 'main'], ['fee-structures', Coins], ['discount-rules', ReceiptText]] },
-  organization: { tone: 'orange', module: 'settings', group: 'organization', rows: [['users-access', Shield], ['rbac-security', UserCheck]] },
-  you: { tone: 'teal', module: 'settings', group: 'you', rows: [['my-account', User], ['security', Shield], ['preferences', Bell]] },
-}
-
-/** School leads set the school up; an accountant sets up fees; everyone else sees their own settings. */
-const ACCOUNT_SHEET_GROUPS: Record<PhonePersona, AccountSheetGroupId[]> = {
-  admin: ['school-setup', 'finance-setup', 'organization'],
-  principal: ['school-setup', 'finance-setup', 'organization'],
-  accountant: ['finance-setup', 'you'],
-  teacher: ['you'],
-  vp: ['school-setup', 'finance-setup', 'organization'],
-  staff: ['school-setup', 'finance-setup', 'organization'],
-}
-
-export function accountSheetTone(group: string): CrayonHue {
-  return ACCOUNT_SHEET_SOURCES[group as AccountSheetGroupId]?.tone ?? 'teal'
-}
-
-/**
- * The account sheet's groups for a phone persona, before the sidebar's own
- * ABAC filter (useSecureNavGroups) drops what the person may not open. A
- * person with no phone persona sees "You".
- */
-export function accountSheetGroups(persona: PhonePersona | null): NavItemGroup[] {
-  return (persona ? ACCOUNT_SHEET_GROUPS[persona] : (['you'] as const)).map((id) => {
-    const source = ACCOUNT_SHEET_SOURCES[id]
-    const groupItems = (group: string) => SIDEBAR_MODULES[source.module].groups.find((g) => g.id === group)?.items ?? []
-    return {
-      id,
-      items: source.rows.flatMap(([itemId, icon, fromGroup]) => {
-        const item = groupItems(fromGroup ?? source.group).find((i) => i.id === itemId)
-        return item ? [{ ...item, icon }] : []
-      }),
-    }
-  })
-}
-
-// ============================================================================
-// ACCOUNT MENU - the avatar menu on tablet and desktop (P-4, S7-06): Settings'
-// own groups, You / This school / Organization (the activity log closes
-// Organization), then "Set up in their module": one row per module whose
-// Setup group the person may open. Like the sheet, it adds no link of its own.
-// ============================================================================
-
-export type AccountMenuGroupId = 'you' | 'this-school' | 'organization'
-
 const settingsGroup = (id: string) => settingsModule.groups.find((g) => g.id === id)?.items ?? []
-
-/** You / This school / Organization, before the ABAC filter. The dev-only Auth Debug page stays in Settings. */
-export const ACCOUNT_MENU_GROUPS: NavItemGroup[] = [
-  { id: 'you', items: settingsGroup('you') },
-  { id: 'this-school', items: settingsGroup('this-school') },
-  { id: 'organization', items: [...settingsGroup('organization'), ...settingsGroup('activity')].filter((i) => i.id !== 'auth-debug') },
-]
 
 /**
  * Settings on the rail and the sidebar (P-4, S7-11): its own groups, the
@@ -804,12 +721,6 @@ export const ACCOUNT_MENU_GROUPS: NavItemGroup[] = [
 export const SETTINGS_WIDE_GROUPS: NavItemGroup[] = settingsModule.groups
   .filter((g) => g.id !== 'activity')
   .map((g) => (g.id === 'organization' ? { ...g, items: [...g.items, ...settingsGroup('activity')] } : g))
-
-/** One group per module with a Setup group; the menu links its first item the person may open. */
-export const ACCOUNT_MENU_SETUP: NavItemGroup[] = (['academics', 'finance'] as const).map((module) => ({
-  id: module,
-  items: SIDEBAR_MODULES[module].groups.find((g) => g.id === 'setup')?.items ?? [],
-}))
 
 /**
  * Get module config by ID

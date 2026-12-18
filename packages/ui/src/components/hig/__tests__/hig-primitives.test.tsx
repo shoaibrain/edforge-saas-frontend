@@ -291,8 +291,8 @@ describe('MobilePageFrame', () => {
     )
     expect(screen.getByRole('heading', { level: 1, name: 'School day' })).toHaveClass('sr-only')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    const bar = container.querySelector('[data-compact-bar]')
-    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    const bar = container.querySelector('[data-top-bar]')
+    expect(bar).toHaveAttribute('data-titled', 'true')
     expect(bar?.querySelector('[data-bar-title]')).toHaveTextContent('School day')
     expect(bar?.querySelector('[data-bar-title]')).toHaveClass('opacity-100')
     expect(screen.getByText('2 shifts · 7 periods')).toBeInTheDocument()
@@ -304,7 +304,7 @@ describe('MobilePageFrame', () => {
         <p>content</p>
       </MobilePageFrame>,
     )
-    const row = container.querySelector('[data-compact-bar] > div')
+    const row = container.querySelector('[data-top-bar] > div')
     expect(row).toHaveClass('grid', 'grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)]')
     expect(screen.getByRole('link', { name: 'Academics' })).toHaveClass('max-w-[40vw]')
     const title = row?.querySelector('[data-bar-title]')
@@ -479,7 +479,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     slot.remove()
   })
 
-  it('back.chevron false draws a plain Cancel, still a 44px target with the same href and onPress', () => {
+  it('back.chevron false draws a plain Cancel, a 36px pill reaching 44px with the same href and onPress', () => {
     const onPress = vi.fn()
     const { rerender } = render(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', href: '/people/leave', chevron: false }}>
@@ -489,7 +489,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     const link = screen.getByRole('link', { name: 'Cancel' })
     expect(link).toHaveAttribute('href', '/people/leave')
     expect(link.querySelector('svg')).toBeNull()
-    expect(link).toHaveClass('h-11', 'min-w-11')
+    expect(link).toHaveClass('h-9', 'min-w-9', 'after:-inset-1')
     rerender(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', onPress, chevron: false }}>
         <p>form</p>
@@ -655,15 +655,16 @@ describe('FormSection + StickySaveBar', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
-  it('layout="inline" puts the summary and the buttons on one row from md, stacked by default (R4)', () => {
+  it('is frosted glass with the summary beside the button; inline keeps the summary from wrapping above it (FS-8)', () => {
     const { container, rerender } = render(<StickySaveBar summary="3 changes" primary={{ label: 'Save' }} />)
-    const bar = () => container.firstElementChild as HTMLElement
-    expect(bar().className).not.toContain('md:flex-row')
-    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
-    expect(bar().className).toContain('md:flex-row')
+    const bar = () => container.querySelector('[data-save-bar]') as HTMLElement
+    expect(bar().className).toContain('ef-glass')
+    expect(bar().className).toContain('flex-wrap')
     const [summary, actions] = Array.from(bar().children) as HTMLElement[]
-    expect(summary.className).toContain('md:flex-1')
-    expect(actions.className).toContain('md:flex-none')
+    expect(summary.className).toContain('flex-1')
+    expect(actions.className).toContain('flex-none')
+    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
+    expect((bar().firstElementChild as HTMLElement).className).toContain('md:basis-0')
   })
 })
 

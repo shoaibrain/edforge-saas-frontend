@@ -10,6 +10,7 @@ import {
   DOCK_RESTORE_MS,
   DOCK_SCROLL_STEP,
   DOCK_TOP_ZONE,
+  PROBE_MS,
   nextDockCondensed,
   shellScroll,
   useShellScroll,
@@ -152,6 +153,39 @@ describe('useShellScroll', () => {
     expect(bar).toHaveAttribute('data-titled', 'false')
     scroll(31)
     expect(bar).toHaveAttribute('data-titled', 'true')
+  })
+
+  it('hit-tests under the glass at most once per probe interval while scrolling, and once more when it stops', () => {
+    vi.useFakeTimers()
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    const hits = vi.fn((): Element[] => [])
+    Object.defineProperty(document, 'elementsFromPoint', { value: hits, configurable: true })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 700, width: 300, height: 54, right: 300, bottom: 754, x: 0, y: 700, toJSON: () => ({}) } as DOMRect)
+    render(
+      <main id="main-content">
+        <Dock />
+      </main>,
+    )
+    scroll(100)
+    expect(hits).toHaveBeenCalledTimes(4)
+    hits.mockClear()
+    for (let i = 1; i <= 6; i++) {
+      now += 16
+      scroll(100 + i * 40)
+    }
+    // Six frames in 96ms: no probe (the first frame before them probed).
+    expect(hits).not.toHaveBeenCalled()
+    now += PROBE_MS
+    scroll(400)
+    expect(hits).toHaveBeenCalledTimes(4)
+    hits.mockClear()
+    act(() => {
+      vi.advanceTimersByTime(PROBE_MS)
+      shellScroll.flush()
+    })
+    expect(hits).toHaveBeenCalledTimes(4)
+    delete (document as unknown as Record<string, unknown>).elementsFromPoint
   })
 
   it('removes the listener with its last reader', () => {

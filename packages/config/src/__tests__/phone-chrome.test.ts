@@ -3,7 +3,7 @@
  * mounted page declared, and the pushed screen's actions for the dock.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getPhoneChrome, publishPhoneChrome, subscribePhoneChrome, type PhoneChromeHandle } from '../phone-chrome'
+import { getPageActions, getPhoneChrome, publishPageActions, publishPhoneChrome, subscribePhoneChrome, type PhoneChromeHandle } from '../phone-chrome'
 
 const handles: PhoneChromeHandle[] = []
 const publish = (...args: Parameters<typeof publishPhoneChrome>) => {
@@ -69,5 +69,41 @@ describe('phone chrome channel', () => {
     expect(getPhoneChrome()?.title).toBe('Class 7 B')
     top.release()
     expect(getPhoneChrome()?.title).toBe('Academics')
+  })
+})
+
+describe('page actions channel (FS-7)', () => {
+  it('hands the top bar the last screen’s actions, and the one under it when that screen goes', () => {
+    const list = publishPageActions({ actions: [{ label: 'Admit a student', short: 'Admit', kind: 'filled', onPress: vi.fn() }] })
+    const select = publishPageActions({ actions: [{ label: 'Select', onPress: vi.fn() }] })
+    expect(getPageActions()?.actions[0].label).toBe('Select')
+    select.release()
+    expect(getPageActions()?.actions[0].short).toBe('Admit')
+    list.release()
+    expect(getPageActions()).toBeNull()
+  })
+
+  it('swaps a handler quietly; a new word, kind or placement notifies', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribePhoneChrome(listener)
+    const handle = publishPageActions({ actions: [{ label: 'Admit a student', kind: 'filled', onPress: vi.fn() }] })
+    listener.mockClear()
+    const next = vi.fn()
+    handle.update({ actions: [{ label: 'Admit a student', kind: 'filled', onPress: next }] })
+    expect(listener).not.toHaveBeenCalled()
+    getPageActions()?.actions[0].onPress()
+    expect(next).toHaveBeenCalledTimes(1)
+    handle.update({ actions: [{ label: 'Admit a student', kind: 'plain', onPress: next }] })
+    handle.update({ actions: [{ label: 'Admit a student', kind: 'plain', onPress: next }], ipadAtRest: true })
+    handle.update({ actions: [{ label: 'Admit a student', short: 'Admit', kind: 'plain', onPress: next }], ipadAtRest: true })
+    expect(listener).toHaveBeenCalledTimes(3)
+    handle.release()
+    unsubscribe()
+  })
+
+  it('keeps the actions apart from the phone chrome', () => {
+    const actions = publishPageActions({ actions: [{ label: 'Select', onPress: vi.fn() }] })
+    expect(getPhoneChrome()).toBeNull()
+    actions.release()
   })
 })

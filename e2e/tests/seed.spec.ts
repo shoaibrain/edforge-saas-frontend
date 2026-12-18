@@ -15,6 +15,6 @@ import { test, expect } from '../fixtures/test'
 test.describe('EdForge seed', () => {
   test('seed @seed', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
   })
 })

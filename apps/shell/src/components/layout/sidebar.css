@@ -1,0 +1,306 @@
+/* The desktop sidebar and its folded rail (D-16, N-12, DK-14): a port of the
+   design kit's .side / .sb / .school-h / .acct (ds 1797531247-0fcb). Every
+   value is a design-language token. */
+.ef-side {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 40;
+  width: var(--shell-sidebar-w);
+  box-sizing: border-box;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: color-mix(in srgb, rgb(var(--background-secondary)) 72%, rgb(var(--background-primary)));
+  border-inline-end: 0.5px solid var(--glass-edge);
+  transition:
+    width var(--duration-base) var(--ease-out),
+    padding var(--duration-base) var(--ease-out);
+}
+.ef-side[data-folded] {
+  width: var(--shell-sidebar-w-collapsed);
+  padding: 14px 10px;
+  align-items: center;
+}
+
+/* The school, as who you are: a switcher only with two or more schools (SC rules). */
+.ef-side .school-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: rgb(var(--text-primary));
+  text-align: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ef-side button.school-h {
+  cursor: pointer;
+}
+.ef-side button.school-h:hover,
+.ef-side button.school-h[data-open] {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
+}
+.ef-side .school-h .mk {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-secondary));
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+  overflow: hidden;
+}
+.ef-side .school-h .mk img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ef-side .sh-tx {
+  flex: 1;
+  min-width: 0;
+}
+.ef-side .sh-tx b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.ef-side .sh-tx small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgb(var(--text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ef-side .sh-chev {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: rgb(var(--text-tertiary));
+}
+
+.ef-side .sbnav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.ef-side .subs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 4px;
+}
+
+/* A place */
+.ef-side .sb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: 500 14px/20px var(--font-sans);
+  color: rgb(var(--text-primary));
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+html[lang='ne'] .ef-side .sb {
+  font-family: var(--font-devanagari);
+}
+.ef-side .sb:hover {
+  background: color-mix(in srgb, rgb(var(--text-primary)) 6%, transparent);
+}
+.ef-side .sb:focus-visible,
+.ef-side .school-h:focus-visible {
+  outline: 2px solid rgb(var(--border-focus));
+  outline-offset: -2px;
+}
+.ef-side .sb > svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  color: rgb(var(--text-secondary));
+}
+.ef-side .sb > .ef-dg {
+  width: 20px;
+  height: 20px;
+}
+.ef-side .sb[aria-current='page'] {
+  background: rgb(var(--tint-soft));
+  color: rgb(var(--tint-ink));
+  font-weight: 600;
+}
+.ef-side .sb[aria-current='page'] > svg {
+  color: rgb(var(--tint-ink));
+}
+.ef-side .sb[data-expanded] {
+  font-weight: 600;
+}
+.ef-side .sb-l {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ef-side .sub2 {
+  min-height: 32px;
+  padding-inline-start: 39px;
+  font-size: 13px;
+  color: rgb(var(--text-secondary));
+}
+.ef-side .sub2[aria-current='page'] {
+  color: rgb(var(--tint-ink));
+}
+.ef-side .sbcount {
+  margin-inline-start: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgb(var(--badge-bg));
+  color: rgb(var(--on-badge));
+  font: 700 12px/20px var(--font-sans);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.ef-side .sep {
+  height: 0.5px;
+  flex: none;
+  background: var(--glass-edge);
+  margin: 10px 8px;
+}
+.ef-side .grow {
+  flex: 1;
+}
+
+/* You, at the foot */
+.ef-side .acct-wrap {
+  position: relative;
+  width: 100%;
+}
+.ef-side .acct {
+  height: 52px;
+  padding: 0 8px;
+  gap: 10px;
+}
+.ef-side .acct-tx {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+}
+.ef-side .acct-tx b,
+.ef-side .acct-tx small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ef-side .acct-tx b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.ef-side .acct-tx small {
+  font-size: 12px;
+  color: rgb(var(--text-tertiary));
+  font-weight: 400;
+  line-height: 16px;
+}
+.ef-side .acct .ef-side-av {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+/* Folded to the rail: the same places as glyphs in 48px targets, counts kept. */
+.ef-side[data-folded] .school-h {
+  justify-content: center;
+  padding: 6px 0;
+  width: 48px;
+}
+.ef-side[data-folded] .sh-tx,
+.ef-side[data-folded] .sh-chev,
+.ef-side[data-folded] .sb-l,
+.ef-side[data-folded] .acct-tx {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ef-side[data-folded] .sbnav {
+  align-items: center;
+}
+.ef-side[data-folded] .sb {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  justify-content: center;
+}
+.ef-side[data-folded] .sb > svg {
+  width: 22px;
+  height: 22px;
+}
+.ef-side[data-folded] .subs {
+  display: none;
+}
+.ef-side[data-folded] .sbcount {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 18px;
+  margin: 0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--background-secondary)) 72%, rgb(var(--background-primary)));
+}
+.ef-side[data-folded] .sep {
+  width: 32px;
+  margin: 10px auto;
+}
+.ef-side[data-folded] .acct-wrap {
+  width: 48px;
+}
+.ef-side[data-folded] .acct {
+  width: 48px;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-side,
+  .ef-side .sb {
+    transition: none;
+  }
+}
