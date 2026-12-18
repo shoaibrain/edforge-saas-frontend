@@ -132,7 +132,7 @@ describe('payment plan', () => {
     expect(alert.textContent).toContain('The parts add up to NPR 15,300')
     expect(alert.textContent).toContain('That is NPR 500 short of what is owed.')
     fireEvent.click(within(alert).getByRole('button', { name: P.addToLast }))
-    expect((screen.getByLabelText('Part 4 amount') as HTMLInputElement).value).toBe('3950')
+    expect((screen.getByLabelText('Part 4 amount') as HTMLInputElement).value).toBe('3,950')
   })
 
   it('cannot start parts that add up to more than is owed', () => {

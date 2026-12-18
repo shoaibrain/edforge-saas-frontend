@@ -15,7 +15,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { AlertTriangle, CalendarDays, Check, Clock, Loader2, Receipt } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ChevronLeft, Clock, Loader2, Receipt } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, Input, Skeleton, cn, useIsPhone, useOnlineStatus, useTaskFrame } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
@@ -74,6 +74,12 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
   const figures = useMemo(() => new Intl.NumberFormat(lang === 'ne' ? 'ne-NP' : settings.locale || 'en-US', { maximumFractionDigits: 2 }), [lang, settings.locale])
   const figure = (n: number) => figures.format(n)
+  const grouping = useMemo(() => new Intl.NumberFormat(lang === 'ne' ? 'en-IN' : settings.locale || 'en-US', { maximumFractionDigits: 0 }), [lang, settings.locale])
+  // A part's amount is typed as digits; it reads with the school's grouping (18,600) and goes back to digits on typing.
+  const grouped = (raw: string) => {
+    const [whole = '', ...rest] = raw.split('.')
+    return whole === '' ? raw : `${grouping.format(Number(whole))}${rest.length ? `.${rest.join('')}` : ''}`
+  }
   const sets = useIsConcessionApprover(schoolId)
   const data = usePaymentPlan(schoolId, studentId)
   const create = useCreateInstalmentPlan(schoolId)
@@ -114,16 +120,14 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
     }
   }
 
-  const ready = !data.isLoading && !!account && owed > 0 && !activePlan && !done
   const shellBar = useTaskFrame({
     title: k('title'),
     onCancel: back,
-    done: ready && sets ? { label: k('send'), onPress: () => void send(), enabled: valid && online && !create.isPending } : undefined,
   })
 
   if (data.error) {
     return (
-      <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={k('back')}>
+      <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={name || k('back')}>
         <div role="alert" className={cn(CARD, 'flex flex-col items-start gap-3 p-5')}>
           <p className="m-0 font-semibold text-[rgb(var(--text-primary))]">{k('loadFailed')}</p>
           <Button variant="secondary" onClick={data.refetch}>{k('retry')}</Button>
@@ -132,11 +136,11 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
     )
   }
 
-  if (data.isLoading) return <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={k('back')}><PlanSkeleton phone={isPhone} /></Frame>
+  if (data.isLoading) return <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={name || k('back')}><PlanSkeleton phone={isPhone} /></Frame>
 
   if (done || activePlan) {
     return (
-      <Frame title={k('title')} sub={null} shellBar={shellBar} onBack={back} backLabel={k('back')}>
+      <Frame title={k('title')} sub={null} shellBar={shellBar} onBack={back} backLabel={name || k('back')}>
         <PlanInEffect plan={(done ?? activePlan)!} fresh={!!done} studentId={studentId} money={money} day={day} k={k} num={num} />
       </Frame>
     )
@@ -144,7 +148,7 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
 
   if (!account || owed <= 0) {
     return (
-      <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={k('back')}>
+      <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={name || k('back')}>
         <div className={cn(CARD, 'p-5')}>
           <p className="m-0 text-[rgb(var(--text-primary))]">{account ? k('nothingOwed') : k('noAccount')}</p>
         </div>
@@ -219,9 +223,9 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
             <Input
               aria-label={k('partAmount', { n: i + 1 })}
               inputMode="decimal"
-              value={amounts[i] ?? ''}
-              onChange={(e) => setAmounts((prev) => prev.map((v, j) => (j === i ? sanitizeAmountInput(e.target.value, v) : v)))}
-              className="w-28 font-semibold tabular-nums [&_input]:text-right"
+              value={grouped(amounts[i] ?? '')}
+              onChange={(e) => setAmounts((prev) => prev.map((v, j) => (j === i ? sanitizeAmountInput(e.target.value.replaceAll(',', ''), v) : v)))}
+              className="w-28 border-transparent bg-[rgb(var(--background-tertiary))] font-semibold tabular-nums hover:bg-[rgb(var(--background-tertiary))] [&_input]:text-right"
             />
           </li>
         ))}
@@ -252,7 +256,7 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
 
   if (isPhone) {
     return (
-      <Frame title={k('title')} sub={null} shellBar={shellBar} onBack={back} backLabel={k('back')}>
+      <Frame title={k('title')} sub={null} shellBar={shellBar} onBack={back} backLabel={name || k('back')}>
         <div className="flex flex-col gap-5">
           {who}
           {notes}
@@ -262,14 +266,20 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
           {problem}
           {refusal}
           {timeline}
-          {!shellBar && action}
+          {sets && (
+            <div className="flex flex-col gap-2.5">
+              <span className={cn('text-center text-sm', SOFT)}>{summary}</span>
+              {refusal}
+              {action}
+            </div>
+          )}
         </div>
       </Frame>
     )
   }
 
   return (
-    <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={k('back')}>
+    <Frame title={k('title')} sub={k('sub')} shellBar={shellBar} onBack={back} backLabel={name || k('back')}>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-5">
           {who}
@@ -298,12 +308,15 @@ function Frame({ title, sub, shellBar, onBack, backLabel, children }: { title: s
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6">
       {!shellBar && (
-        <header className="flex flex-wrap items-start justify-between gap-3">
+        <header className="flex flex-col items-start gap-1">
+          <button type="button" onClick={onBack} className="-ml-1 inline-flex items-center gap-0.5 rounded text-sm font-medium text-[rgb(var(--tint))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            {backLabel}
+          </button>
           <div>
             <h1 className="m-0 text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{title}</h1>
             {sub && <p className={cn('m-0 mt-1 text-sm', SOFT)}>{sub}</p>}
           </div>
-          <Button variant="secondary" onClick={onBack}>{backLabel}</Button>
         </header>
       )}
       {children}
@@ -443,6 +456,7 @@ function PlanInEffect({ plan, fresh, studentId, money, day, k, num }: { plan: In
   const total = plan.instalments.reduce((s, p) => s + p.amount, 0)
   return (
     <div className="flex flex-col items-center gap-4 py-6 text-center">
+      {/* guardrail-allow style/icon-in-tile-head: the approved agreed state (accounts/payment-plan) draws the check in a circle */}
       <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
         <Check className="h-8 w-8" aria-hidden="true" />
       </span>
