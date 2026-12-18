@@ -8,11 +8,10 @@
 import { useEffect, useId } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { UserPlus } from 'lucide-react'
-import { InlineAlert, StickySaveBar, cn, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
+import { InlineAlert, NoAccess, StickySaveBar, cn, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { AcademicsPage } from '../../../common/AcademicsPage'
-import { StudentsNoAccess } from '../StudentsStates'
 import { FILLED, PLAIN } from './AdmitParts'
 import { AdmitDone } from './AdmitDone'
 import { AdmitPreview, type Device } from './AdmitPreview'
@@ -36,12 +35,7 @@ export function AddStudentPage() {
   if (!canAdmit) {
     return (
       <AcademicsPage kind="pushed" title={w.t('admit.title')} back={{ label: w.t('admit.back'), href: '/academics/students' }}>
-        <StudentsNoAccess title={w.t('admit.deny.title')} body={w.t('admit.deny.body')} />
-        <div className="mt-4 flex justify-center">
-          <Link to="/students" className={PLAIN}>
-            {w.t('admit.deny.back')}
-          </Link>
-        </div>
+        <NoAccess level={2} title={w.t('admit.deny.title')} who={w.t('admit.deny.body')} back={{ label: w.t('admit.deny.back'), href: '/academics/students' }} />
       </AcademicsPage>
     )
   }
