@@ -730,7 +730,7 @@
       ],
       "task": "P17a",
       "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; the screen needs a home outside the People module (Shell place for families or students), decided in P1. Out of V1 (caretaker handover)."
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Out of V1 (caretaker handover)."
     },
     "people-residence-caretaker-pickup": {
       "status": "not built yet",
@@ -766,7 +766,7 @@
       ],
       "task": "P17d",
       "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; the screen needs a home outside the People module (Shell place for families or students), decided in P1."
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route."
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -874,7 +874,7 @@
       ],
       "task": "P21",
       "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; the screen needs a home outside the People module (Shell place for families or students), decided in P1. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -886,7 +886,7 @@
       ],
       "task": "P21a",
       "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; the screen needs a home outside the People module (Shell place for families or students), decided in P1. No V1 endpoint."
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. No V1 endpoint."
     },
     "people-transport-gate-boarding": {
       "status": "not built yet",
