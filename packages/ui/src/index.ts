@@ -533,6 +533,9 @@ export * from './components/hig'
 export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
 
+// Attendance by faces (RollCall RC-1..RC-8)
+export * from './components/attendance'
+
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
 export { clearSignalAcks, useSignalAcks } from './hooks/useSignalAcks'
