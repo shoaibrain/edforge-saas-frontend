@@ -147,7 +147,7 @@ describe('Academics overview (AC-15) over the review school', () => {
     expect(also).toHaveTextContent('Unit test 2 results are ready to publish')
     expect(also).toHaveTextContent('Grades 6 to 8')
     fireEvent.click(within(also).getByRole('button', { name: 'Check and publish' }))
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId', search: { tab: 'cards' } }))
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId/results' }))
   })
 
   it('reads each source once, never one read per class or per paper', async () => {

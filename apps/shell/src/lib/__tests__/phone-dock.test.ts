@@ -119,6 +119,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/academics/curriculum', '/academics'],
     ['admin', '/academics/exams/exam-1', '/academics/exams'],
     ['teacher', '/academics/exams/exam-1', '/academics/exams'],
+    ['principal', '/academics/exams/exam-1/results', '/academics/exams/exam-1'],
     ['teacher', '/academics/curriculum', '/academics'],
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],

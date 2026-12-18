@@ -18,7 +18,7 @@ export function ngSubjects(card: Pick<ResultCardResponseDto, 'courseScores'>): C
 }
 
 /** Whether the card failed a subject: an NG on letter schemes, a fail on division schemes. */
-export function failedSubject(card: ResultCardResponseDto, scheme: Scheme): boolean {
+function failedSubject(card: ResultCardResponseDto, scheme: Scheme): boolean {
   if (scheme === 'division') return card.result === 'fail' || card.courseScores.some((c) => c.pass === false || isNgScore(c))
   return ngSubjects(card).length > 0
 }
@@ -83,11 +83,4 @@ export function ngReason(c: CourseScore): { key: 'absent' } | { key: 'part'; par
   const part = (c.components ?? []).find((p) => !p.pass)
   if (part) return { key: 'part', part: part.label ?? part.code, obtained: part.obtained, pass: part.passMarks }
   return { key: 'below' }
-}
-
-/** Client sort by position; unranked last. */
-export function byPosition(a: ResultCardResponseDto, b: ResultCardResponseDto): number {
-  const ra = a.classRank ?? Number.POSITIVE_INFINITY
-  const rb = b.classRank ?? Number.POSITIVE_INFINITY
-  return ra - rb || a.studentIdentity?.legalName?.localeCompare(b.studentIdentity?.legalName ?? '') || 0
 }

@@ -123,7 +123,7 @@ export function OverviewToday() {
             icon: Award,
             title: t(k('also.ready'), { exam: e.examName }),
             sub: gradesText(e.gradeLevels, t, digits, lang),
-            action: { label: t(k('also.readyGo')), icon: Eye, onPress: () => openExam(e.examId, { tab: 'cards' }) },
+            action: { label: t(k('also.readyGo')), icon: Eye, onPress: () => void navigate({ to: '/exams/$examId/results', params: { examId: e.examId } }) },
           }))
       : []),
   ]

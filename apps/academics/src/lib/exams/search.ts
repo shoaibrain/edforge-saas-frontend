@@ -26,7 +26,7 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
   }
 }
 
-export const DETAIL_TABS = ['marks', 'cards'] as const
+const DETAIL_TABS = ['marks'] as const
 export type DetailTab = (typeof DETAIL_TABS)[number]
 
 export interface ExamDetailSearch {
@@ -35,9 +35,6 @@ export interface ExamDetailSearch {
   grade?: string
   section?: string
   marks?: 'todo' | 'done' | 'below'
-  card?: string
-  cardsChip?: 'ng' | 'noRemark'
-  cardsGrade?: string
 }
 
 export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetailSearch {
@@ -47,9 +44,6 @@ export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetail
     grade: str(s.grade, 12),
     section: str(s.section),
     marks: pick(s.marks, ['todo', 'done', 'below'] as const),
-    card: str(s.card),
-    cardsChip: pick(s.cardsChip, ['ng', 'noRemark'] as const),
-    cardsGrade: str(s.cardsGrade, 12),
   }
 }
 

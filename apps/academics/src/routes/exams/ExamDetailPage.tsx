@@ -4,9 +4,9 @@
  * (/exams/$examId) → routes/exams/$examId.tsx → this page, on every width.
  *
  * The lifecycle card, then the routine: the papers by day, as columns on a
- * wide screen and a day strip on a phone. Mark entry (`?tab=marks`) and the
- * result cards (`?tab=cards`) open in the same frame until their own screens
- * land (AC-10, AC-13); on a phone mark entry is a task screen of its own.
+ * wide screen and a day strip on a phone. Mark entry (`?tab=marks`) opens in
+ * the same frame until its own screen lands (AC-10); on a phone it is a task
+ * screen of its own. The results are their own page (AC-13).
  */
 import { useCallback, useMemo } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -16,7 +16,6 @@ import { readApiError } from '@edforge/api-client/errors'
 import { Button, EmptyState, LoadingState, useIsPhone } from '@edforge/ui'
 import { ExamHero } from '../../components/exams/detail/ExamHero'
 import { MarksTab } from '../../components/exams/detail/MarksTab'
-import { ResultCardsTab } from '../../components/exams/detail/ResultCardsTab'
 import { ExamRoutine } from '../../components/exams/routine/ExamRoutine'
 import { openRoutinePrint, routineHtml, routineSheet } from '../../components/exams/routine/routine-sheet'
 import { examGrades } from '../../components/exams/list/examsSheet'
@@ -64,7 +63,8 @@ export function ExamDetailPage() {
   const tab = search.tab
   const draftCards = cards.data?.items ? cards.data.items.filter((c) => c.status === 'draft').length : null
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.page.${key}`, o)
-  const toRoutine = () => set({ tab: undefined, paper: undefined, grade: undefined, section: undefined, marks: undefined, card: undefined, cardsChip: undefined, cardsGrade: undefined })
+  const toRoutine = () => set({ tab: undefined, paper: undefined, grade: undefined, section: undefined, marks: undefined })
+  const toResults = () => void navigate({ to: '/exams/$examId/results', params: { examId } })
 
   if (isPhone && tab === 'marks') {
     return <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} onBack={toRoutine} />
@@ -83,7 +83,7 @@ export function ExamDetailPage() {
       {k('enterMarks')}
     </Button>
   ) : results ? (
-    <Button size="sm" variant="secondary" className="rounded-full" onClick={() => set({ tab: 'cards' })}>
+    <Button size="sm" variant="secondary" className="rounded-full" onClick={toResults}>
       <Eye className="h-4 w-4" aria-hidden="true" />
       {k('seeResults')}
     </Button>
@@ -120,14 +120,12 @@ export function ExamDetailPage() {
       teacher={scoped}
       draftCards={draftCards}
       withNg={stats?.withNg ?? null}
-      onClosed={() => set({ tab: 'cards' })}
+      onClosed={toResults}
       side={side}
-      onPrint={print}
+      print={print && { label: k('printRoutine'), onPress: print }}
     >
       {tab === 'marks' ? (
         <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} />
-      ) : tab === 'cards' ? (
-        <ResultCardsTab ctx={ctx} exam={exam} abilities={abilities} search={search} set={set} />
       ) : (
         <ExamRoutine ctx={ctx} exam={exam} data={data} canEdit={abilities.edit} />
       )}

@@ -43,6 +43,6 @@ describe('exam copy plurals', () => {
     expect(t('examModule.page.empty.add', { count: 31, value: '31' })).toBe('Add 31 papers from courses')
     expect(t('examModule.form.papers.taughtIn', { count: 1, grades: '1' })).toBe('Courses taught in Grade 1')
     expect(t('examModule.form.papers.taughtIn', { count: 2, grades: '9, 10' })).toBe('Courses taught in Grades 9, 10')
-    expect(t('examModule.confirm.closed_published.cta', { count: 1, value: '1' })).toBe('Publish exam and 1 result card')
+    expect(t('examModule.confirm.closed_published.cta', { count: 1, value: '1' })).toBe('Publish to 1 family')
   })
 })

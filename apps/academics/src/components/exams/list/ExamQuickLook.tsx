@@ -23,7 +23,7 @@ export interface ExamQuickLookProps {
   gradeOrder: readonly string[]
   gradeLabel: (code: string) => string
   onClose: () => void
-  onOpen: (tab?: DetailTab) => void
+  onOpen: (tab?: DetailTab | 'results') => void
 }
 
 export function ExamQuickLook({ exam, persona, canPublish, today, calendar, lang, gradeOrder, gradeLabel, onClose, onOpen }: ExamQuickLookProps) {
@@ -37,7 +37,7 @@ export function ExamQuickLook({ exam, persona, canPublish, today, calendar, lang
 
   const next =
     persona === 'lead' && canPublish && resultsState(exam) === 'ready'
-      ? { label: k('publish'), tab: 'cards' as const }
+      ? { label: k('publish'), tab: 'results' as const }
       : persona === 'teacher' && owesMarks(exam)
         ? { label: k('enterMarks'), tab: 'marks' as const }
         : null

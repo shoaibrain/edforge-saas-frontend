@@ -78,7 +78,10 @@ export function ExamsPage() {
     [k, t, ctx.calendar, ctx.gradeOrder, ctx.gradeLabel, ctx.today],
   )
   const openExam = useCallback(
-    (exam: ExamResponseDto, tab?: DetailTab) => void navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (tab ? { tab } : {}) as never }),
+    (exam: ExamResponseDto, tab?: DetailTab | 'results') =>
+      void (tab === 'results'
+        ? navigate({ to: '/exams/$examId/results', params: { examId: exam.examId } })
+        : navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (tab ? { tab } : {}) as never })),
     [navigate],
   )
 

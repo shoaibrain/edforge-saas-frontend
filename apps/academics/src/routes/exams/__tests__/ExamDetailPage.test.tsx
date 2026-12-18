@@ -88,43 +88,14 @@ describe('Exam details (wave 4)', () => {
     expect(cell).not.toBeDisabled()
   })
 
-  it('Result cards: a failed generation offers Try again with a translated toast', async () => {
-    params.current = { examId: 'unit' }
-    search.current = { tab: 'cards' }
-    withExam({ status: 'closed', resultGenerationStatus: 'failed', lastGenerationError: 'stack trace' })
-    renderAs()
-    expect((await screen.findAllByText('Results could not be built.')).length).toBeGreaterThan(0)
-    expect(screen.queryByText(/stack trace/)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(toast.info).toHaveBeenCalledWith('Rebuilding results: waiting on EdForge', expect.anything())
-  })
-
-  it('Result cards: shows server grades, NG and the multi-grade position header', async () => {
-    params.current = { examId: 'unit' }
-    search.current = { tab: 'cards' }
-    const cs = (grade: string, extra = {}) => ({ courseId: 'c-math', examCourseId: 'p', courseName: 'Mathematics', rawScore: 50, maxMarks: 100, grade, gpa: 2, isPassing: grade !== 'NG', ...extra })
-    withExam({ status: 'closed', resultGenerationStatus: 'generated' }, (url) =>
-      url === '/academics/result-cards'
-        ? { items: [
-            { cardId: 'k1', enrollmentId: 'e1', studentIdentity: { legalName: 'Aarav Sharma', gradeLevel: '9' }, courseScores: [cs('B+')], totalScore: 70, totalMaxMarks: 100, termGpa: 3.2, overallGrade: 'B+', classRank: 1, status: 'draft' },
-            { cardId: 'k2', enrollmentId: 'e2', studentIdentity: { legalName: 'Bhavna Poudel', gradeLevel: '10' }, courseScores: [cs('NG', { notGraded: true })], totalScore: 0, totalMaxMarks: 100, termGpa: 0, overallGrade: 'NG', classRank: null, status: 'draft' },
-          ], hasMore: false }
-        : undefined,
-    )
-    renderAs()
-    expect(await screen.findByText('Position (all grades)')).toBeInTheDocument()
-    expect(await screen.findByText(/3\.2 · B\+/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /with an NG/ })).toBeInTheDocument()
-  })
-
   it('a Final can not be published from the client: the confirm answers with a waiting toast', async () => {
     params.current = { examId: 'final' }
     withExam({ status: 'closed', resultGenerationStatus: 'generated', examType: 'final' }, (url) => (url === '/academics/result-cards' ? { items: [], hasMore: false } : undefined))
     renderAs()
-    fireEvent.click(await screen.findByRole('button', { name: /Publish exam and/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Publish to / }))
     const sheet = await screen.findByRole('alertdialog')
     expect(within(sheet).getByText(/Publishing a Final also moves students/)).toBeInTheDocument()
-    fireEvent.click(within(sheet).getByRole('button', { name: /Publish exam and/ }))
+    fireEvent.click(within(sheet).getByRole('button', { name: /Publish to / }))
     expect(toast.info).toHaveBeenCalledWith('Publishing a Final exam: waiting on EdForge', expect.anything())
   })
 

@@ -490,7 +490,13 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   'academics-exams-results': {
     states: ['default', 'confirm', 'published', 'empty', 'loading', 'error', 'no-access'],
     reads: { cards: 'draft' },
-    custom: { published: () => readHandlers(REVIEW_SCHOOL, { cards: 'published' }), empty: () => readHandlers(REVIEW_SCHOOL, { cards: undefined }) },
+    custom: {
+      published: () => [
+        http.get(`${A}/exams/${REVIEW_EXAMS[1].id}`, () => HttpResponse.json({ ...examDto(REVIEW_EXAMS[1]), status: 'published', publishedAt: '2026-12-16T12:15:00.000Z' })),
+        ...readHandlers(REVIEW_SCHOOL, { cards: 'published' }),
+      ],
+      empty: () => readHandlers(REVIEW_SCHOOL, { cards: undefined }),
+    },
     note: 'Unit test 2, Grade 8: 36 cards, Mathematics missing for the seventh student. The 6:00 PM family notice is not served.',
   },
   'academics-curriculum-courses': {

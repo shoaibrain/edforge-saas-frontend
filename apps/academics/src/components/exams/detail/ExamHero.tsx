@@ -49,13 +49,20 @@ export interface ExamHeroProps {
   onClosed: () => void
   /** What the lifecycle card offers at its end: enter marks, see the results. */
   side?: ReactNode
-  /** Print the routine, when the exam has papers with a day. */
-  onPrint?: () => void
+  /** The page's print: the routine, or the report cards. */
+  print?: { label: string; onPress: () => void }
+  /** The page's own title and line, when it is not the exam itself (its results). */
+  title?: string
+  sub?: string
+  /** Leave the lifecycle card's note out. */
+  quiet?: boolean
+  /** Offer no next step (results with no cards to publish). */
+  hold?: boolean
   /** The routine, the marks or the results, under the lifecycle. */
   children: ReactNode
 }
 
-export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed, side: sideAction, onPrint, children }: ExamHeroProps) {
+export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed, side: sideAction, print, title, sub, quiet, hold, children }: ExamHeroProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.hero.${key}`, o)
   const navigate = useNavigate()
@@ -77,7 +84,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
 
   const sentence = heroSentence(exam, { today: ctx.today, marked: data.expected ? data.marked : null, expected: data.expected, cardCount: draftCards })
   const sentenceText = k(`sentence.${sentence.key}`, { ...sentence.values, date: day(sentence.values.date as string | undefined), count: (sentence.values.count ?? sentence.values.expected) as number })
-  const note = exam.status === 'scheduled' ? (teacher ? null : t('examModule.page.marksNote')) : sentenceText
+  const note = quiet ? null : exam.status === 'scheduled' ? (teacher ? null : t('examModule.page.marksNote')) : sentenceText
   const side =
     note || sideAction ? (
       <span className="flex flex-wrap items-center gap-3">
@@ -199,11 +206,11 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
       <AcademicsPage
         kind="pushed"
         wide
-        title={exam.examName}
-        sub={subtitle}
+        title={title ?? exam.examName}
+        sub={sub ?? subtitle}
         back={{ label: k('back'), href: '/academics/exams', onPress: () => void navigate({ to: '/exams', search: {} as never }) }}
         action={
-          next && abilities.transition && !teacher
+          next && abilities.transition && !teacher && !hold
             ? {
                 label: primaryLabel,
                 onPress: () => setSheet({ to: next }),
@@ -212,7 +219,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
               }
             : undefined
         }
-        secondary={onPrint ? { label: t('examModule.page.printRoutine'), icon: Printer, onPress: onPrint } : undefined}
+        secondary={print ? { ...print, icon: Printer } : undefined}
         menu={menu.length ? <MoreMenu label={k('menu.label')} items={menu} /> : undefined}
         head={<ExamLifecycle status={exam.status} side={side} />}
       >
@@ -220,7 +227,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
       </AcademicsPage>
       <ConfirmSheet
         open={!!sheetTo}
-        title={sheetTo ? t(`${copyKey}.title`) : ''}
+        title={sheetTo ? t(`${copyKey}.title`, { exam: exam.examName }) : ''}
         body={
           sheetTo === 'in_progress' && data.students !== null ? (
             t(`${copyKey}.bodyCount`, { count: data.students, value: formatNumber(data.students) })

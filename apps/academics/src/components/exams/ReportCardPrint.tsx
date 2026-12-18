@@ -1,5 +1,5 @@
 /**
- * ReportCardPrint — browser-print / Save-as-PDF for a single ResultCard.
+ * ReportCardPrint — browser-print / Save-as-PDF for result cards.
  *
  * Layer 5 (presentation) starter: renders a self-contained, print-optimized
  * report-card document in a new window and triggers the browser print dialog
@@ -11,9 +11,8 @@
  * Division scheme (PABSON terminal) → Full/Pass/Obtained/Result columns +
  * Percentage/Division/Result/Position footer; otherwise letter_gpa →
  * Score/Grade/GPA/Pass + Term GPA/Overall. Theory/Practical components render
- * as a sub-line under the subject. Visual layout is intentionally plain — the
- * per-school branded layout is the full Layer 5 epic; this is the functional
- * baseline so operators can produce a physical card today.
+ * as a sub-line under the subject. Printed in warm ink, the same paper the
+ * result sheet previews (AC-13); several cards print a page each.
  */
 
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
@@ -212,61 +211,23 @@ export function buildReportCardHtml(
   schoolName?: string,
   options: ReportCardPrintOptions = {},
 ): string {
+  return buildReportCardsHtml([card], exam, schoolName, options)
+}
+
+/** Every card in one document, a page each. */
+function buildReportCardsHtml(
+  cards: readonly ResultCardResponseDto[],
+  exam: ExamResponseDto,
+  schoolName?: string,
+  options: ReportCardPrintOptions = {},
+): string {
   const labels = { ...DEFAULT_PRINT_LABELS, ...options.labels }
-  const division = isDivisionCard(card)
   const printedOn = options.printedOn ?? new Date().toLocaleDateString()
   const remarkBlock = (label: string, value?: string | null) =>
     `<div class="remark"><span class="remark-label">${esc(label)}:</span> ${esc(value || '—')}</div>`
-
-  return `<!doctype html>
-<html lang="${esc(labels.lang)}">
-<head>
-<meta charset="utf-8" />
-<title>${esc(labels.reportCard)} — ${esc(studentName(card))}</title>
-<style>
-  @page { size: A4; margin: 14mm; }
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; color: #111; margin: 0; }
-  .card { max-width: 760px; margin: 0 auto; }
-  .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 12px; }
-  .school { font-size: 20px; font-weight: 700; }
-  .doc { font-size: 13px; color: #333; margin-top: 2px; }
-  .exam { font-size: 13px; color: #333; margin-top: 2px; }
-  .student { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0; }
-  .student .name { font-size: 15px; font-weight: 600; }
-  .student .meta { font-size: 12px; color: #555; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { border: 1px solid #999; padding: 5px 8px; }
-  th { background: #f0f0f0; text-align: left; }
-  td.num, th.num { text-align: right; }
-  td.ctr, th.ctr { text-align: center; }
-  td.subj { text-align: left; }
-  .components { font-size: 11px; color: #666; margin-top: 2px; }
-  tr.total td { font-weight: 700; background: #fafafa; }
-  .ok { color: #15803d; font-weight: 600; }
-  .fail { color: #b91c1c; font-weight: 600; }
-  .ab { color: #b45309; font-weight: 600; }
-  .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0; }
-  .sum-cell { min-width: 90px; }
-  .sum-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .03em; }
-  .sum-value { font-size: 16px; font-weight: 700; }
-  .remarks { margin-top: 10px; font-size: 12.5px; }
-  .remark { margin-top: 4px; }
-  .remark-label { font-weight: 600; }
-  .signs { display: flex; justify-content: space-between; margin-top: 48px; font-size: 12px; color: #333; }
-  .sign { text-align: center; width: 30%; }
-  .sign .line { border-top: 1px solid #111; padding-top: 4px; }
-  .footer { margin-top: 18px; font-size: 10.5px; color: #888; text-align: center; }
-  @media print { .no-print { display: none !important; } }
-  .no-print { text-align: center; margin: 12px 0; }
-  .no-print button { font-size: 13px; padding: 6px 14px; cursor: pointer; }
-</style>
-</head>
-<body>
-  <div class="no-print">
-    <button type="button" data-print>${esc(labels.printSavePdf)}</button>
-  </div>
-  <div class="card">
+  const one = (card: ResultCardResponseDto) => {
+    const division = isDivisionCard(card)
+    return `<div class="card">
     <div class="head">
       <div class="school">${esc(schoolName || labels.reportCard)}</div>
       <div class="doc">${esc(labels.progressReport)}</div>
@@ -297,7 +258,58 @@ export function buildReportCardHtml(
     </div>
 
     <div class="footer">${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+  </div>`
+  }
+
+  return `<!doctype html>
+<html lang="${esc(labels.lang)}">
+<head>
+<meta charset="utf-8" />
+<title>${esc(labels.reportCard)} — ${esc(cards.length === 1 ? studentName(cards[0]) : exam.examName)}</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', sans-serif; color: #24211d; background: #fff; margin: 0; }
+  .card { max-width: 760px; margin: 0 auto; padding: 8px 0 24px; }
+  .card + .card { break-before: page; }
+  .head { text-align: center; border-bottom: 2px solid #24211d; padding-bottom: 8px; margin-bottom: 12px; }
+  .school { font-size: 20px; font-weight: 700; }
+  .doc, .exam { font-size: 13px; color: #4d4840; margin-top: 2px; }
+  .student { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0; }
+  .student .name { font-size: 15px; font-weight: 600; }
+  .student .meta { font-size: 12px; color: #4d4840; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid #e2ddd5; padding: 6px 8px; }
+  th { font-weight: 600; color: #4d4840; text-align: left; }
+  td.num, th.num { text-align: right; }
+  td.ctr, th.ctr { text-align: center; }
+  td.subj { text-align: left; }
+  .components { font-size: 11px; color: #6d675f; margin-top: 2px; }
+  tr.total td { font-weight: 700; border-bottom: 0; border-top: 1.5px solid #24211d; }
+  .ok { color: #1a6e37; font-weight: 600; }
+  .fail { color: #8d2a25; font-weight: 600; }
+  .ab { color: #8a5300; font-weight: 600; }
+  .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0; }
+  .sum-cell { min-width: 90px; }
+  .sum-label { font-size: 12px; color: #4d4840; }
+  .sum-value { font-size: 16px; font-weight: 700; }
+  .remarks { margin-top: 10px; font-size: 12.5px; }
+  .remark { margin-top: 4px; }
+  .remark-label { font-weight: 600; }
+  .signs { display: flex; justify-content: space-between; margin-top: 48px; font-size: 12px; color: #4d4840; }
+  .sign { text-align: center; width: 30%; }
+  .sign .line { border-top: 1px solid #24211d; padding-top: 4px; }
+  .footer { margin-top: 18px; font-size: 10.5px; color: #6d675f; text-align: center; }
+  @media print { .no-print { display: none !important; } }
+  .no-print { text-align: center; margin: 12px 0; }
+  .no-print button { font-size: 13px; padding: 6px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <button type="button" data-print>${esc(labels.printSavePdf)}</button>
   </div>
+  ${cards.map(one).join('\n  ')}
 </body>
 </html>`
 }
@@ -307,7 +319,7 @@ export function buildReportCardHtml(
  * No-op (returns false) if the popup is blocked.
  */
 export function openReportCardPrint(
-  card: ResultCardResponseDto,
+  card: ResultCardResponseDto | readonly ResultCardResponseDto[],
   exam: ExamResponseDto,
   schoolName?: string,
   options?: ReportCardPrintOptions,
@@ -319,7 +331,7 @@ export function openReportCardPrint(
   if (!win) return false
   win.opener = null
   win.document.open()
-  win.document.write(buildReportCardHtml(card, exam, schoolName, options))
+  win.document.write(buildReportCardsHtml(Array.isArray(card) ? card : [card as ResultCardResponseDto], exam, schoolName, options))
   win.document.close()
   // Print once the new document has laid out. The window stays open so the
   // operator can cancel / re-print / Save-as-PDF. Every script runs from

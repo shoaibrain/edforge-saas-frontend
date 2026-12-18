@@ -41,6 +41,7 @@ import { ExamDetailModule } from './routes/exams/$examId'
 import { ExamCreatePage } from './routes/exams/new'
 import { ExamPlanPage } from './routes/exams/plan'
 import { ExamEditPage } from './routes/exams/$examId.edit'
+import { ExamResultsModule } from './routes/exams/$examId.results'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
 import { CourseEditPage } from './routes/curriculum/$courseId.edit'
@@ -210,6 +211,12 @@ const examEditRoute = createRoute({
     component: ExamEditPage,
 })
 
+const examResultsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/exams/$examId/results',
+    component: ExamResultsModule,
+})
+
 const examDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/$examId',
@@ -276,6 +283,7 @@ const routeTree = rootRoute.addChildren([
     examCreateRoute,
     examPlanRoute,
     examEditRoute,
+    examResultsRoute,
     examDetailRoute,
     // Other routes
     curriculumRoute,

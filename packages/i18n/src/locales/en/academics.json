@@ -2065,11 +2065,11 @@
         "long": "Keep it to {{max}} characters"
       },
       "closed_published": {
-        "title": "Publish the exam and its result cards?",
-        "body_one": "The exam and its {{value}} result card become visible to students and parents. Published results are final in this version.",
-        "body_other": "The exam and all {{value}} result cards become visible to students and parents. Published results are final in this version.",
-        "cta_one": "Publish exam and {{value}} result card",
-        "cta_other": "Publish exam and {{value}} result cards",
+        "title": "Publish {{exam}} results?",
+        "body_one": "{{value}} student's report card goes to their family in the app, ready to download. Published results can't be taken back.",
+        "body_other": "{{value}} students' report cards go to their families in the app, ready to download. Published results can't be taken back.",
+        "cta_one": "Publish to {{value}} family",
+        "cta_other": "Publish to {{value}} families",
         "progress": "Publishing cards {{done}} of {{total}}…",
         "partial": "Published {{done}} of {{total}} cards. {{done}} families can already see their cards; the exam is still Closed. Try again to finish.",
         "retry": "Try again"
@@ -2786,6 +2786,72 @@
         "failed_one": "{{value}} paper could not be added. Try again.",
         "failed_other": "{{value}} papers could not be added. Try again.",
         "waiting": "The exam coordinator is still adding the papers. Yours show here once they're in."
+      }
+    },
+    "results": {
+      "title": "{{exam}} results",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "print": "Print report cards",
+      "refused": {
+        "title": "Results open here once they're published",
+        "body": "Families see published report cards on Today."
+      },
+      "label": "Results",
+      "noun": "students",
+      "col": {
+        "student": "Student",
+        "gpa": "GPA",
+        "grade": "Grade",
+        "lowest": "Lowest subject",
+        "result": "Result"
+      },
+      "missing": "{{subject}} missing",
+      "missingHeld": "{{subject}} missing · GPA held",
+      "failed_one": "Failed {{value}}",
+      "failed_other": "Failed {{value}}",
+      "pass": "Pass",
+      "gpaLine": "GPA {{value}}",
+      "lowestLine": "lowest {{subject}} {{value}}",
+      "search": "Search students",
+      "presets": {
+        "all": "All",
+        "failed": "Failed a subject",
+        "top": "Top 10",
+        "incomplete": "Incomplete marks"
+      },
+      "grade": "Grade",
+      "allGrades": "All grades",
+      "published_one": "Published to {{value}} family.",
+      "published_other": "Published to {{value}} families.",
+      "facts": {
+        "students_one": "student",
+        "students_other": "students",
+        "marks": "{{in}} of {{due}} marks in",
+        "missing_one": "{{subject}} missing for {{value}}",
+        "missing_other": "{{subject}} missing for {{value}}"
+      },
+      "empty": {
+        "title": "No marks are in yet",
+        "body": "Results build here as teachers enter marks."
+      },
+      "paper": {
+        "label": "Report card, as families will see it",
+        "close": "Close the report card",
+        "subjects": "Subjects",
+        "subject": "Subject",
+        "marks": "Marks",
+        "grade": "Grade",
+        "outOf": "{{marks}} / {{max}}",
+        "notIn": "Not in yet",
+        "held": "Result held until every mark is in",
+        "gpa": "GPA {{value}} · {{grade}}",
+        "print": "Print report card"
+      },
+      "remark": {
+        "label": "Class teacher's remark",
+        "conduct": "Conduct",
+        "save": "Save"
       }
     }
   },
