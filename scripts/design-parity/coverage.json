@@ -4578,7 +4578,7 @@
       "id": "finance-counter-take-payment",
       "area": "finance",
       "title": "Take a payment (the counter)",
-      "task": "F-5",
+      "task": "F-5, F-5b",
       "route": "/finance/payments/record",
       "mapStatus": "not built yet",
       "status": "not built",
@@ -4720,7 +4720,7 @@
       "area": "finance",
       "title": "An invoice",
       "task": "F-6",
-      "route": null,
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -4900,7 +4900,7 @@
       "area": "finance",
       "title": "A receipt",
       "task": "F-6",
-      "route": null,
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -4953,7 +4953,7 @@
       "area": "finance",
       "title": "Refund a payment",
       "task": "F-6",
-      "route": null,
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -5066,7 +5066,7 @@
       "area": "finance",
       "title": "A student's account",
       "task": "F-6",
-      "route": null,
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -5285,7 +5285,7 @@
       "area": "finance",
       "title": "Collections report",
       "task": "F-10",
-      "route": null,
+      "route": "/finance/reports",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -5391,7 +5391,7 @@
       "area": "finance",
       "title": "Pay fees (a parent)",
       "task": "F-11",
-      "route": null,
+      "route": "/parent-portal/fees",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [

@@ -859,7 +859,7 @@
         "loading": "finance-counter-take-payment:loading",
         "big": "finance-counter-take-payment:big"
       },
-      "task": "F-5",
+      "task": "F-5, F-5b",
       "route": "/finance/payments/record"
     },
     "finance-billing-invoices": {
@@ -899,7 +899,8 @@
         "error": "finance-billing-invoice:error",
         "offline": "finance-billing-invoice:offline"
       },
-      "task": "F-6"
+      "task": "F-6",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
     },
     "finance-billing-bill-students": {
       "status": "not built yet",
@@ -958,7 +959,8 @@
         "error": "finance-payments-receipt:error",
         "offline": "finance-payments-receipt:offline"
       },
-      "task": "F-6"
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-payments-refund": {
       "status": "not built yet",
@@ -975,7 +977,8 @@
         "offline": "finance-payments-refund:offline",
         "loading": "finance-payments-refund:loading"
       },
-      "task": "F-6"
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-accounts-accounts": {
       "status": "not built yet",
@@ -1016,7 +1019,8 @@
         "error": "finance-accounts-statement:error",
         "offline": "finance-accounts-statement:offline"
       },
-      "task": "F-6"
+      "task": "F-6",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001"
     },
     "finance-accounts-payment-plan": {
       "status": "not built yet",
@@ -1090,7 +1094,8 @@
         "offline": "finance-reports-collections:offline",
         "big": "finance-reports-collections:big"
       },
-      "task": "F-10"
+      "task": "F-10",
+      "route": "/finance/reports"
     },
     "finance-parent-fees": {
       "status": "not built yet",
@@ -1127,7 +1132,8 @@
         "error": "finance-parent-pay:error",
         "offline": "finance-parent-pay:offline"
       },
-      "task": "F-11"
+      "task": "F-11",
+      "route": "/parent-portal/fees"
     }
   }
 }
