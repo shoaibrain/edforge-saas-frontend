@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
-import type { Invoice, Payment, StudentAccount } from '@edforge/types'
-import { accountFilters, accountGroups, byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups, phoneMethodLabel } from '../phone-list-filters'
+import type { Invoice, Payment } from '@edforge/types'
+import { byGrade, invoiceFilters, invoiceGroups, paymentFilters, paymentGroups, phoneMethodLabel } from '../phone-list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const ids = <T,>(groups: FilterGroup<T>[]) => filterSections(groups).map((s) => [s.id, s.options.map((o) => o.value)])
@@ -145,25 +145,10 @@ describe('Invoices', () => {
   })
 })
 
-const account = (id: string, gradeLevel?: string) => ({ id, gradeLevel, balance: 100 }) as unknown as StudentAccount
-
 describe('Accounts', () => {
-  it('Grade from the loaded accounts, in school order, when there are two or more', () => {
-    const rows = [account('a', '10'), account('b', 'LKG'), account('c', '2'), account('d', '2'), account('e')]
-    const g = accountGroups(t, rows, (code) => `Grade ${code}`)
-    expect(ids(g)).toEqual([['status', ['all']], ['grade', ['LKG', '2', '10']]])
-    expect(run(rows, g, { grade: ['2', 'LKG'] }).map((a) => a.id)).toEqual(['b', 'c', 'd'])
-    // Status is the server's: Any status narrows no row.
-    expect(run(rows, g, { status: 'all' })).toHaveLength(rows.length)
-    expect(ids(accountGroups(t, [account('a', '5'), account('b', '5')], String))).toEqual([['status', ['all']]])
+  it('orders grades the finance way', () => {
     expect(['UKG', '1', 'NUR'].sort(byGrade)).toEqual(['NUR', 'UKG', '1'])
     // The one finance order (S3-13): ECD after UKG, as the bill and fee pages list it.
     expect(['ECD', 'LKG', '1'].sort(byGrade)).toEqual(['LKG', 'ECD', '1'])
-  })
-
-  it('reads a desktop grade link as the Grade chip', () => {
-    expect(accountFilters({ grade: '5' }, {})).toEqual({ grade: ['5'] })
-    expect(accountFilters({ status: 'all' }, {})).toEqual({ status: 'all' })
-    expect(accountFilters({ grade: '5', filters: 'grade:6' }, { grade: ['6'] })).toEqual({ grade: ['6'] })
   })
 })

@@ -197,6 +197,12 @@ export interface StudentAccount {
   followUp?: FollowUp
   lastNotice?: { sentAt: string; channel: CollectionChannel }
   promise?: CollectionPromise
+  /** The account's instalment plan, when it has one (list only). */
+  instalmentPlan?: {
+    state: 'active' | 'completed' | 'cancelled' | 'broken' | 'superseded'
+    instalments: { dueDate: string; seq: number; amount: number; state?: 'late' | 'due' | 'kept' | 'upcoming'; owed?: number }[]
+    remaining?: number
+  }
 }
 
 export type FollowUpPriority = 'high' | 'medium' | 'low' | 'none'

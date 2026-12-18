@@ -1,108 +1,127 @@
 /**
- * One account at a glance: what the child owes by age, the open invoices
- * oldest first, the family, and Take a payment or Open account. The child's
- * open invoices are read when the quick look opens (`useStudentPayables`,
- * the read Take a payment makes), never for the whole list (S4-07).
+ * One family at a glance beside the accounts table (F-4c, FS-14): what the
+ * child owes and how late, the family's other children and what each owes,
+ * the oldest unpaid bill, the last payment, the plan, the last contact and
+ * the guardian's number. The next step is the one filled button: Take
+ * payment for the accountant, Remind for the school's leaders. Reads only
+ * when it opens: the child's family, and with edforge#1768 the family's
+ * accounts for what each sibling owes.
  */
-import { Link } from '@tanstack/react-router'
+import { Banknote, CalendarClock, Send } from 'lucide-react'
 import { personPicture } from '@edforge/ui/avatar'
-import { useTranslation } from '@edforge/i18n'
-import { Avatar, Button, QuickLookPanel, StackBar } from '@edforge/ui'
-import { useStudentFamily, useStudentPayables } from '@edforge/finance-services'
-import { ageBuckets, daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
-import type { AccountRow } from './accounts-view'
+import { Avatar, Button, QuickLookCard, QuickLookFacts, Quiet } from '@edforge/ui'
+import { useStudentAccountsInfinite, useStudentFamily } from '@edforge/finance-services'
+import { LateWord, telHref } from './accounts-sheet'
+import { lastContact, planWords, type AccountRow, type AccountsPersona } from './accounts-view'
 
-export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, gradeLabel, onClose, returnFocus, onPay, onOpen }: {
+type T = (key: string, o?: Record<string, unknown>) => string
+
+export function AccountQuickLook({ row, persona, schoolId, contract, t, money, day, gradeLabel, onClose, onPay, onPromise, onRemind, onOpen }: {
   row: AccountRow
+  persona: AccountsPersona
   schoolId: string
-  today: string
-  calendar: CalendarKind
-  lang: 'en' | 'ne'
+  contract: boolean
+  t: T
   money: (n: number) => string
+  day: (iso: string) => string
   gradeLabel: (g: string) => string
   onClose: () => void
-  returnFocus: () => void
   onPay: () => void
+  onPromise: () => void
+  onRemind: () => void
   onOpen: () => void
 }) {
-  const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
-  const family = useStudentFamily(schoolId, row.account.studentId).data
-  const payables = useStudentPayables(schoolId, row.account.studentId)
-  const open = payables.data?.openInvoices ?? []
-  const a = ageBuckets(open, today, row.previous)
-  const siblings = (family?.siblings ?? []).filter((s) => s.studentId !== row.account.studentId)
+  const k = (key: string, o?: Record<string, unknown>) => t(`accountsTable.quick.${key}`, o)
+  const a = row.account
+  const family = useStudentFamily(schoolId, a.studentId).data
+  const familyAccounts = useStudentAccountsInfinite(contract && a.familyId ? schoolId : '', { familyId: a.familyId })
+  const owedBy = new Map(familyAccounts.items.map((x) => [x.studentId, x.balance]))
+  const siblings = (family?.siblings ?? []).filter((s) => s.studentId !== a.studentId)
+  const guardian = row.contact
+  const accountant = persona === 'accountant'
+
   return (
-    <QuickLookPanel
-      label={k('quick.label')}
-      title={<span className="truncate font-semibold text-[rgb(var(--text-primary))]">{row.name}</span>}
+    <QuickLookCard
+      recordId={a.studentId}
+      label={k('label')}
+      closeLabel={k('close')}
       onClose={onClose}
-      closeLabel={k('quick.close')}
-      returnFocus={returnFocus}
-      top={
-        <>
-          <span className="flex items-center gap-3">
-            <Avatar decorative name={row.name || '?'} size="md" src={personPicture('student', row.account.studentId)} />
-            <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
-              {row.grade ? gradeLabel(row.grade) : ''}
-            </span>
-          </span>
-          <span className="flex items-baseline gap-2">
-            <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(row.owed)}</b>
-            {payables.isSuccess && <span className="text-sm text-[rgb(var(--text-secondary))]">{a.oldestDaysLate > 0 ? k('quick.late', { count: a.oldestDaysLate, amount: money(a.late) }) : k('quick.owed')}</span>}
-          </span>
-          {a.total > 0 && (
-            <StackBar
-              label={k('table.ageBar', { notDue: money(a.notDue), late: money(a.late) })}
-              parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }, { value: a.previousDues, tone: 'violet' }]}
-            />
-          )}
-        </>
-      }
+      face={<Avatar decorative name={row.name || '?'} src={personPicture('student', a.studentId)} className="h-14 w-14 flex-none text-lg" />}
+      title={<span data-clarity-mask="true">{row.name}</span>}
+      sub={row.grade ? gradeLabel(row.grade) : undefined}
+      record={{ label: k('open'), onOpen }}
       actions={
-        <div className="flex flex-wrap gap-2">
-          {row.owed > 0 && <Button onClick={onPay} className="flex-1">{k('quick.pay')}</Button>}
-          <Button variant="secondary" onClick={onOpen}>{k('quick.open')}</Button>
-        </div>
+        accountant ? (
+          <>
+            {row.owed > 0 && (
+              <Button onClick={onPay}>
+                <Banknote className="h-4 w-4" aria-hidden="true" />
+                {k('pay')}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onPromise}>
+              <CalendarClock className="h-4 w-4" aria-hidden="true" />
+              {k('promise')}
+            </Button>
+          </>
+        ) : (
+          <Button onClick={onRemind}>
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {guardian?.name ? k('remind', { name: guardian.name }) : k('remindFamily')}
+          </Button>
+        )
       }
     >
-      <div>
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.oldest')}</p>
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {row.previous > 0 && (
-            <li className="flex justify-between gap-3"><span className="text-[rgb(var(--text-primary))]">{k('quick.previous')}</span><span className="tabular-nums">{money(row.previous)}</span></li>
-          )}
-          {open.slice(0, 6).map((inv) => {
-            const late = daysPastDue(inv.dueDate, today)
-            return (
-              <li key={inv.id} className="flex justify-between gap-3">
-                <span className="min-w-0">
-                  <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.id }} className="block truncate font-mono text-xs font-semibold text-[rgb(var(--tint-ink))] hover:underline">{inv.invoiceNumber}</Link>
-                  <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">
-                    {[inv.billingPeriod, late > 0 ? k('table.daysLate', { count: late }) : k('quick.due', { date: dayLabel(inv.dueDate, calendar, lang) })].filter(Boolean).join(' · ')}
-                  </span>
-                </span>
-                <span className="tabular-nums">{money(inv.amountDue)}</span>
-              </li>
-            )
-          })}
-          {payables.isSuccess && open.length === 0 && row.previous === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.nothing')}</li>}
-        </ul>
-      </div>
-      {family?.family && (
+      <div className="flex flex-col gap-4">
         <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.family', { name: family.family.name })}</p>
-          <ul className="flex flex-col gap-1 text-sm">
-            {siblings.length === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.onlyChild')}</li>}
-            {siblings.map((s) => (
-              <li key={s.studentId}>
-                <Link to="/accounts/$studentId" params={{ studentId: s.studentId }} className="text-[rgb(var(--tint-ink))] hover:underline">{s.studentName}</Link>
-                {s.gradeLevel && <span className="text-xs text-[rgb(var(--text-tertiary))]"> · {gradeLabel(s.gradeLevel)}</span>}
-              </li>
-            ))}
-          </ul>
+          <p className="m-0 text-phone-footnote text-text-secondary">{k('owes')}</p>
+          <b className="block text-phone-title1 font-bold leading-9 tabular-nums text-text-primary" data-clarity-mask="true">{money(row.owed)}</b>
+          <LateWord days={row.daysLate} t={t} />
         </div>
-      )}
-    </QuickLookPanel>
+        {siblings.length > 0 && (
+          <div>
+            <p className="m-0 mb-1.5 text-phone-footnote text-text-secondary">{k('family')}</p>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {siblings.map((s) => (
+                <li key={s.studentId} className="flex items-center gap-3 text-sm">
+                  <Avatar decorative name={s.studentName || '?'} size="sm" src={personPicture('student', s.studentId)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-text-primary" data-clarity-mask="true">{s.studentName}</span>
+                    {s.gradeLevel && <small className="block text-phone-footnote text-text-secondary">{gradeLabel(s.gradeLevel)}</small>}
+                  </span>
+                  {owedBy.has(s.studentId) && <span className="tabular-nums text-text-primary" data-clarity-mask="true">{money(owedBy.get(s.studentId) ?? 0)}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <QuickLookFacts
+          facts={[
+            ...(a.oldestDueDate ? [{ term: k('oldest'), value: k('oldestValue', { date: day(a.oldestDueDate) }) }] : []),
+            { term: k('lastPaid'), value: a.lastPaymentDate ? day(a.lastPaymentDate) : <Quiet>{k('never')}</Quiet> },
+            { term: k('plan'), value: planWords(a, day, t).text },
+            { term: k('lastContact'), value: lastContact(a, day, t) },
+            {
+              term: k('guardian'),
+              value: guardian ? (
+                <span data-clarity-mask="true">
+                  {guardian.name}
+                  {guardian.phone && (
+                    <>
+                      {' · '}
+                      <a href={telHref(guardian.phone)} aria-label={t('accountsTable.call', { name: guardian.name })} className="whitespace-nowrap tabular-nums text-tint-ink no-underline hover:underline">
+                        {guardian.phone}
+                      </a>
+                    </>
+                  )}
+                </span>
+              ) : (
+                <Quiet>{t('accountsTable.noGuardian')}</Quiet>
+              ),
+            },
+          ]}
+        />
+      </div>
+    </QuickLookCard>
   )
 }

@@ -143,7 +143,7 @@ describe('Finance overview (S10-02)', () => {
     expect(document.querySelector('[data-testid="figure-late"]')?.getAttribute('data-value')).toBe('2500')
     expect(text(band())).toMatch(/overviewPage\.hero\.late\.accountsOver30:\{"count":1\}/)
     fireEvent.click(within(band()).getAllByRole('link', { name: /overviewPage\.hero\.late\.go/ })[0]!)
-    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { chip: 'late' } })
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts' })
   })
 
   it('Not sent and Due this week come from the same summary, each with its action', () => {

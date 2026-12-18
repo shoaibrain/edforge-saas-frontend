@@ -190,27 +190,16 @@ export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
   }
 }
 
-export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all'] as const
-export const ACCOUNT_SHOWS = ['over60', 'previousDues', 'onAgreement', 'neverPaid'] as const
-export const ACCOUNT_FLAGS = ['over60', 'repeats', 'never_paid'] as const
+const ACCOUNT_SHOWS = ['promised', 'plan', 'owes', 'everyone'] as const
 
 export interface AccountsSearch {
   q?: string
-  /** Absent: owes. */
-  chip?: (typeof ACCOUNT_CHIPS)[number]
-  flag?: (typeof ACCOUNT_FLAGS)[number]
-  grade?: string
-  /** Absent: the accounts of enrolled students (the roster's `active`). `all`: every account, whatever the student's status. */
-  status?: 'all'
-  sort?: 'owed' | 'late' | 'name' | 'last'
-  group?: 'family'
-  /** A server-side filter of the desktop list (edforge#1768); only read when finS6Contracts is on. */
+  /** The preset; absent is where the viewer opens (30+ days late, or 60+ for the school's leaders). */
   show?: (typeof ACCOUNT_SHOWS)[number]
+  /** The class filter. */
+  grade?: string
+  /** The account open in the quick look. */
   sel?: string
-  page?: number
-  size?: PageSize
-  /** The phone list's filters. */
-  filters?: string
   /** `search`: arrive with the search field focused (Today's "Find a student"); cleared once read. */
   focus?: 'search'
 }
@@ -218,17 +207,9 @@ export interface AccountsSearch {
 export function validateAccountsSearch(raw: Raw): AccountsSearch {
   return {
     q: typed(raw.q),
-    chip: oneOf(raw.chip, ACCOUNT_CHIPS),
-    flag: oneOf(raw.flag, ACCOUNT_FLAGS),
-    grade: str(raw.grade),
-    status: oneOf(raw.status, ['all'] as const),
-    sort: oneOf(raw.sort, ['owed', 'late', 'name', 'last'] as const),
-    group: oneOf(raw.group, ['family'] as const),
     show: oneOf(raw.show, ACCOUNT_SHOWS),
+    grade: str(raw.grade),
     sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
-    filters: filterParam(raw.filters),
     focus: oneOf(raw.focus, ['search'] as const),
   }
 }

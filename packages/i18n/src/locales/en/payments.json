@@ -4668,5 +4668,104 @@
       "chequeNotCleared": "Cheque not cleared",
       "bounced": "Cheque bounced"
     }
+  },
+  "accountsTable": {
+    "title": "Student accounts",
+    "noun": "students",
+    "sub_one": "{{n}} student owes {{amount}}",
+    "sub_other": "{{n}} students owe {{amount}}",
+    "export": "Export",
+    "search": "Name or student number",
+    "presets": {
+      "late30": "30+ days late",
+      "late60": "60+ days late",
+      "promised": "Promised this week",
+      "plan": "On a plan",
+      "owes": "Owe money",
+      "everyone": "Everyone"
+    },
+    "class": "Class",
+    "all": "All",
+    "col": {
+      "student": "Student",
+      "guardian": "Guardian",
+      "owes": "Owes",
+      "late": "Late",
+      "lastContact": "Last contact",
+      "plan": "Plan"
+    },
+    "call": "Call {{name}}",
+    "noPhone": "No number",
+    "noGuardian": "No guardian on file",
+    "contact": {
+      "promised": "Promised {{date}}",
+      "messaged": "Messaged {{date}}",
+      "called": "Called {{date}}",
+      "visited": "Visited {{date}}",
+      "contacted": "Contacted {{date}}",
+      "none": "None yet"
+    },
+    "plan": {
+      "part": "Part {{n}} of {{of}}, {{date}}",
+      "on": "On a plan",
+      "none": "None"
+    },
+    "bulk": {
+      "owed": "{{amount}} owed",
+      "remind_one": "Remind {{count}} guardian",
+      "remind_other": "Remind {{count}} guardians",
+      "print": "Print statements",
+      "printing": "Printing {{done}} of {{count}}…"
+    },
+    "foot": {
+      "daysLate": "Showing {{shown}} of {{total}}, most days late first.",
+      "daysLateNoTotal": "Showing {{shown}}, most days late first.",
+      "owed": "Showing {{shown}} of {{total}}, most owed first.",
+      "owedNoTotal": "Showing {{shown}}, most owed first.",
+      "name": "Showing {{shown}} of {{total}}, by name.",
+      "plain": "Showing {{shown}}.",
+      "promised": "Promises that fall this week, among the {{loaded}} accounts loaded so far.",
+      "search": "Searching every account.",
+      "loadMore": "Load more"
+    },
+    "quick": {
+      "label": "Account quick look",
+      "close": "Close",
+      "owes": "Owes",
+      "family": "Also in this family",
+      "oldest": "Oldest unpaid",
+      "oldestValue": "Due {{date}}",
+      "lastPaid": "Last paid",
+      "never": "Never",
+      "plan": "Plan",
+      "lastContact": "Last contact",
+      "guardian": "Guardian",
+      "pay": "Take payment",
+      "promise": "Note a promise",
+      "remind": "Remind {{name}}",
+      "remindFamily": "Remind the family",
+      "open": "Open the statement"
+    },
+    "empty": {
+      "late30": "No one is more than 30 days late",
+      "late60": "No one is more than 60 days late",
+      "promised": "No promise falls this week",
+      "plan": "No one is on a plan",
+      "owes": "Nobody owes money",
+      "everyone": "No student accounts yet",
+      "seeOwes": "See who owes money",
+      "filtered": "No account matches",
+      "clear": "Show every account",
+      "error": "Student accounts could not load.",
+      "retry": "Try again"
+    },
+    "paid": {
+      "title": "Every family is paid up",
+      "body": "Nobody owes the school anything today. New bills show here as they fall due.",
+      "seeAll_one": "See {{n}} account",
+      "seeAll_other": "See all {{n}} accounts",
+      "credit_one": "{{n}} in credit",
+      "credit_other": "{{n}} in credit"
+    }
   }
 }
