@@ -43,7 +43,8 @@ describe('Finance translation key usage', () => {
       for (const match of source.matchAll(LITERAL_T_KEY_PATTERN)) {
         const key = match[1]
 
-        if (typeof valueAt(payments as LocaleObject, key) !== 'string') {
+        const plural = typeof valueAt(payments as LocaleObject, `${key}_other`) === 'string'
+        if (typeof valueAt(payments as LocaleObject, key) !== 'string' && !plural) {
           missing.push(`${path.relative(process.cwd(), file)} -> ${key}`)
         }
       }

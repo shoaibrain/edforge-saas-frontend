@@ -69,15 +69,26 @@ export function DemographicsSheet({ student, schoolId, onClose }: { student: Stu
     const of = (type: DescriptorType) => listDescriptorUris(type).map((uri) => ({ value: uri, label: getDisplayName(uri, lang) }))
     return { sex: of('SexDescriptor'), language: of('LanguageDescriptor'), ethnicity: of('EthnicityDescriptor'), disability: of('DisabilityDescriptor') }
   }, [lang])
-  const notSet = { value: '', label: k('notSet') }
+  const scholarshipStored = !!student.scholarshipCategory?.trim()
+  const povertyLocked = scholarshipStored && !!student.belowPovertyLine
+  const stored = defaultsOf(student)
+  const anyChoiceStored = !!(stored.sexDescriptor || stored.languageDescriptor || stored.motherTongueDescriptor || stored.ethnicityDescriptor)
 
-  const choice = (name: 'sexDescriptor' | 'languageDescriptor' | 'motherTongueDescriptor' | 'ethnicityDescriptor', label: string, list: { value: string; label: string }[]) => (
-    <Controller
-      name={name}
-      control={control}
-      render={({ field }) => <Select label={label} optionalText={null} value={field.value} onChange={(v) => field.onChange(v ?? '')} disabled={busy} options={[notSet, ...list]} />}
-    />
-  )
+  // A blank choice is left out of the save, and the server cannot unset a field, so a choice
+  // that is already recorded is only offered other values.
+  const choice = (name: 'sexDescriptor' | 'languageDescriptor' | 'motherTongueDescriptor' | 'ethnicityDescriptor', label: string, list: { value: string; label: string }[]) => {
+    const current = stored[name]
+    const offered = current && !list.some((o) => o.value === current) ? [{ value: current, label: getDisplayName(current, lang) }, ...list] : list
+    return (
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => (
+          <Select label={label} optionalText={null} value={field.value} onChange={(v) => field.onChange(v ?? '')} disabled={busy} options={current ? offered : [{ value: '', label: k('notSet') }, ...offered]} />
+        )}
+      />
+    )
+  }
 
   const onSubmit = handleSubmit(async (values) => {
     await save.mutateAsync({ studentId: student.studentId, schoolId, data: demographicsPatch(values) })
@@ -89,6 +100,7 @@ export function DemographicsSheet({ student, schoolId, onClose }: { student: Stu
       <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-6">
         <section className="flex flex-col gap-3">
           <h3 className={GROUP_TITLE}>{k('person')}</h3>
+          {anyChoiceStored && <p className="m-0 text-sm text-text-secondary">{k('cannotClear')}</p>}
           {choice('sexDescriptor', k('sex'), options.sex)}
           {choice('languageDescriptor', k('language'), options.language)}
           {choice('motherTongueDescriptor', k('motherTongue'), options.language)}
@@ -141,11 +153,12 @@ export function DemographicsSheet({ student, schoolId, onClose }: { student: Stu
           <Controller
             name="belowPovertyLine"
             control={control}
-            render={({ field }) => <Checkbox label={k('belowPovertyLine')} checked={field.value} onChange={(e) => field.onChange(e.target.checked)} disabled={busy} />}
+            render={({ field }) => <Checkbox label={k('belowPovertyLine')} checked={field.value} onChange={(e) => field.onChange(e.target.checked)} disabled={busy || povertyLocked} />}
           />
+          {povertyLocked && <p className="m-0 text-sm text-text-secondary">{k('povertyLocked')}</p>}
           {poor && (
-            <Field label={k('scholarship')} optionalText={null} helperText={k('scholarshipHelp')}>
-              <Input {...register('scholarshipCategory')} maxLength={80} disabled={busy} />
+            <Field label={k('scholarship')} optionalText={null} helperText={scholarshipStored ? k('scholarshipKeep') : k('scholarshipHelp')} error={formState.errors.scholarshipCategory?.message}>
+              <Input {...register('scholarshipCategory', { validate: (v) => !scholarshipStored || !!v.trim() || k('scholarshipKeep') })} maxLength={80} disabled={busy} />
             </Field>
           )}
         </section>

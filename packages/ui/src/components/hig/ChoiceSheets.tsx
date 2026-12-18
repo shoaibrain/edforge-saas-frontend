@@ -24,6 +24,8 @@ export interface ChoiceOption {
   description?: string
   /** Shown at the trailing edge, e.g. a result count. */
   count?: number
+  /** Shown and announced, but cannot be chosen (a saved value no longer offered). */
+  disabled?: boolean
 }
 
 function OptionRow({
@@ -43,9 +45,11 @@ function OptionRow({
         type="button"
         role={role}
         aria-checked={checked}
-        onClick={onSelect}
+        aria-disabled={option.disabled || undefined}
+        onClick={option.disabled ? undefined : onSelect}
         className={cn(
-          'flex w-full items-center gap-3 border-0 bg-transparent px-4 text-left text-[rgb(var(--text-primary))] active:bg-[rgb(var(--background-tertiary))]',
+          'flex w-full items-center gap-3 border-0 bg-transparent px-4 text-left',
+          option.disabled ? 'cursor-not-allowed text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))] active:bg-[rgb(var(--background-tertiary))]',
           option.description ? 'min-h-15 py-2' : 'min-h-12',
           focusRingInset,
         )}
