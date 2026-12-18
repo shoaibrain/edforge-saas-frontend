@@ -33,6 +33,27 @@ export const api = axios.create({
 })
 
 // ============================================================================
+// ROLE CONTEXT
+// ============================================================================
+
+/** Which of the caller's roles at the school an academics request acts in. */
+export type RoleContext = 'Staff' | 'Parent' | 'Student'
+
+// Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
+const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
+
+let actingRole: RoleContext | undefined
+
+/**
+ * The role every academics read acts in while a family page is open. Without
+ * `X-Role-Context` the server answers as the most senior role held, so a
+ * Teacher who is also a parent would read the whole class on their child's page.
+ */
+export function setActingRole(role: RoleContext | undefined): void {
+  actingRole = role
+}
+
+// ============================================================================
 // REQUEST INTERCEPTOR
 // ============================================================================
 
@@ -41,6 +62,8 @@ api.interceptors.request.use(
     // Generate correlation ID for distributed tracing
     const correlationId = crypto.randomUUID()
     config.headers.set('X-Correlation-Id', correlationId)
+
+    if (actingRole && ACADEMICS_URL.test(config.url ?? '')) config.headers.set('X-Role-Context', actingRole)
 
     if (!isApiRequest(config, api)) {
       config.headers.delete('Authorization')

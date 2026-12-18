@@ -5,7 +5,8 @@
  * on its Today routes and renders it inside its own router: this file reads
  * only the URL's search, never Academics' routes.
  */
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
 import { z } from 'zod'
 import { readApiError } from '@edforge/api-client'
@@ -19,11 +20,12 @@ import { useSection } from './hooks/useSections'
 import { sectionTitle } from './lib/classroom-title'
 import { useAcademicsI18n } from './lib/i18n'
 import { useActiveSchoolId, useAppStore } from './stores/app.store'
+import { setActingRole, type RoleContext } from './lib/api'
 
 interface FamilyClassroomProps {
   sectionId: string
   persona: 'parent' | 'student'
-  /** A parent's child in this class. */
+  /** The pupil the page is for: a parent's child, or the signed-in student themself. Without it the page reads nothing. */
   childId?: string
   /** Back to the family's Today. */
   back: MobilePageBack
@@ -42,8 +44,37 @@ function useSchoolFromShell() {
   }, [])
 }
 
-export default function FamilyClassroom({ sectionId, persona, childId, back }: FamilyClassroomProps) {
+/** Every academics read on this page acts in the family role; set before the first query starts. */
+function useActingRole(role: RoleContext) {
+  setActingRole(role)
+  useEffect(() => {
+    setActingRole(role)
+    return () => setActingRole(undefined)
+  }, [role])
+}
+
+export default function FamilyClassroom(props: FamilyClassroomProps) {
+  const role: RoleContext = props.persona === 'parent' ? 'Parent' : 'Student'
+  useActingRole(role)
+  // Its own cache: a person who is also staff never sees staff-role answers here, nor leaves family-role ones behind.
+  const outer = useQueryClient()
+  const [client] = useState(() => new QueryClient({ defaultOptions: outer.getDefaultOptions() }))
   useSchoolFromShell()
+  if (!props.childId) {
+    return (
+      <AcademicsPage kind="pushed" title={props.back.label} titleHidden back={props.back}>
+        <ClassesDenied />
+      </AcademicsPage>
+    )
+  }
+  return (
+    <QueryClientProvider client={client}>
+      <FamilyClass {...props} childId={props.childId} />
+    </QueryClientProvider>
+  )
+}
+
+function FamilyClass({ sectionId, persona, childId, back }: FamilyClassroomProps & { childId: string }) {
   const { t } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as { view?: string }

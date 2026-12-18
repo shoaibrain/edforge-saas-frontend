@@ -3,8 +3,8 @@ import { useQueries } from '@tanstack/react-query'
 import type { ExamCourseResponseDto, ExamResponseDto, SectionResponseDto } from '@aibrains/shared-types'
 import { addIsoDays, schoolDayOf, useSchoolSettings } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
-import { getSectionAttendanceRange } from '../../../services/academics.service'
-import { useAllSchoolSections, useSectionRoster } from '../../../hooks/useSections'
+import { getSectionAttendanceRange, getStudentSectionAttendance } from '../../../services/academics.service'
+import { useAllSchoolSections, useSectionRoster, useStudentSections } from '../../../hooks/useSections'
 import { useClassworkItems } from '../../../hooks/useClasswork'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useSchoolCalendarRange } from '../../../hooks/useDayStatus'
@@ -90,6 +90,40 @@ function useRangeReads(sectionId: string, schoolId: string, spans: readonly { fr
   })
 }
 
+/**
+ * One pupil's register in this classroom, read through the student-scoped
+ * endpoint and kept to that pupil and this classroom whatever comes back.
+ */
+function useOwnRangeReads(studentId: string | undefined, sectionId: string, schoolId: string, spans: readonly { from: string; to: string }[], enabled: boolean) {
+  return useQueries({
+    queries: spans.map((s) => ({
+      queryKey: ['section-attendance', 'student', studentId ?? '', sectionId, schoolId, s.from, s.to] as const,
+      queryFn: ({ signal }: { signal: AbortSignal }) => getStudentSectionAttendance(studentId!, sectionId, schoolId, s.from, s.to, signal),
+      enabled: enabled && !!studentId && !!sectionId && !!schoolId,
+      staleTime: 60 * 1000,
+      retry: (n: number, err: unknown) => readApiError(err).status !== 403 && n < 1,
+    })),
+    combine: (results) => {
+      const byDate = new Map<string, RangeDay['items'][number][]>()
+      for (const r of results) {
+        for (const rec of r.data ?? []) {
+          if (rec.studentId !== studentId || rec.sectionId !== sectionId) continue
+          const date = rec.date.slice(0, 10)
+          byDate.set(date, [...(byDate.get(date) ?? []), rec])
+        }
+      }
+      return {
+        days: [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, items]): RangeDay => ({ date, items })),
+        loading: results.some((r) => r.isLoading),
+        denied: results.some((r) => r.isError && readApiError(r.error).status === 403),
+        error: results.some((r) => r.isError && readApiError(r.error).status !== 403),
+        fetchedAt: results.reduce((m, r) => Math.max(m, r.dataUpdatedAt), 0),
+        retry: () => results.forEach((r) => r.isError && void r.refetch()),
+      }
+    },
+  })
+}
+
 /** The class's subjects: the register section and each subject section of the same grade and letter, with when they meet. */
 function classSubjects(section: SectionResponseDto, all: readonly SectionResponseDto[]): ClassSubject[] {
   const grade = section.gradeLevel
@@ -118,12 +152,15 @@ export function useClassroomStream(section: SectionResponseDto, schoolId: string
     () => Array.from({ length: opts.chunks }, (_, k) => ({ from: addIsoDays(today, -STREAM_WINDOW_DAYS * (k + 1) + 1), to: addIsoDays(today, -STREAM_WINDOW_DAYS * k) })),
     [today, opts.chunks],
   )
-  const recent = useRangeReads(sectionId, schoolId, windowSpans, !!today)
-  const registers = useMemo(() => dayRegisters(recent.days, names), [recent.days, names])
+  // A family reads only its own pupil's records, never the class's (and nothing without the pupil's id).
+  const childId = family ? opts.childId || undefined : undefined
+  const classRead = useRangeReads(sectionId, schoolId, windowSpans, !!today && !family)
+  const ownRead = useOwnRangeReads(childId, sectionId, schoolId, windowSpans, !!today && family)
+  const recent = family ? ownRead : classRead
+  const registers = useMemo(() => (family ? [] : dayRegisters(recent.days, names)), [family, recent.days, names])
   const todayRegister = registers.find((r) => r.date === today) ?? null
-  const ownToday = family ? (recent.days.find((d) => d.date.slice(0, 10) === today)?.items ?? []).find((r) => !opts.childId || r.studentId === opts.childId) ?? null : null
-  const childRecord = family ? recent.days.flatMap((d) => d.items).find((r) => !opts.childId || r.studentId === opts.childId) : undefined
-  const childId = opts.childId ?? childRecord?.studentId
+  const ownToday = childId ? (recent.days.find((d) => d.date.slice(0, 10) === today)?.items ?? []).find((r) => r.studentId === childId) ?? null : null
+  const childRecord = childId ? recent.days.flatMap((d) => d.items).find((r) => r.studentId === childId) : undefined
   const childName = childRecord?.studentName?.trim() || null
 
   const periodsQuery = useGradingPeriods(schoolId, yearId, opts.progress && !family && !!yearId)
@@ -144,8 +181,22 @@ export function useClassroomStream(section: SectionResponseDto, schoolId: string
   const authorIds = useMemo(() => (classwork.data?.items ?? []).map((i) => i.createdBy as string | undefined), [classwork.data])
   const authorName = useStaffNames(schoolId, '', !family, authorIds)
 
-  const allSections = useAllSchoolSections(schoolId, yearId || undefined)
-  const subjects = useMemo(() => classSubjects(section, allSections.sections), [section, allSections.sections])
+  // A family reads its pupil's own classrooms, not the school's sections.
+  const allSections = useAllSchoolSections(schoolId, family ? undefined : yearId || undefined)
+  const ownSections = useStudentSections({ studentId: childId ?? '', schoolId, academicYearId: yearId, enabled: family && !!childId })
+  const subjects = useMemo<ClassSubject[]>(
+    () =>
+      family
+        ? (ownSections.data ?? [])
+            .filter((s) => s.studentId === childId && (s.meetings?.length ?? 0) > 0)
+            .map((s) => ({ sectionId: s.sectionId, subject: s.courseName?.trim() || s.sectionName || '', teacher: s.teacherName?.trim() || null, meetings: s.meetings ?? [] }))
+        : classSubjects(section, allSections.sections),
+    [family, ownSections.data, childId, section, allSections.sections],
+  )
+  const subjectCourses = useMemo(
+    () => (family ? (ownSections.data ?? []).filter((s) => s.studentId === childId).map((s) => s.courseId) : allSections.sections.filter((s) => subjects.some((c) => c.sectionId === s.sectionId)).map((s) => s.courseId)),
+    [family, ownSections.data, childId, allSections.sections, subjects],
+  )
   const periodsRead = useSchoolClassPeriods(schoolId)
   const bell = useMemo<BellPeriod[]>(
     () =>
@@ -168,13 +219,13 @@ export function useClassroomStream(section: SectionResponseDto, schoolId: string
   const papersRead = useExamCoursesFor(nextExam ? [nextExam.examId] : [], schoolId, !!nextExam)
   const routine = useMemo<StreamRoutine | null>(() => {
     if (!nextExam) return null
-    const courseIds = new Set([section.courseId, ...allSections.sections.filter((s) => subjects.some((c) => c.sectionId === s.sectionId)).map((s) => s.courseId)])
+    const courseIds = new Set([section.courseId, ...subjectCourses])
     const papers = ((papersRead.byExam.get(nextExam.examId) ?? []) as ExamCourseResponseDto[])
       .filter((p) => p.sittingDate && courseIds.has(p.courseId))
       .map((p) => ({ date: p.sittingDate!.slice(0, 10), subject: p.courseName?.trim() || p.courseCode || '' }))
       .sort((a, b) => a.date.localeCompare(b.date))
     return { exam: nextExam, papers }
-  }, [nextExam, papersRead.byExam, section.courseId, allSections.sections, subjects])
+  }, [nextExam, papersRead.byExam, section.courseId, subjectCourses])
 
   const homework = useMemo<(StreamHomework & { at: string })[]>(
     () =>

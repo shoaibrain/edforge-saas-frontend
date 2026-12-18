@@ -33,6 +33,10 @@ const child = { studentId: 'student-aarav', schoolId: 'school-1', firstName: 'Aa
 vi.mock('../../parent-portal/ParentPortalLayout', () => ({
   useParentPortal: () => ({ children: [child], activeChild: child, setActiveChildId: () => undefined }),
 }))
+const student = vi.hoisted(() => ({ id: 'student-sita' }))
+vi.mock('../../student-portal/StudentPortalLayout', () => ({
+  useStudentPortal: () => ({ studentId: student.id, studentProfile: {} }),
+}))
 const sections = vi.hoisted(() => ({ ids: ['section-7b'] }))
 vi.mock('../../../hooks/useStudentSections', () => ({
   useStudentSections: () => ({ data: sections.ids.map((sectionId) => ({ sectionId })), isLoading: false }),
@@ -41,7 +45,7 @@ vi.mock('../../../hooks/useStudentSections', () => ({
 import { useAppStore } from '../../../stores/app.store'
 import { PORTAL_PLACES, placeOwning } from '../../../lib/persona-places'
 import { AcademicsRemote } from '../../../router'
-import { ParentClassroomPage } from '../FamilyClassroomPage'
+import { ParentClassroomPage, StudentClassroomPage } from '../FamilyClassroomPage'
 
 const PARENT = { id: 'u-parent', globalRole: 'User', assignments: { 'school-1': 'Parent' }, schoolRoles: { 'school-1': ['Parent'] } }
 
@@ -50,6 +54,7 @@ function renderAt(url: string) {
   const routes = [
     createRoute({ getParentRoute: () => root, path: '/parent-portal', component: () => <h1>Parent Today</h1> }),
     createRoute({ getParentRoute: () => root, path: '/parent-portal/class/$sectionId', component: ParentClassroomPage }),
+    createRoute({ getParentRoute: () => root, path: '/student-portal/class/$sectionId', component: StudentClassroomPage }),
     createRoute({ getParentRoute: () => root, path: '/academics/$', component: AcademicsRemote }),
   ]
   const router = createRouter({ routeTree: root.addChildren(routes), history: createMemoryHistory({ initialEntries: [url] }) })
@@ -65,12 +70,24 @@ function renderAt(url: string) {
 describe('family classroom under Today', () => {
   beforeEach(() => {
     sections.ids = ['section-7b']
+    student.id = 'student-sita'
     useAppStore.setState({ activeSchoolId: 'school-1' })
   })
 
   it('a parent reaches their child\'s class under /parent-portal', async () => {
     renderAt('/parent-portal/class/section-7b')
     expect(await screen.findByRole('heading', { name: 'Class section-7b for parent student-aarav, back to Today' })).toBeInTheDocument()
+  })
+
+  it('a student\'s class reads as the student themself, never as whoever the register names first', async () => {
+    renderAt('/student-portal/class/section-7b')
+    expect(await screen.findByRole('heading', { name: 'Class section-7b for student student-sita, back to Today' })).toBeInTheDocument()
+  })
+
+  it('a student with no id is refused before the class loads', async () => {
+    student.id = ''
+    renderAt('/student-portal/class/section-7b')
+    expect(await screen.findByRole('heading', { name: 'Access Denied' })).toBeInTheDocument()
   })
 
   it('a class that is not the child\'s is refused', async () => {

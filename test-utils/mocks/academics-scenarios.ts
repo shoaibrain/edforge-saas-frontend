@@ -300,6 +300,35 @@ function streamHandlers(school: ReviewSchool, recorded: boolean): HttpHandler[] 
       if (!s || !recorded) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: REVIEW_IDS.schoolId, from, to, dates: [] })
       return HttpResponse.json(sectionAttendanceRange(school, s, from, to))
     }),
+    // A family's own reads: one pupil's records in one classroom, and the pupil's own classrooms.
+    http.get(`${A}/section-attendance/student/:studentId`, ({ params, request }) => {
+      const url = new URL(request.url)
+      const from = url.searchParams.get('startDate')
+      const to = url.searchParams.get('endDate')
+      const s = school.sections.find((x) => x.sectionId === url.searchParams.get('sectionId'))
+      if (!s || !from || !to || !recorded) return HttpResponse.json([])
+      return HttpResponse.json(sectionAttendanceRange(school, s, from, to).dates.flatMap((d) => d.items.filter((r) => r.studentId === params.studentId)))
+    }),
+    http.get(`${A}/students/:studentId/sections`, ({ params }) => {
+      const st = school.students.find((x) => x.id === params.studentId)
+      const s = st && school.sections.find((x) => x.sectionId === st.sectionId)
+      if (!st || !s) return HttpResponse.json([])
+      const own = [sectionDto(s), ...timetabledSections(school, s)]
+      return HttpResponse.json(
+        own.map((x) => ({
+          studentId: st.id,
+          studentName: st.fullName,
+          sectionId: x.sectionId,
+          enrolledAt: '2026-04-14',
+          courseId: x.courseId,
+          courseCode: x.courseCode,
+          courseName: x.courseName,
+          sectionName: x.sectionName,
+          teacherName: x.primaryTeacherName,
+          meetings: x.meetings,
+        })),
+      )
+    }),
     http.get(`${A}/exams`, ({ request }) => {
       const url = new URL(request.url)
       const status = url.searchParams.get('status')

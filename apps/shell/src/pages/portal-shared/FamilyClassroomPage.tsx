@@ -32,7 +32,7 @@ function OwnClass({ persona, studentId, schoolId, today }: { persona: 'parent' |
       <FamilyClassroom
         sectionId={sectionId}
         persona={persona}
-        childId={persona === 'parent' ? studentId : undefined}
+        childId={studentId}
         back={{ label: t('phoneTabs.today'), onPress: () => void navigate({ to: today }) }}
       />
     </Suspense>
@@ -49,5 +49,6 @@ export function ParentClassroomPage() {
 export function StudentClassroomPage() {
   const { studentId } = useStudentPortal()
   const activeSchoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  if (!studentId) return <AccessFallback area="academics" />
   return <OwnClass persona="student" studentId={studentId} schoolId={activeSchoolId} today="/student-portal" />
 }

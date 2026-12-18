@@ -27,7 +27,7 @@ export interface ClassroomStreamPageProps {
   notices?: ReactNode
   /** Where the page goes back to: Classes for staff, the family's Today for a family. */
   back?: MobilePageBack
-  /** The family's child in this class; without it, the first child the register names. */
+  /** The family's pupil in this class (a parent's child, or the signed-in student): the only pupil a family page reads. */
   childId?: string
 }
 

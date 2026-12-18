@@ -1492,6 +1492,11 @@ export async function getSectionAttendanceRange(sectionId: string, schoolId: str
   return apiGet<SectionAttendanceRangeResponseDto>('/academics/section-attendance', { sectionId, schoolId, from, to }, { signal })
 }
 
+/** One pupil's records in one classroom: GET /academics/section-attendance/student/:studentId?sectionId&schoolId&startDate&endDate */
+export async function getStudentSectionAttendance(studentId: string, sectionId: string, schoolId: string, startDate: string, endDate: string, signal?: AbortSignal): Promise<SectionAttendanceRecord[]> {
+  return apiGet<SectionAttendanceRecord[]>(`/academics/section-attendance/student/${encodeURIComponent(studentId)}`, { sectionId, schoolId, startDate, endDate }, { signal })
+}
+
 /**
  * Update section attendance (correction)
  * PATCH /academics/section-attendance/:date/:sectionId/:studentId?schoolId=
