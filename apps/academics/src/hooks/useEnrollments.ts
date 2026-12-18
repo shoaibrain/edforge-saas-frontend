@@ -16,7 +16,6 @@ import { toast } from 'sonner'
 import {
   getEnrollments,
   getEnrollmentSummary,
-  withdrawStudent,
   transferStudent,
   markNoShow,
   updateStudentEnrollment,
@@ -26,7 +25,6 @@ import {
   type EnrollmentListResponse,
   type EnrollmentSummaryResponse,
   type EnrollmentFilterParams,
-  type WithdrawStudentParams,
   type TransferStudentParams,
   type MarkNoShowBody,
   type EnrollmentResponseDto,
@@ -122,30 +120,6 @@ export function useEnrollmentSummary({
 // ============================================================================
 // WITHDRAW STUDENT
 // ============================================================================
-
-/** Refusals are the caller's to show. */
-export function useWithdrawStudent() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    void,
-    Error,
-    { schoolId: string; yearId: string; studentId: string; data: WithdrawStudentParams }
-  >({
-    mutationFn: ({ schoolId, yearId, studentId, data }) =>
-      withdrawStudent(schoolId, yearId, studentId, data),
-    onSuccess: (_, variables) => {
-      // An exit ends the student's classroom memberships too: rosters and seat counts change.
-      queryClient.invalidateQueries({ queryKey: ['sections'] })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
-      })
-      queryClient.invalidateQueries({ queryKey: ['students'] })
-      toast.success('Student withdrawn successfully')
-    },
-  })
-}
 
 // ============================================================================
 // RE-ENROLL A RETURNING STUDENT

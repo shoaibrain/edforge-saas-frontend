@@ -7676,5 +7676,102 @@
     },
     "open": "Open papers",
     "student": "the student"
+  },
+  "leaving": {
+    "title": "Leaving the school",
+    "back": "Back to {{name}}",
+    "student": "the student",
+    "who": "{{grade}} · here since {{since}}",
+    "lastDay": "Last day at school",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "pick": "Pick a date",
+    "lastDayHelp": "Attendance is counted up to this day.",
+    "why": "Why {{name}} is leaving",
+    "reason": {
+      "transfer": "Moving to another school",
+      "away": "Family moving away",
+      "finished": "Finished school here",
+      "stopped": "Stopped coming",
+      "other": "Other"
+    },
+    "tc": {
+      "title": "Transfer certificate",
+      "printed": "Printed for the family",
+      "number": "Number",
+      "numberHelp": "As numbered at this school. Each number is used once.",
+      "date": "Date of issue"
+    },
+    "owe": {
+      "amount": "The family owes {{amount}}.",
+      "unknown": "The fee balance couldn't be checked.",
+      "body": "A leader can still give the certificate, with a reason.",
+      "account": "See the account"
+    },
+    "override": {
+      "label": "Why give it before the fees are paid",
+      "help": "Needed. Seen by the school's leaders only.",
+      "keep": "Kept with the certificate on the record. Never printed.",
+      "count": "{{n}} of 300",
+      "short": "Write at least 10 characters so the next leader understands. {{n}} so far."
+    },
+    "sum": "Issues {{number}}. From the day after, {{name}} is under Left this year; nothing on the record is deleted.",
+    "sumNoTc": "From the day after, {{name}} is under Left this year. Nothing on the record is deleted.",
+    "sumNumber": "the certificate",
+    "go": "Mark {{name}} as left",
+    "saving": "Saving",
+    "side": "What the family gets",
+    "feesNever": "Fees owed are never printed on the certificate.",
+    "done": {
+      "title": "This student isn't here any more",
+      "line": "{{name}} left on {{date}} · {{reason}}",
+      "tc": "Transfer certificate {{number}} is issued with today's date and ready to print.",
+      "from": "From the day after, {{name}} is under Left this year, not in the class attendance.",
+      "kept": "The record stays: attendance, marks, papers and the family's fee account are kept as they are.",
+      "print": "Print certificate",
+      "toast": "{{name}} is marked as left."
+    },
+    "off": {
+      "title": "What changes",
+      "attendance": "Attendance stops after the last day",
+      "attendanceBody": "The student leaves the class list from the day after.",
+      "left": "Moves to Left this year",
+      "leftBody": "Find them there or by name, any time.",
+      "kept": "Nothing is deleted",
+      "keptBody": "Marks, attendance, papers and fees stay on the record."
+    },
+    "denied": {
+      "title": "Only leaders record a student leaving",
+      "body": "Ask the principal, the vice principal or an organization admin. The record stays open to you as before.",
+      "back": "Back to {{name}}"
+    },
+    "off404": {
+      "title": "Leaving isn't available for this student",
+      "body": "Open the record from Students."
+    },
+    "failed": "Couldn't save. Nothing changed: {{name}} is still in the class. Try again.",
+    "errors": {
+      "TRANSFER_CERTIFICATE_NUMBER_TAKEN": "Another student at this school already has this certificate number.",
+      "TRANSFER_CERTIFICATE_OVERRIDE_NOT_ALLOWED": "Only a principal, vice principal or organization admin can give the certificate while fees are owed.",
+      "TRANSFER_CERTIFICATE_DISABLED": "Transfer certificates are turned off for this school.",
+      "EXIT_REASON_UNKNOWN": "That reason isn't recognised. Choose another.",
+      "generic": "That didn't go through. Nothing changed. Try again."
+    },
+    "cert": {
+      "title": "Transfer certificate",
+      "aria": "Transfer certificate for {{name}}, as it will print",
+      "no": "No.",
+      "issued": "Issued",
+      "name": "Name",
+      "dob": "Date of birth",
+      "id": "Student ID",
+      "lastClass": "Last grade",
+      "lastDay": "Last day",
+      "reason": "Reason for leaving",
+      "studied": "{{name}} studied at this school up to {{grade}}.",
+      "teacher": "Class teacher",
+      "principal": "Principal",
+      "seal": "School seal"
+    }
   }
 }

@@ -546,7 +546,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
                 siblings={siblingsList(open)}
                 otherNumber={otherOf(open)?.studentNumber ?? null}
                 canEdit={perms.edit && !!data.yearId}
-                onAction={(action) => setDialog({ action, student: open })}
+                onAction={(action) => (action === 'change_grade' ? setDialog({ action, student: open }) : void navigate({ to: '/students/$studentId/leaving', params: { studentId: open.studentId } }))}
                 onMerge={perms.delete ? mergeWith(open) : undefined}
                 onGiveLogin={perms.edit ? (person) => setGivingLogin(person) : undefined}
                 onTestRecord={testRecordsOn && perms.delete ? (person) => setTestRecord(person) : undefined}
@@ -721,12 +721,9 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
 
       {dialog && data.yearId && (
         <StudentActionDialog
-          action={dialog.action}
           student={dialog.student}
           schoolId={schoolId}
           yearId={data.yearId}
-          today={data.today}
-          calendarSystem={calendarSystem}
           grades={enabledGrades.options.map((o) => o.value)}
           t={t}
           onClose={() => setDialog(null)}

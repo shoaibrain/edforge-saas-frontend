@@ -75,7 +75,6 @@ vi.mock('../../../students/GiveLoginDialog', () => ({
   GiveLoginDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Give login">{`${studentId} ${name}`}</div>,
 }))
 vi.mock('../../../../hooks/useEnrollments', () => ({
-  useWithdrawStudent: () => ({ mutate: withdraw, isPending: false }),
   useUpdateStudentEnrollment: () => ({ mutate: updateEnrollment, isPending: false }),
 }))
 vi.mock('../../../students/cells/GuardianCell', () => ({ GuardianCell: ({ guardians }: { guardians?: { firstName: string; lastName: string }[] }) => <span>{guardians?.[0] ? `${guardians[0].firstName} ${guardians[0].lastName}` : 'No guardian'}</span> }))
@@ -377,58 +376,19 @@ describe('StudentsTab selection and quick look', () => {
     expect(screen.queryByRole('columnheader', { name: 'Family' })).not.toBeInTheDocument()
   })
 
-  it('withdraw takes a reason and calls the per-year route with an exit type', async () => {
-    search = { sel: '207' }
-    render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Withdraw' }))
-    const dialog = await screen.findByRole('dialog')
-    const confirm = within(dialog).getByRole('button', { name: 'Withdraw' })
-    expect(confirm).toBeDisabled()
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'Moved away' }))
-    await userEvent.click(confirm)
-    expect(withdraw).toHaveBeenCalledWith({
-      schoolId: 'school-1', yearId: 'y83', studentId: '207',
-      data: { withdrawalDate: '2026-11-18', reason: 'Moved away', notes: undefined, exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
-    }, expect.anything())
-  })
-
-  it('a reason outside the exit catalog is refused in place, and the dialog stays open', async () => {
-    withdraw.mockImplementationOnce((_vars: unknown, opts: { onError: (err: unknown) => void }) =>
-      opts.onError(new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, {
-        status: 400,
-        data: {
-          statusCode: 400,
-          code: 'EXIT_REASON_UNKNOWN',
-          message: 'exitWithdrawTypeDescriptor is not in the ExitWithdrawTypeDescriptor catalog',
-          meta: { field: 'exitWithdrawTypeDescriptor', value: 'Moved', allowed: ['Graduated', 'Other'] },
-        },
-      } as AxiosResponse)),
-    )
-    search = { sel: '207' }
-    render(<StudentsTab />)
-    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Withdraw' }))
-    const dialog = await screen.findByRole('dialog')
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'Stopped coming' }))
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Withdraw' }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('This reason for leaving is not accepted. Pick one of the reasons shown and try again.')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-  })
-
-  it('transfer out needs the new school; change grade moves the enrollment', async () => {
+  it('Withdraw and Transfer out open the leaving page for that student; change grade stays a dialog', async () => {
     search = { sel: '207' }
     const view = render(<StudentsTab />)
     await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer out' }))
-    let dialog = await screen.findByRole('dialog')
-    await userEvent.type(within(dialog).getByPlaceholderText('School name and town'), 'Bal Batika, Janakpur')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Transfer out' }))
-    expect(withdraw.mock.calls[0][0].data).toMatchObject({ reason: 'Transferred to Bal Batika, Janakpur', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#TransferredToOtherSchool' })
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Withdraw' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/students/$studentId/leaving', params: { studentId: '207' } })
     view.rerender(<StudentsTab />)
     await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer out' }))
+    expect(navigate).toHaveBeenCalledTimes(2)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Change grade' }))
-    dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Change grade' })).toBeDisabled()
   })
 
