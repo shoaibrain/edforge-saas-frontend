@@ -17,7 +17,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
-import { CALIBRATION, OUT, designUrl, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
+import { CALIBRATION, MASK_COLOR, OUT, designUrl, gapMasks, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
 
@@ -32,7 +32,8 @@ for (const s of screens()) {
           await design.setViewportSize(viewport(d))
           const url = designUrl(s, d, theme, s.lang ?? 'en')
           await openDesign(design, url)
-          const designPng = await design.screenshot({ animations: 'disabled' })
+          const designMasks = await gapMasks(design, s.gaps, 'design')
+          const designPng = await design.screenshot({ animations: 'disabled', mask: designMasks.map((m) => m.locator), maskColor: MASK_COLOR })
           await design.close()
 
           let openNote: string | undefined
@@ -46,7 +47,9 @@ for (const s of screens()) {
             }) + '\n')
             throw e
           }
-          const reactPng = await page.screenshot({ animations: 'disabled' })
+          const reactMasks = await gapMasks(page, s.gaps, 'react')
+          const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
+          const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, share, reason }) => ({ side, selector, count, share: Math.round(share * 1000) / 1000, reason }))
 
           const tool = await context.newPage()
           const r = await tool.evaluate(composeDiff, [
@@ -69,6 +72,7 @@ for (const s of screens()) {
             ...(scored ? { score: r.score, pixels: r.pixels, regions: r.regions, worst: r.worst, detail: r.detail, areas: r.areas, worstTiles: r.worstTiles } : {}),
             threshold: CALIBRATION.score.threshold,
             files: { design: `${name}--design.png`, react: `${name}--react.png`, diff: `${name}--diff.png`, side: `${name}--side.png` },
+            ...(masks.length ? { masks } : {}),
             note: [s.note, openNote].filter(Boolean).join(' '),
           }
           appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify(row) + '\n')

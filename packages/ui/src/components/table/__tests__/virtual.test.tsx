@@ -143,6 +143,8 @@ describe('Virtual rows: cards and phone', () => {
     const items = screen.getByRole('list', { name: 'Students' }).querySelectorAll('[data-row-id]')
     expect(items.length).toBeGreaterThan(5)
     expect(items.length).toBeLessThan(60)
+    // The review's rows draw no rule between them (.ef-rowitem has border 0): 56 apart, long list or short.
+    expect(Array.from(items).filter((el) => el.classList.contains('border-t'))).toHaveLength(0)
   })
 })
 

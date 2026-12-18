@@ -39,10 +39,12 @@ const PERSONA_PLACES: Record<Persona, Place[]> = {
     TODAY,
     { label: 'Payments', permission: VIEW('billing') },
     { label: 'Invoices', permission: VIEW('billing') },
-    { label: 'Student accounts', permission: VIEW('billing') },
-    // Family agreements join the accountant's places (Round 4 C-08).
-    { label: 'Agreements', permission: VIEW('billing') },
-    { label: 'Fee structures', permission: { action: 'manage', resource: 'billing' } },
+    // The approved sidebar (finance/accounts frame, accountant): the place is Accounts (its page is titled
+    // Student accounts), then Finance's own pages under the places. The frame's Reports joins them when
+    // Finance has a reports page.
+    { label: 'Accounts', permission: VIEW('billing') },
+    { label: 'Payment plans', permission: VIEW('billing') },
+    { label: 'Fee setup', permission: { action: 'manage', resource: 'billing' } },
     CALENDAR,
     SETTINGS,
   ],
@@ -137,24 +139,22 @@ for (const role of ['TenantAdmin', 'Teacher'] as const) {
   }
 }
 
-// The breadcrumb is the way back from 768 px (P-4, S7-07): staff trails start
-// at Today, and a persona without a module level has no module crumb.
-const TRAILS: Array<{ role: E2ERole; path: string; trail: Array<string | RegExp> }> = [
-  { role: 'TenantAdmin', path: '/academics/students', trail: ['Today', 'Academics', 'Students'] },
-  { role: 'Teacher', path: '/academics/classrooms', trail: ['Today', /^Class(es|rooms)$/] },
-  { role: 'Accountant', path: '/finance/accounts', trail: ['Today', 'Student accounts'] },
+// A page the sidebar, dock or module places open draws no trail (the approved frames); a trail is
+// only for a deeper page, and none starts at Today.
+const TOP_PAGES: Array<{ role: E2ERole; path: string }> = [
+  { role: 'TenantAdmin', path: '/academics/students' },
+  { role: 'Teacher', path: '/academics/classrooms' },
+  { role: 'Accountant', path: '/finance/accounts' },
 ]
-for (const { role, path, trail } of TRAILS) {
+for (const { role, path } of TOP_PAGES) {
   for (const size of WIDTHS) {
     test.describe(`Breadcrumb — ${role} (${size.width})`, () => {
       test.use({ role, viewport: { width: size.width, height: size.height } })
 
-      test(`${role} on ${path} reads ${trail.join(' › ')}`, async ({ page }) => {
+      test(`${role} on ${path} has no trail`, async ({ page }) => {
         await page.goto(path)
-        const crumbs = crumbsOf(page)
-        await expect(crumbs).toHaveCount(trail.length)
-        await expect(crumbs).toHaveText(trail)
-        await expect(crumbs.first().getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+        await expect(topBar(page)).toBeVisible()
+        await expect(topBar(page).getByRole('navigation', { name: 'Breadcrumb navigation' })).toHaveCount(0)
       })
     })
   }
@@ -179,15 +179,15 @@ for (const size of WIDTHS) {
         await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
         expect(names).not.toContain('Your profile')
       }
-      await expect(crumbsOf(page)).toHaveText(['Today', 'Settings', 'School profile'])
+      await expect(crumbsOf(page)).toHaveText(['Settings', 'School profile'])
     })
 
-    test('Calendar keeps the places with Calendar lit and reads Today › Calendar', async ({ page }) => {
+    test('Calendar keeps the places with Calendar lit and draws no trail', async ({ page }) => {
       await page.goto('/calendar')
       const nav = sidebar(page)
       await expect(nav.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
       await expect(nav.getByRole('link', { name: 'Back to Today' })).toHaveCount(0)
-      await expect(crumbsOf(page)).toHaveText(['Today', 'Calendar'])
+      await expect(topBar(page).getByRole('navigation', { name: 'Breadcrumb navigation' })).toHaveCount(0)
     })
   })
 }
@@ -280,7 +280,7 @@ test.describe('Portal home — Parent', () => {
   })
 })
 
-// FIN-1.11: finance is staff-only. A typed /finance URL shows Access Denied to
+// FIN-1.11: finance is staff-only. A typed /finance URL shows "You can't open Finance" to
 // every role without a finance-staff role. The allowlist is PINNED here, not
 // computed from can(): a wrong grant in permissions.ts must fail this spec. It
 // mirrors the backend FINANCE_STAFF_ROLES (Principal, VicePrincipal,
@@ -299,7 +299,7 @@ for (const role of E2E_ROLES as E2ERole[]) {
       await page.goto('/finance/invoices')
       await expect(sidebar(page)).toBeVisible()
 
-      const denied = page.getByRole('heading', { name: 'Access Denied' })
+      const denied = page.getByRole('heading', { name: "You can't open Finance" })
       if (FINANCE_STAFF.has(role)) {
         // The finance module itself rendered, not merely "no denial yet".
         await expect(page.getByRole('region', { name: 'Invoices by month' })).toBeVisible()
