@@ -53,6 +53,7 @@ import {
   inDepartment,
   inPreset,
   jobKey,
+  jobWords,
   lastSeenOf,
   matchesSearch,
   presetCounts,
@@ -121,8 +122,7 @@ export default function StaffPage() {
   const jobOf = useCallback(
     (r: PersonRow) => {
       const role = t(jobKey(r.staff.role), { defaultValue: r.staff.role })
-      const title = r.staff.title?.trim()
-      return title?.toLowerCase().startsWith(role.toLowerCase()) ? title : [role, title].filter(Boolean).join(' · ')
+      return jobWords(role, r.staff.title)
     },
     [t],
   )

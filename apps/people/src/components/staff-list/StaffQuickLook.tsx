@@ -13,7 +13,7 @@ import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { jobKey, jobWords, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
@@ -60,7 +60,7 @@ export function StaffQuickLook({
   }, [leader, leaveQuery.data, year?.startDate, year?.endDate, today, schoolDays])
 
   const email = shownEmail(row.staff.email)
-  const job = [t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title].filter(Boolean).join(' · ')
+  const job = jobWords(t(jobKey(row.staff.role), { defaultValue: row.staff.role }), row.staff.title)
   const hired = knownHireDate(row.staff)
   const hiredYear = hired ? (calendar === 'bikram_sambat' ? bsOf(hired)?.year : undefined) ?? Number(hired.slice(0, 4)) : undefined
   const years = hired ? Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) : 0
