@@ -59,9 +59,10 @@ export interface MobilePageFrameProps {
   title: string
   /**
    * The kind of phone screen.
-   * `root`: the shell header shows the title as the page's h1, alone (#756
-   * §5); on its side the phone also shows `trailing` there. The frame draws
-   * no bar or title (`subtitle` is not drawn).
+   * `root`: the shell header shows the title as the page's h1 (#756 §5), a
+   * string `subtitle` under it and `primaryAction` as the pill at the bar's
+   * end; on its side the phone also shows `trailing` there. The frame draws
+   * no bar or title.
    * `pushed`: the frame draws its own bar and the shell header hides.
    * Absent: `pushed` when `back` is set (#752 UI-14: one bar per screen),
    * otherwise the shell keeps its own header.
@@ -104,7 +105,8 @@ export interface MobilePageFrameProps {
   errorTitle?: string
   /**
    * Pushed screens: the one action the dock shows as its pill ("Take
-   * attendance"), and at most one secondary circle. Published through
+   * attendance"), and at most one secondary circle. Root screens: the pill at
+   * the end of the shell's bar. Published through
    * `@edforge/config/phone-chrome`; the frame draws neither.
    */
   primaryAction?: PhoneChromeAction
@@ -237,7 +239,8 @@ export function MobilePageFrame({
           title,
           hideTabBar: hideTabBar ?? bottomBar !== undefined,
           accessory: accessory !== undefined || undefined,
-          primaryAction: pushed ? primaryAction : undefined,
+          subtitle: root && typeof subtitle === 'string' ? subtitle : undefined,
+          primaryAction: pushed || root ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
           task,
         }

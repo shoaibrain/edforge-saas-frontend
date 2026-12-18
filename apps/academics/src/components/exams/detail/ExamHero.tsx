@@ -11,10 +11,11 @@
  * Publishing with cards missing a remark or conduct asks "Publish anyway?"
  * first (EXM-2).
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
-import { ConfirmSheet, MoreMenu, PageHero, type CheckItem } from '@edforge/ui'
+import { ConfirmSheet, MoreMenu, cn, type CheckItem } from '@edforge/ui'
+import { AcademicsPage } from '../../common'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import { ExamStatusChip } from '../ExamStatusChip'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
@@ -45,9 +46,11 @@ export interface ExamHeroProps {
   draftCards: number | null
   withNg: number | null
   onClosed: () => void
+  /** The exam's tabs and their panel, under the head. */
+  children: ReactNode
 }
 
-export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed }: ExamHeroProps) {
+export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed, children }: ExamHeroProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.hero.${key}`, o)
   const navigate = useNavigate()
@@ -182,30 +185,48 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
 
   return (
     <>
-      <PageHero
-        back={{ label: k('back'), href: '/academics/exams', onClick: () => navigate({ to: '/exams', search: {} as never }) }}
+      <AcademicsPage
+        kind="pushed"
+        wide
         title={exam.examName}
-        subtitle={subtitle}
-        state={{ chip: <ExamStatusChip status={exam.status} />, sentence: sentenceText }}
-        steps={{
-          count: 5,
-          current: stepOf(exam.status),
-          ariaLabel: k('stepAria', { step: stepOf(exam.status), status: t(`examModule.status.${exam.status}`) }),
-          label: next ? k('step', { step: stepOf(exam.status), next: k(`next.${next}`) }) : k('stepDone', { step: stepOf(exam.status) }),
-        }}
-        note={teacher ? k('teacherNote') : undefined}
-        primary={
+        sub={subtitle}
+        back={{ label: k('back'), href: '/academics/exams', onPress: () => void navigate({ to: '/exams', search: {} as never }) }}
+        action={
           next && abilities.transition && !teacher
             ? {
                 label: primaryLabel,
-                onClick: () => setSheet({ to: next }),
-                disabled: !!forward?.blocked && !(next === 'published' && exam.examType === 'final' && exam.resultGenerationStatus === 'generated'),
+                onPress: () => setSheet({ to: next }),
+                enabled: !(!!forward?.blocked && !(next === 'published' && exam.examType === 'final' && exam.resultGenerationStatus === 'generated')),
                 reason: forward?.reasonKey ? k(`blocked.${forward.reasonKey}`) : undefined,
               }
             : undefined
         }
         menu={menu.length ? <MoreMenu label={k('menu.label')} items={menu} /> : undefined}
-      />
+        head={
+          <div className="flex flex-col gap-1.5">
+            <p className="m-0 flex flex-wrap items-center gap-2.5 text-base font-medium text-[rgb(var(--text-primary))]">
+              <ExamStatusChip status={exam.status} />
+              <span>{sentenceText}</span>
+            </p>
+            <span
+              role="img"
+              aria-label={k('stepAria', { step: stepOf(exam.status), status: t(`examModule.status.${exam.status}`) })}
+              className="mt-1 grid max-w-md grid-cols-5 gap-1"
+            >
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className={cn('h-1 rounded-sm', i + 1 <= stepOf(exam.status) ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--background-tertiary))]')} />
+              ))}
+            </span>
+            <span className="text-xs text-[rgb(var(--text-secondary))]">
+              {next ? k('step', { step: stepOf(exam.status), next: k(`next.${next}`) }) : k('stepDone', { step: stepOf(exam.status) })}
+            </span>
+            {teacher && <p className="m-0 mt-1 text-sm text-[rgb(var(--text-secondary))]">{k('teacherNote')}</p>}
+          </div>
+        }
+        className="gap-5"
+      >
+        {children}
+      </AcademicsPage>
       <ConfirmSheet
         open={!!sheetTo}
         title={sheetTo ? t(`${copyKey}.title`) : ''}

@@ -4,6 +4,7 @@
  * Level 2 places' link to their module sidebar item.
  */
 import { describe, expect, it } from 'vitest'
+import { ROLE_PERMISSIONS } from '@edforge/abac'
 import { getModuleConfig } from '../../config/sidebar-modules'
 import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, moduleNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideBadges, wideNavGroups } from '../persona-places'
 import type { PhonePersona } from '../phone-persona'
@@ -180,5 +181,18 @@ describe("moduleNavGroups: a module's sidebar pages are the dock's places (FS-9)
   })
   it('People: the dock\'s four', () => {
     expect(labels('people')).toEqual(['overview', 'staff', 'leave', 'attendance'])
+  })
+})
+
+describe("The teacher persona's Classes place follows the server's section read", () => {
+  const classes = LEVEL_1.teacher.find((p) => p.id === 'classes')!
+  const can = (role: keyof typeof ROLE_PERMISSIONS) => {
+    const { action, resource } = classes.permission!
+    return (ROLE_PERMISSIONS[role][resource as keyof (typeof ROLE_PERMISSIONS)[typeof role]] as readonly string[] | undefined)?.includes(action) ?? false
+  }
+  it('a teacher and a counselor see Classes; a nurse, who reads no sections, does not', () => {
+    expect(can('Teacher')).toBe(true)
+    expect(can('Counselor')).toBe(true)
+    expect(can('Nurse')).toBe(false)
   })
 })

@@ -127,7 +127,7 @@ describe('a closed classroom on the classroom page', () => {
     const banner = screen.getByRole('status')
     expect(banner).toHaveTextContent('Closed on day 2026-11-20')
     expect(banner).toHaveTextContent('End of the year · Attendance, marks and the roster are read-only. Everything recorded stays.')
-    expect(screen.getByText('Closed')).toBeInTheDocument()
+    expect(screen.getByText('Science 7 · No teacher assigned · Closed')).toBeInTheDocument()
     expect(screen.getByText('People tab read-only')).toBeInTheDocument()
     expect(await menuItems()).toEqual(['Roster PDF', 'Delete'])
   })
@@ -188,16 +188,15 @@ describe('the classroom page on a desktop: one title rule (L-16, S3-20)', () => 
     section = { ...open, primaryTeacherName: 'Sita Rai' } as SectionWave1
   })
 
-  it('titles the classroom by its name, the subject and class teacher below while the grade is unknown, and names the breadcrumb the same', () => {
+  it('titles the classroom by its name, the subject and class teacher on the line under it while the grade is unknown, and names the breadcrumb the same', () => {
     const crumbs: unknown[] = []
     const onCrumb = (e: Event) => crumbs.push((e as CustomEvent).detail)
     window.addEventListener('edforge:crumb', onCrumb)
     try {
       renderPage()
-      // The page head: grade (or subject) · class teacher above the classroom's name, in the one h1.
       const h1 = screen.getByRole('heading', { level: 1 })
-      expect(within(h1).getByText('Science 7A')).toBeInTheDocument()
-      expect(within(h1).getByText('Science 7 · Sita Rai')).toBeInTheDocument()
+      expect(h1).toHaveTextContent(/^Science 7A$/)
+      expect(screen.getByText('Science 7 · Sita Rai')).toBeInTheDocument()
       expect(crumbs).toContainEqual({ segment: SECTION, label: 'Science 7A' })
     } finally {
       window.removeEventListener('edforge:crumb', onCrumb)
