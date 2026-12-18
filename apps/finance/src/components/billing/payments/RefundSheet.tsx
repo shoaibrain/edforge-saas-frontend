@@ -8,7 +8,7 @@
  * with the amount (C-7); the confirm repeats the consequence and offers two
  * equal choices.
  */
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Field, Input, Modal, Textarea, cn, useOnlineStatus } from '@edforge/ui'
@@ -30,6 +30,10 @@ export interface RefundSheetProps {
   schoolId: string
   receiptNumber: string
   studentName: string
+  /**
+   * The guardian or other person who paid (`payerName`), blank when no one was entered: the sheet then says
+   * "the payer". Never the staff member who recorded the payment (`paidBy`), nor the student.
+   */
   payer: string
   /** The invoices the payment paid, with what it paid to each. */
   targets: readonly RefundTarget[]
@@ -41,27 +45,58 @@ export interface RefundSheetProps {
 
 const DANGER_WORDS = 'text-[rgb(var(--state-danger-fg))]'
 
-export function RefundSheet({ payment, schoolId, receiptNumber, studentName, payer, targets, proposes, money, onDone, onClose }: RefundSheetProps) {
+/**
+ * What a sheet whose answer was lost still has to remember once it is closed
+ * and opened again, by payment: the refund's idempotency key (the same refund
+ * sent again is recorded once) and the ask that may already be waiting.
+ */
+const UNSURE = new Map<string, { refund?: { signature: string; key: string }; ask?: string }>()
+
+/** The values of the try whose answer was lost, to fill the sheet with again. */
+function lostTry(entry: { refund?: { signature: string }; ask?: string } | undefined): { ask: boolean; invoiceId?: string; amount: number; reason: string } | null {
+  try {
+    if (entry?.ask) {
+      const a = JSON.parse(entry.ask) as { invoiceId: string; amount: number; reason: string }
+      return { ask: true, invoiceId: a.invoiceId, amount: a.amount, reason: a.reason }
+    }
+    if (entry?.refund) {
+      const [, amount, reason] = JSON.parse(entry.refund.signature) as [string, number, string]
+      return { ask: false, amount, reason }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+export function RefundSheet({ payment, schoolId, receiptNumber, studentName, payer: payerName, targets, proposes, money, onDone, onClose }: RefundSheetProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`refundSheet.${key}`, o)
+  const payer = payerName.trim() || k('thePayer')
   const online = useOnlineStatus()
   const refund = useCreateRefund(schoolId)
   const request = useCreateRefundRequest(schoolId)
   const pending = refund.isPending || request.isPending
 
   const refundable = refundableOf(payment)
-  const [invoiceId, setInvoiceId] = useState(targets[0]?.invoiceId ?? '')
+  const unsureId = `${schoolId}:${payment.id}`
+  // Opened again after a lost answer: the sheet comes back with what was sent, and says it isn't sure it went through.
+  const [left] = useState(() => lostTry(UNSURE.get(unsureId)))
+  const [invoiceId, setInvoiceId] = useState(left?.invoiceId ?? targets[0]?.invoiceId ?? '')
   const target = targets.find((x) => x.invoiceId === invoiceId)
   const most = proposes && target ? Math.min(refundable, target.amount) : refundable
   // A payment that paid several bills is refunded in full or not at all (the server refuses a part).
   const wholeOnly = !proposes && targets.length > 1
-  const [amount, setAmount] = useState(() => amountInputValue(most))
-  const [reason, setReason] = useState('')
+  const [amount, setAmount] = useState(() => amountInputValue(left?.amount ?? most))
+  const [reason, setReason] = useState(left?.reason ?? '')
   const [step, setStep] = useState<'form' | 'confirm'>('form')
-  const [error, setError] = useState<string | null>(null)
-  const keyRef = useRef<{ signature: string; key: string } | null>(null)
-  // The request whose answer was lost: asked again only if it isn't already waiting.
-  const unsureRef = useRef<string | null>(null)
+  const [error, setError] = useState<string | null>(() => (left ? k(left.ask ? 'unsureAsk' : 'unsureRefund') : null))
+  const unsure = () => UNSURE.get(unsureId) ?? {}
+  const remember = (next: { refund?: { signature: string; key: string }; ask?: string }) => {
+    const merged = { ...unsure(), ...next }
+    if (merged.refund || merged.ask) UNSURE.set(unsureId, merged)
+    else UNSURE.delete(unsureId)
+  }
 
   const value = parseAmountInput(amount)
   const blocker =
@@ -86,32 +121,34 @@ export function RefundSheet({ payment, schoolId, receiptNumber, studentName, pay
       if (proposes) {
         const ask = { paymentId: payment.id, invoiceId, amount: value, reason: reason.trim() }
         const signature = JSON.stringify(ask)
-        if (unsureRef.current === signature && (await findWaitingRefundRequest(schoolId, ask))) {
-          unsureRef.current = null
+        // An ask whose answer was lost is sent again only once the waiting requests show it isn't there.
+        if (unsure().ask === signature && (await findWaitingRefundRequest(schoolId, ask))) {
+          remember({ ask: undefined })
           onDone(k('sent'))
           return
         }
-        unsureRef.current = signature
+        remember({ ask: signature })
         await request.mutateAsync(ask)
-        unsureRef.current = null
+        remember({ ask: undefined })
         onDone(k('sent'))
         return
       }
       const signature = JSON.stringify([payment.id, value, reason.trim()])
-      if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
-      const data: CreateRefundDto = { amount: value, reason: reason.trim(), idempotencyKey: keyRef.current.key }
+      const kept = unsure().refund
+      const key = kept?.signature === signature ? kept : { signature, key: crypto.randomUUID() }
+      remember({ refund: key })
+      const data: CreateRefundDto = { amount: value, reason: reason.trim(), idempotencyKey: key.key }
       await refund.mutateAsync({ paymentId: payment.id, data })
+      remember({ refund: undefined })
       onDone(k('done', { number: receiptNumber }))
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
-      if (refusal) {
-        keyRef.current = null
-        unsureRef.current = null
-      }
+      if (refusal) remember({ refund: undefined, ask: undefined })
       const left = refusalAmountOf(extractApiErrorBody(err)?.params) ?? refundable
-      // Server words never reach the screen: a known refusal gets its own sentence, anything else a plain retry.
-      setError(refusal ? t(refusal, { amount: money(left), status: payment.status }) : t('paymentsList.refundFailed'))
+      // Server words never reach the screen. A known refusal gets its own sentence; anything else may have
+      // gone through, so the sheet says it isn't sure rather than that nothing changed.
+      setError(refusal ? t(refusal, { amount: money(left), status: payment.status }) : proposes ? k('unsureAsk') : k('unsureRefund'))
       setStep('form')
     }
   }

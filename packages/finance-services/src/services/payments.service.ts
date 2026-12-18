@@ -221,13 +221,31 @@ export async function listRefundRequests(schoolId: string, status: RefundRequest
   return Array.isArray(res?.items) ? res.items : []
 }
 
+/** Pages of waiting refund requests read before giving up the search (200 a page). */
+const WAITING_PAGES = 25
+
 /**
  * POST /refunds takes no idempotency key, so a retry after a lost answer could
- * ask twice. Before asking again, look for the same request already waiting.
+ * ask twice. Before asking again, look for the same request already waiting,
+ * through every page of the school's waiting requests (the server filters by
+ * state after each page, so a page may come back short with more to read).
+ * Past WAITING_PAGES pages the search stops and finds nothing.
  */
 export async function findWaitingRefundRequest(schoolId: string, data: CreateRefundRequestDto): Promise<RefundRequest | null> {
-  const waiting = await listRefundRequests(schoolId, 'pending_approval')
-  return waiting.find((r) => r.paymentId === data.paymentId && r.invoiceId === data.invoiceId && r.amount === data.amount && r.reason === data.reason) ?? null
+  let cursor: string | undefined
+  for (let page = 0; page < WAITING_PAGES; page++) {
+    const res = await apiGet<{ items?: RefundRequest[]; hasMore?: boolean; lastEvaluatedKey?: string }>(`/finance/schools/${schoolId}/refunds`, {
+      status: 'pending_approval',
+      limit: 200,
+      ...(cursor ? { cursor } : {}),
+    })
+    const items = Array.isArray(res?.items) ? res.items : []
+    const match = items.find((r) => r.paymentId === data.paymentId && r.invoiceId === data.invoiceId && r.amount === data.amount && r.reason === data.reason)
+    if (match) return match
+    if (!res?.hasMore || !res.lastEvaluatedKey) return null
+    cursor = res.lastEvaluatedKey
+  }
+  return null
 }
 
 // ============================================================================

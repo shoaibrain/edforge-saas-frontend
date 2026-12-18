@@ -72,6 +72,16 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+describe('the payee', () => {
+  it('with no payer entered, the sheet says the payer, never a blank', async () => {
+    render(<RefundSheet payment={payment} schoolId="school-1" receiptNumber="R-1189" studentName="Aarav Sharma" payer="  " targets={ONE_BILL} proposes={false} money={money} onDone={onDone} onClose={vi.fn()} />)
+    expect(screen.getByText(/from the payer$/)).toBeTruthy()
+    fill('2000', 'Left the bus route')
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
+    expect(screen.getByRole('dialog', { name: 'Refund NPR 2,000 to the payer?' })).toBeTruthy()
+  })
+})
+
 describe('refund, for the principal or an admin', () => {
   it('the button is danger words with the amount on a gray button', () => {
     open(false)
@@ -126,8 +136,27 @@ describe('refund, for the principal or an admin', () => {
     fill('2000', 'Left the bus route')
     fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
     fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000' }))
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(en.paymentsList.refundFailed))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(S.unsureRefund))
     expect(screen.queryByText(/DynamoDB/)).toBeNull()
+  })
+
+  it('after a lost answer, opened again, it says it is not sure, keeps what was sent and its key, so the refund posts once', async () => {
+    h.refund.mockRejectedValueOnce(new Error('Network Error'))
+    const first = open(false)
+    fill('2000', 'Left the bus route')
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(S.unsureRefund))
+    expect(screen.getByRole('alert').textContent).not.toMatch(/Nothing changed/)
+    first.unmount()
+    open(false)
+    expect(screen.getByRole('alert').textContent).toBe(S.unsureRefund)
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    const keys = h.refund.mock.calls.map((c) => (c[0] as { data: { idempotencyKey: string } }).data.idempotencyKey)
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).toBe(keys[0])
   })
 })
 
@@ -179,11 +208,27 @@ describe('ask to refund, for an accountant', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(en.paymentsList.refundRefused.invalidTarget))
   })
 
+  it('a lost ask is remembered when the sheet is opened again: filled in, said, and checked before asking', async () => {
+    h.request.mockRejectedValueOnce(new Error('Network Error'))
+    const first = open(true)
+    ask()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(S.unsureAsk))
+    first.unmount()
+    open(true)
+    expect(screen.getByRole('alert').textContent).toBe(S.unsureAsk)
+    h.find.mockResolvedValueOnce(null)
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))
+    fireEvent.click(screen.getByRole('button', { name: S.send }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(S.sent))
+    expect(h.find).toHaveBeenCalledWith('school-1', { paymentId: 'pay-1189', invoiceId: 'inv-412', amount: 1400, reason: 'Exam fee charged twice' })
+    expect(h.request).toHaveBeenCalledTimes(2)
+  })
+
   it('after a lost answer, asks again only if the request is not already waiting', async () => {
     h.request.mockRejectedValueOnce(new Error('Network Error'))
     open(true)
     ask()
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(en.paymentsList.refundFailed))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(S.unsureAsk))
     expect(h.find).not.toHaveBeenCalled()
     h.find.mockResolvedValueOnce({ id: 'rr-1', status: 'pending_approval' })
     fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))

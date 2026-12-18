@@ -54,7 +54,7 @@ export function usePaymentActions(schoolId: string) {
           schoolId={schoolId}
           receiptNumber={refundTarget.receiptNumber ?? ''}
           studentName={paymentStudentLine(refundTarget, t) ?? ''}
-          payer={refundTarget.payerName || paymentStudentLine(refundTarget, t) || ''}
+          payer={refundTarget.payerName ?? ''}
           targets={refundTargetsOf(refundTarget)}
           proposes={proposesRefund}
           money={formatWhole}

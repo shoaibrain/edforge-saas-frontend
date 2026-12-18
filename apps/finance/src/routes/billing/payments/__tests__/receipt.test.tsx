@@ -190,6 +190,27 @@ describe('the receipt record', () => {
     expect(await screen.findByRole('dialog', { name: en.refundSheet.askTitle })).toBeTruthy()
   })
 
+  it("never names the staff member who recorded the payment as the refund's payee: with no payer it says the payer", async () => {
+    h.approver = true
+    h.receipt = { ...RECEIPT, paidBy: 'Kishor KC' }
+    h.payment = payment({ paidBy: 'u-kishor', payerName: undefined })
+    render(<FinanceReceiptPage />)
+    fireEvent.click(within(wrong()!).getByText(R.refund))
+    const sheet = await screen.findByRole('dialog', { name: en.refundSheet.title })
+    expect(within(sheet).getByText(/from the payer$/)).toBeTruthy()
+    expect(within(sheet).queryByText(/Kishor KC|Aarav/)).toBeNull()
+  })
+
+  it("names the guardian who paid as the refund's payee", async () => {
+    h.approver = true
+    h.receipt = { ...RECEIPT, paidBy: 'Kishor KC' }
+    h.payment = payment({ payerName: 'Sarita Sharma' })
+    render(<FinanceReceiptPage />)
+    fireEvent.click(within(wrong()!).getByText(R.refund))
+    const sheet = await screen.findByRole('dialog', { name: en.refundSheet.title })
+    expect(within(sheet).getByText(/from Sarita Sharma$/)).toBeTruthy()
+  })
+
   it('voids through the one void alert, with a reason, and stays on the page', async () => {
     render(<FinanceReceiptPage />)
     fireEvent.click(within(wrong()!).getByText(R.void))

@@ -248,7 +248,7 @@ export default function FinanceReceiptPage() {
           schoolId={activeSchoolId ?? ''}
           receiptNumber={receipt.receiptNumber}
           studentName={receipt.studentName}
-          payer={payment.payerName || receipt.paidBy || receipt.studentName}
+          payer={payment.payerName ?? ''}
           targets={targets}
           proposes={!approver}
           money={formatWhole}
