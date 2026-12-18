@@ -505,6 +505,7 @@ export function buildPeopleSchool(spec: PeopleSpec = {}): PeopleSchool {
       role: ROLE_MAP[p.role], employmentType: 'full_time', employmentStatus: 'active', hireDate: hire,
       departmentId: deptId(p.dept), departmentName: p.dept, title: p.job, status: 'active',
       accessStatus: hasLogin ? 'active' : 'none',
+      ...(p.key === 's03' && { emergencyContacts: [{ name: 'Krishna Adhikari', relationship: 'Husband', phone: '+9779841000330' }] }),
       createdAt: SEED_AT, updatedAt: SEED_AT,
     }
   })
