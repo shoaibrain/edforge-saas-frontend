@@ -16,7 +16,7 @@ import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
-import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
+import { validateInvoicesSearch, validatePaymentsSearch, validateReportsSearch } from './lib/finance/search'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
@@ -44,6 +44,7 @@ const AgreementDetailPage = lazyRouteComponent(() => import(/* webpackChunkName:
 const ChangeTermsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-agreements" */ './routes/billing/agreements/$agreementId.change'))
 const CreditNotesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/credit-notes/index'))
 const NewCreditNotePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/credit-notes/new'))
+const ReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-reports" */ './routes/reports'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -157,6 +158,14 @@ const receiptRoute = createRoute({
         invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
         recorded: search.recorded === true || search.recorded === 'true' ? true : undefined,
     }),
+})
+
+// Reports: Collections (F-10)
+const reportsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/reports',
+    component: ReportsPage,
+    validateSearch: validateReportsSearch,
 })
 
 // Student Accounts
@@ -317,6 +326,7 @@ const routeTree = rootRoute.addChildren([
     newDiscountRuleRoute,
     editDiscountRuleRoute,
     paymentGatewaysRoute,
+    reportsRoute,
 ])
 
 export const router = createRemoteRouter({

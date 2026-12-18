@@ -19,7 +19,7 @@
  */
 import type { LucideIcon } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
-import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { BarChart3, CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { basePersona, type PhonePersona, type PortalPersona } from './phone-persona'
 
@@ -215,9 +215,11 @@ const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
   accountant: [CALENDAR, SETTINGS],
 }
 
-/** Finance's sidebar-only pages (the kit's `more`): Payment plans, and Fee setup for those who set fees. Reports waits for its page. */
+/** Finance's sidebar-only pages (the kit's `more`): Payment plans, Reports for the leads, and Fee setup for those who set fees. */
 const PAYMENT_PLANS: PlaceDef = { id: 'finance:payment-plans', labelKey: 'paymentPlans', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'agreements' }
 const FEE_SETUP: PlaceDef = { id: 'finance:fee-setup', labelKey: 'feeSetup', href: '/finance/configuration/fee-structures', owns: ['/finance/configuration'], icon: CreditCard, glyph: 'fees', permission: BILLING_MANAGE, requiresActiveSchool: true, sidebarId: 'fee-structures' }
+const REPORTS: PlaceDef = { id: 'finance:reports', labelKey: 'reports', href: '/finance/reports', icon: BarChart3, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'reports' }
+/** The accountant's sidebar adds these under their places; Reports is for the leads (admin, principal, vice principal). */
 const FINANCE_MORE: PlaceDef[] = [PAYMENT_PLANS, FEE_SETUP]
 
 function toNavItem(def: PlaceDef, wide: boolean): NavItem {
@@ -258,7 +260,7 @@ export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
 const MODULE_MORE: Record<DockModule, PlaceDef[]> = {
   academics: [],
   people: [],
-  finance: FINANCE_MORE,
+  finance: [PAYMENT_PLANS, REPORTS, FEE_SETUP],
 }
 
 const MODULE_GROUPS = new Map<DockModule, NavItemGroup[]>()

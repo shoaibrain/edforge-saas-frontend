@@ -44,14 +44,14 @@ function phone(path: string, user: User): string | null {
   return dock.level === 'root' || dock.level === 'module' ? dock.activeId : dock.level
 }
 
-const PAGES = ['finance-home', 'payments', 'invoices', 'student-accounts', 'agreements']
+const PAGES = ['finance-home', 'payments', 'invoices', 'student-accounts', 'agreements', 'reports']
 
 describe.each([
   ['admin', ADMIN as User, true],
   ['principal', at('Principal'), true],
   ['vice principal', at('VicePrincipal'), false],
 ])('%s: Finance opens in place with its four places', (_who, user, setsFees) => {
-  it('lists Overview, Payments, Invoices, Accounts, then Payment plans, and Fee setup only for those who set fees', () => {
+  it('lists Overview, Payments, Invoices, Accounts, then Payment plans, Reports, and Fee setup only for those who set fees', () => {
     const { kind, items } = wide('/finance', user)
     expect(kind).toBe('module')
     expect(items).toEqual(setsFees ? [...PAGES, 'fee-structures'] : PAGES)
@@ -73,6 +73,11 @@ describe.each([
     expect(phone(path, user)).toBe(dockId)
   })
 
+  it('Reports lights on the sidebar and is pushed from Finance on the phone', () => {
+    expect(wide('/finance/reports', user).lit).toBe('reports')
+    expect(phone('/finance/reports', user)).toBe('pushed:/finance')
+  })
+
   it('Fee setup lights for every setup page on the sidebar and is pushed from Finance on the phone', () => {
     if (setsFees) expect(wide('/finance/configuration/discount-rules', user).lit).toBe('fee-structures')
     expect(phone('/finance/configuration/fee-structures', user)).toBe('pushed:/finance')
@@ -86,6 +91,7 @@ describe('accountant: Finance is their places', () => {
     const { kind, items } = wide('/finance/payments', user)
     expect(kind).toBe('places')
     expect(items).toEqual(['home', 'payments', 'invoices', 'accounts', 'finance:payment-plans', 'finance:fee-setup', 'calendar', 'settings'])
+    expect(wide('/finance', user).items).not.toContain('finance:reports')
   })
 
   it.each([

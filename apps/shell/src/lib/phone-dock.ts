@@ -74,13 +74,15 @@ function owns(path: string, href: string): boolean {
 /**
  * Setup screens open pushed from the account sheet (§6.6), where the trip
  * leads back to it. Reached any other way, each goes back to the page that
- * owns it, the same place as the page's own back.
+ * owns it, the same place as the page's own back. Finance's Reports, a
+ * sidebar-only page, is pushed the same way and goes back to Finance.
  */
 const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/settings$/, '/home'],
   [/^\/settings\//, '/settings'],
   [/^\/academics\/setup(\/|$)/, '/academics'],
   [/^\/finance\/configuration(\/|$)/, '/finance'],
+  [/^\/finance\/reports(\/|$)/, '/finance'],
   [/^\/people\/(access|roles)(\/|$)/, '/people'],
 ]
 

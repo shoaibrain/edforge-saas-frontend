@@ -266,7 +266,8 @@
     "grades": "Grades",
     "schedule": "Schedule",
     "paymentPlans": "Payment plans",
-    "feeSetup": "Fee setup"
+    "feeSetup": "Fee setup",
+    "reports": "Reports"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",

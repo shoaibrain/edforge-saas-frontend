@@ -121,6 +121,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],
     ['accountant', '/finance/configuration', '/finance'],
+    ['principal', '/finance/reports', '/finance'],
     ['admin', '/settings/organization/access', '/settings'],
     ['admin', '/settings/organization/roles', '/settings'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
@@ -155,7 +156,7 @@ describe('deriveDock rules', () => {
       ['/academics/timetable', 'academics:overview'],
       ['/academics/subjects', 'academics:overview'],
       ['/finance/fee-structures', 'finance:overview'],
-      ['/finance/reports', 'finance:overview'],
+      ['/finance/audit', 'finance:overview'],
       ['/people/departments', 'people:overview'],
     ] as const) {
       expect((dock(path, 'admin') as Level<'module'>).activeId).toBe(overview)

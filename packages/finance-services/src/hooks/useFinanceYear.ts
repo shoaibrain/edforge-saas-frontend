@@ -21,7 +21,7 @@ import { getInvoices, getStudentAccounts, type InvoiceListParams } from '../serv
 import type { Invoice } from '@edforge/types'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 import { getSchoolPayments } from '../services/payments.service'
-import { getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
+import { getFamilyMembers, getGradingPeriods, getYearHolidays, listFamilies } from '../services/school-calendar.service'
 import { drainPages } from '../utils/drain-pages'
 import { paymentKeys } from './usePayments'
 
@@ -33,6 +33,7 @@ export const financeYearKeys = {
   invoices: (schoolId: string, academicYear: string) => [...paymentKeys.invoices(schoolId), 'year', academicYear] as const,
   payments: (schoolId: string) => [...paymentKeys.all, 'school-history', schoolId] as const,
   terms: (schoolId: string, yearId: string) => ['school-calendar', schoolId, 'terms', yearId] as const,
+  holidays: (schoolId: string, yearId: string) => ['school-calendar', schoolId, 'holidays', yearId] as const,
   families: (schoolId: string) => ['school-calendar', schoolId, 'families'] as const,
   familyMembers: (schoolId: string, familyId: string) => ['school-calendar', schoolId, 'families', familyId, 'members'] as const,
 }
@@ -137,6 +138,17 @@ export function useGradingPeriods(schoolId: string, yearId: string | undefined) 
     queryFn: () => getGradingPeriods(schoolId, yearId as string),
     enabled: !!schoolId && !!yearId,
     staleTime: 10 * 60 * 1000,
+  })
+}
+
+/** The year's holidays and breaks; a read the school may refuse, so a failure only drops the labels. */
+export function useYearHolidays(schoolId: string, yearId: string | undefined) {
+  return useQuery({
+    queryKey: financeYearKeys.holidays(schoolId, yearId ?? ''),
+    queryFn: () => getYearHolidays(schoolId, yearId as string),
+    enabled: !!schoolId && !!yearId,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
   })
 }
 

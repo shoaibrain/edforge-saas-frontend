@@ -266,7 +266,8 @@
     "grades": "नतिजा",
     "schedule": "तालिका",
     "paymentPlans": "भुक्तानी योजना",
-    "feeSetup": "शुल्क सेटअप"
+    "feeSetup": "शुल्क सेटअप",
+    "reports": "प्रतिवेदन"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",

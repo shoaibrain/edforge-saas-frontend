@@ -242,6 +242,17 @@ export function validateOverviewSearch(raw: Raw): OverviewSearch {
   return { year: str(raw.year) }
 }
 
+export interface ReportsSearch {
+  /** A term (grading period) id; `year` for the whole year; absent: the current term. */
+  term?: string
+  /** The grades table's sort (`useTableUrlState`). */
+  sort?: string
+}
+
+export function validateReportsSearch(raw: Raw): ReportsSearch {
+  return { term: str(raw.term), sort: str(raw.sort) }
+}
+
 export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const
 export const FEE_CHIPS = ['in_use', 'on_enrolment', 'never_billed', 'retired', 'all'] as const
 export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as const

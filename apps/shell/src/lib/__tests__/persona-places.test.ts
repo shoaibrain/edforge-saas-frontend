@@ -175,7 +175,7 @@ describe("moduleNavGroups: a module's sidebar pages are the dock's places (FS-9)
     expect(moduleNavGroups('academics')[0].items.map((i) => i.id)).toEqual(['academics-home', 'students', 'classrooms', 'exams'])
   })
   it("Finance: the dock's four, then the kit's more pages that have a route", () => {
-    expect(labels('finance')).toEqual(['overview', 'payments', 'invoices', 'accounts', 'paymentPlans', 'feeSetup'])
+    expect(labels('finance')).toEqual(['overview', 'payments', 'invoices', 'accounts', 'paymentPlans', 'reports', 'feeSetup'])
   })
   it('People: the dock\'s four', () => {
     expect(labels('people')).toEqual(['overview', 'staff', 'leave', 'attendance'])

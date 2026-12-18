@@ -30,6 +30,22 @@ export async function getGradingPeriods(schoolId: string, yearId: string): Promi
   return (Array.isArray(raw) ? raw : (raw?.items ?? [])).filter((p) => p.isActive !== false)
 }
 
+/** A school holiday from identity (`holidayResponseSchema`): a day, or a break from `date` to `endDate`. */
+export interface SchoolHoliday {
+  holidayId: string
+  name: string
+  date: string
+  endDate?: string
+  holidayType: string
+  affectsStudents: boolean
+}
+
+/** GET /schools/:schoolId/academic-years/:yearId/holidays (paginated `{ items }`, or a bare array). */
+export async function getYearHolidays(schoolId: string, yearId: string): Promise<SchoolHoliday[]> {
+  const raw = await apiGet<SchoolHoliday[] | { items?: SchoolHoliday[] }>(`/schools/${schoolId}/academic-years/${yearId}/holidays`)
+  return Array.isArray(raw) ? raw : (raw?.items ?? [])
+}
+
 /** GET /academics/schools/:schoolId/families, one page. */
 export async function listFamilies(schoolId: string, params: { cursor?: string; limit?: number } = {}): Promise<FinancePaginatedResponse<FamilyResponse>> {
   const query: Record<string, unknown> = {}
