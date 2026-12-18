@@ -160,6 +160,56 @@ export function extractClassGroups(sf) {
   return [...groups.values()].map((g) => ({ line: g.line, text: g.parts.join(' ') }))
 }
 
+/**
+ * The class lists one element can end up with: per JSX `className` or outermost
+ * call, the always-present strings on their own and with each conditional one
+ * (a `?:` arm, an `&&` / `||` / `??` operand, a `${…}` or an object key) added,
+ * so the two arms of a ternary are never read as one list.
+ */
+export function extractClassVariants(sf) {
+  const groups = new Map()
+  const visit = (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      if (ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) return
+      let owner = node
+      let conditional = false
+      let pending = false
+      let child = node
+      for (let p = node.parent; p && !ts.isSourceFile(p); child = p, p = p.parent) {
+        if (ts.isJsxAttribute(p)) {
+          owner = p
+          conditional ||= pending
+          break
+        }
+        if (
+          (ts.isConditionalExpression(p) && child !== p.condition) ||
+          (ts.isBinaryExpression(p) && p.operatorToken.kind !== ts.SyntaxKind.PlusToken) ||
+          ts.isTemplateSpan(p) ||
+          ts.isPropertyAssignment(p) ||
+          ts.isObjectLiteralExpression(p)
+        ) {
+          if (!(ts.isTemplateSpan(p) && child === p.literal)) pending = true
+        }
+        if (ts.isCallExpression(p)) {
+          owner = p
+          conditional ||= pending
+          pending = false
+        }
+        if (ts.isBlock(p) || ts.isVariableStatement(p)) break
+      }
+      const group = groups.get(owner) ?? { line: lineOf(sf, owner), always: [], sometimes: [] }
+      ;(owner !== node && conditional ? group.sometimes : group.always).push(node.text ?? '')
+      groups.set(owner, group)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return [...groups.values()].map((g) => {
+    const always = g.always.join(' ')
+    return { line: g.line, variants: [always, ...g.sometimes.map((s) => `${always} ${s}`)] }
+  })
+}
+
 /** Module specifiers: static imports/exports, `import()`, `require()` and `vi.mock()`. */
 export function extractSpecifiers(sf) {
   const out = []

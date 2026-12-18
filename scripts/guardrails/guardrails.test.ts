@@ -9,6 +9,7 @@ import {
   findHonorifics,
   findRollWording,
   findSlopTags,
+  findTertiaryOnTertiary,
   isCountryBranch,
   isReactSpringSpecifier,
   isUppercaseMicroLabel,
@@ -16,7 +17,7 @@ import {
   // @ts-expect-error -- plain ESM script, no type declarations
 } from './matchers.mjs'
 // @ts-expect-error -- plain ESM script, no type declarations
-import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, parse } from './extract.mjs'
+import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, parse } from './extract.mjs'
 
 describe('ratchet', () => {
   it('passes when every count is at or below its baseline', () => {
@@ -114,6 +115,21 @@ describe('style matchers', () => {
     expect(findGradientClasses('bg-surface')).toEqual([])
   })
 
+  it('finds text-tertiary on an opaque background-tertiary in the same state', () => {
+    expect(findTertiaryOnTertiary('rounded bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')).toEqual([''])
+    expect(findTertiaryOnTertiary('bg-background-tertiary text-text-tertiary')).toEqual([''])
+    expect(findTertiaryOnTertiary('hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-tertiary))]')).toEqual(['hover:'])
+    expect(findTertiaryOnTertiary('bg-[repeating-linear-gradient(135deg,rgb(var(--background-tertiary))_0_5px,rgb(var(--background-primary))_5px_10px)] text-[rgb(var(--text-tertiary))]')).toEqual([''])
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary))] placeholder:text-[rgb(var(--text-tertiary))]')).toEqual(['placeholder:'])
+  })
+
+  it('leaves the allowed neighbours of that pairing alone', () => {
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')).toEqual([])
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary)/0.5)] text-[rgb(var(--text-tertiary))]')).toEqual([])
+    expect(findTertiaryOnTertiary('text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')).toEqual([])
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]')).toEqual([])
+  })
+
   it('counts CSS micro-label blocks', () => {
     expect(countCssMicroLabels('.a{text-transform:uppercase;letter-spacing:.1em}.b{text-transform:uppercase}')).toBe(1)
   })
@@ -168,6 +184,16 @@ describe('source extraction', () => {
   it('groups the strings of one cn() call into one class list', () => {
     const groups = extractClassGroups(sf).map((g: { text: string }) => g.text)
     expect(groups.some((g: string) => isUppercaseMicroLabel(g))).toBe(true)
+  })
+
+  it('reads the arms of a ternary as separate class lists, each with the always-present classes', () => {
+    const tsx = [
+      'const A = () => <span className={cn("rounded px-2", on ? "bg-[rgb(var(--background-tertiary))]" : "text-[rgb(var(--text-tertiary))]")} />',
+      'const B = () => <span className={`p-1 text-[rgb(var(--text-tertiary))] ${open ? "bg-[rgb(var(--background-tertiary))]" : ""}`} />',
+    ].join('\n')
+    const variants = extractClassVariants(parse('/tmp/V.tsx', tsx))
+    const hits = variants.filter((v: { variants: string[] }) => v.variants.some((c) => findTertiaryOnTertiary(c).length)).map((v: { line: number }) => v.line)
+    expect(hits).toEqual([2])
   })
 
   it('extracts static and dynamic import specifiers', () => {

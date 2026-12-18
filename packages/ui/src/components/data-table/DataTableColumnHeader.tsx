@@ -21,7 +21,7 @@ export function DataTableColumnHeader<TData, TValue>({
     return (
       <div
         className={cn(
-          'text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider',
+          'text-xs font-semibold text-[rgb(var(--text-secondary))] uppercase tracking-wider',
           align === 'right' && 'text-right',
           align === 'center' && 'text-center',
           className
