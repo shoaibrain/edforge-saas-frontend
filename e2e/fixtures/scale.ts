@@ -340,6 +340,7 @@ export async function mockSchoolAtScale(
     return paged(r, rows, 20)
   }))
   await page.route(api('/academics/students/duplicate-candidates'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await page.route(api('/academics/schools/*/movements'), get((r) => r.fulfill(json({ items: [], hasMore: false, counts: { entries: 0, exits: 0 } }))))
   // NET-2: `includeMembers=true` lists each family's member ids, so the Students list needs no per-family read.
   await page.route(api('/academics/schools/*/families'), get((r) => {
     const withMembers = new URL(r.request().url()).searchParams.get('includeMembers') === 'true'

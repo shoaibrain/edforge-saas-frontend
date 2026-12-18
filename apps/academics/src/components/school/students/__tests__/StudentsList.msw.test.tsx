@@ -1,0 +1,200 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { http, HttpResponse, type HttpHandler } from 'msw'
+import type { SetupServerApi } from 'msw/node'
+import { ABACContext } from '@edforge/abac'
+import { initI18n } from '@edforge/i18n'
+
+const ROOT = '../../../../../../../test-utils'
+const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as { server: SetupServerApi }
+const { academicsScenario } = (await import(/* @vite-ignore */ `${ROOT}/mocks/academics-scenarios`)) as { academicsScenario: (name: string) => HttpHandler[] }
+const { REVIEW_SCHOOL, REVIEW_IDS } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school`)) as {
+  REVIEW_SCHOOL: { students: { id: string; gradeKey: string; section: string; fullName: string; studentNumber: string; roll: number }[] }
+  REVIEW_IDS: { schoolId: string }
+}
+const { studentListItem } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school-api`)) as { studentListItem: (school: unknown, s: unknown) => unknown }
+const { setPhone, setDesktop, resetViewport } = (await import(/* @vite-ignore */ `${ROOT}/phone`)) as { setPhone: () => void; setDesktop: () => void; resetViewport: () => void }
+
+const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`
+vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
+vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), schoolToday: () => '2026-12-16' }))
+vi.mock('@edforge/config/school-context-channel', () => ({
+  getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  onSchoolChange: () => () => undefined,
+}))
+
+const nav = vi.hoisted(() => {
+  let search: Record<string, unknown> = {}
+  const subs = new Set<() => void>()
+  return {
+    get: () => search,
+    set: (next: Record<string, unknown>) => {
+      search = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined))
+      subs.forEach((f) => f())
+    },
+    subscribe: (f: () => void) => {
+      subs.add(f)
+      return () => subs.delete(f)
+    },
+    pushed: [] as unknown[],
+  }
+})
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, search: _s, ...rest }: { children: ReactNode; to: string; search?: unknown }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+  useSearch: () => useSyncExternalStore(nav.subscribe, nav.get),
+  useNavigate: () => (o: { to: string; search?: unknown; params?: unknown }) => {
+    if (o.to !== '/students') nav.pushed.push(o)
+    else nav.set(typeof o.search === 'function' ? (o.search as (p: Record<string, unknown>) => Record<string, unknown>)(nav.get()) : (o.search as Record<string, unknown>))
+  },
+  useRouter: () => ({ buildLocation: () => ({ publicHref: '/' }) }),
+}))
+
+import { StudentsList } from '../StudentsList'
+
+const SCHOOL = REVIEW_IDS.schoolId
+const AARAV = REVIEW_SCHOOL.students.find((s) => s.gradeKey === '7' && s.section === 'B' && s.roll === 1)!
+const ADMIN = { id: 'u-admin', globalRole: 'TenantAdmin' }
+const at = (role: string) => ({ id: `u-${role}`, globalRole: 'User', assignments: { [SCHOOL]: role } })
+
+function show(user: object = ADMIN) {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ABACContext.Provider value={{ user, activeSchoolId: SCHOOL, isFullAccess: false } as never}>
+        <StudentsList schoolId={SCHOOL} />
+      </ABACContext.Provider>
+    </QueryClientProvider>,
+  )
+}
+const use = (state: string) => server.use(...academicsScenario(`academics-students-list:${state}`))
+const preset = (name: RegExp) => screen.findByRole('button', { name })
+
+describe('Students list (AC-03) over the review school', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  beforeEach(() => {
+    nav.set({})
+    nav.pushed.length = 0
+    setDesktop()
+  })
+  afterEach(() => resetViewport())
+
+  it('default: the title, the count, the term and the presets the approved screen shows', async () => {
+    use('default')
+    show()
+    expect(screen.getByRole('heading', { name: 'Students' })).toBeInTheDocument()
+    expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
+    await preset(/^All\s*438$/)
+    expect(await preset(/^Needs review\s*4$/)).toBeInTheDocument()
+    expect(await preset(/^Left this year\s*3$/)).toBeInTheDocument()
+    expect(await preset(/^Active\s*431$/)).toBeInTheDocument()
+    expect(await preset(/^Absent 5\+ days\s*6$/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Admit a student' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Import students' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Guardian/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Attendance/ })).toBeInTheDocument()
+  })
+
+  it('keeps the preset and the search in the address, and filters to them', async () => {
+    use('default')
+    show()
+    fireEvent.click(await preset(/^Absent 5\+ days\s*6$/))
+    expect(nav.get()).toMatchObject({ show: 'absent' })
+    const grid = await screen.findByRole('grid')
+    await waitFor(() => expect(within(grid).getAllByRole('row')).toHaveLength(7))
+    for (const cell of within(grid).getAllByText(/% low$/)) expect(cell).toHaveTextContent(/^74% low$/)
+    fireEvent.click(await preset(/^Needs review\s*4$/))
+    await waitFor(() => expect(within(screen.getByRole('grid')).getAllByText(/Needs review/)).toHaveLength(4))
+  })
+
+  it('opens the quick look beside the list on a row, with the record one tap away', async () => {
+    use('default')
+    nav.set({ q: AARAV.studentNumber })
+    show()
+    fireEvent.click(await within(await screen.findByRole('grid')).findByText('Aarav Thapa'))
+    expect(nav.get().sel).toBeTruthy()
+    const look = await screen.findByRole('complementary', { name: 'Quick look' })
+    expect(within(look).getByText('96%')).toBeInTheDocument()
+    expect(within(look).getByRole('link', { name: 'Open record' })).toHaveAttribute('href', `/academics/students/${nav.get().sel}`)
+  })
+
+  it('big: counts the 2,412 students and their 31 absent five days or more', async () => {
+    use('big')
+    nav.set({ show: 'absent' })
+    show()
+    expect(await screen.findByText('2,412 students · Second term', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Absent 5\+ days\s*31$/ }, { timeout: 40000 })).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('button', { name: /^All\s*2,412$/ })).toBeInTheDocument()
+  }, 60000)
+
+  it('empty: the columns, the empty message and both ways in', async () => {
+    use('empty')
+    show()
+    expect(await screen.findByText('No students yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Import a spreadsheet' })).toHaveAttribute('href', '/academics/students/import')
+    expect(screen.getByRole('link', { name: 'Admit one student' })).toHaveAttribute('href', '/academics/students/new')
+    expect(screen.queryByText(/Needs review/)).not.toBeInTheDocument()
+  })
+
+  it('loading: no count and no empty message while the list is on its way', async () => {
+    use('loading')
+    show()
+    expect(screen.getByRole('heading', { name: 'Students' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(screen.queryByText('No students yet')).not.toBeInTheDocument()
+    expect(screen.queryByText(/students ·/)).not.toBeInTheDocument()
+  })
+
+  it('error: says the list could not load and reads it again on Try again', async () => {
+    use('error')
+    show()
+    expect(await screen.findByText("Students couldn't load")).toBeInTheDocument()
+    expect(screen.queryByText('No students yet')).not.toBeInTheDocument()
+    use('default')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
+  })
+
+  it('offline: says so instead of an error or an empty list', async () => {
+    use('offline')
+    show()
+    expect(await screen.findByText("You're offline")).toBeInTheDocument()
+    expect(screen.queryByText('No students yet')).not.toBeInTheDocument()
+  })
+
+  it('no-access: a parent gets the staff-only message and nothing is listed', async () => {
+    use('no-access')
+    show(at('Parent'))
+    expect(await screen.findByText('Students is for school staff')).toBeInTheDocument()
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('a teacher sees their own classes as presets, with no Guardian-less admin actions', async () => {
+    use('default')
+    const mine = REVIEW_SCHOOL.students.filter((s) => (s.gradeKey === '7' && (s.section === 'A' || s.section === 'B')) || s.gradeKey === '8')
+    server.use(http.get('*/academics/students', () => HttpResponse.json({ items: mine.map((s) => studentListItem(REVIEW_SCHOOL, s)), hasMore: false, total: mine.length })))
+    show(at('Teacher'))
+    expect(await screen.findByText('99 students in your 3 classes')).toBeInTheDocument()
+    expect(await preset(/^My classes\s*99$/)).toBeInTheDocument()
+    expect(await preset(/^Grade 7 B\s*36$/)).toBeInTheDocument()
+    expect(await preset(/^Grade 7 A\s*27$/)).toBeInTheDocument()
+    expect(await preset(/^Grade 8\s*36$/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Admit a student' })).not.toBeInTheDocument()
+  })
+
+  it('on a phone, a row pushes the record instead of a quick look', async () => {
+    setPhone()
+    use('default')
+    nav.set({ q: AARAV.studentNumber })
+    show()
+    fireEvent.click(await screen.findByText('Aarav Thapa'))
+    await waitFor(() => expect(nav.pushed).toEqual([expect.objectContaining({ to: '/students/$studentId' })]))
+    expect(screen.queryByRole('complementary', { name: 'Quick look' })).not.toBeInTheDocument()
+  })
+})

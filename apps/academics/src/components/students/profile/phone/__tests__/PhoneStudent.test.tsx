@@ -86,7 +86,7 @@ describe('The student on a phone (E4)', () => {
 
     const actions = screen.getByRole('navigation', { name: 'Quick actions' })
     expect(within(actions).getByRole('link', { name: /Call father/ })).toHaveAttribute('href', 'tel:9800000001')
-    expect(within(actions).getByRole('link', { name: /Family/ })).toHaveAttribute('href', '/academics/students?tab=families&family=f2')
+    expect(within(actions).getByRole('link', { name: /Family/ })).toHaveAttribute('href', '/academics/students/s1?tab=family')
     expect(within(actions).getByRole('link', { name: /Take a payment/ })).toHaveAttribute('href', '/finance/payments/record?studentId=s1')
 
     const today = screen.getByRole('region', { name: 'Today' })
@@ -110,10 +110,10 @@ describe('The student on a phone (E4)', () => {
     expect(within(records).getByText('2 classes')).toBeInTheDocument()
   })
 
-  it('goes back to the family it was opened from, and leaves fees and payment out without billing', () => {
+  it('goes back to the list, keeps the family it was opened from on its tabs, and leaves fees and payment out without billing', () => {
     m.billing = false
     render(<PhoneStudent student={student} fromFamily="f2" more={[]} />)
-    expect(screen.getByRole('link', { name: 'Tamang family' })).toHaveAttribute('href', '/academics/students?tab=families&family=f2')
+    expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/academics/students')
     expect(screen.queryByText('Fees due')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Take a payment/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Profile/ })).toHaveAttribute('href', '/academics/students/s1?tab=profile&family=f2')
