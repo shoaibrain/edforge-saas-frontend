@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { PERSONAS, SCHOOLS, schoolRow } from '@/test/personas'
 import type { UserResponseDto } from '@/services/users.service'
 
@@ -23,6 +24,7 @@ const state = vi.hoisted(() => ({
 const updateUser = vi.hoisted(() => vi.fn())
 const photo = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn(), remove: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const STUDENT_ID = vi.hoisted(() => '5c4b3a29-7777-4888-9999-aaaabbbbcccc')
 const student = vi.hoisted(() => ({ dateOfBirth: '2011-03-02', features: undefined as Record<string, boolean> | undefined }))
 const getSchoolConfiguration = vi.hoisted(() => vi.fn())
 
@@ -38,9 +40,9 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/stores/auth.store', () => ({
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: state.user }),
 }))
-vi.mock('@/hooks/useCurrentUserAvatar', () => ({
+vi.mock('@/hooks/useCurrentUserAvatar', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useCurrentUserProfile: () => ({ data: state.profile, isLoading: false, isError: false, refetch: vi.fn() }),
-  userAvatarSrc: () => undefined,
 }))
 vi.mock('@/hooks/useMfa', () => ({
   useMfaPreference: () => ({ isSuccess: true, data: { enabled: state.mfaOn ? ['TOTP'] : [] } }),
@@ -53,9 +55,10 @@ vi.mock('@/lib/shell-context', () => ({
 vi.mock('@/services/users.service', () => ({
   usersService: { updateUser, startPhotoUpload: photo.start, completePhotoUpload: photo.complete, removePhoto: photo.remove },
 }))
-vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: () => null }))
+const imageRead = vi.hoisted(() => vi.fn((_path: string | null | undefined) => null as string | null))
+vi.mock('@edforge/api-client/photos', async (importOriginal) => ({ ...(await importOriginal<object>()), useApiImage: (path: string | null | undefined) => imageRead(path) }))
 vi.mock('@/hooks/useStudentIdentity', () => ({
-  useStudentIdentity: () => ({ studentProfile: { studentId: 'student-maya', dateOfBirth: student.dateOfBirth } }),
+  useStudentIdentity: () => ({ studentId: STUDENT_ID, studentProfile: { studentId: STUDENT_ID, dateOfBirth: student.dateOfBirth } }),
 }))
 vi.mock('@/services/tenant.service', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -102,6 +105,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  imageRead.mockImplementation(() => null)
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   await i18n.changeLanguage('en')
   state.archetype = 'PABSON'
@@ -313,6 +317,21 @@ describe('Your profile', () => {
     expect(screen.queryByLabelText(/photo/i, { selector: 'input' })).not.toBeInTheDocument()
     expect(screen.queryByText(/not allowed|can't|cannot|turned off|ask your school/i)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Name' })).toBeInTheDocument()
+  })
+
+  it('shows a student without a photo the generated picture of their student record, as others see them (R-63)', () => {
+    const { container } = renderPage(PERSONAS.student)
+    const avatar = container.querySelector('[data-avatar]')
+    expect(avatar).toHaveAttribute('data-avatar', 'generated')
+    expect(avatar?.querySelector('img')).toHaveAttribute('src', avatarUrl('student', STUDENT_ID))
+    expect(container.querySelector('[data-initials]')).toBeNull()
+  })
+
+  it('reads the 96px copy of a photo the person has (FS-10)', () => {
+    imageRead.mockImplementation((path) => (path ? `blob:${path}` : null))
+    const { container } = renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { photoUrl: '/users/u/photo?v=1', photoVersion: '1' }))
+    expect(imageRead).toHaveBeenCalledWith('/users/u/photo?v=1&size=96')
+    expect(container.querySelector('[data-avatar]')).toHaveAttribute('data-avatar', 'photo')
   })
 
   it('lets a student aged 13 to 18 add a photo once the school allows it', async () => {

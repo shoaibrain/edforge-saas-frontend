@@ -1,6 +1,8 @@
 /**
  * Your profile's photo (#1628 R4B-6): the uploaded photo, read with the
- * token, or the person's initials; Change photo picks a JPEG, PNG or WebP up
+ * token in its 96px copy, else the generated picture others see for the
+ * person (a student's seeded by their student record), else their initials
+ * (R-63); Change photo picks a JPEG, PNG or WebP up
  * to 2 MB, and Remove photo takes it away. Everyone who sees the person's
  * avatar sees the new photo once it is saved. A student sees Add or Change
  * photo only where their school allows it at their age (A-1); otherwise the
@@ -12,10 +14,12 @@ import { showErrorToast } from '@/components/RequestIdRef'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button } from '@edforge/ui'
-import { useApiImage } from '@edforge/api-client/photos'
+import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { usersService, type UserResponseDto } from '@/services/users.service'
 import { userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
 import { useOwnPhotoUploadAllowed } from '@/hooks/useOwnPhotoUpload'
+import { useStudentIdentity } from '@/hooks/useStudentIdentity'
+import { useAuthStore } from '@/stores/auth.store'
 import { PHOTO_TYPES, photoProblem, uploadPhoto } from '@/lib/settings/photo'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 
@@ -24,7 +28,9 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const canUpload = useOwnPhotoUploadAllowed()
-  const photo = useApiImage(profile.photoUrl)
+  const photo = useApiImage(rowPhotoPath(profile.photoUrl))
+  const userId = useAuthStore((s) => s.user?.id)
+  const { studentId } = useStudentIdentity()
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
 
   const upload = useMutation({
@@ -59,7 +65,7 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   const has = !!profile.photoUrl
   return (
     <div className="flex flex-col items-start gap-2">
-      <Avatar decorative size="xl" shape="circle" src={photo ?? userAvatarSrc(profile)} name={name} alt="" />
+      <Avatar decorative size="xl" shape="circle" src={photo ?? userAvatarSrc(profile, userId, studentId)} name={name} alt="" />
       {(canUpload || has) && (
         <span className="flex flex-wrap gap-1">
           {canUpload && (
