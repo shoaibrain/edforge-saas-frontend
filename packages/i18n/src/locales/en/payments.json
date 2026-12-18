@@ -2100,6 +2100,28 @@
       "twice": "Paid twice?",
       "refunded": "Part refunded",
       "voided": "Voided"
+    },
+    "counterOpen": {
+      "title": "The counter is open",
+      "today": "Today · {{date}}",
+      "noneYet": "No payments yet today.",
+      "expectedCount_one": "One family said they would come in.",
+      "expectedCount_other": "{{n}} families said they would come in.",
+      "countWords": {
+        "2": "Two",
+        "3": "Three",
+        "4": "Four",
+        "5": "Five",
+        "6": "Six",
+        "7": "Seven",
+        "8": "Eight",
+        "9": "Nine"
+      },
+      "find": "Find a student or a family",
+      "expected": "Expected today",
+      "promised": "Promised {{amount}} today",
+      "promisedFull": "Promised the full {{amount}} today",
+      "take": "Take {{amount}}"
     }
   },
   "bill": {
@@ -4763,16 +4785,6 @@
       "askRefund": "Ask to refund",
       "askRefundLine": "The principal approves before any money goes back.",
       "refundWaiting": "A refund of {{amount}} waits for the principal. Hand nothing back until it is approved."
-    },
-    "empty": {
-      "title": "The counter is open",
-      "body": "No payments yet today.",
-      "due_one": "No payments yet today. One bill is due today.",
-      "due_other": "No payments yet today. {{count}} bills are due today.",
-      "find": "Find a student",
-      "expected": "Expected today",
-      "dueToday": "{{invoice}} due today",
-      "take": "Take {{amount}}"
     },
     "error": {
       "title": "Payments didn’t load",

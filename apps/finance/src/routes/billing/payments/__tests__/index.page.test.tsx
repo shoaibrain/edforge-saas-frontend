@@ -21,7 +21,7 @@ const state = vi.hoisted(() => ({
   accountant: true,
   canReverse: true,
   print: vi.fn(),
-  dueToday: [] as unknown[],
+  promised: [] as unknown[],
   approver: true,
   request: vi.fn(),
   refund: vi.fn(),
@@ -52,7 +52,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useWaitingRefundRequests: (schoolId: string | null) => ({ data: schoolId ? state.waiting : undefined }),
     useDownloadReceiptPdf: () => ({ mutate: state.print, isPending: false, isError: false }),
     useFamilySummary: () => ({ data: { familyId: 'fam-1', familyName: 'Sharma', members: [], totals: { balance: 3200, openAmountDue: 3200 } } }),
-    useInvoices: () => ({ data: { items: state.dueToday, hasMore: false }, isLoading: false }),
+    useStudentAccountsInfinite: () => ({ items: state.promised, isLoading: false, isError: false, hasNextPage: false }),
+    useSchoolFamilies: () => ({ data: [] }),
   }
 })
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's-1' }) }))
@@ -132,7 +133,7 @@ beforeEach(() => {
   state.print.mockReset()
   state.accountant = true
   state.canReverse = true
-  state.dueToday = []
+  state.promised = []
   state.approver = true
   state.request.mockReset().mockResolvedValue({})
   state.refund.mockReset().mockResolvedValue({})
@@ -248,14 +249,14 @@ describe('the accountant', () => {
     expect(screen.getByText('NPR 6,300')).toBeTruthy()
   })
 
-  it('shows the open counter and the bills due today when nobody has taken a payment', () => {
+  it('shows the open counter and the families who promised to pay today when nobody has taken a payment', () => {
     state.rows = [REFUNDED, VOIDED]
-    state.dueToday = [{ id: 'inv-9', invoiceNumber: 'INV-2083-0700', studentId: 'st-9', studentName: 'Sunita Lama', amountDue: 2000, status: 'issued' }]
+    state.promised = [{ studentId: 'st-9', studentName: 'Sunita Lama', balance: 9000, promise: { id: 'pr-9', amount: 2000, promisedDate: '2026-06-02', state: 'pending' } }]
     renderPage()
     expect(screen.getByRole('heading', { name: 'The counter is open' })).toBeTruthy()
-    expect(screen.getByText('No payments yet today. One bill is due today.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Take NPR 2,000' }))
-    expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/payments/record', search: { studentId: 'st-9', invoiceId: 'inv-9', amount: '2000' } }))
+    expect(screen.getByText('No payments yet today. One family said they would come in.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: /Take NPR 2,000/ }))
+    expect(state.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/payments/record', search: { studentId: 'st-9' } }))
   })
 })
 

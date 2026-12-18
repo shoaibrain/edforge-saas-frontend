@@ -20,12 +20,13 @@
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Lock, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import {
   Button,
   EmptyState,
+  NoAccess,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -209,7 +210,7 @@ export function PhoneExams() {
       {!ctx.year ? (
         <EmptyState size="card" title={k('noYear')} />
       ) : refused ? (
-        <EmptyState size="card" icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={t('examModule.list.refused.title')} description={t('examModule.list.refused.body')} />
+        <NoAccess title={t('examModule.list.refused.title')} who={t('examModule.list.refused.body')} />
       ) : (
         <>
           {!portrait && ctx.terms.length > 0 && (

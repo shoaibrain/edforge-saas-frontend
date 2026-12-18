@@ -32,7 +32,7 @@ import { usePaymentActions } from '../../../components/billing/payments-month/us
 import { dayFacts, figuresOf, filterRows, methodsOf, openingView, rowsOfView, takersOf, viewOf, type PaymentsContext, type PaymentsPersona, type PaymentsView } from '../../../components/billing/payments-table/payment-rows'
 import { paymentsSheet, type PaymentsSheetDeps } from '../../../components/billing/payments-table/payments-sheet'
 import { AccountantQuickLook, LeaderQuickLook } from '../../../components/billing/payments-table/PaymentQuickLooks'
-import { CounterOpen } from '../../../components/billing/payments-table/CounterOpen'
+import { CounterOpen } from '../../../components/billing/payments-month/CounterOpen'
 
 export default function PaymentsPage() {
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
@@ -251,12 +251,7 @@ function Payments({ schoolId }: { schoolId: string }) {
       <OfflineBanner className="mb-3 rounded-xl" />
       {factsLine}
       {quietDay ? (
-        <CounterOpen
-          schoolId={schoolId}
-          today={today}
-          money={formatWhole}
-          onTake={(b) => void navigate({ to: '/payments/record', search: { studentId: b.studentId, invoiceId: b.invoiceId, amount: String(b.amount) } as never })}
-        />
+        <CounterOpen schoolId={schoolId} today={today} money={formatWhole} />
       ) : (
         <TableBeside kind="quick" side={phone ? undefined : side}>
           <DataTable
