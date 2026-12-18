@@ -13,7 +13,7 @@
  *   uiOnlyStates     the difference is what the person does (a panel, a typed
  *                    search, the screen after a successful write).
  *   noContractStates the difference is data the backend has no endpoint for
- *                    at @aibrains/shared-types 0.125.0 (care, handover, boarding).
+ *                    at @aibrains/shared-types 0.126.0 (care, handover, boarding by anyone but the driver).
  *
  * Test code only: nothing under apps/* may import this.
  */
@@ -22,7 +22,7 @@ import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { bsToGregorian } from '@aibrains/shared-types'
 import type { StaffResponseDto, TripViewDto } from '@aibrains/shared-types'
 import {
-  PEOPLE_IDS, bigPeopleSchool, buildPeopleSchool, emptyPeopleSchool, peopleSchool, uuid,
+  PEOPLE_IDS, PEOPLE_TODAY, bigPeopleSchool, buildPeopleSchool, emptyPeopleSchool, nepal, peopleSchool, studentBusView, uuid,
   type PeopleBus, type PeopleHostel, type PeopleSchool,
 } from '../../fixtures/people-school'
 import { createPeopleHandlers } from './handlers'
@@ -163,7 +163,7 @@ const plan = (screen: Omit<ScreenPlan, 'data'> & { data?: Record<string, Maker> 
 
 const WRITE_ONLY_UI = 'the screen after a successful write; default write handlers already answer 2xx and the screen shows its own confirmation'
 
-const NO_CARE = 'care enrollment, handover, collectors and incidents have no endpoint in the contract (@aibrains/shared-types 0.125.0, tenant-api-prod.json a1474ca)'
+const NO_CARE = 'care enrollment, handover, collectors and incidents have no endpoint in the contract (@aibrains/shared-types 0.126.0, tenant-api-prod.json c252b5b3)'
 
 const PLANS: Record<string, ScreenPlan> = {
   'overview__people-overview': plan({ data: { empty: () => withData(emptyPeopleSchool), big: base(bigPeopleSchool) } }),
@@ -249,7 +249,7 @@ const PLANS: Record<string, ScreenPlan> = {
     flag: 'transport',
     data: { before: base(noTrips) },
     gap: {
-      drop: 'boarding and handover taps (who boarded, who collected) have no endpoint in the contract',
+      drop: 'who collected a child at the stop has no endpoint, and the helper cannot record boarding: Card scans exist since 0.126.0 (POST .../trips/{tripId}/scans), but only the driver who started the trip may send them (403 TRANSPORT_NOT_TRIP_DRIVER)',
       'no-one': 'the "No one on board" check and "Stays on the bus" have no endpoint in the contract',
       end: 'ending a trip after the back-of-bus check: only DELETE trip exists, with no check result',
       wrong: '"Something\'s wrong" alerts have no endpoint in the contract',
@@ -265,23 +265,26 @@ const PLANS: Record<string, ScreenPlan> = {
     flag: 'transport',
     data: {
       late: base(lateStart),
-      afternoon: () => withData(peopleSchool, http.get(`${A}/academics/transport/students/:studentId/bus`, ({ params }) => {
-        const a = peopleSchool.assignments.find((x) => x.studentId === params.studentId)
-        const b = a && peopleSchool.buses.find((x) => x.route.routeId === a.routeId)
-        return HttpResponse.json({ bus: a && b ? { studentId: a.studentId, routeId: b.route.routeId, routeName: b.route.name, pickupStopId: a.pickupStopId, dropStopId: a.dropStopId, stops: b.route.stops, trip: b.afternoonTrip ?? null } : null })
-      })),
+      // The design's receipt: dropped at Thopal at 4:22 PM.
+      afternoon: () => withData(peopleSchool, http.get(`${A}/academics/transport/students/:studentId/bus`, ({ params }) =>
+        HttpResponse.json({ bus: studentBusView(peopleSchool, String(params.studentId), 'from_school', { droppedAt: nepal(PEOPLE_TODAY, '16:22') }) }))),
+      // The design: got on at Gajuri bazaar at 7:12 AM.
+      'on-board': () => withData(peopleSchool, http.get(`${A}/academics/transport/students/:studentId/bus`, ({ params }) =>
+        HttpResponse.json({ bus: studentBusView(peopleSchool, String(params.studentId), 'to_school', { boardedAt: nepal(PEOPLE_TODAY, '07:12') }) }))),
       'no-bus': () => withData(peopleSchool, http.get(`${A}/academics/transport/students/:studentId/bus`, () => HttpResponse.json({ bus: null }))),
       'two-children': () => withData(peopleSchool, familyBuses(peopleSchool)),
       stale: base(staleSignal),
     },
-    gap: { 'on-board': 'whether the child is on the bus needs StudentBusView.ride (boardedAt), which the backend head has but @aibrains/shared-types 0.125.0 does not' },
     ui: { 'not-riding': 'the Not riding panel opened' },
   }),
   'transport__someone-else': plan({ noEndpoint: 'collectors ("someone else collects") have no endpoint in the contract' }),
   'transport__gate-boarding': plan({
     flag: 'transport',
     data: { empty: base(emptyRoute) },
-    gap: { 'wrong-bus': 'boarding scans (and their refusals) are not in the 0.125.0 contract or the a1474ca route list', 'all-on': 'boarding scans are not in the 0.125.0 contract or the a1474ca route list' },
+    gap: {
+      'wrong-bus': 'a gate iPad cannot scan riders on: Card scans exist since 0.126.0 (POST .../trips/{tripId}/scans), but only the driver who started the trip may send them (403 TRANSPORT_NOT_TRIP_DRIVER). The wrong-route refusal itself exists: TRANSPORT_SCAN_NOT_ON_ROUTE',
+      'all-on': 'a gate iPad cannot scan riders on: Card scans exist since 0.126.0 (POST .../trips/{tripId}/scans), but only the driver who started the trip may send them (403 TRANSPORT_NOT_TRIP_DRIVER)',
+    },
   }),
   'transport__vehicles': plan({
     flag: 'transport',

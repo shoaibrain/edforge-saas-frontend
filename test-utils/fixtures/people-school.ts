@@ -101,7 +101,7 @@ export function bsLabel(iso: string): string {
 }
 const at = (iso: string, time: string) => `${iso}T${time}:00.000Z`
 /** A Nepal wall-clock time on an ISO day, as a UTC instant. */
-function nepal(iso: string, hhmm: string): string {
+export function nepal(iso: string, hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
   return new Date(Date.parse(`${iso}T00:00:00Z`) + ((h * 60 + m) - 345) * 60_000).toISOString()
 }
@@ -638,7 +638,7 @@ export function buildPeopleSchool(spec: PeopleSpec = {}): PeopleSchool {
   const studentIds: Record<string, string> = {}
   let studentN = 0
   const studentId = (key: string) => (studentIds[key] ??= uuid(NS.student, (studentN += 1)))
-  const hostels = spec.hostels === 'none' ? [] : buildHostels(spec.hostels ?? 'default', studentId, sid, design, leave.length)
+  const hostels = spec.hostels === 'none' ? [] : buildHostels(spec.hostels ?? 'default', studentId, sid, design)
   const residentialLeaves: ResidentialLeaveResponseDto[] = hostels.length ? buildResidentialLeaves(hostels[0], studentId) : []
   for (const h of hostels.slice(0, 1)) fillRollCalls(h, residentialLeaves)
   const rollCallAlerts: RollCallAlertsResponseDto = { date: PEOPLE_TODAY, session: 'evening', absent: [], notTaken: hostels.slice(1).map((h) => ({ residenceId: h.residence.residenceId, residenceName: h.residence.name, residents: h.residence.occupied })) }
@@ -680,7 +680,7 @@ const BIG_HOSTELS: HostelSpec[] = [
   { name: 'Senior boys', gender: 'male', rooms: 16, used: 63, warden: 's10' },
 ]
 
-function buildHostels(kind: 'default' | 'big', studentId: (k: string) => string, sid: (k: string) => string, design: DesignPerson[], leaveCount: number): PeopleHostel[] {
+function buildHostels(kind: 'default' | 'big', studentId: (k: string) => string, sid: (k: string) => string, design: DesignPerson[]): PeopleHostel[] {
   const specs = kind === 'big' ? BIG_HOSTELS : DEFAULT_HOSTELS
   return specs.map((h, hi) => {
     const residenceId = uuid(NS.residence, hi + 1)
@@ -845,13 +845,20 @@ function buildBuses(kind: 'default' | 'big', studentId: (k: string) => string, s
 }
 
 /** The bus view a parent sees for one child (GET /academics/transport/students/:id/bus). */
-export function studentBusView(school: PeopleSchool, studentId: string, direction: 'to_school' | 'from_school' = 'to_school'): StudentBusViewDto | null {
+/** `ride` is null until the child is scanned on; pass the scan times for the on-board and dropped states. */
+export function studentBusView(
+  school: PeopleSchool,
+  studentId: string,
+  direction: 'to_school' | 'from_school' = 'to_school',
+  ride: StudentBusViewDto['ride'] = null,
+): StudentBusViewDto | null {
   const a = school.assignments.find((x) => x.studentId === studentId)
   const bus = a && school.buses.find((b) => b.route.routeId === a.routeId)
   if (!a || !bus) return null
   return {
     studentId, routeId: bus.route.routeId, routeName: bus.route.name, pickupStopId: a.pickupStopId, dropStopId: a.dropStopId, stops: bus.route.stops,
     trip: (direction === 'to_school' ? bus.morningTrip : bus.afternoonTrip) ?? null,
+    ride,
   }
 }
 

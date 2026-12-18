@@ -118,6 +118,34 @@ describe('every handler and scenario answers in the contract shape', () => {
     expect(raced).toBe('waiting')
   })
 
+  it('records card scans for the route riders and refuses the rest, and the on-board state has a ride', async () => {
+    server.use(...createPeopleHandlers(peopleSchool))
+    const routes = await get(`/academics/transport/routes?schoolId=${peopleSchool.ids.schoolId}`)
+    const routeId: string = routes.body.items[0].routeId
+    const roster = await get(`/academics/transport/routes/${routeId}/riders`)
+    const rider: string = (roster.body.items ?? roster.body)[0].studentId
+    const res = await fetch(new URL(`/api/academics/transport/routes/${routeId}/trips/t1/scans`, window.location.href), {
+      method: 'POST',
+      body: JSON.stringify({
+        schoolId: peopleSchool.ids.schoolId,
+        scans: [
+          { code: `edforge:student:${rider}`, event: 'boarded', at: '2026-12-16T01:27:00.000Z', mutationId: 'm1' },
+          { code: 'not-a-card', event: 'boarded', at: '2026-12-16T01:27:00.000Z', mutationId: 'm2' },
+          { code: 'edforge:student:nobody', event: 'boarded', at: '2026-12-16T01:27:00.000Z', mutationId: 'm3' },
+        ],
+      }),
+    })
+    const { results } = await res.json() as { results: Array<{ mutationId: string; result: string; code?: string }> }
+    expect(results.map((r) => [r.mutationId, r.result, r.code])).toEqual([
+      ['m1', 'recorded', undefined], ['m2', 'refused', 'TRANSPORT_SCAN_CODE_INVALID'], ['m3', 'refused', 'TRANSPORT_SCAN_NOT_ON_ROUTE'],
+    ])
+    server.use(...peopleScenarios['people-transport-parent-bus:on-board'])
+    const child = peopleSchool.buses.flatMap((b) => b.riders)[0]!.studentId
+    const bus = await get(`/academics/transport/students/${child}/bus`)
+    expect(studentBusViewSchema.safeParse(bus.body.bus).success).toBe(true)
+    expect(bus.body.bus.ride.boardedAt).toBeTruthy()
+  })
+
   it('names the paths it covers', () => {
     for (const must of ['GET /api/staff', 'GET /api/schools/:sid/leave', 'PUT /api/schools/:sid/staff-attendance/:date', 'GET /api/academics/schools/:sid/residences/:rid/occupancy', 'GET /api/academics/transport/live', 'GET /api/academics/transport/students/:studentId/bus']) {
       expect(PEOPLE_ENDPOINTS).toContain(must)

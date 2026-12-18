@@ -5,7 +5,7 @@
  * call, transport vehicles, routes, riders, live bus).
  *
  * Paths are the API Gateway paths (server/lib/tenant-api-prod.json at
- * a1474ca) under the client's `/api` base. Bodies are the bare responses the
+ * a1474ca, plus the boarding scans added at c252b5b3) under the client's `/api` base. Bodies are the bare responses the
  * services send (the client unwraps `{ data }` when there is one).
  * Feature-off answers: residential 409 RESIDENTIAL_DISABLED, transport 409
  * TRANSPORT_DISABLED, live bus 404 BUS_TRACKING_DISABLED.
@@ -243,6 +243,21 @@ export function createPeopleHandlers(s: PeopleSchool = peopleSchool): HttpHandle
       http.delete(`${t}/location-consent`, () => new HttpResponse(null, { status: 204 })),
       http.post(`${t}/routes/:rid/trips`, ({ params }) => { const b = busOfRoute(String(params.rid)); return b?.morningTrip ? json(b.morningTrip, 201) : notFound('Route') }),
       http.post(`${t}/routes/:rid/trips/:tid/locations`, () => json({ kept: true })),
+      // Card scans by the trip's driver: a rider of the route is recorded, anyone else is refused.
+      http.post(`${t}/routes/:rid/trips/:tid/scans`, async ({ params, request }) => {
+        const b = busOfRoute(String(params.rid))
+        if (!b) return notFound('Route')
+        const body = (await request.json()) as { scans: Array<{ code: string; mutationId: string }> }
+        const riders = new Set(b.riders.map((r) => r.studentId))
+        return json({
+          results: body.scans.map((scan) => {
+            const studentId = scan.code.startsWith('edforge:student:') ? scan.code.slice('edforge:student:'.length) : undefined
+            if (!studentId) return { mutationId: scan.mutationId, result: 'refused', code: 'TRANSPORT_SCAN_CODE_INVALID' }
+            if (!riders.has(studentId)) return { mutationId: scan.mutationId, studentId, result: 'refused', code: 'TRANSPORT_SCAN_NOT_ON_ROUTE' }
+            return { mutationId: scan.mutationId, studentId, result: 'recorded' }
+          }),
+        })
+      }),
       http.delete(`${t}/routes/:rid/trips/:tid`, () => new HttpResponse(null, { status: 204 })),
       http.get(`${t}/live`, () => json({ items: s.buses.flatMap((b) => (b.morningTrip ? [b.morningTrip] : [])) })),
       http.get(`${t}/students/:studentId/bus`, ({ params }) => json({ bus: studentBusView(s, String(params.studentId)) })),
