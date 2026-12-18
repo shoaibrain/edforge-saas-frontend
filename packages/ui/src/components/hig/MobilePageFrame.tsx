@@ -5,11 +5,12 @@
  * desktop layout.
  *
  * Phone, upright (#756 §5, boards D3, D7, L4): the grouped page background;
- * the glass compact bar (CompactBar), which on a pushed screen carries
+ * the glass top bar (TopBar), which on a pushed screen carries
  * "‹ {previous screen}" from the first frame; a lean large title at 28 / 34
  * (26 / 32 under a 13 / 600 line on a pushed screen) that scrolls away under
- * the bar; a sticky accessory (the list toolbar) that takes the glass and the
- * hairline when stuck; the content; the bottom bar (StickySaveBar) last.
+ * the bar; a sticky accessory (the list toolbar) that joins the bar's glass
+ * when stuck (the shell's scroll owner marks it); the content; the bottom bar
+ * (StickySaveBar) last.
  * A phone on its side keeps the 44px back row and the 30px title. Bars inside
  * it must not sit under an ancestor with overflow or transform, or `sticky`
  * stops working.
@@ -29,11 +30,12 @@ import {
   type PhoneChromeAction,
   type PhoneChromeHandle,
   type PhoneChromeKind,
+  type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
 import { cn, focusRingInset } from '../../utils'
 import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
-import { scrollContainerOf, useScrolledPast } from '../../hooks/useScrolledPast'
-import { CompactBar } from './CompactBar'
+import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
+import { TopBar } from './TopBar'
 import { Button } from '../Button'
 import { ErrorState } from '../states/ErrorState'
 import { useHigLabels } from './labels'
@@ -106,6 +108,11 @@ export interface MobilePageFrameProps {
    */
   primaryAction?: PhoneChromeAction
   secondaryAction?: PhoneChromeAction
+  /**
+   * A task screen (FS-8): the short title, Cancel and (phone, no save bar) the
+   * one filled button for the shell's task bar. Published; the frame draws none.
+   */
+  task?: PhoneChromeTask
   /** Tablet/desktop only: the existing header (PageHeader, PageHero, …). */
   desktopHeader?: ReactNode
   className?: string
@@ -134,10 +141,15 @@ function usePublishedChrome(value: PhoneChrome | null) {
   )
 }
 
-/**
- * The compact bar fills with glass once the page scrolls past this (#756 §5).
- */
-export const COMPACT_BAR_THRESHOLD = 28
+const SCROLLABLE = /(auto|scroll|overlay)/
+
+/** The element that scrolls `el`: its nearest scrolling ancestor, else the shell's content pane. */
+function scrollContainerOf(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    if (SCROLLABLE.test(getComputedStyle(node).overflowY)) return node
+  }
+  return el.closest<HTMLElement>('#main-content')
+}
 
 /** True when `ref`'s element starts at the very top of its scroll container (no shell header above it). */
 function useAtScrollTop(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
@@ -168,6 +180,7 @@ export function MobilePageFrame({
   errorTitle,
   primaryAction,
   secondaryAction,
+  task,
   desktopHeader,
   className,
   children,
@@ -183,7 +196,7 @@ export function MobilePageFrame({
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
   usePublishedChrome(
-    isPhone && (chrome !== undefined || hideTabBar !== undefined)
+    isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)
       ? {
           chrome,
           title,
@@ -191,15 +204,17 @@ export function MobilePageFrame({
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
+          task,
         }
       : null,
   )
   // On its side, the shell's root header keeps a slot for `trailing` and shows the title as the h1.
   const slot = useSyncExternalStore(subscribePhoneChrome, getPhoneChromeSlot, () => null)
-  // Upright: one rule for the bar, the title and the toolbar (#756 §5). A root
-  // screen's title is in the shell header above the frame, so it measures the
-  // pane's own scroll; a frame that draws its title measures from its top.
-  const collapsed = useScrolledPast(topRef, COMPACT_BAR_THRESHOLD, root ? 'container' : 'element', isPhone && portrait)
+  // Upright: the bar carries the name once the large title is under it (the
+  // shell's one scroll owner decides, FS-5). A root screen's title is in the
+  // shell header above the frame and registers there.
+  const titled = useShellScroll((s) => s.titled)
+  useShellScrollPart('title', titleRef, isPhone && portrait && large)
   const atTop = useAtScrollTop(topRef, isPhone && portrait && !root && !pushed)
 
   // On its side the phone keeps the back row, whose compact title follows the large one.
@@ -249,9 +264,9 @@ export function MobilePageFrame({
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
         {pushed ? (
-          <CompactBar title={title} collapsed={collapsed || !large} back={back} hairline={!accessory} trailing={trailing} />
+          <TopBar title={title} titled={titled || !large} back={back} trailing={trailing} />
         ) : (
-          !root && large && <CompactBar title={title} collapsed={collapsed} overlay hairline={!accessory} />
+          !root && large && <TopBar title={title} titled={titled} overlay />
         )}
 
         {root ? null : pushed && large ? (
@@ -270,7 +285,7 @@ export function MobilePageFrame({
           >
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
-              <h1 ref={titleRef} className="m-0 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+              <h1 ref={titleRef} className="ef-ltitle">
                 {title}
               </h1>
               {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
@@ -288,18 +303,10 @@ export function MobilePageFrame({
         {accessory && (
           <div
             data-accessory=""
-            data-stuck={collapsed ? 'true' : 'false'}
-            className={cn(
-              'sticky top-[calc(var(--safe-top)+44px)] z-20 px-4',
-              'transition-[background-color,box-shadow,padding,margin] duration-200 ease-out motion-reduce:transition-none',
-              // Stuck, it takes 6 above and 8 below (L4); the margins give the
-              // 10 back, so the rows under it never move when the glass comes
-              // in at 28 px (F1). The 6 above is kept at rest too, paid back by
-              // the same margin: sticky pins the padding edge, so the field sits
-              // 6 below it in both states and does not drop when it pins (QA 8).
-              '-mt-1.5 pt-1.5',
-              collapsed ? 'ef-glass ef-glass-hairline -mb-1 pb-2' : 'mb-0 pb-1',
-            )}
+            // On the page ground with no fill of its own, so once stuck under the bar it joins the
+            // bar's glass (L4, R-45). The 6 above is paid back by the same margin: sticky pins the
+            // padding edge, so the field sits 6 below it and does not drop when it pins (QA 8).
+            className="sticky top-[calc(var(--safe-top)+52px)] z-20 -mt-1.5 px-4 pt-1.5 pb-1"
           >
             {accessory}
           </div>

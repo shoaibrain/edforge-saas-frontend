@@ -147,15 +147,17 @@ describe('Virtual rows: cards and phone', () => {
 })
 
 describe('A list the server pages', () => {
-  it('asks for the next page as the end comes near, and says it is loading', () => {
+  it('asks for the next page as the end comes near in the list\'s own scroller, and says it is loading', () => {
     setDesktop()
     let seen: IntersectionObserverCallback | undefined
+    let root: Element | Document | null | undefined
     const observe = vi.fn()
     vi.stubGlobal(
       'IntersectionObserver',
       class {
-        constructor(cb: IntersectionObserverCallback) {
+        constructor(cb: IntersectionObserverCallback, options?: IntersectionObserverInit) {
           seen = cb
+          root = options?.root
         }
         observe = observe
         disconnect() {}
@@ -167,8 +169,13 @@ describe('A list the server pages', () => {
     )
     try {
       const more = vi.fn()
-      render(<Big rows={MANY.slice(0, 100)} onEndReached={more} loadingMoreLabel="Loading more students…" />)
+      render(
+        <main id="main-content" style={{ overflowY: 'auto' }}>
+          <Big rows={MANY.slice(0, 100)} onEndReached={more} loadingMoreLabel="Loading more students…" />
+        </main>,
+      )
       expect(observe).toHaveBeenCalled()
+      expect(root).toBe(document.getElementById('main-content'))
       act(() => seen!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
       expect(more).toHaveBeenCalledTimes(1)
       expect(screen.getByText('Loading more students…')).toBeInTheDocument()

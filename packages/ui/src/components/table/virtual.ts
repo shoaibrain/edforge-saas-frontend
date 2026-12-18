@@ -10,10 +10,19 @@
  */
 import { useLayoutEffect, useState, type RefObject } from 'react'
 import { useVirtualizer, useWindowVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
-import { scrollContainerOf } from '../../hooks/useScrolledPast'
 
 /** From this many rows the list draws only what is near the screen. */
 export const VIRTUAL_FROM = 60
+
+const SCROLLABLE = /(auto|scroll|overlay)/
+
+/** The element `el` scrolls in: the nearest scrolling ancestor, the shell's pane, or null for the window. */
+export function scrollContainerOf(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+    if (SCROLLABLE.test(getComputedStyle(node).overflowY)) return node
+  }
+  return el.closest<HTMLElement>('#main-content')
+}
 
 export interface VirtualRowsOptions {
   count: number
@@ -24,6 +33,8 @@ export interface VirtualRowsOptions {
   enabled: boolean
   /** Rows drawn beyond each edge of the screen. @default 8 */
   overscan?: number
+  /** Changes when the list is drawn as another element (list, cards, phone rows), so its place is read again. */
+  layout?: string
 }
 
 export type VirtualRows = Virtualizer<HTMLElement, Element> | Virtualizer<Window, Element>
@@ -31,7 +42,12 @@ export type VirtualRows = Virtualizer<HTMLElement, Element> | Virtualizer<Window
 /** Where the scroller is: an element, the window (null), or not looked for yet (undefined). */
 type Scroller = HTMLElement | null | undefined
 
-export function useVirtualRows({ count, estimate, anchor, enabled, overscan = 8 }: VirtualRowsOptions): VirtualRows | null {
+/**
+ * Where the list starts in its scroller is read once when the list turns
+ * virtual and again only when something between the two changes size (a
+ * banner, the toolbar wrapping), never on a scroll frame.
+ */
+export function useVirtualRows({ count, estimate, anchor, enabled, overscan = 8, layout }: VirtualRowsOptions): VirtualRows | null {
   const [scroller, setScroller] = useState<Scroller>(undefined)
   const [margin, setMargin] = useState(0)
 
@@ -39,10 +55,17 @@ export function useVirtualRows({ count, estimate, anchor, enabled, overscan = 8 
     const el = anchor.current
     if (!enabled || !el) return
     const sc = scrollContainerOf(el)
-    if (sc !== scroller) setScroller(sc)
-    const top = sc ? el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop : el.getBoundingClientRect().top + window.scrollY
-    if (Math.abs(top - margin) > 0.5) setMargin(top)
-  })
+    setScroller(sc)
+    const place = () => {
+      const top = sc ? el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop : el.getBoundingClientRect().top + window.scrollY
+      setMargin((m) => (Math.abs(top - m) > 0.5 ? top : m))
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(place)
+    for (let node = el.parentElement; node && node !== sc && node !== document.body; node = node.parentElement) ro.observe(node)
+    return () => ro.disconnect()
+  }, [enabled, anchor, layout])
 
   const inElement = useVirtualizer<HTMLElement, Element>({
     count,
@@ -51,6 +74,7 @@ export function useVirtualRows({ count, estimate, anchor, enabled, overscan = 8 
     overscan,
     scrollMargin: margin,
     enabled: enabled && !!scroller,
+    useFlushSync: false,
   })
   const inWindow = useWindowVirtualizer({
     count,
@@ -58,6 +82,7 @@ export function useVirtualRows({ count, estimate, anchor, enabled, overscan = 8 
     overscan,
     scrollMargin: margin,
     enabled: enabled && scroller === null,
+    useFlushSync: false,
   })
   if (!enabled || scroller === undefined) return null
   return scroller ? inElement : inWindow

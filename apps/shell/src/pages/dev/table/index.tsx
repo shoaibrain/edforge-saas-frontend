@@ -11,6 +11,7 @@ import { ChevronLeft, Upload, UserPlus, WifiOff } from 'lucide-react'
 import {
   Button,
   DataTable,
+  MobilePageFrame,
   TableBeside,
   PageHeader,
   PageShell,
@@ -113,24 +114,19 @@ export default function TableDevPage() {
       </PageShell>
     )
 
-  return (
-    <PageShell as="div" className="flex flex-col gap-4">
-      <PageHeader
-        title="Students"
-        description={sub}
-        actions={
-          phone && !admit ? (
-            <Button variant="ghost" onClick={() => setSelecting(!selecting)}>
-              {selecting ? 'Done' : 'Select'}
-            </Button>
-          ) : admit ? (
-            <span className="flex gap-2">
-              <Button variant="ghost"><Upload className="h-4 w-4" aria-hidden="true" />Import a spreadsheet</Button>
-              <Button><UserPlus className="h-4 w-4" aria-hidden="true" />Admit a student</Button>
-            </span>
-          ) : undefined
-        }
-      />
+  const actions =
+    phone && !admit ? (
+      <Button variant="ghost" onClick={() => setSelecting(!selecting)}>
+        {selecting ? 'Done' : 'Select'}
+      </Button>
+    ) : admit ? (
+      <span className="flex gap-2">
+        <Button variant="ghost"><Upload className="h-4 w-4" aria-hidden="true" />{phone ? 'Import' : 'Import a spreadsheet'}</Button>
+        <Button><UserPlus className="h-4 w-4" aria-hidden="true" />{phone ? 'Admit' : 'Admit a student'}</Button>
+      </span>
+    ) : undefined
+  const body = (
+    <>
       {state === 'offline' && (
         <div role="status" className="flex items-center gap-2 rounded-xl bg-state-warning-bg px-4 py-2 text-sm font-semibold text-state-warning-fg">
           <WifiOff className="h-4 w-4" aria-hidden="true" />
@@ -174,6 +170,25 @@ export default function TableDevPage() {
         foot={`${total.toLocaleString('en-IN')} students. Rows draw as you scroll${state === 'big' ? ': 2,412 scroll like 40.' : '.'}`}
       />
       </TableBeside>
+    </>
+  )
+
+  // Phone: a root screen, so the shell's bar carries the title once it scrolls under it and the toolbar sticks right below that bar.
+  if (phone)
+    return (
+      <MobilePageFrame chrome="root" title="Students">
+        <div className="flex items-center justify-between gap-3">
+          <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>
+          {actions}
+        </div>
+        {body}
+      </MobilePageFrame>
+    )
+
+  return (
+    <PageShell as="div" className="flex flex-col gap-4">
+      <PageHeader title="Students" description={sub} actions={actions} />
+      {body}
     </PageShell>
   )
 }

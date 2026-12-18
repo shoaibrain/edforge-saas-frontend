@@ -352,7 +352,7 @@
     --scroll-edge-filter: none;
   }
 }
-@theme {
+@theme inline {
   --color-background-primary: rgb(var(--background-primary));
   --color-background-secondary: rgb(var(--background-secondary));
   --color-background-tertiary: rgb(var(--background-tertiary));
@@ -416,8 +416,6 @@
   --shadow-popover: var(--shadow-popover);
   --shadow-modal: var(--shadow-modal);
   --shadow-float: var(--shadow-float);
-}
-@theme inline {
   --radius-sheet: 34px;
   --radius-pill: 999px;
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);

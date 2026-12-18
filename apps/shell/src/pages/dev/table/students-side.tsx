@@ -17,7 +17,8 @@ import {
   SideAction,
   cn,
 } from '@edforge/ui'
-import type { Persona, StudentRow } from './students-fixture'
+import { pictureOf, type Persona, type StudentRow } from './students-fixture'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 const seesFees = (p: Persona) => p === 'admin' || p === 'accountant'
 
@@ -26,7 +27,7 @@ export function StudentQuickLook({ row, persona, onClose, onOpenRecord }: { row:
   return (
     <QuickLookCard
       recordId={String(row.i)}
-      face={<Avatar name={row.name} aria-hidden className="h-14 w-14 flex-none text-lg" />}
+      face={<Avatar name={row.name} src={pictureOf(row.i)} decorative className="h-14 w-14 flex-none text-lg" />}
       title={row.name}
       sub={`Grade ${row.cls} · SR ${row.sr}`}
       onClose={onClose}
@@ -114,7 +115,7 @@ export function StudentRecord({ row, persona }: { row: StudentRow; persona: Pers
   const mother = row.guardian.split(' ')[0]
   return (
     <RecordPane label={`${row.name}’s record`}>
-      <RecordHead face={<Avatar name={row.name} aria-hidden className="h-18 w-18 flex-none text-2xl" />} name={row.name} sub={`Grade ${row.cls} · SR ${row.sr}`} />
+      <RecordHead face={<Avatar name={row.name} src={pictureOf(row.i)} decorative className="h-18 w-18 flex-none text-2xl" />} name={row.name} sub={`Grade ${row.cls} · SR ${row.sr}`} />
       <RecordActions record={{ label: 'Open full profile' }}>
         <SideAction tone="tonal" icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}>
           Message {mother}
@@ -146,11 +147,11 @@ export function StudentRecord({ row, persona }: { row: StudentRow; persona: Pers
       <RecordSection title="Family">
         <ul className="-mx-2 m-0 list-none p-0">
           {[
-            { name: `${row.guardian}, mother`, sub: `Mobile •• ${row.phone} · pays by Khalti`, who: row.guardian },
-            { name: 'Anu Sharma, sister', sub: 'Grade 3 A · in today', who: 'Anu Sharma' },
+            { name: `${row.guardian}, mother`, sub: `Mobile •• ${row.phone} · pays by Khalti`, who: row.guardian, src: avatarUrl('user', `00000000-0000-4000-9000-${String(row.i).padStart(12, '0')}`) },
+            { name: 'Anu Sharma, sister', sub: 'Grade 3 A · in today', who: 'Anu Sharma', src: pictureOf(1) },
           ].map((p) => (
             <li key={p.name} className="flex min-h-14 items-center gap-3 rounded-xl px-2 py-1.5">
-              <Avatar name={p.who} size="md" aria-hidden className="flex-none" />
+              <Avatar name={p.who} src={p.src} size="md" decorative className="flex-none" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base leading-5.5 text-text-primary">{p.name}</span>
                 <span className="block truncate text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{p.sub}</span>

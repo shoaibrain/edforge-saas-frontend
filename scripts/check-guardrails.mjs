@@ -11,6 +11,8 @@
  *   voice/first-person          "we" / "our" in UI copy
  *   style/uppercase-microlabel  `uppercase` with `tracking-*` or tiny text (CSS: uppercase + letter-spacing)
  *   style/decorative-gradient   `bg-gradient-*` (and v4 `bg-linear-*` / radial / conic)
+ *   style/tertiary-on-tertiary  text-tertiary on background-tertiary on one element (4.29:1 in light);
+ *                               text on that fill is text-secondary
  *   deps/lucide-single-version  extra lucide-react versions in pnpm-lock.yaml
  *   deps/no-react-spring        react-spring imports and package.json declarations
  *   boundaries/cross-app-import a file in apps/<a>/ importing apps/<b>/src
@@ -44,12 +46,13 @@ import {
   findHonorifics,
   findRollWording,
   findSlopTags,
+  findTertiaryOnTertiary,
   isCountryBranch,
   isReactSpringSpecifier,
   isUppercaseMicroLabel,
   lockfileVersions,
 } from './guardrails/matchers.mjs'
-import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, flattenLocale, parse, walk } from './guardrails/extract.mjs'
+import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, flattenLocale, parse, walk } from './guardrails/extract.mjs'
 import { compare, formatReport, lowerBaseline } from './guardrails/ratchet.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -75,6 +78,7 @@ ensure(
   'voice/first-person',
   'style/uppercase-microlabel',
   'style/decorative-gradient',
+  'style/tertiary-on-tertiary',
   'deps/lucide-single-version',
   'deps/no-react-spring',
   'boundaries/cross-app-import',
@@ -167,6 +171,12 @@ for (const file of sourceFiles) {
     if (!isAllowed('style/decorative-gradient', line)) {
       for (const cls of findGradientClasses(text)) add('style/decorative-gradient', `${rel(file)}:${line}`, cls)
     }
+  }
+
+  for (const { line, variants } of extractClassVariants(sf)) {
+    if (isAllowed('style/tertiary-on-tertiary', line)) continue
+    const states = [...new Set(variants.flatMap(findTertiaryOnTertiary))]
+    if (states.length) add('style/tertiary-on-tertiary', `${rel(file)}:${line}`, states.map((s) => s || 'resting').join(', '))
   }
 
   for (const { line, spec } of extractSpecifiers(sf)) {

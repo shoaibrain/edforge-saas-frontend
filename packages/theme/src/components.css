@@ -15,24 +15,25 @@
   border: 1px solid rgb(var(--border-primary) / 0.5);
 }
 
-/* Phone glass (#756 §3.1): the material of the compact bar, the stuck list
-   toolbar and the dock. Without backdrop-filter, or when the person asks for
-   less transparency, it is the solid cell surface at 94 %. */
+/* Frosted glass (R-45): sheets, menus and popovers. Without backdrop-filter,
+   or when the person asks for less transparency, it is the near-solid fallback. */
 .ef-glass {
-  background-color: rgb(var(--background-secondary) / 0.94);
+  background-color: var(--glass-fallback);
+  box-shadow: var(--glass-highlight), var(--shadow-float);
+  border: 0.5px solid var(--glass-edge);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ef-glass {
-    background-color: var(--material-glass);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .ef-glass {
-    background-color: rgb(var(--background-secondary) / 0.94);
+    background-color: var(--glass-fallback);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -53,51 +54,527 @@
   }
 }
 
-/* The 0.5px glass edge: under a bar, and around a floating capsule. */
-.ef-glass-hairline {
-  box-shadow: 0 0.5px 0 var(--material-glass-edge);
-}
-
+/* The 0.5px glass edge around a floating capsule. */
 .ef-glass-edge {
-  border: 0.5px solid var(--material-glass-edge);
+  border: 0.5px solid var(--glass-edge);
 }
 
-/* The phone dock (landing v3.1): condense and return. Tabs keep their width
-   and position; a tab's height eases 56 to 46 px and the names fade; the
-   capsule drops 4 px; the account circle fades and shrinks. Nothing moves on
-   load, and reduced motion switches the states at once. */
-.ef-dock-tab {
-  transition:
-    background-color 200ms ease,
-    height 300ms ease;
+/* Clear glass (R-45, 17 Dec): the dock and the round bar buttons. Content
+   shows through as soft colour under a bright rim, as on iOS. The
+   more-contrast themes and Reduce Transparency get the solid fill through the
+   tokens (glass-clear-bg falls back to glass-fallback, the filter to none). */
+.ef-glass-clear,
+.ef-glass-clear-control {
+  background-color: var(--glass-clear-bg);
+  -webkit-backdrop-filter: var(--glass-clear-filter);
+  backdrop-filter: var(--glass-clear-filter);
+  border: 0.5px solid var(--glass-edge);
 }
-.ef-dock-label {
-  transition:
-    max-height 300ms ease,
-    opacity 300ms ease;
+.ef-glass-clear {
+  box-shadow: var(--glass-clear-rim), var(--shadow-float);
 }
-.ef-dock-capsule {
-  transition: transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.ef-glass-clear-control {
+  box-shadow: var(--glass-clear-rim), 0 1px 3px rgba(36, 33, 29, 0.08);
 }
-.ef-dock-capsule[data-condensed] {
-  transform: translateY(4px);
+.ef-glass-clear-control:hover {
+  background-color: color-mix(in srgb, var(--glass-clear-bg), rgb(var(--text-primary)) 5%);
 }
-.ef-dock-account {
-  transition:
-    opacity 250ms ease,
-    transform 300ms ease;
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ef-glass-clear,
+  .ef-glass-clear-control {
+    background-color: var(--glass-fallback);
+  }
 }
-.ef-dock-account[data-condensed] {
+
+/* The picked place on clear glass: an inset lens, not a fill. */
+.ef-lens {
+  background-color: var(--glass-clear-on);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+}
+.dark .ef-lens,
+[data-theme^='dark'] .ef-lens,
+.ef-look-dark .ef-lens {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ef-look-light .ef-lens {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+}
+
+/* Glass that took the other look over what is under it (set by the shell's
+   scroll owner) reads its words from the swapped tokens, not the page's. Over
+   a marked paper, or one of the other brightness, it frosts: a paper is never
+   as quiet as our own ground. Words on glass are text-primary or tint-ink,
+   never tint (DK-7). */
+.ef-look-light,
+.ef-look-dark {
+  color: rgb(var(--text-primary));
+}
+.ef-frost {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 86%, transparent);
+  --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
+}
+
+/* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
+   fills with ink and its details are cut from the fill. The two forms
+   crossfade as the lens arrives. */
+.ef-dg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ef-dg .ef-dg-l {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ef-dg .ef-dg-f {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ef-dg .ef-dg-rest,
+.ef-dg .ef-dg-on {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.ef-dg .ef-dg-on,
+.ef-dg[data-on] .ef-dg-rest {
   opacity: 0;
-  transform: scale(0.6);
+}
+.ef-dg[data-on] .ef-dg-on {
+  opacity: 1;
+}
+
+/* The phone's large title (T-1, R-44; kit .ltitle): Anek 30 / 36, which
+   scrolls under the clear top bar and moves into it. */
+.ef-ltitle {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 88;
+  font-feature-settings: normal;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  color: rgb(var(--text-primary));
+  overflow-wrap: break-word;
+}
+
+/* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
+.ef-press {
+  transition: scale 280ms var(--ease-spring);
+}
+.ef-press:active {
+  scale: 0.92;
+}
+
+/* Top bars have no band (R-45): clear at rest, and a scroll edge that rises
+   with the scroll (--edge, 0 to 1, set by the scroll owner) as content passes
+   under them. The edge fades out 24px below the bar. */
+.ef-bar::before,
+[data-ef-band]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: -24px;
+  z-index: -1;
   pointer-events: none;
+  background: var(--scroll-edge-bg);
+  -webkit-backdrop-filter: var(--scroll-edge-filter);
+  backdrop-filter: var(--scroll-edge-filter);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  opacity: var(--edge, 0);
+  transition: opacity var(--duration-fast) linear;
+}
+/* Something opaque stuck right under the edge (column heads): the edge ends
+   there instead of fading over it. The more-contrast themes get a solid edge. */
+[data-edge-flat] .ef-bar::before,
+[data-ef-band-flat]::before,
+[data-theme$='more-contrast'] .ef-bar::before,
+[data-theme$='more-contrast'] [data-ef-band]::before {
+  bottom: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-theme$='more-contrast'] .ef-bar::before,
+[data-theme$='more-contrast'] [data-ef-band]::before {
+  border-bottom: 0.5px solid var(--glass-edge);
+}
+/* A toolbar stuck under the bar joins it: no fill of its own, and one scroll
+   edge for both, from the top of the screen. */
+[data-banded] .ef-bar::before {
+  opacity: 0;
+  transition: none;
+}
+[data-ef-band] {
+  background: transparent !important;
+  isolation: isolate;
+}
+[data-ef-band]::before {
+  left: -100vw;
+  right: -100vw;
+  top: calc(-1 * var(--band-top, 56px));
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-press,
+  .ef-bar::before {
+    transition: none;
+  }
+  .ef-press:active {
+    scale: none;
+  }
+}
+
+/* The dock (D-15, DK-4, DK-13, DK-14): one clear glass row on every device
+   with a dock: the capsule of places, the search circle, then you. Phone: 54px
+   at rest and 44px once scrolled, the words folding away; iPad: 64 and 54,
+   each place as wide as its glyph and word. Every place keeps the full row as
+   its target; where you are is a glass lens inset in it. A narrow phone first
+   tightens the row (dk-tight), then folds the words (dk-fold); a word is never
+   cut. The shell's scroll owner condenses the dock; the measuring is on load
+   and resize only (ef-dock-measure turns transitions off while it reads). */
+.ef-dock {
+  position: absolute;
+  z-index: 40;
+  left: max(10px, var(--safe-left, 0px));
+  right: max(10px, var(--safe-right, 0px));
+  bottom: max(24px, var(--safe-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  transition: transform var(--duration-slow) var(--ease-sheet);
+}
+.ef-dock > * {
+  pointer-events: auto;
+}
+.ef-dock[data-device='ipad'] {
+  left: 50%;
+  right: auto;
+  bottom: max(28px, var(--safe-bottom, 0px));
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.ef-dock[data-condensed] {
+  transform: translateY(6px);
+}
+.ef-dock[data-device='ipad'][data-condensed] {
+  transform: translate(-50%, 4px);
+}
+.ef-dock-cap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  padding: 0 4px;
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+.ef-dock[data-device='ipad'] .ef-dock-cap {
+  flex: none;
+  height: 64px;
+}
+.ef-dock-tab {
+  position: relative;
+  flex: 1 0 auto;
+  min-width: 46px;
+  height: 100%;
+  padding: 0 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(var(--text-primary));
+  font: 600 12px/14px var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+html[lang='ne'] .ef-dock-tab {
+  font-family: var(--font-devanagari);
+  font-size: 13px;
+  line-height: 16px;
+}
+.ef-dock[data-device='ipad'] .ef-dock-tab {
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.ef-dock-tab[aria-current='page'] {
+  color: rgb(var(--tint-ink));
+}
+/* The lens: a glass pill inset in the tab, so it can shrink without shrinking the target. */
+.ef-dock-tab::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 999px;
+  background: var(--glass-clear-on);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  transform: scale(0.86);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform 280ms var(--ease-spring),
+    inset var(--duration-slow) var(--ease-sheet);
+}
+[data-theme^='dark'] .ef-dock-tab::before,
+.dark .ef-dock-tab::before,
+.ef-dock.ef-look-dark .ef-dock-tab::before {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ef-dock.ef-look-light .ef-dock-tab::before {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+}
+.ef-dock-tab[aria-current='page']::before {
+  opacity: 1;
+  transform: none;
+}
+.ef-dock-tab > .ef-dg,
+.ef-dock-tab > svg,
+.ef-dock-name {
+  position: relative;
+  z-index: 1;
+}
+.ef-dock-tab > svg,
+.ef-dock-circ > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.ef-dock[data-device='ipad'] .ef-dock-tab > svg,
+.ef-dock[data-device='ipad'] .ef-dock-circ > svg {
+  width: 24px;
+  height: 24px;
+}
+.ef-dock-name {
+  white-space: nowrap;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.ef-dock-badge {
+  position: absolute;
+  z-index: 2;
+  top: 3px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: rgb(var(--badge-bg));
+  color: rgb(var(--on-badge));
+  font: 700 12px/18px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--glass-fallback);
+}
+.ef-dock[data-device='ipad'] .ef-dock-badge {
+  top: 2px;
+  left: 30px;
+}
+.ef-dock-circ {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 999px;
+  color: rgb(var(--text-primary));
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.ef-dock[data-device='ipad'] .ef-dock-circ {
+  width: 64px;
+  height: 64px;
+}
+.ef-dock-av {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+.ef-dock[data-device='ipad'] .ef-dock-av {
+  width: 52px;
+  height: 52px;
+  font-size: 15px;
+}
+.ef-dock-cap,
+.ef-dock-circ,
+.ef-dock-av {
+  transition:
+    height var(--duration-slow) var(--ease-sheet),
+    width var(--duration-slow) var(--ease-sheet),
+    scale 280ms var(--ease-spring),
+    background-color var(--duration-base),
+    box-shadow var(--duration-base);
+}
+.ef-dock-tab,
+.ef-dock-circ {
+  transition:
+    scale 280ms var(--ease-spring),
+    background-color var(--duration-base),
+    color var(--duration-base),
+    width var(--duration-slow) var(--ease-sheet),
+    height var(--duration-slow) var(--ease-sheet);
+}
+.ef-dock-tab:active,
+.ef-dock-circ:active {
+  scale: 0.92;
+}
+/* Condensed: the row slims and the words fold away. */
+.ef-dock[data-condensed] .ef-dock-cap {
+  height: 44px;
+}
+.ef-dock[data-condensed] .ef-dock-circ {
+  width: 44px;
+  height: 44px;
+}
+.ef-dock[data-condensed] .ef-dock-av {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.ef-dock[data-condensed] .ef-dock-tab::before {
+  inset: 3px 0;
+}
+.ef-dock[data-condensed] .ef-dock-badge {
+  top: 0;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-cap {
+  height: 54px;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-circ {
+  width: 54px;
+  height: 54px;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-av {
+  width: 44px;
+  height: 44px;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-tab::before {
+  inset: 4px 0;
+}
+.ef-dock[data-condensed] .ef-dock-name,
+.ef-dock.dk-fold .ef-dock-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-name {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+/* Narrow phones: tighten (48px circles, 4px gaps, 11px words), then fold. */
+.ef-dock.dk-measure,
+.ef-dock.dk-measure * {
+  transition: none !important;
+}
+.ef-dock.dk-tight {
+  gap: 4px;
+}
+.ef-dock.dk-tight .ef-dock-circ {
+  width: 48px;
+  height: 48px;
+}
+.ef-dock.dk-tight .ef-dock-tab {
+  min-width: 44px;
+  padding: 0 3px;
+}
+.ef-dock.dk-tight .ef-dock-name {
+  font-size: 11px;
+  line-height: 13px;
+}
+html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
+  font-size: 12px;
+  line-height: 15px;
+}
+/* A pushed screen's own actions, in the same glass row. */
+.ef-dock-act {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+  padding: 4px;
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+.ef-dock[data-device='ipad'] .ef-dock-act {
+  height: 64px;
+}
+.ef-dock-btn {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-primary));
+  font: 600 16px/20px var(--font-sans);
+  cursor: pointer;
+  transition: scale 280ms var(--ease-spring);
+}
+.ef-dock[data-device='ipad'] .ef-dock-btn {
+  height: 56px;
+}
+.ef-dock-btn[data-filled] {
+  background: rgb(var(--tint));
+  color: rgb(var(--on-tint));
+}
+.ef-dock-btn:disabled {
+  opacity: 0.5;
+}
+.ef-dock-btn:active {
+  scale: 0.92;
+}
+.ef-dock-btn > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ef-dock-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ef-dock-tab,
-  .ef-dock-label,
-  .ef-dock-capsule,
-  .ef-dock-account {
-    transition: none;
+  .ef-dock,
+  .ef-dock *,
+  .ef-dock-tab::before {
+    transition: none !important;
+  }
+  .ef-dock-tab:active,
+  .ef-dock-circ:active,
+  .ef-dock-btn:active {
+    scale: none;
   }
 }
 
@@ -177,7 +654,10 @@
   color: #005f73;
 }
 
-.dark .badge-primary {
+.dark .badge-primary,
+[data-theme="dark"] .badge-primary,
+[data-theme="dark-more-contrast"] .badge-primary,
+.ef-look-dark .badge-primary {
   background-color: rgb(10 147 150 / 0.2);
   color: #0ed3d7;
 }
@@ -221,7 +701,10 @@
   --sheet-shadow: 0 -16px 48px rgba(55, 45, 20, 0.2);
 }
 
-.dark {
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   --sheet-scrim-bg: rgba(0, 0, 0, 0.58);
   --sheet-shadow: 0 -16px 48px rgba(0, 0, 0, 0.6);
 }
@@ -406,11 +889,17 @@ html[lang='ne'] .ef-hig-section-header {
  * CALENDAR KIT (#717 CAL-0, calendar spec §4.2) — roles mapped onto existing
  * colours; the mark colours (holiday, vacation, short day, event) live in
  * base.css. Values are RGB channels: rgb(var(--cal-today)).
- * Declared on .dark too so they follow the theme where it is set.
+ * Declared on every theme selector too so they follow the theme where it is set.
  * ============================================================================ */
 
 :root,
-.dark {
+.dark,
+[data-theme="light"],
+[data-theme="dark"],
+[data-theme="light-more-contrast"],
+[data-theme="dark-more-contrast"],
+.ef-look-light,
+.ef-look-dark {
   /* Today: a teal circle with a halo (SET-A5). Now: the inverted text colour. */
   --cal-today: var(--tint);
   --cal-on-today: var(--on-tint);

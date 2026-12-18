@@ -20,7 +20,7 @@
 import { useState, Fragment, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react'
-import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown } from 'lucide-react'
+import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown, LayoutGrid } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { Monogram as UiMonogram, StatusBadge, useSheetNavigation } from '@edforge/ui'
@@ -343,5 +343,83 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         </MenuItems>
       </Transition>
     </Menu>
+  )
+}
+
+/**
+ * The sidebar's head (D-16, SC rules): the school, as who you are, with your
+ * role beneath. It is a switcher only with two or more schools; with one it
+ * is not a button and there is no All schools. On the Schools hub it names
+ * the group, never one school (SC-9). Folded to the rail, the mark alone.
+ */
+export function SidebarSchoolHead() {
+  const { t, i18n } = useTranslation('nav')
+  const { t: tSettings } = useTranslation('settings')
+  const { user, schools, activeSchool, isTenantAdmin, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { hasHub, onHub } = useHubChoice()
+  if (!user) return null
+
+  if (isLoading && !activeSchool) {
+    return (
+      <div className="school-h" role="status" aria-live="polite">
+        <span className="sr-only">{t('schoolSwitcher.loading')}</span>
+        <span aria-hidden="true" className="mk animate-pulse" />
+        <span aria-hidden="true" className="sh-tx">
+          <span className="block h-3 w-24 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+        </span>
+      </div>
+    )
+  }
+
+  const count = localDigits(schools.length, i18n.language)
+  const role = isTenantAdmin ? tSettings('usersAccess.globalRole.TenantAdmin') : activeSchool ? roleLabel(activeSchool.id) : undefined
+  const name = onHub ? t('schoolSwitcher.allSchoolsCount', { n: count }) : activeSchool?.name ?? t('schoolSwitcher.noSchool')
+  const mark = onHub ? (
+    <span className="mk" aria-hidden="true">
+      <LayoutGrid className="h-4 w-4" />
+    </span>
+  ) : (
+    <SchoolMark name={activeSchool?.name} logoUrl={logoOf(activeSchool)} pulse={isTransitioning} />
+  )
+  const words = (
+    <span className="sh-tx">
+      <b>{name}</b>
+      <small>{isTransitioning ? t('schoolSwitcher.switching') : role}</small>
+    </span>
+  )
+
+  if (schools.length < 2 && !hasHub) {
+    return (
+      <div className="school-h" title={name} data-school-head="">
+        {mark}
+        {words}
+      </div>
+    )
+  }
+  return (
+    <Menu as="div" className="relative w-full">
+      <MenuButton className="school-h" title={name} aria-label={t('schoolSwitcher.label', { school: name })} data-school-head="">
+        {mark}
+        {words}
+        <ChevronsUpDown className="sh-chev" aria-hidden="true" />
+      </MenuButton>
+      <MenuItems
+        anchor="bottom start"
+        aria-label={t('schoolSwitcher.label', { school: name })}
+        className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:4px] focus:outline-none"
+      >
+        <SchoolChoiceList asMenu />
+      </MenuItems>
+    </Menu>
+  )
+}
+
+/** The school's mark in the sidebar head: its logo, else its initials on the quiet tile. */
+function SchoolMark({ name, logoUrl, pulse }: { name?: string; logoUrl?: string; pulse?: boolean }) {
+  const logo = useApiImage(logoUrl)
+  return (
+    <span className={cn('mk', pulse && 'animate-pulse')} aria-hidden="true">
+      {logo ? <img src={logo} alt="" /> : monogramOf(name)}
+    </span>
   )
 }

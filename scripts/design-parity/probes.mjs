@@ -17,7 +17,7 @@
  */
 
 /** The React chrome that plays the design kit's .dock / .topbar / .pbar / .ihead. */
-export const CHROME_REACT = process.env.DESIGN_SWEEP_REACT_CHROME ?? '.ef-dock-capsule, header'
+export const CHROME_REACT = process.env.DESIGN_SWEEP_REACT_CHROME ?? '[data-dock], [data-top-bar], header'
 export const CHROME_DESIGN = '.dock, .topbar, .pbar, .ihead'
 
 /** sweep.js `probe`, with the device passed in. Returns [[check, detail], ...]. */

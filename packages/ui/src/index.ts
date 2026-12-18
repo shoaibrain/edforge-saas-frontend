@@ -463,7 +463,15 @@ export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/us
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
 export { useBreakpoint, useIsPhone, useIsPhonePortrait, type Breakpoint } from './hooks/useBreakpoint'
-export { useScrolledPast, scrollContainerOf } from './hooks/useScrolledPast'
+export {
+  useShellScroll,
+  useShellScrollOwner,
+  useShellScrollPart,
+  shellScroll,
+  type ShellScrollState,
+  type ShellScrollPart,
+  type ShellLook,
+} from './hooks/useShellScroll'
 export {
   useInView,
   useConstrainedNetwork,
