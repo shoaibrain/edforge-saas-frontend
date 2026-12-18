@@ -1443,7 +1443,7 @@
           "expectedScenario": "academics-overview-overview:no-access",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--no-access",
-          "capture": null
+          "capture": "academics-overview-overview--no-access"
         }
       ]
     },
@@ -1503,7 +1503,7 @@
           "expectedScenario": "academics-students-list:no-access",
           "scenario": null,
           "expectedCapture": "academics-students-list--no-access",
-          "capture": null
+          "capture": "academics-students-list--no-access"
         }
       ]
     },
@@ -1540,9 +1540,9 @@
         {
           "state": "error",
           "expectedScenario": "academics-students-record:error",
-          "scenario": null,
+          "scenario": "academics-students-record:error",
           "expectedCapture": "academics-students-record--error",
-          "capture": null
+          "capture": "academics-students-record--error"
         },
         {
           "state": "offline",
@@ -1630,7 +1630,7 @@
           "expectedScenario": "academics-students-admit:no-access",
           "scenario": null,
           "expectedCapture": "academics-students-admit--no-access",
-          "capture": null
+          "capture": "academics-students-admit--no-access"
         }
       ]
     },
@@ -1767,7 +1767,7 @@
           "expectedScenario": "academics-students-import:no-access",
           "scenario": null,
           "expectedCapture": "academics-students-import--no-access",
-          "capture": null
+          "capture": "academics-students-import--no-access"
         }
       ]
     },
@@ -1790,23 +1790,23 @@
         {
           "state": "empty",
           "expectedScenario": "academics-classes-list:empty",
-          "scenario": null,
+          "scenario": "academics-classes-list:empty",
           "expectedCapture": "academics-classes-list--empty",
-          "capture": null
+          "capture": "academics-classes-list--empty"
         },
         {
           "state": "loading",
           "expectedScenario": "academics-classes-list:loading",
-          "scenario": null,
+          "scenario": "academics-classes-list:loading",
           "expectedCapture": "academics-classes-list--loading",
-          "capture": null
+          "capture": "academics-classes-list--loading"
         },
         {
           "state": "error",
           "expectedScenario": "academics-classes-list:error",
-          "scenario": null,
+          "scenario": "academics-classes-list:error",
           "expectedCapture": "academics-classes-list--error",
-          "capture": null
+          "capture": "academics-classes-list--error"
         },
         {
           "state": "offline",
@@ -1827,7 +1827,7 @@
           "expectedScenario": "academics-classes-list:no-access",
           "scenario": null,
           "expectedCapture": "academics-classes-list--no-access",
-          "capture": null
+          "capture": "academics-classes-list--no-access"
         }
       ]
     },
@@ -2197,7 +2197,7 @@
           "expectedScenario": "academics-exams-list:no-access",
           "scenario": null,
           "expectedCapture": "academics-exams-list--no-access",
-          "capture": null
+          "capture": "academics-exams-list--no-access"
         }
       ]
     },
@@ -2227,9 +2227,9 @@
         {
           "state": "loading",
           "expectedScenario": "academics-exams-exam:loading",
-          "scenario": null,
+          "scenario": "academics-exams-exam:loading",
           "expectedCapture": "academics-exams-exam--loading",
-          "capture": null
+          "capture": "academics-exams-exam--loading"
         },
         {
           "state": "error",
@@ -2282,7 +2282,7 @@
           "expectedScenario": "academics-exams-new:no-access",
           "scenario": null,
           "expectedCapture": "academics-exams-new--no-access",
-          "capture": null
+          "capture": "academics-exams-new--no-access"
         }
       ]
     },
@@ -2439,23 +2439,23 @@
         {
           "state": "empty",
           "expectedScenario": "academics-curriculum-courses:empty",
-          "scenario": null,
+          "scenario": "academics-curriculum-courses:empty",
           "expectedCapture": "academics-curriculum-courses--empty",
-          "capture": null
+          "capture": "academics-curriculum-courses--empty"
         },
         {
           "state": "loading",
           "expectedScenario": "academics-curriculum-courses:loading",
-          "scenario": null,
+          "scenario": "academics-curriculum-courses:loading",
           "expectedCapture": "academics-curriculum-courses--loading",
-          "capture": null
+          "capture": "academics-curriculum-courses--loading"
         },
         {
           "state": "error",
           "expectedScenario": "academics-curriculum-courses:error",
-          "scenario": null,
+          "scenario": "academics-curriculum-courses:error",
           "expectedCapture": "academics-curriculum-courses--error",
-          "capture": null
+          "capture": "academics-curriculum-courses--error"
         },
         {
           "state": "offline",
@@ -4863,7 +4863,7 @@
           "expectedScenario": "finance-payments-payments:empty",
           "scenario": "finance-payments-payments:empty",
           "expectedCapture": "finance-payments-payments--empty",
-          "capture": null
+          "capture": "finance-payments-payments--empty"
         },
         {
           "state": "loading",

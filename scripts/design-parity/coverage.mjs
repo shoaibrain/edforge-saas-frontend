@@ -18,6 +18,9 @@
  *   scenarios  { state: MSW scenario name }  registered scenarios
  *   captures   { state: capture name }       registered captures
  * Expected names are derived: scenario `<id>:<state>`, capture `<id>--<state>`.
+ * A map entry keyed `<id>--<state>` (one of the screen's own states) is that
+ * state's capture; an entry whose route is under /dev/ is a kit's dev fixture,
+ * not a screen. Any other key a manifest does not list is reported.
  *
  * Exit 1 when a screen marked built has a state without a scenario or a capture.
  */
@@ -63,8 +66,9 @@ for (const area of AREAS) {
     const m = map[s.id] ?? {}
     const built = m.coverage === 'built'
     const states = (s.states ?? []).map((state) => {
+      seen.add(`${s.id}--${state}`)
       const scenario = m.scenarios?.[state] ?? null
-      const capture = m.captures?.[state] ?? null
+      const capture = m.captures?.[state] ?? (map[`${s.id}--${state}`] ? `${s.id}--${state}` : null)
       if (built && (!scenario || !capture)) {
         problems.push(`${s.id} [${state}]: ${!scenario ? 'no MSW scenario' : ''}${!scenario && !capture ? ', ' : ''}${!capture ? 'no capture' : ''}`)
       }
@@ -88,7 +92,9 @@ for (const area of AREAS) {
     })
   }
 }
-for (const id of Object.keys(map)) if (!seen.has(id)) problems.push(`map.json lists ${id}, which no manifest has`)
+for (const [id, m] of Object.entries(map)) {
+  if (!seen.has(id) && !m.route?.startsWith('/dev/')) problems.push(`map.json lists ${id}, which no manifest has`)
+}
 
 const total = rows.length
 const builtN = rows.filter((r) => r.status === 'built').length

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import type { Page, Route } from '@playwright/test'
+import { scenarios as MSW_SCENARIOS } from '../../test-utils/scenarios'
 import { SCENARIOS, api, applyScenario } from './scenarios'
 
 const MAP = JSON.parse(readFileSync(fileURLToPath(new URL('./map.json', import.meta.url)), 'utf8')) as {
@@ -49,7 +50,8 @@ describe('design-parity scenarios', () => {
         expect(e.scenario.split(':')[1]).toBe(e.state)
       }
       for (const [state, name] of Object.entries(e.scenarios ?? {})) {
-        expect(SCENARIOS[name], `${id} lists ${name}`).toBeTypeOf('function')
+        // A screen's scenarios come from either registry: the parity harness's per-entry mocks or the MSW scenarios.
+        expect(SCENARIOS[name] ?? MSW_SCENARIOS[name], `${id} lists ${name}`).toBeDefined()
         expect(name).toBe(`${id}:${state}`)
       }
     }
