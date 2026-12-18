@@ -3,7 +3,8 @@
  * pairs read from the year's invoices; Cancel all lists only the unpaid
  * copies that lose nothing, never one holding a payment; the run sends one
  * cancel per invoice with the reason and reports a refusal by invoice; a
- * pair's box cancels just that pair; without billing edit nothing cancels;
+ * pair's box cancels just its unpaid copies, and its quick look lists every
+ * copy; without billing edit nothing cancels;
  * a student account's link narrows the page to that child.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -122,10 +123,21 @@ describe('Review repeats page', () => {
     expect(band.textContent).toMatch(/repeatsPage\.band\.cancel\.unit \{"count":3\}/)
     expect(band.textContent).toMatch(/repeatsPage\.band\.held\.paid \{"count":1\}/)
     expect(band.textContent).toMatch(/repeatsPage\.band\.held\.otherFees \{"count":1\}/)
-    expect(screen.getAllByText('repeatsPage.table.keptPaid')).toHaveLength(1)
-    expect(screen.getByText('repeatsPage.table.holdPaid')).toBeInTheDocument()
+    expect(screen.getByText('repeatsPage.table.canCancel {"count":2}')).toBeInTheDocument()
     expect(screen.getByText('repeatsPage.table.holdOtherFees {"fees":"Tuition"}')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'INV-a4' })).toHaveAttribute('href', '/invoices/a4')
+    expect(screen.getByRole('button', { name: /^repeatsPage\.table\.cancel\b/, pressed: false }).textContent).toContain('2')
+    expect(screen.getByRole('button', { name: /repeatsPage\.band\.held\.label/, pressed: false }).textContent).toContain('1')
+  })
+
+  it("a pair's quick look lists every copy with its invoice and what happens to it", () => {
+    h.search = { sel: 'st-a|adm|a2' }
+    renderPage()
+    const panel = screen.getByRole('complementary', { name: 'repeatsPage.table.quick.label' })
+    expect(within(panel).getByText('repeatsPage.table.keptPaid')).toBeInTheDocument()
+    expect(within(panel).getByText('repeatsPage.table.holdPaid')).toBeInTheDocument()
+    expect(within(panel).getAllByText('repeatsPage.table.cancel')).toHaveLength(2)
+    expect(within(panel).getByRole('link', { name: 'INV-a4' })).toHaveAttribute('href', '/invoices/a4')
+    expect(within(panel).getByRole('button', { name: 'repeatsPage.band.cancelAll {"count":2}' })).toBeInTheDocument()
   })
 
   it('Cancel all lists only the unpaid copies, cancels each with the reason, never the paid one, and reports a refusal by invoice', async () => {
@@ -162,9 +174,11 @@ describe('Review repeats page', () => {
   it("a pair's box picks only that pair's unpaid copies, and Cancel selected cancels just those", async () => {
     h.apiPatch.mockResolvedValue({})
     renderPage()
-    expect(screen.queryByRole('checkbox', { name: /Aarav Shah/ })).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'repeatsPage.table.selectPair {"fee":"Admission Fee","student":"Bina Rai"}' }))
-    fireEvent.click(screen.getByRole('button', { name: 'repeatsPage.selection.cancel' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Aarav Shah, Admission Fee/ }))
+    expect(screen.getByRole('button', { name: /repeatsPage\.selection\.cancel/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Aarav Shah, Admission Fee/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bina Rai, Admission Fee/ }))
+    fireEvent.click(screen.getByRole('button', { name: /repeatsPage\.selection\.cancel/ }))
 
     const dialog = screen.getByRole('dialog')
     expect(within(within(dialog).getByRole('list', { name: 'repeatsPage.dialog.listLabel' })).getAllByRole('listitem')).toHaveLength(2)

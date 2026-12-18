@@ -168,11 +168,10 @@ export interface AgreementsSearch {
   /** A fee type the agreement replaces. */
   fee?: string
   grade?: string
-  sort?: 'owed' | 'ends' | 'concession' | 'newest'
-  view?: 'map'
+  /** The table's sort (`agreed`, `-ends`); absent is who needs you first. */
+  sort?: string
+  view?: 'cards'
   sel?: string
-  page?: number
-  size?: PageSize
 }
 
 export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
@@ -182,11 +181,9 @@ export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
     flag: oneOf(raw.flag, AGREEMENT_FLAGS),
     fee: str(raw.fee),
     grade: str(raw.grade),
-    sort: oneOf(raw.sort, ['owed', 'ends', 'concession', 'newest'] as const),
-    view: oneOf(raw.view, ['map'] as const),
+    sort: str(raw.sort),
+    view: oneOf(raw.view, ['cards'] as const),
     sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
   }
 }
 
@@ -299,8 +296,22 @@ export function validateDiscountRulesSearch(raw: Raw): DiscountRulesSearch {
 export interface RepeatsSearch {
   year?: string
   studentId?: string
+  q?: string
+  /** The table's preset: `cancel` or `hold`; absent is every repeat. */
+  show?: 'cancel' | 'hold'
+  grade?: string
+  sort?: string
+  sel?: string
 }
 
 export function validateRepeatsSearch(raw: Raw): RepeatsSearch {
-  return { year: str(raw.year), studentId: str(raw.studentId) }
+  return {
+    year: str(raw.year),
+    studentId: str(raw.studentId),
+    q: typed(raw.q),
+    show: oneOf(raw.show, ['cancel', 'hold'] as const),
+    grade: str(raw.grade),
+    sort: str(raw.sort),
+    sel: str(raw.sel),
+  }
 }

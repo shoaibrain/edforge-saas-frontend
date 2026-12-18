@@ -1,17 +1,17 @@
 /**
  * Credit notes: scholarships, grants and fee waivers granted to students,
  * applied to their invoices. The band counts what is in effect, left and
- * applied over every note of the school; the toolbar filters by state and
- * kind on the server; the list reads page by page; a row opens the quick
- * look, which applies or cancels the note. Create, apply and cancel refresh
+ * applied over every note of the school; the shared table's state presets
+ * and kind filter go to the server; the list reads page by page as it
+ * scrolls; a row opens the quick look, which applies or cancels the note. Create, apply and cancel refresh
  * the band and the list together. The URL holds the view.
  * Route: /finance/credit-notes.
  */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, cn } from '@edforge/ui'
+import { Button, DataTable, EmptyState, InlineAlert, TableBeside, useTableUrlState, type ListSearch } from '@edforge/ui'
 import { useIsConcessionApprover, usePermission } from '@edforge/abac'
 import {
   useApplyCreditNote,
@@ -30,9 +30,9 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
-import { CREDIT_NOTE_STATUSES, CREDIT_NOTE_TYPES, calendarKind, dayLabel, type CreditNotesSearch } from '../../../lib/finance'
+import { calendarKind, dayLabel, type CreditNotesSearch } from '../../../lib/finance'
 import { CreditNotesBand } from '../../../components/billing/credit-notes/CreditNotesBand'
-import { CreditNotesList } from '../../../components/billing/credit-notes/CreditNotesList'
+import { creditNotesSheet } from '../../../components/billing/credit-notes/credit-notes-sheet'
 import { CreditNoteQuickLook } from '../../../components/billing/credit-notes/CreditNoteQuickLook'
 import { ApplyCreditNoteDialog } from '../../../components/billing/credit-notes/ApplyCreditNoteDialog'
 import { CancelCreditNoteDialog } from '../../../components/billing/credit-notes/CancelCreditNoteDialog'
@@ -57,17 +57,23 @@ export default function CreditNotesPage() {
   const canDelete = usePermission('delete', 'billing', schoolId)
   const adjustmentsOn = useChargeAdjustmentsEnabled()
 
-  const set = (patch: Partial<CreditNotesSearch>) =>
-    void navigate({ to: '/credit-notes', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
-
-  const filters = { status: search.status, type: search.type }
-  const filtered = !!search.status || !!search.type
+  const go = useCallback(
+    (next: ListSearch) => void navigate({ to: '/credit-notes', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
+    [navigate],
+  )
   const school = useSchoolCreditNotes(schoolId)
-  const list = useCreditNotes(schoolId, filters)
+  // The sheet's cells read the names once they are read below.
+  let names: Record<string, string | undefined> = {}
+  const sheet = creditNotesSheet({ k, money: (n) => (settingsReady ? formatWhole(n) : '—'), name: (id) => names[id], today, dates })
+  const url = useTableUrlState(search as Record<string, unknown>, go, sheet)
+  const status = url.preset as CreditNotesSearch['status']
+  const type = url.filter('type') as CreditNotesSearch['type']
+  const filtered = !!status || !!type
+  const list = useCreditNotes(schoolId, { status, type })
   const fromList = list.items.find((n) => n.id === search.sel) ?? school.data?.items.find((n) => n.id === search.sel)
   const detail = useCreditNote(schoolId, search.sel, { enabled: !!search.sel && !fromList && !list.isLoading })
   const selected: CreditNote | undefined = fromList ?? detail.data
-  const { names } = useStudentNames(schoolId, [...list.items.map((n) => n.studentId), selected?.studentId])
+  names = useStudentNames(schoolId, [...list.items.map((n) => n.studentId), selected?.studentId]).names
   const approvers = useUserDisplayNames([selected?.approvedBy])
   const invoiceNumbers = useInvoiceNumbers(schoolId, (selected?.appliedToInvoices ?? []).map((a) => a.invoiceId))
   const apply = useApplyCreditNote(schoolId)
@@ -78,8 +84,55 @@ export default function CreditNotesPage() {
   const ready = settingsReady && !!school.data
   const money = (n: number) => (settingsReady ? formatWhole(n) : '—')
   const band = useMemo(() => bandOf(school.data?.items ?? [], today), [school.data, today])
+  const counts = useMemo(() => {
+    if (!school.data?.complete || type) return undefined
+    const out: Record<string, number> = { '': school.data.items.length }
+    for (const n of school.data.items) out[n.status] = (out[n.status] ?? 0) + 1
+    return out
+  }, [school.data, type])
 
-  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+  const focusRow = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)?.focus())
+  const onOpen = (n: CreditNote | undefined) => {
+    const was = search.sel
+    go({ sel: n && n.id !== was ? n.id : undefined })
+    if (!n && was) focusRow(was)
+  }
+
+  const retry = () => void list.refetch()
+  const failure = (words: string, onRetry: () => void) => (
+    <InlineAlert variant="danger">
+      <span className="flex flex-wrap items-center justify-between gap-3">
+        {words}
+        <Button variant="outline" size="sm" onClick={onRetry}>{k('empty.retry')}</Button>
+      </span>
+    </InlineAlert>
+  )
+  const state = list.isLoading || !settingsReady ? 'loading' : list.items.length > 0 ? null : list.error ? 'error' : filtered ? 'filtered' : 'empty'
+  const stateView =
+    state === 'error' ? (
+      failure(k('empty.error'), retry)
+    ) : state === 'empty' ? (
+      <EmptyState className="rounded-2xl bg-background-secondary" title={k('empty.none')} />
+    ) : state === 'filtered' ? (
+      <EmptyState className="rounded-2xl bg-background-secondary" title={k('empty.filtered')} action={<Button variant="outline" size="sm" onClick={url.clear}>{k('empty.clear')}</Button>} />
+    ) : undefined
+
+  const quickLook = selected ? (
+    <CreditNoteQuickLook
+      key={selected.id}
+      note={selected}
+      studentName={names[selected.studentId]}
+      approverName={approvers[selected.approvedBy]}
+      invoiceNumbers={invoiceNumbers}
+      today={today}
+      dates={dates}
+      money={money}
+      onClose={() => onOpen(undefined)}
+      returnFocus={() => focusRow(selected.id)}
+      onApply={adjustmentsOn && canManage && canApply(selected, today) ? () => setApplying(selected) : undefined}
+      onCancel={canDelete && selected.status === 'active' ? () => setCancelling(selected) : undefined}
+    />
+  ) : undefined
 
   return (
     <div className="flex flex-col gap-5 p-6">
@@ -92,82 +145,25 @@ export default function CreditNotesPage() {
         partial={!!school.data && !school.data.complete}
         onNew={approver ? () => void navigate({ to: '/credit-notes/new' }) : undefined}
       />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <PillSelect
-          label={k('toolbar.state')}
-          value={search.status ?? ''}
-          active={!!search.status}
-          options={[{ value: '', label: k('toolbar.anyState') }, ...CREDIT_NOTE_STATUSES.map((s) => ({ value: s, label: k(`status.${s}`) }))]}
-          onChange={(v) => set({ status: (v || undefined) as CreditNotesSearch['status'], sel: undefined })}
+      {list.error && list.items.length > 0 && failure(k('empty.moreError'), list.loadMore)}
+      <TableBeside kind="quick" side={quickLook} pushed={quickLook}>
+        <DataTable
+          sheet={sheet}
+          rows={list.items}
+          url={url}
+          counts={counts}
+          total={counts ? counts[status ?? ''] : undefined}
+          openId={selected?.id}
+          onOpen={onOpen}
+          sortOnDevice={false}
+          state={state}
+          onRetry={retry}
+          stateView={stateView}
+          foot={state ? undefined : list.hasMore ? k('footer.shownMore', { count: list.items.length }) : k('footer.shown', { count: list.items.length })}
+          onEndReached={list.hasMore && !list.isFetchingNextPage && !list.error ? () => list.loadMore() : undefined}
+          loadingMoreLabel={list.isFetchingNextPage ? k('footer.loading') : undefined}
         />
-        <PillSelect
-          label={k('toolbar.type')}
-          value={search.type ?? ''}
-          active={!!search.type}
-          options={[{ value: '', label: k('toolbar.anyType') }, ...CREDIT_NOTE_TYPES.map((ty) => ({ value: ty, label: k(`types.${ty}`) }))]}
-          onChange={(v) => set({ type: (v || undefined) as CreditNotesSearch['type'], sel: undefined })}
-        />
-        <span className="flex-1" />
-        <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('toolbar.order')}</span>
-      </div>
-
-      {list.isLoading ? (
-        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
-      ) : list.error && list.items.length === 0 ? (
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void list.refetch()}>{k('empty.retry')}</button>
-          </span>
-        </InlineAlert>
-      ) : (
-        <div className={cn(selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
-          <div className="flex min-w-0 flex-col gap-3">
-            {list.error && (
-              <InlineAlert variant="danger">
-                <span className="flex flex-wrap items-center gap-3">
-                  {k('empty.moreError')}
-                  <button type="button" className="font-semibold underline" onClick={list.loadMore}>{k('empty.retry')}</button>
-                </span>
-              </InlineAlert>
-            )}
-            <CreditNotesList
-              notes={list.items}
-              names={names}
-              today={today}
-              dates={dates}
-              money={money}
-              selectedId={search.sel}
-              onOpen={(n) => set({ sel: n.id })}
-              hasMore={list.hasMore}
-              loadingMore={list.isFetchingNextPage}
-              onMore={list.loadMore}
-              compact={!!selected}
-              emptyText={filtered ? k('empty.filtered') : k('empty.none')}
-              onClear={filtered ? () => set({ status: undefined, type: undefined }) : undefined}
-            />
-          </div>
-          {selected && (
-            <div className="xl:sticky xl:top-4">
-              <CreditNoteQuickLook
-                key={selected.id}
-                note={selected}
-                studentName={names[selected.studentId]}
-                approverName={approvers[selected.approvedBy]}
-                invoiceNumbers={invoiceNumbers}
-                today={today}
-                dates={dates}
-                money={money}
-                onClose={() => set({ sel: undefined })}
-                returnFocus={() => focusRow(selected.id)}
-                onApply={adjustmentsOn && canManage && canApply(selected, today) ? () => setApplying(selected) : undefined}
-                onCancel={canDelete && selected.status === 'active' ? () => setCancelling(selected) : undefined}
-              />
-            </div>
-          )}
-        </div>
-      )}
+      </TableBeside>
 
       {applying && (
         <ApplyCreditNoteDialog

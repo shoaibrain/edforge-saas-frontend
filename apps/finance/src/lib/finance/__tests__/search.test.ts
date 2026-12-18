@@ -54,7 +54,7 @@ describe('pages', () => {
 
 describe('agreements and accounts search', () => {
   it('keeps typed text as typed and drops values not offered', () => {
-    expect(validateAgreementsSearch({ q: 'santosh ', chip: 'ended', flag: 'behind', sort: 'ends', view: 'map', page: '2', size: '25' })).toMatchObject({ q: 'santosh ', chip: 'ended', flag: 'behind', sort: 'ends', view: 'map', page: 2, size: 25 })
+    expect(validateAgreementsSearch({ q: 'santosh ', chip: 'ended', flag: 'behind', sort: '-ends', view: 'cards', fee: 'tuition' })).toMatchObject({ q: 'santosh ', chip: 'ended', flag: 'behind', sort: '-ends', view: 'cards', fee: 'tuition' })
     expect(validateAgreementsSearch({ chip: 'superseded', flag: 'x', view: 'grid' })).toMatchObject({ chip: undefined, flag: undefined, view: undefined })
     expect(validateAccountsSearch({ q: 'aakash kumar', show: 'promised', grade: '4', sel: 'a1', focus: 'search' })).toEqual({ q: 'aakash kumar', show: 'promised', grade: '4', sel: 'a1', focus: 'search' })
     expect(validateAccountsSearch({ show: 'credit', chip: 'late' })).toEqual({ q: undefined, show: undefined, grade: undefined, sel: undefined, focus: undefined })

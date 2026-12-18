@@ -2619,6 +2619,7 @@
   },
   "agreementsList": {
     "band": "Agreements",
+    "noun": "agreements",
     "head": "Special terms in force today",
     "newAgreement": "New agreement",
     "inForce": {
@@ -2650,40 +2651,19 @@
     "toolbar": {
       "search": "Agreement, child, payer or phone",
       "fee": "Replaces",
-      "anyFee": "Any fee",
-      "sort": "Sort",
-      "sortStanding": "Needs you first",
-      "sortOwed": "Most owed",
-      "sortEnds": "Ends soonest",
-      "sortNewest": "Newest",
-      "view": "Show as",
-      "list": "List",
-      "map": "Term map"
+      "anyFee": "Any fee"
     },
     "chips": {
-      "label": "Standing",
       "in_force": "In force",
       "draft": "Drafts",
       "ended": "Ended",
       "all": "All"
     },
-    "showing": {
-      "chip": "Showing {{what}}",
-      "flag": "Showing: {{what}}",
-      "search": "Search results across every agreement"
-    },
-    "legend": {
-      "term": "Term",
-      "termText": "the school year; the line is today",
-      "amounts": "Amounts are for the whole term"
-    },
     "table": {
       "agreement": "Agreement",
       "children": "Children",
-      "replaces": "Replaces",
       "term": "Term",
       "agreed": "Agreed",
-      "collected": "Collected",
       "standing": "Standing",
       "children_one": "{{count}} child",
       "children_other": "{{count}} children",
@@ -2695,8 +2675,7 @@
       "daysLeft_other": "{{count}} days left",
       "startsOn": "Starts {{date}}",
       "test": "Looks like a test record",
-      "unnamed": "Name not found",
-      "rowAria": "{{title}}, {{children}}, agreed {{agreed}}, {{standing}}"
+      "unnamed": "Name not found"
     },
     "standing": {
       "in_force": "In force",
@@ -2709,10 +2688,6 @@
       "cancelled": "Cancelled",
       "superseded": "Replaced by a new version",
       "expired": "Ended"
-    },
-    "map": {
-      "legend": "Each bar is an agreement's term on the school year. The line is today. Gold is in force, orange ends within 30 days, striped is a draft, grey has ended.",
-      "outside": "Outside this school year"
     },
     "quick": {
       "label": "Agreement quick look",
@@ -2744,14 +2719,6 @@
       "loading": "Loading agreements…",
       "error": "Couldn't load agreements.",
       "retry": "Try again"
-    },
-    "footer": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "rowsPerPage": "Rows per page",
-      "previous": "Previous page",
-      "next": "Next page",
-      "page": "Page {{page}}",
-      "nav": "Pages"
     },
     "back": "Finance"
   },
@@ -3913,6 +3880,7 @@
   },
   "creditNotes": {
     "title": "Credit notes",
+    "noun": "credit notes",
     "new": "New credit note",
     "approverOnly": "Only the school's Principal or a tenant admin can create a credit note.",
     "band": {
@@ -3942,11 +3910,8 @@
       }
     },
     "toolbar": {
-      "state": "State",
-      "anyState": "Any state",
       "type": "Kind",
-      "anyType": "Any kind",
-      "order": "Active first, then fully applied and cancelled"
+      "anyType": "Any kind"
     },
     "status": {
       "active": "Active",
@@ -3969,12 +3934,10 @@
     },
     "table": {
       "student": "Student",
-      "type": "Kind",
       "granted": "Granted",
       "left": "Left",
       "inEffect": "In effect",
       "state": "State",
-      "rowAria": "{{student}}, {{type}}, {{left}} left, {{state}}",
       "unnamed": "Name not found",
       "leftOf": "{{left}} left",
       "until": "Until {{date}}",
@@ -3985,7 +3948,6 @@
       "shown_other": "{{count}} credit notes",
       "shownMore_one": "{{count}} credit note read so far; there are more",
       "shownMore_other": "{{count}} credit notes read so far; there are more",
-      "more": "Show more",
       "loading": "Reading…"
     },
     "empty": {
@@ -4115,6 +4077,9 @@
         "expiryDate": "Pick the end date.",
         "expiryBefore": "The end date is before the day it takes effect."
       }
+    },
+    "chips": {
+      "all": "All"
     }
   },
   "discountRules": {
@@ -4416,16 +4381,9 @@
       }
     },
     "table": {
-      "select": "Select",
-      "invoice": "Invoice",
-      "period": "Period",
-      "status": "Status",
-      "money": "Paid",
       "what": "What happens",
-      "selectPair": "Select the unpaid copies of {{fee}} for {{student}}",
       "copies_one": "on {{count}} invoice",
       "copies_other": "on {{count}} invoices",
-      "extra": "{{amount}} extra",
       "unnamed": "Unnamed fee",
       "noPeriod": "No period",
       "draft": "Draft · {{total}}, not owed yet",
@@ -4439,16 +4397,30 @@
       "holdOtherFees": "Stays: also bills {{fees}}",
       "holdOtherFeesSub": "Cancelling would take that away too. Lower the charge on the invoice instead.",
       "holdApprover": "Stays: late",
-      "holdApproverSub": "Cancelling a late invoice needs the Principal or a tenant administrator."
+      "holdApproverSub": "Cancelling a late invoice needs the Principal or a tenant administrator.",
+      "noun": "repeated fees",
+      "student": "Student",
+      "fee": "Fee",
+      "kept": "Copy kept",
+      "extraHead": "Extra",
+      "canCancel_one": "{{count}} copy can go",
+      "canCancel_other": "{{count}} copies can go",
+      "search": "Student or fee",
+      "all": "All",
+      "class": "Class",
+      "allClasses": "All classes",
+      "quick": {
+        "label": "Repeat quick look",
+        "close": "Close quick look",
+        "account": "Open account",
+        "copies": "Every copy"
+      }
     },
     "selection": {
-      "region": "Selected copies",
       "summary_one": "{{count}} copy selected",
       "summary_other": "{{count}} copies selected",
-      "selectAll_one": "Select the {{count}} copy that can be cancelled",
-      "selectAll_other": "Select all {{count}} that can be cancelled",
       "cancel": "Cancel selected",
-      "clear": "Clear"
+      "nothing": "Every copy of these stays"
     },
     "dialog": {
       "title_one": "Cancel {{count}} unpaid copy",
@@ -4478,7 +4450,9 @@
       "clear": "Show every student",
       "empty": "No fee is billed twice for {{name}} in {{year}}.",
       "unnamed": "this student"
-    }
+    },
+    "filtered": "No repeats match these filters.",
+    "clear": "Clear filters"
   },
   "yearAccess": {
     "refused": "Your role can't see the school year, so this page can't be shown. Ask an administrator for access.",

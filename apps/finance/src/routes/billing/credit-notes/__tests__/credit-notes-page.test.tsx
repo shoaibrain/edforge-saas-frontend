@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
-import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { note } from '../../../../components/billing/credit-notes/__tests__/credit-note-fixture'
 
@@ -117,11 +117,29 @@ describe('Credit notes page', () => {
     expect(within(band).getByText(/creditNotes\.band\.active\.unit .*creditNotes\.band\.soFar/)).toBeTruthy()
   })
 
-  it('reads the next page from the cursor', async () => {
+  it('reads the next page from the cursor as the list nears its end', async () => {
+    let seen: IntersectionObserverCallback | undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          seen = cb
+        }
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+        takeRecords() {
+          return []
+        }
+      },
+    )
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'creditNotes.footer.more' }))
+    await screen.findByText('Asha Rai')
+    await waitFor(() => expect(seen).toBeDefined())
+    act(() => seen!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
     expect(await screen.findByText('Chandra Gurung')).toBeTruthy()
     expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 50, cursor: 'p2' })
+    vi.unstubAllGlobals()
   })
 
   it('filters on the server by state and kind', async () => {
@@ -238,6 +256,5 @@ describe('Credit notes page', () => {
     const band = screen.getByRole('region', { name: 'creditNotes.title' })
     expect(within(band).getAllByText('—')).toHaveLength(3)
     expect(within(band).getByRole('button', { name: 'creditNotes.new' })).toBeTruthy()
-    expect(screen.getByText('creditNotes.toolbar.order')).toBeTruthy()
   })
 })

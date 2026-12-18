@@ -80,10 +80,9 @@ describe('Agreements page', () => {
     renderPage()
     expect(screen.getByText('Chaudhary siblings')).toBeTruthy()
     expect(screen.queryByText('Ansari family')).toBeNull()
-    const chips = screen.getByRole('group', { name: 'agreementsList.chips.label' })
-    expect(within(chips).getByRole('button', { name: /chips.in_force/ }).textContent).toContain('1')
-    expect(within(chips).getByRole('button', { name: /chips.ended/ }).textContent).toContain('1')
-    expect(within(chips).getByRole('button', { name: /chips.draft/ }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: /chips.in_force/, pressed: true }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: /chips.ended/ }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: /chips.draft/ }).textContent).toContain('1')
   })
 
   it('a search reaches ended agreements, and a test record says so', () => {

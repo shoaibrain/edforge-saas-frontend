@@ -4,6 +4,7 @@
  * copy kept and what can happen to each other copy, and the band's counts.
  */
 import type { Invoice } from '@edforge/types'
+import type { StatusWordTone } from '@edforge/ui'
 import { copyVerdicts, repeatedFees, type CopyHold } from '../../../lib/finance'
 import { gradeOf } from '../invoices-month/invoice-view'
 
@@ -102,4 +103,13 @@ export function reviewRepeats(invoices: readonly Invoice[], onceFees: ReadonlySe
 /** The copies of a pair that can be cancelled. */
 export function cancellableOf(pair: RepeatPair): Invoice[] {
   return pair.copies.filter((c) => !c.kept && !c.hold).map((c) => c.invoice)
+}
+
+/** What happens to one copy, in the words and tone its row shows. */
+export function copyVerdict(c: RepeatCopy, k: (key: string, o?: Record<string, unknown>) => string): { tone: StatusWordTone; label: string; sub?: string } {
+  if (c.kept) return { tone: 'success', label: k(c.invoice.amountPaid > 0 ? 'keptPaid' : 'keptOldest') }
+  if (!c.hold) return { tone: 'danger', label: k('cancel') }
+  if (c.hold === 'paid') return { tone: 'warning', label: k('holdPaid'), sub: k('holdPaidSub') }
+  if (c.hold === 'otherFees') return { tone: 'warning', label: k('holdOtherFees', { fees: c.otherFees.map((f) => f || k('unnamed')).join(', ') }), sub: k('holdOtherFeesSub') }
+  return { tone: 'warning', label: k('holdApprover'), sub: k('holdApproverSub') }
 }
