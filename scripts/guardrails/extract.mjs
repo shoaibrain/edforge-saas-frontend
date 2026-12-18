@@ -160,6 +160,56 @@ export function extractClassGroups(sf) {
   return [...groups.values()].map((g) => ({ line: g.line, text: g.parts.join(' ') }))
 }
 
+/**
+ * The class lists one element can end up with: per JSX `className` or outermost
+ * call, the always-present strings on their own and with each conditional one
+ * (a `?:` arm, an `&&` / `||` / `??` operand, a `${…}` or an object key) added,
+ * so the two arms of a ternary are never read as one list.
+ */
+export function extractClassVariants(sf) {
+  const groups = new Map()
+  const visit = (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      if (ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) return
+      let owner = node
+      let conditional = false
+      let pending = false
+      let child = node
+      for (let p = node.parent; p && !ts.isSourceFile(p); child = p, p = p.parent) {
+        if (ts.isJsxAttribute(p)) {
+          owner = p
+          conditional ||= pending
+          break
+        }
+        if (
+          (ts.isConditionalExpression(p) && child !== p.condition) ||
+          (ts.isBinaryExpression(p) && p.operatorToken.kind !== ts.SyntaxKind.PlusToken) ||
+          ts.isTemplateSpan(p) ||
+          ts.isPropertyAssignment(p) ||
+          ts.isObjectLiteralExpression(p)
+        ) {
+          if (!(ts.isTemplateSpan(p) && child === p.literal)) pending = true
+        }
+        if (ts.isCallExpression(p)) {
+          owner = p
+          conditional ||= pending
+          pending = false
+        }
+        if (ts.isBlock(p) || ts.isVariableStatement(p)) break
+      }
+      const group = groups.get(owner) ?? { line: lineOf(sf, owner), always: [], sometimes: [] }
+      ;(owner !== node && conditional ? group.sometimes : group.always).push(node.text ?? '')
+      groups.set(owner, group)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return [...groups.values()].map((g) => {
+    const always = g.always.join(' ')
+    return { line: g.line, variants: [always, ...g.sometimes.map((s) => `${always} ${s}`)] }
+  })
+}
+
 /** Module specifiers: static imports/exports, `import()`, `require()` and `vi.mock()`. */
 export function extractSpecifiers(sf) {
   const out = []
@@ -205,4 +255,59 @@ export function allowedLines(src, ruleId) {
     }
   })
   return allowed
+}
+
+function jsxTag(opening) {
+  const name = opening.tagName
+  if (ts.isIdentifier(name)) return name.text
+  if (ts.isPropertyAccessExpression(name)) return name.name.text
+  return ''
+}
+
+/** Every string in an expression, calls included: `cn('title-2', x && 'mt-2')`. */
+function allStrings(node, out = []) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) out.push(node.text)
+  ts.forEachChild(node, (child) => {
+    allStrings(child, out)
+  })
+  return out
+}
+
+function jsxAttr(opening, attrName) {
+  for (const prop of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(prop) || propertyName(prop.name) !== attrName || !prop.initializer) continue
+    return allStrings(prop.initializer).join(' ')
+  }
+  return ''
+}
+
+/** The inline style of an element, as source text (to find `var(--font-display)`). */
+function jsxStyleText(sf, opening) {
+  for (const prop of opening.attributes.properties) {
+    if (ts.isJsxAttribute(prop) && propertyName(prop.name) === 'style' && prop.initializer) return prop.initializer.getText(sf)
+  }
+  return ''
+}
+
+/**
+ * JSX elements that set the display face (`isDisplay(className)` or an inline
+ * `var(--font-display)`) while they, or an element around them in the same
+ * file, are a row, a cell, a field or a button (`isRowOrControl(tag, role)`).
+ */
+export function findDisplayInRows(sf, { isDisplay, isRowOrControl }) {
+  const out = []
+  const visit = (node, inside) => {
+    let here = inside
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const opening = ts.isJsxElement(node) ? node.openingElement : node
+      const tag = jsxTag(opening)
+      const role = jsxAttr(opening, 'role')
+      if (isRowOrControl(tag, role)) here = here ?? tag
+      const display = isDisplay(jsxAttr(opening, 'className')) || /--font-display|Anek/.test(jsxStyleText(sf, opening))
+      if (display && here) out.push({ line: lineOf(sf, opening), tag, within: here })
+    }
+    ts.forEachChild(node, (child) => visit(child, here))
+  }
+  visit(sf, null)
+  return out
 }

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useEffect } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { OfflineBanner, useKeyboardOpen, useMediaQuery } from '@edforge/ui'
+import { OfflineBanner, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { Header } from './Header'
@@ -74,6 +74,11 @@ export function AppShell({ children }: AppShellProps) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [desktop, collapsed, setCollapsed])
+
+  // The one scroll listener on #main-content (FS-5): the bar's edge, the title
+  // moving into it, a stuck toolbar joining it, the dock's look and condensing.
+  // Each new screen starts with the dock full.
+  useShellScrollOwner(pathname)
 
   // Accessibility: Focus management on route changes
   useRouteFocus()

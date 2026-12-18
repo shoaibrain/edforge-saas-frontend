@@ -198,7 +198,7 @@ export function WeekGrid({
     previous: cn('border-dashed border-current bg-transparent', GUIDED_ACCENT[accent].ink),
     off: 'cursor-default border-dashed border-[rgb(var(--border-primary)/0.4)] bg-transparent',
     free:
-      'border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]',
+      'border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]',
   }
 
   const columns = { gridTemplateColumns: `5.75rem repeat(${days.length}, minmax(0, 1fr))` }

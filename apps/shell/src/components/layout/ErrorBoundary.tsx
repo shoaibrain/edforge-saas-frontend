@@ -114,7 +114,7 @@ function ErrorFallback({ error, errorInfo, resetError, showDetails }: ErrorFallb
           <div className="mt-6 p-4 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]">
             <div className="flex items-center gap-2 mb-3">
               <Bug className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-              <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
+              <span className="text-xs font-semibold text-[rgb(var(--text-secondary))] uppercase tracking-wider">
                 Developer Info
               </span>
             </div>
@@ -133,7 +133,7 @@ function ErrorFallback({ error, errorInfo, resetError, showDetails }: ErrorFallb
               {/* Stack Trace */}
               {error.stack && (
                 <details className="group">
-                  <summary className="text-xs text-[rgb(var(--text-tertiary))] cursor-pointer hover:text-[rgb(var(--text-secondary))]">
+                  <summary className="text-xs text-[rgb(var(--text-secondary))] cursor-pointer hover:text-[rgb(var(--text-secondary))]">
                     Show stack trace
                   </summary>
                   <pre className="mt-2 p-3 rounded-lg bg-[rgb(var(--background-secondary))] text-xs text-[rgb(var(--text-secondary))] font-mono overflow-x-auto max-h-40 scrollbar-thin">
@@ -145,7 +145,7 @@ function ErrorFallback({ error, errorInfo, resetError, showDetails }: ErrorFallb
               {/* Component Stack */}
               {errorInfo?.componentStack && (
                 <details className="group">
-                  <summary className="text-xs text-[rgb(var(--text-tertiary))] cursor-pointer hover:text-[rgb(var(--text-secondary))]">
+                  <summary className="text-xs text-[rgb(var(--text-secondary))] cursor-pointer hover:text-[rgb(var(--text-secondary))]">
                     Show component stack
                   </summary>
                   <pre className="mt-2 p-3 rounded-lg bg-[rgb(var(--background-secondary))] text-xs text-[rgb(var(--text-secondary))] font-mono overflow-x-auto max-h-40 scrollbar-thin">

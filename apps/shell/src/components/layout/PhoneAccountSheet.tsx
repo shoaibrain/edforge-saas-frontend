@@ -8,7 +8,8 @@
  *   People setup for school leads; Finance setup and "You" for an
  *   accountant; "You" for everyone else. The rows are the modules' own items
  *   (config/sidebar-modules), filtered by the sidebar's ABAC rules.
- * - Appearance and language, then sign out alone in its group.
+ * - Appearance, contrast (both saved on this device, FS-4) and language, then
+ *   sign out alone in its group.
  * - "Install EdForge" when the browser can install it (S1-20): Chrome's own
  *   prompt, or on iOS Safari a short how-to (Share, then Add to Home Screen).
  *   Never shown once EdForge runs from the home screen.
@@ -24,7 +25,7 @@
 import { forwardRef, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, Download, Moon, School, Settings, Share, SquarePlus, type LucideIcon, type LucideProps } from 'lucide-react'
+import { ChevronLeft, Contrast as ContrastGlyph, Download, Moon, School, Settings, Share, SquarePlus, type LucideIcon, type LucideProps } from 'lucide-react'
 import { GroupedList, ListRow, Sheet, focusRingInset, useHigLabels, useSheetNavigation } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { academicYearLabel, localDigits } from '@edforge/date-utils'
@@ -35,7 +36,7 @@ import {
   subscribeAccountSheet,
 } from '@edforge/config/account-sheet'
 import { useAuthStore } from '../../stores/auth.store'
-import { useThemeStore, type Theme } from '../../stores/theme.store'
+import { useThemeStore, type Contrast, type Theme } from '../../stores/theme.store'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useInstallPrompt } from '../../hooks/useInstallPrompt'
@@ -56,6 +57,8 @@ const LANGUAGES: { id: SupportedLanguage; short: string; nameKey: string }[] = [
 
 /** Tap order of Appearance: Light, Dark, Automatic (this device), then Light again. */
 const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' }
+/** Tap order of Contrast: Standard, More, Automatic (this device), then Standard again. */
+const NEXT_CONTRAST: Record<Contrast, Contrast> = { standard: 'more', more: 'system', system: 'standard' }
 
 /** The Language row's chip: the Devanagari "अ" in place of an icon. */
 const LanguageGlyph = forwardRef<SVGSVGElement, LucideProps>(function LanguageGlyph({ className }, ref) {
@@ -127,6 +130,8 @@ function AccountView({ close, showSchools, showInstall }: { close: () => void; s
   const signOut = useAuthStore((s) => s.signOut)
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
+  const contrast = useThemeStore((s) => s.contrast)
+  const setContrast = useThemeStore((s) => s.setContrast)
   const settings = useSettings()
   const installer = useInstallPrompt()
   const { user, schools, activeSchool, activeSchoolId, isTenantAdmin } = useSchoolChoices()
@@ -226,7 +231,7 @@ function AccountView({ close, showSchools, showInstall }: { close: () => void; s
         </GroupedList>
       ))}
 
-      <GroupedList aria-label={t('accountSheet.display')} className="mx-4">
+      <GroupedList aria-label={t('accountSheet.display')} footer={t('accountSheet.savedOnDevice')} className="mx-4">
         <ListRow
           icon={Moon}
           iconTone="blue"
@@ -238,6 +243,18 @@ function AccountView({ close, showSchools, showInstall }: { close: () => void; s
           }
           accessory="none"
           onPress={() => setTheme(NEXT_THEME[theme])}
+        />
+        <ListRow
+          icon={ContrastGlyph}
+          iconTone="violet"
+          title={t('contrast')}
+          value={
+            <span aria-live="polite">
+              <RowValue>{t(`accountSheet.contrastValue.${contrast}`)}</RowValue>
+            </span>
+          }
+          accessory="none"
+          onPress={() => setContrast(NEXT_CONTRAST[contrast])}
         />
         <ListRow icon={LanguageGlyph} iconTone="orange" title={t('language')} control={<LanguageControl />} />
       </GroupedList>

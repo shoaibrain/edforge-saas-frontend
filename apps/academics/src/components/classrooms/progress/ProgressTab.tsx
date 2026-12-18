@@ -256,7 +256,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
                     className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')}
                   >
                     {p.name}
-                    {p.isCurrent && <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.current')}</span>}
+                    {p.isCurrent && <span className="text-xs font-medium text-[rgb(var(--text-secondary))]">{t('classrooms.progress.current')}</span>}
                   </button>
                 )
               })}
