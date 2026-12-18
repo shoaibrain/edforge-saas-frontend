@@ -145,6 +145,14 @@ export interface SchoolProfileDto {
    */
   enabledGradeLevels?: string[]
   status: string
+  logoUrl?: string
+  branding?: {
+    formalName?: string
+    addressLines?: string[]
+    phone?: string
+    tagline?: string
+    colorPalette?: { primary: string; accent: string }
+  }
 }
 
 /**

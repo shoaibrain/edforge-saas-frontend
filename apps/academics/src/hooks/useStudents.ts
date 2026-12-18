@@ -29,12 +29,10 @@ import {
   updateStudent,
   deleteStudent,
   createEnrollment,
-  checkDuplicateStudents,
   previewIemisImport,
   startIemisImport,
   getIemisImportJob,
   createStudentAccount,
-  linkSharedContact,
   previewStudentImport,
   importStudents,
   startStudentImport,
@@ -55,8 +53,6 @@ import {
   type UpdateStudentDto,
   type CreateEnrollmentDto,
   type EnrollmentResponseDto,
-  type DuplicateCheckParams,
-  type DuplicateCheckResult,
 } from '../services/academics.service'
 import type {
   AdmissionBody,
@@ -76,8 +72,6 @@ import type {
   GenericStudentImportBody,
   ImportMapping,
   SaveImportMappingBody,
-  SharedContact,
-  SharedContactMember,
 } from '../types/wave1'
 import type { GuardianDirectoryQueryDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
@@ -445,20 +439,6 @@ export function useDeleteStudent() {
 }
 
 // ============================================================================
-// CHECK DUPLICATE (Sprint 4)
-// ============================================================================
-
-/**
- * Hook to check for duplicate students before registration.
- * Returns a mutation that can be triggered manually.
- */
-export function useCheckDuplicate() {
-  return useMutation<DuplicateCheckResult, Error, DuplicateCheckParams>({
-    mutationFn: (data) => checkDuplicateStudents(data),
-  })
-}
-
-// ============================================================================
 // IEMIS IMPORT (Phase 3.1 — PABSON Nepal government EMIS)
 // Sprint C4: split into a sync dry-run preview + an async commit job.
 // ============================================================================
@@ -612,18 +592,6 @@ export function useSaveImportMapping(schoolId: string) {
 // ============================================================================
 // GUARDIANS: directory, portal link repair, shared contacts
 // ============================================================================
-
-/** Link guardian rows of siblings as one person. Refusals are the caller's to show. */
-export function useLinkSharedContact(schoolId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<SharedContact, Error, SharedContactMember[]>({
-    mutationFn: (members) => linkSharedContact(schoolId, members),
-    onSuccess: (contact) => {
-      for (const m of contact.members) queryClient.invalidateQueries({ queryKey: studentKeys.profile(m.studentId) })
-      queryClient.invalidateQueries({ queryKey: studentKeys.guardians(schoolId) })
-    },
-  })
-}
 
 // ============================================================================
 // GIVE A STUDENT A LOGIN

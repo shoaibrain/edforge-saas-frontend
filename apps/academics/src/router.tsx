@@ -43,7 +43,7 @@ import { parseClassroomGuide } from './lib/school/classroom-guide'
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
 const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
 const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
-const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
+const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/admit/AddStudentPage'), 'AddStudentPage')
 const StudentsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students'), 'StudentsModule')
 const StudentProfilePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students/$studentId'), 'StudentProfilePage')
 const EnrollmentModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/enrollment'), 'EnrollmentModule')
@@ -97,10 +97,6 @@ const studentNewRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/new',
     component: AddStudentPage,
-    validateSearch: (search: Record<string, unknown>) => ({
-        finish: z.string().uuid().optional().catch(undefined).parse(search.finish),
-        sibling: z.string().uuid().optional().catch(undefined).parse(search.sibling),
-    }),
 })
 
 const studentImportRoute = createRoute({

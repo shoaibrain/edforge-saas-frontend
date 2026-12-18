@@ -86,6 +86,7 @@ export function studentDto(s: ReviewStudent): StudentResponseDto {
         canPickup: true,
       },
     ],
+    ...(s.parents && { fatherName: s.parents.father, motherName: s.parents.mother }),
     notes: s.state === 'review' ? 'Needs review: date of birth is missing, the date shown is an estimate from the grade.' : undefined,
     createdAt: STAMP,
     updatedAt: STAMP,

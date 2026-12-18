@@ -650,6 +650,7 @@ export interface DuplicateCheckParams {
   lastName: string
   dateOfBirth: string
   schoolId: string
+  guardianPhones?: string[]
 }
 
 /**

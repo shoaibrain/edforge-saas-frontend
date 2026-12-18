@@ -377,10 +377,41 @@ function admitWrites(mode: 'ok' | 'invalid' | 'error' | 'saving'): HttpHandler[]
       if (mode === 'saving') await delay('infinite')
       if (mode === 'invalid') return failure(422, 'Unprocessable Entity', 'VALIDATION_FAILED', 'Choose a class with an open seat.', new URL(request.url).pathname)
       if (mode === 'error') return serverError(new URL(request.url).pathname)
-      return HttpResponse.json({ student: studentDto(s), enrollment: enrollmentDto(s) }, { status: 201 })
+      return HttpResponse.json({ studentId: reviewUuid(99, 1), studentNumber: 'SMS-2083-0439', enrollmentId: reviewUuid(98, 1), outcome: 'admitted' }, { status: 201 })
     }),
   ]
 }
+
+/** The family search on a guardian's mobile: the families whose guardian has that number (Aarav Thapa's mother, 9841220913). */
+function familyByPhone(school: ReviewSchool): HttpHandler {
+  return http.get(`${A}/schools/:schoolId/families/search`, ({ request }) => {
+    const q = (new URL(request.url).searchParams.get('q') ?? '').replace(/\D/g, '')
+    const kids = q.length >= 7 ? school.students.filter((s) => s.state !== 'left' && s.guardian.phone.replace(/\D/g, '').endsWith(q)) : []
+    const items = kids.map((s) => {
+      const [first, ...rest] = s.guardian.name.split(' ')
+      return {
+        family: null,
+        children: [{ studentId: s.id, firstName: s.firstName, lastName: s.lastName, studentNumber: s.studentNumber, gradeLevel: s.gradeKey, status: 'active' }],
+        guardians: [
+          {
+            key: `g-${s.id}`,
+            firstName: first,
+            lastName: rest.join(' '),
+            phone: s.guardian.phone,
+            contactMasked: false,
+            linkStatus: 'missing',
+            students: [{ studentId: s.id, firstName: s.firstName, lastName: s.lastName, currentGradeLevel: s.gradeKey, relationship: s.guardian.relationship, linkStatus: 'missing' }],
+          },
+        ],
+        matchedOn: ['guardian_phone'],
+      }
+    })
+    return HttpResponse.json({ items, hasMore: false, total: items.length })
+  })
+}
+
+/** Seats can't be read: the sections list fails, everything else answers. */
+const seatsFail = http.get(`${A}/sections`, ({ request }) => serverError(new URL(request.url).pathname))
 
 // ---------------------------------------------------------------------------
 // Failure states: the same screen reads, answered the way the state needs.
@@ -434,16 +465,16 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   },
   'academics-students-admit': {
     states: ['start', 'family', 'default', 'invalid', 'error', 'saving', 'done', 'loading', 'no-access'],
-    pending: { family: 'Finding a family and linking a sibling reads the family search (FamilySearchPage) and FamilyAccount extension, which are not modelled in the fixtures yet.' },
     custom: {
-      start: () => [...admitWrites('ok'), ...readHandlers(REVIEW_SCHOOL)],
-      default: () => [...admitWrites('ok'), ...readHandlers(REVIEW_SCHOOL)],
-      invalid: () => [...admitWrites('invalid'), ...readHandlers(REVIEW_SCHOOL)],
-      error: () => [...admitWrites('error'), ...readHandlers(REVIEW_SCHOOL)],
-      saving: () => [...admitWrites('saving'), ...readHandlers(REVIEW_SCHOOL)],
-      done: () => [...admitWrites('ok'), ...readHandlers(REVIEW_SCHOOL)],
+      start: () => [...admitWrites('ok'), familyByPhone(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
+      family: () => [...admitWrites('ok'), familyByPhone(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
+      default: () => [...admitWrites('ok'), familyByPhone(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
+      invalid: () => [...admitWrites('invalid'), familyByPhone(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
+      error: () => [...admitWrites('ok'), familyByPhone(REVIEW_SCHOOL), seatsFail, ...readHandlers(REVIEW_SCHOOL)],
+      saving: () => [...admitWrites('saving'), familyByPhone(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
+      done: () => [...admitWrites('ok'), familyByPhone(REVIEW_SCHOOL), ...readHandlers(REVIEW_SCHOOL)],
     },
-    note: 'The printed ID card, the first invoice and the papers owed are extensions the admission does not return.',
+    note: 'Error is the seats check failing (the sections list). The printed ID card, the first invoice with its sibling discount, transport and the papers owed with a due date are extensions the admission does not return. Linking a sibling into a FamilyAccount is the family search plus the admission\'s family; Aarav Thapa is in no family yet, so linking starts one.',
   },
   'academics-students-import': {
     states: ['upload', 'sheet', 'waiting', 'matched', 'default', 'clear', 'plan', 'wrong', 'expired', 'big', 'running', 'stopped', 'done', 'partial', 'undone', 'loading', 'error', 'no-access'],

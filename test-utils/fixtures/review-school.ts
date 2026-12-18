@@ -309,6 +309,8 @@ export interface ReviewStudent {
   gender: 'male' | 'female'
   dateOfBirth: string
   guardian: { name: string; nameNe: string; relationship: 'mother' | 'father'; phone: string }
+  /** The parents' names on the record, where the review names them. */
+  parents?: { father: string; mother: string }
 }
 
 const FEMALE = new Set(['Aayusha', 'Binita', 'Kritika', 'Nisha', 'Pragya', 'Rojina', 'Sushmita', 'Anjali', 'Rekha', 'Sabina', 'Laxmi', 'Shreya'])
@@ -380,7 +382,8 @@ function buildStudents(sections: readonly ReviewSection[], absentCap: number): R
   const aarav = rows.find((r) => r.gradeKey === '7' && r.section === 'B' && r.roll === 1)
   if (aarav) {
     Object.assign(aarav, { firstName: 'Aarav', lastName: 'Thapa', fullName: 'Aarav Thapa', fullNameNe: 'आरव थापा', gender: 'male', state: 'active', attendancePct: 96 })
-    aarav.guardian = { name: 'Mina Thapa', nameNe: 'मीना थापा', relationship: 'mother', phone: aarav.guardian.phone }
+    aarav.guardian = { name: 'Mina Thapa', nameNe: 'मीना थापा', relationship: 'mother', phone: '9841220913' }
+    aarav.parents = { father: 'Ram Bahadur Thapa', mother: 'Mina Thapa' }
   }
   return rows
 }

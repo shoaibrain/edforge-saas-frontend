@@ -1,155 +1,187 @@
 import { describe, expect, it } from 'vitest'
+import type { FamilySearchItem } from '../../types/wave1'
 import {
   admissionBody,
-  admissionChecks,
   ageFits,
-  canAdmit,
-  canSavePending,
+  canSaveForLater,
+  emisProblem,
   emptyDraft,
-  enrollmentPayload,
-  findFamilies,
-  guardiansFromSibling,
+  familyByPhone,
+  firstOpenStep,
+  nextGrade,
   openDuplicates,
-  parentsFromGuardians,
-  studentPayload,
+  splitName,
+  stepNeeds,
   usualAges,
   type AdmissionDraft,
+  type FamilyMatch,
+  type StepContext,
 } from './admission'
-import type { StudentLike } from './students'
 
-const TODAY = '2026-11-18'
+const TODAY = '2026-12-18'
 
 function draft(extra: Partial<AdmissionDraft> = {}): AdmissionDraft {
   return {
-    ...emptyDraft(TODAY),
-    firstName: 'Sujal',
-    lastName: 'Shrestha',
+    ...emptyDraft(),
+    guardianPhone: '9841-220913',
+    guardianName: 'Mina Thapa',
+    guardianRelationship: 'mother',
+    firstName: 'Anish',
+    lastName: 'Thapa',
     gender: 'male',
-    dateOfBirth: '2014-12-19',
-    gradeLevel: '6',
-    guardians: [{ firstName: 'Ram', lastName: 'Shrestha', relationship: 'father', phone: '9801112223', isPrimary: true, canPickup: true, include: true }],
-    fatherName: 'Ram Shrestha',
-    motherName: 'Sabina Shrestha',
+    dateOfBirth: '2017-10-26',
+    joining: 'new',
+    gradeLevel: '4',
+    sectionId: 'sec-4b',
+    residency: 'day_scholar',
     ...extra,
   }
 }
 
-const ctx = { today: TODAY, yearStart: '2026-04-14', yearEnd: '2027-04-13', duplicates: [] }
-
-describe('ages', () => {
-  it('gives the usual ages for grades and pre-primary', () => {
-    expect(usualAges('6')).toEqual([10, 12])
-    expect(usualAges('LKG')).toEqual([4, 5])
-    expect(usualAges('X')).toBeNull()
-    expect(ageFits(11, '6')).toBe(true)
-    expect(ageFits(15, '6')).toBe(false)
-    expect(ageFits(null, '6')).toBeNull()
-  })
+const ctx = (extra: Partial<StepContext> = {}): StepContext => ({
+  match: null,
+  lookup: 'done',
+  duplicates: [],
+  sections: [
+    { sectionId: 'sec-4a', full: false },
+    { sectionId: 'sec-4b', full: false },
+  ],
+  sectionsFailed: false,
+  ...extra,
 })
 
-describe('checks', () => {
-  it('waits to say there is no matching record until the name and birthday are in', () => {
-    expect(admissionChecks(draft({ firstName: '' }), ctx).find((c) => c.key === 'duplicate')).toMatchObject({ state: 'todo', blocking: false })
-  })
-  it('passes a complete draft, with the reporting ID as information only', () => {
-    const checks = admissionChecks(draft(), ctx)
-    expect(checks.map((c) => [c.key, c.state])).toEqual([
-      ['name', 'ok'], ['duplicate', 'ok'], ['age', 'ok'], ['guardian', 'ok'], ['parents', 'ok'], ['start', 'ok'], ['reporting', 'info'],
-    ])
-    expect(canAdmit(checks)).toBe(true)
-  })
-  it('names the missing parent, and says both when both are missing', () => {
-    const label = (over: Parameters<typeof draft>[0]) => admissionChecks(draft(over), ctx).find((c) => c.key === 'parents')
-    expect(label({ motherName: '' })).toMatchObject({ state: 'todo', label: 'todoMother', blocking: false })
-    expect(label({ fatherName: '' })).toMatchObject({ state: 'todo', label: 'todoFather' })
-    expect(label({ fatherName: '', motherName: '' })).toMatchObject({ state: 'todo', label: undefined })
-  })
-  it('blocks without a guardian phone or a single primary, and only notes an unusual age (a late start is fine)', () => {
-    const noPhone = admissionChecks(draft({ guardians: [{ ...draft().guardians[0], phone: '' }] }), ctx)
-    expect(canAdmit(noPhone)).toBe(false)
-    const older = admissionChecks(draft({ dateOfBirth: '2010-01-01' }), ctx)
-    expect(older.find((c) => c.key === 'age')).toMatchObject({ state: 'ok', label: 'older', blocking: false })
-    expect(canAdmit(older)).toBe(true)
-  })
-  it('blocks on an open duplicate until a reason is given; finishing skips it', () => {
-    const dup = [{ studentId: 'x', firstName: 'Sujal', lastName: 'Shrestha', dateOfBirth: '2014-12-19', status: 'withdrawn' }]
-    expect(openDuplicates(dup, draft()).left).toHaveLength(1)
-    expect(canAdmit(admissionChecks(draft(), { ...ctx, duplicates: dup }))).toBe(false)
-    expect(canAdmit(admissionChecks(draft({ duplicateReason: 'twin' }), { ...ctx, duplicates: dup }))).toBe(true)
-    expect(canAdmit(admissionChecks(draft(), { ...ctx, duplicates: dup, finishing: true }))).toBe(true)
-  })
-  it('blocks a start date outside the year; pending needs only the child and grade', () => {
-    expect(canAdmit(admissionChecks(draft({ startDate: '2027-06-01' }), ctx))).toBe(false)
-    expect(canSavePending(draft({ guardians: [] }))).toBe(true)
-    expect(canSavePending(draft({ gradeLevel: '' }))).toBe(false)
-  })
-})
-
-function st(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
-  return { studentId: id, firstName: first, lastName: last, currentGradeLevel: grade, status: 'active', studentNumber: `DPPSW-${id}`, guardians: [{ firstName: 'Ram', lastName: last, relationship: 'father', isPrimary: true }], ...extra }
+function item(over: { phone?: string; masked?: boolean; matchedOn?: FamilySearchItem['matchedOn']; familyId?: string | null; status?: string } = {}): FamilySearchItem {
+  return {
+    family: over.familyId ? ({ id: over.familyId, name: 'Thapa family' } as FamilySearchItem['family']) : null,
+    children: [{ studentId: 'aarav', firstName: 'Aarav', lastName: 'Thapa', gradeLevel: '7', status: over.status ?? 'active' }],
+    guardians: [
+      {
+        key: 'g1',
+        firstName: 'Mina',
+        lastName: 'Thapa',
+        phone: over.phone ?? '9841220913',
+        contactMasked: over.masked ?? false,
+        linkStatus: 'missing',
+        students: [{ studentId: 'aarav', firstName: 'Aarav', lastName: 'Thapa', currentGradeLevel: '7', relationship: 'mother', linkStatus: 'missing' }],
+      },
+    ] as FamilySearchItem['guardians'],
+    matchedOn: over.matchedOn ?? ['guardian_phone'],
+  }
 }
 
-describe('family search', () => {
-  const students = [st('1', 'Rojina', 'Shrestha', '3'), st('2', 'Aastha', 'Gupta', '7', { guardians: [{ firstName: 'Anil', lastName: 'Gupta', relationship: 'father' }] }), st('3', 'Aayush', 'Gupta', '8', { guardians: [{ firstName: 'Anil', lastName: 'Gupta', relationship: 'father' }] }), st('4', 'Old', 'Shrestha', '9', { status: 'withdrawn' })]
-  const fam = new Map([['2', { familyId: 'f1', name: 'Gupta family' }], ['3', { familyId: 'f1', name: 'Gupta family' }]])
-  it('finds a sibling by name, never students who left', () => {
-    const hits = findFamilies(students, fam, 'shrestha')
-    expect(hits.map((h) => [h.key, h.why, h.children.map((c) => c.studentId)])).toEqual([['s:1', 'sibling', ['1']]])
+const MATCH: FamilyMatch = {
+  familyId: null,
+  guardian: { firstName: 'Mina', lastName: 'Thapa', relationship: 'mother', phone: '9841220913' },
+  sibling: { studentId: 'aarav', firstName: 'Aarav', lastName: 'Thapa', gradeLevel: '7' },
+  otherChildren: 0,
+}
+
+describe('familyByPhone', () => {
+  it('finds the family whose guardian has the typed mobile', () => {
+    const m = familyByPhone([item()], '9841-220913')
+    expect(m?.guardian).toMatchObject({ firstName: 'Mina', relationship: 'mother' })
+    expect(m?.sibling).toMatchObject({ studentId: 'aarav', gradeLevel: '7' })
   })
-  it('returns one result per linked family, by guardian name, with guardians deduplicated', () => {
-    const hits = findFamilies(students, fam, 'anil')
-    expect(hits).toHaveLength(1)
-    expect(hits[0]).toMatchObject({ key: 'f:f1', name: 'Gupta family', why: 'guardian' })
-    expect(hits[0].children.map((c) => c.studentId)).toEqual(['2', '3'])
-    expect(hits[0].guardians).toHaveLength(1)
+
+  it('never matches on a surname or a name alone', () => {
+    expect(familyByPhone([item({ matchedOn: ['student_name', 'family_name'] as FamilySearchItem['matchedOn'] })], '9841220913')).toBeNull()
   })
-  it('carries guardians over, primary first', () => {
-    const g = guardiansFromSibling([{ firstName: 'Sabina', lastName: 'Shrestha', relationship: 'mother' }, { firstName: 'Ram', lastName: 'Shrestha', relationship: 'father', isPrimary: true, phone: '980' }])
-    expect(g.map((x) => [x.firstName, x.isPrimary, x.fromFamily])).toEqual([['Sabina', false, true], ['Ram', true, true]])
+
+  it('ignores a masked phone, a different phone, a short number and a family whose child has left', () => {
+    expect(familyByPhone([item({ masked: true })], '9841220913')).toBeNull()
+    expect(familyByPhone([item({ phone: '9800000000' })], '9841220913')).toBeNull()
+    expect(familyByPhone([item()], '98412')).toBeNull()
+    expect(familyByPhone([item({ status: 'withdrawn' })], '9841220913')).toBeNull()
   })
 })
 
-describe('payloads', () => {
-  it('builds the student body: parents as guardians when missing, reporting ID only when 16 digits', () => {
-    const body = studentPayload({ draft: draft({ reportingId: '1234 5678 9012 3456', disability: 'uri://ed-fi.org/DisabilityDescriptor#NoDisability', motherTongue: 'uri://ed-fi.org/LanguageDescriptor#Nepali', stay: 'boarder' }), schoolId: 'sch', address: { street1: 'Ward 4' } })
-    expect(body).toMatchObject({ firstName: 'Sujal', currentGradeLevel: '6', emisStudentId: '1234567890123456', motherTongueDescriptor: 'uri://ed-fi.org/LanguageDescriptor#Nepali', contactInfo: { address: { street1: 'Ward 4' } }, notes: 'Boarder.' })
-    expect(body.disabilities).toBeUndefined()
-    expect((body.guardians as { relationship: string; isPrimary: boolean }[]).map((g) => [g.relationship, g.isPrimary])).toEqual([['father', true], ['mother', false]])
-    expect(studentPayload({ draft: draft({ reportingId: '123' }), schoolId: 'sch' }).emisStudentId).toBeUndefined()
+describe('steps', () => {
+  it('waits for the mobile, then asks whether to link a family it found', () => {
+    expect(stepNeeds('family', draft({ guardianPhone: '98' }), ctx())).toEqual(['phone'])
+    expect(stepNeeds('family', draft(), ctx({ lookup: 'looking' }))).toEqual(['phone'])
+    expect(stepNeeds('family', draft({ guardianName: '' }), ctx({ match: MATCH }))).toEqual(['familyAnswer'])
+    expect(stepNeeds('family', draft({ guardianName: '', familyAnswer: 'link' }), ctx({ match: MATCH }))).toEqual([])
+    expect(stepNeeds('family', draft({ guardianName: 'Mina', guardianRelationship: '' }), ctx())).toEqual(['guardianName', 'guardianRelationship'])
   })
-  it('builds the enrollment body with how they joined', () => {
-    expect(enrollmentPayload(draft({ joinedAs: 'transfer_in', previousSchool: 'Bal Batika', lastGradePassed: '5' }), 'stu', 'sch', 'y83', 'Sixth grade')).toMatchObject({
-      studentId: 'stu', academicYearId: 'y83', gradeLevel: '6', enrollmentType: 'transfer', enrollmentDate: TODAY, previousSchoolName: 'Bal Batika', notes: 'Last grade passed: 5', entryGradeLevelDescriptor: 'Sixth grade',
-    })
+
+  it('blocks the child on a missing family name, a bad EMIS number and an unanswered duplicate', () => {
+    expect(stepNeeds('child', draft({ lastName: '' }), ctx())).toEqual(['lastName'])
+    expect(stepNeeds('child', draft({ emis: '1234' }), ctx())).toEqual(['emis'])
+    const dup = [{ studentId: 'x', firstName: 'Anish', lastName: 'Thapa', dateOfBirth: '2017-10-26' }]
+    expect(stepNeeds('child', draft(), ctx({ duplicates: dup }))).toEqual(['duplicate'])
+    expect(stepNeeds('child', draft({ duplicateReason: 'twin' }), ctx({ duplicates: dup }))).toEqual([])
+    expect(openDuplicates(dup, { duplicateReason: 'same_name' })).toEqual([])
+  })
+
+  it('needs a section only while one has a free seat, and says when seats could not be read', () => {
+    expect(stepNeeds('class', draft({ sectionId: null }), ctx())).toEqual(['section'])
+    expect(stepNeeds('class', draft({ sectionId: null }), ctx({ sections: [{ sectionId: 'a', full: true }] }))).toEqual([])
+    expect(stepNeeds('class', draft({ sectionId: null }), ctx({ sections: [] }))).toEqual([])
+    expect(stepNeeds('class', draft(), ctx({ sectionsFailed: true, sections: null }))).toEqual(['seats'])
+  })
+
+  it('names the first open step for the commit row', () => {
+    expect(firstOpenStep(draft(), ctx())).toBeNull()
+    expect(firstOpenStep(draft({ sectionId: null, residency: '' }), ctx())).toEqual({ step: 'class', need: 'section' })
   })
 })
 
-describe('admission body', () => {
-  it('is the new student, the enrollment without ids and the family, in one body', () => {
-    const body = admissionBody({ draft: draft(), schoolId: 'sch', gradeDescriptor: 'Sixth grade', family: { familyId: 'fam-1' } })
-    expect(body.student).toMatchObject({ firstName: 'Sujal', schoolId: 'sch', currentGradeLevel: '6' })
-    expect(body.enrollment).toMatchObject({ gradeLevel: '6', enrollmentType: 'new', enrollmentDate: TODAY, entryGradeLevelDescriptor: 'Sixth grade' })
-    expect(body.enrollment).not.toHaveProperty('studentId')
-    expect(body.enrollment).not.toHaveProperty('schoolId')
-    expect(body.enrollment).not.toHaveProperty('academicYearId')
-    expect(body.family).toEqual({ familyId: 'fam-1' })
-    expect(body.confirmNewStudent).toBeUndefined()
-    expect(body).not.toHaveProperty('requestId')
+describe('EMIS, ages and grades', () => {
+  it('takes 16 digits or nothing', () => {
+    expect(emisProblem('')).toBeNull()
+    expect(emisProblem('0123 4567 8901 2345')).toBeNull()
+    expect(emisProblem('12345')).toBe('digits')
   })
-  it('confirms a new child when the person said why it is not the matched record, or asked to', () => {
-    expect(admissionBody({ draft: draft({ duplicateReason: 'twin' }), schoolId: 'sch' }).confirmNewStudent).toBe(true)
-    expect(admissionBody({ draft: draft(), schoolId: 'sch', confirmNewStudent: true }).confirmNewStudent).toBe(true)
-    expect(admissionBody({ draft: draft(), schoolId: 'sch' })).not.toHaveProperty('family')
+
+  it('knows the usual ages and the grade after the last one passed', () => {
+    expect(usualAges('4')).toEqual([8, 10])
+    expect(ageFits(9, '4')).toBe(true)
+    expect(ageFits(14, '4')).toBe(false)
+    expect(nextGrade('3', ['LKG', 'UKG', '1', '2', '3', '4'])).toBe('4')
+    expect(nextGrade('4', ['3', '4'])).toBe('')
+  })
+
+  it('splits a guardian name', () => {
+    expect(splitName('Ram Bahadur Thapa')).toEqual({ firstName: 'Ram Bahadur', lastName: 'Thapa' })
   })
 })
 
-describe('carried family', () => {
-  it('asks for a phone for guardians carried over without one, and reads the parents from them', () => {
-    const carried = guardiansFromSibling([
-      { firstName: 'Aliman', lastName: 'Ansari', relationship: 'father', isPrimary: true },
-      { firstName: 'Aasna', lastName: 'Khatun', relationship: 'mother', phone: '9841000000' },
-    ])
-    expect(carried.map((g) => [g.firstName, g.askPhone, g.isPrimary])).toEqual([['Aliman', true, true], ['Aasna', false, false]])
-    expect(parentsFromGuardians(carried)).toEqual({ fatherName: 'Aliman Ansari', motherName: 'Aasna Khatun' })
+describe('admissionBody', () => {
+  it('puts EMIS, residency and the parents on the student, and the section and last grade on the enrollment', () => {
+    const body = admissionBody(
+      { draft: draft({ emis: '0123 4567 8901 2345', fatherName: 'Ram Bahadur Thapa', motherName: 'Mina Thapa', joining: 'transfer_in', previousSchool: 'Shree Janajyoti School', lastGradePassed: '3' }), schoolId: 's1', today: TODAY, match: null },
+      'Thapa family',
+    ) as unknown as { student: Record<string, unknown>; enrollment: Record<string, unknown>; family?: unknown }
+    expect(body.student).toMatchObject({ emisStudentId: '0123456789012345', residency: 'day_scholar', fatherName: 'Ram Bahadur Thapa', motherName: 'Mina Thapa', isTransferred: true, previousSchool: 'Shree Janajyoti School' })
+    expect(body.student).not.toHaveProperty('notes')
+    expect(body.student.guardians).toEqual([expect.objectContaining({ firstName: 'Mina', lastName: 'Thapa', relationship: 'mother', phone: '9841220913' })])
+    expect(body.enrollment).toMatchObject({ sectionId: 'sec-4b', enrollmentType: 'transfer', enrollmentDate: TODAY, previousSchoolName: 'Shree Janajyoti School', lastGradePassed: '3' })
+    expect(body).not.toHaveProperty('family')
+  })
+
+  it('links the sibling: the family it is in, or a new one for both', () => {
+    const linked = draft({ familyAnswer: 'link', guardianName: '', guardianRelationship: '' })
+    const joined = admissionBody({ draft: linked, schoolId: 's1', today: TODAY, match: { ...MATCH, familyId: 'fam-1' } }, 'Thapa family') as unknown as { family: unknown; student: { guardians: unknown[] } }
+    expect(joined.family).toEqual({ familyId: 'fam-1' })
+    expect(joined.student.guardians[0]).toMatchObject({ firstName: 'Mina', relationship: 'mother' })
+    const started = admissionBody({ draft: linked, schoolId: 's1', today: TODAY, match: MATCH }, 'Thapa family') as unknown as { family: unknown }
+    expect(started.family).toEqual({ create: { name: 'Thapa family', primaryContact: { name: 'Mina Thapa', phone: '9841220913' } } })
+  })
+
+  it('drops an invalid EMIS number instead of sending it', () => {
+    const body = admissionBody({ draft: draft({ emis: '123' }), schoolId: 's1', today: TODAY, match: null }, 'x') as unknown as { student: Record<string, unknown> }
+    expect(body.student).not.toHaveProperty('emisStudentId')
+  })
+
+  it('confirms a new student once the office says why the match is a different child', () => {
+    const body = admissionBody({ draft: draft({ duplicateReason: 'twin' }), schoolId: 's1', today: TODAY, match: null }, 'x') as unknown as { confirmNewStudent?: boolean }
+    expect(body.confirmNewStudent).toBe(true)
+  })
+})
+
+describe('canSaveForLater', () => {
+  it('needs the name, birthday, gender and grade', () => {
+    expect(canSaveForLater(draft())).toBe(true)
+    expect(canSaveForLater(draft({ gradeLevel: '' }))).toBe(false)
   })
 })

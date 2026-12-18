@@ -20,7 +20,7 @@ export type PendingEndpoint =
   | 'POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'
   | 'GET /academics/exams/:id/summary · cursor + sort on result cards (B17)'
 
-export const { backendPending } = createBackendPending<PendingEndpoint>()
+const { backendPending } = createBackendPending<PendingEndpoint>()
 
 /**
  * `backendPending` with the feature named in the user's language: the toast

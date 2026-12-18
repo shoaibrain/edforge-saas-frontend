@@ -14,17 +14,13 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { ABACContext } from '@edforge/abac'
 import type {
-  FamilyResponse,
-  CreateFamilyDto,
   AddFamilyMemberDto,
 } from '@edforge/types'
 import {
   listFamilies,
-  createFamily,
   addFamilyMember,
   parseApiError,
   type FamilyListParams,
@@ -86,25 +82,6 @@ export function useFamilies(
 // ============================================================================
 // MUTATIONS
 // ============================================================================
-
-export function useCreateFamily(schoolId: string) {
-  const queryClient = useQueryClient()
-  const { t } = useTranslation('academics')
-  return useMutation<FamilyResponse, Error, CreateFamilyDto>({
-    mutationFn: (data) => createFamily(schoolId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: familyKeys.lists(schoolId) })
-      toast.success(t('family.created'))
-    },
-    onError: (error) => {
-      // 409 (one-family-per-student) is owned by the caller's targeted handler.
-      if (parseApiError(error).statusCode === 409) return
-      // A family needs someone to reach: a primary contact or the paying contact (#1625).
-      if (readApiError(error).code === 'FAMILY_CONTACT_REQUIRED') return void toast.error(t('family.contactRequired'))
-      toast.error(parseApiError(error).message)
-    },
-  })
-}
 
 export function useAddFamilyMember(schoolId: string) {
   const queryClient = useQueryClient()
