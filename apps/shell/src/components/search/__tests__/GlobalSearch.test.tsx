@@ -1,65 +1,103 @@
 /**
- * Global search (⌘K, Shell deep review P1 #1): opens from the keyboard and the
- * header button, offers actions and places before a word is typed, finds
- * pages, actions and records as one ranked list, and goes where the chosen
- * row points. A portal user never sees staff pages, and a hidden place stays
- * hidden.
+ * The one search (FS-17, CommandBar card): opens from ⌘K / Ctrl+K, the top bar's
+ * field, the dock's circle and `openSearch()`; before typing it offers the usual
+ * jobs, Needs you and Recently opened; typed, it groups results in everyday
+ * words, at most three a group, and the picked row opens up with its next step.
+ * Keyboard only and screen-reader complete; a portal user sees only portal pages.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import en from '@edforge/i18n/locales/en/nav.json'
+import ne from '@edforge/i18n/locales/ne/nav.json'
+import type { RecordGroup, SearchRecords } from '../useSearchRecords'
+import type { SearchHit } from '../../../lib/global-search'
 
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
   hidden: [] as string[],
-  records: { students: [], staff: [], invoices: [], loading: false } as Record<string, unknown>,
+  path: '/home',
+  layout: 'desktop' as string,
+  records: null as unknown as SearchRecords,
+  needs: [] as SearchHit[],
+  understood: null as unknown,
 }))
 const navigate = vi.hoisted(() => vi.fn())
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path } }),
+}))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSecureNavItems', () => ({
   useSecureNavItems: (items: Array<{ id: string }>) => items.filter((i) => !state.hidden.includes(i.id)),
 }))
-vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({ activeSchool: { name: 'Scoggins Middle School' } }) }))
 vi.mock('../../../hooks/useTextEntryFocused', () => ({ useTextEntryFocused: () => false }))
-vi.mock('../useSearchRecords', () => ({ MIN_RECORD_QUERY: 2, useSearchRecords: () => state.records }))
+vi.mock('../../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
+vi.mock('../useSearchNeeds', () => ({ useSearchNeeds: () => state.needs }))
+vi.mock('../useSearchRecords', () => ({
+  MIN_RECORD_QUERY: 2,
+  GROUP_MAX: 3,
+  useSearchRecords: (understood: unknown) => {
+    state.understood = understood
+    return state.records
+  },
+}))
 
-import { GlobalSearch, SearchButton, useGlobalSearch } from '../GlobalSearch'
+import { GlobalSearch, SearchCircle, SearchField, openSearch } from '../GlobalSearch'
+import { closeSearch, useSearchStore } from '../search-store'
 
 const ADMIN = { userId: 'u-1', globalRole: 'TenantAdmin', assignments: {} }
 const PARENT = { userId: 'u-9', globalRole: 'StandardUser', assignments: { 'school-1': 'Parent' } }
+
+const student = (id: string, title: string, extra: Partial<SearchHit> = {}): SearchHit => ({
+  key: `student:${id}`,
+  kind: 'student',
+  title,
+  detail: 'Grade 6 B',
+  href: `/academics/students/${id}`,
+  person: {},
+  ...extra,
+})
+function records(groups: RecordGroup[] = [], extra: Partial<SearchRecords> = {}): SearchRecords {
+  return { groups, sources: ['student', 'staff', 'invoice'], loading: false, failed: false, retry: vi.fn(), ...extra }
+}
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 beforeEach(() => {
-  Object.assign(state, { user: ADMIN, hidden: [], records: { students: [], staff: [], invoices: [], loading: false } })
+  Object.assign(state, { user: ADMIN, hidden: [], path: '/home', layout: 'desktop', records: records(), needs: [] })
   localStorage.clear()
   navigate.mockReset()
 })
 afterEach(() => {
-  act(() => useGlobalSearch.getState().setOpen(false))
+  act(() => useSearchStore.setState({ open: false, opener: null, published: null }))
   cleanup()
 })
 
-function options() {
-  return screen.getAllByRole('option').map((o) => o.textContent)
+const combobox = () => screen.getByRole('combobox', { name: 'Search for a student, teacher, invoice or page' })
+async function openWithKeys(name = 'Search') {
+  render(<GlobalSearch />)
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+  return screen.findByRole('dialog', { name })
+}
+async function typeIn(text: string) {
+  const user = userEvent.setup()
+  await user.type(combobox(), text)
+  // People are read 150ms after typing stops.
+  await act(() => new Promise((r) => setTimeout(r, 200)))
+  return user
 }
 
-describe('GlobalSearch', () => {
-  it('opens on Ctrl+K and offers actions and places before anything is typed', async () => {
-    render(<GlobalSearch />)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    const dialog = await screen.findByRole('dialog', { name: 'Search EdForge' })
-    expect(within(dialog).getByRole('combobox', { name: 'Search EdForge' })).toHaveFocus()
-    expect(within(dialog).getByText('Quick actions')).toBeInTheDocument()
-    expect(within(dialog).getByText('Searching Scoggins Middle School')).toBeInTheDocument()
-    expect(within(dialog).getByText('Go to')).toBeInTheDocument()
-    expect(options()).toContain('Admit a student')
+describe('opening and closing', () => {
+  it('opens on Ctrl+K with the field focused, named for what it finds', async () => {
+    const dialog = await openWithKeys()
+    expect(within(dialog).getByRole('combobox')).toHaveFocus()
+    expect(combobox()).toHaveAttribute('aria-expanded', 'true')
+    expect(combobox()).toHaveAttribute('aria-controls', within(dialog).getByRole('listbox').id)
   })
 
   it('leaves "/" to a page that already answers it, such as Calendar\'s own search', async () => {
@@ -70,88 +108,239 @@ describe('GlobalSearch', () => {
     document.removeEventListener('keydown', own)
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.keyDown(document.body, { key: '/' })
-    expect(await screen.findByRole('dialog', { name: 'Search EdForge' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
   })
 
-  it('opens from the header button, which names its shortcut', async () => {
+  it('opens from the top bar field, which keeps one name and its shortcut, and Escape gives it focus back', async () => {
+    const user = userEvent.setup()
     render(
       <>
-        <SearchButton />
+        <SearchField />
         <GlobalSearch />
       </>,
     )
-    const button = screen.getByRole('button', { name: /Search/ })
-    expect(button).toHaveAttribute('aria-keyshortcuts', 'Meta+K Control+K')
-    await userEvent.click(button)
-    expect(await screen.findByRole('dialog', { name: 'Search EdForge' })).toBeInTheDocument()
+    const field = screen.getByRole('button', { name: 'Search for a student, teacher, invoice or page' })
+    expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K Control+K /')
+    await user.click(field)
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await act(() => new Promise((r) => requestAnimationFrame(r)))
+    expect(useSearchStore.getState().open).toBe(false)
+    expect(field).toHaveFocus()
   })
 
-  it('ranks pages, then actions, then records, and says which module a page is in', async () => {
-    state.records = {
-      students: [{ key: 'student:s1', kind: 'student', title: 'Stuti Rai', detail: 'Grade 4 · No. 12', href: '/academics/students/s1' }],
-      staff: [],
-      invoices: [],
-      loading: false,
-    }
-    render(<GlobalSearch />)
-    act(() => useGlobalSearch.getState().setOpen(true))
-    await userEvent.type(await screen.findByRole('combobox'), 'stu')
-    await vi.waitFor(() => expect(screen.getByText('Stuti Rai')).toBeInTheDocument())
-    const list = options()
-    expect(list[0]).toBe('StudentsAcademics')
-    expect(list).toContain('Student accountsFinance')
-    expect(list).toContain('Admit a student')
-    expect(list.indexOf('Admit a student')).toBeLessThan(list.indexOf('Stuti RaiGrade 4 · No. 12'))
+  it('opens from the dock circle, a button named Search and never a tab', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <SearchCircle />
+        <GlobalSearch />
+      </>,
+    )
+    const circle = screen.getByRole('button', { name: 'Search' })
+    expect(circle).not.toHaveAttribute('role', 'tab')
+    await user.click(circle)
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
   })
 
-  it('goes to the chosen row with Enter and remembers a record for next time', async () => {
-    state.records = { students: [{ key: 'student:s1', kind: 'student', title: 'Stuti Rai', href: '/academics/students/s1' }], staff: [], invoices: [], loading: false }
+  it('opens from openSearch() with nothing to return to (Today\'s pull-down)', async () => {
     render(<GlobalSearch />)
-    act(() => useGlobalSearch.getState().setOpen(true))
-    const input = await screen.findByRole('combobox')
-    await userEvent.type(input, 'stuti')
-    await vi.waitFor(() => expect(screen.getByText('Stuti Rai')).toBeInTheDocument())
-    await userEvent.keyboard('{Enter}')
+    act(() => openSearch())
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+    act(() => closeSearch())
+  })
+
+  it('is a full-height sheet with a plain Cancel on a phone', async () => {
+    state.layout = 'phone-portrait'
+    const user = userEvent.setup()
+    await openWithKeys()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(useSearchStore.getState().open).toBe(false)
+  })
+})
+
+describe('before typing: never an empty box', () => {
+  it('offers the role\'s usual jobs, Needs you in sentences and Recently opened as name buttons', async () => {
+    state.needs = [{ key: 'need:x', kind: 'page', title: '2 classes haven’t taken attendance', detail: 'Academics', href: '/academics/classrooms' }]
+    localStorage.setItem('edforge-search-recent:school-1', JSON.stringify([student('s1', 'Aarav Sharma')]))
+    const user = userEvent.setup()
+    const dialog = await openWithKeys()
+    const jobs = within(dialog).getByRole('group', { name: 'Your usual jobs' })
+    expect(within(jobs).getAllByRole('button').map((b) => b.textContent)).toEqual(['Admit a student', 'Bill students', 'Approve leave'])
+    expect(within(dialog).getByRole('listbox', { name: 'Needs you' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('option', { name: '2 classes haven’t taken attendance' })).toBeInTheDocument()
+    const recent = within(dialog).getByRole('group', { name: 'Recently opened' })
+    await user.click(within(recent).getByRole('button', { name: 'Aarav Sharma' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/academics/students/s1' })
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    act(() => useGlobalSearch.getState().setOpen(true))
-    expect(await screen.findByText('Recent')).toBeInTheDocument()
-    expect(screen.getByText('Stuti Rai')).toBeInTheDocument()
   })
 
-  it('teaches what it finds with one example at a time until a word is typed', async () => {
-    render(<GlobalSearch />)
-    act(() => useGlobalSearch.getState().setOpen(true))
-    const input = await screen.findByRole('combobox')
-    expect(screen.getByText('Try')).toBeInTheDocument()
-    expect(screen.getByText('a student’s name')).toBeInTheDocument()
-    await userEvent.type(input, 'a')
-    expect(screen.queryByText('a student’s name')).toBeNull()
+  it('drops a job the person may not do', async () => {
+    state.hidden = ['action-invoices']
+    const dialog = await openWithKeys()
+    expect(within(within(dialog).getByRole('group', { name: 'Your usual jobs' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Admit a student', 'Approve leave', 'Take a payment'])
   })
 
-  it('says plainly when nothing matches', async () => {
-    render(<GlobalSearch />)
-    act(() => useGlobalSearch.getState().setOpen(true))
-    await userEvent.type(await screen.findByRole('combobox'), 'zzqx')
-    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Nothing called “zzqx” at Scoggins Middle School. Try a name, a student number or an invoice number.'))
+  it('a Needs you sentence opens with the keyboard', async () => {
+    state.needs = [{ key: 'need:x', kind: 'page', title: '3 invoices are waiting to be sent', detail: 'Finance', href: '/finance/invoices' }]
+    await openWithKeys()
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' })
+    expect(combobox().getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: '3 invoices are waiting to be sent' }).id)
+    fireEvent.keyDown(combobox(), { key: 'Enter' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/finance/invoices' })
+  })
+})
+
+describe('typed', () => {
+  it('groups results in everyday words, at most three a group, then Show all', async () => {
+    state.records = records([
+      { source: 'student', hits: [student('s1', 'Aarav Sharma'), student('s2', 'Aarati Tamang'), student('s3', 'Aarohi Karki')], more: true, total: 5 },
+      { source: 'staff', hits: [{ key: 'staff:t1', kind: 'staff', title: 'Aarati Poudel', detail: 'Nepali teacher', href: '/people/staff/t1', person: {} }], more: false },
+    ])
+    const dialog = await openWithKeys()
+    await typeIn('aa')
+    const list = within(dialog).getByRole('listbox', { name: 'Results' })
+    expect(within(list).getByRole('group', { name: 'Students' })).toBeInTheDocument()
+    expect(within(list).getByRole('group', { name: 'Staff' })).toBeInTheDocument()
+    expect(within(list).getByRole('option', { name: 'Show all 5 students' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('4 results')
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' })
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' })
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' })
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' })
+    fireEvent.keyDown(combobox(), { key: 'Enter' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/students?q=aa' })
   })
 
-  it('never offers a place the sidebar hides', async () => {
-    state.hidden = ['students']
-    render(<GlobalSearch />)
-    act(() => useGlobalSearch.getState().setOpen(true))
-    await userEvent.type(await screen.findByRole('combobox'), 'students')
-    expect(screen.queryByText('Academics')).toBeNull()
+  it('bolds the typed letters and Enter opens the first row', async () => {
+    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma')], more: false }])
+    await openWithKeys()
+    await typeIn('aar')
+    expect(screen.getByText('Aar', { selector: 'b' })).toBeInTheDocument()
+    fireEvent.keyDown(combobox(), { key: 'Enter' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/academics/students/s1' })
+    expect(JSON.parse(localStorage.getItem('edforge-search-recent:school-1')!)[0].title).toBe('Aarav Sharma')
   })
 
-  it('gives a parent the portal, not the school modules or staff actions', async () => {
+  it('the picked row opens up with its next step as the one filled button and Open beside it; Tab reaches them', async () => {
+    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma', { next: { label: 'Take payment', href: '/finance/payments/record?studentId=s1' } })], more: false }])
+    await openWithKeys()
+    const user = await typeIn('aarav')
+    expect(screen.queryByRole('button', { name: 'Take payment' })).toBeNull()
+    fireEvent.keyDown(combobox(), { key: 'ArrowDown' })
+    const option = screen.getByRole('option', { name: 'Aarav Sharma' })
+    expect(option).toHaveAttribute('aria-selected', 'true')
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Take payment' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Take payment' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/finance/payments/record?studentId=s1' })
+  })
+
+  it('says what it understood in the heading: a payment from a student', async () => {
+    state.records = records([{ source: 'student', hits: [student('s1', 'Aarav Sharma')], more: false }])
+    await openWithKeys()
+    await typeIn('pay aarav')
+    expect(state.understood).toEqual({ kind: 'pay', term: 'aarav' })
+    expect(screen.getByRole('group', { name: 'Take a payment from…' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Things to do' })).toBeNull()
+  })
+
+  it('finds things to do, pages and settings on the first key', async () => {
+    await openWithKeys()
+    await typeIn('bill')
+    expect(screen.getByRole('group', { name: 'Things to do' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Bill students' })).toBeInTheDocument()
+  })
+
+  it('says plainly when nothing is found', async () => {
+    await openWithKeys()
+    await typeIn('zzzq')
+    expect(screen.getByText('Nothing called “zzzq”.', { selector: 'div' })).toBeInTheDocument()
+    expect(screen.getByText('Check the spelling, or try a student number or an invoice number.')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing called “zzzq”.')
+  })
+
+  it('when people can\'t be read, says so once and offers Try again', async () => {
+    const retry = vi.fn()
+    state.records = records([], { failed: true, retry })
+    const user = userEvent.setup()
+    await openWithKeys()
+    await typeIn('aa')
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t search people just now.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retry).toHaveBeenCalled()
+  })
+
+  it('offline, searches only what is on the device', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    await openWithKeys()
+    await typeIn('aa')
+    expect(screen.getByText('No internet, so this searches only what is on this device.')).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+})
+
+describe('it starts from where you are (S-3)', () => {
+  it('on Invoices it starts "In invoices"; × or Backspace in the empty field searches everything', async () => {
+    state.path = '/finance/invoices'
+    const user = userEvent.setup()
+    const dialog = await openWithKeys()
+    expect(within(dialog).getByText('In invoices')).toBeInTheDocument()
+    await user.click(combobox())
+    await user.keyboard('{Backspace}')
+    expect(within(dialog).queryByText('In invoices')).toBeNull()
+  })
+
+  it('a page can publish the person it shows, with what you can do for them', async () => {
+    act(() => useSearchStore.setState({ published: { kind: 'record', label: 'For Aarav Sharma', jobs: [{ id: 'pay', label: 'Take a payment', href: '/finance/payments/record?studentId=s1', icon: (() => null) as never, detail: 'Owes NPR 4,500' }] } }))
+    const dialog = await openWithKeys()
+    expect(within(dialog).getByText('For Aarav Sharma')).toBeInTheDocument()
+    expect(within(dialog).getByRole('option', { name: 'Take a payment' })).toBeInTheDocument()
+    await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Search everything' }))
+    expect(within(dialog).queryByText('For Aarav Sharma')).toBeNull()
+  })
+})
+
+describe('permissions', () => {
+  it('a parent searches only the portal: no jobs, no staff pages', async () => {
     state.user = PARENT
-    render(<GlobalSearch />)
-    act(() => useGlobalSearch.getState().setOpen(true))
-    await userEvent.type(await screen.findByRole('combobox'), 'fee')
-    expect(options().some((o) => o?.startsWith('Fee'))).toBe(true)
-    await userEvent.clear(screen.getByRole('combobox'))
-    await userEvent.type(screen.getByRole('combobox'), 'admit')
-    expect(screen.queryByText('Admit a student')).toBeNull()
+    const dialog = await openWithKeys()
+    expect(within(dialog).queryByRole('group', { name: 'Your usual jobs' })).toBeNull()
+    await typeIn('student')
+    expect(screen.queryByRole('option', { name: /^Students/ })).toBeNull()
+  })
+})
+
+describe('copy', () => {
+  it('has every search string in English and Nepali', () => {
+    const keys = (o: object, p = ''): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]))
+    expect(keys((ne as { search: object }).search).sort()).toEqual(keys((en as { search: object }).search).sort())
+  })
+
+  it('speaks Nepali in Nepali', async () => {
+    await initI18n().changeLanguage('ne')
+    try {
+      await openWithKeys('खोज')
+      expect(screen.getByRole('combobox', { name: 'विद्यार्थी, शिक्षक, बिल वा पेज खोज्नुहोस्' })).toBeInTheDocument()
+      expect(screen.getByRole('group', { name: 'तपाईंका सधैंका काम' })).toBeInTheDocument()
+    } finally {
+      await initI18n().changeLanguage('en')
+    }
+  })
+})
+
+describe('Reduce Motion', () => {
+  it('shows one still hint line', async () => {
+    const mm = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      const dialog = await openWithKeys()
+      expect(within(dialog).getByText('Try a name')).toBeInTheDocument()
+      await act(() => new Promise((r) => setTimeout(r, 50)))
+      expect(within(dialog).getByText('Try a name')).toBeInTheDocument()
+    } finally {
+      window.matchMedia = mm
+    }
   })
 })
