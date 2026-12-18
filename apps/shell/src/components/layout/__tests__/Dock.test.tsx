@@ -451,6 +451,19 @@ describe('Pushed', () => {
     expect(router.back).not.toHaveBeenCalled()
   })
 
+  it("on a touch iPad the head carries the way back, so a pushed screen's dock holds only its actions (kit dock() pushed)", () => {
+    at('/academics/classrooms/cls-1')
+    renderDock('ipad')
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    cleanup()
+    const take = vi.fn()
+    at('/academics/classrooms/cls-1')
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: '5 A', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take } })
+    renderDock('ipad')
+    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(take).toHaveBeenCalledOnce()
+  })
+
   it('a disabled action cannot be pressed', () => {
     const take = vi.fn()
     at('/academics/classrooms/cls-1')

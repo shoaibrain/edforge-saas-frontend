@@ -25,7 +25,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react'
-import { Avatar, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, type TopBarBack, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -38,9 +38,10 @@ import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { phonePersona } from '../../lib/phone-persona'
 import { hasModuleLevel, moduleOfPath } from '../../lib/persona-places'
+import { placeAt, pushedFor } from '../../lib/phone-dock'
 import { shortcutLabel } from '../../lib/sidebar-collapse'
 import type { SchoolRecord } from '../../services/tenant.service'
-import { useSearchAvailable } from './Dock'
+import { useGoBack, useSearchAvailable } from './Dock'
 import { Breadcrumbs } from './Breadcrumbs'
 import { SchoolChoiceList } from './SchoolSwitcher'
 import { AccountAvatarButton } from './AccountSheet'
@@ -376,15 +377,36 @@ function PhoneLandscapeBar({ chrome, showTabs }: { chrome: PhoneChrome | null; s
 }
 
 /**
+ * A pushed screen's way back on a tablet in the hand: the page's own words when its frame names them,
+ * else the place the route returns to (the dock's pushed level), in that place's name.
+ */
+function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefined {
+  const { t } = useTranslation('nav')
+  const pathname = usePathname()
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const persona = phonePersona(user, schoolId)
+  const parent = pushedFor(pathname, persona)
+  const goBack = useGoBack(parent)
+  const own = chrome?.chrome === 'pushed' ? chrome.pageBack : undefined
+  if (own) return own
+  if (!parent) return undefined
+  const place = placeAt(parent, persona)
+  return { label: place ? t(`phoneTabs.${place.labelKey}`) : parent === '/settings' ? t('settings') : t('dock.back'), onPress: goBack }
+}
+
+/**
  * iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle and
  * the screen's actions on the right. With `ipadAtRest` the head holds the actions from the first frame.
  */
-function TabletHead() {
+function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const ref = useRef<HTMLElement>(null)
   useShellScrollPart('bar', ref)
   const titled = useShellScroll((s) => s.titled)
   const published = usePublishedPageActions()
-  const atRest = !!published?.ipadAtRest
+  // A pushed screen's "‹ Students" holds the head at rest (kit `ipadHead()`: not .empty with a back).
+  const back = usePushedBack(chrome)
+  const atRest = !!published?.ipadAtRest || !!back
   const live = titled || atRest
   // The title stays centred, clear of the actions on its right: both sides give way by the actions' width (kit `fit()`).
   const acts = useRef<HTMLSpanElement>(null)
@@ -408,6 +430,7 @@ function TabletHead() {
         frost && 'ef-frost',
       )}
     >
+      {back && <BackPill back={back} className="relative z-[1] max-w-[30%]" />}
       <span
         aria-hidden="true"
         style={actsWidth ? { insetInline: `max(10rem, ${actsWidth + 36}px)` } : undefined}
@@ -540,7 +563,7 @@ export function TopBar({
 }) {
   if (kind === 'phone') return <PhonePortraitBar chrome={chrome} />
   if (kind === 'phone-landscape') return <PhoneLandscapeBar chrome={chrome} showTabs={showTabs} />
-  if (kind === 'ipad') return <TabletHead />
+  if (kind === 'ipad') return <TabletHead chrome={chrome} />
   return <WideBar sidebar={sidebar} />
 }
 
