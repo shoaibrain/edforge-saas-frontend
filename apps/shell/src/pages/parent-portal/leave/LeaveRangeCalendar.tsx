@@ -1,7 +1,8 @@
 /**
  * The child's school calendar with the asked days drawn on it (student leave,
- * gap 3). Days in the range are tint-filled; a closed day inside the range
- * stays hollow, because it isn't counted. One month at a time, in the school's
+ * gap 3). Days in the range are tint-soft with the first and last outlined; a
+ * closed day inside the range stays hollow, dashed and struck, because it isn't
+ * counted. One month at a time, in the school's
  * calendar (Bikram Sambat first, the AD day small beneath), with ‹ › to move.
  * The first press starts the range, the second ends it.
  */
@@ -93,28 +94,28 @@ export function LeaveRangeCalendar({
   const prev = shift(month, -1)
   const next = shift(month, 1)
   const nav = cn(
-    'grid h-11 w-11 flex-none place-items-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
+    'grid h-10 w-10 flex-none place-items-center rounded-full text-[rgb(var(--tint))] hover:bg-[rgb(var(--background-tertiary))]',
     focusRingInset,
   )
   const head = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7)
 
   return (
-    <div className="rounded-2xl bg-[rgb(var(--background-secondary))] p-2" role="group" aria-label={t('leave.calendarLabel', { month: monthName(month) })}>
+    <div className="rounded-xl border border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-1.5 pb-2 pt-1.5" role="group" aria-label={t('leave.calendarLabel', { month: monthName(month) })}>
       <div className="flex items-center justify-between gap-2">
         <button type="button" className={nav} aria-label={monthName(prev)} onClick={() => onMonthChange(prev)}>
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <p className="m-0 text-center text-base font-semibold text-[rgb(var(--text-primary))]">
+        <p className="m-0 text-center text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">
           {monthName(month)}
-          {adSpan && <span className="ms-1.5 text-sm font-normal text-[rgb(var(--text-secondary))]">{adSpan}</span>}
+          {adSpan && <span className="ms-1.5 text-phone-footnote font-normal text-[rgb(var(--text-tertiary))]">{adSpan}</span>}
         </p>
         <button type="button" className={nav} aria-label={monthName(next)} onClick={() => onMonthChange(next)}>
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
-      <div className="mt-1 grid grid-cols-7 text-center text-xs font-medium text-[rgb(var(--text-secondary))]" aria-hidden="true">
+      <div className="grid grid-cols-7 text-center text-xs font-semibold text-[rgb(var(--text-secondary))]" aria-hidden="true">
         {head.map((w) => (
-          <span key={w} className="py-1">
+          <span key={w} className="pb-1 pt-0.5">
             {weekdayName(w, language, 'short')}
           </span>
         ))}
@@ -123,7 +124,7 @@ export function LeaveRangeCalendar({
         {weeks.flat().map((cell) => {
           if (!cell.inMonth) {
             return (
-              <span key={cell.ad} aria-hidden="true" className="grid h-12 place-items-center text-sm text-[rgb(var(--text-tertiary))] opacity-60">
+              <span key={cell.ad} aria-hidden="true" className="grid min-h-11 place-items-center text-phone-subhead text-[rgb(var(--text-tertiary))]">
                 {n(cell.bs.day)}
               </span>
             )
@@ -133,6 +134,7 @@ export function LeaveRangeCalendar({
           const over = inRange && !!lastAllowed && cell.ad > lastAllowed
           const start = inRange && cell.ad === range!.from
           const end = inRange && cell.ad === range!.to
+          const hollow = inRange && (!!shut || over)
           const said = [
             `${weekdayName(cell.weekday, language)} ${n(cell.bs.day)} ${bs ? bsMonthName(cell.bs.month, language) : ''}`.trim(),
             shut ? shut.name ?? t('leave.schoolClosed') : null,
@@ -150,21 +152,29 @@ export function LeaveRangeCalendar({
               disabled={!onPick}
               onClick={() => onPick?.(cell.ad)}
               className={cn(
-                'relative flex h-12 flex-col items-center justify-center text-base tabular-nums disabled:cursor-default',
+                'relative flex min-h-11 flex-col items-center justify-center py-0.5 tabular-nums disabled:cursor-default',
                 focusRingInset,
-                inRange && !shut && !over && 'bg-[rgb(var(--tint))] font-semibold text-[rgb(var(--action-primary-fg))]',
-                inRange && (shut || over) && 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--text-secondary))]',
-                !inRange && shut && 'text-[rgb(var(--text-tertiary))]',
-                !inRange && !shut && 'text-[rgb(var(--text-primary))]',
-                over && 'line-through',
-                start && 'rounded-s-full',
-                end && 'rounded-e-full',
-                !inRange && 'rounded-full',
-                cell.ad === today && !inRange && 'font-semibold text-[rgb(var(--tint-ink))]',
+                inRange && !hollow && 'bg-[rgb(var(--tint-soft))]',
+                hollow && 'rounded-[10px] outline-dashed outline-[1.5px] -outline-offset-[3px] outline-[rgb(var(--border-primary))]',
+                start && !hollow && 'rounded-s-[10px] shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
+                end && !hollow && 'rounded-e-[10px] shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
               )}
             >
-              <span>{n(cell.bs.day)}</span>
-              {bs && <small className={cn('text-xs leading-none', inRange && !shut && !over ? 'opacity-80' : 'text-[rgb(var(--text-tertiary))]')}>{n(Number(cell.ad.slice(8, 10)))}</small>}
+              <b
+                className={cn(
+                  'text-phone-subhead leading-5',
+                  inRange && !hollow ? 'font-semibold text-[rgb(var(--tint-ink))]' : shut || hollow ? 'font-normal text-[rgb(var(--text-secondary))]' : 'font-medium text-[rgb(var(--text-primary))]',
+                  cell.ad === today && 'underline decoration-2 underline-offset-[3px]',
+                )}
+              >
+                {n(cell.bs.day)}
+              </b>
+              {bs && (
+                <small className={cn('text-2xs leading-3.5', inRange && !hollow ? 'text-[rgb(var(--tint-ink))]' : hollow ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-tertiary))]')}>
+                  {n(Number(cell.ad.slice(8, 10)))}
+                </small>
+              )}
+              {hollow && <span aria-hidden="true" className="absolute inset-x-[22%] top-1/2 h-[1.5px] -rotate-[24deg] bg-[rgb(var(--text-tertiary))]" />}
             </button>
           )
         })}

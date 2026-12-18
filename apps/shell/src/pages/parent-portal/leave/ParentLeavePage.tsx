@@ -12,8 +12,9 @@ import { useFeatureSwitches } from '@edforge/api-client/features'
 import { enqueueSave, registerSaveHandler } from '@edforge/api-client/save-queue'
 import { isCode } from '@edforge/api-client/errors'
 import { askStudentLeave, type StudentLeave } from '@edforge/api-client/school-life'
-import { Button, EmptyState, ErrorState, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, StatusWord, useHigToast, useOnlineStatus } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, GroupedListSkeleton, ListRow, MobilePageFrame, StatusWord, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
+import { LabelledGroup } from '../../../components/LabelledGroup'
 import { useSchoolConfiguration, useSettings, useShell } from '../../../lib/shell-context'
 import { usePortalCalendarDates } from '../../../hooks/usePortalCalendarDates'
 import { usePortalCurrentAcademicYear } from '../../../hooks/usePortalCurrentAcademicYear'
@@ -24,7 +25,7 @@ import { useParentPortal } from '../ParentPortalLayout'
 import { GUARDIAN_DAYS_AHEAD, GUARDIAN_DAYS_BACK, leaveSpan, type ClosedDays } from './leave-days'
 import { LeaveAskSheet, type LeaveAskDraft } from './LeaveAskSheet'
 import { LeaveDetailSheet } from './LeaveDetailSheet'
-import { leaveStatusWord, shortDay } from './leave-words'
+import { leaveRangeWords, leaveStatusWord, shortDay } from './leave-words'
 
 const LEAVE_ASK_KIND = 'student-leave.ask'
 
@@ -54,10 +55,10 @@ function useLeaveAskQueue() {
 export default function ParentLeavePage() {
   const { activeChild } = useParentPortal()
   if (!activeChild) return <NoActiveChild />
-  return <ParentLeave key={activeChild.studentId} studentId={activeChild.studentId} firstName={activeChild.firstName} childSchoolId={activeChild.schoolId} />
+  return <ParentLeave key={activeChild.studentId} studentId={activeChild.studentId} firstName={activeChild.firstName} childSchoolId={activeChild.schoolId} gradeLevel={activeChild.gradeLevel} />
 }
 
-function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: string; firstName: string; childSchoolId: string }) {
+function ParentLeave({ studentId, firstName, childSchoolId, gradeLevel }: { studentId: string; firstName: string; childSchoolId: string; gradeLevel?: string }) {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const toast = useHigToast()
@@ -92,7 +93,7 @@ function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: strin
 
   const n = (v: number) => localDigits(String(v), language)
   const day = (iso: string) => shortDay(iso, language)
-  const rangeOf = (l: StudentLeave) => (l.fromDate === l.toDate ? day(l.fromDate) : t('leave.range', { from: day(l.fromDate), to: day(l.toDate) }))
+  const rangeOf = (l: StudentLeave) => leaveRangeWords(l.fromDate, l.toDate, { bs: false, language, join: (from, to) => t('leave.range', { from, to }) }).primary
   const daysOf = (l: StudentLeave) => leaveSpan(l.fromDate, l.toDate, schoolDays, closed).schoolDays
 
   const items = list.data ?? []
@@ -119,7 +120,16 @@ function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: strin
   }
 
   const title = t('leave.pageTitle', { name: firstName })
+  const gradeLine = gradeLevel ? t('leave.grade', { grade: gradeLevel }) : null
   const back = { label: t('leave.back'), href: '/parent-portal' }
+  const subOf = (l: StudentLeave, count: number) => {
+    const asked = l.requestedAt.slice(0, 10)
+    const parts = [t('leave.rowSub', { count, n: n(count) })]
+    if (l.status === 'pending') parts.push(asked === today ? t('leave.rowAskedToday') : t('leave.rowAsked', { when: day(asked) }), t('leave.rowDecides'))
+    if (l.status === 'approved') parts.push(t('leave.rowApproved'))
+    if (l.status === 'rejected') parts.push(t('leave.rowRejected'))
+    return parts.join(' · ')
+  }
   const row = (l: StudentLeave) => {
     const word = leaveStatusWord(l, t)
     const count = daysOf(l)
@@ -127,14 +137,19 @@ function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: strin
       <ListRow
         key={l.leaveId}
         title={`${t(`leave.kinds.${l.category}`)} · ${rangeOf(l)}`}
-        subtitle={t('leave.rowSub', { count, n: n(count) })}
+        subtitle={subOf(l, count)}
         badge={<StatusWord tone={word.tone} label={word.label} />}
         onPress={() => setOpenId(l.leaveId)}
       />
     )
   }
-  const askButton = (
-    <Button variant={items.length ? 'outline' : 'primary'} className="min-h-11 self-start" onClick={() => setAsking({})}>
+  const askButton = items.length ? (
+    <Button variant="ghost" className="min-h-11 self-start px-3 text-[rgb(var(--tint))]" onClick={() => setAsking({})}>
+      <Plus className="h-4 w-4" aria-hidden="true" />
+      {t('leave.askButton')}
+    </Button>
+  ) : (
+    <Button className="min-h-11 self-start" onClick={() => setAsking({})}>
       <Plus className="h-4 w-4" aria-hidden="true" />
       {t('leave.askButton')}
     </Button>
@@ -151,12 +166,12 @@ function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: strin
     body = <EmptyState icon={<CalendarDays aria-hidden="true" />} title={t('leave.emptyTitle', { name: firstName })} description={t('leave.emptyBody', { name: firstName })} action={askButton} />
   } else {
     body = (
-      <div className="flex flex-col gap-6">
-        <p className="ef-display m-0 text-xl text-[rgb(var(--text-primary))]">
+      <div className="flex flex-col gap-5">
+        <p className="m-0 mx-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">
           {awayDays ? t('leave.lead', { count: awayDays, n: n(awayDays), name: firstName }) : t('leave.leadNone', { name: firstName })}
         </p>
-        {coming.length > 0 && <GroupedList header={t('leave.comingUp')}>{coming.map(row)}</GroupedList>}
-        {earlier.length > 0 && <GroupedList header={t('leave.earlier')}>{earlier.map(row)}</GroupedList>}
+        {coming.length > 0 && <LabelledGroup label={t('leave.comingUp')}>{coming.map(row)}</LabelledGroup>}
+        {earlier.length > 0 && <LabelledGroup label={t('leave.earlier')}>{earlier.map(row)}</LabelledGroup>}
         {askButton}
       </div>
     )
@@ -169,12 +184,17 @@ function ParentLeave({ studentId, firstName, childSchoolId }: { studentId: strin
         chrome="pushed"
         back={back}
         desktopHeader={
-          <div className="mx-auto w-full max-w-2xl px-6 pt-6">
+          <div className="w-full max-w-2xl px-6 pt-6">
             <h1 className="ef-display m-0 text-3xl text-[rgb(var(--text-primary))]">{title}</h1>
+            {gradeLine && <p className="m-0 mt-1 text-phone-subhead text-[rgb(var(--text-secondary))]">{gradeLine}</p>}
           </div>
         }
       >
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 pb-6 pt-2 md:px-6 md:pt-4">{body}</div>
+        <div className="flex w-full max-w-2xl flex-col gap-6 pb-6 pt-2 md:px-6 md:pt-4">
+          {/* The frame adds "· class teacher <name>" here; the parent's student read has no class teacher yet (gap, #2200). */}
+          {gradeLine && <p className="m-0 mx-1 text-phone-subhead text-[rgb(var(--text-secondary))] hidden phone:block">{gradeLine}</p>}
+          {body}
+        </div>
       </MobilePageFrame>
       {asking && (
         <LeaveAskSheet

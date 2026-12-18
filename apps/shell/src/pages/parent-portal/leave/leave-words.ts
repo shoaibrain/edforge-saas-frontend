@@ -22,3 +22,28 @@ export function leaveStatusWord(leave: Pick<StudentLeave, 'status'>, t: T): { to
 export function shortDay(iso: string, language: string): string {
   return `${weekdayName(new Date(`${iso}T00:00:00Z`).getUTCDay(), language)} ${formatSchoolDate(iso, 'monthDay', { language })}`
 }
+
+const adShort = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+
+/**
+ * The asked days the way the frame says them: "Thursday 9 to Sunday 12 Poush",
+ * the month once when both ends share it, and (Bikram Sambat schools) the
+ * Gregorian days after it, "Dec 24–27".
+ */
+export function leaveRangeWords(from: string, to: string, opts: { bs: boolean; language: string; join: (from: string, to: string) => string }): { primary: string; secondary: string | null } {
+  const { bs, language } = opts
+  const weekday = (iso: string) => weekdayName(new Date(`${iso}T00:00:00Z`).getUTCDay(), language)
+  const md = (iso: string) => formatSchoolDate(iso, 'monthDay', { language })
+  const monthWord = (text: string) => text.split(' ').filter((w) => !/^[\d०-९]+$/.test(w)).join(' ')
+  const dayWord = (text: string) => text.split(' ').filter((w) => /^[\d०-९]+$/.test(w)).join(' ')
+  const a = md(from)
+  const b = md(to)
+  const primary = from === to ? `${weekday(from)} ${a}` : opts.join(`${weekday(from)} ${monthWord(a) === monthWord(b) ? dayWord(a) : a}`, `${weekday(to)} ${b}`)
+  if (!bs) return { primary, secondary: null }
+  const am = adShort(from, { month: 'short' })
+  const bm = adShort(to, { month: 'short' })
+  const ad = (iso: string) => adShort(iso, { day: 'numeric' })
+  const secondary = from === to ? `${am} ${ad(from)}` : am === bm ? `${am} ${ad(from)}–${ad(to)}` : `${am} ${ad(from)}–${bm} ${ad(to)}`
+  return { primary, secondary }
+}

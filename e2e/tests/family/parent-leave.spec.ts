@@ -68,7 +68,7 @@ test.describe('a family asks for a child’s leave', () => {
     const posted = await mockLeave(page)
     await page.goto('/parent-portal/leave')
     await expect(page.getByRole('heading', { level: 1, name: 'Aarav’s leave' })).toBeVisible()
-    await expect(page.getByText('Aarav has been away 1 school day this term, on approved leave.')).toBeVisible()
+    await expect(page.getByText('Away 1 school day this term, on approved leave.')).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('leave-list.png'), fullPage: true })
 
     await page.getByRole('button', { name: 'Ask for leave' }).click()
@@ -90,7 +90,9 @@ test.describe('a family asks for a child’s leave', () => {
     await page.getByRole('button', { name: /Family/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Aarav’s leave' })
     await expect(sheet.getByText('“Sunday is the Social studies paper. Thursday is fine.”')).toBeVisible()
-    await page.screenshot({ path: testInfo.outputPath('leave-rejected.png'), fullPage: true })
+    await expect(sheet.getByRole('button', { name: 'Ask again' })).toBeInViewport()
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: testInfo.outputPath('leave-rejected.png') })
     await expect(sheet.getByRole('button', { name: 'Ask again' })).toBeVisible()
   })
 
@@ -109,7 +111,7 @@ test.describe('a family asks for leave on a phone @phone', () => {
     await page.clock.setFixedTime(new Date('2026-12-16T03:00:00Z'))
     await mockLeave(page)
     await page.goto('/parent-portal/leave')
-    await expect(page.getByText('Aarav has been away 1 school day this term, on approved leave.')).toBeVisible()
+    await expect(page.getByText('Away 1 school day this term, on approved leave.')).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('leave-list-phone.png') })
     await page.getByRole('button', { name: 'Ask for leave' }).click()
     const sheet = page.getByRole('dialog', { name: 'Ask for leave' })
