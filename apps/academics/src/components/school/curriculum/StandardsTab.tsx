@@ -46,7 +46,7 @@ type View = 'standards' | 'courses'
 type Dialog = 'import' | 'move' | 'framework' | null
 type StandardsCourse = CourseResponseDto & CourseStandardIds
 
-const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
+const GO = 'text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 function seg(on: boolean): string {
   return cn(
@@ -380,7 +380,7 @@ export function StandardsTab() {
 function Empty({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
+      <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]" aria-hidden="true">
         {icon}
       </span>
       <p className="font-semibold text-[rgb(var(--text-primary))]">{title}</p>

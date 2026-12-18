@@ -105,6 +105,7 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
+const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -498,8 +499,11 @@ const schoolsRoute = createRoute({
   component: SchoolsPage,
 })
 
-const devRoutes = DesignSystemDevPage
-  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })]
+const devRoutes = DesignSystemDevPage && FreshDevPage
+  ? [
+      createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage }),
+      createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage }),
+    ]
   : []
 const streamKitDevRoutes = StreamKitDevPage
   ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/stream', component: StreamKitDevPage })]
@@ -840,7 +844,7 @@ function PortalPageError({ error, reset }: ErrorComponentProps) {
         </div>
         {import.meta.env.DEV && error && (
           <details className="mt-6 text-left p-4 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]">
-            <summary className="text-xs text-[rgb(var(--text-tertiary))] cursor-pointer">{t('developerInfo')}</summary>
+            <summary className="text-xs text-[rgb(var(--text-secondary))] cursor-pointer">{t('developerInfo')}</summary>
             <pre className="mt-2 p-3 rounded-lg bg-[rgb(var(--background-secondary))] text-xs text-[rgb(var(--state-danger-fg))] font-mono overflow-x-auto max-h-40">
               {error.message}
               {'\n\n'}

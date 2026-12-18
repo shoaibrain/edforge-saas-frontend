@@ -41,11 +41,13 @@ function listOf(items: string[], language: string | undefined): string {
   }
 }
 
-export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, onRecordLeave, menu }: {
+export function ProfileHeader({ row, schoolName, today, onFact, factLeads, onLoginAction, onRecordLeave, menu }: {
   row: PersonRow
   schoolName?: string
   today: string
   onFact?: (fact: keyof Readiness) => void
+  /** Whether a fact's card leads anywhere for this viewer; one that doesn't is plain text, not a dead button. */
+  factLeads?: (fact: keyof Readiness) => boolean
   /** Give login or send the invite again, from the login card. */
   onLoginAction?: () => void
   onRecordLeave?: () => void
@@ -137,7 +139,7 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
             )
             return (
               <li key={k} className="flex min-h-14 items-center gap-3 rounded-xl bg-[rgb(var(--background-secondary)/0.85)] px-3.5 py-2.5">
-                {!done && !loginAct && onFact ? (
+                {!done && !loginAct && onFact && (factLeads?.(k) ?? true) ? (
                   <button type="button" onClick={() => onFact(k)} className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left hover:underline', FOCUS)}>{body}</button>
                 ) : (
                   <span className="flex min-w-0 flex-1 items-center gap-3">{body}</span>
