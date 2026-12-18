@@ -6,7 +6,7 @@
 import { useId, useState } from 'react'
 import { Laptop, Smartphone, Tablet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, StatusBadge } from '@edforge/ui'
+import { Button, StatusWord } from '@edforge/ui'
 import type { DeviceGroup } from '@/lib/settings/security'
 import { useDeviceGroupName } from './useDeviceName'
 import { useWhen } from './useWhen'
@@ -31,7 +31,7 @@ function DeviceGroupRow({ group, onSignOut, busy }: { group: DeviceGroup; onSign
         </span>
       </span>
       {group.isCurrent ? (
-        <StatusBadge tone="success">{t('security.page.thisDevice')}</StatusBadge>
+        <StatusWord tone="success" label={t('security.page.thisDevice')} />
       ) : (
         <Button variant="outline" size="sm" onClick={() => onSignOut(group)} disabled={busy} aria-label={t('security.page.signOutDevice', { device: name })}>
           {t('security.signOutConfirm')}
