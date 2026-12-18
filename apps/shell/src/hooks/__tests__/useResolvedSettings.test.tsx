@@ -27,3 +27,20 @@ describe('useResolvedSettings time zone', () => {
     expect(result.current.timezone).toBe(SYSTEM_DEFAULTS.timezone)
   })
 })
+
+describe('useResolvedSettings currency', () => {
+  it("marks the tenant's own currency as configured", () => {
+    const { result } = renderHook(() =>
+      useResolvedSettings({
+        workspaceSettings: { defaultCurrency: 'NPR' } as WorkspaceSettings['regional'],
+        activeSchool: null,
+      }),
+    )
+    expect(result.current).toMatchObject({ currency: 'NPR', currencyConfigured: true })
+  })
+
+  it('marks the display fallback as not configured, so no write sends it', () => {
+    const { result } = renderHook(() => useResolvedSettings({ workspaceSettings: null, activeSchool: null }))
+    expect(result.current).toMatchObject({ currency: SYSTEM_DEFAULTS.currency, currencyConfigured: false })
+  })
+})

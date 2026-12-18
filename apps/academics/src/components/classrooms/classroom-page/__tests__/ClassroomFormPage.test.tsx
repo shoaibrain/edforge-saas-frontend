@@ -24,7 +24,10 @@ vi.mock('@edforge/abac', async () => ({
   useAcadFlag: (flag: string) => flags[flag] ?? false,
   useResourcePermissions: () => ({ view: true, create: canCreate, edit: true, delete: canDelete }),
 }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  Link: ({ children, to }: { children: React.ReactNode; to?: string }) => <a href={to}>{children}</a>,
+}))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
 }))

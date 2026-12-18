@@ -134,10 +134,6 @@ export function fullName(p: { firstName: string; middleName?: string; lastName: 
   return [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ')
 }
 
-export function initials(p: { firstName: string; lastName: string }): string {
-  return `${p.firstName.trim().charAt(0)}${p.lastName.trim().charAt(0)}`.toUpperCase()
-}
-
 export function normalizeName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ')
 }

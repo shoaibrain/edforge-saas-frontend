@@ -78,7 +78,6 @@ vi.mock('../../../../hooks/useEnrollments', () => ({
   useWithdrawStudent: () => ({ mutate: withdraw, isPending: false }),
   useUpdateStudentEnrollment: () => ({ mutate: updateEnrollment, isPending: false }),
 }))
-vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
 vi.mock('../../../students/cells/GuardianCell', () => ({ GuardianCell: ({ guardians }: { guardians?: { firstName: string; lastName: string }[] }) => <span>{guardians?.[0] ? `${guardians[0].firstName} ${guardians[0].lastName}` : 'No guardian'}</span> }))
 vi.mock('../../../../lib/school/classrooms', async (orig) => ({ ...(await orig<object>()), downloadCsv: (...a: unknown[]) => downloadCsv(...a) }))
 
