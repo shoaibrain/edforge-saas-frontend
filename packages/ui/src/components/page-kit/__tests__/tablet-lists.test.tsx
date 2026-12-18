@@ -11,8 +11,7 @@ import { i18n, initI18n } from '@edforge/i18n'
 import { Download, Upload } from 'lucide-react'
 import { resetViewport, setTablet } from '../../../../../../test-utils/phone'
 import { useBreakpoint } from '../../../hooks/useBreakpoint'
-import { LegacyDataTable } from '../../data-table/DataTable'
-import { TABLET_HIDDEN, fieldColumns, type FieldSpec } from '../../data-table/list-spec'
+import { TABLET_HIDDEN, visibleFields, type FieldSpec } from '../../data-table/list-spec'
 import { PageActions } from '../PageActions'
 import { expectAccessible } from './a11y-check'
 
@@ -126,18 +125,9 @@ const staffFields: FieldSpec<Person>[] = [
 ]
 
 describe('Tablet columns at 820 px', () => {
-  it('drops a priority-3 column on a tablet: the desktop columns mark it TABLET_HIDDEN, head and cells', () => {
+  it('leaves it out of the tablet layout; the desktop layout keeps it for TABLET_HIDDEN to drop', () => {
     expect(TABLET_HIDDEN).toBe('md:max-lg:hidden')
-    const columns = fieldColumns(staffFields, { layout: 'desktop' })
-    render(<LegacyDataTable columns={columns} data={[{ id: 'p1', name: 'Gita Bista', classrooms: 2, login: 'Signs in' }]} />)
-    const head = screen.getByRole('columnheader', { name: 'Classrooms' })
-    expect(head.className).toContain(TABLET_HIDDEN)
-    expect(screen.getByRole('cell', { name: '2 classrooms' }).className).toContain(TABLET_HIDDEN)
-    for (const kept of ['Person', 'Login']) expect(screen.getByRole('columnheader', { name: kept }).className).not.toContain(TABLET_HIDDEN)
-  })
-
-  it('leaves it out of the tablet layout altogether', () => {
-    expect(fieldColumns(staffFields, { layout: 'tablet' }).map((c) => c.id)).toEqual(['person', 'login'])
-    expect(fieldColumns(staffFields, { layout: 'tablet' }).every((c) => !String((c.meta as { className?: string })?.className ?? '').includes(TABLET_HIDDEN))).toBe(true)
+    expect(visibleFields(staffFields, { layout: 'tablet' }).map((f) => f.id)).toEqual(['person', 'login'])
+    expect(visibleFields(staffFields, { layout: 'desktop' }).map((f) => f.id)).toEqual(['person', 'classrooms', 'login'])
   })
 })

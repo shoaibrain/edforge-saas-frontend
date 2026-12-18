@@ -6,7 +6,7 @@ import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BellRing, CalendarDays, Info, Plus, Star, Tag, Users } from 'lucide-react'
 import { weekdayName } from '@edforge/date-utils'
-import { BellRibbon, Button, FormStep, IconChip, InlineAlert, Switch, StatusBadge, cn, focusRing, isBreak } from '@edforge/ui'
+import { BellRibbon, Button, FormStep, IconChip, InlineAlert, Switch, StatusWord, cn, focusRing, isBreak } from '@edforge/ui'
 import { Input, Select, type InputProps } from '@edforge/ui/forms'
 import type { PeriodType } from '@edforge/types/scheduling'
 import { schedulingErrorKey } from '@/lib/scheduling/errors'
@@ -169,7 +169,7 @@ function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
       )}
       {!graded && (
         <p className="m-0 flex items-start gap-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
-          <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--crayon-blue))]" />
+          <Info aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--area-finance-mark))]" />
           {f('hoursAfterGrades')}
         </p>
       )}
@@ -177,7 +177,7 @@ function NameStep({ form, text }: Pick<StepsProps, 'form' | 'text'>) {
       {!graded &&
         (self?.isDefault ? (
           <span className="self-start">
-            <StatusBadge tone="neutral">{f('isDefault')}</StatusBadge>
+            <StatusWord tone="neutral" label={f('isDefault')} />
           </span>
         ) : (
           <div className="flex min-h-11 items-center gap-3 border-t border-[rgb(var(--border-secondary))] pt-3">
