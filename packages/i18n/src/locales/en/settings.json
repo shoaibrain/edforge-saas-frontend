@@ -822,7 +822,7 @@
       "website": "Website",
       "groupsSub": "Put schools together for shared reports, like a cluster in one valley.",
       "find": "Find a school",
-      "findPlaceholder": "Find a school, code or {{local}}",
+      "findPlaceholder": "Find a school",
       "noMatch": "No schools match.",
       "empty": "No schools yet.",
       "emptySub": "Add the first school with New school.",

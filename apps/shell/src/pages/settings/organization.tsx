@@ -32,7 +32,7 @@ import { ArchivedSchools } from '@/components/settings/ArchivedSchools'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
 import { DeleteDistrictDialog } from '@/components/settings/DeleteDistrictDialog'
 import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSplit } from '@/components/settings/SettingsShared'
-import { organizationSheet, type OrgRow } from '@/components/settings/organization-spec'
+import { ORG_STATUSES, organizationSheet, type OrgRow } from '@/components/settings/organization-spec'
 import { PhoneOrganization } from './phone/PhoneOrganization'
 
 export default function OrganizationSettingsPage() {
@@ -61,7 +61,6 @@ function DesktopOrganization() {
   const districts = groups.map((g) => ({ value: g.id ?? NO_DISTRICT, label: g.id ? g.name : t(labels.noLocal) }))
   const sheet = organizationSheet({
     t,
-    local,
     localLabel: t(labels.local),
     districts,
     move: (r) => (
@@ -95,7 +94,7 @@ function DesktopOrganization() {
   const { rows, groupHeads, counts } = useMemo(() => {
     const out: OrgRow[] = []
     const heads: RowGroup[] = []
-    const tally: Record<string, number> = { '': 0 }
+    const tally: Record<string, number> = Object.fromEntries(['', ...ORG_STATUSES].map((k) => [k, 0]))
     for (const g of groups) {
       const all = g.schools.map((s) => ({ id: s.id, name: s.name, school: schoolById.get(s.id), leaId: g.id, leaName: g.id ? g.name : null }))
       for (const r of all) {

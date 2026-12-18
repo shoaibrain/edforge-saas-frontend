@@ -24,7 +24,7 @@ function Face({ name }: { name: string }) {
   )
 }
 
-export function organizationSheet({ t, local, localLabel, districts, move }: { t: Translate; local: string; localLabel: string; districts: readonly SheetChoice[]; move: (row: OrgRow) => ReactNode }): TableSheet<OrgRow> {
+export function organizationSheet({ t, localLabel, districts, move }: { t: Translate; localLabel: string; districts: readonly SheetChoice[]; move: (row: OrgRow) => ReactNode }): TableSheet<OrgRow> {
   const status = (r: OrgRow) => (r.school ? <StatusWord tone={SCHOOL_STATUS_TONE[r.school.status] ?? 'neutral'} label={t(`organization.page.statuses.${r.school.status}`)} /> : '—')
   return {
     id: 'settings.organization.admin',
@@ -48,7 +48,7 @@ export function organizationSheet({ t, local, localLabel, districts, move }: { t
     ],
     phone: { face: (r) => <Face name={r.name} />, title: (r) => r.name, sub: (r) => r.leaName ?? undefined, value: status },
     card: { who: (r) => <Who face={<Face name={r.name} />} name={r.name} sub={r.school?.code} />, foot: status },
-    search: { placeholder: t('organization.page.findPlaceholder', { local }), label: t('organization.page.find') },
+    search: { placeholder: t('organization.page.findPlaceholder'), label: t('organization.page.find') },
     presets: {
       key: 'status',
       all: t('organization.page.all'),
