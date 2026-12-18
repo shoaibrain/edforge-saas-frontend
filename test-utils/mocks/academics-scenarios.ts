@@ -49,6 +49,7 @@ import {
   movements,
   resultCardDtos,
   rosterDto,
+  schoolCalendar,
   sectionAttendanceDto,
   sectionDto,
   sectionsSummary,
@@ -194,6 +195,10 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
       return HttpResponse.json({ success: true, date: REVIEW_TODAY, schoolId: REVIEW_IDS.schoolId, sectionId: body.sectionId, totalProcessed: n, recordsCreated: n, recordsUpdated: 0, errors: [] })
     }),
     http.get(`${A}/attendance/overview`, () => HttpResponse.json(attendanceOverview(school))),
+    http.get(`${A}/attendance/school-calendar`, ({ request }) => {
+      const url = new URL(request.url)
+      return HttpResponse.json(schoolCalendar(url.searchParams.get('from') ?? REVIEW_TODAY, url.searchParams.get('to') ?? REVIEW_TODAY))
+    }),
     http.get(`${A}/attendance/summary`, ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('view') === 'backlog' ? backlog() : dailySummary(school))),
     http.get(`${A}/dashboard/overview`, () => {
       const byGrade: Record<string, number> = {}
@@ -388,7 +393,7 @@ interface ScreenSpec {
 export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   'academics-overview-overview': {
     states: GENERIC,
-    note: 'The road to the exam reads the exam list and the sections and attendance summaries. Papers without a setter and unprinted admit cards have no endpoint yet (PaperSetter and AdmitCard extensions), so those blockers are not served.',
+    note: 'The road to the exam reads the exam list, the school calendar and the day\'s attendance overview. Papers without a setter (EX-6), unprinted admit cards (EX-8), a marks deadline, the marking window and enrollment applications have no read yet, so those are not served.',
   },
   'academics-students-list': { states: GENERIC },
   'academics-students-record': {

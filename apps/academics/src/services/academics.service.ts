@@ -11,7 +11,6 @@ import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
 import type {
-  AttendanceBacklogResponseDto,
   AttendanceResponseDto,
   AttendanceMetricsTotalsDto,
   ContactListPageDto,
@@ -40,8 +39,6 @@ import type {
   GuardianDirectoryQueryDto,
   GuardianLinkResultDto,
   AttendancePolicy,
-  CalendarBlockListItemDto,
-  CalendarBlockListResponseDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -1314,16 +1311,6 @@ export interface DailyAttendanceSummary
 export type StudentAttendanceSummary = StudentAttendanceSummaryDto
 
 /**
- * #1628 R4B-4: the past school days (the school's `attendanceBacklogDays`)
- * with the classrooms that owed attendance and have none.
- * GET /academics/attendance/summary?schoolId=&view=backlog
- * A 503 ATTENDANCE_BACKLOG_UNAVAILABLE means the window could not be read.
- */
-export async function getAttendanceBacklog(schoolId: string, signal?: AbortSignal): Promise<AttendanceBacklogResponseDto> {
-  return apiGet<AttendanceBacklogResponseDto>('/academics/attendance/summary', { schoolId, view: 'backlog' }, { signal })
-}
-
-/**
  * Get daily attendance summary for a school
  * GET /academics/attendance/summary?schoolId=&date=
  */
@@ -2119,21 +2106,6 @@ export async function getCalendarDays(
   return result.items ?? []
 }
 
-/**
- * The school calendar's named blocks (events, closures, exam weeks) that touch
- * a range, first page only: the Academics overview lists the next few.
- * GET /calendar-blocks?schoolId&from&to
- */
-export async function getCalendarBlocks(
-  schoolId: string,
-  from: string,
-  to: string,
-  signal?: AbortSignal,
-): Promise<CalendarBlockListItemDto[]> {
-  const res = await apiGet<CalendarBlockListResponseDto>('/calendar-blocks', { schoolId, from, to, limit: 50 }, { signal })
-  return res.items ?? []
-}
-
 // ============================================================================
 // ATTENDANCE ALERTS (Sprint 5)
 // ============================================================================
@@ -2195,32 +2167,6 @@ export interface AttendanceOverviewResponse {
   dayOfWeekPattern: Record<string, { avgRate: number; avgAbsent: number }>
   /** ACAD-7.B07: attendance by each student's own grade and by weekday, when the server sends it. */
   breakdowns?: AttendanceBreakdownsDto
-}
-
-/**
- * Get students with attendance below threshold
- * GET /academics/attendance/alerts?schoolId=&academicYearId=&threshold=&startDate=&endDate=
- */
-export async function getAttendanceAlerts(
-  schoolId: string,
-  academicYearId: string,
-  threshold: number = 90,
-  startDate: string,
-  endDate: string,
-): Promise<AttendanceAlertsResult> {
-  if (DEBUG) console.debug('[Academics Service] getAttendanceAlerts', { threshold, academicYearId })
-  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount?: number } | AttendanceAlert[]>(
-    '/academics/attendance/alerts',
-    { schoolId, academicYearId, threshold, startDate, endDate },
-  )
-  if (Array.isArray(res)) return { alerts: res }
-  return { alerts: res.alerts, totalAtRiskCount: res.totalAtRiskCount }
-}
-
-/** The listed students, and how many are below the threshold in all when the list is capped. */
-export interface AttendanceAlertsResult {
-  alerts: AttendanceAlert[]
-  totalAtRiskCount?: number
 }
 
 export interface StudentAttendanceTrend {
