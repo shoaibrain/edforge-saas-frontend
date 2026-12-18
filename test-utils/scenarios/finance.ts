@@ -515,8 +515,9 @@ export const financeScenarios: Record<string, RequestHandler[]> = {
     offline: none,
   }),
 
-  // Payment plan of Aayushma Mangsir: `approval` is the plan proposed and waiting for the principal, `agreed` the approved one.
-  ...screen('accounts-payment-plan', { default: A, approval: () => withPlan(A(), NAMED_INDEX.aayushma, 'waiting'), agreed: () => withPlan(A(), NAMED_INDEX.aayushma, 'agreed'), error: none, offline: none, loading: none }),
+  // Payment plan of Aayushma Mangsir. `approval` is the same account seen by an accountant or vice principal (who works the plan
+  // out and passes it on: the server has no plan approval yet), `agreed` the plan in effect.
+  ...screen('accounts-payment-plan', { default: A, approval: A, agreed: () => withPlan(A(), NAMED_INDEX.aayushma, 'agreed'), error: none, offline: none, loading: none }),
 
   ...screen('accounts-credit-note', { default: A, confirm: A, error: none, offline: none }),
 

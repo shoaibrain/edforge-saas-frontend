@@ -1154,7 +1154,7 @@
         "loading": "finance-accounts-payment-plan:loading"
       },
       "task": "F-7",
-      "route": "/finance/agreements/create"
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000011/plan/new"
     },
     "finance-accounts-credit-note": {
       "status": "not built yet",
