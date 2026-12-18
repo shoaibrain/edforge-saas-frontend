@@ -60,6 +60,12 @@ function leaveStatusTone(status: string): StatusWordTone {
   }
 }
 
+const STATUS_ORDER = ['pending', 'approved', 'in_progress', 'completed', 'rejected', 'cancelled']
+function statusRank(status: string): number {
+  const i = STATUS_ORDER.indexOf(status)
+  return i === -1 ? STATUS_ORDER.length : i
+}
+
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   annual: 'Annual',
   sick: 'Sick',
@@ -133,7 +139,7 @@ export function LeaveManagement({
   const [modalOpen, setModalOpen] = useState(false)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
-  const rows: LeaveRequestResponseDto[] = requests ?? []
+  const rows = useMemo<LeaveRequestResponseDto[]>(() => requests ?? [], [requests])
 
   // Leave balance summary
   const leaveSummary = useMemo(() => {
@@ -192,7 +198,7 @@ export function LeaveManagement({
   const datesOf = (r: LeaveRequestResponseDto) => (r.startDate === r.endDate ? formatDate(r.startDate) : `${formatDate(r.startDate)} — ${formatDate(r.endDate)}`)
   const all = t('quickFilters.all')
 
-  const statuses = useMemo(() => Array.from(new Set(rows.map((r) => r.status))).sort(), [rows])
+  const statuses = useMemo(() => Array.from(new Set(rows.map((r) => r.status))).sort((a, b) => statusRank(a) - statusRank(b)), [rows])
   const types = useMemo(() => Array.from(new Set(rows.map((r) => r.leaveType))).sort(), [rows])
 
   const actions = (r: LeaveRequestResponseDto) => {
