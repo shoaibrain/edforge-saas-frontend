@@ -47,15 +47,12 @@ export {
 export {
   Skeleton,
   SkeletonStatus,
-  SkeletonText,
   SkeletonAvatar,
-  SkeletonCard,
-  SkeletonTable,
-  SkeletonList,
-  SkeletonListItem,
-  SkeletonStatsCard,
-  SkeletonPageHeader,
-  SkeletonModuleOverview,
+  SkeletonTitle,
+  SkeletonFigure,
+  SkeletonRow,
+  SkeletonRows,
+  SkeletonLine,
 } from './components/Skeleton'
 export { Tooltip } from './components/Tooltip'
 export { FieldLockTooltip, type FieldLockTooltipProps } from './components/FieldLockTooltip'
@@ -137,11 +134,21 @@ export {
 } from './components/forms'
 export {
   EmptyState,
+  EmptyLine,
+  EmptyListShape,
   ErrorState,
+  RouteError,
+  NoAccess,
   InlineAlert,
   LoadingState,
+  Loaded,
+  LOADING_DELAY_MS,
   type EmptyStateProps,
+  type EmptyLineProps,
+  type EmptyListShapeProps,
   type ErrorStateProps,
+  type RouteErrorProps,
+  type NoAccessProps,
   type InlineAlertProps,
   type InlineAlertVariant,
   type LoadingStateProps,
@@ -464,7 +471,7 @@ export {
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
-export { useBreakpoint, useIsPhone, useIsPhonePortrait, type Breakpoint } from './hooks/useBreakpoint'
+export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
 export {
   useShellScroll,
   useShellScrollOwner,
@@ -525,6 +532,9 @@ export * from './components/hig'
 // FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
 export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
+
+// Attendance by faces (RollCall RC-1..RC-8)
+export * from './components/attendance'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'

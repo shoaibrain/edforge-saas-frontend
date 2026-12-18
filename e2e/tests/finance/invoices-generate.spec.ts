@@ -109,7 +109,7 @@ test.describe('Bill students on a 375 px phone', () => {
   test.use({ role: 'Accountant', viewport: { width: 375, height: 812 } })
 
   test('months in two rows, no app dock over the bill bar, its hint whole @phone', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'phone-portrait', 'phone held upright only')
+    test.skip(testInfo.project.name !== 'phone-portrait', 'pins its own 375 × 812 viewport, so it runs once')
     test.setTimeout(60_000)
     await mockFinanceApi(page)
     await page.goto('/finance/invoices/generate')

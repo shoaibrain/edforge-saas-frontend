@@ -6,8 +6,8 @@
 // row carries today's figures; a tap makes it the active school and opens its
 // Academics. On a tablet and a desktop /schools is the wide hub with two or
 // more schools (e2e/tests/schools.spec.ts) and This school with one, never
-// Settings › Organization (S12-01). Runs on the phone-portrait and
-// phone-landscape projects; the desktop check runs where the viewport is wide.
+// Settings › Organization (S12-01). Runs on every phone project,
+// upright or on its side; the desktop check runs where the viewport is wide.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
