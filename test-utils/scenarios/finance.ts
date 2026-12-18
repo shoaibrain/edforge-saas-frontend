@@ -470,6 +470,8 @@ const withFamilyBilling = (w: ReviewWorld, familyId: string) => w.students.filte
 
 export const financeScenarios: Record<string, RequestHandler[]> = {
   ...screen('overview-home', { default: A, empty: () => freshSchool(A()), loading: none, error: none, offline: none, big }),
+  // Only the year summary fails or is held; the page keeps its jobs and the connection stays, as the frame draws.
+  'finance-overview-home:error': [http.get(`${fin}/dashboard/summary`, () => HttpResponse.json(errorBody(), { status: 500 }))],
 
   // Counter: `student` is a student already picked; `paid` and `duplicate` follow the 9:41 receipt for the Sharma family
   // (Aditi still owes, so a second payment inside ten minutes warns). `empty` is a school where nobody owes anything.
