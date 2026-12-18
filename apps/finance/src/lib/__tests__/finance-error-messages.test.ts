@@ -15,6 +15,14 @@ describe('finance error messages', () => {
     expect(financeErrorMessage(refusal('IDENTITY_UNAVAILABLE'), t)).toBe('T:financeErrors.identityUnavailable')
   })
 
+  it("reads the school-currency refusals (#2212) in plain words", () => {
+    const t = (k: string) => `T:${k}`
+    const unknown = Object.assign(new Error('x'), { response: { status: 503, data: { code: 'TENANT_CURRENCY_UNKNOWN', message: 'raw' } } })
+    expect(financeErrorMessage(unknown, t)).toBe('T:financeErrors.tenantCurrencyUnknown')
+    expect(financeErrorMessage(refusal('TENANT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.tenantCurrencyMismatch')
+    expect(financeErrorMessage(refusal('PAYMENT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.paymentCurrencyMismatch')
+  })
+
   it('leaves an unlisted code, or no code, to the server message', () => {
     expect(financeErrorMessage(refusal('SOMETHING_ELSE'), (k) => k)).toBeNull()
     expect(financeErrorMessage(new Error('network'), (k) => k)).toBeNull()

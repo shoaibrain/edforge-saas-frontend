@@ -24,7 +24,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => h.approver }))
 vi.mock('@edforge/config/school-context-channel', () => ({
-  getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  getSchoolContext: () => ({ resolvedSettings: { currency: 'NPR', timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
 vi.mock('../../../hooks', () => ({ useUpdateStudent: () => ({ mutateAsync: h.updateStudent }) }))

@@ -63,6 +63,9 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   DUE_DATE_REQUIRED: 'financeErrors.dueDateRequired',
   INVALID_TARGET_KIND: 'financeErrors.invalidTargetKind',
   PAYMENT_REFUND_PREVIOUS_BALANCE_UNSUPPORTED: 'financeErrors.refundPreviousBalanceUnsupported',
+  TENANT_CURRENCY_UNKNOWN: 'financeErrors.tenantCurrencyUnknown',
+  TENANT_CURRENCY_MISMATCH: 'financeErrors.tenantCurrencyMismatch',
+  PAYMENT_CURRENCY_MISMATCH: 'financeErrors.paymentCurrencyMismatch',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */

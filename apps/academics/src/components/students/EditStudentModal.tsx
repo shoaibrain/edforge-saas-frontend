@@ -189,7 +189,7 @@ export function EditStudentModal({
   useEffect(() => onSchoolChange((ctx) => setRegional(ctx.resolvedSettings)), [])
   const today = schoolToday(regional?.timezone)
   // Refusal amounts read in the person's language (#473): Nepali digits under ne.
-  const currencySettings = useMemo(() => ({ ...SYSTEM_DEFAULTS, currency: 'NPR', ...regional }), [regional])
+  const currencySettings = useMemo(() => ({ ...SYSTEM_DEFAULTS, ...regional }), [regional])
   const { formatWhole } = useCurrency(currencySettings, { platformLanguage: i18n.language })
   // FIN-6.6: one Idempotency-Key per previous-balance request. A retry of the
   // same body reuses it; an edited body gets a new key (the PUT sets an
