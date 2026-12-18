@@ -93,6 +93,14 @@ const NOW = '2026-12-06T04:00:00.000Z'
 /** The fixture's today: Sunday 21 Mangsir 2083. Tests that read ages or "today" pin the clock to it. */
 export const PARITY_TODAY = '2026-12-06'
 
+/**
+ * A leaver: Grade 4 A's enrolment (the section's `currentEnrollment`) still
+ * counts one pupil who has left, as the server's does until the roster is
+ * tidied. Students and the Classes facts line both say the enrolled 272, so
+ * figure parity fails if any surface sums classroom enrolment instead.
+ */
+export const PARITY_LEAVERS: ReadonlyArray<readonly [string, number]> = [['Grade 4 A', 1]]
+
 /** Students per grade (sums to enrolled). */
 export const PARITY_GRADE_COUNTS: ReadonlyArray<readonly [string, number]> = PARITY_CLASSROOMS.map(([room, n]) => [room.replace(' A', ''), n])
 

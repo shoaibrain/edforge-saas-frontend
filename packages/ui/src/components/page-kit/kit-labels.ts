@@ -18,6 +18,7 @@ export function useKitText() {
       toFix: t('pageKit.toFix', { defaultValue: 'To fix' }),
       toFixNone: t('pageKit.toFixNone', { defaultValue: 'Nothing to fix' }),
       more: t('pageKit.more', { defaultValue: 'More' }),
+      notMarked: t('pageKit.scale.notMarked', { defaultValue: 'Not marked' }),
     }),
     [t, lang],
   )

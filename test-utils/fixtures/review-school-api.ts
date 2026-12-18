@@ -309,10 +309,12 @@ export function dailySummary(school: ReviewSchool): DailyAttendanceSummaryDto {
   const marked = school.sections.filter((s) => s.marked)
   const recorded = marked.reduce((a, s) => a + s.students, 0)
   const present = marked.reduce((a, s) => a + (s.present ?? 0), 0)
+  // The day counts enrolled students: a leaver stays in its section's enrolment but not here.
+  const enrolled = school.students.filter((st) => st.state !== 'left').length
   return {
     date: REVIEW_TODAY,
     schoolId,
-    totalStudents: school.students.length,
+    totalStudents: enrolled,
     totalRecorded: recorded,
     present,
     absent: recorded - present,
@@ -321,7 +323,7 @@ export function dailySummary(school: ReviewSchool): DailyAttendanceSummaryDto {
     halfDay: 0,
     remote: 0,
     attendanceRate: recorded ? Math.round((present / recorded) * 1000) / 10 : null,
-    expectedStudents: school.students.length,
+    expectedStudents: enrolled,
     recordedStudents: recorded,
     dayState: recorded ? 'recorded' : 'unmarked',
   }

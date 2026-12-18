@@ -5,7 +5,7 @@
  * school gets the line and its two actions instead of the board.
  */
 import { Bell } from 'lucide-react'
-import { Button, Figure, Register, useIsPhone, type RegisterCell, type RegisterColumn, type RegisterRow } from '@edforge/ui'
+import { Button, Figure, Register, useIsPhone, useKitText, type RegisterCell, type RegisterColumn, type RegisterRow } from '@edforge/ui'
 import { localDigits } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { gradeRank, gradeWord, sectionLetter, type ClassRow } from '../school/classes/classes-model'
@@ -40,6 +40,7 @@ export function AttendanceToday({ rows, open, closedName, asOf, canRemind, remin
   const num = (n: number) => localDigits(formatNumber(n), lang)
   const digits = (s: string) => localDigits(s, lang)
   const phone = useIsPhone()
+  const kit = useKitText()
 
   if (!open) {
     return (
@@ -65,10 +66,14 @@ export function AttendanceToday({ rows, open, closedName, asOf, canRemind, remin
     <>
       <Figure name="classroomsDue" value={due.length}>
         <Figure name="classesMarked" value={`${due.length - waiting.length}/${due.length}`}>
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{t(k('count'), { marked: num(due.length - waiting.length), total: num(due.length) })}</b>
+          {due.length === 0 ? (
+            <span className="text-[rgb(var(--text-secondary))]">{kit.notMarked}</span>
+          ) : (
+            <b className="font-semibold text-[rgb(var(--text-primary))]">{t(k('count'), { marked: num(due.length - waiting.length), total: num(due.length) })}</b>
+          )}
         </Figure>
-      </Figure>{' '}
-      {t(k('marked'))}
+      </Figure>
+      {due.length > 0 && ` ${t(k('marked'))}`}
       {waitingText && ` ${waitingText}`}
       {asOf && (
         <>

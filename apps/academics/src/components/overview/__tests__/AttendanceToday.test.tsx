@@ -47,6 +47,15 @@ describe('Attendance today on a large school (the review big state)', () => {
     expect(onSeeWaiting).toHaveBeenCalled()
   })
 
+  it('with no classes to mark yet it says Not marked, never "0 of 0 classes marked"', () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ ...row(i, false), today: null }))
+    render(<AttendanceToday rows={rows} open asOf={null} canRemind={false} reminded={new Set()} onRemind={vi.fn()} onSeeWaiting={vi.fn()} />)
+    const figure = screen.getByTestId('figure-classesMarked')
+    expect(figure).toHaveTextContent('Not marked')
+    expect(figure.closest('p')).not.toHaveTextContent(/0 of 0|classes marked/)
+    expect(figure).toHaveAttribute('data-value', '0/0')
+  })
+
   it('says the school is closed instead of drawing a register', () => {
     render(<AttendanceToday rows={[row(0, false)]} open={false} closedName="Tamu Lhosar" asOf={null} canRemind={false} reminded={new Set()} onRemind={vi.fn()} onSeeWaiting={vi.fn()} />)
     expect(screen.getByText('No school today: Tamu Lhosar.')).toBeInTheDocument()

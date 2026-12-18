@@ -21,6 +21,7 @@ import {
   PARITY_CLASSROOMS,
   PARITY_IDS,
   PARITY_INVOICES,
+  PARITY_LEAVERS,
   PARITY_PAYMENTS,
   PARITY_STAFF,
   PARITY_STUDENTS,
@@ -120,7 +121,8 @@ function sectionRow(r: LargeRoom, size: ScaleSize) {
     sectionNumber: r.sectionNumber,
     courseId: r.courseId,
     primaryTeacherId: r.primaryTeacherId,
-    currentEnrollment: r.students,
+    // The section's enrolment still holds the parity school's leaver; enrolled figures must not sum it.
+    currentEnrollment: r.students + (size === 'parity' ? (PARITY_LEAVERS.find(([room]) => room === r.name)?.[1] ?? 0) : 0),
     maxEnrollment: 35,
     isActive: true,
     status: 'active',

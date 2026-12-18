@@ -34,6 +34,7 @@ export { OverviewPanel, OverviewLinks, type OverviewPanelProps, type OverviewLin
 export { ScaleStrip, scaleCounts, SCALE_TILE_LIMIT, SCALE_ABSENT_FLAG, type ScaleRoom, type ScaleStripProps } from './ScaleStrip'
 export { FactsLine, type FactsLineProps, type FactsLineItem, type FactsLineDisclosure } from './FactsLine'
 export { Figure } from './Figure'
+export { useKitText } from './kit-labels'
 export { ChartFigure, ProgressBarChart, HorizontalBars, ColumnChart, type ChartFigureProps, type ChartTable, type ChartBar, type ChartTone, type ProgressBarChartProps } from './Charts'
 export { figureAttrs, type FigureName } from './figure-attrs'
 export { Register, type RegisterProps, type RegisterRow, type RegisterCell, type RegisterColumn } from './Register'

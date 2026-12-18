@@ -226,7 +226,8 @@ function ClassesTable({ c }: { c: Classes }) {
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
   const due = rows.filter((r) => r.today !== null).length
-  const students = rows.reduce((s, r) => s + r.students, 0)
+  // Enrolled students, as Students counts them: a classroom's enrolment can still hold a leaver.
+  const students = data.enrolled
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
 
@@ -239,10 +240,15 @@ function ClassesTable({ c }: { c: Classes }) {
         </div>
       )}
       <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
-        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.sections', { count: rows.length })} ·{' '}
-        <Figure name="students" value={students}>
-          {n(students)} {t('classes.facts.students', { count: students })}
-        </Figure>
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.sections', { count: rows.length })}
+        {students !== null && (
+          <>
+            {' · '}
+            <Figure name="students" value={students}>
+              {n(students)} {t('classes.facts.students', { count: students })}
+            </Figure>
+          </>
+        )}
         {!counselor && dayKnown && (
           <>
             {' · '}

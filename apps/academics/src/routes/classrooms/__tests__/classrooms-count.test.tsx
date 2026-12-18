@@ -1,7 +1,8 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * T-11: the Classes facts line counts what the list shows: the review
- * school's 13 grades, 18 sections and 438 students, and the two sections
+ * school's 13 grades and 18 sections, its 435 enrolled students (the
+ * sections' enrolment still holds 3 leavers: 438), and the two sections
  * (4 B, 7 B) whose attendance is not in today.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -54,7 +55,8 @@ describe('Classes count line', () => {
     )
     await screen.findByRole('grid', { name: 'Classes' })
     const facts = screen.getByText('grades', { exact: false }).closest('p')
-    expect(facts?.textContent?.replace(/\s+/g, ' ')).toMatch(/^13 grades · 18 sections · 438 students · 2 not marked today/)
+    expect(facts?.textContent?.replace(/\s+/g, ' ')).toMatch(/^13 grades · 18 sections · 435 students · 2 not marked today/)
+    expect(screen.getByTestId('figure-students')).toHaveAttribute('data-value', '435')
     vi.useRealTimers()
   })
 })

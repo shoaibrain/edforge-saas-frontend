@@ -67,6 +67,8 @@ export interface PhoneClasses {
   mode?: AttendanceMode
   /** When the day's overview was read: the "As of" time (G-3). */
   dayReadAt?: number | null
+  /** The school's enrolled students as the day's overview counts them (leavers left out); null while unknown. */
+  enrolled: number | null
   /** The day's summary by grade (present, absent, and how many are marked when the server counts it), when known. */
   byGrade: Record<string, GradeTally> | undefined
   staffId: string | null
@@ -172,6 +174,7 @@ export function usePhoneClasses(): PhoneClasses {
     mode,
     dayReadAt: day ? overview.dataUpdatedAt || null : null,
     byGrade: day?.todaySummary?.byGradeLevel,
+    enrolled: day?.todaySummary?.totalStudents ?? null,
     staffId,
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
