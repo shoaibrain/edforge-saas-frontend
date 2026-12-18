@@ -107,6 +107,7 @@ const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => impor
 const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
+const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/request')) : null
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
@@ -508,6 +509,7 @@ const devRoutes = [
   // FS-13: the Students fixture through the table kit, held next to the review's Students table.
   ...(TableDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/table', component: TableDevPage })] : []),
   ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
+  ...(TwoPersonRequestDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/request', component: TwoPersonRequestDevPage })] : []),
   ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
   ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
 ]
