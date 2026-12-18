@@ -11,9 +11,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { BookOpen, ListChecks } from 'lucide-react'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
-import { localDigits } from '@edforge/date-utils'
-import { Button, ErrorState, MobilePageFrame, OverviewLinks, PageHero, cn, focusRing, useIsPhone, type OverviewLink } from '@edforge/ui'
-import { NoCurrentAcademicYearEmptyState } from '../components/common'
+import { formatSchoolDate, localDigits } from '@edforge/date-utils'
+import { Button, ErrorState, OverviewLinks, cn, focusRing, useIsPhone, type OverviewLink } from '@edforge/ui'
+import { AcademicsPage, NoCurrentAcademicYearEmptyState } from '../components/common'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useAcademicsToday, type AcademicsToday } from '../hooks/useAcademicsToday'
 import { useAttendanceBacklog } from '../hooks/useAttendanceBacklog'
@@ -66,6 +66,7 @@ function SetUp({ data }: { data: AcademicsToday }) {
 
 export function OverviewToday() {
   const { k } = useBandText()
+  const { i18n } = useAcademicsI18n()
   const isPhone = useIsPhone()
   const schoolId = useActiveSchoolId() || ''
   const data = useAcademicsToday(schoolId)
@@ -105,22 +106,14 @@ export function OverviewToday() {
     </>
   )
 
-  if (isPhone) {
-    return (
-      <MobilePageFrame title={k('title')} chrome="root">
-        {data.can.courses && (
-          <div className="-mb-2 flex justify-end">
-            <CurriculumLink />
-          </div>
-        )}
-        {body}
-      </MobilePageFrame>
-    )
-  }
+  const sub = [formatSchoolDate(data.today, 'weekday', { language: i18n.language }), data.term?.name].filter(Boolean).join(' · ')
+  const curriculum = data.can.courses ? <CurriculumLink /> : undefined
   return (
-    <div data-page="academics-overview" className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
-      <PageHero variant="page" title={k('title')} menu={data.can.courses ? <CurriculumLink /> : undefined} className="pb-0 md:pb-0" />
-      {body}
-    </div>
+    <AcademicsPage title={k('title')} sub={sub} menu={isPhone ? undefined : curriculum}>
+      <div data-page="academics-overview" className="flex flex-col gap-4">
+        {isPhone && curriculum && <div className="-mb-2 flex justify-end">{curriculum}</div>}
+        {body}
+      </div>
+    </AcademicsPage>
   )
 }

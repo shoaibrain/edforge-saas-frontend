@@ -258,3 +258,34 @@ describe('the iPad head (FS-7)', () => {
     expect(head).toHaveClass('pointer-events-none', '-mb-10')
   })
 })
+
+describe("A root page's line and its one action (AC-02)", () => {
+  const take = vi.fn()
+  const chrome = { chrome: 'root' as const, title: 'Students', subtitle: '438 students · Second term', hideTabBar: false, primaryAction: { label: 'Admit', onPress: take } }
+
+  it('upright: the line sits under the large title and the action is the pill at the bar’s end', () => {
+    state.pathname = '/academics/students'
+    render(<TopBar kind="phone" chrome={chrome} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Students' })).toBeInTheDocument()
+    expect(screen.getByText('438 students · Second term')).toBeInTheDocument()
+    const pill = screen.getByRole('button', { name: 'Admit' })
+    expect(pill.closest('[data-top-bar]')).not.toBeNull()
+    fireEvent.click(pill)
+    expect(take).toHaveBeenCalledTimes(1)
+  })
+
+  it('on an iPad the head keeps its room and carries the action from the first frame', () => {
+    resetViewport()
+    render(<TopBar kind="ipad" chrome={{ title: 'Students', hideTabBar: false, primaryAction: { label: 'Admit', onPress: take } }} />)
+    const head = screen.getByRole('banner')
+    expect(head.className).not.toMatch(/-mb-10/)
+    expect(within(head).getByRole('button', { name: 'Admit' })).toBeEnabled()
+  })
+
+  it('on an iPad with no action the head takes no room at rest', () => {
+    resetViewport()
+    render(<TopBar kind="ipad" chrome={null} />)
+    expect(screen.getByRole('banner').className).toMatch(/-mb-10/)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})

@@ -74,8 +74,7 @@ export function ExamDetailPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-5 p-6">
-      <ExamHero ctx={ctx} exam={exam} data={data} abilities={abilities} teacher={scoped} draftCards={draftCards} withNg={stats?.withNg ?? null} onClosed={() => set({ tab: 'cards' })} />
+    <ExamHero ctx={ctx} exam={exam} data={data} abilities={abilities} teacher={scoped} draftCards={draftCards} withNg={stats?.withNg ?? null} onClosed={() => set({ tab: 'cards' })}>
       <Tabs
         aria-label={k('label')}
         value={tab}
@@ -103,6 +102,6 @@ export function ExamDetailPage() {
         {tab === 'marks' && <MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={mine} search={search} set={set} />}
         {tab === 'cards' && <ResultCardsTab ctx={ctx} exam={exam} abilities={abilities} search={search} set={set} />}
       </div>
-    </div>
+    </ExamHero>
   )
 }

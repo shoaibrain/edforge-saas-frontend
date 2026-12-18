@@ -20,7 +20,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { localDigits } from '@edforge/date-utils'
-import { PageHero, Tabs, useIsPhonePortrait } from '@edforge/ui'
+import { Tabs, useIsPhonePortrait } from '@edforge/ui'
+import { AcademicsPage } from '../../components/common'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
@@ -73,31 +74,24 @@ function CurriculumTabs() {
   const activeTabLabel = t(TABS.find((x) => x.id === activeTab)?.labelKey ?? 'curriculumModule.tabs.courses')
 
   return (
-    <div className="min-h-full bg-[rgb(var(--background-primary))]">
-      <div className="border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 pt-3 sm:px-6">
-        <PageHero
-          variant="page"
-          className="pb-1 md:pb-1"
-          back={{ label: t('curriculumModule.back'), href: '/academics', onClick: () => void navigate({ to: '/', search: {} as never }), everyWidth: true }}
-          title={t('school.curriculum.title')}
-          description={typeof activeCount === 'number' ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
-          primary={
-            activeTab === 'courses' && coursePerms.create
-              ? { label: t('curriculumModule.actions.addCourse'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/curriculum/create' }) }
-              : undefined
-          }
-        />
-        <Tabs
-          className="min-w-0 flex-1"
-          variant="line"
-          value={activeTab}
-          onChange={(v) => setActiveTab(v as CurriculumTab)}
-          tabs={tabItems}
-          aria-label={t('school.curriculum.title')}
-        />
-      </div>
+    <AcademicsPage
+      kind="pushed"
+      title={t('school.curriculum.title')}
+      sub={typeof activeCount === 'number' ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
+      back={{ label: t('curriculumModule.back'), href: '/academics', onPress: () => void navigate({ to: '/', search: {} as never }) }}
+      action={activeTab === 'courses' && coursePerms.create ? { label: t('curriculumModule.actions.addCourse'), icon: Plus, onPress: () => void navigate({ to: '/curriculum/create' }) } : undefined}
+      wide
+    >
+      <Tabs
+        className="min-w-0"
+        variant="line"
+        value={activeTab}
+        onChange={(v) => setActiveTab(v as CurriculumTab)}
+        tabs={tabItems}
+        aria-label={t('school.curriculum.title')}
+      />
 
-      <div className="min-h-128 p-6" role="tabpanel" aria-label={activeTabLabel}>
+      <div className="min-h-128 pt-6" role="tabpanel" aria-label={activeTabLabel}>
         <div key={activeTab}>
             {activeTab === 'courses' && (
               <TabErrorBoundary tabName={t('curriculumModule.tabs.courses')}>
@@ -116,6 +110,6 @@ function CurriculumTabs() {
             )}
         </div>
       </div>
-    </div>
+    </AcademicsPage>
   )
 }
