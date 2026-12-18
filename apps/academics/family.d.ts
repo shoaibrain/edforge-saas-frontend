@@ -9,3 +9,6 @@ export interface FamilyClassroomProps {
 
 declare const FamilyClassroom: ComponentType<FamilyClassroomProps>
 export default FamilyClassroom
+
+export declare const FamilyRecord: ComponentType<{ studentId: string; tab: 'results' | 'attendance' }>
+export declare const FamilySchedule: ComponentType<{ studentId: string }>
