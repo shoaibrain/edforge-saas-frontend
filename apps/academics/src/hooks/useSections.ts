@@ -161,7 +161,7 @@ export function getSectionTotalFromPages(
   data: InfiniteData<SectionListResponseDto> | undefined
 ): number | undefined {
   if (!data || data.pages.length === 0) return undefined
-  return data.pages[0].total
+  return data.pages[0]?.total
 }
 
 // ============================================================================
