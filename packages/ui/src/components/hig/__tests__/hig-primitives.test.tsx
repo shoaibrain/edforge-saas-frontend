@@ -307,6 +307,8 @@ describe('MobilePageFrame', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('sr-only')
     expect(container.querySelector('[data-top-bar]')).toHaveAttribute('data-titled', 'false')
+    // The head starts right under the bar, as the review's .rec does: no extra 12 on top.
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('pt-0')
   })
 
   it('lays the bar out as a grid so a long title moves over rather than truncating the back label (#1264)', () => {

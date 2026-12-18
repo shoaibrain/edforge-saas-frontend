@@ -313,8 +313,104 @@
     "show": "साइडबार देखाउनुहोस्"
   },
   "search": {
-    "label": "विद्यार्थी, अभिभावक, शिक्षक, कक्षा वा बिल खोज्नुहोस्",
-    "hint": "नाम, कक्षा वा फोन खोज्नुहोस्"
+    "label": "नाम खोज्नुहोस्",
+    "hint": "नाम खोज्नुहोस्",
+    "title": "खोज",
+    "examples": {
+      "name": "नाम",
+      "number": "विद्यार्थी नम्बर",
+      "teacher": "शिक्षक",
+      "invoice": "बिल नम्बर",
+      "job": "गर्ने काम",
+      "setting": "सेटिङ"
+    },
+    "cancel": "रद्द",
+    "none": "“{{query}}” नामको केही छैन।",
+    "number": "नं. {{number}}",
+    "invoice": "बिल",
+    "due": "{{amount}} बाँकी",
+    "group": {
+      "recent": "हालै खोलिएका",
+      "needs": "तपाईंलाई चाहिएको",
+      "student": "विद्यार्थी",
+      "contact": "अभिभावक",
+      "staff": "कर्मचारी",
+      "section": "कक्षा",
+      "invoice": "बिल",
+      "action": "गर्ने कामहरू",
+      "page": "जानुहोस्",
+      "setting": "सेटिङ",
+      "pay": "भुक्तानी लिनुहोस्…",
+      "invoiceNumber": "बिल {{number}}"
+    },
+    "action": {
+      "leave": "बिदा स्वीकृत",
+      "attendance": "हाजिरी लिनुहोस्",
+      "admit": "विद्यार्थी भर्ना",
+      "import": "विद्यार्थी आयात",
+      "classroom": "नयाँ कक्षा",
+      "exam": "परीक्षा बनाउनुहोस्",
+      "payment": "भुक्तानी लिनुहोस्",
+      "invoices": "बिल बनाउनुहोस्",
+      "event": "पात्रोमा थप्नुहोस्"
+    },
+    "module": {
+      "home": "आज",
+      "academics": "शैक्षिक",
+      "people": "मानिस",
+      "finance": "वित्त",
+      "calendar": "पात्रो",
+      "settings": "सेटिङ",
+      "home-student": "पोर्टल",
+      "home-parent": "पोर्टल"
+    },
+    "try": "{{example}} खोज्नुहोस्",
+    "clearScope": "सबैमा खोज्नुहोस्",
+    "scope": {
+      "student": "विद्यार्थीमा",
+      "staff": "कर्मचारीमा",
+      "invoice": "बिलमा"
+    },
+    "jobs": "तपाईंका सधैंका काम",
+    "results": "नतिजा",
+    "noneHelp": "हिज्जे जाँच्नुहोस्, वा विद्यार्थी नम्बर वा बिल नम्बर खोज्नुहोस्।",
+    "noneHelpPortal": "हिज्जे जाँच्नुहोस्, वा पेज वा सेटिङको नाम खोज्नुहोस्।",
+    "searching": "{{sources}} खोज्दै…",
+    "failed": "अहिले मानिस खोज्न सकिएन।",
+    "failedHelp": "काम र पेजहरू चल्छन्।",
+    "retry": "फेरि प्रयास",
+    "offline": "इन्टरनेट छैन, यो उपकरणमा भएको मात्र खोजिन्छ।",
+    "offlineHelp": "हालै खोलिएका र पेजहरू। अनलाइन हुँदा मानिस फर्कन्छन्।",
+    "count_one": "{{n}} नतिजा",
+    "count_other": "{{n}} नतिजा",
+    "open": "खोल्नुहोस्",
+    "late": "ढिला",
+    "showAll": "सबै {{what}}",
+    "showAllCount": "सबै {{n}} {{what}}",
+    "source": {
+      "student": "विद्यार्थी",
+      "contact": "अभिभावक",
+      "staff": "कर्मचारी",
+      "invoice": "बिल"
+    },
+    "next": {
+      "takePayment": "भुक्तानी लिनुहोस्"
+    },
+    "say": {
+      "payForm": "{{name}} भरिएको भुक्तानी फारम खुल्छ।"
+    },
+    "needs": {
+      "classesNotMarked_one": "{{n}} कक्षाको हाजिरी बाँकी",
+      "classesNotMarked_other": "{{n}} कक्षाको हाजिरी बाँकी",
+      "staffCantSignIn_one": "{{n}} कर्मचारी साइन इन गर्न सक्नुहुन्न",
+      "staffCantSignIn_other": "{{n}} कर्मचारी साइन इन गर्न सक्नुहुन्न",
+      "examsToPublish_one": "{{n}} परीक्षाको नतिजा प्रकाशन गर्न तयार",
+      "examsToPublish_other": "{{n}} परीक्षाको नतिजा प्रकाशन गर्न तयार",
+      "accountsOverdue30_one": "{{n}} खाता ३० दिनभन्दा ढिला",
+      "accountsOverdue30_other": "{{n}} खाता ३० दिनभन्दा ढिला",
+      "invoicesToIssue_one": "{{n}} बिल पठाउन बाँकी",
+      "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी"
+    }
   },
   "account": {
     "title": "तपाईंको खाता",
