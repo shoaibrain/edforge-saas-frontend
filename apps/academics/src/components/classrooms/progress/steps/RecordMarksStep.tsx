@@ -10,9 +10,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ArrowLeft, ClipboardPaste, Search } from 'lucide-react'
-import { Button, DateInput, Field, Input, RadioGroup, Select, Textarea, cn, ConfirmSheet } from '@edforge/ui'
+import { Button, DateInput, Field, Input, RadioGroup, Select, Textarea, cn, ConfirmSheet, Avatar } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
-import { UserAvatar } from '../../../common/UserAvatar'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { classroomTitle } from '../../../../lib/classroom-title'
 import { markSavedLine, type MarksAverage } from '../../../exams/detail/marks/saved-line'
@@ -314,7 +313,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
               return (
                 <div key={s.studentId} className="grid min-w-2xl grid-cols-[minmax(10rem,2fr)_10rem_5rem_4rem_10rem] items-center gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-2">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <UserAvatar userId={s.studentId} userName={s.name} size="sm" />
+                    <Avatar personKind="student" personId={s.studentId} name={s.name} size="xs" />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</span>
                       <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{s.number}</span>

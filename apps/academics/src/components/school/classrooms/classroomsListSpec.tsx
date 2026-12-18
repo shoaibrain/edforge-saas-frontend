@@ -9,8 +9,7 @@
  *   Today stay beside Quick look.
  */
 import type { FieldSpec, ListSpec } from '@edforge/ui'
-import { cn } from '@edforge/ui'
-import { UserAvatar } from '../../common/UserAvatar'
+import { cn, Avatar } from '@edforge/ui'
 import { TodayChip } from '../Chips'
 import { marksText, type ClassroomRow } from '../../../lib/school/classrooms'
 import { todayLabel } from '../../../lib/school/attendance'
@@ -68,7 +67,7 @@ export function classroomsListSpec(ctx: ClassroomsSpecContext): ListSpec<Classro
       value: (r) =>
         r.teacherName && r.teacherName !== '—' ? (
           <span className="flex min-w-0 items-center gap-2">
-            <UserAvatar userId={r.teacherId} role="staff" userName={r.teacherName} size="sm" />
+            <Avatar personKind="staff" personId={r.teacherId} name={r.teacherName} size="xs" />
             <span className="truncate font-medium text-[rgb(var(--text-primary))]">{r.teacherName}</span>
             {r.teacherLeft && (
               <span className="inline-flex shrink-0 items-center rounded bg-[rgb(var(--state-warning-bg))] px-1.5 py-0.5 text-2xs font-semibold text-[rgb(var(--state-warning-fg))]">

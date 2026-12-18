@@ -32,7 +32,7 @@ export default function StatusWordDevPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <p className="large-title m-0 mb-5 text-[rgb(var(--text-primary))]">StatusWord</p>
+      <h1 className="large-title m-0 mb-5 text-[rgb(var(--text-primary))]">StatusWord</h1>
       <div data-surface="" className="overflow-hidden rounded-[var(--radius-md)] bg-[rgb(var(--background-secondary))]">
         {rows.map((r) => (
           <div key={r.name} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">

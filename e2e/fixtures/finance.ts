@@ -774,6 +774,8 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     const id = new URL(route.request().url()).pathname.split('/').slice(-2)[0]
     const paid = opts.payments?.find((p) => p.id === id) ?? recordedPayment ?? payment()
     const apps = (paid.applications as Dict[] | undefined) ?? []
+    const targets = (paid.targets as Dict[] | undefined) ?? []
+    const oneTarget = targets.length === 1 ? targets[0] : undefined
     const lineItems = apps.length
       ? apps.map((a) => ({
           description:
@@ -789,8 +791,9 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
         paymentId: paid.id,
         invoiceNumber: apps.length ? `${apps.length} invoices` : 'INV-2082-0001',
         transactionId: paid.id,
-        studentName: 'Aarav Sharma',
-        studentId: 'stu-aarav',
+        // The payment's student, as the server's receipt names it; Aarav for a payment that names none.
+        studentName: (paid.studentName as string | undefined) ?? 'Aarav Sharma',
+        studentId: (paid.studentId as string | undefined) ?? (oneTarget?.studentId as string | undefined) ?? 'stu-aarav',
         schoolName: E2E_TENANT.schoolName,
         paidDate: String(paid.paidAt ?? NOW).slice(0, 10),
         amount: paid.amount,

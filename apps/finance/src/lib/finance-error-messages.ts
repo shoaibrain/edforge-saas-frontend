@@ -100,6 +100,13 @@ export function paidDateRefusal(err: unknown, t: (key: string) => string): strin
   return extractApiErrorCode(err) === 'PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF' ? financeErrorMessage(err, t) : null
 }
 
+const CURRENCY_CODES = new Set(['TENANT_CURRENCY_UNKNOWN', 'TENANT_CURRENCY_MISMATCH', 'PAYMENT_CURRENCY_MISMATCH'])
+
+/** A currency refusal (#2212) in plain words, for forms that otherwise keep the server's text. */
+export function currencyRefusal(err: unknown, t: (key: string) => string): string | null {
+  return CURRENCY_CODES.has(extractApiErrorCode(err) ?? '') ? financeErrorMessage(err, t) : null
+}
+
 /** Why one invoice of a cancel run was not cancelled, in plain words. */
 export function cancelRefusal(err: unknown, t: (key: string) => string): string {
   const known = financeErrorMessage(err, t)

@@ -81,7 +81,7 @@ export function GradebookPanel({
       ) : (
         <>
           {detail.zeroNames.length > 0 && (
-            <div className="flex gap-3 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-red-soft))] px-5 py-3.5 text-sm text-[rgb(var(--crayon-red-ink))]">
+            <div className="flex gap-3 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--state-danger-bg))] px-5 py-3.5 text-sm text-[rgb(var(--state-danger-fg))]">
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
               <span>
                 <b className="block font-semibold">{t('school.gradebook.panel.zero', { count: detail.zeroNames.length })}</b>
@@ -98,7 +98,7 @@ export function GradebookPanel({
             </div>
             {row.prePrimary ? (
               <p className="flex flex-col gap-0.5 text-sm">
-                <b className="font-semibold text-[rgb(var(--crayon-violet-ink))]">{t('school.gradebook.notJudged')}</b>
+                <b className="font-semibold text-[rgb(var(--area-academics-ink))]">{t('school.gradebook.notJudged')}</b>
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.panel.prePrimary')}</span>
               </p>
             ) : detail.letters.length === 0 ? (
@@ -110,7 +110,7 @@ export function GradebookPanel({
                     key={l.letter}
                     className={cn(
                       'flex min-w-12 flex-col items-center rounded-lg px-2.5 py-1.5',
-                      l.passing ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+                      l.passing ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
                     )}
                   >
                     <b className="text-sm font-bold">{l.letter}</b>
@@ -149,7 +149,7 @@ export function GradebookPanel({
       )}
 
       <div className="flex flex-wrap items-center gap-2 px-5 py-4">
-        <Link to="/classrooms/$sectionId" params={params} search={progress({ lens: 'marks', focus: 'blank' })} className={cn(BUTTON, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')}>
+        <Link to="/classrooms/$sectionId" params={params} search={progress({ lens: 'marks', focus: 'blank' })} className={cn(BUTTON, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-hover))]')}>
           {t('school.gradebook.panel.openMarks')}
         </Link>
         {canRecord && (
@@ -157,7 +157,7 @@ export function GradebookPanel({
             {t('school.classrooms.record')}
           </Link>
         )}
-        <Link to="/classrooms/$sectionId" params={params} search={progress({ mode: 'finalize' })} className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+        <Link to="/classrooms/$sectionId" params={params} search={progress({ mode: 'finalize' })} className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline">
           {t('school.gradebook.panel.finalize')}
         </Link>
       </div>
