@@ -10,14 +10,14 @@
     "desktop": 18
   },
   "/academics": {
-    "phone": 20,
-    "tablet": 21,
-    "desktop": 21
+    "phone": 19,
+    "tablet": 19,
+    "desktop": 19
   },
   "/academics/students": {
     "phone": 15,
-    "tablet": 21,
-    "desktop": 21
+    "tablet": 20,
+    "desktop": 20
   },
   "/academics/classrooms": {
     "phone": 16,
@@ -60,19 +60,19 @@
     "desktop": 14
   },
   "/finance/invoices/generate?mode=batch": {
-    "phone": 20,
-    "tablet": 20,
-    "desktop": 20
+    "phone": 17,
+    "tablet": 18,
+    "desktop": 18
   },
   "/finance/payments/record": {
     "phone": 11,
-    "tablet": 15,
-    "desktop": 15
+    "tablet": 14,
+    "desktop": 14
   },
   "/people": {
     "phone": 14,
-    "tablet": 16,
-    "desktop": 16
+    "tablet": 15,
+    "desktop": 15
   },
   "/people/staff": {
     "phone": 14,

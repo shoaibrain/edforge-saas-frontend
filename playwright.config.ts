@@ -23,6 +23,7 @@ const bypassHeaders = vercelBypassSecret
 
 export default defineConfig({
   testDir: './e2e/tests',
+  globalSetup: './e2e/global-setup.ts',
   outputDir: './e2e/test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -146,8 +147,10 @@ export default defineConfig({
   ],
   webServer: shouldStartServer
     ? {
-        // A fresh checkout has no package dist/ yet; dev:mvp's watchers race the shell and it never recovers.
-        command: 'pnpm build:packages && pnpm dev:mvp',
+        // Build the packages once, then serve the shell alone. dev:mvp's watchers race the shell on a
+        // fresh checkout, re-emit dist/ after it starts (the first test on each worker saw the boot
+        // loader), and their eleven tsc --watch processes took ~11 GB, enough for the OOM killer.
+        command: 'pnpm build:packages && pnpm --filter @edforge/shell dev',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
