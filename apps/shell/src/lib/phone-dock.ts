@@ -92,6 +92,9 @@ export function pushedParent(pathname: string): string | null {
   if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
   // A student's record (AC-04): its Call sits in the dock.
   if (/^\/academics\/students\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)) return '/academics/students'
+  // An exam's page (AC-12): Print routine and its next step sit in the dock.
+  const exam = /^\/academics\/exams\/([^/]+)$/.exec(path)
+  if (exam && exam[1] !== 'plan') return '/academics/exams'
   // Curriculum opens pushed from the Academics overview, its actions in the dock (AC-14).
   if (path === '/academics/curriculum') return '/academics'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).

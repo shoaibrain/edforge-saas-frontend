@@ -35,7 +35,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/academics/students/stu-1', 'academics:students'],
     ['principal', '/academics/classrooms', 'academics:classes'],
     ['admin', '/academics/exams', 'academics:exams'],
-    ['admin', '/academics/exams/exam-1', 'academics:exams'],
     ['principal', '/academics/curriculum/grade-5', 'academics:overview'],
   ] as const)('%s at %s: Level 2 Academics, %s active', (persona, path, active) => {
     const model = dock(path, persona) as Level<'module'>
@@ -118,6 +117,8 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/settings/security', '/settings'],
     ['admin', '/academics/setup/day', '/academics'],
     ['admin', '/academics/curriculum', '/academics'],
+    ['admin', '/academics/exams/exam-1', '/academics/exams'],
+    ['teacher', '/academics/exams/exam-1', '/academics/exams'],
     ['teacher', '/academics/curriculum', '/academics'],
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],
