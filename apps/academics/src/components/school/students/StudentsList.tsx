@@ -131,6 +131,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const q = normalizeName(url.query.q ?? '')
   const grade = url.filter('grade')
   const preset = url.preset
+  const { loadExits } = data
+  useEffect(() => {
+    if (preset === 'left') loadExits()
+  }, [preset, loadExits])
   const searched = useMemo(
     () =>
       data.rows.filter((r) => {
