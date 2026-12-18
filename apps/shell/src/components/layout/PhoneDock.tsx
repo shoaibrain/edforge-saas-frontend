@@ -40,6 +40,7 @@ import { phonePersona } from '../../lib/phone-persona'
 import { monogramOf } from '../../lib/shell-people'
 import type { NavItemGroup } from '../../config/sidebar-modules'
 import { PhoneAccountSheet } from './PhoneAccountSheet'
+import { SearchCircle } from '../search/GlobalSearch'
 
 const NO_GROUPS: NavItemGroup[] = []
 
@@ -516,6 +517,8 @@ export function PhoneDock() {
       {model.level === 'root' && (
         <>
           <Capsule label={t('tabBar.label')} tabs={views(model.places)} activeId={model.activeId} condensed={condensed} tapAllowed={tapAllowed} />
+          {/* FS-17 mount point: search at the dock's trailing end, before you (DK-13). */}
+          <SearchCircle className={CIRCLE} />
           <AccountCircle condensed={condensed} account={account} />
         </>
       )}
@@ -529,6 +532,7 @@ export function PhoneDock() {
             condensed={condensed}
             tapAllowed={tapAllowed}
           />
+          <SearchCircle className={CIRCLE} />
         </>
       )}
       {model.level === 'pushed' && <PushedDock parent={model.parent} />}

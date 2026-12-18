@@ -6,7 +6,7 @@ import { useTranslation } from "@edforge/i18n";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { SchoolSwitcher } from "./SchoolSwitcher";
 import { UserMenu } from "./UserMenu";
-import { SearchButton } from "../search/GlobalSearch";
+import { SearchField } from "../search/GlobalSearch";
 
 // ============================================================================
 // MAIN HEADER COMPONENT — Shell V2 Three-Zone Layout
@@ -70,9 +70,9 @@ export function Header({
         <Breadcrumbs />
       </div>
 
-      {/* RIGHT ZONE: search (⌘K), then the avatar menu (appearance, language, your pages, sign out) */}
+      {/* RIGHT ZONE: the search field (FS-17 mount point; ⌘K opens it too), then the avatar menu */}
       <div className="flex items-center gap-3 flex-shrink-0 pr-4">
-        <SearchButton className="w-56 xl:w-64" />
+        <SearchField />
         <UserMenu />
       </div>
     </header>

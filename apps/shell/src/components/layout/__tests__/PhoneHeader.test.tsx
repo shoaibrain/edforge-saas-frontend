@@ -70,19 +70,19 @@ beforeEach(() => {
 afterEach(() => resetViewport())
 
 describe('Today upright: a root screen titled "Today" (SH-2)', () => {
-  it('the h1 is the word Today alone, as every root screen: no date line, no school, no switcher; only search sits under it', () => {
+  it('the h1 is the word Today alone, as every root screen: no date line, no school, no switcher', () => {
     show()
     const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Today' })
     expect(h1).toHaveClass('text-phone-title1', 'font-bold', 'leading-8.5')
-    expect(h1).toHaveTextContent(/^Today$/)
-    expect(within(banner()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Search'])
+    expect(banner()).toHaveTextContent(/^Today$/)
+    expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('has no switcher with two or more schools either: switching lives in the account sheet', () => {
     state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
     show()
     expect(within(banner()).getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
-    expect(within(banner()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Search'])
+    expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByText(/Scoggins/)).not.toBeInTheDocument()
   })
 

@@ -13,7 +13,7 @@ import { resetViewport, setDesktop, setTablet } from '../../../../../../test-uti
 const state = vi.hoisted(() => ({ path: '/home', user: null as Record<string, unknown> | null, hidden: [] as string[], counts: {} as Record<string, number> }))
 
 // Search has its own tests (search/__tests__); the layout only needs it out of the way.
-vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null, SearchButton: () => null, PhoneSearchField: () => null }))
+vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null, SearchField: () => null, SearchCircle: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => () => undefined,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path, search: {}, searchStr: '' } }),

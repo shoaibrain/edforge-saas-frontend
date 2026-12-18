@@ -8,6 +8,7 @@ import { render, screen } from '@testing-library/react'
 vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null }))
 vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => <nav aria-label="Breadcrumb navigation" /> }))
 vi.mock('../UserMenu', () => ({ UserMenu: () => null }))
+vi.mock('../../search/GlobalSearch', () => ({ SearchField: () => null }))
 
 import { Header } from '../Header'
 
