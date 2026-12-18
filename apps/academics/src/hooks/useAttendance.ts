@@ -6,7 +6,6 @@
  */
 
 import {
-  useMutation,
   useQuery,
   useQueryClient,
   keepPreviousData,
@@ -24,8 +23,6 @@ import {
   type AttendanceRange,
   type CalendarDateInfo,
   type AttendanceOverviewResponse,
-  resolveSchoolDay,
-  type ResolveSchoolDayParams,
 } from '../services/academics.service'
 import type {
   AttendancePolicyResponseDto,
@@ -215,20 +212,5 @@ export function usePresenceLocks(schoolId?: string, date?: string) {
     queryFn: () => getPresenceLocks(schoolId!, date!),
     enabled: !!schoolId && !!date,
     staleTime: 30 * 1000,
-  })
-}
-
-// ============================================================================
-// IEMiS MONTHLY ATTENDANCE EXPORT (Layer 4)
-// ============================================================================
-
-/** The school-level decision on a direct day that section attendance disagrees with (edforge#1767, acadAttendanceConflictResolve). */
-export function useResolveSchoolDay(date: string, studentId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<unknown, Error, ResolveSchoolDayParams>({
-    mutationFn: (body) => resolveSchoolDay(date, studentId, body),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
-    },
   })
 }

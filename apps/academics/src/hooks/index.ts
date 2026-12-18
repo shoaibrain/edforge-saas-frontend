@@ -7,7 +7,6 @@ export {
   useStudentProfile,
   useCreateEnrollment,
   useUpdateStudent,
-  useUpdateStudentDescriptors,
   useDeleteStudent,
 } from './useStudents'
 
@@ -24,8 +23,5 @@ export {
 } from './useSchool'
 
 export type { SaveStatus } from './useOfflineAttendance'
-export {
-  useStudentGrades,
-} from './useGrades'
 
 export { useStudentProfileActions } from './useStudentProfileActions'

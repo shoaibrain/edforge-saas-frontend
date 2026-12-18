@@ -5,7 +5,6 @@
  */
 
 export { type ConfirmationDialogProps } from './ConfirmationDialog'
-export { NotFound, type NotFoundProps } from './NotFound'
 export {
   NoCurrentAcademicYearEmptyState,
   type NoCurrentAcademicYearEmptyStateProps,

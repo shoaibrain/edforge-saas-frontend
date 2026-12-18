@@ -29,7 +29,7 @@ import { AcademicsLayout } from './layouts/AcademicsLayout'
 import { Overview } from './routes/overview'
 import { StudentsModule } from './routes/students'
 import { parseStudentsSearch } from './lib/school/students-search'
-import { StudentProfilePage } from './routes/students/$studentId'
+import { RECORD_TABS, StudentProfilePage, type RecordTab } from './routes/students/$studentId'
 import { AddStudentPage } from './components/school/students/AddStudentPage'
 import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
 import { StudentReportsPage } from './components/school/students/StudentReportsPage'
@@ -114,14 +114,10 @@ const studentEnrollmentRoute = createRoute({
     component: EnrollmentModule,
 })
 
-const STUDENT_TABS = ['overview', 'profile', 'enrollment', 'family', 'documents', 'demographics', 'results', 'classes'] as const
-
 interface StudentProfileSearch {
-    tab?: (typeof STUDENT_TABS)[number]
-    /** Phones: the result card the results screen opens. */
+    tab?: RecordTab
+    /** The published result card the Results tab opens. */
     card?: string
-    /** Phones: the family the record was opened from, for its back. */
-    family?: string
 }
 
 const studentProfileRoute = createRoute({
@@ -130,12 +126,11 @@ const studentProfileRoute = createRoute({
     component: StudentProfilePage,
     validateSearch: (search: Record<string, unknown>): StudentProfileSearch => ({
         tab: z
-            .enum(STUDENT_TABS)
+            .enum(RECORD_TABS)
             .optional()
             .catch(undefined)
             .parse(search.tab),
         card: z.string().min(1).max(64).optional().catch(undefined).parse(search.card),
-        family: z.string().min(1).max(64).optional().catch(undefined).parse(search.family),
     }),
 })
 

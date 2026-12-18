@@ -1052,8 +1052,7 @@ export interface CourseStandardIds {
 /** Both uploads take files up to 20 MB. */
 export const ACADEMIC_FILE_MAX_BYTES = 20 * 1024 * 1024
 
-export const STUDENT_DOCUMENT_TYPES = ['photo', 'birth_certificate', 'transfer_certificate', 'other'] as const
-export type StudentDocumentType = (typeof STUDENT_DOCUMENT_TYPES)[number]
+export type StudentDocumentType = 'photo' | 'birth_certificate' | 'transfer_certificate' | 'other'
 
 export const STUDENT_DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
 

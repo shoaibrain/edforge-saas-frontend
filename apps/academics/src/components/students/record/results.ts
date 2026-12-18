@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import type { ResultCardResponseDto } from '@aibrains/shared-types'
-import { useResultCards } from '../../../../hooks/useResultCards'
+import { useResultCards } from '../../../hooks/useResultCards'
 
 /**
  * The student's published result cards this year, oldest first, read by the
@@ -14,9 +13,4 @@ export function usePublishedCards(enrollmentId: string | undefined) {
     [query.data],
   )
   return { cards, isLoading: query.isLoading && !!enrollmentId, isError: query.isError }
-}
-
-/** The figure a card leads with: GPA on letter-grade schemes, the percentage where the school grades by division. */
-export function headline(card: ResultCardResponseDto): { value: number; kind: 'gpa' | 'pct' } {
-  return card.division != null && card.percentage != null ? { value: card.percentage, kind: 'pct' } : { value: card.termGpa, kind: 'gpa' }
 }

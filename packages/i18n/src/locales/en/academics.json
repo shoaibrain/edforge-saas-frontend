@@ -7458,5 +7458,150 @@
       "status": "Status",
       "attendance": "Attendance this term (%)"
     }
+  },
+  "studentRecord": {
+    "back": "Students",
+    "tabs": {
+      "label": "Student record",
+      "overview": "Overview",
+      "attendance": "Attendance",
+      "results": "Results",
+      "family": "Family and health",
+      "familyShort": "Family"
+    },
+    "classTeacher": "Class teacher {{name}}",
+    "loading": "Opening {{name}}'s record…",
+    "loadingAny": "Opening the record…",
+    "error": "{{name}}'s record couldn't open",
+    "errorAny": "This record couldn't open",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "offlineBody": "You're offline. The record opens once the connection is back.",
+    "tryAgain": "Try again",
+    "gone": {
+      "title": "This student isn't here any more",
+      "body": "The record may have moved to another school or been removed. Search Students to find them.",
+      "back": "Back to Students"
+    },
+    "denied": {
+      "title": "This record is closed to you",
+      "body": "Your role at this school can't open student records. Ask the principal if you need this one."
+    },
+    "offline": "You're offline. Showing what was saved. Changes wait until you're back.",
+    "actions": {
+      "more": "More actions",
+      "edit": "Edit",
+      "call": "Call",
+      "callWho": "Call {{name}}",
+      "addClass": "Add to a class",
+      "addGuardian": "Add a guardian",
+      "enrollment": "School enrollment"
+    },
+    "review": {
+      "title": "This record needs a look",
+      "no_classroom": "Not in a class this year, so attendance and marks have nowhere to go.",
+      "no_phone": "No guardian phone, so the school can't call the family.",
+      "addClass": "Add to a class",
+      "addPhone": "Add a phone"
+    },
+    "facts": {
+      "present": "present this term"
+    },
+    "term": {
+      "title": "This term",
+      "figure": "{{pct}}%",
+      "caption": "at school this term",
+      "key": {
+        "present": "At school",
+        "absent": "Absent",
+        "late": "Late",
+        "holiday": "Holiday"
+      },
+      "aria": "At school {{pct}}% of {{days}} marked days this term: absent {{absent}}, late {{late}}.",
+      "ariaNone": "No attendance marked this term yet.",
+      "none": "No attendance marked this term yet.",
+      "clear": "No absences this term.",
+      "absentOne_one": "Absent {{n}} day, in {{month}}.",
+      "absentOne_other": "Absent {{n}} days, all in {{month}}.",
+      "absentMany": "Absent {{n}} days: {{months}}.",
+      "inMonth": "{{n}} in {{month}}",
+      "noReason_one": "{{n}} had no reason given.",
+      "noReason_other": "{{n}} had no reason given."
+    },
+    "marks": {
+      "caption": "{{exam}} · out of {{max}}",
+      "average": "class average",
+      "aria": "{{subject}}: {{value}} of {{max}}, class average {{avg}}",
+      "ariaNoAverage": "{{subject}}: {{value}} of {{max}}",
+      "strongest": "Strongest in {{subject}}: {{diff}} above the class.",
+      "below_one": "{{subject}} is the one below average.",
+      "below_other": "{{n}} subjects are below average.",
+      "noneBelow": "Every subject is at or above the class average.",
+      "none": "No results published yet this year."
+    },
+    "comingUp": {
+      "title": "Coming up",
+      "starts": "Starts {{date}}"
+    },
+    "classes": {
+      "title": "Classes",
+      "room": "Room {{room}}",
+      "none": "Not in a class this year"
+    },
+    "also": {
+      "title": "Also at school",
+      "fees": "Fees"
+    },
+    "changed": {
+      "title": "What changed",
+      "admitted": "Admitted to {{grade}}",
+      "joined": "Joined {{grade}}",
+      "left": "Left the school: {{reason}}",
+      "published": "{{exam}} results published"
+    },
+    "attendance": {
+      "absentDays_one": "day absent",
+      "absentDays_other": "days absent",
+      "late": "late",
+      "prev": "Previous month",
+      "next": "Next month",
+      "note": "A dot means absent.",
+      "noteOff": "Days off are grey. A dot means absent.",
+      "lateMark": "late",
+      "absences": "Absences",
+      "noReason": "No reason given",
+      "none": "No absences this term.",
+      "noView": "Attendance is closed to your role."
+    },
+    "results": {
+      "gpa": "GPA",
+      "rank_ordinal_one": "{{n}}st in {{class}}",
+      "rank_ordinal_two": "{{n}}nd in {{class}}",
+      "rank_ordinal_few": "{{n}}rd in {{class}}",
+      "rank_ordinal_other": "{{n}}th in {{class}}",
+      "exam": "Exam",
+      "published": "Published {{date}}",
+      "subject": "Subject",
+      "marks": "Marks",
+      "grade": "Grade",
+      "value": "{{value}} / {{max}}",
+      "none": "No results published yet this year. They show here after the school publishes them.",
+      "error": "Results couldn't load."
+    },
+    "family": {
+      "guardians": "Guardians",
+      "noGuardians": "No guardian on the record yet.",
+      "relation": "{{relation}} · {{phone}}",
+      "health": "Health",
+      "locked": "{{name}} has a health note. The school nurse and the principal can read it.",
+      "conditions": "Conditions",
+      "allergies": "Allergies",
+      "medications": "Medicine",
+      "dietary": "Diet",
+      "notes": "Notes",
+      "noneKnown": "None known",
+      "home": "Home",
+      "emergency": "Emergency contact",
+      "emergencyLine": "{{relation}} · {{phone}}"
+    }
   }
 }

@@ -25,6 +25,7 @@ import {
   REVIEW_SCHOOL,
   REVIEW_SCHOOL_BIG,
   REVIEW_TODAY,
+  reviewUuid,
   SECOND_TERMINAL,
   SECOND_TERMINAL_PAPERS,
   studentsOf,
@@ -55,6 +56,7 @@ import {
   studentListItem,
   subjectSectionDtos,
 } from '../fixtures/review-school-api'
+import { recordCards, schoolCalendar, studentAssociations, studentAttendance, studentProfileDto } from '../fixtures/review-student-record'
 
 const A = '/api/academics'
 
@@ -94,7 +96,7 @@ interface ReadOptions {
   scores?: 'partial' | 'full' | 'absent' | 'none'
   classwork?: boolean
   attendanceSaved?: boolean
-  recordStudent?: 'review' | 'bare'
+  recordStudent?: 'review'
   cards?: 'draft' | 'published'
 }
 
@@ -116,6 +118,7 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
   const students = school.students
   const sectionRows = school.sections.map((s) => sectionDto(s))
   const away = new Set(school.sections.flatMap((s) => [...absentToday(s, studentsOf(school, s))]))
+  const recordOf = (id: string) => (o.recordStudent === 'review' ? students.find((s) => s.state === 'review') : students.find((s) => s.id === id))
   return [
     ...contextHandlers(school),
 
@@ -140,10 +143,25 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
     http.get(`${A}/schools/:schoolId/movements`, () => HttpResponse.json(movements(school))),
     http.post(`${A}/students/check-duplicate`, () => HttpResponse.json({ hasDuplicates: false, matches: [] })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
-      const wanted = o.recordStudent === 'review' ? students.find((s) => s.state === 'review') : students.find((s) => s.id === params.studentId)
-      if (!wanted) return notFound(new URL(request.url).pathname)
-      const dto = studentDto(wanted)
-      return HttpResponse.json(o.recordStudent === 'bare' ? { ...dto, guardians: [], emergencyContacts: [] } : dto)
+      const wanted = recordOf(params.studentId as string)
+      return wanted ? HttpResponse.json(studentDto(wanted)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
+      const wanted = recordOf(params.studentId as string)
+      return wanted ? HttpResponse.json(studentProfileDto(school, wanted)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/students/:studentId/student-school-associations`, ({ params, request }) => {
+      const wanted = recordOf(params.studentId as string)
+      return wanted ? HttpResponse.json(studentAssociations(wanted)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/attendance/student/:studentId`, ({ params, request }) => {
+      const url = new URL(request.url)
+      const wanted = recordOf(params.studentId as string)
+      return wanted ? HttpResponse.json(studentAttendance(wanted, url.searchParams.get('startDate') ?? REVIEW_TODAY, url.searchParams.get('endDate') ?? REVIEW_TODAY)) : notFound(url.pathname)
+    }),
+    http.get(`${A}/attendance/school-calendar`, ({ request }) => {
+      const url = new URL(request.url)
+      return HttpResponse.json(schoolCalendar(url.searchParams.get('from') ?? REVIEW_TODAY, url.searchParams.get('to') ?? REVIEW_TODAY))
     }),
 
     http.get(`${A}/sections/summary`, () => HttpResponse.json(sectionsSummary(school))),
@@ -231,7 +249,12 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
       return HttpResponse.json(page(rows, url, 100))
     }),
 
-    http.get(`${A}/result-cards`, ({ request }) => HttpResponse.json(page(o.cards ? resultCardDtos(school, o.cards) : [], new URL(request.url), 200))),
+    http.get(`${A}/result-cards`, ({ request }) => {
+      const url = new URL(request.url)
+      const enrollmentId = url.searchParams.get('enrollmentId')
+      const own = enrollmentId ? students.find((s) => reviewUuid(80, s.index + 1) === enrollmentId) : undefined
+      return HttpResponse.json(page(o.cards ? resultCardDtos(school, o.cards) : own && url.searchParams.get('status') !== 'draft' ? recordCards(school, own) : [], url, 200))
+    }),
     http.get(`${A}/classwork`, () =>
       HttpResponse.json(
         o.classwork
@@ -368,8 +391,8 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   'academics-students-list': { states: GENERIC },
   'academics-students-record': {
     states: ['default', 'empty', 'loading', 'error', 'offline', 'needs-review'],
-    custom: { empty: () => readHandlers(REVIEW_SCHOOL, { recordStudent: 'bare' }), 'needs-review': () => readHandlers(REVIEW_SCHOOL, { recordStudent: 'review' }) },
-    note: 'Health notes, the ID card, transport and the audit trail are extensions the student endpoint does not carry; only the student and guardian are served.',
+    custom: { 'needs-review': () => readHandlers(REVIEW_SCHOOL, { recordStudent: 'review' }) },
+    note: 'The ID card, transport, the audit trail, homework due and messaging the family are extensions the API does not serve. Empty is the student no longer at the school (a 404); needs-review is a student with no class yet.',
   },
   'academics-students-admit': {
     states: ['start', 'family', 'default', 'invalid', 'error', 'saving', 'done', 'loading', 'no-access'],

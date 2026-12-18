@@ -18,17 +18,14 @@ import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { ABACContext } from '@edforge/abac'
 import type {
-  StudentFamily,
   FamilyResponse,
   CreateFamilyDto,
   AddFamilyMemberDto,
 } from '@edforge/types'
 import {
-  getStudentFamily,
   listFamilies,
   createFamily,
   addFamilyMember,
-  removeFamilyMember,
   parseApiError,
   type FamilyListParams,
   type FamilyListResponse,
@@ -54,23 +51,6 @@ export const familyKeys = {
 // ============================================================================
 // QUERIES
 // ============================================================================
-
-/**
- * The family (and siblings) a student belongs to. The backend REQUIRES
- * schoolId (400s without it), so the query stays gated on both ids.
- */
-export function useStudentFamily(
-  studentId: string,
-  schoolId: string,
-  options: { enabled?: boolean } = {},
-) {
-  return useQuery<StudentFamily, Error>({
-    queryKey: familyKeys.studentFamily(studentId, schoolId),
-    queryFn: () => getStudentFamily(studentId, schoolId),
-    enabled: (options.enabled ?? true) && !!studentId && !!schoolId,
-    staleTime: 60 * 1000,
-  })
-}
 
 /** Families for a school, optionally filtered by name prefix. */
 /**
@@ -149,32 +129,6 @@ export function useAddFamilyMember(schoolId: string) {
     onError: (error) => {
       // 409 (one-family-per-student) is owned by the caller's targeted handler.
       if (parseApiError(error).statusCode === 409) return
-      toast.error(parseApiError(error).message)
-    },
-  })
-}
-
-export function useRemoveFamilyMember(schoolId: string) {
-  const queryClient = useQueryClient()
-  const { t } = useTranslation('academics')
-  return useMutation<
-    void,
-    Error,
-    { familyId: string; studentId: string }
-  >({
-    mutationFn: ({ familyId, studentId }) =>
-      removeFamilyMember(schoolId, familyId, studentId),
-    onSuccess: (_result, { familyId, studentId }) => {
-      queryClient.invalidateQueries({
-        queryKey: familyKeys.members(schoolId, familyId),
-      })
-      queryClient.invalidateQueries({
-        queryKey: familyKeys.studentFamily(studentId, schoolId),
-      })
-      queryClient.invalidateQueries({ queryKey: familyKeys.lists(schoolId) })
-      toast.success(t('family.memberRemoved'))
-    },
-    onError: (error) => {
       toast.error(parseApiError(error).message)
     },
   })

@@ -27,7 +27,6 @@ import {
   getStudentProfile,
   createStudent,
   updateStudent,
-  updateStudentDescriptors,
   deleteStudent,
   createEnrollment,
   checkDuplicateStudents,
@@ -35,7 +34,6 @@ import {
   startIemisImport,
   getIemisImportJob,
   createStudentAccount,
-  repairGuardianLink,
   linkSharedContact,
   previewStudentImport,
   importStudents,
@@ -49,7 +47,6 @@ import {
   mergeStudents,
   admitStudent,
   parseApiError,
-  type StudentDescriptorPatchInput,
   type StudentFilterDto,
   type StudentResponseDto,
   type StudentListResponseDto,
@@ -82,7 +79,7 @@ import type {
   SharedContact,
   SharedContactMember,
 } from '../types/wave1'
-import type { GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
+import type { GuardianDirectoryQueryDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
 import { familyKeys } from './useFamily'
 
@@ -364,39 +361,6 @@ export function useUpdateStudent() {
   })
 }
 
-/**
- * Mutate Ed-Fi descriptor fields on a student (Sprint 3 S3.7).
- * PATCH /academics/students/:id/descriptors — emits a
- * `student.descriptor.edited` audit event on success.
- *
- * Shares the same cache-update pattern as `useUpdateStudent`:
- * invalidate lists, update detail cache with server response,
- * invalidate profile query so UI re-reads fresh values.
- */
-export function useUpdateStudentDescriptors() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    StudentResponseDto,
-    Error,
-    { studentId: string; data: StudentDescriptorPatchInput }
-  >({
-    mutationFn: ({ studentId, data }) => updateStudentDescriptors(studentId, data),
-    onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
-      queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
-      queryClient.invalidateQueries({
-        queryKey: studentKeys.profile(variables.studentId),
-      })
-      toast.success('Demographics updated')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      showErrorToast(parsed.message, error)
-    },
-  })
-}
-
 // ============================================================================
 // CREATE STUDENT
 // ============================================================================
@@ -648,19 +612,6 @@ export function useSaveImportMapping(schoolId: string) {
 // ============================================================================
 // GUARDIANS: directory, portal link repair, shared contacts
 // ============================================================================
-
-/** Link (or make and invite) a guardian's portal account, then reload the student. Refusals are the caller's to show. */
-export function useRepairGuardianLink() {
-  const queryClient = useQueryClient()
-  return useMutation<GuardianLinkResultDto, Error, { studentId: string; guardianId: string; schoolId: string }>({
-    mutationFn: ({ studentId, guardianId, schoolId }) => repairGuardianLink(studentId, guardianId, schoolId),
-    onSettled: (_result, _error, { studentId, schoolId }) => {
-      queryClient.invalidateQueries({ queryKey: studentKeys.profile(studentId) })
-      queryClient.invalidateQueries({ queryKey: studentKeys.detail(studentId) })
-      queryClient.invalidateQueries({ queryKey: studentKeys.guardians(schoolId) })
-    },
-  })
-}
 
 /** Link guardian rows of siblings as one person. Refusals are the caller's to show. */
 export function useLinkSharedContact(schoolId: string) {

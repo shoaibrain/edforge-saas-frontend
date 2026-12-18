@@ -9,7 +9,7 @@ export type Scheme = 'letter_gpa' | 'division'
 type CourseScore = ResultCardResponseDto['courseScores'][number]
 
 /** A subject graded NG: the policy's terminal-fail row, or not graded at all (absent). */
-export function isNgScore(c: CourseScore): boolean {
+function isNgScore(c: CourseScore): boolean {
   return !!c.isTerminalFail || !!c.notGraded || c.grade?.toUpperCase() === 'NG'
 }
 

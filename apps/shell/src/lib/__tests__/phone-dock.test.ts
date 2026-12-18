@@ -164,6 +164,8 @@ describe('deriveDock rules', () => {
 
   it('a classroom list sibling (create) is not a pushed record', () => {
     expect(pushedParent('/academics/classrooms/create')).toBeNull()
+    expect(pushedParent('/academics/students/0000001e-0000-4000-8000-00000000014f')).toBe('/academics/students')
+    expect(pushedParent('/academics/students/import')).toBeNull()
     expect(pushedParent('/academics/classrooms')).toBeNull()
   })
 

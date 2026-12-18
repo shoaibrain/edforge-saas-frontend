@@ -47,13 +47,6 @@ export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 
   return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
 }
 
-const KNOWN_LINK_FAILURES = new Set(['NO_EMAIL', 'ACCOUNT_DISABLED'])
-
-/** The key under `guardian.linkFailure` for the code a failed portal link carries. */
-export function linkFailureKey(code: string | undefined): string {
-  return code && KNOWN_LINK_FAILURES.has(code) ? code : 'other'
-}
-
 export interface StudentLike {
   studentId: string
   firstName: string
@@ -249,7 +242,7 @@ export function looksLikeTest(s: StudentLike): boolean {
 // ---------------------------------------------------------------------------
 
 // The app's one definition of low attendance, passed on to the Students tabs.
-export { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+export { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
