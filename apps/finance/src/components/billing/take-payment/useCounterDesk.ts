@@ -9,11 +9,12 @@ import { useContext, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ABACContext, useIsSchoolAccountant } from '@edforge/abac'
 import { getSchoolPayments, getStudentAccounts, paymentKeys, usePaymentsSummary } from '@edforge/finance-services'
-import type { Payment } from '@edforge/types'
+import type { Payment, StudentAccount } from '@edforge/types'
 import { receivedOf } from '../../../lib/finance'
 import { drawerFigures, expectedToday, owingRows } from './counter-desk'
 
 const ACCOUNTS = 200
+const ACCOUNT_PAGES = 5
 const PAYMENT_PAGES = 3
 
 export function useCounterDesk(schoolId: string, today: string, timeZone: string | undefined, { enabled = true, drawer: withDrawer = true }: { enabled?: boolean; drawer?: boolean } = {}) {
@@ -21,7 +22,17 @@ export function useCounterDesk(schoolId: string, today: string, timeZone: string
   const userId = useContext(ABACContext)?.user?.id
   const accounts = useQuery({
     queryKey: [...paymentKeys.studentAccounts(schoolId), 'counter'] as const,
-    queryFn: () => getStudentAccounts(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'followUp', include: 'payerContact', limit: ACCOUNTS }),
+    queryFn: async () => {
+      const items: StudentAccount[] = []
+      let cursor: string | undefined
+      for (let page = 0; page < ACCOUNT_PAGES; page++) {
+        const res = await getStudentAccounts(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'followUp', include: 'payerContact', limit: ACCOUNTS, ...(cursor ? { cursor } : {}) })
+        items.push(...res.items)
+        if (!res.hasMore || !res.lastEvaluatedKey) return { items, short: false }
+        cursor = res.lastEvaluatedKey
+      }
+      return { items, short: true }
+    },
     enabled: enabled && !!schoolId,
     staleTime: 60_000,
   })
@@ -55,6 +66,8 @@ export function useCounterDesk(schoolId: string, today: string, timeZone: string
     accountsLoading: accounts.isLoading,
     accountsFailed: accounts.isError,
     retryAccounts: () => void accounts.refetch(),
+    // Expected today is joined from the accounts read; past the page cap it may miss someone (gap B).
+    accountsShort: accounts.data?.short ? accounts.data.items.length : 0,
     expected,
     owing,
     drawer: {

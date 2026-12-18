@@ -51,6 +51,7 @@ const desk = {
   drawerFailed: false,
   drawerShort: false,
   taken: [],
+  accountsShort: 0,
 }
 vi.mock('../useCounterDesk', () => ({ useCounterDesk: () => desk }))
 
@@ -189,6 +190,21 @@ describe('the workspace before anyone is picked', () => {
     render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
     fireEvent.click(screen.getByText('Sneha Rai'))
     expect(p.setTokens).toHaveBeenCalledWith([{ kind: 'student', studentId: 's9', name: 'Sneha Rai', grade: undefined }])
+  })
+
+  it('says when expected today was read from only the first accounts that owe', () => {
+    const before = { expected: desk.expected, accountsShort: desk.accountsShort }
+    onTestFinished(() => {
+      Object.assign(desk, before)
+    })
+    desk.accountsShort = 1000
+    const { unmount } = render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText('takePayment.counter.expectedShort 1000')).toBeInTheDocument()
+    unmount()
+    desk.expected = []
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText('takePayment.counter.expectedNoneShort 1000')).toBeInTheDocument()
+    expect(screen.queryByText('takePayment.counter.expectedNone')).toBeNull()
   })
 
   it('the phone asks who is paying and lists the same people, with no drawer', () => {

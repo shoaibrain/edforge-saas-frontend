@@ -2548,7 +2548,7 @@
       "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment.",
       "open": "Open receipt"
     },
-    "findPlaceholder": "Search a student or a family",
+    "findPlaceholder": "Name or guardian’s phone",
     "discount": {
       "refusal": {
         "lineNotFound": "A fee on {{invoice}} changed. Reload the page and try again.",
@@ -2599,6 +2599,8 @@
       "whoSub": "Search, or pick someone expected today",
       "expected": "Expected at the counter today",
       "expectedNone": "Nobody is expected at the counter today.",
+      "expectedNoneShort": "Nobody is expected among the first {{count}} accounts that owe. There are more than the counter reads.",
+      "expectedShort": "Read from the first {{count}} accounts that owe. Someone further down may be expected too.",
       "why": {
         "plan": "Plan part {{part}} of {{of}} is due today",
         "promise": "Promised to pay today"
