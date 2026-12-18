@@ -1362,7 +1362,7 @@ function PhoneRows<Row>({
           )}
         </span>
         {p.value && (
-          <span className="min-w-0 max-w-[40%] truncate text-end text-phone-footnote leading-4.5 text-text-secondary">
+          <span className="flex min-w-0 max-w-[40%] justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
             {p.value(row)}
           </span>
         )}
