@@ -25,6 +25,9 @@ const h = vi.hoisted(() => ({
   labNotAssigned: false,
   previewBlockers: [] as unknown[],
   lastPaid: null as string | null,
+  noFees: false,
+  canManage: true,
+  family: null as unknown,
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -33,7 +36,7 @@ const fee = (id: string, name: string, frequency: string, amount: number, extra:
 const FEES = [fee('tech', 'Technology Fee', 'quarterly', 1000), fee('lab', 'Computer Lab Fee', 'monthly', 2000), fee('adm', 'Admission Fee', 'one_time', 20000), fee('probe', 'CP4 probe fee', 'quarterly', 5)]
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => h.canManage }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
@@ -50,10 +53,10 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useGradeCounts: () => ({ data: [{ gradeLevel: '9', count: 15 }, { gradeLevel: '10', count: 16 }] }),
     useEnrolledStudents: () => ({ data: h.roster, isLoading: false }),
     useSearchStudents: () => ({ data: [] }),
-    useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
+    useStudentFamily: () => ({ data: { family: h.family, siblings: [] } }),
     useStudentPayables: (_s: string, id: string | null) => ({ data: id ? { openInvoices: [], previousBalanceRemaining: 0, billedFees: [], account: h.lastPaid ? { lastPaymentDate: h.lastPaid } : null, invoices: h.invoices.filter((i) => (i as { studentId: string }).studentId === id) } : undefined, isLoading: false }),
     useStudentBillableFees: () => ({
-      data: { gradeLevel: '9', fees: [
+      data: { gradeLevel: '9', fees: h.noFees ? FEES.map((f) => ({ feeStructureId: f.id, applies: false, notApplicableReason: 'grade', autoAppliedAtEnrollment: false })) : [
         { feeStructureId: 'tech', applies: true, autoAppliedAtEnrollment: false },
         h.labNotAssigned
           ? { feeStructureId: 'lab', applies: false, notApplicableReason: 'not_assigned', autoAppliedAtEnrollment: false }
@@ -71,8 +74,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useBulkGenerateInvoices: () => ({ mutateAsync: h.bulk }),
     useBulkPreviewByGrade: (_s: string, groups: Array<{ grade: string }>) => ({
       data: groups.map((g) => ({ grade: g.grade, preview: { studentCount: 2, eligibleCount: 2, duplicateCount: 0, estimatedDurationSec: 1, students: [
-        { studentId: `${g.grade}-a`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
-        { studentId: `${g.grade}-b`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
+        { studentId: `${g.grade}-a`, studentName: `Student ${g.grade}-a`, gradeLevel: g.grade, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
+        { studentId: `${g.grade}-b`, studentName: `Student ${g.grade}-b`, gradeLevel: g.grade, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
       ] } })),
       isFetching: false,
     }),
@@ -119,6 +122,9 @@ beforeEach(() => {
   h.labNotAssigned = false
   h.previewBlockers = []
   h.lastPaid = null
+  h.noFees = false
+  h.canManage = true
+  h.family = null
   h.draftTotals = { count: 0, amount: 0 }
   h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
 })
@@ -311,7 +317,7 @@ describe('Bill students: a run the server moves to the background', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
-    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4 invoices' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
     await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
     expect(h.job).toHaveBeenCalledWith('job-1')
@@ -337,7 +343,7 @@ describe('Bill students: whole grades', () => {
     await dockReady()
     const aside = screen.getByRole('complementary', { name: 'What goes out' })
     expect(within(aside).getByText('4 new invoices')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4 invoices' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
     await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
     expect(h.bulk).toHaveBeenCalledTimes(1)
@@ -359,3 +365,62 @@ describe('Bill students in the page kit (S8-12)', () => {
   })
 })
 
+
+describe('Bill students: what a family receives (F-8)', () => {
+  it('flips the preview from the paper invoice to the message the guardian reads in the app', async () => {
+    h.family = { id: 'fam-1', name: 'Gupta', primaryContact: { name: 'Sunita Gupta' } }
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    expect(screen.getByText('What Sunita Gupta receives')).toBeTruthy()
+    expect(screen.getByTestId('bill-paper')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Message' }))
+    const message = screen.getByTestId('bill-message')
+    expect(message).toHaveTextContent("In Sunita Gupta's EdForge inbox")
+    expect(message).toHaveTextContent(/Aashik Gupta's fees for Second Term 2083 come to/)
+    // No SMS and no character count: the family reads it in the app.
+    expect(message.textContent).not.toMatch(/SMS|character/i)
+    expect(screen.queryByTestId('bill-paper')).toBeNull()
+  })
+
+  it('steps through each student a run bills, by name, from the server check', async () => {
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    expect(await screen.findByText('1 of 4 · Student 9-a')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next student' }))
+    expect(screen.getByText('2 of 4 · Student 9-b')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous student' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Previous student' }))
+    expect(screen.getByText('4 of 4 · Student 10-b')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Before it goes out' })).toBeTruthy()
+  })
+
+  it('marks a step done once it is answered', async () => {
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    const mark = (name: string) => screen.getByRole('heading', { name }).previousElementSibling as HTMLElement
+    expect(mark('Who').dataset.done).toBe('true')
+    expect(mark('Fees').dataset.done).toBe('true')
+  })
+})
+
+describe('Bill students: a class with no fees yet (F-8)', () => {
+  it('says so, and offers to set up the fees to someone who can', async () => {
+    h.noFees = true
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(await screen.findByRole('heading', { name: /has no fees yet/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Set up .* fees$/ }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/configuration/fee-structures' })
+    expect(screen.queryByTestId('bill-dock')).toBeNull()
+  })
+
+  it('tells someone who cannot set up fees who can', async () => {
+    h.noFees = true
+    h.canManage = false
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(await screen.findByText(en.bill.empty.ask)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Set up/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Choose another class' })).toBeTruthy()
+  })
+})

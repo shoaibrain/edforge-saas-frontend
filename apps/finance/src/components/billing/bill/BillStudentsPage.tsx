@@ -5,40 +5,45 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { PencilLine } from 'lucide-react'
+import { Check, PencilLine, Receipt, Settings } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Modal, ModalFooter, PageHero } from '@edforge/ui'
+import { Button, EmptyState, Modal, ModalFooter, PageHero, cn } from '@edforge/ui'
 import { useDashboardSummary, useStudentFamily } from '@edforge/finance-services'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { adShort, copyVerdicts, daysPastDue, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
+import { adShort, copyVerdicts, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
-import { BillDock } from './BillDock'
+import { BillDock, BillDue } from './BillDock'
 import { BillDone } from './BillDone'
 import { DiscountDialog, OneOffDialog } from './BillDialogs'
 import { DraftNotice, RepeatedFeeNotice } from './BillNotices'
 import { BillingCalendar } from './BillingCalendar'
-import { GuardianNote, Paper, Stack } from './BillPreview'
+import { BillFlip, GuardianNote, Stack, type BillSample } from './BillPreview'
+import { BillIssuing } from './BillIssuing'
 import { FeeList } from './FeeList'
 import { useBillPage } from './useBillPage'
 import { useCalendarSlots } from './useCalendarSlots'
 import { WhoField } from './WhoField'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
-import { useIsConcessionApprover } from '@edforge/abac'
+import { useIsConcessionApprover, usePermission } from '@edforge/abac'
 import { looksLikeTest } from '../../../lib/finance'
 
-function Step({ n, title, sub, children, aside }: { n: number; title: string; sub?: string; children: ReactNode; aside?: ReactNode }) {
+function Step({ n, title, sub, done, children, aside }: { n: number; title: string; sub?: string; done?: boolean; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3" aria-labelledby={`bill-step-${n}`}>
-      <div className="flex items-center gap-3">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-[rgb(var(--tint-ink))] text-sm font-bold text-[rgb(var(--background-primary))]">{n}</span>
-        <h2 id={`bill-step-${n}`} className="text-lg font-bold text-[rgb(var(--text-primary))]">{title}</h2>
-        {sub && <span className="text-sm text-[rgb(var(--text-secondary))]">{sub}</span>}
-        <span className="h-px flex-1 bg-[rgb(var(--border-primary)/0.4)]" />
+    <section className="flex flex-col gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-4 phone:px-4" aria-labelledby={`bill-step-${n}`}>
+      <div className="flex items-center gap-2.5">
+        <span
+          data-done={done ? 'true' : undefined}
+          className={cn('grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[13px] font-bold', done ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}
+        >
+          {done ? <Check className="h-[15px] w-[15px]" strokeWidth={2.6} aria-hidden="true" /> : n}
+        </span>
+        <h2 id={`bill-step-${n}`} className="text-lg font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
         {aside}
+        {sub && <span className="ml-auto text-right text-sm text-[rgb(var(--text-secondary))]">{sub}</span>}
       </div>
       {children}
     </section>
@@ -56,6 +61,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const p = useBillPage(schoolId, initial)
   const slots = useCalendarSlots(p, lang)
   const approver = useIsConcessionApprover(schoolId)
+  const canSetUpFees = usePermission('manage', 'billing', schoolId)
   const family = useStudentFamily(schoolId, p.one?.studentId ?? null)
   const summary = useDashboardSummary(schoolId, { academicYear: p.year?.name }, { enabled: !!p.year?.name })
   const timeZone = useSchoolTimeZone()
@@ -107,8 +113,23 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const existingDraft = p.one && firstLabel ? p.drafts.find((d) => d.studentId === p.one!.studentId) : undefined
   const perInvoice = p.side.total
   const total = many ? perInvoice * Math.max(1, p.labels.length) : perInvoice * Math.max(1, p.labels.length)
-  const dueText = k('preview.due', { date: dayLabel(p.dueDate, p.calendar, lang), ad: adShort(p.dueDate, lang), days: -daysPastDue(p.dueDate, p.today) })
   const studentsBilled = p.manySide.grades.reduce((n, g) => n + g.invoices, 0)
+  const dueDay = dayLabel(p.dueDate, p.calendar, lang)
+  const guardian = family.data?.family?.primaryContact?.name?.trim() || undefined
+  const samples: BillSample[] = p.one
+    ? [{ key: p.one.studentId, student: p.one.name, guardian, number: existingDraft?.invoiceNumber, who: k('preview.for', { name: p.one.name, grade: gradeLabel(p.one.grade || p.oneSide.gradeLevel || '') }), lines: p.oneSide.lines, total: p.oneSide.total }]
+    : p.manySide.billable.map((b) => ({
+        key: b.studentId,
+        student: b.name,
+        who: b.grade ? k('preview.for', { name: b.name, grade: gradeLabel(b.grade) }) : b.name,
+        lines: b.lines.map((l, i) => ({ key: `${i}-${l.name}`, name: l.name, amount: l.amount, note: l.discount > 0 ? k('preview.less', { amount: money(l.discount) }) : undefined })),
+        total: b.total,
+      }))
+  // Nothing the school charges applies to who is picked: the class has no fees set up yet.
+  const noFees = p.who.resolved.count > 0 && !p.feesLoading && !p.side.loading && p.side.rows.every((r) => r.group === 'not_applicable')
+  const emptyGrades = p.one ? [p.one.grade || p.oneSide.gradeLevel || ''].filter(Boolean) : [...p.who.resolved.byGrade.keys()]
+  const emptyGrade = emptyGrades.length === 1 ? gradeLabel(emptyGrades[0]!) : null
+  const runCount = many ? studentsBilled * Math.max(1, p.labels.length) : p.labels.length
   const go = (issue: boolean) => {
     if (p.blocked || p.running) return
     if (issue && many) return setConfirm(true)
@@ -149,9 +170,36 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         }
       />
 
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,44%)]">
-        <div className="flex min-w-0 flex-col gap-7">
-          <Step n={1} title={k('who.title')} sub={p.who.resolved.count === 0 ? undefined : p.one ? k('who.one') : k('who.many', { count: p.who.resolved.count })}>
+      {noFees ? (
+        <EmptyState
+          size="page"
+          icon={<Receipt className="h-6 w-6" aria-hidden="true" />}
+          title={emptyGrade ? k('empty.title', { grade: emptyGrade }) : k('empty.titleMany')}
+          description={
+            <>
+              {emptyGrade ? k('empty.body', { grade: emptyGrade }) : k('empty.bodyMany')}
+              {!canSetUpFees && <span className="mt-3 block">{k('empty.ask')}</span>}
+            </>
+          }
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {canSetUpFees && (
+                <Button onClick={() => void navigate({ to: '/configuration/fee-structures' })}>
+                  <Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  {emptyGrade ? k('empty.setUp', { grade: emptyGrade }) : k('empty.setUpMany')}
+                </Button>
+              )}
+              <Button variant="secondary" onClick={() => p.who.setTokens([])}>
+                {k('empty.another')}
+              </Button>
+            </div>
+          }
+        />
+      ) : (
+      <>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Step n={1} done={p.who.resolved.count > 0} title={k('who.title')} sub={p.who.resolved.count === 0 ? undefined : p.one ? k('who.one') : k('who.many', { count: p.who.resolved.count })}>
             <WhoField schoolId={schoolId} tokens={p.who.tokens} onChange={onWho} families={p.who.families} grades={p.who.grades} gradeLabel={gradeLabel} quick={quick} />
             {p.one && (
               <AccountCard
@@ -177,22 +225,23 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
             ))}
           </Step>
 
-          <Step n={2} title={k('period.title')} sub={k('period.sub')}>
+          <Step n={2} done={p.labels.length > 0} title={k('period.title')} sub={p.labels.length > 0 ? p.labels.join(', ') : k('period.sub')}>
             <BillingCalendar year={slots.year} terms={slots.terms} months={slots.months} pick={p.pick} onPick={p.setPick} />
+            <BillDue
+              due={dueDay}
+              dueAd={adShort(p.dueDate, lang)}
+              preset={p.preset}
+              onPreset={p.setPreset}
+              monthName={monthName(p.dueMonth, p.calendar, lang)}
+              showEarlier={p.showEarlier}
+              onShowEarlier={p.setShowEarlier}
+            />
             {firstLabel && (
-              <div className="flex flex-col gap-1 text-sm text-[rgb(var(--text-secondary))]">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('period.label')}</span>
-                  {p.labels.map((l) => (
-                    <code key={l} className="rounded-md bg-[rgb(var(--tint-soft))] px-2 py-0.5 font-semibold text-[rgb(var(--text-primary))]">{l}</code>
-                  ))}
-                </p>
-                <p>{k(`period.note.${p.labels.length > 1 ? 'months' : p.periodKind}`, { count: p.labels.length })}</p>
-              </div>
+              <p className="text-sm text-[rgb(var(--text-secondary))]">{k(`period.note.${p.labels.length > 1 ? 'months' : p.periodKind}`, { count: p.labels.length })}</p>
             )}
           </Step>
 
-          <Step n={3} title={k('fees.title')} sub={k('fees.ticked', { count: p.choices.ticked.size })}>
+          <Step n={3} done={p.choices.ticked.size + p.choices.oneOffs.length > 0} title={k('fees.title')} sub={k('fees.ticked', { count: p.choices.ticked.size })}>
             {p.feesLoading ? (
               <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('fees.loading')}</p>
             ) : (
@@ -223,54 +272,57 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         </div>
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-4" aria-label={many ? k('preview.many') : k('preview.one')}>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{many ? k('preview.many') : k('preview.one')}</h2>
           {p.who.resolved.count === 0 ? (
-            <p className="rounded-2xl border border-dashed border-[rgb(var(--border-primary))] px-5 py-10 text-center text-sm text-[rgb(var(--text-tertiary))]">{k('preview.empty')}</p>
-          ) : p.one ? (
-            <Paper
-              label={firstLabel}
-              number={existingDraft?.invoiceNumber ?? k('preview.newNumber')}
-              who={k('preview.for', { name: p.one.name, grade: gradeLabel(p.one.grade || p.oneSide.gradeLevel || '') })}
-              lines={p.oneSide.lines}
-              total={p.oneSide.total}
-              earlier={p.showEarlier ? p.oneSide.earlier : null}
-              duplicateWarning={p.showEarlier && extraDup > 0 ? k('preview.dupWarning', { amount: money(extraDup) }) : undefined}
-              due={dueText}
-              checking={p.oneSide.checking}
-              money={money}
-            />
+            <p className="rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">{k('preview.empty')}</p>
           ) : (
-            <Stack
-              head={k('preview.stackHead', { count: studentsBilled })}
-              sub={k('preview.stackSub', { label: p.labels.join(', ') })}
-              total={p.manySide.total}
-              grades={p.manySide.grades.map((g) => ({ grade: g.grade, name: gradeLabel(g.grade), sub: [k('preview.gradeNew', { count: g.invoices }), g.eachAmount !== undefined ? (g.agreementPriced > 0 ? k('preview.eachSome', { count: g.invoices - g.agreementPriced, amount: money(g.eachAmount) }) : k('preview.each', { amount: money(g.eachAmount) })) : '', g.agreementPriced > 0 ? k('preview.byAgreement', { count: g.agreementPriced }) : '', g.duplicates > 0 ? k('preview.already', { count: g.duplicates }) : '', optInTicked ? k('preview.optInMatched') : ''].filter(Boolean).join(' · '), total: g.total }))}
-              warnings={[...(p.manySide.unavailable > 0 ? [k('preview.unavailable', { count: p.manySide.unavailable })] : []), ...(p.labels.length > 1 ? [k('preview.perMonth', { count: p.labels.length })] : [])]}
-              checking={p.manySide.checking}
-              money={money}
-            />
+            <>
+              {samples.length > 0 && (
+                <BillFlip
+                  samples={samples}
+                  label={p.labels[0] ?? ''}
+                  due={k('preview.dueOn', { date: dueDay })}
+                  dueOther={adShort(p.dueDate, lang)}
+                  dueWords={dueDay}
+                  earlier={p.one && p.showEarlier ? p.oneSide.earlier : null}
+                  duplicateWarning={p.one && p.showEarlier && extraDup > 0 ? k('preview.dupWarning', { amount: money(extraDup) }) : undefined}
+                  checking={p.one ? p.oneSide.checking : p.manySide.checking}
+                  money={money}
+                />
+              )}
+              {many && (
+                <section aria-labelledby="bill-before" className="flex flex-col gap-2">
+                  <h2 id="bill-before" className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('preview.before')}</h2>
+                  <Stack
+                    head={k('preview.stackHead', { count: studentsBilled })}
+                    sub={k('preview.stackSub', { label: p.labels.join(', ') })}
+                    total={p.manySide.total}
+                    grades={p.manySide.grades.map((g) => ({ grade: g.grade, name: gradeLabel(g.grade), sub: [k('preview.gradeNew', { count: g.invoices }), g.eachAmount !== undefined ? (g.agreementPriced > 0 ? k('preview.eachSome', { count: g.invoices - g.agreementPriced, amount: money(g.eachAmount) }) : k('preview.each', { amount: money(g.eachAmount) })) : '', g.agreementPriced > 0 ? k('preview.byAgreement', { count: g.agreementPriced }) : '', g.duplicates > 0 ? k('preview.already', { count: g.duplicates }) : '', optInTicked ? k('preview.optInMatched') : ''].filter(Boolean).join(' · '), total: g.total }))}
+                    warnings={[...(p.manySide.unavailable > 0 ? [k('preview.unavailable', { count: p.manySide.unavailable })] : []), ...(p.labels.length > 1 ? [k('preview.perMonth', { count: p.labels.length })] : [])]}
+                    checking={p.manySide.checking}
+                    money={money}
+                  />
+                </section>
+              )}
+            </>
           )}
           <GuardianNote value={p.notes} onChange={p.setNotes} many={many} />
         </aside>
       </div>
 
       <BillDock
-        due={dayLabel(p.dueDate, p.calendar, lang)}
-        dueAd={adShort(p.dueDate, lang)}
-        preset={p.preset}
-        onPreset={p.setPreset}
-        monthName={monthName(p.dueMonth, p.calendar, lang)}
-        showEarlier={p.showEarlier}
-        onShowEarlier={p.setShowEarlier}
         total={money(total)}
         sub={many ? k('dock.subMany', { label: p.labels.join(', '), count: p.who.resolved.count }) : existingDraft ? k('dock.subDraft', { label: firstLabel, invoice: existingDraft.invoiceNumber }) : k('dock.subOne', { label: p.labels.join(', ') })}
         draftLabel={many ? k('dock.drafts') : k('dock.draft')}
-        issueLabel={many ? (studentsBilled > 0 ? k('dock.issueMany', { count: studentsBilled * Math.max(1, p.labels.length) }) : k('dock.issue')) : p.labels.length > 1 ? k('dock.issueN', { count: p.labels.length }) : k('dock.issue')}
+        issueLabel={many ? (studentsBilled > 0 ? k('dock.issueMany', { count: runCount }) : k('dock.issue')) : p.labels.length > 1 ? k('dock.issueN', { count: p.labels.length }) : k('dock.issue')}
         blocked={p.blocked}
         busy={!!p.running}
         onDraft={() => go(false)}
         onIssue={() => go(true)}
       />
+      </>
+      )}
+
+      {p.running && many && <BillIssuing issue={p.running.issue} done={p.done} count={runCount} />}
 
       {p.conflict && (
         <AgreementActiveDialog

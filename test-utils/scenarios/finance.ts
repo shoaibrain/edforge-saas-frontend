@@ -170,6 +170,21 @@ function bulkPreview(w: ReviewWorld, url: URL) {
     agreementBlockedCount: 0,
     duplicates: rows.filter((r) => r.dup).map((r) => ({ studentId: r.s.studentId, invoiceId: r.dup!.id, invoiceNumber: r.dup!.invoiceNumber, status: r.dup!.status })),
     totals: { invoices: billable.length, students: billable.length, total: billable.reduce((a, r) => a + r.total, 0) },
+    // `detail=lines`: what the server would bill each student, named, as Bill students flips through them.
+    ...(url.searchParams.get('detail') === 'lines' && {
+      students: rows.map((r) => ({
+        studentId: r.s.studentId,
+        studentName: r.s.fullName,
+        gradeLevel: r.s.currentGradeLevel,
+        billingSource: 'standard' as const,
+        status: r.status,
+        ...(r.dup && { duplicateInvoice: { invoiceId: r.dup.id, invoiceNumber: r.dup.invoiceNumber, status: r.dup.status } }),
+        lines: billableFor(w, r.s.currentGradeLevel)
+          .filter((f) => f.feeType === 'tuition')
+          .map((f) => ({ feeStructureId: f.id, kind: 'fee' as const, name: f.name, amount: f.amount, discount: 0, taxAmount: 0, total: f.amount })),
+        total: r.total,
+      })),
+    }),
   }
 }
 

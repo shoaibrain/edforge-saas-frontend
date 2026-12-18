@@ -2300,7 +2300,18 @@
       "perMonth": "{{count}} months picked: each student gets one invoice per month.",
       "eachSome": "{{count}} at {{amount}}",
       "byAgreement": "{{count}} by agreement",
-      "optInMatched": "optional fees matched per student"
+      "optInMatched": "optional fees matched per student",
+      "receives": "What {{name}} receives",
+      "receivesGuardian": "What {{name}}'s guardian receives",
+      "view": "Preview",
+      "showInvoice": "Invoice",
+      "showMessage": "Message",
+      "prev": "Previous student",
+      "next": "Next student",
+      "position": "{{at}} of {{count}} · {{name}}",
+      "toPay": "To pay",
+      "dueOn": "Due {{date}}",
+      "before": "Before it goes out"
     },
     "dock": {
       "due": "Due",
@@ -2316,7 +2327,7 @@
       "drafts": "Save as drafts",
       "issue": "Issue invoice",
       "issueN": "Issue {{count}} invoices",
-      "issueMany": "Issue {{count}}"
+      "issueMany": "Issue {{count}} invoices"
     },
     "blocked": {
       "who": "Pick who to bill",
@@ -2347,7 +2358,7 @@
       "notIssued_one": "{{count}} draft was not issued. Issue it from Invoices.",
       "notIssued_other": "{{count}} drafts were not issued. Issue them from Invoices.",
       "another": "Bill more",
-      "open": "Open invoices",
+      "open": "See the invoices",
       "failed": "The bill could not be made.",
       "jobFailed": "The background run failed.",
       "openOne": "Open the invoice",
@@ -2355,6 +2366,32 @@
       "network": "The connection dropped before the server answered. Check Invoices before trying again.",
       "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again.",
       "noStudents": "The students of these grades could not be loaded. Try again in a moment."
+    },
+    "message": {
+      "inbox": "In {{name}}'s EdForge inbox",
+      "inboxGuardian": "In the guardian's EdForge inbox",
+      "body": "{{student}}'s fees for {{label}} come to {{amount}}, due {{date}}. Invoice {{number}}. Pay at the school office, or in the EdForge app.",
+      "bodyNew": "{{student}}'s fees for {{label}} come to {{amount}}, due {{date}}. Pay at the school office, or in the EdForge app.",
+      "hint": "How the bill reads in the family's EdForge inbox. Messages to families are not on yet, so print or download the invoice for now."
+    },
+    "empty": {
+      "title": "{{grade}} has no fees yet",
+      "titleMany": "These classes have no fees yet",
+      "body": "Bill students fills each invoice from the class's fees. Set up {{grade}}'s fees once, and every term after fills itself.",
+      "bodyMany": "Bill students fills each invoice from the class's fees. Set up their fees once, and every term after fills itself.",
+      "setUp": "Set up {{grade}} fees",
+      "setUpMany": "Set up fees",
+      "another": "Choose another class",
+      "ask": "Ask the principal or a school admin to set up these fees."
+    },
+    "issuing": {
+      "title_one": "Issuing {{count}} invoice",
+      "title_other": "Issuing {{count}} invoices",
+      "drafting_one": "Making {{count}} draft",
+      "drafting_other": "Making {{count}} drafts",
+      "progress": "{{done}} of {{count}} done",
+      "hint": "You can hide this. It keeps going while this page stays open.",
+      "hide": "Hide"
     }
   },
   "takePayment": {

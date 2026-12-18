@@ -1,5 +1,5 @@
 /** What was made: each label's invoices, what was issued, and anything that did not go through. */
-import { CheckCircle2, AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import type { RunOutcome } from './bill-run'
@@ -11,15 +11,15 @@ export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother }: { out
   const ids = outcome.labels.flatMap((l) => l.invoiceIds)
   const ok = !outcome.error && outcome.issueFailed.length === 0 && outcome.labels.every((l) => l.failed === 0)
   return (
-    <section aria-live="polite" className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] p-6">
-      <h2 className="flex items-center gap-2 text-xl font-bold text-[rgb(var(--text-primary))]">
-        {ok ? <CheckCircle2 className="h-5 w-5 text-[rgb(var(--state-success-fg))]" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />}
-        {issue ? k('issuedTitle', { count: outcome.issued || created }) : k('draftsTitle', { count: created })}
-      </h2>
-      <ul className="flex flex-col gap-1 text-sm text-[rgb(var(--text-primary))]">
+    <section aria-live="polite" className="mx-auto my-6 flex max-w-xl flex-col items-center gap-4 text-center">
+      <span className={ok ? 'grid h-[72px] w-[72px] place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' : 'grid h-[72px] w-[72px] place-items-center rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}>
+        {ok ? <Check className="h-10 w-10" strokeWidth={2} aria-hidden="true" /> : <AlertTriangle className="h-9 w-9" aria-hidden="true" />}
+      </span>
+      <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{issue ? k('issuedTitle', { count: outcome.issued || created }) : k('draftsTitle', { count: created })}</h2>
+      <ul className="flex w-full flex-col text-left text-sm text-[rgb(var(--text-primary))]">
         {outcome.labels.map((l) => (
-          <li key={l.label} className="flex justify-between gap-3 border-t border-[rgb(var(--border-primary)/0.35)] pt-1.5">
-            <b>{l.label}</b>
+          <li key={l.label} className="flex justify-between gap-3 border-t border-[rgb(var(--separator))] py-2 first:border-t-0">
+            <b className="font-medium">{l.label}</b>
             <span className="text-[rgb(var(--text-secondary))]">
               {k('line', { created: l.created, skipped: l.skipped })}
               {l.failed > 0 && ` · ${k('failed', { count: l.failed })}`}
@@ -27,13 +27,13 @@ export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother }: { out
           </li>
         ))}
       </ul>
-      {outcome.error && <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg)/0.2)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{k('stopped', { label: outcome.error.label, message: outcome.error.message })}</p>}
-      {outcome.issueFailed.length > 0 && <p role="alert" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">{k('notIssued', { count: outcome.issueFailed.length })}</p>}
-      <div className="flex justify-end gap-2">
+      {outcome.error && <p role="alert" className="w-full text-left text-sm text-[rgb(var(--state-danger-fg))]">{k('stopped', { label: outcome.error.label, message: outcome.error.message })}</p>}
+      {outcome.issueFailed.length > 0 && <p role="alert" className="w-full text-left text-sm text-[rgb(var(--state-warning-fg))]">{k('notIssued', { count: outcome.issueFailed.length })}</p>}
+      <div className="flex flex-wrap justify-center gap-2">
+        {ids.length === 1 ? <Button onClick={() => onOpenOne(ids[0]!)}>{k('openOne')}</Button> : <Button onClick={onOpen}>{k('open')}</Button>}
         <Button variant="secondary" onClick={onAnother}>
           {k('another')}
         </Button>
-        {ids.length === 1 ? <Button onClick={() => onOpenOne(ids[0]!)}>{k('openOne')}</Button> : <Button onClick={onOpen}>{k('open')}</Button>}
       </div>
     </section>
   )

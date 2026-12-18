@@ -109,18 +109,21 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
 
   const issue = useIssueInvoicesInChunks(schoolId)
   const [running, setRunning] = useState<{ issue: boolean } | null>(null)
+  /** Students done so far in a many-student run, for the progress sheet. */
+  const [done, setDone] = useState(0)
   const [outcome, setOutcome] = useState<{ result: RunOutcome; issue: boolean } | null>(null)
   // A student's agreement already covers the term (409 AGREEMENT_ACTIVE): the
   // person may override with a reason, which retries the labels not made yet.
   const [conflict, setConflict] = useState<{ error: AgreementActiveError; issue: boolean; labels: string[]; made: RunOutcome['labels'] } | null>(null)
   const run = async (asIssue: boolean, override?: { reason: string }, only?: string[], before: RunOutcome['labels'] = []) => {
     setRunning({ issue: asIssue })
+    setDone(0)
     let agreement: AgreementActiveError | null = null
     const todo = only ?? labels
     const result = await runBills(todo, asIssue && !one, {
       make: async (label) => {
         try {
-          return await side.make(label, asIssue, override)
+          return await side.make(label, asIssue, override, (n) => setDone((d) => d + n))
         } catch (err) {
           agreement = one && !override ? parseAgreementActive(err) : null
           throw err
@@ -230,6 +233,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     blocked,
     run,
     running,
+    done,
     conflict,
     closeConflict: () => setConflict(null),
     overrideAgreement,

@@ -25,5 +25,6 @@ export interface BillSide {
   total: number
   lines: PaperLine[]
   blocked: string | null
-  make: (label: string, issue: boolean, override?: { reason: string }) => Promise<{ created: number; skipped: number; failed: number; invoiceIds: string[] }>
+  /** `onMade` hears how many invoices each finished group made, for the progress sheet. */
+  make: (label: string, issue: boolean, override?: { reason: string }, onMade?: (created: number) => void) => Promise<{ created: number; skipped: number; failed: number; invoiceIds: string[] }>
 }

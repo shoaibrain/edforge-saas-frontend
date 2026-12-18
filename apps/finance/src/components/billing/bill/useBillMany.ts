@@ -29,7 +29,14 @@ export function useBillMany(args: {
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'>
   enabled: boolean
-}): BillSide & { grades: GradeCheck[]; unavailable: number; /** Students who already have a draft for the label; null when the preview does not say. */ draftStudents: number | null } {
+}): BillSide & {
+  grades: GradeCheck[]
+  unavailable: number
+  /** Students who already have a draft for the label; null when the preview does not say. */
+  draftStudents: number | null
+  /** Each student a new invoice goes to, as the server will bill them (from `detail=lines`). */
+  billable: BillableStudent[]
+} {
   const { schoolId, who, catalog, labels, periodKind, choices, settings, enabled } = args
   const { t } = useTranslation('payments')
   const generate = useBulkGenerateInvoices(schoolId)
@@ -68,6 +75,7 @@ export function useBillMany(args: {
   // Students who already have a draft for the label: the preview says which invoice bills each of them and
   // its status. Null when any of those invoices comes with no status, so the page never counts a part as all.
   const draftStudents = useMemo(() => manyDrafts((preview.data ?? []).map((p) => p.preview)), [preview.data])
+  const billable = useMemo(() => billableStudents((preview.data ?? []).map((p) => p.preview)), [preview.data])
   const have = (feeId: string) =>
     (preview.data ?? []).flatMap((p) => p.preview.students ?? []).filter((s) => s.status === 'duplicate' && (s.lines ?? []).some((l) => l.feeStructureId === feeId)).length
 
@@ -124,13 +132,14 @@ export function useBillMany(args: {
    * the current backend, so the page never asks for one. A failed group
    * keeps what the groups before it made.
    */
-  const make = async (label: string) => {
+  const make = async (label: string, _issue?: boolean, _override?: { reason: string }, onMade?: (created: number) => void) => {
     if (who.studentIds.length === 0) throw new Error(t('bill.done.noStudents'))
     const made = { created: 0, skipped: 0, failed: 0, invoiceIds: [] as string[] }
     for (const group of chunkIds(who.studentIds, SYNC_GROUP)) {
       try {
         const r = await makeGroup(label, group)
         made.created += r.created
+        onMade?.(r.created + r.skipped + r.failed)
         made.skipped += r.skipped
         made.failed += r.failed
         made.invoiceIds.push(...r.invoiceIds)
@@ -153,7 +162,27 @@ export function useBillMany(args: {
     grades,
     unavailable,
     draftStudents,
+    billable,
   }
+}
+
+export interface BillableStudent {
+  studentId: string
+  name: string
+  grade: string
+  lines: { name: string; amount: number; discount: number }[]
+  total: number
+}
+
+/** The students the previews will bill, with the lines each will get; a student the server does not name is left out. */
+export function billableStudents(previews: readonly Pick<BulkPreviewResponse, 'students'>[]): BillableStudent[] {
+  return previews.flatMap((p) =>
+    (p.students ?? []).flatMap((s) => {
+      if (s.status !== 'billable' || !s.studentName || !s.lines?.length) return []
+      const lines = s.lines.filter((l) => !l.suppressed).map((l) => ({ name: l.name, amount: l.total, discount: l.discount }))
+      return [{ studentId: s.studentId, name: s.studentName, grade: s.gradeLevel ?? '', lines, total: s.total ?? lines.reduce((n, l) => n + l.amount, 0) }]
+    }),
+  )
 }
 
 /** How many students the previews say already have a draft; null when a duplicate's invoice status is not given. */
