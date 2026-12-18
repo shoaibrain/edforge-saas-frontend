@@ -36,7 +36,7 @@ when a route or the component it renders changes.
 | `academics-exams-new` | `/academics/exams/new`, `/academics/exams/plan` | `routes/exams/new.tsx`, `routes/exams/plan.tsx` | `new` → `components/exams/form/ExamFormPage` (`mode="create"`); `plan` → `components/exams/plan/PlanYearPage` | AC-13 |
 | `academics-exams-check-marks` | none | — | No checking desk today; nearest is the exam `MarksTab`. A per-paper checking desk is out of V1 (one sitting per paper) | AC-10 |
 | `academics-exams-results` | `/academics/exams/$examId?tab=cards` | `ExamDetailPage` | `tab === 'cards'` → `components/exams/detail/ResultCardsTab` | AC-13 (gets its own route) |
-| `academics-curriculum-courses` | `/academics/curriculum` | `routes/curriculum/index.tsx` `CurriculumModule` | Tabs: `courses` → `components/school/curriculum/CoursesTab`, `grade-map` → `GradeMapTab`, `standards` → `StandardsTab`. Course pages: `/curriculum/$courseId`, `/create`, `/$courseId/edit` | AC-14 |
+| `academics-curriculum-courses` | `/academics/curriculum` | `routes/curriculum/index.tsx` `CurriculumModule` | Phone in portrait (`useIsPhonePortrait`) with no tab or `?tab=courses` → `components/school/curriculum/PhoneCurriculum` (a plain list, no tabs). Otherwise `CurriculumTabs`: `courses` → `components/school/curriculum/CoursesTab`, `grade-map` → `GradeMapTab`, `standards` → `StandardsTab`. Course pages: `/curriculum/$courseId`, `/create`, `/$courseId/edit` | AC-14 |
 | `academics-library-desk` | none | — | No route or code. Library v1 backend exists behind `acadLibrary` (off for Scoggins); types in shared-types 0.125.0 `schemas/academics/library.schema` | AC-17 |
 
 ## Routes with no approved screen
@@ -53,4 +53,5 @@ Each needs a decision in its AC task: fold into an approved screen, move (polici
 - Two `OverviewTab`s: `components/classrooms/overview/OverviewTab.tsx` (classroom) and `components/students/profile/OverviewTab.tsx` (student).
 - `AttendanceTab` under `components/school/attendance/` is the Classes list's attendance tab, not Take attendance; Take attendance is `progress/steps/TakeAttendanceStep.tsx`.
 - `DesktopRollCall` has no file of its own; it lives inside `TakeAttendanceStep.tsx`.
+- Curriculum switches on phone *portrait*, not `useIsPhone()`: a phone in landscape gets the desktop tabs.
 - The URL says `classrooms`; the UI says "Classes". URLs stay as they are.
