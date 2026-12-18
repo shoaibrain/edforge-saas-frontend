@@ -166,6 +166,8 @@ function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPr
       <span className="ef-dock-name" data-dock-name="">
         {tab.label}
       </span>
+      {/* A real space, so the visible text reads "Academics 6" like the name (WCAG 2.5.3). */}
+      {tab.badge > 0 && ' '}
       {tab.badge > 0 && (
         <span aria-hidden="true" data-dock-badge="" className="ef-dock-badge">
           {words.figure(tab.badge)}
