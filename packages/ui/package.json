@@ -30,6 +30,10 @@
       "types": "./dist/avatar.d.ts",
       "import": "./dist/avatar.js"
     },
+    "./photo": {
+      "types": "./dist/photo.d.ts",
+      "import": "./dist/photo.js"
+    },
     "./csv": {
       "types": "./dist/csv.d.ts",
       "import": "./dist/csv.js"
@@ -67,6 +71,7 @@
     "@tanstack/react-table": "^8.20.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "dom-accessibility-api": "^0.6.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sonner": "^1.7.1",

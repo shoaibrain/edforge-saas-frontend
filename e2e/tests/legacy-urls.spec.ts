@@ -18,7 +18,8 @@ test.describe('Legacy URLs (S2-01)', () => {
       await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe(fill(entry.to))
       const search = new URL(page.url()).searchParams
       if (entry.keepSearch) expect(search.get('keep')).toBe('1')
-      for (const key of Object.keys(entry.when ?? {})) expect(search.has(key)).toBe(false)
+      // A `when` key is dropped unless the target sets it again (`?tab=roles` → People & access › Roles).
+      for (const key of Object.keys(entry.when ?? {})) if (!entry.search?.[key]) expect(search.has(key)).toBe(false)
       for (const [key, value] of Object.entries(entry.search ?? {})) expect(search.get(key)).toBe(value)
       if (entry.hash) expect(new URL(page.url()).hash).toBe(`#${entry.hash}`)
     })

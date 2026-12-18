@@ -89,7 +89,7 @@ export default defineConfig({
     historyApiFallback: true, // Critical for SPA routing
     // Development-only proxy to bypass CORS
     // Only active in dev mode (rsbuild automatically checks NODE_ENV)
-    proxy: process.env.NODE_ENV === 'development' ? {
+    proxy: process.env.NODE_ENV === 'development' && API_URL ? {
       '/api': {
         target: API_URL,
         changeOrigin: true,
