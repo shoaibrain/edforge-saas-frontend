@@ -34,6 +34,7 @@
   },
   "screens": {
     "shell-today-today": {
+      "task": "FS-18",
       "status": "mapped",
       "design": "screens/shell/today/today.html",
       "route": "/home",
@@ -49,7 +50,187 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few"
+      "size": "few",
+      "note": "FS-18 builds admin and principal (LeaderDay). Teacher, accountant, nurse and parent keep the earlier page until their FS-18 steps; no Today MSW scenarios exist yet, so no state is marked built. After release: Frame elements with no backend read are left out, not masked (release ruling 18 Dec): covers and Find a cover (#2200, edforge #1893), timed period events Bus 3 / staff meeting (#1627), leave requests waiting (#1601), 9-step setup guide (#1859), Message parents (#1798), exam paper setters and staff away by name (#2200).",
+      "school": "review",
+      "scenario": "shell-today-today:default"
+    },
+    "shell-today-today--as-principal": {
+      "task": "FS-18",
+      "status": "mapped",
+      "design": "screens/shell/today/today.html",
+      "route": "/home",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few",
+      "school": "review",
+      "state": "default",
+      "scenario": "shell-today-today:default",
+      "note": "FS-18 principal: the same day; the principal's jobs are Add an event (and Find a cover, Message parents once their backends land). After release: Frame elements with no backend read are left out, not masked (release ruling 18 Dec): covers and Find a cover (#2200, edforge #1893), timed period events Bus 3 / staff meeting (#1627), leave requests waiting (#1601), 9-step setup guide (#1859), Message parents (#1798), exam paper setters and staff away by name (#2200)."
+    },
+    "shell-today-today--empty": {
+      "task": "FS-18",
+      "status": "mapped",
+      "design": "screens/shell/today/today.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few",
+      "school": "review",
+      "state": "empty",
+      "scenario": "shell-today-today:empty",
+      "note": "Every class marked, everyone in, nothing late. After release: Frame elements with no backend read are left out, not masked (release ruling 18 Dec): covers and Find a cover (#2200, edforge #1893), timed period events Bus 3 / staff meeting (#1627), leave requests waiting (#1601), 9-step setup guide (#1859), Message parents (#1798), exam paper setters and staff away by name (#2200)."
+    },
+    "shell-today-today--error": {
+      "task": "FS-18",
+      "status": "mapped",
+      "design": "screens/shell/today/today.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few",
+      "school": "review",
+      "state": "error",
+      "scenario": "shell-today-today:error",
+      "note": "The finance summary fails: the counter says so and offers Try again. Late invoices come from the same read, so they go too (the frame keeps them). After release: Frame elements with no backend read are left out, not masked (release ruling 18 Dec): covers and Find a cover (#2200, edforge #1893), timed period events Bus 3 / staff meeting (#1627), leave requests waiting (#1601), 9-step setup guide (#1859), Message parents (#1798), exam paper setters and staff away by name (#2200)."
+    },
+    "shell-today-today--loading": {
+      "task": "FS-18",
+      "status": "mapped",
+      "design": "screens/shell/today/today.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few",
+      "school": "review",
+      "state": "loading",
+      "scenario": "shell-today-today:loading",
+      "score": false,
+      "note": "The attendance read is held; the day's placeholder shows."
+    },
+    "shell-today-today--panel": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "state": "panel",
+      "note": "the leave panel opens from Review leave requests: #2200 leave queue for Today"
+    },
+    "shell-today-today--returned": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "state": "returned",
+      "note": "the toast after deciding leave: #2200 leave queue for Today"
+    },
+    "shell-today-today--big": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "state": "big",
+      "note": "nine leave requests and six classes unmarked at scale: #2200 leave queue for Today"
+    },
+    "shell-today-today--offline": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "state": "offline",
+      "note": "the offline banner is built; the parity harness has no offline step yet"
+    },
+    "shell-today-today--as-teacher": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "persona": "teacher",
+      "note": "FS-18 later step: the teacher's Today keeps the earlier page until it is rebuilt to the frame."
+    },
+    "shell-today-today--as-accountant": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "persona": "accountant",
+      "note": "FS-18 later step: the accountant's Today keeps the earlier page until it is rebuilt to the frame."
+    },
+    "shell-today-today--as-nurse": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "persona": "nurse",
+      "note": "FS-18 later step: the nurse's Today keeps the earlier page until it is rebuilt to the frame."
+    },
+    "shell-today-today--as-parent": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "persona": "parent",
+      "note": "FS-18 later step: the parent's Today keeps the earlier page until it is rebuilt to the frame."
     },
     "shell-today-new-school": {
       "status": "not built yet",

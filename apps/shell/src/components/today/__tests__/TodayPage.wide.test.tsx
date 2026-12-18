@@ -169,138 +169,6 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('the frame', () => {
-  it("heads the page with its one title and the day, above the band", () => {
-    show('admin')
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
-    expect(screen.getByText('Monday 7 December')).toBeInTheDocument()
-    expect(within(band()).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
-  })
-
-  it("names the school's classrooms and students after the day, and leaves out what it can't count", () => {
-    show('admin')
-    expect(within(band()).getByText('10 classrooms')).toBeInTheDocument()
-    expect(within(band()).getByText('272 students')).toBeInTheDocument()
-    data.detail = { ...data.detail, students: null, classroomsInYear: null }
-    show('principal')
-    expect(within(screen.getAllByRole('region', { name: 'Today' })[1]).queryByText(/students$/)).not.toBeInTheDocument()
-  })
-
-  it('counts the staff on staff from the staff summary, and says nothing without it (#921)', () => {
-    show('admin')
-    expect(within(band()).queryByText('24 staff')).not.toBeInTheDocument()
-    data.onStaff = 24
-    show('principal')
-    expect(within(screen.getAllByRole('region', { name: 'Today' })[1]).getByText('24 staff')).toBeInTheDocument()
-  })
-})
-
-describe('the admin', () => {
-  it('lists attendance by grade, Nursery first, with "—" for a grade not marked yet', () => {
-    data.byGrade = {
-      '2': { total: 60, present: 55, absent: 5, recordedCount: 60 },
-      NUR: { total: 40, present: 38, absent: 2, recordedCount: 40 },
-      '10': { total: 50, present: 0, absent: 0, recordedCount: 0 },
-      '7': { total: 0, present: 0, absent: 0 },
-    }
-    show('admin')
-    const rows = within(screen.getByRole('region', { name: 'Attendance by grade' })).getAllByRole('listitem')
-    expect(rows.map((r) => r.textContent)).toEqual(['Nursery2 absent38 of 40 present', 'Grade 25 absent55 of 60 present', 'Grade 10Not marked yet—'])
-  })
-
-  it('has no grade section on a day off or without the overview', () => {
-    show('admin')
-    expect(screen.queryByRole('region', { name: 'Attendance by grade' })).not.toBeInTheDocument()
-  })
-
-  it("shows the phone's figures as columns, each with its go link", () => {
-    show('admin')
-    expect(columns()).toEqual(['See the 6 classes', 'Open Finance', 'Invite them', 'Review'])
-    expect(within(band()).getByText('113')).toBeInTheDocument()
-    expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
-    expect(within(band()).getByText('NPR 1,10,700')).toBeInTheDocument()
-  })
-
-  it('leaves out of Needs you what a column already carries, and never calls that a clear day', () => {
-    show('admin')
-    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Nothing needs you right now')).not.toBeInTheDocument()
-  })
-})
-
-describe('the principal', () => {
-  it('reads the same figures as the admin; Needs you keeps what no column shows', () => {
-    show('principal')
-    expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
-    expect(needs()).toEqual(['3 staff can’t sign in'])
-  })
-
-  it('shows fees today where the phone names the classes not marked, for information: it opens nothing (no Finance place)', () => {
-    show('principal')
-    expect(within(band()).getByText('NPR 1,10,700')).toBeInTheDocument()
-    expect(within(band()).queryByText('Not marked yet')).not.toBeInTheDocument()
-    expect(columns()).toEqual(['See the 6 classes', 'Review'])
-    expect(data.feesEnabled).toContain(true)
-  })
-})
-
-describe('the done state (today-done)', () => {
-  /** 2:00, every classroom taken and every enrolled student marked. */
-  const allMarked = () => {
-    data.detail = {
-      ...data.detail,
-      sections: ROOMS.map((r) => ({ sectionId: r.id, name: r.name, isComplete: true })),
-      students: { marked: 272, enrolled: 272, rate: 94.1, absent: 16 },
-    }
-    data.attendanceItems = ROOMS.map((r, i) => ({ sectionId: r.id, name: r.name, status: 'taken', studentCount: 30, recordedCount: 30, presentCount: i === 9 ? 25 : 28 }))
-  }
-
-  it('says the share present and the absent once every student is marked; the classrooms row leaves Needs you', () => {
-    allMarked()
-    show('principal')
-    expect(within(band()).getByText('of 272 marked')).toBeInTheDocument()
-    expect(within(band()).getByText('94% present · 16 absent · all 10 classrooms marked')).toBeInTheDocument()
-    expect(needs()).toEqual(['3 staff can’t sign in'])
-  })
-
-  it('never shows a share present while a student is still to mark, even with every classroom taken', () => {
-    allMarked()
-    data.detail = { ...data.detail, students: { marked: 270, enrolled: 272, rate: 94.1, absent: 16 } }
-    show('principal')
-    expect(within(band()).queryByText(/% present/)).not.toBeInTheDocument()
-    expect(within(band()).getByText('10 of 10 classrooms marked')).toBeInTheDocument()
-  })
-
-  it('says nothing needs the person only when every source answered and is clear', () => {
-    allMarked()
-    data.staff = 0
-    data.exams = { count: 0, exam: null }
-    data.finance = { accountsOver30: 0 }
-    show('admin')
-    expect(within(screen.getByRole('region', { name: 'Needs you' })).getByText('Nothing needs you right now')).toBeInTheDocument()
-  })
-
-  it('a failed read is not a clear day: no all-clear when a source did not answer', () => {
-    allMarked()
-    data.staff = 0
-    data.exams = undefined
-    data.finance = { accountsOver30: 0 }
-    show('admin')
-    expect(screen.queryByText('Nothing needs you right now')).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
-  })
-
-  it('an attendance overview that failed is not a clear day either', () => {
-    data.detail = { status: 'failed', sections: [], students: null, classroomsInYear: 10 }
-    data.staff = 0
-    data.exams = { count: 0, exam: null }
-    data.finance = { accountsOver30: 0 }
-    show('admin')
-    expect(screen.queryByText('Nothing needs you right now')).not.toBeInTheDocument()
-  })
-})
-
 describe('the teacher', () => {
   const section = (sectionId: string, sectionName: string, courseName: string, roomNumber: string, meetings: unknown[]) => ({
     sectionId, sectionName, courseName, roomNumber, meetings, sectionNumber: '1', courseCode: null, currentEnrollment: 34, maxEnrollment: 40, locationRoomNumber: null, isActive: true,
@@ -389,12 +257,6 @@ describe('the teacher', () => {
     expect(rows.some((r) => r?.includes('11:00') && r.includes('Class 7 B'))).toBe(true)
   })
 
-  it('a leader who teaches nothing has no teach job', () => {
-    data.mine = { state: 'ready', sections: [] }
-    show('principal')
-    expect(columns()).not.toContain('Take attendance')
-    expect(screen.queryByRole('region', { name: 'Your classes today' })).not.toBeInTheDocument()
-  })
 })
 
 describe('a role with none of the jobs', () => {
@@ -460,13 +322,13 @@ describe('setting up the school (S9-07: the getting-started guide as a Needs you
     data.shell = { user: { tenantId: 't1' }, onboardingCompletedAt: '2026-12-01T00:00:00Z' }
   }
 
-  it("is admin Today's first row while a step Today can check is open, linking the next step", () => {
+  it("is a card beside admin Today's day while a step Today can check is open, linking the next step", () => {
     onboarded()
     data.detail = { ...data.detail, classroomsInYear: 10, studentsInYear: 0 }
     show('admin')
-    const rows = within(screen.getByRole('region', { name: 'Needs you' })).getAllByRole('link')
-    expect(rows[0]).toHaveTextContent('Set up your school · 3 of 4 done')
-    expect(rows[0]).toHaveAttribute('href', '/academics/students')
+    const card = screen.getByRole('region', { name: 'Next: add your students' })
+    expect(card).toHaveTextContent('3 of 4 done')
+    expect(within(card).getByRole('link', { name: 'Add students' })).toHaveAttribute('href', '/academics/students')
   })
 
   it('without a school year, the year is the next step and the later steps are not done', () => {
@@ -482,20 +344,20 @@ describe('setting up the school (S9-07: the getting-started guide as a Needs you
   it('leaves out the row once every step is done, after the guide was dismissed, before onboarding, and for a principal', () => {
     data.detail = { ...data.detail, classroomsInYear: 10, studentsInYear: 0 }
     show('admin')
-    expect(screen.queryByText(/Set up your school/)).toBeNull()
+    expect(screen.queryByText(/^Next: /)).toBeNull()
 
     onboarded()
     localStorage.setItem('edforge-getting-started-dismissed-t1', '2026-12-02')
     show('admin')
-    expect(screen.queryByText(/Set up your school/)).toBeNull()
+    expect(screen.queryByText(/^Next: /)).toBeNull()
     localStorage.clear()
 
     show('principal')
-    expect(screen.queryByText(/Set up your school/)).toBeNull()
+    expect(screen.queryByText(/^Next: /)).toBeNull()
 
     data.detail = { ...data.detail, studentsInYear: 272 }
     show('admin')
-    expect(screen.queryByText(/Set up your school/)).toBeNull()
+    expect(screen.queryByText(/^Next: /)).toBeNull()
   })
 })
 

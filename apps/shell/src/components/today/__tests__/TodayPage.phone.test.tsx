@@ -14,7 +14,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { SCHOOLS } from '@/test/personas'
-import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
+import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 
 const SCHOOL = SCHOOLS.scoggins.id
 const navigate = vi.hoisted(() => vi.fn())
@@ -110,9 +110,6 @@ const subject = (id: string, isComplete: boolean) => ({ sectionId: id, name: id,
 /** 40 classes expected today, 38 marked: "6 B" and "9 A" are left. */
 const FORTY = [...Array.from({ length: 38 }, (_, i) => grade(`G${i}`, true)), grade('6 B', false), grade('9 A', false)]
 
-/** The card's figure, written as a large number and a small rest: matched on its whole text. */
-const figure = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
-
 const ROLE = { principal: 'Principal', teacher: 'Teacher', accountant: 'Accountant' } as const
 
 /** The persona as a signed-in user at the school; a teacher may not see billing. */
@@ -182,75 +179,6 @@ describe('the page (SH-2)', () => {
     expect(screen.queryByRole('button', { name: /school/i })).not.toBeInTheDocument()
   })
 
-  it('a phone on its side shows the same Today: the card row, then Needs you', () => {
-    setLandscapePhone()
-    show('admin')
-    expect(screen.getByRole('group', { name: 'Today at a glance' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Needs you' })).toBeInTheDocument()
-  })
-})
-
-describe('the admin (T1)', () => {
-  it('shows attendance, fees, sign-ins and exams in order; the button names the classes left', () => {
-    show('admin')
-    expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
-    const attendance = card('Attendance')
-    // One sentence (S3-03, L-2): no share present until every classroom is taken.
-    expect(within(attendance).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
-    expect(within(attendance).getByText('38 of 40 classrooms marked · 2 still to mark')).toBeInTheDocument()
-    expect(within(attendance).queryByText(/present/)).not.toBeInTheDocument()
-    expect(within(attendance).getByRole('link', { name: 'See the 2 classes' })).toHaveAttribute('href', '/academics/classrooms?tab=attendance')
-    expect(within(card('Fees today')).getByText(/1,?84,?500/)).toBeInTheDocument()
-    expect(within(card('Fees today')).getByText('23 payments')).toBeInTheDocument()
-    expect(within(card('Staff sign-ins')).getByText('6 staff')).toBeInTheDocument()
-    expect(within(card('Exams')).getByText('ready to publish for Term 3')).toBeInTheDocument()
-  })
-
-  it('Needs you is one line each, in the board order, and agrees with the cards', () => {
-    show('admin')
-    expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
-      ['6 staff can’t sign in', '/people'],
-      ['2 exams ready to publish', '/academics/exams'],
-    ])
-    expect(screen.getByText('6 staff can’t sign in')).toHaveClass('truncate')
-  })
-
-  it('leaves out a card or a row with nothing to say, and keeps the rest in order', () => {
-    data.staff = 0
-    data.exams = undefined
-    show('admin')
-    expect(cardNames()).toEqual(['Attendance', 'Fees today'])
-    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance'])
-  })
-
-  it('names the accounts late 31+ days after sign-ins (#1610), and never to someone who may not see billing', () => {
-    data.finance = { accountsOver30: 4 }
-    show('admin')
-    expect(needs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['2 classes haven’t taken attendance', '/academics/classrooms?tab=attendance'],
-      ['6 staff can’t sign in', '/people'],
-      ['4 accounts late 31+ days', '/finance/accounts'],
-      ['2 exams ready to publish', '/academics/exams'],
-    ])
-  })
-
-  it('shows no money to someone who may not see billing', () => {
-    data.denied = new Set(['billing'])
-    data.finance = { accountsOver30: 4 }
-    show('admin')
-    expect(cardNames()).toEqual(['Attendance', 'Staff sign-ins', 'Exams'])
-    expect(screen.queryByText(/accounts? more than 30 days/)).not.toBeInTheDocument()
-  })
-
-  it('with every class marked the button opens the board and Needs you leaves attendance out', () => {
-    data.detail = { ...data.detail, sections: FORTY.map((s) => ({ ...s, isComplete: true })) }
-    data.staff = 0
-    data.exams = undefined
-    show('admin')
-    expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
-  })
 })
 
 describe('the card row never re-orders as its reads arrive (#777 QA 12)', () => {
@@ -259,37 +187,6 @@ describe('the card row never re-orders as its reads arrive (#777 QA 12)', () => 
     expect(within(row()).queryAllByRole('heading', { level: 2 })).toHaveLength(0)
     expect(within(row()).getAllByRole('status', { name: 'Loading today' })).toHaveLength(1)
   }
-
-  it("while the attendance card is on its way, no later card shows ahead of it", () => {
-    data.detail = { status: 'loading', sections: [], students: null, classroomsInYear: null }
-    const { refresh } = show('admin')
-    // Staff sign-ins and fees have answered, but they wait for the lead card.
-    onlyTheLeadSkeleton()
-    expect(within(row()).queryByText('Staff sign-ins')).not.toBeInTheDocument()
-    data.detail = { status: 'ready', sections: FORTY, students: { marked: 561, enrolled: 610, rate: 91.8 }, classroomsInYear: 40 }
-    refresh()
-    expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
-  })
-
-  it('with the lead card in, a card still on its way holds the row rather than shifting in later', () => {
-    data.examsLoading = true
-    const { refresh } = show('admin')
-    onlyTheLeadSkeleton()
-    data.examsLoading = false
-    refresh()
-    expect(cardNames()).toEqual(['Attendance', 'Fees today', 'Staff sign-ins', 'Exams'])
-  })
-
-  it("once settled, a card with nothing to say is still left out", () => {
-    data.examsLoading = true
-    const { refresh } = show('admin')
-    onlyTheLeadSkeleton()
-    data.examsLoading = false
-    data.exams = { count: 0, exam: null }
-    data.staff = 0
-    refresh()
-    expect(cardNames()).toEqual(['Attendance', 'Fees today'])
-  })
 
   it("the accountant's row waits for the year's money before showing Overdue", () => {
     data.financeLoading = true
@@ -302,112 +199,6 @@ describe('the card row never re-orders as its reads arrive (#777 QA 12)', () => 
     }
     refresh()
     expect(cardNames()).toEqual(['Take a payment', 'Collected today', 'Late'])
-  })
-})
-
-describe('one denominator per figure (T-1)', () => {
-  const MIXED = [grade('7 A', true), grade('7 B', false), grade('8 A', true), subject('7 Science', false), subject('7 Maths', false), subject('8 Science', false), subject('8 Maths', false)]
-
-  it('a per-period school counts every classroom expected today', () => {
-    data.detail = { ...data.detail, sections: MIXED }
-    show('principal')
-    expect(within(card('Attendance')).getByText('2 of 7 classrooms marked · 5 still to mark')).toBeInTheDocument()
-    expect(within(card('Attendance')).getByRole('link', { name: 'See the 5 classes' })).toBeInTheDocument()
-  })
-
-  it('a once-a-day school counts students per day and only its register classrooms, never the subject classes', () => {
-    data.archetype = 'PABSON'
-    data.detail = { ...data.detail, sections: MIXED }
-    show('principal')
-    const attendance = card('Attendance')
-    expect(within(attendance).getByText('2 of 3 classrooms marked · 1 still to mark')).toBeInTheDocument()
-    expect(within(attendance).getByRole('link', { name: 'See the 1 class' })).toBeInTheDocument()
-    expect(within(card('Not marked yet')).getByText('1 class')).toBeInTheDocument()
-    expect(needs()[0]).toHaveTextContent('1 class hasn’t taken attendance')
-  })
-
-  it("the school's own setting wins over its archetype", () => {
-    data.archetype = 'PABSON'
-    data.policy = 'per_section_granular'
-    data.detail = { ...data.detail, sections: MIXED }
-    show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 7 classrooms marked/)).toBeInTheDocument()
-  })
-
-  it("the overview's effectiveMode wins over the inferred policy (#1611 T-1)", () => {
-    // Inferred per-period (GENERIC, no setting); the server says once a day.
-    data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'daily_presence' }
-    show('principal')
-    expect(within(card('Attendance')).getByText('2 of 3 classrooms marked · 1 still to mark')).toBeInTheDocument()
-  })
-
-  it("the overview's per-period mode wins over a once-a-day setting", () => {
-    data.archetype = 'PABSON'
-    data.policy = 'daily_presence'
-    data.detail = { ...data.detail, sections: MIXED, effectiveMode: 'per_section_granular' }
-    show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 7 classrooms marked/)).toBeInTheDocument()
-  })
-
-  it('without effectiveMode (an older server) the inferred policy stands', () => {
-    data.archetype = 'PABSON'
-    data.detail = { ...data.detail, sections: MIXED, effectiveMode: undefined }
-    show('principal')
-    expect(within(card('Attendance')).getByText(/2 of 3 classrooms marked/)).toBeInTheDocument()
-  })
-
-  it('under the server’s daily_presence with no register classroom, the class count stays unknown', () => {
-    data.detail = { ...data.detail, sections: [subject('7 Science', false), subject('7 Maths', true)], effectiveMode: 'daily_presence' }
-    show('principal')
-    expect(within(card('Attendance')).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
-  })
-
-  it('a once-a-day school with no register classroom shows the students alone, and the button names no count', () => {
-    data.archetype = 'PABSON'
-    data.detail = { ...data.detail, sections: [subject('7 Science', false)] }
-    show('principal')
-    expect(within(card('Attendance')).getByText(figure('561 of 610 marked'))).toBeInTheDocument()
-    expect(within(card('Attendance')).getByRole('link', { name: /^See today.s attendance$/ })).toBeInTheDocument()
-  })
-})
-
-describe('the attendance sentence once the day is complete (S3-03, L-2)', () => {
-  it('says how many are marked, the share present, the absent and that every classroom is taken', () => {
-    data.detail = {
-      status: 'ready',
-      sections: FORTY.map((s) => ({ ...s, isComplete: true })),
-      students: { marked: 610, enrolled: 610, rate: 93.9, absent: 37 },
-      classroomsInYear: 40,
-    }
-    show('admin')
-    const attendance = card('Attendance')
-    expect(within(attendance).getByText(figure('610 of 610 marked'))).toBeInTheDocument()
-    expect(within(attendance).getByText('94% present · 37 absent · all 40 classrooms marked')).toBeInTheDocument()
-  })
-})
-
-describe('the principal (T2)', () => {
-  it('shows attendance, the classes not marked by name, then exams; Needs you puts exams before sign-ins', () => {
-    show('principal')
-    expect(cardNames()).toEqual(['Attendance', 'Not marked yet', 'Exams'])
-    const left = card('Not marked yet')
-    expect(within(left).getByText('2 classes')).toBeInTheDocument()
-    expect(within(left).getByText('6 B and 9 A')).toBeInTheDocument()
-    expect(within(left).getByRole('link', { name: 'See who' })).toBeInTheDocument()
-    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in'])
-  })
-
-  it('names the classrooms with no classwork this term last (R4B-2), and says nothing while that is unknown or none', () => {
-    data.noClasswork = 3
-    show('principal')
-    expect(needs().map((a) => a.textContent)).toEqual(['2 classes haven’t taken attendance', '2 exams ready to publish', '6 staff can’t sign in', '3 classrooms have no classwork this term'])
-    expect(needs().at(-1)).toHaveAttribute('href', '/academics/classrooms')
-  })
-
-  it.each([null, undefined, 0])('leaves the classwork row out when the count is %s', (count) => {
-    data.noClasswork = count
-    show('principal')
-    expect(needs().map((a) => a.textContent).join('|')).not.toContain('classwork')
   })
 })
 

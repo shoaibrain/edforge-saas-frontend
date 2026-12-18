@@ -37,6 +37,7 @@ import { PaymentStrip, PeriodStrip } from './TodayStrips'
 import { FollowUpSection } from './FollowUp'
 import { RemindersSection } from './Reminders'
 import { RoutinesSection } from './Routines'
+import { LeaderDay, LeaderDayLoading } from './leader/LeaderDay'
 
 type Own = Parameters<typeof useTeacherToday>[1]
 
@@ -257,7 +258,7 @@ export function TodayPage({ schoolId }: { schoolId: string }) {
     ? { ...(lead ? { sections: mine.sections, isLoading: mine.state === 'loading' } : {}), timetable: mine.timetable }
     : undefined
   const leadPersona = persona === 'admin' ? 'admin' : 'principal'
-  return (
+  const page = (
     <WithLead on={jobs.includes('lead')} persona={leadPersona} schoolId={schoolId} wide={!phone}>
       {(leadContent) => (
         <WithTeach on={jobs.includes('teach')} schoolId={schoolId} own={own}>
@@ -271,4 +272,10 @@ export function TodayPage({ schoolId }: { schoolId: string }) {
       )}
     </WithLead>
   )
+  // A leader who does not teach here: the school day, bell by bell (Shell Today, P-0). A school with no year or no
+  // classes yet keeps the page above until the new-school Today is built.
+  if (!found.includes('lead') || jobs.includes('teach')) return page
+  // Whether the leader also teaches decides the page: wait for it rather than read the day twice.
+  if (lead && mine.state === 'loading') return <LeaderDayLoading />
+  return <LeaderDay persona={leadPersona} schoolId={schoolId} fallback={page} />
 }

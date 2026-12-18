@@ -16,7 +16,7 @@
       "id": "shell-today-today",
       "area": "shell",
       "title": "Today",
-      "task": "unassigned",
+      "task": "FS-18",
       "route": "/home",
       "mapStatus": "mapped",
       "status": "not built",
@@ -35,7 +35,7 @@
           "expectedScenario": "shell-today-today:panel",
           "scenario": null,
           "expectedCapture": "shell-today-today--panel",
-          "capture": null
+          "capture": "shell-today-today--panel"
         },
         {
           "state": "returned",
@@ -43,7 +43,7 @@
           "expectedScenario": "shell-today-today:returned",
           "scenario": null,
           "expectedCapture": "shell-today-today--returned",
-          "capture": null
+          "capture": "shell-today-today--returned"
         },
         {
           "state": "empty",
@@ -51,7 +51,7 @@
           "expectedScenario": "shell-today-today:empty",
           "scenario": null,
           "expectedCapture": "shell-today-today--empty",
-          "capture": null
+          "capture": "shell-today-today--empty"
         },
         {
           "state": "loading",
@@ -59,7 +59,7 @@
           "expectedScenario": "shell-today-today:loading",
           "scenario": null,
           "expectedCapture": "shell-today-today--loading",
-          "capture": null
+          "capture": "shell-today-today--loading"
         },
         {
           "state": "error",
@@ -67,7 +67,7 @@
           "expectedScenario": "shell-today-today:error",
           "scenario": null,
           "expectedCapture": "shell-today-today--error",
-          "capture": null
+          "capture": "shell-today-today--error"
         },
         {
           "state": "offline",
@@ -75,7 +75,7 @@
           "expectedScenario": "shell-today-today:offline",
           "scenario": null,
           "expectedCapture": "shell-today-today--offline",
-          "capture": null
+          "capture": "shell-today-today--offline"
         },
         {
           "state": "big",
@@ -83,7 +83,7 @@
           "expectedScenario": "shell-today-today:big",
           "scenario": null,
           "expectedCapture": "shell-today-today--big",
-          "capture": null
+          "capture": "shell-today-today--big"
         }
       ]
     },

@@ -404,5 +404,114 @@
       "title": "Today's routine",
       "time": "{{start}} to {{end}}"
     }
+  },
+  "leaderDay": {
+    "aria": {
+      "day": "The school day, period by period",
+      "side": "Not tied to a time",
+      "jobs": "Your usual jobs",
+      "now": ", now",
+      "loading": "Loading today…"
+    },
+    "eyebrow": {
+      "morning": "This morning, so far",
+      "day": "Today, so far"
+    },
+    "studentsIn": "{{in}} of {{total}} students are in",
+    "allMarked": "All {{total}} students are marked",
+    "noneMarked": "No class has taken attendance yet",
+    "collectedWeek": "collected this week",
+    "staffIn": "{{in}} of {{total}}",
+    "staffInTail": "staff in",
+    "classesTail_one": "class in session",
+    "classesTail_other": "classes in session",
+    "bellIn": "Bell in {{n}} min",
+    "homeTime": "Home time",
+    "periodsRange": "{{first}} to {{last}}",
+    "breakMinutes": "{{n}} minutes.",
+    "notMarked_one": "{{a}} didn’t take attendance",
+    "notMarked_two": "{{a}} and {{b}} didn’t take attendance",
+    "notMarked_many": "{{n}} classes didn’t take attendance",
+    "periodEnded": "{{period}} ended at {{time}}.",
+    "seeClasses_one": "See the class",
+    "seeClasses_other": "See the {{n}} classes",
+    "allTook": "Every class has taken attendance.",
+    "nothingBeforeHome": "Nothing is waiting for you before home time.",
+    "jobs": {
+      "payment": "Take a payment",
+      "admit": "Admit a student",
+      "event": "Add an event"
+    },
+    "notOnClock": "Not on the clock",
+    "needAction": {
+      "setupProblems": "See setup",
+      "signIns": "See staff",
+      "staffNotSignedIn": "See staff",
+      "overdueAccounts": "See late accounts",
+      "examResults": "See results",
+      "noClasswork": "See classes",
+      "marksLeft": "Enter marks",
+      "draftInvoices": "See drafts",
+      "classAttendance": "Take attendance",
+      "classes": "See classes"
+    },
+    "setup": {
+      "progress": "{{done}} of {{total}} done",
+      "all": "See all steps",
+      "notNow": "Not now",
+      "school": {
+        "title": "Next: finish your school’s details",
+        "line": "Its name, address and logo go on every paper it prints.",
+        "btn": "Finish the details"
+      },
+      "year": {
+        "title": "Next: set up the school year",
+        "line": "Terms, holidays and the bell schedule. The day on this page runs on it.",
+        "btn": "Set up the year"
+      },
+      "classes": {
+        "title": "Next: add your classes",
+        "line": "Each grade and its sections, with their class teachers.",
+        "btn": "Add classes"
+      },
+      "students": {
+        "title": "Next: add your students",
+        "line": "One at a time, or bring them in from a spreadsheet.",
+        "btn": "Add students"
+      }
+    },
+    "counter": {
+      "title": "The counter this morning",
+      "sum_one": "{{n}} payment, {{amount}}, as of {{time}}.",
+      "sum_other": "{{n}} payments, {{amount}}, as of {{time}}.",
+      "none": "No payments yet today.",
+      "foot": "Latest {{shown}} of {{n}}",
+      "all": "See all",
+      "aria": "See all payments today, in Finance",
+      "what": "payments"
+    },
+    "week": {
+      "title": "This week",
+      "foot_one": "{{n}} event in the next 7 days",
+      "foot_other": "{{n}} events in the next 7 days",
+      "all": "See the calendar",
+      "aria": "See the calendar at this week",
+      "exam": "Exams",
+      "until": "Until {{date}}"
+    },
+    "periodsNumbered": "Periods {{from}} to {{to}}",
+    "grade": "Grade {{name}}",
+    "late": {
+      "title_one": "{{n}} invoice is late",
+      "title_other": "{{n}} invoices are late",
+      "upTo_one": "up to {{n}} day late",
+      "upTo_other": "up to {{n}} days late",
+      "over_one": "over {{n}} day late",
+      "over_other": "over {{n}} days late",
+      "see_one": "See the late invoice",
+      "see_other": "See {{n}} late invoices"
+    },
+    "blockError": "Couldn't load {{what}}. The rest of Today is up to date.",
+    "tryAgain": "Try again"
   }
 }

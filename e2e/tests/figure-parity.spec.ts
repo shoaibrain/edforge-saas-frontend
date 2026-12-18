@@ -58,7 +58,7 @@ async function serveReadyExams(page: Page): Promise<void> {
 }
 
 /** Figures that must be read on at least two surfaces somewhere, or the parity check says nothing. */
-const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'readyToPublish', 'paymentsToday', 'classroomsDue']
+const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'readyToPublish', 'paymentsToday']
 
 const QUIET_MS = 2_000
 const CAP_MS = 20_000

@@ -119,7 +119,7 @@ function YouButton() {
 }
 
 /** With several schools, the school's name under the large title opens the school list (kit `schoolLine`). */
-function SchoolLine() {
+export function SchoolLine({ className = 'mt-2.5' }: { className?: string }) {
   const { t } = useTranslation('dashboard')
   const { schools, activeSchool } = useSchoolChoices()
   const [open, setOpen] = useState(false)
@@ -132,7 +132,7 @@ function SchoolLine() {
         aria-haspopup="dialog"
         aria-label={t('phone.today.chooseSchool', { school: shown })}
         onClick={() => setOpen(true)}
-        className={cn('-mt-0.5 inline-flex min-h-8 items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]', FOCUS)}
+        className={cn(className, 'inline-flex min-h-8 items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]', FOCUS)}
       >
         <span className="min-w-0 truncate">{shown}</span>
         <ChevronDown aria-hidden="true" className="h-4 w-4 flex-none" />

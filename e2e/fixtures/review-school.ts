@@ -22,6 +22,7 @@ import { academicsScenario, scenarioNames as academicsNames } from '../../test-u
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
+import { shellClock, shellScenarios, shellSchools } from '../../test-utils/mocks/shell-scenarios'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
@@ -56,6 +57,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
   if (name.startsWith('people-')) return peopleScenarios[name]
+  if (name.startsWith('shell-')) return shellScenarios[name]
   return undefined
 }
 
@@ -74,7 +76,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW))
+  await page.clock.setFixedTime(new Date((opts.scenario && shellClock[opts.scenario]) || (opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW)))
 
   await serveHandlers(page, [
     ...(own ?? []),
@@ -118,19 +120,18 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
       ? route.fulfill({
           contentType: 'application/json',
           body: JSON.stringify({
-            items: [
-              {
-                schoolId,
-                tenantId: E2E_TENANT.tenantId,
-                name: school,
-                schoolCode: 'SMS-01',
-                schoolType: 'secondary',
-                status: 'active',
-                calendarSystem: 'bikram_sambat',
-                currentAcademicYearId: E2E_TENANT.academicYearId,
-                enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-              },
-            ],
+            items: (opts.scenario && shellSchools[opts.scenario] ? shellSchools[opts.scenario] : [{ name: school, code: 'SMS-01', district: 'Kathmandu' }]).map((s, i) => ({
+              schoolId: i === 0 ? schoolId : `review-school-${i + 1}`,
+              tenantId: E2E_TENANT.tenantId,
+              name: s.name,
+              schoolCode: s.code,
+              schoolType: 'secondary',
+              status: 'active',
+              calendarSystem: 'bikram_sambat',
+              address: { district: s.district },
+              currentAcademicYearId: E2E_TENANT.academicYearId,
+              enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+            })),
             hasMore: false,
           }),
         })

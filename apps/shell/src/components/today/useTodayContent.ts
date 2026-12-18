@@ -88,6 +88,8 @@ export interface LeaderContent extends TodayContent {
   facts: { classrooms: number | null; students: number | null }
   /** Columns shown for information only: the principal has no Finance place, so fees today opens nothing. */
   readOnly: DeckId[]
+  /** Net collected from `feesFrom` to today; null when not read or not known. */
+  collected: number | null
 }
 
 /** The teacher's strip: today's periods in timetable order. Null while unknown or on a day off. */
@@ -117,7 +119,11 @@ const NO_SETUP: DeckAbilities = { setUpYear: false, setUpClasses: false }
  * The principal and the admin (T1, T2). `wide` adds what only the wide band
  * shows: the principal's fees today, read-only (board P-1 2).
  */
-export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string, { wide = false }: { wide?: boolean } = {}): LeaderContent {
+export function useLeaderToday(
+  persona: 'admin' | 'principal',
+  schoolId: string,
+  { wide = false, feesFrom, ahead: readAhead = true }: { wide?: boolean; feesFrom?: string; ahead?: boolean } = {},
+): LeaderContent {
   const check = usePermissionCheck()
   const can = (action: 'view' | 'edit', resource: Parameters<typeof check>[0]['resource']) => check({ action, resource, schoolId })
   const canMoney = can('view', 'billing')
@@ -135,14 +141,14 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
   const mode = effectiveAttendanceMode(detail.effectiveMode, inferredMode)
   // The dashboard summary is also what the dock's Invoices badge reads (useDraftInvoiceCount).
   const finance = useFinanceSummary(canMoney ? schoolId : null, year.data?.name)
-  const fees = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: (persona === 'admin' || wide) && canMoney })
+  const fees = usePaymentsSummary(schoolId, { from: feesFrom ?? today, to: today }, { enabled: (persona === 'admin' || wide) && canMoney })
   const staff = useStaffCantSignIn(schoolId, canStaff)
   const staffLoading = useIsFetching({ queryKey: staffSummaryKey(schoolId) }) > 0
   const exams = useExamResultsReady(schoolId, yearId, canExams)
   // Teaching coverage (#1628 R4B-2): the same year classroom read attendance uses.
   const noClasswork = useClassroomsWithoutClasswork(schoolId, yearId)
-  const ahead = useCalendarAhead(schoolId, true, today)
-  const upcoming = useUpcoming(schoolId, true, today)
+  const ahead = useCalendarAhead(schoolId, readAhead, today)
+  const upcoming = useUpcoming(schoolId, readAhead, today)
   const staffToday = useStaffToday(schoolId, canStaff)
   const canSchedule = can('view', 'scheduling')
   const attention = useSetupAttention(schoolId, canSchedule)
@@ -200,6 +206,7 @@ export function useLeaderToday(persona: 'admin' | 'principal', schoolId: string,
     abilities,
     facts: { classrooms: detail.classroomsInYear, students: detail.students?.enrolled ?? null },
     readOnly: persona === 'principal' ? ['fees'] : [],
+    collected: fees.data ? fees.data.netCollected : null,
     needsComplete:
       needs !== null &&
       (attendance.state === 'open' || attendance.state === 'quiet' || attendance.state === 'no_school') &&
@@ -237,7 +244,7 @@ function useSchoolSetup(
 }
 
 /** "HH:MM" in the school's zone, kept current to the minute while Today is open. */
-function useSchoolClock(timeZone: string | null | undefined): string {
+export function useSchoolClock(timeZone: string | null | undefined): string {
   const [now, setNow] = useState(() => clockIn(timeZone))
   useEffect(() => {
     setNow(clockIn(timeZone))

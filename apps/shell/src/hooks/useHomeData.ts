@@ -276,7 +276,7 @@ export interface FinanceSummaryData {
   collectionRate: number | null
   byFeeType?: Record<string, FeeTypeBreakdown>
   /** The year's invoices owed, by how long past due; `minDays` 1 and up are overdue. */
-  aging: Array<{ minDays: number; count: number; amount: number; accountCount?: number }>
+  aging: Array<{ minDays: number; maxDays?: number | null; count: number; amount: number; accountCount?: number }>
   /** Student accounts more than 30 days overdue (`overdueAccounts.over30`). Absent from older servers. */
   accountsOver30?: number
   /** Open invoices falling due in the school's next seven days (`agingDueNext7Days`). Absent from older servers. */
@@ -290,6 +290,8 @@ export interface FinanceSummaryData {
     paidAt?: string
     createdAt: string
     studentName?: string
+    /** The grade snapshotted on the payment; older payments don't have it. */
+    gradeLevel?: string
   }>
   /** Today's collections by gateway; see `DashboardSummary.cashToday`. Absent from older servers. */
   cashToday?: DashboardSummary['cashToday']
