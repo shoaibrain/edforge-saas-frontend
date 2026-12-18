@@ -44,7 +44,7 @@ function GuardianCell({ row, t }: { row: AccountRow; t: T }) {
       <span className="truncate text-text-primary" data-clarity-mask="true">{c.name}</span>
       {c.phone ? (
         <small className="text-phone-footnote leading-4.5">
-          <a href={telHref(c.phone)} aria-label={t('accountsTable.call', { name: c.name })} className="whitespace-nowrap tabular-nums text-tint-ink no-underline hover:underline">
+          <a href={telHref(c.phone)} aria-label={t('accountsTable.call', { name: c.name })} className="-my-1 inline-block whitespace-nowrap py-1 tabular-nums text-tint-ink no-underline hover:underline">
             {c.phone}
           </a>
         </small>

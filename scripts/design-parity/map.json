@@ -2802,7 +2802,7 @@
       "task": "F-4c",
       "open": {
         "role": "row",
-        "name": "^Aayushma"
+        "name": "^Suman Thapa"
       }
     },
     "finance-accounts-accounts--bulk": {
@@ -2826,7 +2826,7 @@
       "task": "F-4c",
       "open": {
         "role": "checkbox",
-        "name": "^Choose Aayushma"
+        "name": "^Choose Suman Thapa"
       }
     },
     "finance-accounts-accounts--empty": {
