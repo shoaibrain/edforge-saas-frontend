@@ -964,6 +964,44 @@
         "ipad",
         "desktop"
       ]
+    },
+    "fs12-fresh-stream-offline": {
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/fresh?state=offline",
+      "state": "offline",
+      "note": "FS-12 dev fixture: FreshLine offline with 3 waiting, and the waiting/sent/parked lines, beside the approved offline classroom stream (\"Saved on this phone · sends when online\").",
+      "status": "partial",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few"
+    },
+    "fs12-fresh-today": {
+      "design": "screens/shell/today/today.html",
+      "route": "/dev/fresh",
+      "state": "default",
+      "note": "FS-12 dev fixture: FreshLine \"As of 10:48 AM\" beside the approved Today (\"14 payments, NPR 38,400, as of 10:48 AM\").",
+      "status": "partial",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few"
     }
   }
 }
