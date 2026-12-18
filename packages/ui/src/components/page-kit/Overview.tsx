@@ -40,7 +40,7 @@ export function OverviewPanel({ title, note, more, children, className }: Overvi
       className={className}
       head={
         <>
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{title}</b>
+          <b className="title-2 text-[rgb(var(--text-primary))]">{title}</b>
           {note && (
             <span>
               <span aria-hidden="true">· </span>

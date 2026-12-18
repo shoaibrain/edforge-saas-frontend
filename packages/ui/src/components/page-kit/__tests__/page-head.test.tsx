@@ -37,12 +37,12 @@ function StudentsHead({ onAdd = vi.fn(), disabled = false }: { onAdd?: () => voi
 }
 
 describe('PageHero variant="page"', () => {
-  it('renders the page title as the one visible h1, 28/34 on a phone and 24/30 from 768 px', () => {
+  it('renders the page title as the one visible h1: the large title on a phone and title-1 from 768 px (T-2)', () => {
     render(<StudentsHead />)
     const h1 = screen.getByRole('heading', { level: 1, name: 'Students' })
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(h1.className).not.toMatch(/sr-only/)
-    expect(h1).toHaveClass('text-phone-title1', 'leading-8.5', 'tracking-[-0.02em]', 'font-bold', 'md:text-2xl', 'md:leading-7.5')
+    expect(h1).toHaveClass('large-title', 'md:title-1')
   })
 
   it('puts the description on the title line from 768 px and the summary line under it on a phone', async () => {
@@ -87,7 +87,7 @@ describe('PageHero variant="page"', () => {
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1).toHaveAccessibleName('Receipt R-2083-4411NPR 24,000')
     expect(within(h1).getByText('Receipt R-2083-4411')).toHaveClass('text-phone-footnote', 'font-semibold')
-    expect(within(h1).getByText('NPR 24,000')).toHaveClass('text-phone-title2', 'leading-8')
+    expect(within(h1).getByText('NPR 24,000')).toHaveClass('max-md:text-phone-title2', 'max-md:leading-8')
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute('href', '/payments')
   })
 
@@ -180,9 +180,9 @@ describe('the band (PulseBand, round 4)', () => {
     await expectAccessible(container)
   })
 
-  it('sets a column figure at 28/32 on a phone and 24/28 from 768 px, in tabular figures', () => {
+  it('sets a column figure in the figure style (Anek 28/32), in tabular figures', () => {
     render(<Band />)
-    expect(screen.getByText('272')).toHaveClass('text-phone-title1', 'leading-8', 'md:text-2xl', 'md:leading-7', 'tabular-nums')
+    expect(screen.getByText('272')).toHaveClass('figure', 'tabular-nums')
     expect(screen.getByText('active students')).toHaveClass('text-phone-footnote')
   })
 })

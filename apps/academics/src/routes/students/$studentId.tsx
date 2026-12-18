@@ -23,6 +23,7 @@ import { recordPersona, recordSees } from '../../lib/school/studentRecord'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { AcademicsPage } from '../../components/common'
 import { gradeName } from '../../components/school/curriculum/labels'
+import { RECORD_TABS, type RecordTab } from '../../lib/school/student-record-search'
 import { OfflineLine, StudentsNoAccess } from '../../components/school/students/StudentsStates'
 import { EnrollExistingStudentModal } from '../../components/enrollment/EnrollExistingStudentModal'
 import { EditStudentModal } from '../../components/students/EditStudentModal'
@@ -43,8 +44,6 @@ import { useRecordClass } from '../../components/students/record/useRecordClass'
 import { useStudentTerm } from '../../components/students/record/useStudentTerm'
 import type { StudentProfileWave1 } from '../../types/wave1'
 
-export const RECORD_TABS = ['overview', 'attendance', 'results', 'family'] as const
-export type RecordTab = (typeof RECORD_TABS)[number]
 
 const isUuid = (id: string) => z.string().uuid().safeParse(id).success
 

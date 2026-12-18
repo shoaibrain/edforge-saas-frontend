@@ -15,7 +15,7 @@ vi.mock('@tanstack/react-router', () => ({ Navigate: () => null }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: PERSONAS.orgAdmin }) }))
 vi.mock('@/stores/app.store', () => ({ useAppStore: (s: (x: unknown) => unknown) => s({ activeSchoolId: 'school-sm' }) }))
-const shell = vi.hoisted(() => ({ locked: true }))
+const shell = vi.hoisted(() => ({ locked: true, tenantName: 'Kathmandu Valley Schools' as string | null }))
 vi.mock('@/lib/shell-context', () => ({
   useShell: () => ({
     availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate'), schoolRow('himalayan')],
@@ -23,7 +23,7 @@ vi.mock('@/lib/shell-context', () => ({
     workspaceIsLocked: shell.locked,
     workspaceLockHolders: [],
   }),
-  useTenant: () => ({ tenantName: 'Kathmandu Valley Schools', archetype: 'PABSON', country: 'NPL', createdAt: '2026-05-07T00:00:00Z' }),
+  useTenant: () => ({ tenantName: shell.tenantName, archetype: 'PABSON', country: 'NPL', createdAt: '2026-05-07T00:00:00Z' }),
 }))
 const svc = vi.hoisted(() => ({ getWorkspaceSettings: vi.fn(), updateWorkspaceSettings: vi.fn() }))
 vi.mock('@/services/tenant.service', () => ({ tenantService: svc }))
@@ -66,6 +66,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   await i18n.changeLanguage('en')
   shell.locked = true
+  shell.tenantName = 'Kathmandu Valley Schools'
   svc.getWorkspaceSettings.mockResolvedValue(SETTINGS(true))
   svc.updateWorkspaceSettings.mockResolvedValue({})
 })
@@ -143,5 +144,11 @@ describe('Workspace', () => {
     const receipt = await screen.findByRole('figure', { name: 'Sample fee receipt' })
     expect(within(receipt).getByText('Sample')).toBeInTheDocument()
     expect(within(receipt).getAllByText('NPR 1,25,000.00')).toHaveLength(2)
+  })
+
+  it('still reads as a sentence when the organization name has not loaded', async () => {
+    shell.tenantName = null
+    renderPage()
+    expect(await screen.findByText("Currency, dates and numbers for all 3 schools in your organization. Schools can't change these on their own.")).toBeInTheDocument()
   })
 })

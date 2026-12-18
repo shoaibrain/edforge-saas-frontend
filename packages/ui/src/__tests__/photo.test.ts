@@ -1,28 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ageOn, stripImageMetadata, studentPhotoUploadAllowed } from '../photo'
+import { stripImageMetadata, studentPhotoUploadAllowed } from '../photo'
 
 describe('studentPhotoUploadAllowed', () => {
-  const on = new Date('2026-12-18T00:00:00')
+  const today = '2026-12-18'
+  const on = (birthDate: string | null | undefined, schoolAllowsSelfPhotos?: boolean | null) =>
+    studentPhotoUploadAllowed({ birthDate, schoolAllowsSelfPhotos, today })
 
-  it('allows a child under 13 and an adult over 18', () => {
-    expect(studentPhotoUploadAllowed({ birthDate: '2016-05-01', on })).toBe(true)
-    expect(studentPhotoUploadAllowed({ birthDate: '2007-01-01', on })).toBe(true)
+  it('stays off by default, whatever the age', () => {
+    expect(on('2011-03-02')).toBe(false)
+    expect(on('2011-03-02', null)).toBe(false)
+    expect(on('2011-03-02', false)).toBe(false)
   })
 
-  it('keeps ages 13 to 18 off unless the school allows', () => {
-    expect(studentPhotoUploadAllowed({ birthDate: '2013-12-18', on })).toBe(false)
-    expect(studentPhotoUploadAllowed({ birthDate: '2008-12-19', on })).toBe(false)
-    expect(studentPhotoUploadAllowed({ birthDate: '2011-03-02', on, schoolAllowsTeenPhotos: true })).toBe(true)
+  it('lets a student aged 13 to 18 upload once the school allows it', () => {
+    expect(on('2013-12-18', true)).toBe(true)
+    expect(on('2011-03-02', true)).toBe(true)
+    expect(on('2007-12-19', true)).toBe(true)
+  })
+
+  it('never lets a child under 13 upload, nor anyone past 18', () => {
+    expect(on('2013-12-19', true)).toBe(false)
+    expect(on('2016-05-01', true)).toBe(false)
+    expect(on('2007-12-18', true)).toBe(false)
   })
 
   it('keeps the gate shut without a valid birth date', () => {
-    expect(studentPhotoUploadAllowed({ on })).toBe(false)
-    expect(studentPhotoUploadAllowed({ birthDate: 'not a date', on })).toBe(false)
-  })
-
-  it('counts whole years', () => {
-    expect(ageOn('2013-12-19', on)).toBe(12)
-    expect(ageOn('2013-12-18', on)).toBe(13)
+    expect(on(undefined, true)).toBe(false)
+    expect(on('not a date', true)).toBe(false)
+    expect(on('2030-01-01', true)).toBe(false)
   })
 })
 

@@ -13,9 +13,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Avatar, DateInput, Field, Input, Modal, cn } from '@edforge/ui'
+import { DateInput, Field, Input, Modal, cn } from '@edforge/ui'
 import { CalendarClock, CircleOff, LogOut, PauseCircle, RotateCcw, Sunset } from 'lucide-react'
 import { ChoiceChip } from '../people-ui/choices'
 import { Callout, WhatHappens, type EffectKind } from '../people-ui/kit'
@@ -35,7 +35,7 @@ const BTN = 'inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold
 const OUTLINE = cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
 
 export interface EmploymentStatusDialogProps {
-  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'employmentStatus'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'hireDate' | 'terminationDate'>>
+  staff: Pick<StaffResponseDto, 'staffId' | 'firstName' | 'lastSurname' | 'employmentStatus'> & Partial<Pick<StaffResponseDto, 'role' | 'title' | 'hireDate' | 'terminationDate' | 'photoUrl'>>
   onClose: () => void
   /** Preselect a status: 'active' opens as Back to working or Rehire. */
   initialStatus?: EmploymentStatus
@@ -184,7 +184,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
       onClose={close}
       title={opened === 'change' ? t('lifecycle.title', { name: fullName }) : t(`statusChange.title.${opened}`, { name: fullName })}
       description={sub}
-      icon={<Avatar decorative name={fullName || '?'} size="lg" src={personPicture('staff', staff.staffId)} />}
+      icon={<StaffAvatar decorative name={fullName || '?'} size="lg" staffId={staff.staffId} photoUrl={staff.photoUrl} />}
       footer={
         <>
           {note && <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{note}</span>}
@@ -193,7 +193,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
             type="button"
             disabled={!plan || busy || Boolean(dateError)}
             onClick={() => apply()}
-            className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')}
+            className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')}
           >
             {label}
           </button>

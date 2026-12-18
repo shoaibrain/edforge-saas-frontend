@@ -45,11 +45,14 @@
   }
 }
 
-/* Import all theme layers. tokens.css is generated from tokens/tokens.json. */
+/* Import all theme layers. tokens.css is generated from tokens/tokens.json; fonts.css
+   declares the Anek titles' faces. */
+@import './fonts.css';
 @import './tokens.css';
 @import './base.css';
 @import './components.css';
 @import './utilities.css';
+@import './school-paper.css';
 
 /* V2 animation classes (skeleton pulse, bar fill) */
 @import './v2-animations.css';

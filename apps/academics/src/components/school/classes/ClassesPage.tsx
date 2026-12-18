@@ -23,6 +23,7 @@ import {
   useIsPhone,
   useListSelection,
   useOnlineStatus,
+  usePageActions,
   useTableUrlState,
   useTableView,
   type ListSearch,
@@ -51,15 +52,18 @@ export function ClassesDeniedPage() {
 
 function ClassesFrame({ title, sub, action, children }: { title: string; sub?: string | null; action?: { label: string; short: string; onPress: () => void }; children: React.ReactNode }) {
   const phone = useIsPhone()
+  // FS-7: the shell's top bar carries Add a section where it can; then the head leaves it out.
+  const inBar = usePageActions(action ? [{ label: action.label, short: action.short, kind: 'filled', icon: Plus, onPress: action.onPress }] : null)
+  const headAction = inBar ? undefined : action
   if (phone)
     return (
       <MobilePageFrame chrome="root" title={title}>
-        {(sub || action) && (
+        {(sub || headAction) && (
           <div className="flex items-center justify-between gap-3">
             {sub ? <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p> : <span />}
-            {action && (
-              <Button size="sm" onClick={action.onPress}>
-                {action.short}
+            {headAction && (
+              <Button size="sm" onClick={headAction.onPress}>
+                {headAction.short}
               </Button>
             )}
           </div>
@@ -73,10 +77,10 @@ function ClassesFrame({ title, sub, action, children }: { title: string; sub?: s
         title={title}
         description={sub ?? undefined}
         actions={
-          action && (
-            <Button onClick={action.onPress}>
+          headAction && (
+            <Button onClick={headAction.onPress}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {action.label}
+              {headAction.label}
             </Button>
           )
         }

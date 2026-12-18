@@ -10,7 +10,14 @@
 // ============================================================================
 
 export interface ResolvedSettings {
+  /** For display only. Writes send `currency` only when `currencyConfigured` is true. */
   currency: string
+  /**
+   * True when `currency` is the school's own setting, false when it is the
+   * SYSTEM_DEFAULTS seed. A money row written in a guessed currency cannot be
+   * corrected, so requests never send the seed.
+   */
+  currencyConfigured?: boolean
   timezone: string
   dateFormat: string
   timeFormat: '12h' | '24h'
@@ -27,6 +34,7 @@ export interface ResolvedSettings {
 
 export const SYSTEM_DEFAULTS: ResolvedSettings = {
   currency: 'USD',
+  currencyConfigured: false,
   timezone: 'UTC',
   dateFormat: 'MM/DD/YYYY',
   timeFormat: '12h',

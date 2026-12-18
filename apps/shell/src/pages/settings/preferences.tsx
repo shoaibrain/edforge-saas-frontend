@@ -20,7 +20,7 @@ import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { Button, SegmentedControl, Select, Switch } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore, type Theme } from '@/stores/theme.store'
+import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
 import { useShell, useSettings } from '@/lib/shell-context'
 import { usePreferencesQuery, useSaveLanguage } from '@/hooks/useLanguagePreference'
 import { preferencesKey } from '@/lib/settings/language'
@@ -103,7 +103,7 @@ function DesktopPreferences() {
   const { t, i18n } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
-  const { theme, setTheme } = useThemeStore()
+  const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const { availableSchools } = useShell()
   const settings = useSettings()
   const saveLanguage = useSaveLanguage()
@@ -159,6 +159,22 @@ function DesktopPreferences() {
                 tabs={[
                   { id: 'light', label: t('preferences.themeLight') },
                   { id: 'dark', label: t('preferences.themeDark') },
+                  { id: 'system', label: t('preferences.page.thisDevice') },
+                ]}
+              />
+            }
+          />
+          <SettingsRow
+            title={t('preferences.contrast')}
+            description={`${t(`preferences.page.contrast.${contrast}`)} ${t('preferences.page.savedOnDevice')}`}
+            action={
+              <SegmentedControl
+                aria-label={t('preferences.contrast')}
+                value={contrast}
+                onChange={(next) => setContrast(next as Contrast)}
+                tabs={[
+                  { id: 'standard', label: t('preferences.contrastStandard') },
+                  { id: 'more', label: t('preferences.contrastMore') },
                   { id: 'system', label: t('preferences.page.thisDevice') },
                 ]}
               />

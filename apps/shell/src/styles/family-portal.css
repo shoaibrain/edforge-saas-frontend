@@ -27,6 +27,11 @@
   --fp-font-mono: 'Geist Mono', ui-monospace, monospace;
 }
 
+/* The portal keeps Fraunces in its display class until it is rebuilt (FS-3);
+   everywhere else .font-display is Anek. */
+[data-family-portal] .font-display { font-family: var(--fp-font-display); font-variation-settings: "SOFT" 50, "opsz" 36; }
+[data-family-portal] .font-display-hero { font-family: var(--fp-font-display); font-variation-settings: "SOFT" 80, "opsz" 72; }
+
 .dark [data-family-portal] {
   --fp-paper: #0B0E14; --fp-paper-2: #151A23; --fp-paper-edge: #232B39;
   --fp-ink: #F0F6FC; --fp-ink-2: #C9D1D9; --fp-ink-3: #8B949E; --fp-ink-4: #484F58;

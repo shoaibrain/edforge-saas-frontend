@@ -16,6 +16,7 @@ import {
   unsentRollCallKeys,
   SCHOOL_SESSION_KEY,
   wizardDraftKey,
+  searchRecentKey,
 } from '../user-storage'
 
 // Device settings the purge must leave alone.
@@ -36,6 +37,7 @@ describe('user-scoped storage registry (H5, S1-09)', () => {
     expect(paymentCallbackKey('cs_1')).toBe('payment_verified_cs_1')
     expect(activeSchoolKey('u-1')).toBe('edforge-active-school-u-1')
     expect(wizardDraftKey('enrol')).toBe('edforge-wizard:enrol')
+    expect(searchRecentKey('sch-1')).toBe('edforge-search-recent:sch-1')
   })
 
   it('removes every family from both stores and keeps theme and language', () => {
@@ -45,6 +47,7 @@ describe('user-scoped storage registry (H5, S1-09)', () => {
       onboardingCompletedKey('ten-1'),
       wizardDraftKey('enrol'),
       activeSchoolKey('u-1'),
+      searchRecentKey('sch-1'),
     ]
     const session = [onboardingSessionKey('ten-1'), paymentCallbackKey('cs_1'), SCHOOL_SESSION_KEY]
     for (const k of local) localStorage.setItem(k, 'x')
