@@ -241,7 +241,7 @@ describe('Users & Access person drawer', () => {
   it('opens from a card click too', async () => {
     const router = renderAt('/settings/organization/access?view=cards')
     await screen.findByText('Blake Example')
-    fireEvent.click(screen.getByText('Blake Example').closest('li') as HTMLElement)
+    fireEvent.click(screen.getByText('Blake Example').closest('[role="listitem"]') as HTMLElement)
     await drawer()
     await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards', person: 'user-b' }))
   })

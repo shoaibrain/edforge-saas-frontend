@@ -8,7 +8,8 @@
  *   those ids; without them (the server pages the list) it selects the whole
  *   scope, minus any row unticked afterwards, and the bulk action gets
  *   `{ all: true, except }` to send to the server.
- * - The phone has no bulk selection: nothing selects and the count stays 0.
+ * - The phone selects only in selection mode (`phone`); otherwise nothing
+ *   selects and the count stays 0.
  *
  * Feeds `DataTable`'s `rowSelection` / `onRowSelectionChange`, with
  * `getRowId` returning the same ids as `pageIds`.
@@ -30,8 +31,10 @@ export interface UseListSelectionOptions {
   total?: number
   /** Every row's id, when the list holds them all (paged on the device). */
   allIds?: string[]
-  /** Off turns selection off; the phone is always off. Default on. */
+  /** Off turns selection off; the phone is off unless `phone` is set. Default on. */
   enabled?: boolean
+  /** A phone list in selection mode (Select, or a long press): the phone selects too (DT-4). */
+  phone?: boolean
   /** Clears the selection when it changes (search, filters, sort). */
   resetKey?: unknown
 }
@@ -82,10 +85,11 @@ export function useListSelection({
   total,
   allIds,
   enabled: enabledOpt = true,
+  phone = false,
   resetKey,
 }: UseListSelectionOptions): ListSelection {
   const isPhone = useIsPhone()
-  const enabled = enabledOpt && !isPhone
+  const enabled = enabledOpt && (!isPhone || phone)
   const [state, setState] = useState<State>(EMPTY)
 
   const clear = useCallback(() => setState(EMPTY), [])

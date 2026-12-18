@@ -36,7 +36,6 @@ import {
   MobileCardRow,
   MobilePageFrame,
   Pager,
-  RowInitials,
   StatusBadge,
   cn,
   decodeFilters,
@@ -45,7 +44,7 @@ import {
   focusRing,
   useListFilters,
 } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useStaffRights } from '../../hooks/useStaffRights'
@@ -211,7 +210,7 @@ export function PhoneStaff() {
               return (
                 <MobileCardRow
                   key={r.id}
-                  leading={<RowInitials name={r.name} src={personPicture('staff', r.id)} />}
+                  leading={<StaffAvatar decorative name={r.name} size="md" staffId={r.id} photoUrl={r.staff.photoUrl} />}
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
                   trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}

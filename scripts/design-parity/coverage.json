@@ -322,8 +322,8 @@
       "area": "shell",
       "title": "Search",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/home",
+      "mapStatus": "partial",
       "status": "not built",
       "states": [
         {

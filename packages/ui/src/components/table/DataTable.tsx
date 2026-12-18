@@ -11,6 +11,10 @@
  *   `background-tertiary` (C-3).
  * - iPad and desktop get the grid (or cards); a phone gets list rows with
  *   three fields, never a table (DT-5).
+ * - A phone selects in selection mode (Select, or a long press): the toolbar
+ *   stays, the top bar's action becomes Select all / Deselect all and the
+ *   dock Done plus the first bulk action (`useSelectionChrome`). The screen
+ *   titles itself "3 selected" from its `useListSelection` count.
  * - Search, preset, filters and sort live in the address (`useTableUrlState`).
  * - Keyboard (DT-4): the grid is one tab stop. ↑ ↓ Home End move between
  *   rows, → ← reach the row's own controls, Space ticks, Enter opens,
@@ -19,6 +23,7 @@
  * - A polite live region says "3 selected" and "Selection cleared".
  */
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -27,15 +32,26 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
+  type MutableRefObject,
   type ReactNode,
+  type RefObject,
 } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { cn, focusRing, focusRingInset } from "../../utils";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import type { ListSelection } from "../data-table/list-selection";
 import { ListState } from "../data-table/states";
 import type { ListStateKind } from "../data-table/states-model";
 import type { MoreMenuItem } from "../page-kit/MoreMenu";
+import { useBeside } from "./Beside";
+import { useSelectionChrome } from "./selection-chrome";
+import {
+  VIRTUAL_FROM,
+  scrollContainerOf,
+  useVirtualRows,
+  virtualPads,
+  type VirtualRows,
+} from "./virtual";
 import { useTableLabels } from "./labels";
 import { Tick } from "./parts";
 import type { SheetBulkAction, SheetColumn, TableSheet } from "./sheet";
@@ -66,8 +82,15 @@ export interface DataTableProps<Row> {
   openId?: string;
   /** A row tap (sheet.rowTap) or Esc (undefined). */
   onOpen?: (row: Row | undefined) => void;
-  /** The quick look or record pane is beside the grid: columns marked `besideHidden` step out. */
+  /** The quick look or record pane is beside the grid: columns marked `besideHidden` step out. Inside `TableBeside` it follows the frame. */
   beside?: boolean;
+  /** Phones: the list is in selection mode (Select, or a long press on a row). Pass the same value to `useListSelection({ phone })`. */
+  selecting?: boolean;
+  /**
+   * Phones: enter or leave selection mode. A long press on a row enters it; the page puts "Select"
+   * in its top bar where no other action holds that place (DT-4). Leave out for no selection on a phone.
+   */
+  onSelecting?: (on: boolean) => void;
   groups?: readonly RowGroup[];
   view?: TableView;
   onView?: (view: TableView) => void;
@@ -87,6 +110,10 @@ export interface DataTableProps<Row> {
   sortOnDevice?: boolean;
   /** Words under the list. */
   foot?: ReactNode;
+  /** A list the server pages: called as the end of the drawn rows comes near, to load the next page (FS-15). */
+  onEndReached?: () => void;
+  /** Words while the next page loads ("Loading more students…"); leave out when nothing is loading. */
+  loadingMoreLabel?: string;
   /** Search waits this long after typing. @default 300 */
   searchDebounceMs?: number;
   className?: string;
@@ -113,7 +140,9 @@ export function DataTable<Row>({
   selection,
   openId,
   onOpen,
-  beside = false,
+  beside: besideProp,
+  selecting = false,
+  onSelecting,
   groups,
   view = "list",
   onView,
@@ -126,13 +155,47 @@ export function DataTable<Row>({
   bulkNote,
   sortOnDevice = true,
   foot,
+  onEndReached,
+  loadingMoreLabel,
   searchDebounceMs = 300,
   className,
 }: DataTableProps<Row>) {
   const labels = useTableLabels();
   const breakpoint = useBreakpoint();
   const phone = breakpoint === "phone";
-  const columns = columnsOf(sheet, beside || breakpoint === "tablet");
+  const besideFrame = useBeside();
+  // Inside TableBeside with the card open: the toolbar spans both columns, the rows take the first.
+  const inFrame = besideFrame;
+  const beside = besideProp ?? besideFrame;
+  const narrow = beside || breakpoint === "tablet";
+  const fitting = useMemo(() => columnsOf(sheet, narrow), [sheet, narrow]);
+  // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
+  // until it fits (the side shows what they said), and come back when the room grows.
+  const grid = useRef<HTMLTableElement>(null);
+  const [room, setRoom] = useState(0);
+  const [fold, setFold] = useState(0);
+  const columns = useMemo(
+    () =>
+      beside && fold
+        ? fitting.slice(0, Math.max(1, fitting.length - fold))
+        : fitting,
+    [beside, fold, fitting],
+  );
+  useLayoutEffect(() => {
+    const box = grid.current?.parentElement;
+    if (!beside || !box || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      setRoom(box.clientWidth);
+      setFold(0);
+    });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [beside]);
+  useLayoutEffect(() => {
+    const t = grid.current;
+    if (!beside || !t?.parentElement || columns.length < 2) return;
+    if (t.scrollWidth > t.parentElement.clientWidth + 1) setFold((f) => f + 1);
+  }, [beside, room, fold, columns.length]);
   const sort = url.query.sort;
 
   const rows = useMemo(() => {
@@ -153,8 +216,10 @@ export function DataTable<Row>({
   }, [given, sort, sortOnDevice, groups, sheet]);
   const ids = useMemo(() => rows.map(sheet.rowId), [rows, sheet]);
 
-  const selectable =
-    !phone && !!selection?.enabled && (sheet.bulk?.length ?? 0) > 0;
+  const hasBulk = (sheet.bulk?.length ?? 0) > 0;
+  const phoneSelect = phone && hasBulk && !!selection && !!onSelecting;
+  const picking = phoneSelect && selecting;
+  const selectable = (!phone || picking) && !!selection?.enabled && hasBulk;
   const count = selectable ? selection!.count : 0;
   const picked = useMemo(
     () =>
@@ -208,12 +273,14 @@ export function DataTable<Row>({
     const el = bar.current;
     if (!el) return;
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() =>
-      root.current?.style.setProperty(
-        "--ef-table-bar-h",
-        `${el.offsetHeight}px`,
-      ),
-    );
+    const ro = new ResizeObserver(() => {
+      const h = `${el.offsetHeight}px`;
+      root.current?.style.setProperty("--ef-table-bar-h", h);
+      // The quick look and the record pane stick under the toolbar too.
+      root.current
+        ?.closest<HTMLElement>("[data-table-beside]")
+        ?.style.setProperty("--ef-table-bar-h", h);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
@@ -222,30 +289,60 @@ export function DataTable<Row>({
   const body = useRef<HTMLTableSectionElement>(null);
   const [active, setActive] = useState(0);
   const activeIndex = Math.min(active, Math.max(0, rows.length - 1));
-  useLayoutEffect(() => {
-    body.current
-      ?.querySelectorAll<HTMLElement>(
-        CONTROLS.split(", ")
-          .map((c) => `tr ${c}`)
-          .join(", "),
-      )
-      .forEach((el) => el.setAttribute("tabindex", "-1"));
-  });
-  const rowEls = () =>
-    Array.from(
-      body.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row-id]") ??
-        [],
-    );
+  // Rows may be out of the page (FS-15): find a row by its index, scroll it in first if need be.
+  const virtualRef = useRef<VirtualRows | null>(null);
+  const entryOfRow = useRef<number[]>([]);
+  const rowEl = (n: number) =>
+    body.current?.querySelector<HTMLTableRowElement>(
+      `tr[aria-rowindex="${n + 2}"]`,
+    ) ?? null;
   const focusRow = (i: number) => {
-    const all = rowEls();
-    const n = Math.max(0, Math.min(all.length - 1, i));
+    const n = Math.max(0, Math.min(rows.length - 1, i));
     setActive(n);
-    all[n]?.focus();
+    const el = rowEl(n);
+    if (el) {
+      el.focus();
+      return;
+    }
+    const v = virtualRef.current;
+    if (!v) return;
+    v.scrollToIndex(entryOfRow.current[n] ?? n, { align: "auto" });
+    requestAnimationFrame(() => requestAnimationFrame(() => rowEl(n)?.focus()));
   };
 
   const canOpen = sheet.rowTap !== "none" && !!onOpen;
   const open = (row: Row) => {
     if (canOpen) onOpen!(row);
+  };
+
+  // While a quick look is open, ↑ ↓ carry it through the rows (FS-14).
+  const follow = (i: number) => {
+    const next = rows[i];
+    if (!next || openId === undefined || sheet.rowTap !== "quick" || !onOpen)
+      return;
+    if (sheet.rowId(next) !== openId) onOpen(next);
+  };
+
+  // The column heads' controls (the page tick, the sorts) are in the grid's one tab stop too: ↑ from the first row.
+  const headRow = useRef<HTMLTableRowElement>(null);
+  const headControls = () =>
+    Array.from(headRow.current?.querySelectorAll<HTMLElement>(CONTROLS) ?? []);
+  const onHeadKey = (e: KeyboardEvent<HTMLTableRowElement>) => {
+    const controls = headControls();
+    const at = controls.indexOf(e.target as HTMLElement);
+    if (at < 0) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      controls[
+        Math.max(
+          0,
+          Math.min(controls.length - 1, at + (e.key === "ArrowRight" ? 1 : -1)),
+        )
+      ]?.focus();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      focusRow(activeIndex);
+    }
   };
 
   const onRowKey = (
@@ -267,10 +364,16 @@ export function DataTable<Row>({
       case "ArrowDown":
         e.preventDefault();
         focusRow(i + 1);
+        follow(i + 1);
         return;
       case "ArrowUp":
         e.preventDefault();
+        if (i === 0) {
+          headControls()[0]?.focus();
+          return;
+        }
         focusRow(i - 1);
+        follow(i - 1);
         return;
       case "Home":
         if (!onRow) return;
@@ -324,6 +427,9 @@ export function DataTable<Row>({
     if (control && e.currentTarget.contains(control)) return;
     open(row);
   };
+  // Drawn rows keep their elements between scroll frames; their handlers read the latest of these.
+  const fresh = useRef({ onRowKey, onRowClick, tick, open });
+  fresh.current = { onRowKey, onRowClick, tick, open };
 
   // The count line: only while a preset, a filter or a search narrows the list (DT-3).
   const shown = matching ?? rows.length;
@@ -351,9 +457,43 @@ export function DataTable<Row>({
       checked={pageState === "all"}
       mixed={pageState === "some"}
       label={labels.selectShown(rows.length)}
+      tabIndex={-1}
       onChange={(on) => selection!.togglePage(on)}
     />
   ) : null;
+
+  // A long press enters selection mode with its row ticked, once the phone selects.
+  const pendingPick = useRef<string | null>(null);
+  useEffect(() => {
+    if (!picking || !selection?.enabled || !pendingPick.current) return;
+    selection.toggle(pendingPick.current, true);
+    pendingPick.current = null;
+  }, [picking, selection]);
+  const primaryBulk = sheet.bulk?.find((b) => b.primary) ?? sheet.bulk?.[0];
+  const leave = useCallback(() => {
+    selection?.clear();
+    onSelecting?.(false);
+  }, [selection, onSelecting]);
+  const shownForAll = matching ?? total ?? rows.length;
+  useSelectionChrome(
+    picking
+      ? {
+          title: labels.selected(count),
+          bar:
+            count < shownForAll
+              ? { label: labels.selectAll(shownForAll), onPress: () => selection!.selectAll() }
+              : { label: labels.deselectAll, onPress: () => selection!.clear() },
+          done: { label: labels.done, onPress: leave },
+          action: primaryBulk
+            ? {
+                label: primaryBulk.label(count),
+                enabled: count > 0 && !primaryBulk.disabledReason?.(picked),
+                onPress: () => run(primaryBulk),
+              }
+            : undefined,
+        }
+      : null,
+  );
 
   const toolbar = (
     <>
@@ -365,9 +505,10 @@ export function DataTable<Row>({
           phone
             ? "-mx-4 flex-wrap px-4 py-2 [--ef-table-top:calc(var(--safe-top,0px)+44px)]"
             : "flex-nowrap",
+          inFrame && "col-span-full",
         )}
       >
-        {selectable && count > 0 ? (
+        {selectable && count > 0 && !picking ? (
           <div
             role="group"
             aria-label={labels.selected(count)}
@@ -413,35 +554,120 @@ export function DataTable<Row>({
     </p>
   );
 
+  // What the list draws, in order: group heads and rows (cards: heads and rows of cards).
+  const mode: "grid" | "cards" | "phone" = phone
+    ? "phone"
+    : view === "cards" && sheet.card
+      ? "cards"
+      : "grid";
+  const list = useRef<HTMLElement | null>(null);
+  const [cols, setCols] = useState(1);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (mode !== "cards" || !el || typeof ResizeObserver === "undefined")
+      return;
+    const fit = () =>
+      setCols(
+        Math.max(
+          1,
+          Math.floor((el.clientWidth + CARD_GAP) / (CARD_MIN + CARD_GAP)),
+        ),
+      );
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mode]);
+  const entries = useMemo(
+    () => entriesOf(rows, groups, mode === "cards" ? cols : 0),
+    [rows, groups, mode, cols],
+  );
+  entryOfRow.current = useMemo(() => {
+    const out: number[] = [];
+    entries.forEach((e, k) => {
+      if (e.kind === "row") out[e.i] = k;
+    });
+    return out;
+  }, [entries]);
+  // The rows near the screen are drawn by <Drawn>, so a scroll re-renders the rows, not the toolbar and the rest.
+  const drawnProps: DrawnProps<Row> = {
+    entries,
+    mode,
+    anchor: list,
+    enabled: !state && rows.length >= VIRTUAL_FROM,
+    handle: virtualRef,
+    activeIndex,
+    // The rows' own controls leave the tab order, once per drawn set of rows.
+    onDrawn: () =>
+      body.current
+        ?.querySelectorAll<HTMLElement>(
+          CONTROLS.split(", ")
+            .map((c) => `tr ${c}`)
+            .join(", "),
+        )
+        .forEach((el) => el.setAttribute("tabindex", "-1")),
+    redrawOn: `${rows.length}:${columns.length}`,
+  };
+
+  // A list the server pages loads the next page as its end comes near: watched in the list's own scroller.
+  const end = useRef<HTMLDivElement>(null);
+  const reachEnd = useRef(onEndReached);
+  reachEnd.current = onEndReached;
+  useEffect(() => {
+    const el = end.current;
+    if (!el || !onEndReached || typeof IntersectionObserver === "undefined")
+      return;
+    const io = new IntersectionObserver(
+      (seen) => {
+        if (seen.some((x) => x.isIntersecting)) reachEnd.current?.();
+      },
+      { root: scrollContainerOf(el), rootMargin: "0px 0px 800px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [!!onEndReached, rows.length]);
+  const endMark = onEndReached ? (
+    <div ref={end} aria-hidden="true" className="h-px" data-table-end="" />
+  ) : null;
+  const loadingMore = loadingMoreLabel ? (
+    <p
+      role="status"
+      className="mx-4 mt-2 text-phone-footnote leading-4.5 text-text-secondary"
+    >
+      {loadingMoreLabel}
+    </p>
+  ) : null;
+
   if (state) {
     return (
       <div
         ref={root}
-        className={cn("flex flex-col", className)}
+        className={cn(inFrame ? "contents" : "flex flex-col", className)}
         data-table={sheet.id}
       >
         {toolbar}
-        {live}
-        {stateView ?? (
-          <ListState
-            state={state}
-            list={sheet.noun}
-            layout={
-              phone ? "phone" : breakpoint === "tablet" ? "tablet" : "desktop"
-            }
-            search={url.query.q}
-            onClearSearch={() => url.set({ q: undefined })}
-            onShowAll={url.clear}
-            onRetry={onRetry}
-            grantedBy={grantedBy}
-            cause={cause}
-          />
-        )}
+        <Rows wrap={inFrame}>
+          {live}
+          {stateView ?? (
+            <ListState
+              state={state}
+              list={sheet.noun}
+              layout={
+                phone ? "phone" : breakpoint === "tablet" ? "tablet" : "desktop"
+              }
+              search={url.query.q}
+              onClearSearch={() => url.set({ q: undefined })}
+              onShowAll={url.clear}
+              onRetry={onRetry}
+              grantedBy={grantedBy}
+              cause={cause}
+            />
+          )}
+        </Rows>
       </div>
     );
   }
 
-  const groupAt = (i: number) => (groups ?? []).filter((g) => g.at === i);
   const footLine = foot ? (
     <p className="mx-4 mt-1.5 text-xs text-text-tertiary">{foot}</p>
   ) : null;
@@ -450,20 +676,53 @@ export function DataTable<Row>({
     return (
       <div
         ref={root}
-        className={cn("flex flex-col", className)}
+        className={cn(inFrame ? "contents" : "flex flex-col", className)}
         data-table={sheet.id}
       >
         {toolbar}
-        {countLine}
-        {live}
-        <PhoneRows
-          sheet={sheet}
-          rows={rows}
-          groups={groups}
-          openId={openId}
-          onOpen={canOpen ? open : undefined}
-        />
-        {footLine}
+        <Rows wrap={inFrame}>
+          {countLine}
+          {live}
+          <Drawn {...drawnProps}>
+            {(d) => (
+              <PhoneRows
+                sheet={sheet}
+                rows={rows}
+                groups={groups}
+                openId={openId}
+                onOpen={canOpen ? open : undefined}
+                picking={picking}
+                isPicked={(id) => picking && selection!.isSelected(id)}
+                onPick={(id) => {
+                  if (picking)
+                    selection!.toggle(id, !selection!.isSelected(id));
+                  else {
+                    pendingPick.current = id;
+                    onSelecting?.(true);
+                  }
+                }}
+                canPick={phoneSelect}
+                selectLabel={labels.selectRow}
+                flat={
+                  d.virtual
+                    ? {
+                        entries,
+                        drawn: d.drawn,
+                        pads: d.pads,
+                        measure: d.measure,
+                      }
+                    : undefined
+                }
+                listRef={(el) => {
+                  list.current = el;
+                }}
+              />
+            )}
+          </Drawn>
+          {loadingMore}
+          {endMark}
+          {footLine}
+        </Rows>
       </div>
     );
   }
@@ -473,86 +732,166 @@ export function DataTable<Row>({
     return (
       <div
         ref={root}
-        className={cn("flex flex-col", className)}
+        className={cn(inFrame ? "contents" : "flex flex-col", className)}
         data-table={sheet.id}
       >
         {toolbar}
-        {countLine}
-        {live}
-        <ul
-          aria-label={sheet.label}
-          className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-3"
-        >
-          {rows.map((row, i) => {
-            const id = sheet.rowId(row);
-            const on = selectable && selection!.isSelected(id);
-            return [
-              ...groupAt(i).map((g) => (
-                <li
-                  key={`g-${g.at}-${g.label}`}
-                  className="col-span-full mx-1 mt-3.5 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-primary first:mt-0"
-                >
-                  {g.label}
-                  {g.sub && (
-                    <span className="ms-1.5 font-normal text-text-secondary">
-                      {g.sub}
-                    </span>
-                  )}
-                </li>
-              )),
-              <li
-                key={id}
-                data-row-id={id}
-                onClick={(e) => onRowClick(e, row)}
-                className={cn(
-                  "group relative flex min-h-28 cursor-pointer flex-col gap-3 rounded-xl px-4 py-3.5 shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]",
-                  on
-                    ? "bg-tint-soft"
-                    : openId === id
-                      ? "bg-background-tertiary"
-                      : "bg-background-secondary hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]",
-                )}
+        <Rows wrap={inFrame}>
+          {countLine}
+          {live}
+          <Drawn {...drawnProps}>
+            {({ drawn, pads, measure }) => (
+              <ul
+                ref={(el) => {
+                  list.current = el;
+                }}
+                aria-label={sheet.label}
+                className="m-0 flex list-none flex-col p-0"
               >
-                {canOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => open(row)}
-                    aria-label={sheet.lead.name(row)}
-                    className={cn(
-                      "absolute inset-0 rounded-xl",
-                      focusRingInset,
-                    )}
+                {pads.before > 0 && (
+                  <li
+                    role="none"
+                    aria-hidden="true"
+                    style={{ height: pads.before }}
                   />
-                ) : null}
-                {selectable && (
-                  <span
-                    className={cn(
-                      "absolute right-3 top-3 z-[2] transition-opacity",
-                      count > 0 || on
-                        ? "opacity-100"
-                        : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
-                    )}
-                  >
-                    <Tick
-                      checked={on}
-                      label={labels.selectRow(sheet.lead.name(row))}
-                      onChange={(v, shift) => tick(id, v, shift)}
+                )}
+                {drawn.map(({ e, k }) => {
+                  if (e.kind === "group")
+                    return (
+                      <li
+                        key={`g-${e.g.at}-${e.g.label}`}
+                        data-index={k}
+                        ref={measure}
+                        className="mx-1 mb-1.5 pt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary first:pt-0"
+                      >
+                        {e.g.label}
+                        {e.g.sub && (
+                          <span className="ms-1.5 font-normal text-text-secondary">
+                            {e.g.sub}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  if (e.kind !== "cards") return null;
+                  const ids = e.items.map(({ row }) => sheet.rowId(row));
+                  const picks = selectable
+                    ? ids
+                        .map((id) => (selection!.isSelected(id) ? 1 : 0))
+                        .join("")
+                    : "";
+                  return (
+                    <Keep
+                      key={`r-${e.items[0]!.i}`}
+                      deps={[
+                        e,
+                        k,
+                        cols,
+                        picks,
+                        openId && ids.includes(openId) ? openId : "",
+                        count > 0,
+                        selectable,
+                        canOpen,
+                        measure,
+                        labels,
+                        card,
+                      ]}
+                      draw={() => (
+                        <li
+                          role="none"
+                          data-index={k}
+                          ref={measure}
+                          className="pb-3"
+                        >
+                          <div
+                            role="none"
+                            className="grid gap-3"
+                            style={{
+                              gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                            }}
+                          >
+                            {e.items.map(({ row }) => {
+                              const id = sheet.rowId(row);
+                              const on =
+                                selectable && selection!.isSelected(id);
+                              return (
+                                <div
+                                  key={id}
+                                  role="listitem"
+                                  data-row-id={id}
+                                  onClick={(ev) =>
+                                    fresh.current.onRowClick(ev, row)
+                                  }
+                                  className={cn(
+                                    "group relative flex min-h-28 cursor-pointer flex-col gap-3 rounded-xl px-4 py-3.5 shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]",
+                                    on
+                                      ? "bg-tint-soft"
+                                      : openId === id
+                                        ? "bg-background-tertiary"
+                                        : "bg-background-secondary hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]",
+                                  )}
+                                >
+                                  {canOpen ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => fresh.current.open(row)}
+                                      aria-label={sheet.lead.name(row)}
+                                      className={cn(
+                                        "absolute inset-0 rounded-xl",
+                                        focusRingInset,
+                                      )}
+                                    />
+                                  ) : null}
+                                  {selectable && (
+                                    <span
+                                      className={cn(
+                                        "absolute right-3 top-3 z-[2] transition-opacity",
+                                        count > 0 || on
+                                          ? "opacity-100"
+                                          : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+                                      )}
+                                    >
+                                      <Tick
+                                        checked={on}
+                                        label={labels.selectRow(
+                                          sheet.lead.name(row),
+                                        )}
+                                        onChange={(v, shift) =>
+                                          fresh.current.tick(id, v, shift)
+                                        }
+                                      />
+                                    </span>
+                                  )}
+                                  <span className="pointer-events-none relative flex min-w-0 items-center gap-2.5 pe-7">
+                                    {card.who(row)}
+                                  </span>
+                                  {card.foot && (
+                                    <span className="pointer-events-none relative mt-auto flex flex-wrap items-center justify-between gap-2 text-phone-footnote leading-4.5">
+                                      {card.foot(row)}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </li>
+                      )}
                     />
-                  </span>
+                  );
+                })}
+                {pads.after > 0 && (
+                  <li
+                    role="none"
+                    aria-hidden="true"
+                    style={{ height: pads.after }}
+                  />
                 )}
-                <span className="pointer-events-none relative flex min-w-0 items-center gap-2.5 pe-7">
-                  {card.who(row)}
-                </span>
-                {card.foot && (
-                  <span className="pointer-events-none relative mt-auto flex flex-wrap items-center justify-between gap-2 text-phone-footnote leading-4.5">
-                    {card.foot(row)}
-                  </span>
-                )}
-              </li>,
-            ];
-          })}
-        </ul>
-        {footLine}
+              </ul>
+            )}
+          </Drawn>
+          {loadingMore}
+          {endMark}
+          {footLine}
+        </Rows>
       </div>
     );
   }
@@ -562,149 +901,348 @@ export function DataTable<Row>({
   return (
     <div
       ref={root}
-      className={cn("flex flex-col", className)}
+      className={cn(inFrame ? "contents" : "flex flex-col", className)}
       data-table={sheet.id}
     >
       {toolbar}
-      {countLine}
-      {live}
-      <table
-        role="grid"
-        aria-label={sheet.label}
-        aria-multiselectable={selectable || undefined}
-        aria-rowcount={(total ?? rows.length) + 1}
-        className="w-full border-separate border-spacing-0 rounded-xl bg-background-secondary text-sm"
-      >
-        <thead>
-          <tr>
-            {selectable && (
-              <th scope="col" className={cn(HEAD, "w-11 pe-0")}>
-                {headTick}
-              </th>
-            )}
-            {columns.map((c) => {
-              const dir = sort?.key === c.sortKey ? sort?.dir : undefined;
-              return (
-                <th
-                  key={c.id}
-                  scope="col"
-                  aria-sort={
-                    c.sortKey
-                      ? dir === "asc"
-                        ? "ascending"
-                        : dir === "desc"
-                          ? "descending"
-                          : "none"
-                      : undefined
-                  }
-                  className={cn(HEAD, c.align === "end" && "text-end")}
-                >
-                  {c.sortKey ? (
-                    <button
-                      type="button"
-                      onClick={() => url.cycleSort(c.sortKey!)}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded",
-                        focusRing,
-                      )}
-                    >
-                      {c.label}
-                      {dir === "asc" ? (
-                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : dir === "desc" ? (
-                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : null}
-                    </button>
-                  ) : (
-                    c.label
-                  )}
+      <Rows wrap={inFrame}>
+        {countLine}
+        {live}
+        <table
+          ref={grid}
+          role="grid"
+          aria-label={sheet.label}
+          aria-multiselectable={selectable || undefined}
+          aria-rowcount={(total ?? rows.length) + 1}
+          className="w-full border-separate border-spacing-0 rounded-xl bg-background-secondary text-sm"
+        >
+          <thead>
+            <tr ref={headRow} onKeyDown={onHeadKey}>
+              {selectable && (
+                <th scope="col" className={cn(HEAD, "w-11 pe-0")}>
+                  {headTick}
                 </th>
-              );
-            })}
-            {action && (
-              <th scope="col" className={cn(HEAD, "w-px")}>
-                <span className="sr-only">{action.label}</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody ref={body}>
-          {rows.map((row, i) => {
-            const id = sheet.rowId(row);
-            const on = selectable && selection!.isSelected(id);
-            const current = openId === id;
-            return [
-              ...groupAt(i).map((g) => (
-                <tr key={`g-${g.at}-${g.label}`}>
+              )}
+              {columns.map((c) => {
+                const dir = sort?.key === c.sortKey ? sort?.dir : undefined;
+                return (
                   <th
-                    colSpan={ncol}
-                    scope="rowgroup"
-                    className="sticky top-[calc(var(--ef-table-top,0px)+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-4 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                    key={c.id}
+                    scope="col"
+                    aria-sort={
+                      c.sortKey
+                        ? dir === "asc"
+                          ? "ascending"
+                          : dir === "desc"
+                            ? "descending"
+                            : "none"
+                        : undefined
+                    }
+                    className={cn(HEAD, c.align === "end" && "text-end")}
                   >
-                    {g.label}
-                    {g.sub && (
-                      <span className="ms-1.5 font-normal text-text-secondary">
-                        {g.sub}
-                      </span>
+                    {c.sortKey ? (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => url.cycleSort(c.sortKey!)}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded",
+                          focusRing,
+                        )}
+                      >
+                        {c.label}
+                        {dir === "asc" ? (
+                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : dir === "desc" ? (
+                          <ArrowDown
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </button>
+                    ) : (
+                      c.label
                     )}
                   </th>
-                </tr>
-              )),
-              <tr
-                key={id}
-                data-row-id={id}
-                aria-rowindex={i + 2}
-                aria-selected={selectable ? on : undefined}
-                aria-current={current ? "true" : undefined}
-                tabIndex={i === activeIndex ? 0 : -1}
-                onFocus={(e) => e.target === e.currentTarget && setActive(i)}
-                onKeyDown={(e) => onRowKey(e, row, i)}
-                onClick={(e) => onRowClick(e, row)}
-                className={cn(
-                  "outline-none transition-colors duration-100 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--border-focus))]",
-                  canOpen && "cursor-pointer",
-                  on
-                    ? "bg-tint-soft"
-                    : current
-                      ? "bg-background-tertiary"
-                      : "hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]",
-                )}
+                );
+              })}
+              {action && (
+                <th scope="col" className={cn(HEAD, "w-px")}>
+                  <span className="sr-only">{action.label}</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <Drawn {...drawnProps}>
+            {({ drawn, pads, measure, tabRow }) => (
+              <tbody
+                ref={(el) => {
+                  body.current = el;
+                  list.current = el;
+                }}
               >
-                {selectable && (
-                  <td className={cn(CELL, "w-11 pe-0")}>
-                    <Tick
-                      checked={on}
-                      label={labels.selectRow(sheet.lead.name(row))}
-                      tabIndex={-1}
-                      onChange={(v, shift) => tick(id, v, shift)}
+                {pads.before > 0 && <Spacer h={pads.before} cols={ncol} />}
+                {drawn.map(({ e, k }) => {
+                  if (e.kind === "group")
+                    return (
+                      <tr
+                        key={`g-${e.g.at}-${e.g.label}`}
+                        data-index={k}
+                        ref={measure}
+                      >
+                        <th
+                          colSpan={ncol}
+                          scope="rowgroup"
+                          className="sticky top-[calc(var(--ef-table-top,0px)+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-4 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                        >
+                          {e.g.label}
+                          {e.g.sub && (
+                            <span className="ms-1.5 font-normal text-text-secondary">
+                              {e.g.sub}
+                            </span>
+                          )}
+                        </th>
+                      </tr>
+                    );
+                  if (e.kind !== "row") return null;
+                  const { row, i } = e;
+                  const id = sheet.rowId(row);
+                  const on = selectable && selection!.isSelected(id);
+                  const current = openId === id;
+                  const tabbable = i === tabRow;
+                  return (
+                    <Keep
+                      key={id}
+                      deps={[
+                        row,
+                        i,
+                        k,
+                        on,
+                        current,
+                        tabbable,
+                        selectable,
+                        columns,
+                        action,
+                        canOpen,
+                        measure,
+                        labels,
+                      ]}
+                      draw={() => (
+                        <tr
+                          data-row-id={id}
+                          data-index={k}
+                          ref={measure}
+                          aria-rowindex={i + 2}
+                          aria-selected={selectable ? on : undefined}
+                          aria-current={current ? "true" : undefined}
+                          tabIndex={tabbable ? 0 : -1}
+                          onFocus={(ev) =>
+                            ev.target === ev.currentTarget && setActive(i)
+                          }
+                          onKeyDown={(ev) => fresh.current.onRowKey(ev, row, i)}
+                          onClick={(ev) => fresh.current.onRowClick(ev, row)}
+                          className={cn(
+                            "outline-none transition-colors duration-100 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--border-focus))]",
+                            canOpen && "cursor-pointer",
+                            on
+                              ? "bg-tint-soft"
+                              : current
+                                ? "bg-background-tertiary"
+                                : "hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]",
+                          )}
+                        >
+                          {selectable && (
+                            <td className={cn(CELL, "w-11 pe-0")}>
+                              <Tick
+                                checked={on}
+                                label={labels.selectRow(sheet.lead.name(row))}
+                                tabIndex={-1}
+                                onChange={(v, shift) =>
+                                  fresh.current.tick(id, v, shift)
+                                }
+                              />
+                            </td>
+                          )}
+                          {columns.map((c, ci) => (
+                            <td
+                              key={c.id}
+                              className={cn(
+                                CELL,
+                                c.align === "end" && "text-end",
+                                c.quiet &&
+                                  "whitespace-nowrap text-text-secondary",
+                                ci === 0 && on && "[&_b]:text-tint-ink",
+                              )}
+                            >
+                              {c.cell(row)}
+                            </td>
+                          ))}
+                          {action && (
+                            <td
+                              className={cn(CELL, "whitespace-nowrap text-end")}
+                            >
+                              {action.cell(row)}
+                            </td>
+                          )}
+                        </tr>
+                      )}
                     />
-                  </td>
-                )}
-                {columns.map((c, ci) => (
-                  <td
-                    key={c.id}
-                    className={cn(
-                      CELL,
-                      c.align === "end" && "text-end",
-                      c.quiet && "whitespace-nowrap text-text-secondary",
-                      ci === 0 && on && "[&_b]:text-tint-ink",
-                    )}
-                  >
-                    {c.cell(row)}
-                  </td>
-                ))}
-                {action && (
-                  <td className={cn(CELL, "whitespace-nowrap text-end")}>
-                    {action.cell(row)}
-                  </td>
-                )}
-              </tr>,
-            ];
-          })}
-        </tbody>
-      </table>
-      {footLine}
+                  );
+                })}
+                {pads.after > 0 && <Spacer h={pads.after} cols={ncol} />}
+              </tbody>
+            )}
+          </Drawn>
+        </table>
+        {loadingMore}
+        {endMark}
+        {footLine}
+      </Rows>
     </div>
+  );
+}
+
+const CARD_MIN = 232;
+const CARD_GAP = 12;
+
+type Entry<Row> =
+  | { kind: "group"; g: RowGroup }
+  | { kind: "row"; row: Row; i: number }
+  | { kind: "cards"; items: { row: Row; i: number }[] };
+
+/** Rows with their group heads before them; for cards, rows of `cols` cards. */
+function entriesOf<Row>(
+  rows: readonly Row[],
+  groups: readonly RowGroup[] | undefined,
+  cols: number,
+): Entry<Row>[] {
+  const heads = [...(groups ?? [])].sort((a, b) => a.at - b.at);
+  const out: Entry<Row>[] = [];
+  let h = 0;
+  let pack: { row: Row; i: number }[] = [];
+  const flush = () => {
+    if (pack.length) out.push({ kind: "cards", items: pack });
+    pack = [];
+  };
+  rows.forEach((row, i) => {
+    while (h < heads.length && heads[h]!.at === i) {
+      flush();
+      out.push({ kind: "group", g: heads[h++]! });
+    }
+    if (cols > 0) {
+      pack.push({ row, i });
+      if (pack.length === cols) flush();
+    } else out.push({ kind: "row", row, i });
+  });
+  flush();
+  return out;
+}
+
+/** First guesses, measured once drawn: 60px rows, 124px rows of cards (with their gap), 40px heads. */
+function estimateOf<Row>(
+  e: Entry<Row> | undefined,
+  mode: "grid" | "cards" | "phone",
+): number {
+  if (!e) return 60;
+  if (e.kind === "group") return mode === "phone" ? 36 : 40;
+  if (e.kind === "cards") return 124;
+  return mode === "phone" ? 56 : 60;
+}
+
+interface DrawnProps<Row> {
+  entries: Entry<Row>[];
+  mode: "grid" | "cards" | "phone";
+  anchor: RefObject<HTMLElement | null>;
+  enabled: boolean;
+  /** Where the table finds the virtualizer, to scroll a row in before focusing it. */
+  handle: MutableRefObject<VirtualRows | null>;
+  activeIndex: number;
+  onDrawn: () => void;
+  /** Changes when the drawn rows' contents change without the range changing. */
+  redrawOn: string;
+}
+
+interface DrawnView<Row> {
+  drawn: { e: Entry<Row>; k: number }[];
+  pads: { before: number; after: number };
+  measure?: (el: Element | null) => void;
+  /** The row that holds the grid's one tab stop: the active one if drawn, else the first drawn. */
+  tabRow: number;
+  virtual: boolean;
+}
+
+/** Owns the virtualizer, so the re-render a scroll causes stays inside the rows. */
+function Drawn<Row>({
+  entries,
+  mode,
+  anchor,
+  enabled,
+  handle,
+  activeIndex,
+  onDrawn,
+  redrawOn,
+  children,
+}: DrawnProps<Row> & { children: (view: DrawnView<Row>) => ReactNode }) {
+  const virtual = useVirtualRows({
+    count: entries.length,
+    estimate: (k) => estimateOf(entries[k], mode),
+    anchor,
+    enabled,
+    layout: mode,
+  });
+  handle.current = virtual;
+  const drawn = virtual
+    ? virtual
+        .getVirtualItems()
+        .map((it) => ({ e: entries[it.index]!, k: it.index }))
+    : entries.map((e, k) => ({ e, k }));
+  const pads = virtual ? virtualPads(virtual) : { before: 0, after: 0 };
+  const drawnRows = drawn.flatMap(({ e }) => (e.kind === "row" ? [e.i] : []));
+  const tabRow = drawnRows.includes(activeIndex)
+    ? activeIndex
+    : (drawnRows[0] ?? activeIndex);
+  const done = useRef(onDrawn);
+  done.current = onDrawn;
+  const key = `${drawnRows[0]}:${drawnRows[drawnRows.length - 1]}:${mode}:${redrawOn}`;
+  useLayoutEffect(() => done.current(), [key, entries]);
+  return (
+    <>
+      {children({
+        drawn,
+        pads,
+        measure: virtual?.measureElement,
+        tabRow,
+        virtual: !!virtual,
+      })}
+    </>
+  );
+}
+
+/**
+ * A drawn row that renders again only when what it shows changes (`deps`),
+ * so a scroll that brings one row in does not rebuild the thirty already
+ * there. Its handlers read the table's latest state through a ref.
+ */
+const Keep = memo(
+  function Keep({ draw }: { draw: () => ReactNode; deps: readonly unknown[] }) {
+    return <>{draw()}</>;
+  },
+  (a, b) =>
+    a.deps.length === b.deps.length &&
+    a.deps.every((d, i) => Object.is(d, b.deps[i])),
+);
+
+/** The room the rows out of the page would take, so the scrollbar stays true. */
+function Spacer({ h, cols }: { h: number; cols: number }) {
+  return (
+    <tr aria-hidden="true" data-table-spacer="">
+      <td
+        colSpan={cols}
+        className="border-0 p-0"
+        // allow-presentation-style: height is the measured room of rows out of the page
+        style={{ height: h }}
+      />
+    </tr>
   );
 }
 
@@ -713,26 +1251,246 @@ const HEAD =
 const CELL =
   "border-b border-separator px-3 py-2 align-middle leading-5 [tr:last-child>&]:border-b-0";
 
+/** Inside TableBeside the rows sit in the first column, under the full-width toolbar. */
+function Rows({ wrap, children }: { wrap: boolean; children: ReactNode }) {
+  return <div className={wrap ? "min-w-0" : "contents"}>{children}</div>;
+}
+
+const HOLD_MS = 500;
+
 function PhoneRows<Row>({
   sheet,
   rows,
   groups,
   openId,
   onOpen,
+  picking,
+  isPicked,
+  onPick,
+  canPick,
+  selectLabel,
+  flat,
+  listRef,
 }: {
   sheet: TableSheet<Row>;
   rows: readonly Row[];
   groups?: readonly RowGroup[];
   openId?: string;
   onOpen?: (row: Row) => void;
+  /** Selection mode: a tap ticks the row. */
+  picking: boolean;
+  isPicked: (id: string) => boolean;
+  onPick: (id: string) => void;
+  /** A long press enters selection mode. */
+  canPick: boolean;
+  selectLabel: (name: string) => string;
+  /** A long list (FS-15): one flat list of heads and rows, only those near the screen drawn. */
+  flat?: {
+    entries: Entry<Row>[];
+    drawn: { e: Entry<Row>; k: number }[];
+    pads: { before: number; after: number };
+    measure?: (el: Element | null) => void;
+  };
+  /** The list's own element, where the virtual rows measure from. */
+  listRef: (el: HTMLElement | null) => void;
 }) {
   const p = sheet.phone;
   const sorted = [...(groups ?? [])].sort((a, b) => a.at - b.at);
   const cuts = sorted.length
     ? [...(sorted[0]!.at > 0 ? [{ at: 0, label: "" }] : []), ...sorted]
     : [{ at: 0, label: "" }];
+  // Press and hold (500ms) ticks the row; the click that ends the press does nothing more.
+  const hold = useRef<{
+    timer: ReturnType<typeof setTimeout>;
+    fired: boolean;
+  } | null>(null);
+  // Drawn rows keep their elements between scroll frames; their handlers read the latest of these.
+  const live = useRef({ onPick, onOpen });
+  live.current = { onPick, onOpen };
+  const press = (id: string) => {
+    if (!canPick || picking) return;
+    const h = {
+      fired: false,
+      timer: setTimeout(() => {
+        h.fired = true;
+        live.current.onPick(id);
+      }, HOLD_MS),
+    };
+    hold.current = h;
+  };
+  const release = () => {
+    if (hold.current) clearTimeout(hold.current.timer);
+  };
+  useEffect(() => release, []);
+  const renderRow = (
+    row: Row,
+    Item: "li" | "div",
+    item: Record<string, unknown> = {},
+  ) => {
+    const id = sheet.rowId(row);
+    const on = isPicked(id);
+    const inner = (
+      <>
+        {picking && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid h-5 w-5 flex-none place-items-center rounded-md border-[1.5px] transition-colors duration-150 ease-out",
+              on
+                ? "border-tint bg-tint text-on-tint"
+                : "border-text-tertiary bg-background-secondary",
+            )}
+          >
+            {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+          </span>
+        )}
+        {p.face?.(row)}
+        <span className="min-w-0 flex-1" data-clarity-mask="true">
+          <span
+            className={cn(
+              "block truncate text-base font-medium leading-5.5",
+              on ? "text-tint-ink" : "text-text-primary",
+            )}
+          >
+            {p.title(row)}
+          </span>
+          {p.sub && (
+            <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
+              {p.sub(row)}
+            </span>
+          )}
+        </span>
+        {p.value && (
+          <span className="flex-none whitespace-nowrap text-end text-phone-footnote leading-4.5 text-text-secondary">
+            {p.value(row)}
+          </span>
+        )}
+      </>
+    );
+    const cls = cn(
+      "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
+      on ? "bg-tint-soft" : openId === id && "bg-background-tertiary",
+    );
+    const pressable = canPick
+      ? {
+          onPointerDown: () => press(id),
+          onPointerUp: release,
+          onPointerLeave: release,
+          onPointerCancel: release,
+          onContextMenu: (e: MouseEvent<HTMLElement>) => {
+            if (!picking) e.preventDefault();
+          },
+        }
+      : {};
+    const tap = () => {
+      if (hold.current?.fired) {
+        hold.current = null;
+        return;
+      }
+      if (picking) live.current.onPick(id);
+      else live.current.onOpen?.(row);
+    };
+    return (
+      <Item key={id} data-row-id={id} {...item}>
+        {picking ? (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            aria-label={selectLabel(sheet.lead.name(row))}
+            onClick={tap}
+            className={cn(cls, "select-none", focusRingInset)}
+          >
+            {inner}
+          </button>
+        ) : onOpen || canPick ? (
+          <button
+            type="button"
+            onClick={tap}
+            {...pressable}
+            className={cn(
+              cls,
+              "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
+              focusRingInset,
+            )}
+          >
+            {inner}
+          </button>
+        ) : (
+          <div className={cls}>{inner}</div>
+        )}
+      </Item>
+    );
+  };
+  if (flat) {
+    const { entries, drawn, pads, measure } = flat;
+    const isRow = (k: number) => entries[k]?.kind === "row";
+    return (
+      <div ref={listRef} role="list" aria-label={sheet.label} className="mb-3">
+        {pads.before > 0 && (
+          <div aria-hidden="true" style={{ height: pads.before }} />
+        )}
+        {drawn.map(({ e, k }) => {
+          if (e.kind === "group")
+            return (
+              <div
+                key={`g-${e.g.at}-${e.g.label}`}
+                role="listitem"
+                data-index={k}
+                ref={measure}
+              >
+                <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
+                  {e.g.label}
+                  {e.g.sub && (
+                    <span className="ms-1.5 font-normal text-text-secondary">
+                      {e.g.sub}
+                    </span>
+                  )}
+                </h3>
+              </div>
+            );
+          if (e.kind !== "row") return null;
+          const first = !isRow(k - 1);
+          const last = !isRow(k + 1);
+          const id = sheet.rowId(e.row);
+          return (
+            <Keep
+              key={id}
+              deps={[
+                e.row,
+                k,
+                first,
+                last,
+                picking,
+                isPicked(id),
+                openId === id,
+                canPick,
+                measure,
+                sheet,
+              ]}
+              draw={() =>
+                renderRow(e.row, "div", {
+                  role: "listitem",
+                  "data-index": k,
+                  ref: measure,
+                  className: cn(
+                    "overflow-hidden bg-background-secondary",
+                    first ? "rounded-t-xl" : "border-t border-separator",
+                    last && "mb-3 rounded-b-xl",
+                  ),
+                })
+              }
+            />
+          );
+        })}
+        {pads.after > 0 && (
+          <div aria-hidden="true" style={{ height: pads.after }} />
+        )}
+      </div>
+    );
+  }
   return (
-    <>
+    <div ref={listRef}>
       {cuts.map((g, k) => {
         const end = k + 1 < cuts.length ? cuts[k + 1]!.at : rows.length;
         const part = rows.slice(g.at, end);
@@ -754,58 +1512,13 @@ function PhoneRows<Row>({
             )}
             <ul
               aria-label={g.label || sheet.label}
-              className="overflow-hidden rounded-xl bg-background-secondary [&>li+li]:border-t [&>li+li]:border-separator"
+              className="overflow-hidden rounded-xl bg-background-secondary"
             >
-              {part.map((row) => {
-                const id = sheet.rowId(row);
-                const inner = (
-                  <>
-                    {p.face?.(row)}
-                    <span className="min-w-0 flex-1" data-clarity-mask="true">
-                      <span className="block truncate text-base font-medium leading-5.5 text-text-primary">
-                        {p.title(row)}
-                      </span>
-                      {p.sub && (
-                        <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
-                          {p.sub(row)}
-                        </span>
-                      )}
-                    </span>
-                    {p.value && (
-                      <span className="flex-none whitespace-nowrap text-end text-phone-footnote leading-4.5 text-text-secondary">
-                        {p.value(row)}
-                      </span>
-                    )}
-                  </>
-                );
-                const cls = cn(
-                  "flex min-h-15 w-full items-center gap-3 px-4 py-2 text-start",
-                  openId === id && "bg-background-tertiary",
-                );
-                return (
-                  <li key={id} data-row-id={id}>
-                    {onOpen ? (
-                      <button
-                        type="button"
-                        onClick={() => onOpen(row)}
-                        className={cn(
-                          cls,
-                          "active:bg-background-tertiary",
-                          focusRingInset,
-                        )}
-                      >
-                        {inner}
-                      </button>
-                    ) : (
-                      <div className={cls}>{inner}</div>
-                    )}
-                  </li>
-                );
-              })}
+              {part.map((row) => renderRow(row, "li"))}
             </ul>
           </section>
         );
       })}
-    </>
+    </div>
   );
 }
