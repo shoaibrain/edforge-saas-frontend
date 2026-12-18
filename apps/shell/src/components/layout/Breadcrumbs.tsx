@@ -291,7 +291,7 @@ export function Breadcrumbs() {
     const currentMatch = matches[matches.length - 1]
     const pathname = currentMatch?.pathname || '/'
 
-    if (pathname === '/' || pathname === '/home') {
+    if (pathname === '/' || pathname === '/home' || pathname === '/schools') {
       return []
     }
 

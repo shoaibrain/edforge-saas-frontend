@@ -31,11 +31,10 @@ vi.mock('../../hooks/useSchoolChoices', () => ({
     isLoading: state.isLoading,
   }),
 }))
-vi.mock('../../components/schools/phone/SchoolsHub', () => ({ SchoolsHub: () => <p data-testid="page">phone hub</p> }))
 vi.mock('../../components/schools/phone/OneSchool', () => ({ OneSchool: () => <p data-testid="page">your school</p> }))
-vi.mock('../../components/schools/wide/WideSchoolsHub', () => ({
-  WideSchoolsHub: () => <p data-testid="page">wide hub</p>,
-  BandSkeleton: () => <p role="status">loading</p>,
+vi.mock('../../components/schools/AllSchools', () => ({
+  AllSchools: () => <p data-testid="page">all schools</p>,
+  AllSchoolsSkeleton: () => <p role="status">loading</p>,
 }))
 
 import SchoolsPage from '../SchoolsPage'
@@ -64,9 +63,9 @@ describe('/schools (S12-01)', () => {
       ]),
     )
     expect(table).toEqual({
-      phone: { two: 'phone hub', one: 'your school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
-      tablet: { two: 'wide hub', one: '→ /settings/school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
-      desktop: { two: 'wide hub', one: '→ /settings/school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
+      phone: { two: 'all schools', one: 'your school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
+      tablet: { two: 'all schools', one: '→ /settings/school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
+      desktop: { two: 'all schools', one: '→ /settings/school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
     })
   })
 

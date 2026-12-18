@@ -11,9 +11,8 @@ import { Navigate } from '@tanstack/react-router'
 import { MobilePageFrame, useBreakpoint } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolChoices } from '../hooks/useSchoolChoices'
-import { SchoolsHub } from '../components/schools/phone/SchoolsHub'
 import { OneSchool } from '../components/schools/phone/OneSchool'
-import { BandSkeleton, WideSchoolsHub } from '../components/schools/wide/WideSchoolsHub'
+import { AllSchools, AllSchoolsSkeleton } from '../components/schools/AllSchools'
 
 const ADD_FIRST_SCHOOL = '/settings/organization/schools/new'
 
@@ -21,7 +20,7 @@ function PhoneSchools() {
   const { t } = useTranslation('nav')
   const { schools, activeSchool, isLoading } = useSchoolChoices()
   if (isLoading) return <MobilePageFrame chrome="root" title={t('phoneTabs.schools')} state="loading">{null}</MobilePageFrame>
-  if (schools.length >= 2) return <SchoolsHub />
+  if (schools.length >= 2) return <AllSchools />
   const school = activeSchool ?? schools[0]
   if (!school) return <Navigate to={ADD_FIRST_SCHOOL} search={{ leaId: undefined } as never} replace />
   return <OneSchool school={school} />
@@ -30,8 +29,8 @@ function PhoneSchools() {
 function WideSchools() {
   const { schools, isLoading } = useSchoolChoices()
   // A loading state while the schools load, never a blank page (HQ audit).
-  if (isLoading) return <BandSkeleton />
-  if (schools.length >= 2) return <WideSchoolsHub />
+  if (isLoading) return <AllSchoolsSkeleton />
+  if (schools.length >= 2) return <AllSchools />
   if (schools.length === 1) return <Navigate to="/settings/school" replace />
   return <Navigate to={ADD_FIRST_SCHOOL} search={{ leaId: undefined } as never} replace />
 }

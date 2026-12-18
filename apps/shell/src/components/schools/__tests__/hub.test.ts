@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { School } from '@edforge/types'
 import type { SchoolPulse } from '../../../hooks/useSchoolPulses'
-import { associationFor, attendanceLine, districtsOf, groupTotals, isSchoolsHub, orderSchools, sharedProvince, shortNames } from '../hub'
+import { groupTotals, isSchoolsHub, orderSchools } from '../hub'
 
 const school = (id: string, name: string): School => ({ id, name, code: id, tenantId: 't', status: 'active', isActive: true })
 
@@ -20,18 +20,6 @@ function pulse(over: Partial<SchoolPulse> & { taken?: number; total?: number } =
     ...rest,
   }
 }
-
-describe('shortNames', () => {
-  it('drops the words every school starts with', () => {
-    expect(shortNames(['Suryodaya Montessori', 'Suryodaya Secondary School', 'Suryodaya Basic School'])).toEqual(['Montessori', 'Secondary School', 'Basic School'])
-  })
-
-  it('keeps a name whole when nothing is shared, or when it would be left empty', () => {
-    expect(shortNames(['Golden Gate School', 'Scoggins Middle School'])).toEqual(['Golden Gate School', 'Scoggins Middle School'])
-    expect(shortNames(['Suryodaya', 'Suryodaya Basic'])).toEqual(['Suryodaya', 'Basic'])
-    expect(shortNames(['One School'])).toEqual(['One School'])
-  })
-})
 
 describe('orderSchools', () => {
   const schools = [school('c', 'Charlie'), school('a', 'Alpha'), school('b', 'Bravo')]
@@ -91,27 +79,6 @@ describe('groupTotals: students (S12-03)', () => {
   })
 })
 
-describe('attendanceLine: the Today rule (S12-03, L-22)', () => {
-  it('students marked and classrooms taken until every classroom is taken', () => {
-    expect(attendanceLine(pulse({ taken: 4, total: 10, students: { marked: 113, enrolled: 272 } }))).toEqual({ kind: 'marked', marked: 113, enrolled: 272, taken: 4, total: 10 })
-  })
-
-  it('then the share present', () => {
-    expect(attendanceLine(pulse({ taken: 8, total: 8 }))).toEqual({ kind: 'present', rate: 90, total: 8 })
-  })
-
-  it('only the classrooms without the day’s student counts', () => {
-    expect(attendanceLine(pulse({ taken: 1, total: 3, students: null }))).toEqual({ kind: 'classrooms', taken: 1, total: 3 })
-  })
-
-  it('nothing for a day with no figures', () => {
-    expect(attendanceLine(undefined)).toBeNull()
-    expect(attendanceLine(pulse({ today: { status: 'loading', taken: 0, total: 0, rate: null } }))).toBeNull()
-    expect(attendanceLine(pulse({ today: { status: 'no_school', taken: 0, total: 0, rate: null } }))).toBeNull()
-    expect(attendanceLine(pulse({ taken: 0, total: 0 }))).toBeNull()
-  })
-})
-
 describe('isSchoolsHub', () => {
   it('is /schools and below, nothing else', () => {
     expect(isSchoolsHub('/schools')).toBe(true)
@@ -121,35 +88,3 @@ describe('isSchoolsHub', () => {
   })
 })
 
-describe('districtsOf (S12-04, L-25)', () => {
-  const at = (id: string, district?: string, province?: string): School => ({
-    ...school(id, id),
-    ...(district !== undefined || province !== undefined ? { address: { street1: '', city: '', state: '', postalCode: '', country: 'NPL', district, province } } : {}),
-  })
-
-  it('counts each district once, sorted, and is complete when every school has one', () => {
-    expect(districtsOf([at('a', 'Lalitpur'), at('b', 'Kathmandu'), at('c', ' Lalitpur ')])).toEqual({ names: ['Kathmandu', 'Lalitpur'], complete: true })
-  })
-
-  it('is not complete when a school has no district or a blank one', () => {
-    expect(districtsOf([at('a', 'Lalitpur'), at('b')])).toEqual({ names: ['Lalitpur'], complete: false })
-    expect(districtsOf([at('a', 'Lalitpur'), at('b', '  ')]).complete).toBe(false)
-    expect(districtsOf([]).complete).toBe(false)
-  })
-
-  it('names the province only when every school shares it', () => {
-    expect(sharedProvince([at('a', 'X', 'Bagmati Province'), at('b', 'Y', 'Bagmati Province')])).toBe('Bagmati Province')
-    expect(sharedProvince([at('a', 'X', 'Bagmati Province'), at('b', 'Y', 'Gandaki Province')])).toBeNull()
-    expect(sharedProvince([at('a', 'X'), at('b', 'Y')])).toBeNull()
-  })
-})
-
-describe('associationFor (S12-04, L-26)', () => {
-  it('comes from the archetype alone', () => {
-    expect(associationFor('PABSON')).toBe('PABSON')
-    expect(associationFor('GENERIC')).toBeNull()
-    expect(associationFor('NAIS_US')).toBeNull()
-    expect(associationFor(null)).toBeNull()
-    expect(associationFor(undefined)).toBeNull()
-  })
-})

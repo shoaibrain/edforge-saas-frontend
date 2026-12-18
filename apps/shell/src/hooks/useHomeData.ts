@@ -18,7 +18,7 @@ import { owedSummary, useDashboardSummary, yearMoneyOf, type OwedSummary, type Y
 import { useCurrency } from '@edforge/types/use-currency'
 import { classroomsExpectedToday, staffCantSignInFromSummary, type DashboardSummary } from '@edforge/types'
 import { ATTENDANCE_TREND_DAYS } from '@edforge/config/attendance'
-import { addIsoDays, localDigits, schoolDateParts, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, schoolDateParts, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { apiGet } from '../lib/api'
 import { useSettings } from '../lib/shell-context'
@@ -78,11 +78,6 @@ export function useShortMoney(): (amount: number) => string {
   const settings = useSettings()
   const { i18n } = useTranslation('dashboard')
   return useCurrency(settings, { platformLanguage: i18n.language }).formatShort
-}
-
-/** A percentage with one decimal, in the UI language's digits. */
-export function formatRate(rate: number, language: string): string {
-  return localDigits(rate.toFixed(1), language)
 }
 
 // ============================================================================
