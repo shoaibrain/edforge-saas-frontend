@@ -26,11 +26,11 @@ export const STAGES: readonly Stage[] = [
 const OTHER_STAGE: Stage = { id: 'other', icon: Layers, tone: 'neutral', codes: [] }
 
 export const STAGE_TONE: Record<StageTone, string> = {
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  orange: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  violet: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
+  blue: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
   neutral: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
