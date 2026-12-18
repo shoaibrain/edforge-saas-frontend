@@ -62,9 +62,10 @@ export default defineConfig({
   environments: {
     web: {
       source: { entry: { index: './src/main.tsx' } },
-      // The title face's Latin 650 cut alone (T-1, FS-3): every screen's title draws in it.
-      // The 600 cut and the Devanagari cuts load when a title needs them.
-      performance: { preload: { type: 'all-assets', include: [/anek-latin-650\.[\w]+\.woff2$/] } },
+      // The title face's Latin cuts (T-1, FS-3): 650 draws every screen's title, 600 the
+      // title-2 panel heads; left to load late, 600 swaps in under them (CLS 0.105 on
+      // /finance). The Devanagari cuts load when a title needs them.
+      performance: { preload: { type: 'all-assets', include: [/anek-latin-6[05]0\.[\w]+\.woff2$/] } },
     },
     sw: {
       source: {
