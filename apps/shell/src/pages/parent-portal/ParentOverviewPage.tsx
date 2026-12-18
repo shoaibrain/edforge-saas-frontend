@@ -225,6 +225,7 @@ export default function ParentOverviewPage() {
           today={today.date}
           resultDate={resultDate}
           heading={`Today for ${childName}`}
+          classTo="/parent-portal/class/$sectionId"
           emptyMessage={todayEmptyMessage(childName, {
             timeZone: settings?.timezone,
             calendarSystem: settings?.calendarSystem,

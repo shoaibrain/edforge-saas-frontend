@@ -7,8 +7,10 @@
  * a free period where an academic block has no class, and the breaks between.
  * A block is matched by `classPeriodId`, never by a period name. The "Results
  * in N days" line appears only when the server gives a report card date.
+ * With `classTo`, each class opens that class's page under the family's Today.
  */
 import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { schoolToday, localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { ContentSection, DashedDivider, Skeleton } from '@edforge/ui'
@@ -33,6 +35,8 @@ export interface TodayTimelineProps {
   staggerIndex?: number
   heading?: string
   emptyMessage?: { line1: string; line2?: string }
+  /** The family's class route, e.g. `/parent-portal/class/$sectionId`. */
+  classTo?: '/parent-portal/class/$sectionId' | '/student-portal/class/$sectionId'
 }
 
 function subOf(row: ShiftDayRow): string | null {
@@ -54,6 +58,7 @@ export function TodayTimeline({
   staggerIndex = 2,
   heading,
   emptyMessage,
+  classTo,
 }: TodayTimelineProps) {
   const { t, i18n } = useTranslation('portal')
   const settings = useSettings()
@@ -181,7 +186,17 @@ export function TodayTimeline({
                             : 'm-0 truncate text-sm font-medium text-[rgb(var(--text-secondary))]'
                         }
                       >
-                        {isClass ? row.courseName || row.name : row.kind === 'free' ? t('schedule.free') : row.name}
+                        {isClass && classTo && row.sectionId ? (
+                          <Link to={classTo} params={{ sectionId: row.sectionId }} data-class-link="" className="text-inherit underline-offset-4 hover:underline focus-visible:underline">
+                            {row.courseName || row.name}
+                          </Link>
+                        ) : isClass ? (
+                          row.courseName || row.name
+                        ) : row.kind === 'free' ? (
+                          t('schedule.free')
+                        ) : (
+                          row.name
+                        )}
                       </p>
                       {sub && (
                         <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">{sub}</p>

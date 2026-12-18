@@ -15,6 +15,12 @@ export function classroomTitle(s: Named): string {
   return s.sectionName?.trim() || classroomName(s.courseName, s.sectionNumber)
 }
 
+/** A class that keeps the daily register is its grade and section ("Grade 7 B"); any other is called by its name. */
+export function sectionTitle(s: Named & { keepsDailyRegister?: boolean; gradeLevel?: string | null }, grade: (code: string) => string): string {
+  if (s.keepsDailyRegister && s.gradeLevel && !s.courseName) return [grade(s.gradeLevel), s.sectionNumber].filter(Boolean).join(' ')
+  return classroomTitle(s)
+}
+
 /**
  * The subtitle: the grade (when the course is in hand) and the class teacher,
  * "Grade 7 · Sita Rai". While the grade is unknown, the subject stands in for

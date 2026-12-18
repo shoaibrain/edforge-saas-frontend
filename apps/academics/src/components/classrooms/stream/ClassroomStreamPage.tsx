@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Check, PenLine } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
-import { Avatar, SegmentedControl, cn, focusRing, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, SegmentedControl, cn, focusRing, useIsPhone, useOnlineStatus, type MobilePageBack } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { isFamily, type StreamPersona } from '../../../lib/classroom-stream'
 import { AcademicsPage } from '../../common'
@@ -25,16 +25,20 @@ export interface ClassroomStreamPageProps {
   canTake: boolean
   menu?: ReactNode
   notices?: ReactNode
+  /** Where the page goes back to: Classes for staff, the family's Today for a family. */
+  back?: MobilePageBack
+  /** The family's child in this class; without it, the first child the register names. */
+  childId?: string
 }
 
-export function ClassroomStreamPage({ section, schoolId, persona, title, view, canPost, canTake, menu, notices }: ClassroomStreamPageProps) {
+export function ClassroomStreamPage({ section, schoolId, persona, title, view, canPost, canTake, menu, notices, back, childId }: ClassroomStreamPageProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const phone = useIsPhone()
   const online = useOnlineStatus()
   const family = isFamily(persona)
   const [chunks, setChunks] = useState(1)
-  const stream = useClassroomStream(section, schoolId, persona, { chunks, progress: view === 'progress' })
+  const stream = useClassroomStream(section, schoolId, persona, { chunks, progress: view === 'progress', childId })
   const go = (search: Record<string, unknown>) => void navigate({ search: search as never })
 
   const teacher = section.primaryTeacherName?.trim() || null
@@ -88,7 +92,7 @@ export function ClassroomStreamPage({ section, schoolId, persona, title, view, c
       wide
       title={title}
       sub={sub.filter(Boolean).join(' · ')}
-      back={{ label: t('classrooms.stream.back'), onPress: () => void navigate({ to: '/classrooms', search: { tab: undefined } as never }) }}
+      back={back ?? { label: t('classrooms.stream.back'), onPress: () => void navigate({ to: '/classrooms', search: { tab: undefined } as never }) }}
       action={phone ? (post ?? take) : undefined}
       secondary={phone ? (post ? take : undefined) : take}
       menu={menu}

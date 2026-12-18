@@ -2,7 +2,8 @@
  * Classroom Detail Page: the class as a stream (AC-08). With no tab and no
  * step, the page is the class's Stream or Progress (?view=progress) for the
  * reader's role; ?tab=classwork|people|progress opens that workspace pushed
- * from the stream, and a step (?mode=) owns the screen.
+ * from the stream, and a step (?mode=) owns the screen. Families read their
+ * class under their own Today (src/family.tsx), never here.
  */
 
 import { namedGrade } from '../../lib/grade-sections'
@@ -23,7 +24,7 @@ import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
-import { classroomSubtitle, classroomTitle, publishClassroomCrumb } from '../../lib/classroom-title'
+import { classroomSubtitle, classroomTitle, publishClassroomCrumb, sectionTitle } from '../../lib/classroom-title'
 import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
@@ -92,7 +93,8 @@ export function ClassroomDetailPage() {
   const isOnStaff = useClassroomStaffWrite()
   const deleteMutation = useDeleteSection()
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const persona = streamPersona(recordPersona(user, schoolId), schedPerms.view)
+  const read = streamPersona(recordPersona(user, schoolId), schedPerms.view)
+  const persona = read && !isFamily(read) ? read : null
 
   const isValidId = useMemo(() => z.string().uuid().safeParse(sectionId).success, [sectionId])
 
@@ -107,15 +109,14 @@ export function ClassroomDetailPage() {
     schoolId,
     enabled: !!section && !section.subjectArea && !!schoolId,
   })
-  const staffQuery = useSchoolStaff(schoolId, !!section?.primaryTeacherId && persona !== null && !isFamily(persona))
+  const staffQuery = useSchoolStaff(schoolId, !!section?.primaryTeacherId && persona !== null)
   const teacherLeft = useMemo(() => {
     if (!section?.primaryTeacherId) return false
     const match = flattenStaffData(staffQuery.data).find((s) => s.staffId === section.primaryTeacherId)
     return Boolean(match?.employmentStatus && ENDED_EMPLOYMENT.has(match.employmentStatus))
   }, [section?.primaryTeacherId, staffQuery.data])
 
-  const register = !!section?.keepsDailyRegister && !!section.gradeLevel && !section.courseName
-  const title = section ? (register ? [gradeName(section.gradeLevel!, t), section.sectionNumber].filter(Boolean).join(' ') : classroomTitle(section)) : ''
+  const title = section ? sectionTitle(section, (code) => gradeName(code, t)) : ''
   useEffect(() => publishClassroomCrumb(sectionId, title), [sectionId, title])
   const listedCourse = useMemo(
     () => (section?.courseId ? findCached<CourseResponseDto>(queryClient.getQueriesData({ queryKey: courseKeys.lists() }), (c) => c.courseId === section.courseId) : undefined),
@@ -175,7 +176,6 @@ export function ClassroomDetailPage() {
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
   const offerClose = canClose && schedPerms.delete && (!closed || section.currentEnrollment > 0)
   const showClose = closing && offerClose
-  const family = isFamily(persona)
   const toStream = () => void navigate({ search: {} as never, replace: true })
 
   const deleteSheet = (
@@ -197,7 +197,7 @@ export function ClassroomDetailPage() {
   )
 
   const actions =
-    schedPerms.edit && !family ? (
+    schedPerms.edit ? (
       <ClassroomActionsMenu
         onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
         onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
@@ -206,7 +206,7 @@ export function ClassroomDetailPage() {
         canDelete={section.currentEnrollment === 0}
       />
     ) : undefined
-  const markable = !closed && !family && (gradePerms.create || onStaff)
+  const markable = !closed && (gradePerms.create || onStaff)
 
   if (showClose) {
     const leave = () => navigate({ search: (workspace && search.tab ? { tab: workspace } : {}) as never, replace: true })
@@ -237,7 +237,7 @@ export function ClassroomDetailPage() {
   }
 
   const closedBanner = closed ? <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} /> : null
-  const leftAlert = teacherLeft && !family ? (
+  const leftAlert = teacherLeft ? (
     <InlineAlert variant="warning" icon={<AlertTriangle className="h-4 w-4" aria-hidden="true" />} title={t('school.classrooms.teacherLeft')}>
       <span className="block">{t('school.classrooms.teacherLeftBanner', { name: section.primaryTeacherName || t('classrooms.card.noTeacherAssigned') })}</span>
       {schedPerms.edit && !closed && (
@@ -248,7 +248,7 @@ export function ClassroomDetailPage() {
     </InlineAlert>
   ) : null
 
-  if (workspace && !family) {
+  if (workspace) {
     const content = (
       <TabErrorBoundary tabName={t(`classrooms.tabs.${workspace}`)}>
         {workspace === 'people' && <PeopleTab section={section} closed={closed} />}
@@ -281,8 +281,8 @@ export function ClassroomDetailPage() {
         persona={persona}
         title={title}
         view={search.view === 'progress' ? 'progress' : 'stream'}
-        canPost={!closed && !family && (schedPerms.edit || onStaff)}
-        canTake={!closed && !family && canTakeAttendance}
+        canPost={!closed && (schedPerms.edit || onStaff)}
+        canTake={!closed && canTakeAttendance}
         menu={
           markable || actions ? (
             <>

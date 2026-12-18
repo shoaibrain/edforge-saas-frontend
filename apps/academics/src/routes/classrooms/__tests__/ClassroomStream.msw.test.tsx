@@ -18,14 +18,10 @@ const { REVIEW_SCHOOL, REVIEW_IDS } = (await import(/* @vite-ignore */ `${ROOT}/
   }
   REVIEW_IDS: { schoolId: string }
 }
-const { sectionAttendanceRange } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school-api`)) as {
-  sectionAttendanceRange: (school: unknown, s: unknown, from: string, to: string) => { dates: { date: string; items: { studentId: string; studentName?: string }[] }[] }
-}
 const { setPhone, setDesktop, resetViewport } = (await import(/* @vite-ignore */ `${ROOT}/phone`)) as { setPhone: () => void; setDesktop: () => void; resetViewport: () => void }
 
 const SCHOOL = REVIEW_IDS.schoolId
 const B7 = REVIEW_SCHOOL.sections.find((s) => s.grade.key === '7' && s.section === 'B')!
-const AARAV = REVIEW_SCHOOL.students.find((s) => s.gradeKey === '7' && s.section === 'B' && s.roll === 1)!
 
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN, isSigningOut: () => false }))
@@ -92,16 +88,6 @@ function show(user: object = at('Teacher')) {
   )
 }
 const use = (state: string, own: HttpHandler[] = []) => server.use(...own, ...academicsScenario(`academics-classes-classroom-stream:${state}`))
-
-const A = '/api/academics'
-const aaravOnly = http.get(`${A}/section-attendance`, ({ request }) => {
-  const url = new URL(request.url)
-  const from = url.searchParams.get('from')
-  const to = url.searchParams.get('to')
-  if (!from || !to) return undefined
-  const range = sectionAttendanceRange(REVIEW_SCHOOL, B7, from, to)
-  return HttpResponse.json({ ...range, dates: range.dates.map((d) => ({ ...d, items: d.items.filter((r) => r.studentId === AARAV.id) })) })
-})
 
 describe('Classroom stream (AC-08) over the review school', () => {
   beforeAll(async () => {
@@ -211,15 +197,10 @@ describe('Classroom stream (AC-08) over the review school', () => {
     expect(screen.queryByRole('button', { name: 'Give homework' })).toBeNull()
   })
 
-  it('parent: their own child only, no composer and no other child named', async () => {
-    use('default', [aaravOnly])
+  it('parent: /academics is not where a family reads its class', async () => {
+    use('default')
     show(at('Parent'))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Grade 7 B' })).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: /^See how .+ is doing$/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Give homework' })).toBeNull()
-    expect(screen.queryByText(/^Taken by /)).toBeNull()
-    const other = REVIEW_SCHOOL.students.find((s) => s.gradeKey === '7' && s.section === 'B' && s.roll === 2)!
-    expect(screen.queryByText(new RegExp(other.firstName))).toBeNull()
+    expect(await screen.findByText('Classes are for teaching staff')).toBeInTheDocument()
   })
 
   it('nurse: no access, and the class is not read', async () => {

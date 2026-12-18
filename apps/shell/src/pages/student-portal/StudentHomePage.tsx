@@ -201,6 +201,7 @@ function TodaySection({
       today={today.date}
       resultDate={resultDate}
       heading={t('schedule.today')}
+      classTo="/student-portal/class/$sectionId"
       staggerIndex={2}
     />
   )

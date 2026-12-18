@@ -7,6 +7,10 @@
     "./module": {
       "types": "./module.d.ts",
       "default": "./src/bootstrap.tsx"
+    },
+    "./family": {
+      "types": "./family.d.ts",
+      "default": "./src/family.tsx"
     }
   },
   "scripts": {

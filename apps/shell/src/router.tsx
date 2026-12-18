@@ -98,6 +98,8 @@ const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
+const ParentClassroomPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyClassroomPage'), 'ParentClassroomPage')
+const StudentClassroomPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyClassroomPage'), 'StudentClassroomPage')
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
@@ -746,7 +748,7 @@ const academicsYearRoute = createRoute({
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
 // URL navigation to /academics/* without flashing protected UI.
-function AcademicsRemote() {
+export function AcademicsRemote() {
   return (
     <RequirePermission action="view" resource="staff" fallback={<AccessFallback />}>
       <Suspense fallback={<LoadingScreen />}>
@@ -906,6 +908,14 @@ const studentPortalScheduleRoute = createRoute({
   errorComponent: PortalPageError,
 })
 
+// A family reads its class under its own Today (errata E-14); /academics stays staff-only.
+const studentPortalClassRoute = createRoute({
+  getParentRoute: () => studentPortalRoute,
+  path: '/class/$sectionId',
+  component: StudentClassroomPage,
+  errorComponent: PortalPageError,
+})
+
 
 const parentPortalRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -938,6 +948,13 @@ const parentPortalScheduleRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/schedule',
   component: ParentSchedulePage,
+  errorComponent: PortalPageError,
+})
+
+const parentPortalClassRoute = createRoute({
+  getParentRoute: () => parentPortalRoute,
+  path: '/class/$sectionId',
+  component: ParentClassroomPage,
   errorComponent: PortalPageError,
 })
 
@@ -1050,6 +1067,7 @@ const routeTree = rootRoute.addChildren([
       studentPortalGradesRoute,
       studentPortalAttendanceRoute,
       studentPortalScheduleRoute,
+      studentPortalClassRoute,
     ]),
     parentPortalRoute.addChildren([
       parentPortalIndexRoute,
@@ -1057,6 +1075,7 @@ const routeTree = rootRoute.addChildren([
       parentPortalAttendanceRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,
+      parentPortalClassRoute,
     ]),
   ]),
 ])

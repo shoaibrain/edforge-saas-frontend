@@ -21,6 +21,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/exams
 /academics/exams/$examId
 /academics/exams/$examId/edit
+/academics/exams/$examId/results
 /academics/exams/new
 /academics/exams/plan
 /academics/grade-levels  → /academics/curriculum?tab=grade-levels
@@ -91,6 +92,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /onboarding
 /parent-portal
 /parent-portal/attendance
+/parent-portal/class/$sectionId
 /parent-portal/fees
 /parent-portal/grades
 /parent-portal/schedule
@@ -137,6 +139,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/workspace
 /student-portal
 /student-portal/attendance
+/student-portal/class/$sectionId
 /student-portal/grades
 /student-portal/schedule
 /terms"
