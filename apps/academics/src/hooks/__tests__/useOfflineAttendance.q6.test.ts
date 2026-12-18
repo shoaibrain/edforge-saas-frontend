@@ -9,6 +9,7 @@ import { act, renderHook } from '@testing-library/react'
 vi.mock('../../services/academics.service', () => ({ recordBulkSectionAttendance: vi.fn() }))
 
 import { unsentRollCallKeys } from '@edforge/config/user-storage'
+import { getWaitingSaveCounts } from '@edforge/config/waiting-saves'
 import { rollDraftKey, useOfflineAttendance } from '../useOfflineAttendance'
 
 const KEY = 'attendance:sch-1:sec-1:2026-12-07'
@@ -128,7 +129,7 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     expect(result.current.saveStatus).toBe('saved')
   })
 
-  it('a save the server refuses (a 4xx) is not kept or retried, and the refusal is exposed', async () => {
+  it('a save the server refuses (a 4xx) is parked: kept and counted, never retried alone, and the refusal is exposed (edforge#1669)', async () => {
     const refused = { response: { status: 400, data: { statusCode: 400, code: 'ATTENDANCE_DATE_IN_FUTURE', message: 'future' } } }
     const onSave = vi.fn().mockRejectedValue(refused)
     const { result } = mount(onSave)
@@ -138,12 +139,72 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     })
     expect(result.current.saveStatus).toBe('error')
     expect(result.current.refusal).toBe(refused)
-    expect(result.current.pending).toBeNull()
-    expect(unsentRollCallKeys()).toEqual([])
+    expect(result.current.parked).toMatchObject({ status: 400, code: 'ATTENDANCE_DATE_IN_FUTURE' })
+    expect(result.current.pending?.map((e) => e.studentId)).toEqual(['s1', 's2'])
+    expect(unsentRollCallKeys()).toEqual([KEY])
+    expect(getWaitingSaveCounts()).toMatchObject({ waiting: 0, parked: 1 })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(120_000)
+      setOnline(false)
+      setOnline(true)
+      await vi.advanceTimersByTimeAsync(0)
     })
     expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('a parked save survives a reload, and Retry sends it as a new save with a new mutationId', async () => {
+    const refused = { response: { status: 409, data: { statusCode: 409, code: 'IDEMPOTENCY_CONFLICT', message: 'conflict' } } }
+    const onSave = vi.fn().mockRejectedValueOnce(refused).mockResolvedValue({ errors: [] })
+    const first = mount(onSave)
+    act(() => first.result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await first.result.current.save()
+    })
+    first.unmount()
+
+    const again = mount(onSave)
+    expect(again.result.current.parked).toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await again.result.current.retryParked()
+    })
+    expect(onSave).toHaveBeenCalledTimes(2)
+    expect(onSave.mock.calls[1][1]).not.toBe(onSave.mock.calls[0][1])
+    expect(onSave.mock.calls[1][0]).toEqual(onSave.mock.calls[0][0])
+    expect(again.result.current.parked).toBeNull()
+    expect(again.result.current.saveStatus).toBe('saved')
+    expect(unsentRollCallKeys()).toEqual([])
+  })
+
+  it('Discard is the only way a parked save leaves this device', async () => {
+    const onSave = vi.fn().mockRejectedValue({ response: { status: 403, data: { statusCode: 403 } } })
+    const { result } = mount(onSave)
+    act(() => result.current.persistLocally(ENTRIES))
+    await act(async () => {
+      await result.current.save()
+    })
+    expect(unsentRollCallKeys()).toEqual([KEY])
+    act(() => result.current.discardParked())
+    expect(result.current.parked).toBeNull()
+    expect(result.current.pending).toBeNull()
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(getWaitingSaveCounts().total).toBe(0)
+  })
+
+  it('a queued save is in the shared waiting count until the server has it', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    const { result } = mount(onSave)
+    setOnline(false)
+    act(() => result.current.persistLocally(ENTRIES))
+    expect(getWaitingSaveCounts()).toMatchObject({ waiting: 1, parked: 0 })
+    await act(async () => {
+      setOnline(true)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(getWaitingSaveCounts().total).toBe(0)
   })
 
   it('a dropped connection keeps the save queued for the retry', async () => {

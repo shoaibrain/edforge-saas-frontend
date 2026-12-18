@@ -3,18 +3,19 @@
  * HTML and as the React page, at the map's device widths, light and dark,
  * deviceScaleFactor 1. Writes per case into DESIGN_PARITY_OUT:
  *   <case>--design.png, <case>--react.png, <case>--diff.png, <case>--side.png
- * and one JSON line in results.jsonl (pixel-diff score = % of pixels that
- * match). Run it through `pnpm design:parity`, which serves the designs,
- * starts the app and writes index.html. It reports; it never fails on a diff.
+ * and one JSON line in results.jsonl: the parity score with its parts and
+ * worst regions (composeDiff in probes.mjs, parameters in calibration.json).
+ * A React page that never loses its loading placeholders is recorded as
+ * FAILED (load) and never scored. Run it through `pnpm design:parity`, which
+ * serves the designs, starts the app and writes index.html. It reports; it
+ * never fails on a diff.
  */
 
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '../../e2e/fixtures/test'
 import { composeDiff } from './probes.mjs'
-import { OUT, designUrl, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
-
-const THRESHOLD = Number(process.env.DESIGN_PARITY_THRESHOLD ?? 0.1)
+import { CALIBRATION, OUT, designUrl, openDesign, openReact, screens, slug, themesFor, viewport } from './common'
 
 mkdirSync(OUT, { recursive: true })
 
@@ -38,7 +39,8 @@ for (const s of screens()) {
           } catch (e) {
             appendFileSync(join(OUT, 'results.jsonl'), JSON.stringify({
               id: s.id, status: s.status, device: d, theme, persona: s.persona, role: s.role, state: s.state, size: s.size,
-              route: s.route, design: url, error: String((e as Error).message).split('\n')[0].slice(0, 200),
+              route: s.route, design: url, failed: /^FAILED \(load\)/.test((e as Error).message) ? 'load' : 'capture',
+              error: String((e as Error).message).split('\n')[0].slice(0, 300),
             }) + '\n')
             throw e
           }
@@ -48,8 +50,8 @@ for (const s of screens()) {
           const r = await tool.evaluate(composeDiff, [
             designPng.toString('base64'),
             reactPng.toString('base64'),
-            [`Approved design: ${s.id}`, `React: ${s.route}`, 'Diff (red = differs)'],
-            THRESHOLD,
+            [`Approved design: ${s.id}`, `React: ${s.route}`, 'Diff (red = differs, blue = worst tiles)'],
+            CALIBRATION.score,
           ])
           await tool.close()
 
@@ -60,7 +62,8 @@ for (const s of screens()) {
           const row = {
             id: s.id, status: s.status, device: d, theme, lang: s.lang ?? 'en', persona: s.persona, role: s.role,
             state: s.state, size: s.size, route: s.route, design: url, react: page.url(),
-            width: r.width, height: r.height, score: r.score, diffRatio: r.diffRatio, threshold: THRESHOLD,
+            width: r.width, height: r.height, score: r.score, pixels: r.pixels, regions: r.regions, worst: r.worst,
+            detail: r.detail, areas: r.areas, worstTiles: r.worstTiles, threshold: CALIBRATION.score.threshold,
             files: { design: `${name}--design.png`, react: `${name}--react.png`, diff: `${name}--diff.png`, side: `${name}--side.png` },
             note: [s.note, openNote].filter(Boolean).join(' '),
           }

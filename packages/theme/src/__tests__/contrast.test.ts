@@ -41,8 +41,6 @@ const PAIRS: [fg: string, bg: string][] = [
   // HIG primitives (#717 PR-A): group headers/footers on the page, pressed rows,
   // the search field and the neutral segment, selected rows on cells.
   ['text-tertiary', 'background-primary'],
-  // text-tertiary sits on background-secondary and -primary only (tokens.json note); on
-  // background-tertiary it is 4.3:1 in light, so text there is text-primary or -secondary.
   ['text-secondary', 'background-tertiary'],
   ['text-primary', 'background-tertiary'],
   ['tint-ink', 'background-secondary'],
@@ -80,6 +78,15 @@ const PAIRS: [fg: string, bg: string][] = [
   ['cal-short-fg', 'background-secondary'],
 ]
 
+/**
+ * Pairings the design language forbids because they miss AA in a theme. The code
+ * never puts them on one element: `pnpm check:guardrails` holds
+ * style/tertiary-on-tertiary at zero, and text on background-tertiary is
+ * text-secondary. If a token change lifts a pair to AA in every theme, this
+ * fails, and the pair moves to PAIRS.
+ */
+const FORBIDDEN: [fg: string, bg: string][] = [['text-tertiary', 'background-tertiary']]
+
 /** Marks (dots, bars, rings, lines) sit on cells: WCAG 1.4.11 non-text contrast there. */
 const MARKS = [
   'state-success-mark',
@@ -116,7 +123,7 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
   })
 
   it('defines the glass material, its edge and the floating shadow', () => {
-    for (const token of ['material-glass', 'material-glass-edge']) expect(theme[token]).toMatch(/^rgba\(/)
+    for (const token of ['glass-bg', 'glass-edge']) expect(theme[token]).toMatch(/^rgba\(|^#/)
     expect(theme['shadow-float']).toMatch(/rgba\(/)
     for (const token of ['glass-clear-bg', 'glass-clear-filter', 'scroll-edge-bg', 'glass-fallback']) expect(theme[token]).toBeTruthy()
   })
@@ -141,6 +148,13 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
     for (const status of ['state-success-fg', 'state-warning-fg', 'state-danger-fg', 'state-success-border', 'state-warning-border']) {
       expect(rgb(theme, status).join(), `--${status} must not reuse the tint`).not.toBe(tint)
     }
+  })
+})
+
+describe('forbidden pairings', () => {
+  it.each(FORBIDDEN)('--%s on --%s misses AA in some theme, so the code keeps them apart', (fg, bg) => {
+    const ratios = Object.values(THEMES).map((theme) => contrast(rgb(theme, fg), rgb(theme, bg)))
+    expect(Math.min(...ratios)).toBeLessThan(4.5)
   })
 })
 
@@ -176,11 +190,13 @@ describe('approved tint values (#711)', () => {
 })
 
 describe('phone experience tokens (#756 §3.1)', () => {
-  it('glass is the boards’ material in each theme', () => {
-    expect(THEMES.light['material-glass']).toBe('rgba(255, 255, 255, 0.66)')
-    expect(THEMES.dark['material-glass']).toBe('rgba(30, 43, 40, 0.62)')
-    expect(THEMES.light['material-glass-edge']).toBe('rgba(29, 53, 51, 0.12)')
-    expect(THEMES.dark['material-glass-edge']).toBe('rgba(228, 237, 232, 0.12)')
+  it('clear glass is 36% light and 42% dark with a 12px blur, solid in the more-contrast themes (R-45)', () => {
+    expect(THEMES.light['glass-clear-bg']).toBe('rgba(255,253,249,0.36)')
+    expect(THEMES.dark['glass-clear-bg']).toBe('rgba(44,41,37,0.42)')
+    expect(THEMES.light['glass-clear-filter']).toContain('blur(12px)')
+    expect(THEMES.dark['glass-clear-filter']).toContain('blur(12px)')
+    expect(THEMES['light-more-contrast']['glass-clear-filter']).toBe('none')
+    expect(THEMES['dark-more-contrast']['scroll-edge-filter']).toBe('none')
   })
 
   it('the light badge is #B4443F; the lead card gradient is one value for both themes', () => {

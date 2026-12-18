@@ -5,14 +5,8 @@
  * This file should be imported by all EdForge applications.
  */
 
-/* Font loaded via <link> in index.html for faster LCP (no render-blocking @import) */
-
 /* Custom theme configuration with Coolors palette */
 @theme {
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-display: 'Fraunces', Georgia, 'Noto Serif Devanagari', serif;
-  --font-devanagari: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-
   /* Micro-type scale — sub-text-xs sizes for dense operator dashboards.
      Tailwind ships no built-in font-size token below text-xs (12px). These
      fill the 9–11px range that the analytics/attendance dashboards rely on,
@@ -189,9 +183,6 @@
    colours it does carry (ground, text, tint, status, area, chart, level,
    shadows, glass) come from the generated tokens.css, in four themes. */
 :root {
-  /* Font */
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-
   /* Today card (#717 §10.2): the one brand gradient, white text on teal. */
   --today-from: 43 111 122;
   --today-to: 31 79 86;
@@ -268,12 +259,9 @@
   --color-warning: rgb(var(--state-warning-fg));
   --color-danger: rgb(var(--state-danger-fg));
 
-  /* Phone experience (#756 §3.1): glass material and edge, the lead Today
-     card gradient and the ink of its white button. Glass is always drawn with
-     the .ef-glass utility, which falls back to a solid surface. The gradient
-     and the ink are the same in both themes, so .dark does not redefine them. */
-  --material-glass: rgba(255, 255, 255, 0.66);
-  --material-glass-edge: rgba(29, 53, 51, 0.12);
+  /* Phone experience (#756 §3.1): the lead Today card gradient and the ink
+     of its white button, the same in both themes, so .dark does not redefine
+     them. Glass comes from the generated tokens (glass-*, scroll-edge-*). */
   --brand-gradient: linear-gradient(140deg, #24626c 0%, #2b6f7a 45%, #398187 100%);
   --brand-ink: 31 90 99;
 
@@ -350,7 +338,12 @@
   --mint-border: rgb(var(--tint));
 }
 
-.dark {
+/* Dark-only values the JSON does not carry: on every selector a dark theme is
+   applied by (tokens.css uses the same ones), not only .dark. */
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   --today-from: 33 76 83;
   --today-to: 22 50 55;
   --today-ink: 236 244 240;
@@ -369,9 +362,6 @@
   --cal-event: 95 184 117;
   --file-pdf: 208 112 107;
   --file-pdf-fg: 29 53 51;
-
-  --material-glass: rgba(30, 43, 40, 0.62);
-  --material-glass-edge: rgba(228, 237, 232, 0.12);
 }
 
 /* Element defaults live in the base layer, after Tailwind's preflight, so
@@ -418,12 +408,15 @@
     cursor: pointer;
   }
 
-  /* Typography defaults */
+  /* Typography defaults. The page title speaks in the display face (T-1). */
   h1 {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 88;
+    font-feature-settings: normal;
     font-size: 1.875rem;
     line-height: 2.25rem;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 650;
+    letter-spacing: -0.005em;
     color: rgb(var(--text-primary));
   }
 
@@ -448,18 +441,22 @@
   }
 }
 
-/* Display serif font utility — Fraunces with softened terminals.
-   Used for portal headings, hero greetings, and GPA display numbers.
-   The SOFT axis softens terminal strokes for a warmer, more approachable feel.
-   opsz optimizes for the typical heading size range (9-72pt). */
-.font-display {
+/* The display face alone, for a title or lead figure that keeps its own size (T-1).
+   Never in a row, a field or a button: `pnpm check:guardrails` counts it there. */
+@utility ef-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 50, "opsz" 36;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+  font-weight: 650;
+  letter-spacing: -0.005em;
 }
 
-/* Large display variant — for hero greetings at 36-48px */
-.font-display-hero {
-  font-family: var(--font-display);
-  font-variation-settings: "SOFT" 80, "opsz" 72;
+/* The family portal's display class. Inside the portal it keeps Fraunces
+   (family-portal.css) until that screen is rebuilt; elsewhere it is Anek. */
+@layer components {
+  .font-display,
+  .font-display-hero {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 88;
+  }
 }
-

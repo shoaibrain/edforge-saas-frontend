@@ -35,7 +35,7 @@ function CounterRow({
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary)/0.35)] px-3.5 py-2.5 last:border-b-0">
-      <span className="grid h-7 w-7 flex-none place-items-center rounded-md bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
+      <span className="grid h-7 w-7 flex-none place-items-center rounded-md bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
         {icon}
       </span>
       <span className="flex-1 text-sm text-[rgb(var(--text-tertiary))]">{label}</span>
