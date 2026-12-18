@@ -6,7 +6,7 @@
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type { School } from '@edforge/types'
 
-export const TEST_TENANT_ID = 'tenant-test'
+const TEST_TENANT_ID = 'tenant-test'
 
 export const SCHOOLS = {
   scoggins: { id: 'school-sm', name: 'Scoggins Middle School', code: 'DPPSW' },

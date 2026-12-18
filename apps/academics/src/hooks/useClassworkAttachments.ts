@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getClassworkAttachments, removeClassworkAttachment } from '../services/academic-files.service'
 
-export const classworkAttachmentKeys = {
+const classworkAttachmentKeys = {
   all: ['classwork-attachments'] as const,
   item: (itemId: string) => [...classworkAttachmentKeys.all, itemId] as const,
 }

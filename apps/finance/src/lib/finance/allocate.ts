@@ -17,7 +17,7 @@ export interface OwedRow {
 }
 
 /** Oldest due first: earliest due date, then `order`. */
-export function oldestFirst<R extends OwedRow>(rows: readonly R[]): R[] {
+function oldestFirst<R extends OwedRow>(rows: readonly R[]): R[] {
   return [...rows].sort((a, b) => (a.dueDate === b.dueDate ? a.order.localeCompare(b.order) : a.dueDate < b.dueDate ? -1 : 1))
 }
 
@@ -69,7 +69,7 @@ export type PaymentRequest =
       amount: number
     }
 
-export const MAX_ENTRIES_PER_REQUEST = 20
+const MAX_ENTRIES_PER_REQUEST = 20
 
 /**
  * The requests one Record sends, in order. Entries with nothing paid are

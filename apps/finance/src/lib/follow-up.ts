@@ -41,7 +41,7 @@ export function reasonWords(
 export const hasFollowUp = (followUp: FollowUp | undefined): followUp is FollowUp => !!followUp && followUp.priority !== 'none'
 export const priorityOf = (followUp: FollowUp | undefined): FollowUpPriority | null => (hasFollowUp(followUp) ? followUp.priority : null)
 
-export const PROMISE_STATES_SHOWN: readonly PromiseState[] = ['pending', 'kept', 'broken']
+const PROMISE_STATES_SHOWN: readonly PromiseState[] = ['pending', 'kept', 'broken']
 export const promiseChipState = (p: CollectionPromise | undefined): 'pending' | 'kept' | 'broken' | null =>
   p && (PROMISE_STATES_SHOWN as readonly string[]).includes(p.state) ? (p.state as 'pending' | 'kept' | 'broken') : null
 

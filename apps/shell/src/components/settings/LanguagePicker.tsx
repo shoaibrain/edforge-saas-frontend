@@ -4,7 +4,7 @@ import { LANGUAGE_LABELS, useTranslation, type SupportedLanguage } from '@edforg
 import { cn } from '@/lib/utils'
 
 /** English and Nepali only: the two locales the platform ships. */
-export const PICKER_LANGUAGES: readonly SupportedLanguage[] = ['en', 'ne']
+const PICKER_LANGUAGES: readonly SupportedLanguage[] = ['en', 'ne']
 
 export interface LanguagePickerProps {
   value: SupportedLanguage

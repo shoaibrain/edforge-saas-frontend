@@ -408,4 +408,4 @@ export function SettingsLine({ label, children }: { label: ReactNode; children: 
 // EXPORT ANIMATION VARIANTS
 // ============================================================================
 
-export { staggerChildren, fadeInUp, springTransition }
+export { staggerChildren, fadeInUp }

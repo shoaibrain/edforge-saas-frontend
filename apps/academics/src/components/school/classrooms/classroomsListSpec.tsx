@@ -33,7 +33,7 @@ export interface ClassroomsSpecContext {
 }
 
 /** "Room 6", else "Social Studies · SOC045". */
-export function classroomSubText(r: ClassroomRow, t: Translate): string {
+function classroomSubText(r: ClassroomRow, t: Translate): string {
   if (r.room) return t('phoneLists.classes.room', { room: r.room })
   return [r.courseName, r.courseCode].filter(Boolean).join(' · ')
 }

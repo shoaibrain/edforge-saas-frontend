@@ -28,7 +28,7 @@ export interface InvoiceDiscount {
 
 export type Discounts = ReadonlyMap<string, InvoiceDiscount>
 
-export const REASON_MIN = 3
+const REASON_MIN = 3
 export const REASON_MAX = 200
 
 /**

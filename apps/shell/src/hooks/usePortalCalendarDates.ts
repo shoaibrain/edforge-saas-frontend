@@ -8,7 +8,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
 
-export const portalCalendarKeys = {
+const portalCalendarKeys = {
   all: ['portal-calendar-dates'] as const,
   list: (schoolId: string, yearId: string, from: string, to: string) => [...portalCalendarKeys.all, schoolId, yearId, from, to],
 }

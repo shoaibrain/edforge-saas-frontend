@@ -22,10 +22,6 @@ export async function getLocations(schoolId: string): Promise<LocationListRespon
   return apiGet<LocationListResponseDto>(`/schools/${schoolId}/locations`)
 }
 
-export async function getLocation(schoolId: string, locationId: string): Promise<LocationResponseDto> {
-  return apiGet<LocationResponseDto>(`/schools/${schoolId}/locations/${locationId}`)
-}
-
 export async function createLocation(
   schoolId: string,
   data: CreateLocationDto,
@@ -57,16 +53,4 @@ export async function deleteLocation(
   config?: ExtraConfig
 ): Promise<void> {
   return apiDelete<void>(`/schools/${schoolId}/locations/${locationId}`, config)
-}
-
-// ============================================================================
-// CONVENIENCE EXPORT
-// ============================================================================
-
-export const locationService = {
-  getLocations,
-  getLocation,
-  createLocation,
-  updateLocation,
-  deleteLocation,
 }

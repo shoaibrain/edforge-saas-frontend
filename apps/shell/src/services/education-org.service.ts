@@ -25,7 +25,6 @@ import type {
   NetworkListResponseDto,
   NetworkFilterDto,
   CreateNetworkAssociationDto,
-  UpdateNetworkAssociationDto,
   NetworkAssociationResponseDto,
   NetworkAssociationListResponseDto,
   OrganizationHierarchyResponseDto,
@@ -126,10 +125,6 @@ export async function updateEducationServiceCenter(
   )
 }
 
-export async function deleteEducationServiceCenter(id: string): Promise<void> {
-  return apiDelete<void>(`/education-organizations/escs/${id}`)
-}
-
 // ============================================================================
 // Networks (Education Organization Network)
 // ============================================================================
@@ -185,17 +180,6 @@ export async function addNetworkMember(
 ): Promise<NetworkAssociationResponseDto> {
   return apiPost<NetworkAssociationResponseDto, CreateNetworkAssociationDto>(
     `/education-organizations/networks/${networkId}/members`,
-    data
-  )
-}
-
-export async function updateNetworkMember(
-  networkId: string,
-  memberId: string,
-  data: UpdateNetworkAssociationDto
-): Promise<NetworkAssociationResponseDto> {
-  return apiPatch<NetworkAssociationResponseDto, UpdateNetworkAssociationDto>(
-    `/education-organizations/networks/${networkId}/members/${memberId}`,
     data
   )
 }

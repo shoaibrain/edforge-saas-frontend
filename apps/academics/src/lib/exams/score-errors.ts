@@ -9,7 +9,7 @@
  */
 import { readApiError } from '@edforge/api-client/errors'
 
-export const COMPONENT_SUM_MISMATCH = 'COMPONENT_SUM_MISMATCH'
+const COMPONENT_SUM_MISMATCH = 'COMPONENT_SUM_MISMATCH'
 
 /** Thrown before a PATCH whose Theory/Practical parts do not add up to the mark. */
 export class ComponentSumError extends Error {

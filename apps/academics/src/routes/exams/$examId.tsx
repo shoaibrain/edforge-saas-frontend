@@ -7,5 +7,3 @@ import { ExamDetailPage } from './ExamDetailPage'
 export function ExamDetailModule() {
   return <ExamDetailPage />
 }
-
-export default ExamDetailModule

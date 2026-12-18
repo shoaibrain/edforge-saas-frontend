@@ -101,7 +101,7 @@ export function attendanceLine(pulse: SchoolPulse | undefined): AttendanceLine |
 }
 
 /** A school's students: enrolled as today's attendance counts them, else across the year's open classrooms. */
-export function studentsOf(pulse: SchoolPulse | undefined): number | null {
+function studentsOf(pulse: SchoolPulse | undefined): number | null {
   return pulse?.students?.enrolled ?? pulse?.studentsInYear ?? null
 }
 

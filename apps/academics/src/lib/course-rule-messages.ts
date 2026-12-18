@@ -39,7 +39,7 @@ function grade(code: string, t: Translate): string {
   return /^\d+$/.test(code) ? t('school.grade.one', { grade: code }) : code
 }
 
-export function gradeList(codes: readonly string[], t: Translate): string {
+function gradeList(codes: readonly string[], t: Translate): string {
   return codes.map((g) => grade(g, t)).join(', ')
 }
 

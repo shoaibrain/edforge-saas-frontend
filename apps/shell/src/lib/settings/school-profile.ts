@@ -34,14 +34,14 @@ export interface DayForm {
   periodDuration: number
 }
 
-export const ADDRESS_KEYS = ['street1', 'city', 'state', 'zipCode', 'wardNumber', 'municipality', 'district', 'province'] as const
+const ADDRESS_KEYS = ['street1', 'city', 'state', 'zipCode', 'wardNumber', 'municipality', 'district', 'province'] as const
 const CONTACT_KEYS = ['name', 'shortName', 'schoolType', 'website', 'phone', 'email'] as const
 
 export const PERIOD_MIN = 15
 export const PERIOD_MAX = 180
 
 /** Spaces, dashes, dots and brackets out, so "+977 1-400 0000" reads as E.164. */
-export function normalizePhone(value: string): string {
+function normalizePhone(value: string): string {
   return value.replace(/[\s().-]/g, '')
 }
 
@@ -57,7 +57,7 @@ function isWebAddress(value: string): boolean {
   }
 }
 
-export function addressChanged(before: ProfileForm, after: ProfileForm): boolean {
+function addressChanged(before: ProfileForm, after: ProfileForm): boolean {
   return ADDRESS_KEYS.some((k) => after[k].trim() !== before[k].trim())
 }
 

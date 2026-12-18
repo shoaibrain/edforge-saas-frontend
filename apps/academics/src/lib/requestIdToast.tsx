@@ -3,7 +3,7 @@ import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 
-export function readRequestId(err: unknown): string | undefined {
+function readRequestId(err: unknown): string | undefined {
   if (!err || typeof err !== 'object') return undefined
   const e = err as { requestId?: unknown; response?: { data?: unknown } }
   const data = e.response?.data
@@ -13,7 +13,7 @@ export function readRequestId(err: unknown): string | undefined {
   return trimmed ? trimmed : undefined
 }
 
-export function RequestIdRef({ requestId }: { requestId?: string }) {
+function RequestIdRef({ requestId }: { requestId?: string }) {
   const { t } = useTranslation('nav')
   const [copied, setCopied] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)

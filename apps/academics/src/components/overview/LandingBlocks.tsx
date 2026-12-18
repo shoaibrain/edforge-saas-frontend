@@ -34,7 +34,7 @@ function Section({ title, note, children }: { title: string; note?: ReactNode; c
 export type GradeState = 'done' | 'partly' | 'notYet'
 
 /** Done when every enrolled student is marked, Partly when some are, Not yet otherwise. */
-export function gradeState(r: GradeRollupRow): GradeState {
+function gradeState(r: GradeRollupRow): GradeState {
   const marked = r.today ? (r.today.marked ?? r.today.present + r.today.absent) : 0
   if (marked <= 0) return 'notYet'
   const base = r.enrolled ?? marked

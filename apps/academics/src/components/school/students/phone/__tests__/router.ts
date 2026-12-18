@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 /** A router stand-in: `buildLocation` gives a readable href for each push. */
-export const navigate = vi.fn()
+const navigate = vi.fn()
 
 export function routerMock() {
   return {

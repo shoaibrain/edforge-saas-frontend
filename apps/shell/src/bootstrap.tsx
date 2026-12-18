@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from '@tanstack/react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { configureAmplify } from '@edforge/auth'
-import { initI18n } from '@edforge/i18n'
+import { i18nReady, initI18n } from '@edforge/i18n'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
@@ -45,14 +45,21 @@ if (amplifyConfigured) {
   console.warn('[EdForge] Amplify not configured — authentication will not work')
 }
 
-// Bootstrap the application
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-      {/* In dev both load debug scripts from va.vercel-scripts.com, which the e2e host allowlist rejects. */}
-      {import.meta.env.PROD && <Analytics />}
-      {import.meta.env.PROD && <SpeedInsights />}
-    </QueryClientProvider>
-  </StrictMode>
-)
+// Bootstrap the application once the first language's strings are in (Nepali is its own chunk).
+// A failed fetch still renders, in English, rather than leave the page blank.
+void i18nReady()
+  .catch(() => undefined)
+  .then(render)
+
+function render() {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+        {/* In dev both load debug scripts from va.vercel-scripts.com, which the e2e host allowlist rejects. */}
+        {import.meta.env.PROD && <Analytics />}
+        {import.meta.env.PROD && <SpeedInsights />}
+      </QueryClientProvider>
+    </StrictMode>
+  )
+}

@@ -9,14 +9,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { REFUSAL_SHOWN } from './useWriteErrorToast'
 import {
   getLocations,
-  getLocation,
   createLocation,
   updateLocation,
-  deleteLocation,
 } from '../services/location.service'
 import type {
   LocationListResponseDto,
-  LocationResponseDto,
   CreateLocationDto,
   UpdateLocationDto,
 } from '@aibrains/shared-types'
@@ -46,16 +43,6 @@ export function useLocations(schoolId: string, enabled = true) {
   })
 }
 
-export function useLocation(schoolId: string, locationId: string, enabled = true) {
-  return useQuery<LocationResponseDto, Error>({
-    queryKey: locationKeys.detail(schoolId, locationId),
-    queryFn: () => getLocation(schoolId, locationId),
-    enabled: enabled && !!schoolId && !!locationId,
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  })
-}
-
 // ============================================================================
 // MUTATION HOOKS
 // ============================================================================
@@ -77,17 +64,6 @@ export function useUpdateLocation(schoolId: string) {
   return useMutation({
     mutationFn: ({ locationId, data }: { locationId: string; data: UpdateLocationDto }) =>
       updateLocation(schoolId, locationId, data, REFUSAL_SHOWN),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-    },
-  })
-}
-
-export function useDeleteLocation(schoolId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (locationId: string) => deleteLocation(schoolId, locationId, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
     },

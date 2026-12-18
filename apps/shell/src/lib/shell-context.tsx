@@ -34,7 +34,7 @@ import { isPortalRole, workSchoolIds } from './shell-people'
  * The organization's name as people read it: the tenant record's name first,
  * then the token's; a slug ("dev-pabson-primary") is never shown (owner walk).
  */
-export function organizationDisplayName(...candidates: (string | null | undefined)[]): string | null {
+function organizationDisplayName(...candidates: (string | null | undefined)[]): string | null {
   for (const c of candidates) {
     const name = c?.trim()
     if (name && !/^[a-z0-9]+(?:[-_][a-z0-9]+)+$/.test(name)) return name
@@ -691,11 +691,6 @@ export function useTenant() {
 export function useActiveSchool() {
   const { activeSchool, activeSchoolId, setActiveSchool, availableSchools } = useShell()
   return { activeSchool, activeSchoolId, setActiveSchool, availableSchools }
-}
-
-export function useSchoolYear() {
-  const { activeSchoolYear } = useShell()
-  return activeSchoolYear
 }
 
 export function useWorkspaceSettings() {

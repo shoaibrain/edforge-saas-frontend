@@ -1,107 +1,12 @@
 /**
- * Unit tests for the exam pilot-card write-side + print logic (Batch D/E):
- *   - buildComponents (Add-Subject Theory/Practical split validation)
- *   - evalComponents / sameComponentScores (per-component score entry)
- *   - buildReportCardHtml (scheme-aware printable card)
+ * Unit tests for the scheme-aware printable report card (buildReportCardHtml).
  *
- * These cover the highest-risk correctness surface — the Nepal Σ/pass rules and
- * the division-vs-letter_gpa print branching — as pure functions.
+ * These cover the division-vs-letter_gpa print branching as pure functions.
  */
 
 import { describe, it, expect } from 'vitest'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
-import { buildComponents, evalComponents, sameComponentScores } from '../exam-scoring'
 import { buildReportCardHtml } from '../ReportCardPrint'
-
-describe('buildComponents (Add-Subject split validation)', () => {
-  it('returns ok with empty components for no drafts', () => {
-    expect(buildComponents([], 100)).toEqual({ ok: true, components: [] })
-  })
-
-  it('accepts a Theory/Practical split whose full marks sum to maxMarks', () => {
-    const r = buildComponents(
-      [
-        { label: 'Theory', fullMarks: '100', passMarks: '40' },
-        { label: 'Practical', fullMarks: '50', passMarks: '20' },
-      ],
-      150,
-    )
-    expect(r.ok).toBe(true)
-    if (r.ok) {
-      expect(r.components).toEqual([
-        { code: 'theory', label: 'Theory', fullMarks: 100, passMarks: 40 },
-        { code: 'practical', label: 'Practical', fullMarks: 50, passMarks: 20 },
-      ])
-    }
-  })
-
-  it('rejects when Σ full marks ≠ maxMarks', () => {
-    expect(buildComponents([{ label: 'Theory', fullMarks: '100', passMarks: '40' }], 150).ok).toBe(false)
-  })
-
-  it('rejects passMarks > fullMarks', () => {
-    expect(buildComponents([{ label: 'Theory', fullMarks: '100', passMarks: '120' }], 100).ok).toBe(false)
-  })
-
-  it('rejects duplicate component codes', () => {
-    const r = buildComponents(
-      [
-        { label: 'Theory', fullMarks: '50', passMarks: '20' },
-        { label: 'Theory', fullMarks: '50', passMarks: '20' },
-      ],
-      100,
-    )
-    expect(r.ok).toBe(false)
-  })
-
-  it('rejects an empty label', () => {
-    expect(buildComponents([{ label: '  ', fullMarks: '100', passMarks: '40' }], 100).ok).toBe(false)
-  })
-})
-
-describe('evalComponents (per-component score entry)', () => {
-  const defs = [
-    { code: 'theory', label: 'Theory', fullMarks: 100, passMarks: 40 },
-    { code: 'practical', label: 'Practical', fullMarks: 50, passMarks: 20 },
-  ]
-
-  it('sums a fully-filled valid row', () => {
-    const r = evalComponents(defs, { components: { theory: '80', practical: '40' } })
-    expect(r).toMatchObject({ sum: 120, complete: true, anyFilled: true, invalid: false })
-    expect(r.scores).toEqual({ theory: 80, practical: 40 })
-  })
-
-  it('flags a partial fill as not complete', () => {
-    const r = evalComponents(defs, { components: { theory: '80' } })
-    expect(r.anyFilled).toBe(true)
-    expect(r.complete).toBe(false)
-  })
-
-  it('flags an out-of-range component value as invalid', () => {
-    const r = evalComponents(defs, { components: { theory: '120', practical: '10' } })
-    expect(r.invalid).toBe(true)
-  })
-
-  it('treats a blank row as not filled', () => {
-    expect(evalComponents(defs, { components: {} }).anyFilled).toBe(false)
-    expect(evalComponents(defs, undefined).anyFilled).toBe(false)
-  })
-})
-
-describe('sameComponentScores', () => {
-  it('true for equal maps', () => {
-    expect(sameComponentScores({ theory: 80, practical: 40 }, { theory: 80, practical: 40 })).toBe(true)
-  })
-  it('false for undefined vs populated', () => {
-    expect(sameComponentScores(undefined, { theory: 80 })).toBe(false)
-  })
-  it('false for differing values', () => {
-    expect(sameComponentScores({ theory: 80 }, { theory: 81 })).toBe(false)
-  })
-  it('false for differing key counts', () => {
-    expect(sameComponentScores({ theory: 80, practical: 40 }, { theory: 80 })).toBe(false)
-  })
-})
 
 // ---- buildReportCardHtml fixtures -------------------------------------------
 

@@ -50,14 +50,13 @@ export const holderText = (h: WorkspaceLockHolder) => {
 }
 
 /** Only what changed: the server checks a locked key whenever it is present. */
-export function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
+function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
   const regional: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(after.regional)) {
     if (value !== (before.regional as Record<string, unknown>)[key]) regional[key] = value
   }
   return Object.keys(regional).length ? { regional: regional as Regional } : {}
 }
-
 
 /** The saved settings, the form being edited, and its save. */
 export function useWorkspaceForm() {

@@ -13,7 +13,7 @@ import { TodayChip } from '../people-ui/parts'
 import { StaffClassrooms, StaffLogin, StaffPerson, StaffSetUp } from './staff-cells'
 
 /** The record's own page, under the People base path. */
-export const staffHref = (row: Pick<PersonRow, 'id'>) => `/people/staff/${encodeURIComponent(row.id)}`
+const staffHref = (row: Pick<PersonRow, 'id'>) => `/people/staff/${encodeURIComponent(row.id)}`
 
 type T = (key: string, options?: Record<string, unknown>) => string
 

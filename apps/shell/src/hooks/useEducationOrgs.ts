@@ -33,7 +33,6 @@ import type {
   NetworkListResponseDto,
   NetworkFilterDto,
   CreateNetworkAssociationDto,
-  UpdateNetworkAssociationDto,
   NetworkAssociationResponseDto,
   NetworkAssociationListResponseDto,
   OrganizationHierarchyResponseDto,
@@ -45,12 +44,10 @@ import {
   getLocalEducationAgency,
   createLocalEducationAgency,
   updateLocalEducationAgency,
-  deleteLocalEducationAgency,
   getEducationServiceCenters,
   getEducationServiceCenter,
   createEducationServiceCenter,
   updateEducationServiceCenter,
-  deleteEducationServiceCenter,
   getNetworks,
   getNetwork,
   createNetwork,
@@ -58,7 +55,6 @@ import {
   deleteNetwork,
   getNetworkMembers,
   addNetworkMember,
-  updateNetworkMember,
   removeNetworkMember,
   getOrganizationHierarchy,
 } from '../services/education-org.service'
@@ -195,23 +191,6 @@ export function leaDeleteMessage(error: unknown): string | undefined {
   return count === undefined ? i18n.t('settings:serverErrors.leaHasSchools') : i18n.t('settings:serverErrors.leaHasSchoolsCount', { count })
 }
 
-export function useDeleteLea() {
-  const queryClient = useQueryClient()
-
-  return useMutation<void, Error, string>({
-    mutationFn: (id) => deleteLocalEducationAgency(id),
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: edOrgKeys.leas() })
-      queryClient.removeQueries({ queryKey: edOrgKeys.lea(id) })
-      queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
-      toast.success('District removed successfully')
-    },
-    onError: (error) => {
-      toast.error(leaDeleteMessage(error) ?? extractApiErrorMessage(error))
-    },
-  })
-}
-
 // ============================================================================
 // ESC (Education Service Center)
 // ============================================================================
@@ -265,23 +244,6 @@ export function useUpdateEsc() {
       queryClient.setQueryData(edOrgKeys.esc(variables.id), data)
       queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
       toast.success('Education Service Center updated successfully')
-    },
-    onError: (error) => {
-      toast.error(extractApiErrorMessage(error))
-    },
-  })
-}
-
-export function useDeleteEsc() {
-  const queryClient = useQueryClient()
-
-  return useMutation<void, Error, string>({
-    mutationFn: (id) => deleteEducationServiceCenter(id),
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: edOrgKeys.escs() })
-      queryClient.removeQueries({ queryKey: edOrgKeys.esc(id) })
-      queryClient.invalidateQueries({ queryKey: edOrgKeys.hierarchy() })
-      toast.success('Education Service Center removed successfully')
     },
     onError: (error) => {
       toast.error(extractApiErrorMessage(error))
@@ -388,25 +350,6 @@ export function useAddNetworkMember() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: edOrgKeys.networkMembers(variables.networkId) })
       toast.success('Member added to network')
-    },
-    onError: (error) => {
-      toast.error(extractApiErrorMessage(error))
-    },
-  })
-}
-
-export function useUpdateNetworkMember() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    NetworkAssociationResponseDto,
-    Error,
-    { networkId: string; memberId: string; data: UpdateNetworkAssociationDto }
-  >({
-    mutationFn: ({ networkId, memberId, data }) => updateNetworkMember(networkId, memberId, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: edOrgKeys.networkMembers(variables.networkId) })
-      toast.success('Member updated')
     },
     onError: (error) => {
       toast.error(extractApiErrorMessage(error))

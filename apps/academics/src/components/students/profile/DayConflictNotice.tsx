@@ -13,7 +13,7 @@ interface Props {
   schoolId: string
 }
 
-export function DayConflictNotice({ record, studentId, schoolId }: Props) {
+function DayConflictNotice({ record, studentId, schoolId }: Props) {
   const { t, i18n } = useTranslation('academics')
   const resolve = useResolveSchoolDay(record.date, studentId)
   const date = formatSchoolDate(record.date, 'monthDay', { language: i18n?.language })

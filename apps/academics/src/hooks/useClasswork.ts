@@ -9,7 +9,6 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import {
   getClassworkItems,
-  createClassworkItem,
   updateClassworkItem,
   deleteClassworkItem,
   createClassworkTopic,
@@ -43,18 +42,6 @@ export function useClassworkItems(sectionId: string, schoolId: string, enabled =
 // ============================================================================
 // CLASSWORK ITEM MUTATIONS
 // ============================================================================
-
-export function useCreateClassworkItem(sectionId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: createClassworkItem,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: classworkKeys.section(sectionId) })
-      toast.success('Classwork item created')
-    },
-    onError: (err) => showErrorToast('Failed to create classwork item', err),
-  })
-}
 
 export function useUpdateClassworkItem(sectionId: string) {
   const qc = useQueryClient()

@@ -98,7 +98,7 @@ function rankOf(rows: readonly ClassroomRow[]): (row: ClassroomRow) => number {
 }
 
 /** Higher means look at it first: attendance not taken, a full or nearly empty room, marks to fix. */
-export function attentionScore(row: ClassroomRow): number {
+function attentionScore(row: ClassroomRow): number {
   if (!row.isActive) return 0
   let score = 0
   if (row.today.state === 'not_taken') score += 3

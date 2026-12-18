@@ -449,30 +449,3 @@ export function ProfileTab({ student }: ProfileTabProps) {
     </div>
   )
 }
-
-// ============================================================================
-// SKELETON
-// ============================================================================
-
-export function ProfileTabSkeleton() {
-  return (
-    <div className="space-y-8">
-      {[...Array(3)].map((_, sectionIdx) => (
-        <section key={sectionIdx}>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-4 h-4 rounded bg-surface-tertiary animate-pulse" />
-            <div className="h-4 w-32 bg-surface-tertiary rounded animate-pulse" />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
-            {[...Array(sectionIdx === 0 ? 5 : 3)].map((_, i) => (
-              <div key={i}>
-                <div className="h-3 w-20 bg-surface-tertiary rounded animate-pulse mb-2" />
-                <div className="h-4 w-32 bg-surface-tertiary rounded animate-pulse" />
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-}

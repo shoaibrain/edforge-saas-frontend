@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiGetImage } from '@edforge/api-client'
 
-export const apiImageKey = (path: string) => ['api-image', path] as const
+const apiImageKey = (path: string) => ['api-image', path] as const
 
 export function useApiImage(path: string | null | undefined): string | null {
   const read = useQuery({

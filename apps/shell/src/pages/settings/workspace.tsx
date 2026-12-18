@@ -180,10 +180,13 @@ function DesktopWorkspace() {
     </section>
   )
 
+  // A tenant whose name hasn't reached the client still reads as a sentence ("… in your organization.").
+  const leadOrg = tenantName || t('workspace.page.orgFallback').toLowerCase()
+
   return (
     <SettingsFrame
       title={t('workspace.page.title')}
-      lead={schoolCount === null ? t('workspace.page.leadUnknown', { org: tenantName ?? '' }) : t('workspace.page.lead', { count: schoolCount, org: tenantName ?? '' })}
+      lead={schoolCount === null ? t('workspace.page.leadUnknown', { org: leadOrg }) : t('workspace.page.lead', { count: schoolCount, org: leadOrg })}
     >
       <InlineAlert variant={form.isLocked ? 'info' : 'warning'} title={form.isLocked ? t('workspace.page.lockedTitle') : t('workspace.page.unlockedTitle')}>
         {form.isLocked ? t('workspace.page.lockLine') : t('workspace.page.unlockedLine')}

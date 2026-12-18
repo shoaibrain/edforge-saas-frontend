@@ -22,7 +22,6 @@ export interface ChangeContext {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** The server's `TenantUser` is the app's `StandardUser` (the users service's rule, re-exported for audit readers). */
-export { globalRoleFromServer }
 
 /** An audit snapshot (`before` or `after`) as the app reads it: `fromServer`'s global-role rule, without adding a field it lacks. */
 export function auditFromServer<T extends Record<string, unknown> | undefined>(snapshot: T): T {

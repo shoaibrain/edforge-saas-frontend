@@ -5,7 +5,7 @@
  * Used by section forms and scheduling page to populate selectors.
  */
 
-import { apiGet, apiPut } from '../lib/api'
+import { apiGet } from '../lib/api'
 import { readApiError } from '@edforge/api-client/errors'
 
 // ============================================================================
@@ -114,39 +114,6 @@ export async function getGradingPeriods(
 }
 
 // ============================================================================
-// ACADEMIC YEAR MUTATIONS
-// ============================================================================
-
-/**
- * Set an academic year as the current year for a school.
- * Backend clears `isCurrent` from any previously-current year atomically.
- * PUT /schools/:schoolId/academic-years/:yearId/set-current
- */
-export async function setCurrentAcademicYear(
-  schoolId: string,
-  yearId: string
-): Promise<AcademicYearResponseDto> {
-  return apiPut<AcademicYearResponseDto>(
-    `/schools/${schoolId}/academic-years/${yearId}/set-current`
-  )
-}
-
-/**
- * Update the status of an academic year
- * PUT /schools/:schoolId/academic-years/:yearId/status
- */
-export async function updateAcademicYearStatus(
-  schoolId: string,
-  yearId: string,
-  status: AcademicYearResponseDto['status']
-): Promise<AcademicYearResponseDto> {
-  return apiPut<AcademicYearResponseDto>(
-    `/schools/${schoolId}/academic-years/${yearId}/status`,
-    { status }
-  )
-}
-
-// ============================================================================
 // SCHOOL PROFILE
 // ============================================================================
 
@@ -188,17 +155,4 @@ export async function getSchoolProfile(
   schoolId: string
 ): Promise<SchoolProfileDto> {
   return apiGet<SchoolProfileDto>(`/schools/${schoolId}`)
-}
-
-// ============================================================================
-// EXPORTED SERVICE OBJECT
-// ============================================================================
-
-export const schoolService = {
-  getSchoolProfile,
-  getAcademicYears,
-  getCurrentAcademicYear,
-  getGradingPeriods,
-  setCurrentAcademicYear,
-  updateAcademicYearStatus,
 }

@@ -5,22 +5,8 @@
  * enabling a Notion-style "Recently visited" carousel on the home page.
  */
 
-import { useEffect, useCallback } from 'react'
-import { useLocation } from '@tanstack/react-router'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import {
-  Users,
-  GraduationCap,
-  Wallet,
-  Building2,
-  Settings,
-  BookOpen,
-  ClipboardList,
-  Calendar,
-  UserCog,
-  type LucideIcon,
-} from 'lucide-react'
 
 // ============================================================================
 // TYPES
@@ -38,68 +24,6 @@ interface RecentlyVisitedState {
   pages: VisitedPage[]
   addPage: (page: Omit<VisitedPage, 'visitedAt'>) => void
   clearPages: () => void
-}
-
-// ============================================================================
-// ICON MAPPING
-// ============================================================================
-
-const ICON_MAP: Record<string, LucideIcon> = {
-  Users,
-  GraduationCap,
-  Wallet,
-  Building2,
-  Settings,
-  BookOpen,
-  ClipboardList,
-  Calendar,
-  UserCog,
-}
-
-export function getIconComponent(iconName: string): LucideIcon {
-  return ICON_MAP[iconName] || Building2
-}
-
-// ============================================================================
-// PAGE METADATA
-// ============================================================================
-
-interface PageMetadata {
-  title: string
-  icon: string
-  module: string
-}
-
-const PAGE_METADATA: Record<string, PageMetadata> = {
-  '/home': { title: 'Today', icon: 'Building2', module: 'home' },
-  '/academics': { title: 'Academics', icon: 'GraduationCap', module: 'academics' },
-  '/academics/students': { title: 'Students', icon: 'Users', module: 'academics' },
-  '/academics/classrooms': { title: 'Classrooms', icon: 'BookOpen', module: 'academics' },
-  '/finance': { title: 'Finance', icon: 'Wallet', module: 'finance' },
-  '/people': { title: 'People', icon: 'Users', module: 'people' },
-  '/people/staff': { title: 'Staff', icon: 'UserCog', module: 'people' },
-  '/settings': { title: 'Settings', icon: 'Settings', module: 'settings' },
-}
-
-function getPageMetadata(path: string): PageMetadata | null {
-  // Exact match first
-  if (PAGE_METADATA[path]) {
-    return PAGE_METADATA[path]
-  }
-
-  // Try to match dynamic routes by finding the base path
-  const basePath = path.split('/').slice(0, 3).join('/')
-  if (PAGE_METADATA[basePath]) {
-    return PAGE_METADATA[basePath]
-  }
-
-  // Try module level
-  const modulePath = '/' + path.split('/')[1]
-  if (PAGE_METADATA[modulePath]) {
-    return PAGE_METADATA[modulePath]
-  }
-
-  return null
 }
 
 // ============================================================================
@@ -135,69 +59,3 @@ export const useRecentlyVisitedStore = create<RecentlyVisitedState>()(
     }
   )
 )
-
-// ============================================================================
-// HOOK
-// ============================================================================
-
-export function useRecentlyVisited() {
-  const location = useLocation()
-  const { pages, addPage, clearPages } = useRecentlyVisitedStore()
-
-  // Track page visits
-  const trackVisit = useCallback((path: string) => {
-    // Don't track home page itself
-    if (path === '/home' || path === '/') return
-
-    const metadata = getPageMetadata(path)
-    if (!metadata) return
-
-    addPage({
-      path,
-      title: metadata.title,
-      icon: metadata.icon,
-      module: metadata.module,
-    })
-  }, [addPage])
-
-  // Auto-track on location change
-  useEffect(() => {
-    trackVisit(location.pathname)
-  }, [location.pathname, trackVisit])
-
-  return {
-    recentPages: pages,
-    trackVisit,
-    clearPages,
-    getIconComponent,
-  }
-}
-
-// ============================================================================
-// MOCK DATA FOR DEMO
-// ============================================================================
-
-export const MOCK_RECENT_PAGES: VisitedPage[] = [
-  {
-    path: '/academics/students',
-    title: 'Students',
-    icon: 'Users',
-    module: 'academics',
-    visitedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
-  },
-  {
-    path: '/academics/classrooms',
-    title: 'Classrooms',
-    icon: 'BookOpen',
-    module: 'academics',
-    visitedAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), // 5 hours ago
-  },
-  {
-    path: '/people/staff',
-    title: 'Staff',
-    icon: 'UserCog',
-    module: 'people',
-    visitedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days ago
-  },
-]
-

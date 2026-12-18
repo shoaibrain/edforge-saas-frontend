@@ -7,7 +7,7 @@
 import type { PhotoUploadTicket } from '@/services/users.service'
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
-export const PHOTO_MAX_BYTES = 2 * 1024 * 1024
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024
 
 export type PhotoProblem = 'type' | 'size'
 

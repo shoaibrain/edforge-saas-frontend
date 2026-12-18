@@ -56,5 +56,3 @@ export function ExamEditPage() {
     />
   )
 }
-
-export default ExamEditPage

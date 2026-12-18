@@ -28,7 +28,7 @@ import { usePermission } from '@edforge/abac'
 import { FeeTypeChip } from '../shared'
 
 export const OVERRIDE_REASON_MIN_LENGTH = 10
-export const OVERRIDE_REASON_MAX_LENGTH = 500
+const OVERRIDE_REASON_MAX_LENGTH = 500
 
 export interface AgreementActiveDialogProps {
   schoolId: string

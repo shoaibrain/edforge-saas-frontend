@@ -46,7 +46,7 @@ export interface FirstYearTerm {
   end: string
 }
 
-export const holidayKey = (h: Pick<HolidayBody, 'date' | 'name'>) => `${h.date}|${h.name}`
+const holidayKey = (h: Pick<HolidayBody, 'date' | 'name'>) => `${h.date}|${h.name}`
 
 const addDays = (iso: string, n: number) => {
   const [y, m, d] = iso.split('-').map(Number)
@@ -165,7 +165,7 @@ export function countSchoolDays(from: string, to: string, week: readonly number[
 }
 
 /** POST …/academic-years: the server makes it the current year when the school has none. */
-export function yearBody(draft: Pick<FirstYearDraft, 'name' | 'start' | 'end'>, calendar: PlanCalendar): CreateAcademicYearDto {
+function yearBody(draft: Pick<FirstYearDraft, 'name' | 'start' | 'end'>, calendar: PlanCalendar): CreateAcademicYearDto {
   const bs = (iso: string) => {
     const d = gregorianToBs(iso)
     return `${d.year}/${String(d.month).padStart(2, '0')}/${String(d.day).padStart(2, '0')}`
@@ -181,7 +181,7 @@ export function yearBody(draft: Pick<FirstYearDraft, 'name' | 'start' | 'end'>, 
 const TERM_TYPE: Record<number, CreateGradingPeriodDto['termType']> = { 1: 'year', 2: 'semester', 3: 'trimester', 4: 'quarter' }
 
 /** POST …/grading-periods for each term, in order. */
-export function termBodies(terms: readonly FirstYearTerm[]): CreateGradingPeriodDto[] {
+function termBodies(terms: readonly FirstYearTerm[]): CreateGradingPeriodDto[] {
   const termType = TERM_TYPE[terms.length] ?? 'quarter'
   return terms.map((t, i) => ({ name: t.name, termType, sequence: i + 1, startDate: t.start, endDate: t.end }))
 }

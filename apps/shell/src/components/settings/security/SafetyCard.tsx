@@ -7,7 +7,7 @@ import { Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { SettingsCard } from '@/components/settings/SettingsShared'
 
-export const SAFETY_POINTS = ['strongPassword', 'adminTwoStep', 'devices', 'recorded', 'keptApart'] as const
+const SAFETY_POINTS = ['strongPassword', 'adminTwoStep', 'devices', 'recorded', 'keptApart'] as const
 
 export function SafetyCard() {
   const { t } = useTranslation('settings')
