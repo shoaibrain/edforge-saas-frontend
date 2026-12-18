@@ -123,24 +123,24 @@ describe('Level 1', () => {
     expect(row()).toHaveClass('ef-dock')
   })
 
-  it('a badge reads with its place: "People, 6 need you"', () => {
+  it('a badge reads with its place: "People 6, need you"', () => {
     at('/home', ADMIN, { counts: { staffCantSignIn: 6, classesNotMarked: 1 } })
     renderDock()
-    const people = screen.getByRole('link', { name: 'People, 6 need you' })
+    const people = screen.getByRole('link', { name: 'People 6, need you' })
     expect(people.querySelector('[data-dock-badge]')).toHaveTextContent('6')
     expect(people.querySelector('[data-dock-badge]')).toHaveClass('ef-dock-badge')
-    expect(screen.getByRole('link', { name: 'Academics, 1 needs you' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Academics 1, needs you' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Finance' }).querySelector('[data-dock-badge]')).toBeNull()
   })
 
-  it('a badge over 99 reads 99+, and Nepali names and digits are used in Nepali', async () => {
+  it('a badge over 99 reads 99+ on the badge and in the name, and Nepali names and digits are used in Nepali', async () => {
     at('/home', ADMIN, { counts: { staffCantSignIn: 140, classesNotMarked: 6 } })
     await act(async () => {
       await initI18n().changeLanguage('ne')
     })
     renderDock()
-    expect(screen.getByRole('link', { name: 'व्यक्तिहरू, १४० तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')).toHaveTextContent('९९+')
-    expect(screen.getByRole('link', { name: 'शैक्षिक, ६ तपाईंले हेर्नुपर्ने' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'व्यक्तिहरू ९९+, तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')).toHaveTextContent('९९+')
+    expect(screen.getByRole('link', { name: 'शैक्षिक ६, तपाईंले हेर्नुपर्ने' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'तपाईंको खाता, Asha Admin' })).toBeInTheDocument()
   })
 
@@ -217,7 +217,7 @@ describe('Level 2', () => {
     at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
-    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes, 3 need you', 'Exams'])
+    expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes 3, need you', 'Exams'])
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
     // Only the active place is current: the router's own match must not also mark Overview.
     expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)
@@ -449,6 +449,26 @@ describe('Pushed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(router.navigate).toHaveBeenCalledWith({ to: '/academics/classrooms' })
     expect(router.back).not.toHaveBeenCalled()
+  })
+
+  it('a root list in selection mode: Done and its action replace the places, and Done leaves', () => {
+    const done = vi.fn()
+    const message = vi.fn()
+    at('/academics/students', ADMIN)
+    chrome = publishPhoneChrome({
+      chrome: 'root',
+      title: '3 selected',
+      hideTabBar: false,
+      back: { label: 'Done', onPress: done },
+      primaryAction: { label: 'Message 3 guardians', onPress: message },
+    })
+    renderDock()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Message 3 guardians' }))
+    expect(message).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(done).toHaveBeenCalledTimes(1)
   })
 
   it('a disabled action cannot be pressed', () => {

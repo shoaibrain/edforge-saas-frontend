@@ -33,8 +33,8 @@ export interface WaitingSaveReason {
   /** The server's stable code (`IDEMPOTENCY_CONFLICT`, `SECTION_CLOSED`, …). */
   code?: string
   message?: string
-  /** The rows the server refused in a bulk save, each with its own code. */
-  rows?: Array<{ id: string; code?: string }>
+  /** The rows the server refused in a bulk save, each with its own code (and the version saved now, on a version conflict). */
+  rows?: Array<{ id: string; code?: string; currentVersion?: number }>
 }
 
 export interface WaitingSave {
@@ -49,6 +49,8 @@ export interface WaitingSave {
   rows?: number
   /** What the save is about, so a screen can match it: `{ sectionId, date }`. */
   subject?: Readonly<Record<string, string>>
+  /** What the person calls the thing saved: the classroom's name for attendance ("Grade 6 A"). */
+  label?: string
   /** When the person saved it on this device (ms). */
   savedAt?: number
   /** When the server confirmed it (ms), while `sent`. */
@@ -195,6 +197,7 @@ interface StoredRollCall {
   mutationId?: string
   lastSavedAt?: number | null
   parked?: WaitingSaveReason | null
+  label?: string
   owner?: unknown
 }
 
@@ -218,6 +221,7 @@ function readStoredRollCalls(): WaitingSave[] {
       status: state.parked ? 'parked' : 'waiting',
       rows: (state.entries ?? []).filter((e) => e?.status != null).length,
       subject: { schoolId, sectionId, date },
+      ...(typeof state.label === 'string' && state.label && { label: state.label }),
       savedAt: state.lastSavedAt ?? undefined,
       reason: state.parked ?? undefined,
     })

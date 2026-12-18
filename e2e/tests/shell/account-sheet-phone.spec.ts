@@ -16,7 +16,7 @@ const MODULES = ['/academics', '/finance', '/people'] as const
 // An organization admin's sheet sets the school up (School setup, Finance, Organization);
 // their own Profile and Security are under All settings.
 const ROWS = [
-  { row: 'Users & access', path: '/settings/organization/access', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Users & access' }) },
+  { row: 'People & access', path: '/settings/organization/access', link: (sheet: Locator) => sheet.getByRole('link', { name: 'People & access' }) },
   { row: 'Roles', path: '/settings/organization/roles', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Roles' }) },
   { row: 'All settings', path: '/settings', link: (sheet: Locator) => sheet.getByRole('link', { name: 'All settings' }) },
 ] as const

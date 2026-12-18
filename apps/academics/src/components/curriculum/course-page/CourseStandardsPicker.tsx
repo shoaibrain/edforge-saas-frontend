@@ -50,7 +50,7 @@ export function CourseStandardsPicker({ schoolId, grades, value, onChange, t }: 
             const s = byId.get(id)
             const code = s?.learningStandardItemCode ?? (catalogue.isLoading ? '…' : k('unknown'))
             return (
-              <li key={id} title={s?.description} className="inline-flex h-7 items-center gap-1 rounded-full bg-[rgb(var(--crayon-violet-soft))] pl-2.5 pr-1 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+              <li key={id} title={s?.description} className="inline-flex h-7 items-center gap-1 rounded-full bg-[rgb(var(--area-academics-soft))] pl-2.5 pr-1 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">
                 <span className="font-mono">{code}</span>
                 <button
                   type="button"

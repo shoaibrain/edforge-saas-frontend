@@ -50,6 +50,7 @@ import {
   type FixItem,
   type ListSearch,
   type PulseTone as Tone,
+  Avatar,
 } from '@edforge/ui'
 import { isRefusal } from '@edforge/api-client/errors'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
@@ -88,7 +89,6 @@ import {
 } from '../../../lib/school/students'
 import type { StudentWave1 } from '../../../types/wave1'
 import { sortGradeCodes } from '../../../schemas/course.form'
-import { UserAvatar } from '../../common/UserAvatar'
 import { Figure, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
@@ -356,7 +356,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         <PulseSection
           tone="violet"
           label={t('school.students.hero.enrolled')}
-          value={enrolled.total !== null ? String(enrolled.total) : enrolled.loading ? '…' : '—'}
+          value={enrolled.total !== null ? <Figure name="students" value={enrolled.total}>{String(enrolled.total)}</Figure> : enrolled.loading ? '…' : '—'}
           unit={enrolled.total !== null ? t('school.students.hero.enrolledUnit', { count: enrolled.total }) : undefined}
           caption={enrolled.total !== null ? bandText : enrolledNote && t(`school.students.hero.${enrolledNote}`)}
         >
@@ -620,7 +620,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
                             // (HQ QA, Students at 1280 beside Quick look).
                             <TableCell key={f.id} className="min-h-13 w-full max-w-0 px-3 py-2">
                               <span className="flex min-w-0 max-w-xs items-center gap-3">
-                                <UserAvatar userId={s.studentId} userName={name} size="sm" />
+                                <Avatar decorative personKind="student" personId={s.studentId} name={name} size="md" />
                                 <span className="flex min-w-0 flex-col">
                                   <RowLink
                                     href={ql.href(s.studentId)}

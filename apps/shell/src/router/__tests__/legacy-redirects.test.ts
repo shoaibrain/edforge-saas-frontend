@@ -62,10 +62,16 @@ describe('legacy redirects (S2-01)', () => {
     expect(legacyTarget('/settings/general', { q: 'x' })).toEqual({ to: '/settings/preferences', search: {} })
   })
 
-  it('the old Roles & permissions URL: Assignments goes to Users & access, anything else to Roles', () => {
-    expect(legacyTarget('/settings/security-policies', { tab: 'assignments' })?.to).toBe('/settings/organization/access')
-    expect(legacyTarget('/settings/security-policies', { tab: 'roles' })?.to).toBe('/settings/organization/roles')
-    expect(legacyTarget('/settings/security-policies')?.to).toBe('/settings/organization/roles')
+  it('the old Roles & permissions URL: Assignments goes to Users & access, anything else to its Roles tab', () => {
+    expect(legacyTarget('/settings/security-policies', { tab: 'assignments' })).toEqual({ to: '/settings/organization/access', search: {} })
+    expect(legacyTarget('/settings/security-policies', { tab: 'roles' })).toEqual({ to: '/settings/organization/access', search: { tab: 'roles' } })
+    expect(legacyTarget('/settings/security-policies')).toEqual({ to: '/settings/organization/access', search: { tab: 'roles' } })
+  })
+
+  it('old Roles and Activity links land on their tab of Users & access in one hop (#1160)', () => {
+    expect(legacyTarget('/settings', { tab: 'rbac', keep: '1' })).toEqual({ to: '/settings/organization/access', search: { keep: '1', tab: 'roles' } })
+    expect(legacyTarget('/settings', { tab: 'audit' })).toEqual({ to: '/settings/organization/access', search: { tab: 'activity' } })
+    expect(legacyTarget('/people/roles', { q: 'x' })).toEqual({ to: '/settings/organization/access', search: { q: 'x', tab: 'roles' } })
   })
 
   it('academics (S2-02): old pages go to Classrooms, Curriculum and Students, carrying the classroom', () => {
@@ -100,7 +106,7 @@ describe('legacy redirects (S2-01)', () => {
 
   it('access (S2-14): People › Access and Roles are Settings › Organization, keeping the query', () => {
     expect(legacyTarget('/people/access', { tab: 'assignments', q: 'asha' })).toEqual({ to: '/settings/organization/access', search: { tab: 'assignments', q: 'asha' } })
-    expect(legacyTarget('/people/roles', { role: 'Teacher' })).toEqual({ to: '/settings/organization/roles', search: { role: 'Teacher' } })
+    expect(legacyTarget('/people/roles', { role: 'Teacher' })).toEqual({ to: '/settings/organization/access', search: { role: 'Teacher', tab: 'roles' } })
     expect(legacyTarget('/people/accessx')).toBeNull()
   })
 

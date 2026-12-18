@@ -27,6 +27,7 @@ import { useAttendancePolicy, useCalendarDate, usePresenceLocks } from '../../..
 import { useClearSectionAttendance, useRecordBulkSectionAttendance, useSectionAttendanceRecords } from '../../../../../hooks/useSectionAttendance'
 import { useOfflineAttendance } from '../../../../../hooks/useOfflineAttendance'
 import { clearMarkRefusal } from '../../../../../lib/grade-refusals'
+import { classroomTitle } from '../../../../../lib/classroom-title'
 import { useAcadFlag } from '@edforge/abac'
 import { hasProblems, newMutationId, outcomeLines, ownedElsewhere, sortOutcomes } from '../../../../../lib/attendance-outcomes'
 import {
@@ -129,9 +130,11 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     schoolId,
     sectionId,
     date: day,
-    onSave: async (recs, mutationId) => {
+    label: classroomTitle(section),
+    onSave: async (recs, mutationId, open) => {
       const result = await bulk.mutateAsync({ date: day, schoolId, sectionId, records: recs, mutationId })
-      const sorted = sortOutcomes(recs.map((r) => r.studentId), result)
+      // A retry sends the first request again: only the rows still open are news.
+      const sorted = sortOutcomes(open, result)
       if (hasProblems(sorted)) {
         const lines = outcomeLines(sorted, nameOfRef.current, t)
         toast.warning(t('classrooms.progress.roll.outcome.title', { count: sorted.conflict.length + sorted.refused.length + sorted.retry.length, saved: sorted.saved.length }), {

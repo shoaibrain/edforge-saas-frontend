@@ -6,10 +6,10 @@
  * crayon icon chip when the row names its tone. Tablet and desktop keep the
  * shipped Settings values.
  */
-import { useId, useState, type ElementType, type MouseEvent, type ReactNode } from 'react'
+import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
-import { Monogram, initialsOf } from '../Monogram'
+import { Avatar } from '../Avatar'
 import { StatusBadge, type StatusTone } from '../StatusBadge'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
@@ -153,39 +153,12 @@ export function Pressable({ href, onPress, disabled, className, children, ...ari
 
 /**
  * A person in a list row: renders `src` when provided, falling back to
- * initials when `src` is absent or fails to load. Upright on a phone it is
- * the 36px `--background-tertiary` circle with 13 / 700 initials (#756
- * §3.3, F9); elsewhere it keeps the 40px Avatar the rows had.
+ * initials when `src` is absent or fails to load. The 40px Avatar on every
+ * device (ListRow anatomy, A-1: the review's phone, iPad and desktop rows all
+ * carry a 40px face).
  */
 export function RowInitials({ name, src, className }: { name: string; src?: string; className?: string }) {
-  const [failedSrc, setFailedSrc] = useState<string>()
-  const sizeClass = 'h-10 w-10 flex-none rounded-full phone-portrait:h-9 phone-portrait:w-9'
-
-  if (src && failedSrc !== src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailedSrc(src)}
-        className={cn(sizeClass, 'bg-[rgb(var(--background-tertiary))] object-cover', className)}
-      />
-    )
-  }
-
-  return (
-    <Monogram
-      text={initialsOf(name) || '?'}
-      className={cn(
-        'grid place-items-center bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
-        sizeClass,
-        'phone-portrait:text-phone-footnote phone-portrait:font-bold',
-        className,
-      )}
-    />
-  )
+  return <Avatar decorative name={name} src={src} size="md" className={className} />
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +176,7 @@ export interface ListRowProps {
   iconTone?: CrayonHue
   /** … or an Avatar (initials or school photo) instead of the icon. */
   leading?: ReactNode
-  /** … or the person's initials in the row's 36px circle (`RowInitials`), from their name. */
+  /** … or the person's initials in the row's 40px circle (`RowInitials`), from their name. */
   initials?: string
   /** Live value preview at the trailing edge, e.g. "NPR · BS" or "3 pending". */
   value?: ReactNode

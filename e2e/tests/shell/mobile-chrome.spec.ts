@@ -187,8 +187,8 @@ for (const width of [820, 1023]) {
         expect(Math.round((await rail(page).boundingBox())!.width)).toBe(68)
         await expect(dock(page)).toHaveCount(0)
         await expect(rail(page).getByRole('link')).toHaveCount(places.length)
-        // A folded place is named by its aria-label, which may carry its badge: "Academics, 6 need you".
-        const names = await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/, .*$/, '')))
+        // A folded place is named by its aria-label, which may carry its badge: "Academics 6, need you".
+        const names = await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/ [^ ]+, .*$/, '')))
         places.forEach((place, i) => (typeof place === 'string' ? expect(names[i]).toBe(place) : expect(names[i]).toMatch(place)))
         await expect(rail(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
         for (const box of await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {

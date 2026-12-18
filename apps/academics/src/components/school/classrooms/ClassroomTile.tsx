@@ -6,8 +6,7 @@
  */
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { cn } from '@edforge/ui'
-import { UserAvatar } from '../../common/UserAvatar'
+import { cn, Avatar } from '@edforge/ui'
 import { SeatMeter, TodayChip } from '../Chips'
 import { gradesLabel, marksText, type ClassroomRow } from '../../../lib/school/classrooms'
 import { seatState } from '../../../lib/school/seats'
@@ -61,7 +60,7 @@ export function ClassroomTile({
           {course && <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">{course}</span>}
         </Link>
         <div className="flex items-center gap-2 text-sm text-[rgb(var(--text-primary))]">
-          <UserAvatar userId={row.teacherId} role="staff" userName={row.teacherName} size="sm" />
+          <Avatar personKind="staff" personId={row.teacherId} name={row.teacherName} size="xs" />
           <span className="truncate">{row.teacherName}</span>
           {row.teacherLeft && (
             <span className="inline-flex shrink-0 items-center rounded bg-[rgb(var(--state-warning-bg))] px-1.5 py-0.5 text-2xs font-semibold text-[rgb(var(--state-warning-fg))]">
