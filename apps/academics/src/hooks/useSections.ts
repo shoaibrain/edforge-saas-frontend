@@ -151,7 +151,7 @@ export function flattenSectionPages(
   data: InfiniteData<SectionListResponseDto> | undefined
 ): SectionResponseDto[] {
   if (!data) return []
-  return data.pages.flatMap((page) => page.items)
+  return data.pages.flatMap((page) => page?.items ?? []).filter((s): s is SectionResponseDto => s != null)
 }
 
 /**

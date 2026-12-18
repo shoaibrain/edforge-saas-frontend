@@ -15,7 +15,7 @@ import {
   CheckList,
   GuidedFormLayout,
   InlineAlert,
-  StatusBadge,
+  StatusWord,
   SummaryRail,
   SummaryRecord,
   checkFit,
@@ -320,8 +320,8 @@ function ShiftFormBody({
       </button>
       <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
         {title}
-        {data.cards.length > 0 && <StatusBadge tone="neutral">{f('shiftsCount', { count: data.cards.length, n: n(data.cards.length) })}</StatusBadge>}
-        {startsOn && <StatusBadge tone="warning">{text.k('startsOn', { date: text.date(startsOn) })}</StatusBadge>}
+        {data.cards.length > 0 && <StatusWord tone="neutral" label={f('shiftsCount', { count: data.cards.length, n: n(data.cards.length) })} />}
+        {startsOn && <StatusWord tone="warning" label={text.k('startsOn', { date: text.date(startsOn) })} />}
       </h1>
       <p className="mt-1 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{f('lede')}</p>
       <form
@@ -452,7 +452,7 @@ function Rail({
       hero={
         <span
           aria-hidden="true"
-          className="grid h-15 w-15 flex-none place-items-center rounded-2xl bg-[linear-gradient(135deg,rgb(var(--crayon-gold)),rgb(var(--crayon-orange)))] text-[rgb(var(--text-inverted))] shadow-[0_6px_16px_rgb(var(--crayon-orange)/0.35)]"
+          className="grid h-15 w-15 flex-none place-items-center rounded-2xl bg-[rgb(var(--state-warning-mark))] text-[rgb(var(--text-inverted))] shadow-[0_6px_16px_rgb(var(--state-warning-mark)/0.35)]"
         >
           <Sunrise className="h-8 w-8" strokeWidth={2} />
         </span>
@@ -462,19 +462,19 @@ function Rail({
       preview={
         <>
           <span className="flex flex-wrap gap-1.5">
-            <StatusBadge tone="neutral">{graded ? f('rail.shift') : f('rail.wholeSchool')}</StatusBadge>
-            {graded && <StatusBadge tone="neutral">{f('rail.grades', { count: draft.gradeLevels.length, n: n(draft.gradeLevels.length) })}</StatusBadge>}
+            <StatusWord tone="neutral" label={graded ? f('rail.shift') : f('rail.wholeSchool')} />
+            {graded && <StatusWord tone="neutral" label={f('rail.grades', { count: draft.gradeLevels.length, n: n(draft.gradeLevels.length) })} />}
           </span>
           {hours && (
-            <IconRow icon={<Clock className="h-4 w-4" />} tone="bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]">
+            <IconRow icon={<Clock className="h-4 w-4" />} tone="bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]">
               {f('rail.hours', { from: time(hours.from), to: time(hours.to) })}
             </IconRow>
           )}
-          <IconRow icon={<CalendarDays className="h-4 w-4" />} tone="bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]">
+          <IconRow icon={<CalendarDays className="h-4 w-4" />} tone="bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]">
             {text.days(draft.days)}
           </IconRow>
           {draft.blocks.length > 0 && (
-            <IconRow icon={<Bell className="h-4 w-4" />} tone="bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]">
+            <IconRow icon={<Bell className="h-4 w-4" />} tone="bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]">
               {periodsLine(form, text)}
             </IconRow>
           )}

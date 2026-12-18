@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react'
 import { Lock, MoreHorizontal, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, formatSchoolDateRange, localDigits } from '@edforge/date-utils'
-import { GroupedList, InlineAlert, ListRow, MobilePageFrame, Sheet, StatusBadge, useAccountBack } from '@edforge/ui'
+import { GroupedList, InlineAlert, ListRow, MobilePageFrame, Sheet, StatusWord, useAccountBack } from '@edforge/ui'
 import { yearStatus } from './plan'
 import { holidayLine, nextHoliday, termLine, termStateOf, yearName, type PlannerProps } from './view'
 import { YearKey, YearTiles } from './YearTiles'
@@ -108,7 +108,7 @@ function PhoneYearList(props: PlannerProps) {
       }
     >
       <div className="flex flex-wrap items-center gap-2 px-1">
-        <StatusBadge tone={STATUS_TONE[status]}>{t(`year.status.${status}`)}</StatusBadge>
+        <StatusWord tone={STATUS_TONE[status]} label={t(`year.status.${status}`)} />
         <span className="text-[0.9375rem] text-[rgb(var(--text-secondary))]">{lead}</span>
       </div>
 
