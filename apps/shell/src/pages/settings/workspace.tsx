@@ -20,14 +20,13 @@
 import { Navigate } from '@tanstack/react-router'
 import { usePermissionCheck } from '@edforge/abac'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, LockedValue, SegmentedControl, Select } from '@edforge/ui'
+import { Button, InlineAlert, LockedValue, SegmentedControl, Select, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday, useSchoolDate } from '@edforge/date-utils'
 import type { WorkspaceLockHolder } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
 import { useShell, useTenant } from '@/lib/shell-context'
 import { useFieldLockState } from '@/hooks/useFieldLockState'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { LanguagePicker } from '@/components/settings/LanguagePicker'
 import { ReceiptPreview } from '@/components/settings/ReceiptPreview'
@@ -41,8 +40,8 @@ import { PhoneWorkspace } from './phone/PhoneWorkspace'
 const LOCKED_ROW = 'border-t border-[rgb(var(--border-secondary))] py-3 first:border-t-0 first:pt-1'
 
 export default function WorkspaceSettingsPage() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneWorkspace /> : <DesktopWorkspace />
+  const layout = useBreakpoint()
+  return layout === 'phone' ? <PhoneWorkspace /> : <DesktopWorkspace />
 }
 
 function DesktopWorkspace() {

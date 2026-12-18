@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
-import { isTaskScreen, personaTabGroup, phonePersona, uprightPhoneRedirect, type PhonePersona } from '../phone-persona'
+import { isTaskScreen, personaTabGroup, phonePersona, phoneRedirect, type PhonePersona } from '../phone-persona'
 import { LEVEL_1 } from '../persona-places'
 
 const at = (role: SchoolRole | undefined, globalRole: UserIdentity['globalRole'] = 'StandardUser') => ({
@@ -65,18 +65,18 @@ describe('personaTabGroup', () => {
   })
 })
 
-describe('uprightPhoneRedirect', () => {
+describe('phoneRedirect', () => {
   it("sends an accountant from the Finance overview to Today, their overview", () => {
-    expect(uprightPhoneRedirect('/finance', 'accountant')).toBe('/home')
-    expect(uprightPhoneRedirect('/finance/', 'accountant')).toBe('/home')
+    expect(phoneRedirect('/finance', 'accountant')).toBe('/home')
+    expect(phoneRedirect('/finance/', 'accountant')).toBe('/home')
   })
 
   it('keeps every other Finance route, and every route for the other personas', () => {
     for (const path of ['/finance/payments', '/finance/accounts', '/finance/invoices', '/finance/accounts/stu-1', '/finance/configuration', '/home']) {
-      expect(uprightPhoneRedirect(path, 'accountant')).toBeNull()
+      expect(phoneRedirect(path, 'accountant')).toBeNull()
     }
     for (const persona of ['admin', 'principal', 'teacher', null] as const) {
-      expect(uprightPhoneRedirect('/finance', persona)).toBeNull()
+      expect(phoneRedirect('/finance', persona)).toBeNull()
     }
   })
 })
@@ -99,6 +99,9 @@ describe('isTaskScreen', () => {
     ['/academics/students/new', {}, true],
     ['/academics/classrooms/create', {}, true],
     ['/academics/classrooms/sec-1/edit', {}, true],
+    ['/dev/attendance', { kind: 'everyday' }, true],
+    ['/dev/attendance', { kind: 'everyday', saved: 1 }, false],
+    ['/dev/attendance', { kind: 'safety' }, false],
     ['/home', {}, false],
     ['/finance/payments', {}, false],
   ] as const)('%s %j → %s', (path, search, expected) => {
