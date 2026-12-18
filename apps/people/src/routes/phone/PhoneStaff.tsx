@@ -3,17 +3,17 @@
  * grouped by job family, each row with at most one exception badge. A row
  * pushes the person; `?sel=` quick looks stay on larger screens.
  *
- * It is the one data view (#756 §6.5): a root page upright, the toolbar,
+ * It is the one data view (#756 §6.5): a root page, the toolbar,
  * Sign-in and Role in the sheet (and Needs for a lead) over the loaded
  * roster, so the count is the rows it then shows; chips; the honest
  * filtered-empty state. The leads' "Needs attention" rows and the Show / Job
  * sheet gave way to it; the People overview's links open as chips.
  *
- * Upright, a leader sees board E2 (#756 §6.4, PE-1): "Can't sign in yet"
+ * A leader sees board E2 (#756 §6.4, PE-1): "Can't sign in yet"
  * first, then "Signed in · N", the same split as the Sign-in filter. An admin
  * gets an Invite pill on a row with no sign-in (the Give login sheet) and a
  * Remind pill on one invited but not signed in (the invitation sent again).
- * On its side, and for everyone else, the rows stay grouped by job family.
+ * For everyone else the rows stay grouped by job family.
  *
  * 25 rows, then "Show 25 more" under them (#790 S8-03, the kit's phone
  * pager); the page is the URL's `page`, as on desktop, so crossing 768 px
@@ -21,13 +21,12 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import {
-  Button,
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
@@ -40,7 +39,6 @@ import {
   cn,
   decodeFilters,
   encodeFilters,
-  useIsPhonePortrait,
   focusRing,
   useListFilters,
 } from '@edforge/ui'
@@ -86,7 +84,6 @@ export function PhoneStaff() {
   const push = usePush()
   const search = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
-  const portrait = useIsPhonePortrait()
   const isAdmin = useIsTenantAdmin()
   const { canAddStaff } = useStaffRights(schoolId)
   const isLead = useIsSchoolLead(schoolId)
@@ -109,9 +106,9 @@ export function PhoneStaff() {
     if (legacyChip) void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, chip: undefined }), replace: true })
   }, [legacyChip, navigate])
   const listName = t('phoneLists.staff.list')
-  // Board E2: a leader, upright, sees who can't sign in first, the split the Sign-in filter makes.
+  // Board E2: a leader sees who can't sign in first, the split the Sign-in filter makes.
   // Where no row's sign-in is known, the rows stay grouped by job family.
-  const bySignIn = portrait && isLead && scoped.some((r) => r.login !== 'unknown')
+  const bySignIn = isLead && scoped.some((r) => r.login !== 'unknown')
   const groups: Array<{ key: string; header: string; rows: PersonRow[] }> = bySignIn
     ? [
         { key: 'cant', rows: rows.filter(cantSignIn), header: t('phoneLists.staff.cantSignIn') },
@@ -168,18 +165,10 @@ export function PhoneStaff() {
   return (
     <MobilePageFrame
       title={t('staffList.title')}
-      chrome={portrait ? 'root' : 'pushed'}
-      subtitle={portrait ? undefined : summary}
+      chrome="root"
       back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
-      // Upright, Add sits at the top bar's end (kit `.pact`); on its side the screen is pushed and keeps the + here.
+      // Add sits at the top bar's end (kit `.pact`).
       barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : undefined}
-      trailing={
-        canAddStaff ? (
-          <Button variant="ghost" size="icon" aria-label={t('staffList.add')} onClick={() => void navigate({ to: '/staff/new' })}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        ) : undefined
-      }
       accessory={
         <ListToolbar
           listName={listName}
@@ -194,7 +183,7 @@ export function PhoneStaff() {
       onRetry={refetch}
       errorTitle={t('staffList.error')}
     >
-      {portrait && !bySignIn && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
+      {!bySignIn && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
 
       {listState === 'empty' && (filters.on || !!search.q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...STAFF_LEGACY_CLEARED, q: undefined, filters: undefined })} />

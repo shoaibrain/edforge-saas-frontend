@@ -5,13 +5,13 @@
  * first page. Owing is not an error, so amounts are not red; lateness shows
  * on the account.
  *
- * It is the one data view (#756 §6.5): a root page upright, the toolbar, the
+ * It is the one data view (#756 §6.5): a root page, the toolbar, the
  * Grade filter over the loaded accounts, chips, and the honest
  * filtered-empty state. Overdue (more than 30 days, under 30 days) waits for
  * the account list to send an overdue age; Show and Sort by are gone with the
  * page's own sheet.
  *
- * Board F3 (#765) titles it Accounts, as the dock does. Upright, once the
+ * Board F3 (#765) titles it Accounts, as the dock does. Once the
  * server says how much of a balance is past due (`overdueAmount`,
  * edforge#1612), only that part is in danger ink: a balance all overdue is
  * drawn in danger ink, as the board does; one partly overdue keeps the
@@ -44,7 +44,6 @@ import {
   cardSlots,
   decodeFilters,
   encodeFilters,
-  useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
@@ -72,11 +71,10 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const { num } = useLocalNumbers()
   const navigate = useNavigate()
   const settings = useFinanceSettings()
-  const portrait = useIsPhonePortrait()
   const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const set = (patch: Partial<AccountsSearch>) =>
     void navigate({ to: '/accounts', search: ((prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) })) as never, replace: true })
-  // Today's "Find a student" arrives with `focus=search`: honour it once, upright, then drop it from the URL
+  // Today's "Find a student" arrives with `focus=search`: honour it once, then drop it from the URL
   // so Back, a reload or a shared link does not raise the keyboard again (#777 QA A-8).
   const [focusSearch] = useState(search.focus === 'search')
   useEffect(() => {
@@ -112,7 +110,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
 
   const danger = 'text-[rgb(var(--state-danger-fg))]'
   const balanceOf = (a: StudentAccount) =>
-    a.balance > 0 && portrait && a.overdueAmount !== undefined && a.overdueAmount > 0 ? (
+    a.balance > 0 && a.overdueAmount !== undefined && a.overdueAmount > 0 ? (
       a.overdueAmount >= a.balance ? (
         <span className={danger}>
           {formatWhole(a.balance)}
@@ -132,12 +130,12 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
       <span className="text-sm font-normal text-[rgb(var(--text-secondary))]">{k('paidUp')}</span>
     )
 
-  // Upright, "Grade 8 · 2 invoices" once the server counts the account's open invoices.
+  // "Grade 8 · 2 invoices" once the server counts the account's open invoices.
   const metaOf = (a: StudentAccount) => {
     const parts = [
       ...(a.gradeLevel ? [gradeLabelOf(a.gradeLevel, t)] : []),
       ...[statusLabel(t, { account: a })].filter((s): s is string => !!s),
-      ...(portrait && a.openInvoiceCount !== undefined && a.openInvoiceCount > 0 ? [k('openInvoices', { count: a.openInvoiceCount, n: num(a.openInvoiceCount) })] : []),
+      ...(a.openInvoiceCount !== undefined && a.openInvoiceCount > 0 ? [k('openInvoices', { count: a.openInvoiceCount, n: num(a.openInvoiceCount) })] : []),
     ]
     return parts.length ? parts.join(' · ') : undefined
   }
@@ -184,7 +182,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   // list says so, and its button loads more accounts rather than promising more rows of the grade (#777 A-9).
   // Status is the server's, so only Grade narrows the loaded pages.
   const gradeOn = [filters.value.grade ?? []].flat().length > 0
-  const partial = portrait && gradeOn && list.hasMore
+  const partial = gradeOn && list.hasMore
   const partialNote = partial && (
     <span className="flex flex-col items-start gap-2">
       <span>{k('filteredLoadedNoTotal', { loaded: num(list.items.length) })}</span>
@@ -198,9 +196,9 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        // Upright it is the dock's Accounts (board F3); on its side it keeps its full name.
-        title={portrait ? t('phoneLists.accounts.title') : t('accountsList.title')}
-        chrome={portrait ? 'root' : undefined}
+        // The dock's Accounts (board F3).
+        title={t('phoneLists.accounts.title')}
+        chrome="root"
         titleDisplay="hidden"
         accessory={
           <ListToolbar
@@ -208,7 +206,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
             search={query}
             onSearch={(q) => set({ q: q || undefined, sel: undefined })}
             minChars={MIN_SEARCH}
-            focusSearch={focusSearch && portrait}
+            focusSearch={focusSearch}
             chips={filters.chips}
             onRemoveChip={filters.remove}
             onOpenFilters={filters.openSheet}
@@ -289,10 +287,9 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
         sections={filters.sections}
         value={filters.value}
         onApply={filters.apply}
-        // Counted on the loaded pages. With more to load, upright the button says "Show N loaded" (#777 A-9);
-        // on its side the count is not known, so it says Apply.
-        resultCount={(draft) => (list.hasMore && !portrait ? undefined : filters.filter(list.items, draft).length)}
-        resultLabel={portrait && list.hasMore ? (n) => k('showLoaded', { count: n, n: num(n) }) : undefined}
+        // Counted on the loaded pages. With more to load, the button says "Show N loaded" (#777 A-9).
+        resultCount={(draft) => filters.filter(list.items, draft).length}
+        resultLabel={list.hasMore ? (n) => k('showLoaded', { count: n, n: num(n) }) : undefined}
       />
     </>
   )
