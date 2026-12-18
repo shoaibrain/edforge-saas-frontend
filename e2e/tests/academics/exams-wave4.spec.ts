@@ -26,30 +26,30 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
 
-  test('create: a draft with one paper posts the exam, then its paper', async ({ page }) => {
+  test('plan: papers fall on school days, and Keep as draft posts the exam, then its papers', async ({ page }) => {
     await mockAcademicsApi(page)
     const state = await mockExamsApi(page)
+    await page.route('**/api/academics/attendance/school-calendar**', (r) => {
+      const url = new URL(r.request().url())
+      const days = []
+      for (let d = Date.parse(`${url.searchParams.get('from')}T00:00:00Z`); d <= Date.parse(`${url.searchParams.get('to')}T00:00:00Z`); d += 86_400_000) {
+        const weekday = new Date(d).getUTCDay()
+        days.push({ date: new Date(d).toISOString().slice(0, 10), weekday, isInstructionalDay: weekday !== 6, ...(weekday === 6 ? { reason: 'weekend', source: 'week' } : { source: 'week' }) })
+      }
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ days }) })
+    })
     await page.goto('/academics/exams/new')
-    await page.getByLabel(/^Exam name/).fill('Third Terminal Exam')
-    const secondary = page.getByRole('group', { name: 'Secondary' })
-    await secondary.getByRole('button', { name: /Grade 9/ }).click()
-    await secondary.getByRole('button', { name: /Grade 10/ }).click()
-    await page.getByRole('button', { name: /Add a course/ }).click()
-    // #1743: a course taught in only some of the exam's grades is a paper for those grades.
-    await expect(page.getByText(/Sat by (Grade )?10/).first()).toBeVisible()
-    await page.getByRole('button', { name: /^Mathematics/ }).click()
-    await page.getByRole('button', { name: /^Opt\. Mathematics/ }).click()
-    const day = page.getByLabel('Mathematics exam day', { exact: true })
-    const firstDay = await day.locator('option').nth(1).getAttribute('value')
-    await day.selectOption(firstDay!)
-    await page.getByLabel('Mathematics start time', { exact: true }).fill('06:00')
-    await page.getByLabel('Mathematics end time', { exact: true }).fill('09:00')
-    await page.getByRole('button', { name: 'Save draft' }).click()
-    await expect.poll(() => state.writes.filter((w) => w.method === 'POST').length).toBe(3)
-    const papers = state.writes.filter((w) => w.method === 'POST' && /\/courses$/.test(w.path)).map((w) => w.body as Record<string, unknown>)
-    expect(papers.find((b) => b.courseId === '33333333-3333-4333-8333-000000000001')).toMatchObject({ sittingDate: firstDay, startTime: '06:00', endTime: '09:00' })
-    expect(papers.find((b) => b.courseId === '33333333-3333-4333-8333-000000000004')).not.toHaveProperty('sittingDate')
+    await page.getByRole('button', { name: /^Add \d+ papers? from courses$/ }).click({ timeout: 20_000 })
+    const days = page.getByRole('button', { name: /^Day for / })
+    await expect(days.first()).toBeVisible()
+    expect((await days.allTextContents()).filter((d) => /^\s*Sat\b/.test(d))).toEqual([])
+    await page.getByRole('button', { name: 'Keep as draft' }).click()
     await expect(page).toHaveURL(/\/academics\/exams\/[0-9a-f-]+$/)
+    const posts = state.writes.filter((w) => w.method === 'POST')
+    expect(posts[0]?.path).toBe('/academics/exams')
+    const papers = posts.filter((w) => /\/courses$/.test(w.path)).map((w) => w.body as Record<string, unknown>)
+    expect(papers.length).toBeGreaterThan(0)
+    expect(papers.every((b) => typeof b.sittingDate === 'string')).toBe(true)
   })
 
   test('detail: start a scheduled exam from the hero', async ({ page }) => {

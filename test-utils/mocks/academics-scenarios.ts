@@ -34,11 +34,13 @@ import {
   type ReviewSchool,
 } from '../fixtures/review-school'
 import {
+  academicSessions,
   academicYear,
   attendanceOverview,
   backlog,
   classPeriods,
   courseDto,
+  courseOfferings,
   dailySummary,
   enrollmentDto,
   examCourseDto,
@@ -383,9 +385,32 @@ function admitWrites(mode: 'ok' | 'invalid' | 'error' | 'saving'): HttpHandler[]
 }
 
 // ---------------------------------------------------------------------------
+// Plan an exam: the year before the Second terminal exam was made, the term's
+// course offerings, and the writes the plan sends.
+
+function planHandlers(school: ReviewSchool): HttpHandler[] {
+  const planned = { ...school, exams: school.exams.filter((e) => e.id !== SECOND_TERMINAL.id && e.startDate) }
+  let papers = 0
+  return [
+    http.get('/api/schools/:schoolId/academic-sessions', () => HttpResponse.json(academicSessions())),
+    http.get(`${A}/course-offerings`, ({ request }) => HttpResponse.json(page(courseOfferings(school), new URL(request.url), 100))),
+    http.post(`${A}/exams/:examId/courses`, async ({ params, request }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      papers += 1
+      return HttpResponse.json({ ...body, examCourseId: reviewUuid(150, papers), examId: params.examId, version: 1, createdAt: '2026-12-16T05:15:00.000Z', updatedAt: '2026-12-16T05:15:00.000Z' }, { status: 201 })
+    }),
+    http.patch(`${A}/exams/:examId/status`, async ({ params, request }) => {
+      const body = (await request.json()) as { targetStatus?: string }
+      return HttpResponse.json({ ...examDto(REVIEW_EXAMS[5]), examId: params.examId, status: body.targetStatus ?? 'scheduled', version: 2 })
+    }),
+    ...readHandlers(planned),
+  ]
+}
+
+// ---------------------------------------------------------------------------
 // Failure states: the same screen reads, answered the way the state needs.
 
-const academicsPaths = [`${A}/*`, '/api/schools/:schoolId/locations', '/api/schools/:schoolId/class-periods', '/api/schools/:schoolId/academic-years/:yearId/grading-periods']
+const academicsPaths = [`${A}/*`, '/api/schools/:schoolId/academic-sessions', '/api/schools/:schoolId/locations', '/api/schools/:schoolId/class-periods', '/api/schools/:schoolId/academic-years/:yearId/grading-periods']
 
 function failing(school: ReviewSchool, how: 'loading' | 'error' | 'offline' | 'no-access'): HttpHandler[] {
   const answer = async ({ request }: { request: Request }) => {
@@ -513,6 +538,8 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   },
   'academics-exams-new': {
     states: ['default', 'loading', 'error', 'no-access'],
+    custom: { default: () => planHandlers(REVIEW_SCHOOL) },
+    note: 'default serves the year before the Second terminal exam was planned. How papers are sat, the board-exam grade and revision days have no API field and are not shown.',
   },
   'academics-exams-check-marks': {
     states: ['default', 'paper', 'request', 'sendback', 'empty', 'offline', 'loading', 'error', 'no-access'],

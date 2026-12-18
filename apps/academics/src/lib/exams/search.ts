@@ -46,13 +46,3 @@ export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetail
     marks: pick(s.marks, ['todo', 'done', 'below'] as const),
   }
 }
-
-export interface ExamFormSearch {
-  copyFrom?: string
-  type?: string
-  term?: string
-}
-
-export function validateExamFormSearch(s: Record<string, unknown>): ExamFormSearch {
-  return { copyFrom: str(s.copyFrom), type: str(s.type, 40), term: str(s.term) }
-}

@@ -19,9 +19,7 @@ import {
   paperDraftFromCourse,
   paperErrors,
   paperSittingWarnings,
-  papersFromSource,
   paperTotals,
-  pickCopySource,
   sittingErrors,
   sittingGrades,
   splitDefaults,
@@ -224,14 +222,6 @@ describe('papers', () => {
     expect(d.create.map((c) => c.courseId)).toEqual(['d'])
     expect(d.remove.map((r) => r.examCourseId)).toEqual(['p3'])
   })
-
-  it('picks the most recent overlapping exam as copy source, same type first', () => {
-    const exams = [exam({ examId: 'a', examType: 'unit_test', startDate: '2026-11-01' }), exam({ examId: 'b', examType: 'terminal', startDate: '2026-08-01' }), exam({ examId: 'c', gradeLevels: ['5'], startDate: '2026-11-20' })]
-    expect(pickCopySource(exams, ['9'], 'terminal')?.examId).toBe('b')
-    expect(pickCopySource(exams, ['9'], 'final')?.examId).toBe('a')
-    const copied = papersFromSource([{ examCourseId: 'p', courseId: 'a', maxMarks: 80, passingMarks: 28 } as ExamCourseResponseDto], [{ course: course({ courseId: 'a' }), fit: 'full' }], 35)
-    expect(copied[0]).toMatchObject({ key: 'new:a', full: 80, pass: 28, examCourseId: undefined })
-  })
 })
 
 describe('papers by grade and their sitting (#1743)', () => {
@@ -240,14 +230,6 @@ describe('papers by grade and their sitting (#1743)', () => {
     expect(sittingGrades([], ['1', '2'])).toEqual(['1', '2'])
   })
 
-  it('copies papers taught in only some grades, without the source sitting', () => {
-    const copied = papersFromSource(
-      [{ examCourseId: 'p', courseId: 'a', maxMarks: 75, passingMarks: 27, sittingDate: '2026-07-08', startTime: '06:00', endTime: '09:00' } as unknown as ExamCourseResponseDto],
-      [{ course: course({ courseId: 'a', gradeLevels: ['6', '7'] }), fit: 'partial' }],
-      35,
-    )
-    expect(copied[0]).toMatchObject({ courseId: 'a', sittingDate: undefined, startTime: undefined })
-  })
 
   it('checks the sitting like the backend', () => {
     const ex = { startDate: '2027-01-05', endDate: '2027-01-14' }

@@ -229,40 +229,26 @@ test.describe('Exams list @wave-r2 @fe-batch1', () => {
 test.describe('Exam setup @wave-r2 @fe-batch1', () => {
   test.use({ persona: 'admin' })
 
-  test('Exam setup - admin - shows the form and Cancel returns to exams', async ({ page }) => {
+  test('Exam setup - admin - plans the next exam in four steps', async ({ page }) => {
     const errors = watchErrors(page)
     await open(page, '/academics/exams/new')
 
-    await expect(page.getByText('Create exam', { exact: false }).first()).toBeVisible({ timeout: 20000 })
-    for (const section of ['Kind of exam and term', 'Who is sitting', 'Name and dates', 'Papers and timetable']) {
-      await expect(page.getByRole('heading', { name: section }).first()).toBeVisible({ timeout: 20000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan an exam' })).toBeVisible({ timeout: 20000 })
+    for (const step of ['Exam', 'Classes', 'Dates', 'Papers']) {
+      await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible({ timeout: 20000 })
     }
-    for (const button of ['Save draft', 'Open for marks', 'Cancel']) {
-      await expect(page.getByRole('button', { name: button, exact: true })).toBeVisible({ timeout: 20000 })
-    }
-    for (const kind of ['Unit test', 'Terminal', 'Send-up', 'Pre-board', 'Final']) {
-      await expect(page.getByText(kind).first()).toBeVisible({ timeout: 20000 })
-    }
-
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-    const discard = page.locator('[role=dialog],[role=alertdialog]').getByRole('button', { name: 'Discard', exact: true })
-    await expect(page.locator('[role=dialog],[role=alertdialog]').getByText('Discard your changes?')).toBeVisible({ timeout: 10000 })
-    await page.locator('[role=dialog],[role=alertdialog]').getByRole('button', { name: 'Keep editing' }).click()
-    await expect(page).toHaveURL(/\/academics\/exams\/new$/)
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await discard.click()
-    await expect(page).toHaveURL(/\/academics\/exams$/, { timeout: 20000 })
+    await expect(page.getByRole('button', { name: 'Keep as draft', exact: true })).toBeVisible({ timeout: 20000 })
     expect(errors).toEqual([])
   })
 
-  test('Exam setup - admin - an empty form cannot be opened for marks', async ({ page, request }) => {
+  test('Exam setup - admin - a plan without papers cannot be scheduled', async ({ page, request }) => {
     const errors = watchErrors(page)
     const before = await api(request, 'admin', 'GET', `/academics/exams?schoolId=${await personaSchoolId(request, 'principal')}`)
     await open(page, '/academics/exams/new')
 
-    const openForMarks = page.getByRole('button', { name: 'Open for marks', exact: true })
-    await expect(openForMarks).toBeVisible({ timeout: 20000 })
-    if (await openForMarks.isEnabled()) await openForMarks.click({ trial: false })
+    const schedule = page.getByRole('button', { name: /^Schedule \d+ papers?$/ })
+    await expect(schedule).toBeVisible({ timeout: 20000 })
+    if (await schedule.isEnabled()) await schedule.click({ trial: false })
     await expect(page).toHaveURL(/\/academics\/exams\/new$/, { timeout: 10000 })
 
     const after = await api(request, 'admin', 'GET', `/academics/exams?schoolId=${await personaSchoolId(request, 'principal')}`)

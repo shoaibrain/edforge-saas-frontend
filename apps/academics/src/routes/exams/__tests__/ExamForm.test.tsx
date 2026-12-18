@@ -7,7 +7,7 @@
  * exam's type and grades are locked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
@@ -30,7 +30,6 @@ const apiPost = vi.hoisted(() => vi.fn())
 const apiPatch = vi.hoisted(() => vi.fn())
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost, apiPatch, apiPut: vi.fn(), apiDelete: vi.fn() }))
 
-import { ExamCreatePage } from '../new'
 import { ExamEditPage } from '../$examId.edit'
 
 function renderPage(node: ReactNode) {
@@ -49,167 +48,6 @@ beforeEach(() => {
   apiPatch.mockReset()
   apiGet.mockImplementation(examsApi())
   params.current = {}
-})
-
-/** The create form shows one step at a time: Next moves to the following step. */
-const next = (times = 1) => {
-  for (let i = 0; i < times; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-}
-const saveDraft = () => fireEvent.click(screen.getAllByRole('button', { name: 'Save draft' })[0]!)
-
-async function fillBasics() {
-  await screen.findByLabelText(/^Exam name/)
-  next()
-  const secondary = await screen.findByRole('group', { name: 'Secondary' })
-  fireEvent.click(within(secondary).getByRole('button', { name: /Grade 9/ }))
-  fireEvent.click(within(secondary).getByRole('button', { name: /Grade 10/ }))
-  fireEvent.change(await screen.findByLabelText(/^Exam name/), { target: { value: 'Second Terminal Exam' } })
-  fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
-  fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
-  next(2)
-}
-
-describe('Create exam', () => {
-  it('offers the school grade codes as stored, including custom ones', async () => {
-    renderPage(<ExamCreatePage />)
-    await screen.findByLabelText(/^Exam name/)
-    next()
-    expect(screen.getByRole('button', { name: 'KG-X' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Nursery/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Grade 12/ })).not.toBeInTheDocument()
-  })
-
-  it('auto-fills name from term and grades, pre-adds eligible courses, and lets admin untick courses before saving', async () => {
-    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => {
-      if (url === '/academics/exams') return { ...body, examId: 'new-1', status: 'draft', version: 1 }
-      return { examCourseId: 'p1', ...body }
-    })
-    renderPage(<ExamCreatePage />)
-    await screen.findByLabelText(/^Exam name/)
-    next()
-    const secondary = await screen.findByRole('group', { name: 'Secondary' })
-    fireEvent.click(within(secondary).getByRole('button', { name: /Grade 9/ }))
-    fireEvent.click(within(secondary).getByRole('button', { name: /Grade 10/ }))
-    // Name auto-fills from term + selected grades
-    expect(screen.getByLabelText(/^Exam name/)).toHaveValue('Third Terminal Exam – Grades 9, 10')
-    fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
-    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
-    next(2)
-    // All 3 eligible courses are pre-added & ticked
-    expect(screen.getByLabelText('Include Mathematics')).toBeChecked()
-    expect(screen.getByLabelText('Include Science')).toBeChecked()
-    expect(screen.getByLabelText('Include Opt. Mathematics')).toBeChecked()
-    expect(screen.getByText(/Sat by 10/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Mathematics full marks')).toHaveValue('100')
-    expect(screen.getByLabelText('Mathematics pass marks')).toHaveValue('35')
-    expect(screen.getByRole('button', { name: 'Open for marks' })).not.toBeDisabled()
-
-    // Untick Science and Opt. Mathematics so only Mathematics is saved
-    fireEvent.click(screen.getByLabelText('Include Science'))
-    fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
-    saveDraft()
-    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
-    expect(apiPost.mock.calls[0]![0]).toBe('/academics/exams')
-    expect(apiPost.mock.calls[0]![1]).toMatchObject({ examName: 'Third Terminal Exam – Grades 9, 10', examType: 'terminal', gradeLevels: ['9', '10'], termId: 't3' })
-    expect(apiPost.mock.calls[1]![0]).toBe('/academics/exams/new-1/courses')
-    expect(apiPost.mock.calls[1]![1]).toMatchObject({ courseId: 'c-math', maxMarks: 100, passingMarks: 35, creditHours: 5 })
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId', params: { examId: 'new-1' } })))
-    expect(apiPatch).not.toHaveBeenCalled()
-  })
-
-  it('supports layout cards, search, and band mark presets', async () => {
-    renderPage(<ExamCreatePage />)
-    await screen.findByLabelText(/^Exam name/)
-    next()
-    fireEvent.click(screen.getByRole('radio', { name: /Whole school/ }))
-    await waitFor(() => expect(screen.getByLabelText(/^Exam name/)).toHaveValue('Third Terminal Exam'))
-    next(2)
-    expect(screen.getByLabelText('Include Mathematics')).toBeChecked()
-
-    // Search narrows the visible courses
-    fireEvent.change(screen.getByLabelText('Search courses'), { target: { value: 'Science' } })
-    expect(screen.getByLabelText('Include Science')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Include Mathematics')).not.toBeInTheDocument()
-
-    // Clear search and apply 75+25 preset to Secondary band
-    fireEvent.change(screen.getByLabelText('Search courses'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: '75+25 TH+PR' }))
-    expect(screen.getByLabelText('Mathematics theory full marks')).toHaveValue('75')
-    expect(screen.getByLabelText('Mathematics practical full marks')).toHaveValue('25')
-  })
-
-  it('stores a split paper as Theory and Practical parts', async () => {
-    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => (url === '/academics/exams' ? { ...body, examId: 'new-1' } : body))
-    renderPage(<ExamCreatePage />)
-    await fillBasics()
-    fireEvent.click(screen.getByLabelText('Include Mathematics'))
-    fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
-    fireEvent.click(screen.getByRole('switch', { name: /Split Science/ }))
-    expect(screen.getByLabelText('Science theory full marks')).toHaveValue('75')
-    saveDraft()
-    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
-    expect(apiPost.mock.calls[1]![1]).toMatchObject({
-      maxMarks: 100,
-      passingMarks: 36,
-      components: [{ code: 'TH', fullMarks: 75, passMarks: 27 }, { code: 'PR', fullMarks: 25, passMarks: 9 }],
-    })
-  })
-
-  it('lands on the edit page with the reason when a paper fails', async () => {
-    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => {
-      if (url === '/academics/exams') return { ...body, examId: 'new-1' }
-      throw new Error('PASSING_MARKS_EXCEEDS_MAX')
-    })
-    renderPage(<ExamCreatePage />)
-    await fillBasics()
-    fireEvent.click(screen.getByLabelText('Include Science'))
-    fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
-    saveDraft()
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId/edit', params: { examId: 'new-1' } }))
-  })
-
-  it('lists what to fix when saving with missing fields', async () => {
-    renderPage(<ExamCreatePage />)
-    await screen.findByLabelText(/^Exam name/)
-    fireEvent.change(screen.getByLabelText(/^Exam name/), { target: { value: '' } })
-    saveDraft()
-    const summary = await screen.findByRole('alert', { name: /wasn't saved/ })
-    expect(within(summary).getByText(/Give the exam a name/)).toBeInTheDocument()
-    expect(within(summary).getByText(/at least one grade/)).toBeInTheDocument()
-    expect(apiPost).not.toHaveBeenCalled()
-  })
-
-  it('warns on a name another exam this year has, and still saves it (#1201 EX-003)', async () => {
-    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => (url === '/academics/exams' ? { ...body, examId: 'new-1' } : { examCourseId: 'p1', ...body }))
-    renderPage(<ExamCreatePage />)
-    await screen.findByLabelText(/^Exam name/)
-    next()
-    const secondary = await screen.findByRole('group', { name: 'Secondary' })
-    fireEvent.click(within(secondary).getByRole('button', { name: /Grade 9/ }))
-    fireEvent.change(await screen.findByLabelText(/^Exam name/), { target: { value: 'mid-term exam' } })
-    expect(screen.getByText(/You can still save it/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('First day'), { target: { value: day(10) } })
-    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: day(12) } })
-    next(2)
-    expect(screen.getAllByText('Another exam this year has this name').length).toBeGreaterThan(0)
-    saveDraft()
-    await waitFor(() => expect(apiPost.mock.calls[0]?.[1]).toMatchObject({ examName: 'mid-term exam' }))
-  })
-
-  it('keeps a 300-character name whole and says it is over 200 instead of cutting it (#1201 EX-006)', async () => {
-    renderPage(<ExamCreatePage />)
-    await screen.findByLabelText(/^Exam name/)
-    next(2)
-    const name = await screen.findByLabelText(/^Exam name/)
-    fireEvent.change(name, { target: { value: 'x'.repeat(300) } })
-    expect(name).toHaveValue('x'.repeat(300))
-    expect(name).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByText('The name is 300 characters. Keep it to 200 or fewer.')).toBeInTheDocument()
-    saveDraft()
-    const summary = await screen.findByRole('alert', { name: /wasn't saved/ })
-    expect(within(summary).getByText(/The name is 300 characters/)).toBeInTheDocument()
-    expect(apiPost).not.toHaveBeenCalled()
-  })
 })
 
 describe('Edit exam', () => {
@@ -279,7 +117,8 @@ describe('Exam dates (CAL-9)', () => {
   })
 
   it('keeps the AD date field for a Gregorian school', async () => {
-    renderPage(<ExamCreatePage />)
+    params.current = { examId: 'send' }
+    renderPage(<ExamEditPage />)
     expect(await screen.findByLabelText('First day')).toHaveAttribute('type', 'date')
   })
 })

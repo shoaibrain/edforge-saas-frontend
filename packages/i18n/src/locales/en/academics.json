@@ -1978,12 +1978,12 @@
       "total2_other": "{{value}} students have a saved mark on this paper."
     },
     "typeLabels": {
-      "unit_test": "Unit Test",
-      "terminal": "Terminal Exam",
-      "send_up": "Send-up Exam",
-      "pre_board": "Pre-board Exam",
-      "final": "Final Exam",
-      "monthly_test": "Monthly Test"
+      "unit_test": "Unit test",
+      "terminal": "Terminal exam",
+      "send_up": "Send-up exam",
+      "pre_board": "Pre-board exam",
+      "final": "Final exam",
+      "monthly_test": "Monthly test"
     },
     "typeAbbr": {
       "unit_test": "UT",
@@ -2411,7 +2411,6 @@
         }
       },
       "papers": {
-        "copy": "Copy from {{name}}",
         "copied_one": "{{count}} paper copied",
         "copied_other": "{{count}} papers copied",
         "add": "Add a course",
@@ -2853,6 +2852,92 @@
         "conduct": "Conduct",
         "save": "Save"
       }
+    },
+    "planExam": {
+      "title": "Plan an exam",
+      "termEnds": "{{term}} ends {{date}}",
+      "loading": "Opening the plan…",
+      "refused": {
+        "title": "Exams are planned by the principal's office",
+        "body": "Ask the principal or the exam coordinator."
+      },
+      "error": {
+        "title": "The calendar couldn't be read, so dates can't be checked",
+        "retry": "Try again"
+      },
+      "noTerm": "The year has no terms yet. Add them in Settings › Academic year first.",
+      "change": "Change",
+      "done": "Done",
+      "steps": {
+        "exam": "Exam",
+        "classes": "Classes",
+        "dates": "Dates",
+        "papers": "Papers"
+      },
+      "answer": {
+        "exam": "{{name}} · {{term}}",
+        "allGrades_one": "The {{count}} grade",
+        "allGrades_other": "All {{count}} grades",
+        "noGrades": "No grades",
+        "papers_one": "{{count}} paper from the classes' courses",
+        "papers_other": "{{count}} papers from the classes' courses",
+        "noPapers": "Not added yet"
+      },
+      "fields": {
+        "type": "Kind of exam",
+        "term": "Term",
+        "name": "Exam name",
+        "first": "First day of papers",
+        "grades": "Grades sitting the exam"
+      },
+      "nameJoined": "{{type}}, {{term}}",
+      "useSuggestion": "Use \"{{name}}\"",
+      "duplicate": "Another exam this year has this name.",
+      "noCourses_one": "{{grades}} has no courses this term, so it sits no papers.",
+      "noCourses_other": "{{grades}} have no courses this term, so they sit no papers.",
+      "gradeToggle": "{{grade}}",
+      "skip": {
+        "named": "{{day}} is {{name}}",
+        "off": "{{day}} is a day off",
+        "sentence_one": "{{list}}, so no paper falls on it.",
+        "sentence_other": "{{list}}, so no papers fall on them."
+      },
+      "pastTerm": "The papers run past the end of {{term}}. Pick an earlier first day or fewer grades.",
+      "unplaced_one": "{{count}} subject has no school day left in {{term}}.",
+      "unplaced_other": "{{count}} subjects have no school day left in {{term}}.",
+      "add_one": "Add {{count}} paper from courses",
+      "add_other": "Add {{count}} papers from courses",
+      "noPaperCourses": "The chosen grades have no courses yet. Add courses in Curriculum first.",
+      "move": {
+        "hint": "Drag a subject to another day, or pick its day.",
+        "day": "Day for {{subject}}",
+        "grades_other": "{{grades}} · {{count}} papers",
+        "grades_one": "{{grades}} · {{count}} paper",
+        "drop": "Move {{subject}} to {{day}}"
+      },
+      "routine": {
+        "heading": "The routine families will get",
+        "title": "{{exam}} · Routine",
+        "date": "Date",
+        "shown": "Grades {{shown}} shown · {{count}} grades in all",
+        "preview": "Preview the routine",
+        "close": "Close"
+      },
+      "summary": "{{grades}} · {{range}}",
+      "gradesCount_one": "{{count}} grade",
+      "gradesCount_other": "{{count}} grades",
+      "keepDraft": "Keep as draft",
+      "schedule_one": "Schedule {{count}} paper",
+      "schedule_other": "Schedule {{count}} papers",
+      "saving": "Saving…",
+      "saved": {
+        "scheduled": "The exam is scheduled. Teachers can see its papers.",
+        "draft": "The exam is kept as a draft."
+      },
+      "partial_one": "{{count}} paper didn't save. Try again to add it.",
+      "partial_other": "{{count}} papers didn't save. Try again to add them.",
+      "retry": "Try again",
+      "notReady": "Add the papers first."
     }
   },
   "classrooms": {

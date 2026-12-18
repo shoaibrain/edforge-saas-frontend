@@ -47,7 +47,7 @@ export function ExamEditPage() {
     <ExamFormPage
       key={`${exam.data.examId}-${exam.data.version}`}
       ctx={ctx}
-      mode="edit"
+     
       exam={exam.data}
       savedPapers={papers.data?.items ?? []}
       yearExams={year.data?.items ?? []}

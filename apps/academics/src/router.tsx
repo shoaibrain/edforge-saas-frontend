@@ -21,6 +21,7 @@ import {
     createRoute,
     createRootRoute,
     Outlet,
+    redirect,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
@@ -39,13 +40,12 @@ import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
 import { ExamDetailModule } from './routes/exams/$examId'
 import { ExamCreatePage } from './routes/exams/new'
-import { ExamPlanPage } from './routes/exams/plan'
 import { ExamEditPage } from './routes/exams/$examId.edit'
 import { ExamResultsModule } from './routes/exams/$examId.results'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
 import { CourseCreatePage } from './routes/curriculum/create'
 import { CourseEditPage } from './routes/curriculum/$courseId.edit'
-import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch } from './lib/exams/search'
+import { validateExamsSearch, validateExamDetailSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { ClassroomsModule } from './routes/classrooms'
@@ -190,19 +190,20 @@ const examsRoute = createRoute({
     validateSearch: validateExamsSearch,
 })
 
-// Wave 4: full-page create and edit. Static /exams/new outranks /exams/$examId;
-// the routes always exist (safe to deep-link).
+// Plan an exam (AC-13). Static /exams/new outranks /exams/$examId; the old
+// "Plan this year's exams" URL lands on it.
 const examCreateRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/new',
     component: ExamCreatePage,
-    validateSearch: validateExamFormSearch,
 })
 
 const examPlanRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/plan',
-    component: ExamPlanPage,
+    beforeLoad: () => {
+        throw redirect({ to: '/exams/new', replace: true })
+    },
 })
 
 const examEditRoute = createRoute({
