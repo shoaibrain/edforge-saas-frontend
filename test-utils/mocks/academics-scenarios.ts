@@ -57,7 +57,7 @@ import {
   studentListItem,
   subjectSectionDtos,
 } from '../fixtures/review-school-api'
-import { recordCards, schoolCalendar, studentAssociations, studentAttendance, studentProfileDto } from '../fixtures/review-student-record'
+import { recordCards, studentAssociations, studentAttendance, studentProfileDto } from '../fixtures/review-student-record'
 
 const A = '/api/academics'
 

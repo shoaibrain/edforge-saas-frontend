@@ -10,7 +10,7 @@
  * Kartik, Saturdays off.
  */
 
-import { REVIEW_EXAMS, REVIEW_IDS, REVIEW_TODAY, reviewUuid, type ReviewSchool, type ReviewStudent } from './review-school'
+import { REVIEW_EXAMS, REVIEW_HOLIDAYS, REVIEW_IDS, REVIEW_TODAY, reviewUuid, type ReviewSchool, type ReviewStudent } from './review-school'
 import { resultCardDtos, studentDto } from './review-school-api'
 
 type ResultCard = ReturnType<typeof resultCardDtos>[number]
@@ -18,7 +18,6 @@ type ResultCard = ReturnType<typeof resultCardDtos>[number]
 const { schoolId, tenantId, academicYearId, termId } = REVIEW_IDS
 
 export const RECORD_TERM_START = '2026-09-16'
-const HOLIDAYS = { from: '2026-10-06', to: '2026-10-25', name: 'Dashain and Tihar' }
 const ABSENT: Readonly<Record<string, string | undefined>> = {
   '2026-11-19': 'Sick, guardian called',
   '2026-12-03': undefined,
@@ -51,7 +50,7 @@ function daysBetween(from: string, to: string): string[] {
 }
 
 const isSaturday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 6
-const isHoliday = (day: string) => day >= HOLIDAYS.from && day <= HOLIDAYS.to
+const isHoliday = (day: string) => day in REVIEW_HOLIDAYS
 
 export function recordStudent(school: ReviewSchool): ReviewStudent {
   return school.students.find((s) => s.gradeKey === '7' && s.section === 'B' && s.roll === 1) ?? school.students[0]
@@ -69,15 +68,6 @@ export function studentProfileDto(school: ReviewSchool, s: ReviewStudent) {
     emergencyContacts: own ? [{ name: 'Hari Thapa', relationship: 'uncle', phone: '9851023344', priority: 1 }] : [],
     currentEnrollment: { enrollmentId: reviewUuid(80, s.index + 1), academicYearId, gradeLevel: s.gradeKey, enrollmentDate: '2026-04-14', status: 'enrolled' },
     classrooms: section ? [{ classroomId: section.sectionId, name: `${section.grade.en} ${section.section}`, teacherName: section.teacher?.en }] : [],
-  }
-}
-
-/** GET /academics/attendance/school-calendar: every day of the range, with Saturdays and the festival off. */
-export function schoolCalendar(from: string, to: string) {
-  return {
-    days: daysBetween(from, to).map((date) =>
-      isSaturday(date) ? { date, isInstructionalDay: false, reason: 'weekend' } : isHoliday(date) ? { date, isInstructionalDay: false, reason: 'holiday', name: HOLIDAYS.name } : { date, isInstructionalDay: true },
-    ),
   }
 }
 

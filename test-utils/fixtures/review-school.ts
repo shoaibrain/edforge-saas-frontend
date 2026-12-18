@@ -521,7 +521,11 @@ export const EXAM_DAYS: Readonly<Record<string, { date: string; poush: number; w
 }
 
 /** The school's named closures the overview's road draws: 15 Poush is Tamu Lhosar. Saturdays are the weekly holiday. */
-export const REVIEW_HOLIDAYS: Readonly<Record<string, string>> = { '2026-12-30': 'Tamu Lhosar' }
+/** The school's closed days: Dashain and Tihar (6 to 25 October) and Tamu Lhosar. One list for every screen. */
+export const REVIEW_HOLIDAYS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`2026-10-${String(6 + i).padStart(2, '0')}`, 'Dashain and Tihar'])),
+  '2026-12-30': 'Tamu Lhosar',
+}
 
 /** Classes in shifts: Grades 1 to 5 sit in the morning, Grades 6 to 9 in the day. */
 export const EXAM_SHIFTS = [
