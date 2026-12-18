@@ -21,8 +21,6 @@ export interface ResultRow {
   remark: string
 }
 
-export type ResultPreset = 'failed' | 'incomplete' | 'top'
-
 const TOP = 10
 
 function failedOf(c: ResultCardResponseDto['courseScores'][number], scheme: Scheme): boolean {
