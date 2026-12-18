@@ -9,8 +9,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ChevronRight, Lock, Plus } from 'lucide-react'
-import { Input, cn } from '@edforge/ui'
-import { UserAvatar } from '../../common/UserAvatar'
+import { Input, cn, Avatar } from '@edforge/ui'
 import { gradeKeys } from '../../../hooks/useGrades'
 import { recordGrade } from '../../../services/academics.service'
 import { gradeRefusal } from '../../../lib/grade-refusals'
@@ -52,7 +51,7 @@ function StudentHead({ name, number, studentId, open, onOpen, t, left }: {
 }) {
   const body = (
     <>
-      <UserAvatar userId={studentId} userName={name} size="sm" />
+      <Avatar personKind="student" personId={studentId} name={name} size="xs" />
       <span className="flex min-w-0 flex-col text-left">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
         {number && <span className="truncate font-mono text-xs font-normal text-[rgb(var(--text-tertiary))]">{number}</span>}

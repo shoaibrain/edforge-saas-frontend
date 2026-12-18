@@ -14,7 +14,7 @@
  *
  * The account circle that opens it never carries another action (R-28).
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Contrast, Languages, LogOut, Moon, School, Search, Settings, Sun } from 'lucide-react'
 import { Avatar } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
@@ -50,6 +50,47 @@ interface PickOption<T extends string> {
   sub?: string
 }
 
+/** The nearest ancestor that clips its content: the sheet or the iPad panel, else the window. */
+function clipBox(from: HTMLElement): { top: number; bottom: number } {
+  for (let el = from.parentElement; el; el = el.parentElement) {
+    if (getComputedStyle(el).overflowY !== 'visible') {
+      const r = el.getBoundingClientRect()
+      return { top: r.top, bottom: r.bottom }
+    }
+  }
+  return { top: 0, bottom: window.innerHeight }
+}
+
+const EDGE = 8
+
+/**
+ * Where a touch pop-up fits inside the sheet that holds it (A-3: the menu never
+ * leaves the sheet). Above its row when there is room, below when there is
+ * room there, otherwise pinned to the sheet's top edge.
+ */
+function useInsidePlacement(open: boolean, up: boolean | undefined, wrap: { current: HTMLElement | null }, menu: { current: HTMLElement | null }) {
+  const [style, setStyle] = useState<CSSProperties | undefined>()
+  const [down, setDown] = useState(false)
+  useLayoutEffect(() => {
+    setStyle(undefined)
+    setDown(false)
+    const w = wrap.current
+    const m = menu.current
+    if (!open || !up || !w || !m) return
+    const h = m.offsetHeight
+    if (!h) return
+    const row = w.getBoundingClientRect()
+    const clip = clipBox(w)
+    if (row.top - h - 2 >= clip.top + EDGE) return
+    if (row.bottom + h + 2 <= clip.bottom - EDGE) {
+      setDown(true)
+      return
+    }
+    setStyle({ top: clip.top + EDGE - row.top, bottom: 'auto' })
+  }, [open, up, wrap, menu])
+  return { style, down }
+}
+
 /** One setting as one line, its value in words, and its pop-up menu (A-3). */
 function PickRow<T extends string>({
   id,
@@ -74,9 +115,11 @@ function PickRow<T extends string>({
   foot: string
   up?: boolean
 }) {
+  const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const current = options.find((o) => o.id === value)
+  const place = useInsidePlacement(open, up, wrap, menu)
 
   useEffect(() => {
     if (!open) return
@@ -105,7 +148,7 @@ function PickRow<T extends string>({
   }
 
   return (
-    <div className={cn('am-pw', up && 'up')}>
+    <div ref={wrap} className={cn('am-pw', up && !place.down && 'up')}>
       <button
         ref={button}
         type="button"
@@ -122,7 +165,7 @@ function PickRow<T extends string>({
         <ChevronsUpDown aria-hidden="true" className="am-go" />
       </button>
       {open && (
-        <div ref={menu} id={`am-pop-${id}`} className="am-pop" role="menu" aria-label={label} onKeyDown={onKeyDown}>
+        <div ref={menu} id={`am-pop-${id}`} className="am-pop" role="menu" aria-label={label} style={place.style} onKeyDown={onKeyDown}>
           {options.map((o) => (
             <button
               key={o.id}

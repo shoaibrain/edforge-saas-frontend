@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import {
   FormProvider,
   SelectField,
@@ -76,6 +76,7 @@ import type { CourseResponseDto, CreateCourseDto, UpdateCourseDto } from '../../
 import type { CourseRuleIssue, CourseStandardIds, GradeSectionCount } from '../../../types/wave1'
 import { SubjectChip } from '../SubjectChip'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
+import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { MaterialsList, ObjectivesInput } from './CourseExtras'
 import { CourseImpactNote, CurriculumPlacement, RuleIssues } from './CourseRuleNotes'
 import { CourseStandardsPicker } from './CourseStandardsPicker'
@@ -158,7 +159,35 @@ const cleanText = (value: string | undefined) => (value && value.trim() ? value.
 const NO_IDS: readonly string[] = []
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
-export function CourseFormPage({ mode, course }: CourseFormPageProps) {
+export function CourseFormPage(props: CourseFormPageProps) {
+  const { t } = useAcademicsI18n()
+  const perms = useResourcePermissions('courses')
+  const allowed = props.mode === 'create' ? perms.create : perms.edit
+  if (!allowed) {
+    // Read-only roles reach this page by URL: say so instead of a form whose
+    // save the server refuses. An edit page keeps its edit title.
+    const course = props.mode === 'edit' ? props.course : undefined
+    const name = course?.courseName?.trim() || course?.courseCode?.trim()
+    return (
+      <ReadOnlyFormNotice
+        title={
+          name
+            ? t('curriculumModule.coursePage.editTitle', { name })
+            : t(course ? 'curriculumModule.coursePage.editTitleUnnamed' : 'curriculumModule.coursePage.createTitle')
+        }
+        message={t('curriculumModule.coursePage.readOnly')}
+        back={
+          course
+            ? { label: t('curriculumModule.coursePage.backToCourse'), href: `/curriculum/${course.courseId}` }
+            : { label: t('curriculumModule.coursePage.backToCurriculum'), href: '/curriculum?tab=courses' }
+        }
+      />
+    )
+  }
+  return <CourseForm {...props} />
+}
+
+function CourseForm({ mode, course }: CourseFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback(
     (key: string, values?: Record<string, unknown>) => t(`curriculumModule.coursePage.${key}`, values),
@@ -600,7 +629,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                         <button
                           type="button"
                           onClick={() => resetField('courseCode', { defaultValue: freeCode })}
-                          className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+                          className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--area-academics-ink))] hover:underline"
                         >
                           <RotateCw className="h-3 w-3" aria-hidden="true" />
                           {server.code === 'taken' ? tp('fields.useFreeCode', { code: freeCode }) : tp('fields.suggestAgain')}
