@@ -11,14 +11,17 @@ import { ArrowUpRight, Ban, Link2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PdfAction } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import type { Receipt } from '@edforge/types'
+import type { Payment, Receipt } from '@edforge/types'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
-import { ActionsMenu, FinanceStatusChip, type ActionsMenuItem } from '../../shared'
+import { ActionsMenu, FinanceWordMark, type ActionsMenuItem } from '../../shared'
+import { receiptWord } from '../../../lib/finance-words'
 
 interface ReceiptDetailHeaderProps {
   receipt: Receipt
   /** Payment status; receipts exist only for completed payments. */
   status: string
+  /** A cheque's clearance, when the payment record has one. */
+  clearance?: 'pending' | 'cleared' | 'bounced'
   schoolId: string
   /** When it was paid, already worded: "BS 2083/08/21 (12/06/2026), 10:31". */
   when: string
@@ -39,6 +42,7 @@ interface ReceiptDetailHeaderProps {
 export function ReceiptDetailHeader({
   receipt,
   status,
+  clearance,
   schoolId,
   when,
   amount,
@@ -89,9 +93,9 @@ export function ReceiptDetailHeader({
             <span aria-hidden="true"> · </span>
             <span className="font-normal">{when}</span>
           </h1>
-          {status !== 'completed' && <FinanceStatusChip status={status} />}
+          <FinanceWordMark record word={receiptWord({ status: status as Payment['status'], gateway: receipt.gateway, clearance }, t)} />
         </div>
-        <p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))] tabular-nums">
+        <p className="figure-hero mt-1 tabular-nums text-[rgb(var(--text-primary))]">
           {amount}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[rgb(var(--text-tertiary))]">
@@ -104,13 +108,13 @@ export function ReceiptDetailHeader({
                 <Link
                   to="/invoices/$invoiceId"
                   params={{ invoiceId: invoice.id }}
-                  className="inline-flex items-center gap-0.5 font-mono font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+                  className="inline-flex items-center gap-0.5 font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
                 >
                   {invoice.number}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               ) : (
-                <span className="font-mono font-semibold">{invoice.number}</span>
+                <span className="font-semibold">{invoice.number}</span>
               )}
             </>
           )}

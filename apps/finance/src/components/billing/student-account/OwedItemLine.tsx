@@ -61,7 +61,7 @@ export function OwedItemLine({
         <Link
           to="/invoices/$invoiceId"
           params={{ invoiceId: item.invoiceId }}
-          className="w-40 shrink-0 font-mono text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+          className="w-40 shrink-0 text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
         >
           {item.invoiceNumber}
         </Link>

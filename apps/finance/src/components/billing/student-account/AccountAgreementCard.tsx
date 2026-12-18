@@ -11,7 +11,8 @@ import { useStudentAgreementSummary } from '@edforge/finance-services'
 import type { StudentAgreementSummaryItem } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDateAdBs } from '../../../utils/format-date'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { planWord } from '../../../lib/finance-words'
 import { feeTypeLabel } from '../../shared/fee-types'
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -52,7 +53,7 @@ function AgreementCard({
             {item.title}
           </Link>
         </div>
-        <FinanceStatusChip status={item.status} />
+        <FinanceWordMark word={planWord(item.status, t)} />
       </div>
       <dl>
         {item.termsVersion != null && (

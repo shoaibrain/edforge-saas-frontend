@@ -28,7 +28,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
 
   const dim = (n: number) =>
     n ? (
-      <span className="font-mono text-xs tabular-nums">{format(n)}</span>
+      <span className="text-xs tabular-nums">{format(n)}</span>
     ) : (
       <span className="text-[rgb(var(--text-tertiary))]">—</span>
     )
@@ -43,7 +43,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
         <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">
           {t('invoiceDetail.sections.lineItems')}
         </h2>
-        <span className="ml-auto font-mono text-xs text-[rgb(var(--text-tertiary))]">
+        <span className="ml-auto text-xs text-[rgb(var(--text-tertiary))]">
           {lineItems.length}
         </span>
       </div>
@@ -86,7 +86,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
                     )}
                   </td>
                   <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">
-                    <span className="font-mono text-xs tabular-nums">
+                    <span className="text-xs tabular-nums">
                       {format(item.amount * item.quantity)}
                     </span>
                   </td>
@@ -97,7 +97,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
                     {dim(item.discount || 0)}
                   </td>
                   <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">
-                    <span className="font-mono text-xs tabular-nums">{format(item.total)}</span>
+                    <span className="text-xs tabular-nums">{format(item.total)}</span>
                   </td>
                 </tr>
               ))
@@ -121,12 +121,12 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
           )}
           <div className="flex items-baseline justify-between border-t border-[rgb(var(--border-secondary))] pt-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
             <span>{t('summary.grandTotal')}</span>
-            <span className="font-mono tabular-nums">{format(invoice.grandTotal)}</span>
+            <span className="tabular-nums">{format(invoice.grandTotal)}</span>
           </div>
           {amountPaid > 0 && (
             <div className="flex items-baseline justify-between text-sm text-[rgb(var(--text-secondary))]">
               <span>{t('summary.amountPaid')}</span>
-              <span className="font-mono text-xs tabular-nums text-[rgb(var(--state-success-fg))]">
+              <span className="text-xs tabular-nums text-[rgb(var(--state-success-fg))]">
                 − {format(amountPaid)}
               </span>
             </div>
@@ -134,7 +134,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
           {(invoice.amountCredited ?? 0) > 0 && (
             <div className="flex items-baseline justify-between text-sm text-[rgb(var(--text-secondary))]" data-testid="line-items-credited">
               <span>{t('summary.chargeReduced')}</span>
-              <span className="font-mono text-xs tabular-nums text-[rgb(var(--state-info-fg))]">
+              <span className="text-xs tabular-nums text-[rgb(var(--state-info-fg))]">
                 − {format(invoice.amountCredited ?? 0)}
               </span>
             </div>
@@ -153,7 +153,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
               <span>{t('summary.amountDue')}</span>
               <span
                 className={cn(
-                  'font-mono text-base tabular-nums',
+                  'text-base tabular-nums',
                   amountDue > 0 &&
                     (late
                       ? 'text-[rgb(var(--state-danger-fg))]'
@@ -174,7 +174,7 @@ function TotalRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between text-sm text-[rgb(var(--text-secondary))]">
       <span>{label}</span>
-      <span className="font-mono text-xs tabular-nums text-[rgb(var(--text-primary))]">
+      <span className="text-xs tabular-nums text-[rgb(var(--text-primary))]">
         {value}
       </span>
     </div>

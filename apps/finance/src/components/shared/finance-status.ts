@@ -41,7 +41,7 @@ const PILL: Record<StatusTone, string> = {
   danger: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
 }
 
-export function normalizeFinanceStatus(status: string): string {
+function normalizeFinanceStatus(status: string): string {
   return status.toLowerCase().replace(/ /g, '_')
 }
 
