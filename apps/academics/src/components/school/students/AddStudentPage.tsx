@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Checkbox, DateInput, InlineAlert, Input, Modal, ModalFooter, RadioGroup, Select, Textarea, bsYearsBefore, cn } from '@edforge/ui'
+import { Button, Checkbox, DateInput, InlineAlert, Input, Modal, ModalFooter, RadioGroup, Select, Textarea, bsYearsBefore, cn, Avatar } from '@edforge/ui'
 import { useFeeStructures } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTenantContext } from '@edforge/forms'
@@ -63,8 +63,7 @@ import {
   type GuardianDraft,
   type ServerDuplicate,
 } from '../../../lib/school/admission'
-import { ageOn, initials, statusGroup } from '../../../lib/school/students'
-import { UserAvatar } from '../../common/UserAvatar'
+import { ageOn, statusGroup } from '../../../lib/school/students'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { AdmissionWelcome, type AdmittedStudent } from './AdmissionWelcome'
@@ -309,7 +308,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
     }
   }
 
-  const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, currency: 'NPR', ...getSchoolContext().resolvedSettings })
+  const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, ...getSchoolContext().resolvedSettings })
   const { data: feeStructures = [], isLoading: feeStructuresLoading } = useFeeStructures(schoolId)
   const autoInvoices = useMemo(() => {
     if (!draft.gradeLevel || !year) return { lines: [] as Array<{ id: string; name: string; amount: number }>, total: 0 }
@@ -626,7 +625,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
                           <span className="flex flex-wrap gap-2.5">
                             {h.children.map((c) => (
                               <span key={c.studentId} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
-                                <UserAvatar userId={c.studentId} userName={`${c.firstName} ${c.lastName}`} size="sm" />
+                                <Avatar personKind="student" personId={c.studentId} name={`${c.firstName} ${c.lastName}`} size="xs" />
                                 {c.firstName} {c.lastName}
                                 <span className="inline-flex h-5 items-center rounded-md bg-[rgb(var(--tint-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(c.currentGradeLevel, t)}</span>
                               </span>
@@ -917,7 +916,7 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
         carried && g.fromFamily ? (
           <div key={i} className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5">
             <Checkbox checked={g.include} onChange={(e) => onChange(i, { include: e.target.checked })} aria-label={t('school.students.add.useGuardian', { name: `${g.firstName} ${g.lastName}` })} />
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-xs font-bold text-[rgb(var(--tint-ink))]" aria-hidden="true">{initials(g)}</span>
+            <Avatar decorative personKind="user" name={`${g.firstName} ${g.lastName}`} size="sm" className="text-xs" />
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
               <span className="text-xs text-[rgb(var(--text-secondary))]">{relationship(g.relationship, t)}{!g.askPhone && ` · ${g.phone}`}</span>
