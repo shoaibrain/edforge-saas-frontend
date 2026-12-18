@@ -46,6 +46,6 @@ test.describe('People › Attendance, turned off', () => {
   test('says it is off and keeps it out of the sidebar', async ({ page }) => {
     await page.goto('/people/attendance')
     await expect(page.getByRole('heading', { name: 'Staff attendance is off' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' }).getByRole('link', { name: 'Attendance', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link', { name: 'Attendance', exact: true })).toHaveCount(0)
   })
 })

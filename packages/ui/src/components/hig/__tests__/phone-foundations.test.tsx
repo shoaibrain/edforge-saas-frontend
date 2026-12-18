@@ -62,7 +62,7 @@ const box = (top: number, height: number, width = 375) => ({ top, bottom: top + 
 
 /**
  * The shell's content pane around the frame, laid out as on a 375 × 812
- * phone: the bar stuck at the top (44 tall) and the large title 8 to 42 down
+ * phone: the bar stuck at the top (52 tall) and the large title 8 to 44 down
  * the content. `scrollTo(y)` scrolls the pane and runs the scroll owner's frame.
  */
 function scroller() {
@@ -70,8 +70,8 @@ function scroller() {
   const real = HTMLElement.prototype.getBoundingClientRect
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.id === 'main-content') return box(0, 812)
-    if (this.hasAttribute('data-compact-bar')) return box(0, 44)
-    if (this.tagName === 'H1') return box(8 - y, 34, 343)
+    if (this.hasAttribute('data-top-bar')) return box(0, 52)
+    if (this.tagName === 'H1') return box(8 - y, 36, 343)
     return real.call(this)
   })
   return {
@@ -86,14 +86,14 @@ function scroller() {
   }
 }
 
-const bar = (container: HTMLElement) => container.querySelector('[data-compact-bar]') as HTMLElement
+const bar = (container: HTMLElement) => container.querySelector('[data-top-bar]') as HTMLElement
 
 // ---------------------------------------------------------------------------
 // Page frame
 // ---------------------------------------------------------------------------
 
 describe('MobilePageFrame, upright (#756 §5)', () => {
-  it('draws the root title as the large title (Anek 30 / 36, 650), with padding 0 16 8', () => {
+  it('draws the root title in the display face at 30 / 36 (ef-ltitle), with padding 0 16 8', () => {
     render(
       <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students">
@@ -102,11 +102,11 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
       </main>,
     )
     const title = screen.getByRole('heading', { level: 1, name: 'Students' })
-    expect(title).toHaveClass('large-title')
+    expect(title).toHaveClass('ef-ltitle')
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
   })
 
-  it('keeps the compact bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
+  it('keeps the top bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
     const { scrollTo } = scroller()
     const { container } = render(
       <main id="main-content" style={{ overflowY: 'auto' }}>
@@ -116,24 +116,24 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
       </main>,
     )
     const compact = bar(container)
-    expect(compact).toHaveClass('ef-bar', 'sticky', 'top-0', 'h-[calc(var(--safe-top)+44px)]', '-mb-[calc(var(--safe-top)+44px)]')
+    expect(compact).toHaveClass('ef-bar', 'sticky', 'top-0', 'h-[calc(var(--safe-top)+52px)]', '-mb-[calc(var(--safe-top)+52px)]')
     expect(compact.className).not.toMatch(/ef-glass/)
     expect(within(compact).getByText('Students')).toHaveClass('opacity-0', 'text-phone-body', 'font-semibold', 'text-center')
 
     scrollTo(14)
     expect(compact.style.getPropertyValue('--edge')).toBe('0.500')
-    expect(compact).toHaveAttribute('data-collapsed', 'false')
+    expect(compact).toHaveAttribute('data-titled', 'false')
     // The title's bottom (42) is under the bar's (44) from the first pixels; the bar waits for 16.
     scrollTo(16)
-    expect(compact).toHaveAttribute('data-collapsed', 'false')
+    expect(compact).toHaveAttribute('data-titled', 'false')
     scrollTo(17)
-    expect(compact).toHaveAttribute('data-collapsed', 'true')
+    expect(compact).toHaveAttribute('data-titled', 'true')
     expect(within(compact).getByText('Students')).toHaveClass('opacity-100')
     scrollTo(40)
     expect(compact.style.getPropertyValue('--edge')).toBe('1.000')
 
     scrollTo(0)
-    expect(compact).toHaveAttribute('data-collapsed', 'false')
+    expect(compact).toHaveAttribute('data-titled', 'false')
     expect(compact.style.getPropertyValue('--edge')).toBe('0.000')
   })
 
@@ -148,9 +148,9 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     const compact = bar(container)
     const back = within(compact).getByRole('link', { name: 'Classes' })
     expect(back).toHaveAttribute('href', '/academics/classrooms')
-    expect(back).toHaveClass('h-11', 'text-phone-body', 'text-[rgb(var(--tint-ink))]')
-    expect(back.querySelector('svg')).toHaveClass('h-5.5', 'w-5.5')
-    expect(compact).not.toHaveClass('-mb-[calc(var(--safe-top)+44px)]')
+    expect(back).toHaveClass('ef-glass-clear-control', 'h-9', 'rounded-full', 'text-[rgb(var(--text-primary))]')
+    expect(back.querySelector('svg')).toHaveClass('h-6', 'w-6', 'text-[rgb(var(--tint))]')
+    expect(compact).not.toHaveClass('-mb-[calc(var(--safe-top)+52px)]')
 
     const title = screen.getByRole('heading', { level: 1, name: 'Class 7 B' })
     expect(title).toHaveClass('ef-display', 'text-phone-title2', 'leading-8')
@@ -213,7 +213,7 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
       </main>,
     )
     const toolbar = container.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveClass('sticky', 'top-[calc(var(--safe-top)+44px)]', 'z-20')
+    expect(toolbar).toHaveClass('sticky', 'top-[calc(var(--safe-top)+52px)]', 'z-20')
     expect(toolbar.className).not.toMatch(/\bbg-|ef-glass/)
   })
 

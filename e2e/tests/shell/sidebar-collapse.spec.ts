@@ -7,7 +7,7 @@ import { test, expect } from '../../fixtures/test'
 import { mockSchoolAtScale } from '../../fixtures/scale'
 import { SCHOOL_DAY, freezeSchoolDay } from '../../fixtures/core-routes'
 
-const rail = (page: import('@playwright/test').Page) => page.locator('[data-shell-rail]')
+const rail = (page: import('@playwright/test').Page) => page.locator('aside[data-shell-sidebar][data-folded]')
 const toggle = (page: import('@playwright/test').Page) => page.locator('[data-sidebar-toggle]')
 
 test.describe('collapsible desktop sidebar @smoke', () => {
@@ -39,10 +39,28 @@ test.describe('collapsible desktop sidebar @smoke', () => {
     await expect(rail(page)).toHaveCount(0)
   })
 
-  test('a tablet keeps its rail and has no toggle', async ({ page }) => {
+  test('a pointer tablet keeps its rail and has no toggle', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 })
     await page.goto('/home')
     await expect(rail(page)).toBeVisible()
+    await expect(toggle(page)).toHaveCount(0)
+    await expect(page.locator('[data-dock]')).toHaveCount(0)
+  })
+})
+
+test.describe('a touch tablet @smoke', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } })
+
+  test.beforeEach(async ({ page }) => {
+    await freezeSchoolDay(page)
+    await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
+  })
+
+  test('gets the dock, not the rail or the sidebar, and has no toggle', async ({ page }) => {
+    await page.goto('/home')
+    await expect(page.locator('[data-dock="root"]')).toBeVisible()
+    await expect(rail(page)).toHaveCount(0)
+    await expect(page.locator('aside[data-shell-sidebar]')).toHaveCount(0)
     await expect(toggle(page)).toHaveCount(0)
   })
 })

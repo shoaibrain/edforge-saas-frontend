@@ -20,11 +20,16 @@ function subscribe(callback: () => void): () => void {
   }
 }
 
+/** The search surface's field (marked `data-search-surface`, FS-17) keeps the dock: search lives in it (DK-13). */
+function hidesChrome(el: Element | null): boolean {
+  return isTextEntry(el) && !el?.closest('[data-search-surface]')
+}
+
 /**
- * True while a text field has focus. With `interactive-widget=resizes-content`
+ * True while a text field outside the search surface has focus. With `interactive-widget=resizes-content`
  * Android shrinks the layout viewport for the keyboard, so `useKeyboardOpen`
  * cannot see it there; focus is the signal that works on every phone.
  */
 export function useTextEntryFocused(): boolean {
-  return useSyncExternalStore(subscribe, () => isTextEntry(document.activeElement), () => false)
+  return useSyncExternalStore(subscribe, () => hidesChrome(document.activeElement), () => false)
 }

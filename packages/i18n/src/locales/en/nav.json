@@ -245,7 +245,8 @@
     "loading": "Loading schools",
     "switching": "Switching…",
     "choose": "Choose a school",
-    "current": "Current school"
+    "current": "Current school",
+    "allSchoolsCount": "All schools · {{n}}"
   },
   "phoneTabs": {
     "calendar": "Calendar",
@@ -265,65 +266,30 @@
     "staff": "Staff",
     "leave": "Leave",
     "attendance": "Attendance",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "fees": "Fees",
+    "grades": "Grades",
+    "schedule": "Schedule",
+    "paymentPlans": "Payment plans",
+    "feeSetup": "Fee setup"
   },
   "dock": {
-    "needYou_one": "{{label}}, {{n}} needs you",
-    "needYou_other": "{{label}}, {{n}} need you",
-    "lead": "Back to Today. Press and hold to switch module",
+    "needYou_one": "{{label}} {{n}}, needs you",
+    "needYou_other": "{{label}} {{n}}, need you",
     "back": "Back",
     "switcher": "Go to",
-    "sections": "{{module}} sections"
+    "sections": "{{module}} sections",
+    "search": "Search",
+    "you": "Your account, {{name}}",
+    "leadHint": "Press and hold, or press the up arrow, to go to another area"
   },
   "accountSheet": {
-    "title": "Your account",
-    "school": "School",
-    "yourSchool": "Your school",
-    "switch": "Switch",
-    "switchSchool": "Switch school",
-    "workAt_one": "You work at {{n}} school",
-    "workAt_other": "You work at {{n}} schools",
-    "orgSchools_one": "{{n}} school in your organization",
-    "orgSchools_other": "{{n}} schools in your organization",
-    "groups": {
-      "school-setup": "School setup",
-      "finance-setup": "Finance",
-      "organization": "Organization",
-      "you": "You",
-      "this-school": "This school",
-      "set-up": "Set up in their module"
-    },
-    "rows": {
-      "academics-setup": "School setup",
-      "fee-structures": "Fee structures",
-      "discount-rules": "Discount rules",
-      "agreements": "Fee agreements",
-      "users-access": "People & access",
-      "rbac-security": "Roles",
-      "my-account": "Profile",
-      "security": "Sign-in and security",
-      "preferences": "Notifications"
-    },
-    "display": "Appearance and language",
-    "appearanceValue": {
-      "light": "Light",
-      "dark": "Dark",
-      "system": "Automatic"
-    },
-    "contrastValue": {
-      "standard": "Standard",
-      "more": "More",
-      "system": "Automatic"
-    },
-    "savedOnDevice": "Appearance and contrast are saved on this device.",
-    "back": "Account",
     "install": {
       "row": "Install EdForge",
       "iosTitle": "Add EdForge to your Home Screen",
       "iosShare": "Tap Share in Safari's toolbar",
       "iosAdd": "Choose Add to Home Screen"
-    },
-    "setupMore": "{{list}}…"
+    }
   },
   "themeSystem": "This device",
   "routeError": {
@@ -344,5 +310,32 @@
   "sidebarToggle": {
     "hide": "Hide sidebar",
     "show": "Show sidebar"
+  },
+  "search": {
+    "label": "Search for a student, parent, teacher, class or invoice",
+    "hint": "Search for a name"
+  },
+  "account": {
+    "title": "Your account",
+    "school": "School",
+    "contrast": "Contrast",
+    "automatic": "Automatic",
+    "followsDevice": "Follows this device",
+    "light": "Light",
+    "dark": "Dark",
+    "standard": "Standard",
+    "more": "More",
+    "moreSub": "Stronger lines and solid bars",
+    "saved": "Saved on this device.",
+    "back": "Account",
+    "backAria": "Back to your account",
+    "close": "Close",
+    "searchLanguages": "Search languages",
+    "results": "Results",
+    "noLanguage": "No language matches “{{q}}”.",
+    "hereLanguages": "On this device and at your school",
+    "allLanguages": "All languages",
+    "partial": "Some screens in English",
+    "languageFoot": "Dates, numbers and money follow the language you choose."
   }
 }

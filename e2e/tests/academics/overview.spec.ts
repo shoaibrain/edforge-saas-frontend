@@ -20,7 +20,7 @@ test.describe('Academics overview', () => {
     await page.goto('/academics')
     // Remote mounted inside the authenticated shell (not the "Loading…"
     // Suspense fallback, not RemoteModuleError).
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
     // On /academics the shell sidebar switches to the academics module sub-nav
