@@ -19,10 +19,10 @@ import {
   Button,
   DataTable,
   EmptyState,
+  FreshLine,
   InlineAlert,
   MobilePageFrame,
   OfflineBanner,
-  PageActions,
   PageHero,
   TableBeside,
   buttonVariants,
@@ -79,7 +79,8 @@ export default function StudentAccountsPage() {
     [navigate],
   )
 
-  const summary = useStudentAccountSummary(schoolId, { enrollment: 'active' }).data
+  const summaryQuery = useStudentAccountSummary(schoolId, { enrollment: 'active' })
+  const summary = summaryQuery.data
   const counted = summary && !summary.truncated ? summary : null
   const owing = counted ? (counted.accounts?.owes ?? counted.accountsWithBalance) : null
   const everyone = counted ? (counted.accounts?.total ?? counted.totalAccounts) : null
@@ -204,6 +205,18 @@ export default function StudentAccountsPage() {
     a.click()
     URL.revokeObjectURL(href)
   }
+
+  const exportOff = rows.length === 0 || list.hasMore
+  const exportLink = (
+    <span title={exportOff ? (rows.length === 0 ? k('exportNone') : k('exportMore')) : undefined} className="inline-flex">
+      <button type="button" onClick={exportRows} disabled={exportOff} aria-describedby={exportOff ? 'export-why' : undefined} className={buttonVariants({ variant: 'link' })}>
+        <Download className="h-4 w-4" aria-hidden="true" />
+        {k('export')}
+      </button>
+      {exportOff && <span id="export-why" className="sr-only">{rows.length === 0 ? k('exportNone') : k('exportMore')}</span>}
+    </span>
+  )
+  const fresh = summaryQuery.dataUpdatedAt ? <FreshLine asOf={summaryQuery.dataUpdatedAt} /> : null
 
   const paidUp = !!counted && owing === 0 && preset !== 'everyone' && !searching
   const sub = paidUp ? k('paid.title') : counted && owing !== null ? k('sub', { count: owing, n: num(owing), amount: money(counted.totalOutstanding) }) : undefined
@@ -338,6 +351,7 @@ export default function StudentAccountsPage() {
         <OfflineBanner />
         <MobilePageFrame chrome="root" title={k('title')}>
           {sub && <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>}
+          {fresh}
           {body}
         </MobilePageFrame>
         {dialogs}
@@ -351,27 +365,9 @@ export default function StudentAccountsPage() {
         variant="page"
         title={k('title')}
         description={sub}
-        menu={
-          paidUp ? undefined : (
-            <PageActions
-              secondary={[
-                {
-                  label: k('export'),
-                  icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                  onSelect: exportRows,
-                  disabled: rows.length === 0 || list.hasMore,
-                  node: (
-                    <button type="button" onClick={exportRows} disabled={rows.length === 0 || list.hasMore} className={buttonVariants({ variant: 'ghost' })}>
-                      <Download className="h-4 w-4" aria-hidden="true" />
-                      {k('export')}
-                    </button>
-                  ),
-                },
-              ]}
-            />
-          )
-        }
+        menu={paidUp ? undefined : exportLink}
       />
+      {fresh}
       {body}
       {dialogs}
     </div>

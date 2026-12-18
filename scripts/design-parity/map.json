@@ -1637,18 +1637,16 @@
         "ipad",
         "desktop"
       ],
-      "scenarios": {
-        "default": "finance-accounts-accounts:default",
-        "selected": "finance-accounts-accounts:selected",
-        "bulk": "finance-accounts-accounts:bulk",
-        "empty": "finance-accounts-accounts:empty",
-        "loading": "finance-accounts-accounts:loading",
-        "error": "finance-accounts-accounts:error",
-        "offline": "finance-accounts-accounts:offline",
-        "big": "finance-accounts-accounts:big"
-      },
       "task": "F-4c",
-      "route": "/finance/accounts"
+      "route": "/finance/accounts",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review"
     },
     "finance-accounts-statement": {
       "status": "not built yet",
@@ -2423,6 +2421,215 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "finance-accounts-accounts--selected": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "selected",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c",
+      "open": {
+        "role": "row",
+        "name": "^Aayushma"
+      }
+    },
+    "finance-accounts-accounts--bulk": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "bulk",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c",
+      "open": {
+        "role": "checkbox",
+        "name": "^Choose Aayushma"
+      }
+    },
+    "finance-accounts-accounts--empty": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c"
+    },
+    "finance-accounts-accounts--loading": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c",
+      "score": false
+    },
+    "finance-accounts-accounts--error": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c"
+    },
+    "finance-accounts-accounts--offline": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c"
+    },
+    "finance-accounts-accounts--big": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "many",
+      "school": "review",
+      "task": "F-4c"
+    },
+    "finance-accounts-accounts--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c"
+    },
+    "finance-accounts-accounts--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c"
+    },
+    "finance-accounts-accounts--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/accounts.html",
+      "route": "/finance/accounts",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-4c"
     }
   }
 }

@@ -18,6 +18,7 @@ export function AccountsPaidUp({ t, num, everyone, inCredit, wide, onSeeAll }: {
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsTable.paid.${key}`, o)
   return (
     <section className={cn('mb-6 mt-4 flex flex-col gap-3', !wide && 'items-center text-center')}>
+      {/* guardrail-allow style/icon-in-tile-head: the approved accounts.html draws .ac-clear .ok as this success disc */}
       <span className="grid h-14 w-14 place-items-center rounded-full bg-state-success-bg text-state-success-fg">
         <Check className="h-6 w-6" aria-hidden="true" />
       </span>

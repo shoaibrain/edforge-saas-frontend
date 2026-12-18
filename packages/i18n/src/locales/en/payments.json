@@ -4533,6 +4533,8 @@
     "sub_one": "{{n}} student owes {{amount}}",
     "sub_other": "{{n}} students owe {{amount}}",
     "export": "Export",
+    "exportNone": "Nothing to export yet",
+    "exportMore": "Scroll to the end of the list first, so every row is in the file",
     "search": "Name or student number",
     "presets": {
       "late30": "30+ days late",
