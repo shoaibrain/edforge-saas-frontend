@@ -353,6 +353,7 @@ export default function StreamKitDevPage() {
   if (state === 'earlier') {
     return (
       <div className={cn('p-6 md:p-8', isPhone && 'px-4')}>
+        <h1 className="sr-only">Grade 7 B</h1>
         <div className={cn(!isPhone && 'lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10')}>
           <StreamFrame end={<StreamMore label="Earlier in Mangsir" onSelect={noop} />}>{earlier}</StreamFrame>
         </div>

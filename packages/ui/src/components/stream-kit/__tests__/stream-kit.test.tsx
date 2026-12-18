@@ -151,6 +151,31 @@ describe('Week sheet', () => {
   })
 })
 
+describe('Week sheet on a phone', () => {
+  it('lets the keyboard reach and scroll the week inside the sheet', () => {
+    const real = window.matchMedia
+    window.matchMedia = ((q: string) => ({ ...real(q), matches: q.includes('max-width: 767px') })) as typeof window.matchMedia
+    try {
+      render(
+        <WeekSheet
+          open
+          onClose={vi.fn()}
+          title="Grade 7 B, week by week"
+          summary="44 periods a week."
+          todayTitle="Today, Wednesday 1 Poush"
+          classPeriods={PERIODS}
+          nowMinutes={NOW}
+          courses={[{ courseTitle: 'Science', staffName: 'Sita Gurung', periodsPerDay: [1, 2, 1] }]}
+          days={[{ label: 'Sun' }, { label: 'Mon' }, { label: 'Tue', isToday: true }]}
+        />,
+      )
+      expect(screen.getByRole('region', { name: 'Grade 7 B, week by week' })).toHaveAttribute('tabindex', '0')
+    } finally {
+      window.matchMedia = real
+    }
+  })
+})
+
 describe('Week course grid', () => {
   it('names every column header, with and without the teacher faces', async () => {
     for (const lite of [false, true]) {

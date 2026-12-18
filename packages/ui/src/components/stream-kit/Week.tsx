@@ -146,11 +146,12 @@ export function WeekSheet({ open, onClose, title, summary, todayTitle, classPeri
   const h3 = cn('mx-1 mt-0 mb-2 text-phone-footnote leading-4.5 font-semibold', muted)
   return (
     <Modal open={open} onClose={onClose} title={title} description={summary} presentation="auto" size="lg">
-      {/* The dialog keeps its title in view and scrolls the week under it; the phone sheet scrolls itself. */}
+      {/* The dialog keeps its title in view and scrolls the week under it; the phone sheet scrolls itself,
+          so the region takes focus on both for the keyboard to scroll it. */}
       <div
-        tabIndex={isPhone ? undefined : 0}
-        aria-label={isPhone ? undefined : title}
-        role={isPhone ? undefined : 'region'}
+        tabIndex={0}
+        aria-label={title}
+        role="region"
         className={cn(!isPhone && '-mx-6 -my-4 max-h-[68dvh] overflow-y-auto px-6 py-4', focusRingInset)}
       >
         <h3 className={h3}>{todayTitle}</h3>
