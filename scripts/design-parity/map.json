@@ -2461,7 +2461,8 @@
       "size": "few",
       "scenario": "finance-payments-receipt:default",
       "expect": "Ask to refund",
-      "note": "F-6: the review world serves the payment and its receipt (e2e/fixtures/finance-records.ts)."
+      "note": "F-6: the review world serves the payment and its receipt (e2e/fixtures/finance-records.ts).",
+      "school": "review"
     },
     "finance-payments-receipt--error": {
       "status": "mapped",
@@ -2481,7 +2482,8 @@
       "state": "error",
       "size": "few",
       "scenario": "finance-payments-receipt:error",
-      "note": "F-6: the receipt and payment reads answer 500; the shared error state."
+      "note": "F-6: the receipt and payment reads answer 500; the shared error state.",
+      "school": "review"
     },
     "finance-payments-receipt--loading": {
       "status": "mapped",
@@ -2502,7 +2504,8 @@
       "size": "few",
       "scenario": "finance-payments-receipt:loading",
       "score": false,
-      "note": "F-6: the receipt read held; the page draws its loading shape."
+      "note": "F-6: the receipt read held; the page draws its loading shape.",
+      "school": "review"
     },
     "finance-payments-refund--default": {
       "status": "mapped",
@@ -2527,7 +2530,8 @@
         "name": "^Refund payment"
       },
       "expect": "Void receipt",
-      "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered."
+      "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered.",
+      "school": "review"
     },
     "finance-accounts-statement--default": {
       "status": "mapped",
@@ -2548,7 +2552,8 @@
       "size": "few",
       "scenario": "finance-accounts-statement:default",
       "expect": "Open bills",
-      "note": "F-6: Aarav's account in the review world (e2e/fixtures/finance-records.ts): statement, open bills, family, the year's totals."
+      "note": "F-6: Aarav's account in the review world (e2e/fixtures/finance-records.ts): statement, open bills, family, the year's totals.",
+      "school": "review"
     },
     "finance-accounts-statement--error": {
       "status": "mapped",
@@ -2568,7 +2573,8 @@
       "state": "error",
       "size": "few",
       "scenario": "finance-accounts-statement:error",
-      "note": "F-6: the statement read answers 500; the balance at the top stays, the lines say they did not load."
+      "note": "F-6: the statement read answers 500; the balance at the top stays, the lines say they did not load.",
+      "school": "review"
     },
     "finance-accounts-statement--loading": {
       "status": "mapped",
@@ -2589,7 +2595,8 @@
       "size": "few",
       "scenario": "finance-accounts-statement:loading",
       "score": false,
-      "note": "F-6: the account read held; the page draws its loading shape."
+      "note": "F-6: the account read held; the page draws its loading shape.",
+      "school": "review"
     },
     "finance-accounts-credit-note--default": {
       "status": "mapped",
@@ -2614,7 +2621,8 @@
         "name": "^Credit note$"
       },
       "expect": "Open bills",
-      "note": "F-6: the principal opens Credit note on the account; the sheet issues directly. The accountant's \"Propose a credit note\" is not built: the API has no credit-note proposal (shared-types 0.127.0)."
+      "note": "F-6: the principal opens Credit note on the account; the sheet issues directly. The accountant's \"Propose a credit note\" is not built: the API has no credit-note proposal (shared-types 0.127.0).",
+      "school": "review"
     }
   }
 }
