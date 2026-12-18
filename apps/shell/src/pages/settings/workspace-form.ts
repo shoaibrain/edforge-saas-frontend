@@ -36,6 +36,18 @@ export const TIMEZONES = [
 ] as const
 /** Only what Finance can bill in: a school set to any other currency could never write a money row. */
 export const CURRENCIES = currencyEnum.options
+
+/**
+ * A school saved in a currency the list no longer offers (EUR before Finance's
+ * list) still reads its own currency: one extra option that cannot be picked.
+ */
+export function savedCurrencyOption(
+  saved: string | null | undefined,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): { value: string; label: string; description: string; disabled: true } | null {
+  if (!saved || (CURRENCIES as readonly string[]).includes(saved)) return null
+  return { value: saved, label: t(`workspace.page.currencies.${saved}`, { defaultValue: saved }), description: t('workspace.page.currencyNotOffered'), disabled: true }
+}
 export const CALENDARS = ['bikram_sambat', 'gregorian'] as const
 export const WEEK_STARTS = ['sunday', 'monday'] as const
 export const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
