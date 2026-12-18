@@ -7,21 +7,23 @@
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Upload, UserPlus, WifiOff } from 'lucide-react'
+import { ChevronLeft, Upload, UserPlus, WifiOff } from 'lucide-react'
 import {
   Button,
   DataTable,
+  TableBeside,
   PageHeader,
   PageShell,
   listQueryKey,
   useIsPhone,
   useListSelection,
   useTableUrlState,
+  useTableView,
   type ListSearch,
   type ListStateKind,
-  type TableView,
 } from '@edforge/ui'
 import { STUDENTS, TEACH, studentCounts, studentSheet, type Persona, type StudentRow } from './students-fixture'
+import { StudentQuickLook, StudentRecord } from './students-side'
 
 const PERSONAS: Persona[] = ['admin', 'principal', 'teacher', 'accountant']
 const STATES = ['default', 'cards', 'quicklook', 'record', 'selection', 'select-all', 'filtered', 'empty', 'loading', 'error', 'offline', 'big'] as const
@@ -66,10 +68,12 @@ export default function TableDevPage() {
   }, [state, acct, teacher, url])
 
   const matching = state === 'selection' && !acct ? counts.absent : url.narrowed ? rows.length : total
-  const selection = useListSelection({ pageIds: rows.map(sheet.rowId), total: matching, resetKey: JSON.stringify(listQueryKey(url.query)) })
+  const selecting = phone && (raw.selecting === '1' || state === 'selection' || state === 'select-all')
+  const setSelecting = (on: boolean) => go({ selecting: on ? '1' : undefined } as ListSearch)
+  const selection = useListSelection({ pageIds: rows.map(sheet.rowId), total: matching, phone: selecting, resetKey: JSON.stringify(listQueryKey(url.query)) })
   const picked = useRef(false)
   useEffect(() => {
-    if (picked.current || rows.length === 0 || phone) return
+    if (picked.current || rows.length === 0 || !selection.enabled) return
     if (state === 'selection') {
       picked.current = true
       for (const id of ['3', '4', '6']) selection.toggle(id, true)
@@ -82,9 +86,31 @@ export default function TableDevPage() {
 
   const tableState: ListStateKind | null =
     state === 'loading' ? 'loading' : state === 'error' ? 'error' : state === 'empty' ? 'empty' : rows.length === 0 ? 'filtered' : null
-  const view: TableView = raw.view === 'cards' || state === 'cards' ? 'cards' : 'list'
+  const [view, keepView] = useTableView('dev.students', raw.view === 'cards' || state === 'cards' ? 'cards' : raw.view === 'list' ? 'list' : undefined)
+  // The open row: `?open=` (a row tap), or the review's quick-look and record cases open Aarav.
+  // A phone has no quick look: a row tap pushes the record (DT-5).
+  const pane = state === 'record' || raw.side === 'pane' || (phone && typeof raw.open === 'string')
+  const openId = typeof raw.open === 'string' ? raw.open : state === 'record' || (state === 'quicklook' && !phone) ? '0' : undefined
+  const openRow = openId !== undefined ? STUDENTS.find((r) => String(r.i) === openId) : undefined
+  const setOpen = (row: StudentRow | undefined) => go({ open: row && String(row.i) !== openId ? String(row.i) : undefined } as ListSearch)
+  const closeOpen = () => {
+    const id = openId
+    go({ open: undefined, state: state === 'quicklook' || state === 'record' ? undefined : raw.state } as ListSearch)
+    if (id !== undefined) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
+  }
   const admit = persona === 'admin' || persona === 'principal'
   const sub = teacher ? 'Your 4 classes · 7 B, 8 A, 9 A and 10 A' : state === 'empty' ? 'Second term · no students yet' : `Second term · ${total.toLocaleString('en-IN')} students`
+
+  if (openRow && pane && phone)
+    return (
+      <PageShell as="div" className="flex flex-col gap-2">
+        <button type="button" onClick={closeOpen} className="-ms-1 inline-flex min-h-11 items-center gap-0.5 self-start text-base text-tint-ink">
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          Students
+        </button>
+        <StudentRecord row={openRow} persona={persona} />
+      </PageShell>
+    )
 
   return (
     <PageShell as="div" className="flex flex-col gap-4">
@@ -92,7 +118,11 @@ export default function TableDevPage() {
         title="Students"
         description={sub}
         actions={
-          admit ? (
+          phone && !admit ? (
+            <Button variant="ghost" onClick={() => setSelecting(!selecting)}>
+              {selecting ? 'Done' : 'Select'}
+            </Button>
+          ) : admit ? (
             <span className="flex gap-2">
               <Button variant="ghost"><Upload className="h-4 w-4" aria-hidden="true" />Import a spreadsheet</Button>
               <Button><UserPlus className="h-4 w-4" aria-hidden="true" />Admit a student</Button>
@@ -106,6 +136,18 @@ export default function TableDevPage() {
           No internet. Showing what was here at 10:40 AM. Changes wait on this device and send by themselves.
         </div>
       )}
+      <TableBeside
+        kind={pane ? 'pane' : 'quick'}
+        side={
+          openRow ? (
+            pane ? (
+              <StudentRecord row={openRow} persona={persona} />
+            ) : (
+              <StudentQuickLook row={openRow} persona={persona} onClose={closeOpen} onOpenRecord={() => go({ side: 'pane' } as ListSearch)} />
+            )
+          ) : undefined
+        }
+      >
       <DataTable
         sheet={sheet}
         rows={rows}
@@ -114,10 +156,15 @@ export default function TableDevPage() {
         total={total}
         matching={matching}
         selection={selection}
-        openId={state === 'quicklook' || state === 'record' ? '0' : undefined}
-        onOpen={() => undefined}
+        openId={openId}
+        onOpen={(row) => (row ? setOpen(row) : closeOpen())}
+        selecting={selecting}
+        onSelecting={setSelecting}
         view={view}
-        onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined })}
+        onView={(v) => {
+          keepView(v)
+          go({ view: undefined, state: state === 'cards' ? undefined : raw.state } as ListSearch)
+        }}
         state={tableState}
         onRetry={() => undefined}
         bulkNote={() =>
@@ -125,6 +172,7 @@ export default function TableDevPage() {
         }
         foot={`${total.toLocaleString('en-IN')} students. Rows draw as you scroll${state === 'big' ? ': 2,412 scroll like 40.' : '.'}`}
       />
+      </TableBeside>
     </PageShell>
   )
 }
