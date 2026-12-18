@@ -44,6 +44,7 @@ import {
   type FilterValue,
 } from '..'
 import { shellScroll } from '../../../hooks/useShellScroll'
+import { PHONE_QUERY } from '../../../hooks/useBreakpoint'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -217,15 +218,16 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(toolbar.className).not.toMatch(/\bbg-|ef-glass/)
   })
 
-  it('a phone on its side keeps the 44px back row and no glass bar (§6.8)', () => {
+  it('a phone on its side gets the same clear bar with "‹ {previous}" and the title below it', () => {
     setLandscapePhone()
     const { container } = render(
       <MobilePageFrame title="Class 7 B" back={{ label: 'Classes', href: '/c' }}>
         <p>rows</p>
       </MobilePageFrame>,
     )
-    expect(bar(container)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Classes' }).parentElement).toHaveClass('sticky', 'h-11')
+    const compact = bar(container)
+    expect(within(compact).getByRole('link', { name: 'Classes' })).toHaveClass('ef-glass-clear-control', 'h-9', 'rounded-full')
+    expect(screen.getByRole('heading', { level: 1, name: 'Class 7 B' })).toHaveClass('ef-display', 'text-phone-title2')
   })
 
   it('leaves tablet and desktop untouched', () => {
@@ -407,12 +409,12 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     expect(on).toHaveClass('h-11', 'rounded-[22px]', 'px-4', 'text-phone-subhead', 'font-medium', 'bg-[rgb(var(--tint-soft))]', 'shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]')
     expect(on.querySelector('svg')).not.toBeNull()
     const off = within(status).getByRole('checkbox', { name: 'Fee overdue' })
-    // Upright, the ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5);
-    // a phone on its side keeps the separator ring it always had.
+    // On a phone the ring is the spec's one hairline, --border-primary at 15 % (§3.1, F5);
+    // tablet and desktop keep the separator ring.
     expect(off).toHaveClass(
       'bg-[rgb(var(--background-secondary))]',
       'shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]',
-      'phone-portrait:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
+      'phone:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
     )
     expect(off.querySelector('svg')).toBeNull()
   })
@@ -580,19 +582,19 @@ describe('Today card variants (#756 §6.1, T1)', () => {
 // ---------------------------------------------------------------------------
 
 describe('AvatarStack (A-5)', () => {
-  it('overlaps faces and the remainder by 4px in phone portrait, so initials are never clipped; landscape keeps 10px', () => {
+  it('overlaps faces and the remainder by 4px on a phone, so initials are never clipped; tablet and desktop keep 10px', () => {
     render(<AvatarStack people={[{ name: 'Asha K.' }, { name: 'Bibek T.' }]} total={34} label="34 students" />)
     const stack = screen.getByRole('img', { name: '34 students' })
     const [first, second, rest] = Array.from(stack.children)
     expect(first.className).not.toMatch(/-ms-/)
-    expect(second).toHaveClass('phone-portrait:-ms-1', '-ms-2.5')
-    expect(rest).toHaveClass('phone-portrait:-ms-1', '-ms-2.5')
+    expect(second).toHaveClass('phone:-ms-1', '-ms-2.5')
+    expect(rest).toHaveClass('phone:-ms-1', '-ms-2.5')
     expect(rest).toHaveTextContent('+32')
   })
 })
 
 describe('rows and tiles (#756 §3.3)', () => {
-  it('a grouped list is radius 16 with 0.5px hairlines in phone portrait, and the shipped values elsewhere', () => {
+  it('a grouped list is radius 16 with 0.5px hairlines on a phone, and the shipped values elsewhere', () => {
     render(
       <GroupedList aria-label="Needs you">
         <ListRow title="2 classes haven’t taken attendance" icon={GraduationCap} iconTone="violet" href="/c" />
@@ -600,24 +602,24 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const list = screen.getByRole('list')
-    expect(list).toHaveClass('rounded-xl', 'phone-portrait:rounded-2xl', 'phone-portrait:divide-y-[0.5px]')
+    expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
     const [needs, person] = within(list).getAllByRole('link')
-    expect(needs).toHaveClass('min-h-12', 'phone-portrait:min-h-13', 'phone-portrait:px-3.5', 'py-2')
-    expect(person).toHaveClass('phone-portrait:min-h-14')
+    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-3.5', 'py-2')
+    expect(person).toHaveClass('phone:min-h-14')
     const chip = needs.querySelector('[data-tone="violet"]') as HTMLElement
     expect(chip).toHaveClass('h-7.5', 'w-7.5', 'rounded-lg', 'bg-[rgb(var(--crayon-violet))]', /* allow-hardcoded-color: the crayon chip's white icon */ 'text-white')
     expect(chip.querySelector('svg')).toHaveClass('h-4', 'w-4')
   })
 
-  it('a list section header is 13 / 600 in the secondary ink in phone portrait, and the shipped 12px tertiary elsewhere (L1, L4)', () => {
+  it('a list section header is the group-header style (13/18 semibold, secondary ink, sentence case) at every width (DL T-2, F-10)', () => {
     render(
       <GroupedList header="Grade 7 B · 34 students">
         <MobileCardRow title="Asha K." meta="Roll 1" href="/a" />
       </GroupedList>,
     )
     const header = screen.getByRole('heading', { name: 'Grade 7 B · 34 students' })
-    expect(header).toHaveClass('ef-hig-section-header', 'text-xs', 'text-[rgb(var(--text-tertiary))]', 'font-semibold', 'px-4', 'pb-1.5')
-    expect(header).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-secondary))]')
+    expect(header).toHaveClass('ef-hig-section-header', 'font-semibold', 'px-4', 'pb-1.5')
+    expect(header).not.toHaveClass('text-xs', 'text-[rgb(var(--text-tertiary))]')
   })
 
   it('a card row is 56 with a meta line in phone portrait and 52 without', () => {
@@ -628,9 +630,9 @@ describe('rows and tiles (#756 §3.3)', () => {
       </GroupedList>,
     )
     const [withMeta, without] = screen.getAllByRole('link')
-    expect(withMeta).toHaveClass('phone-portrait:min-h-14', 'phone-portrait:px-3.5')
-    expect(without).toHaveClass('phone-portrait:min-h-13')
-    expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone-portrait:text-phone-subhead')
+    expect(withMeta).toHaveClass('phone:min-h-14', 'phone:px-3.5')
+    expect(without).toHaveClass('phone:min-h-13')
+    expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone:text-phone-subhead')
   })
 
   it('a status pill is padding 4 9 and fully rounded in phone portrait', () => {
@@ -639,7 +641,7 @@ describe('rows and tiles (#756 §3.3)', () => {
         <ListRow title="7 B" status={{ tone: 'warning', label: 'Not taken' }} />
       </GroupedList>,
     )
-    expect(screen.getByText('Not taken')).toHaveClass('phone-portrait:rounded-full', 'phone-portrait:px-2.25', 'phone-portrait:py-1')
+    expect(screen.getByText('Not taken')).toHaveClass('phone:rounded-full', 'phone:px-2.25', 'phone:py-1')
   })
 
   it('a Needs you row keeps its title to one line with truncate; a name wraps by default (T-4)', () => {
@@ -653,8 +655,9 @@ describe('rows and tiles (#756 §3.3)', () => {
     expect(screen.getByText('Asha K.')).not.toHaveClass('truncate')
   })
 
-  it('keeps every #756 row size out of phone landscape (§6.8): no row class uses the phone: variant', () => {
+  it('on its side a phone takes the same #756 row sizes: the rows use the phone: variant, which matches there', () => {
     setLandscapePhone()
+    expect(window.matchMedia(PHONE_QUERY).matches).toBe(true)
     render(
       <GroupedList aria-label="Mixed">
         <ListRow title="7 B" subtitle="Grade 7" icon={GraduationCap} iconTone="violet" status={{ tone: 'warning', label: 'Not taken' }} href="/c" />
@@ -664,8 +667,8 @@ describe('rows and tiles (#756 §3.3)', () => {
     render(<AvatarStack people={[{ name: 'Asha K.' }, { name: 'Bibek T.' }]} total={34} label="34 students" />)
     const all = [screen.getByRole('list'), ...Array.from(document.body.querySelectorAll('*'))]
     const leaked = all.flatMap((el) => Array.from(el.classList).filter((c) => c.startsWith('phone:')))
-    expect(leaked).toEqual([])
-    expect(screen.getByRole('list')).toHaveClass('rounded-xl', 'divide-y')
+    expect(leaked).toEqual(expect.arrayContaining(['phone:-ms-1']))
+    expect(leaked.length).toBeGreaterThan(3)
   })
 
   it('an overview tile is min 128 high, padding 14, radius 20, and opens its place', () => {

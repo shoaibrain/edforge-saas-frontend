@@ -20,7 +20,7 @@ import { showErrorToast } from '@/components/RequestIdRef'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, ListRow, Modal, ModalFooter, StatusBadge, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { Button, GroupedList, ListRow, Modal, ModalFooter, StatusWord, isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { formatSchoolTime, localDigits, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -228,7 +228,7 @@ function ProfileGroups({ profile, loaded, onEdit }: { profile: UserResponseDto; 
             <span className="flex min-w-0 flex-col gap-0.5">
               <b className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 {shownName}
-                <StatusBadge tone="info">{t(`usersAccess.globalRole.${profile.globalRole}`)}</StatusBadge>
+                <StatusWord tone="info" label={t(`usersAccess.globalRole.${profile.globalRole}`)} />
               </b>
               <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{profile.email}</span>
               <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('account.page.memberSince', { date: format(profile.createdAt, 'long', { secondary: true }) })}</span>

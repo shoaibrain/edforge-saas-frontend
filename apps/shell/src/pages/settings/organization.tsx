@@ -15,7 +15,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, StatusBadge } from '@edforge/ui'
+import { Button, InlineAlert, StatusWord, useBreakpoint } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -25,7 +25,6 @@ import { serverErrorMessage } from '@/lib/settings/server-errors'
 import { monogramOf } from '@/lib/shell-people'
 import { groupSchools, type SchoolGroup as Group } from '@/lib/settings/organization'
 import { useOrganizationHierarchy, useStateEducationAgency } from '@/hooks/useEducationOrgs'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import type { SchoolRecord } from '@/services/tenant.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
@@ -38,8 +37,8 @@ import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSp
 import { PhoneOrganization } from './phone/PhoneOrganization'
 
 export default function OrganizationSettingsPage() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneOrganization /> : <DesktopOrganization />
+  const layout = useBreakpoint()
+  return layout === 'phone' ? <PhoneOrganization /> : <DesktopOrganization />
 }
 
 function DesktopOrganization() {
@@ -108,7 +107,7 @@ function DesktopOrganization() {
           <Link
             to="/settings/organization/schools/new"
             search={{ leaId: undefined }}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] no-underline hover:bg-[rgb(var(--action-primary-bg-hover))]"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))] no-underline hover:bg-[rgb(var(--tint-hover))]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('organization.page.newSchool')}
@@ -191,7 +190,7 @@ function DesktopOrganization() {
                       {!g.active && (
                         <>
                           {' '}
-                          <StatusBadge tone="neutral">{t('organization.page.statuses.inactive')}</StatusBadge>
+                          <StatusWord tone="neutral" label={t('organization.page.statuses.inactive')} />
                         </>
                       )}
                     </th>
@@ -234,7 +233,7 @@ function DesktopOrganization() {
                         </td>
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-[rgb(var(--text-secondary))]">{school?.code ?? '—'}</td>
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5">
-                          {school ? <StatusBadge tone={SCHOOL_STATUS_TONE[school.status] ?? 'neutral'}>{t(`organization.page.statuses.${school.status}`)}</StatusBadge> : '—'}
+                          {school ? <StatusWord tone={SCHOOL_STATUS_TONE[school.status] ?? 'neutral'} label={t(`organization.page.statuses.${school.status}`)} /> : '—'}
                         </td>
                         <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-right">
                           <button
