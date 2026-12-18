@@ -216,6 +216,34 @@ export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
   return groups
 }
 
+/** Finance's pages the sidebar adds under its four places (the kit's `more`): Fee setup, for those who set fees. */
+const MODULE_MORE: Record<DockModule, PlaceDef[]> = {
+  academics: [],
+  people: [],
+  finance: [
+    { id: 'finance:payment-plans', labelKey: 'paymentPlans', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'agreements' },
+    { id: 'finance:fee-setup', labelKey: 'feeSetup', href: '/finance/configuration/fee-structures', icon: CreditCard, glyph: 'fees', permission: BILLING_MANAGE, requiresActiveSchool: true, sidebarId: 'fee-structures' },
+  ],
+}
+
+const MODULE_GROUPS = new Map<DockModule, NavItemGroup[]>()
+
+/**
+ * A module's pages in the sidebar, opened in place under its place: the same
+ * four as the dock (Overview, then three), plus the kit's extra pages, so the
+ * dock and the sidebar never disagree. Each item keeps the module sidebar's id
+ * (`sidebarId`), so a Needs you count lands on the same page everywhere.
+ */
+export function moduleNavGroups(module: DockModule): NavItemGroup[] {
+  let groups = MODULE_GROUPS.get(module)
+  if (!groups) {
+    const defs = [...MODULE_PLACES[module], ...MODULE_MORE[module]]
+    groups = [{ id: `pages-${module}`, items: defs.map((d) => ({ ...toNavItem(d, true), id: d.sidebarId ?? d.id })) }]
+    MODULE_GROUPS.set(module, groups)
+  }
+  return groups
+}
+
 const DOCK_GROUPS = new Map<PhonePersona, NavItemGroup[]>()
 
 /**

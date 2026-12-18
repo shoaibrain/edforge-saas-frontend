@@ -260,7 +260,9 @@
     "staff": "Staff",
     "leave": "Leave",
     "attendance": "Attendance",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "paymentPlans": "Payment plans",
+    "feeSetup": "Fee setup"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",

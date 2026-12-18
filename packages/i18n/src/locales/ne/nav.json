@@ -260,7 +260,9 @@
     "staff": "कर्मचारी",
     "leave": "बिदा",
     "attendance": "हाजिरी",
-    "agreements": "सम्झौताहरू"
+    "agreements": "सम्झौताहरू",
+    "paymentPlans": "भुक्तानी योजना",
+    "feeSetup": "शुल्क सेटअप"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",
