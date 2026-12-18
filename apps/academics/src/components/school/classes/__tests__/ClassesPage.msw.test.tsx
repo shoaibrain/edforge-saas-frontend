@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { ReactNode } from 'react'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { http, HttpResponse } from 'msw'
 import type { SetupServerApi } from 'msw/node'
 import { initI18n } from '@edforge/i18n'
 import { getPageActions } from '@edforge/config/phone-chrome'
@@ -196,5 +197,16 @@ describe('Classes (AC-07) over the review school', () => {
     expect(screen.queryByRole('button', { name: /Add section/ })).not.toBeInTheDocument()
     actions[0].onPress()
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create' })
+  })
+
+  it.each([
+    ['answers {}', () => HttpResponse.json({})],
+    ['answers null rows', () => HttpResponse.json({ items: [null], hasMore: false })],
+  ])('the courses read %s: the classes still list, no error state (uat crash, #1420)', async (_, answer) => {
+    server.use(http.get('*/academics/courses', answer), ...academicsScenario('academics-classes-list:default'))
+    renderPage()
+    const table = await screen.findByRole('grid', { name: 'Classes' })
+    expect(within(table).getByText('7 B')).toBeInTheDocument()
+    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
   })
 })

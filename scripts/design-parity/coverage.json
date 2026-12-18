@@ -2034,7 +2034,7 @@
           "expectedScenario": "academics-classes-list:big",
           "scenario": null,
           "expectedCapture": "academics-classes-list--big",
-          "capture": null
+          "capture": "academics-classes-list--big"
         },
         {
           "state": "no-access",
