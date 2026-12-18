@@ -1,23 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react'
-import type {
-  ColumnFiltersState,
-  SortingState,
-  VisibilityState,
-} from '@tanstack/react-table'
-import type { DataTableDensity } from '../types'
 
 const STORAGE_PREFIX = 'dt:'
 const SCHEMA_VERSION = 1
 
 export interface PersistedTableState {
   v?: number
-  density?: DataTableDensity
-  columnVisibility?: VisibilityState
-  pageSize?: number
-  columnFilters?: ColumnFiltersState
-  sorting?: SortingState
-  /** Persisted search text (the table's global filter). Optional; back-compat. */
+  /** The table's search text. */
   globalFilter?: string
+  [key: string]: unknown
 }
 
 function readKey(tableId: string): PersistedTableState | null {
@@ -60,62 +49,4 @@ export function readPersistedTableState(
 export function writePersistedTableState(tableId: string, value: PersistedTableState): void {
   if (!tableId) return
   writeKey(tableId, value)
-}
-
-/**
- * Debounced writer hook. Whenever `value` changes the hook schedules a single
- * write on the next animation frame, coalescing rapid bursts (e.g. typing in
- * the search box). No-op when `tableId` is falsy.
- */
-export function usePersistTableState(
-  tableId: string | undefined,
-  value: PersistedTableState
-): void {
-  const frameRef = useRef<number | null>(null)
-
-  // We stringify once per render so dependency comparison is cheap and stable.
-  const serialized = JSON.stringify(value)
-
-  useEffect(() => {
-    if (!tableId) return
-    if (typeof window === 'undefined') return
-    if (frameRef.current !== null) {
-      window.cancelAnimationFrame(frameRef.current)
-    }
-    frameRef.current = window.requestAnimationFrame(() => {
-      frameRef.current = null
-      writeKey(tableId, JSON.parse(serialized) as PersistedTableState)
-    })
-    return () => {
-      if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current)
-        frameRef.current = null
-      }
-    }
-  }, [tableId, serialized])
-}
-
-/** Imperative clear — exposed for tests / dev tools. */
-export function clearPersistedTableState(tableId: string): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.removeItem(STORAGE_PREFIX + tableId)
-  } catch {
-    // no-op
-  }
-}
-
-/** Helper: a memoised setter you can pass to the resolved table density. */
-export function useDensitySetter(
-  tableId: string | undefined,
-  setDensity: (d: DataTableDensity) => void
-): (d: DataTableDensity) => void {
-  return useCallback(
-    (d) => {
-      setDensity(d)
-      // The shared persistence effect picks it up; nothing to do here.
-      void tableId
-    },
-    [tableId, setDensity]
-  )
 }

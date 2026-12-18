@@ -21,7 +21,7 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { StaffAvatar } from '../components/people-ui/StaffAvatar'
 import { useIsSchoolLead } from '@edforge/abac'
-import { Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn, usePageActions } from '@edforge/ui'
+import { ErrorState, Flag, InlineAlert, ListToolbar, NoAccess, PageHero, PillSelect, PulseBand, PulseSection, cn, usePageActions } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
@@ -54,6 +54,7 @@ import { SERIES_FILL } from '../components/people-ui/tones'
 import { SeriesBar, TileButton } from '../components/people-ui/kit'
 import { useIsPhone } from '@edforge/ui'
 import { PhoneLeave } from './phone/PhoneLeave'
+import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
 
 const CHIP = 'inline-flex h-8 touch:h-11 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -125,10 +126,7 @@ function DesktopLeave() {
   if (!schoolId) return null
   if (!isLead) {
     return (
-      <div className="p-6">
-        <PageHero variant="page" title={t('leaveBoard.title')} />
-        <InlineAlert variant="info">{t('leaveBoard.leadsOnly')}</InlineAlert>
-      </div>
+      <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
     )
   }
 
@@ -161,13 +159,9 @@ function DesktopLeave() {
         menu={canDecideLeave && <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>}
       />
       {leaveQuery.isError && (
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {t('leaveBoard.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void leaveQuery.refetch()}>{t('staffList.retry')}</button>
-          </span>
-        </InlineAlert>
+        <ErrorState size="inline" title={t('leaveBoard.error')} onRetry={() => void leaveQuery.refetch()} />
       )}
+      <OfflineFresh asOf={leaveQuery.asOf} />
       {leaveQuery.truncated && <InlineAlert variant="warning">{t('leaveBoard.truncated')}</InlineAlert>}
 
       <PulseBand

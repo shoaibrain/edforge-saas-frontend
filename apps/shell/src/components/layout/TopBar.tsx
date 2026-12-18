@@ -184,6 +184,18 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
     ) : undefined
   if (chrome?.chrome === 'pushed') return null
 
+  // A task's done step is a pushed screen the shell draws: "‹ Students", you, and the task's name.
+  if (chrome?.taskDone) {
+    return (
+      <>
+        <PhoneBar title={chrome.title} titled={titled} back={chrome.pageBack} trailing={<YouButton />} />
+        <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-2">
+          <LargeTitle title={chrome.title} />
+        </header>
+      </>
+    )
+  }
+
   if (rootTitle !== null) {
     return (
       <>
@@ -222,7 +234,7 @@ function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefined {
   const persona = phonePersona(user, schoolId)
   const parent = pushedFor(pathname, persona)
   const goBack = useGoBack(parent)
-  const own = chrome?.chrome === 'pushed' ? chrome.pageBack : undefined
+  const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
   if (!parent) return undefined
   const place = placeAt(parent, persona)

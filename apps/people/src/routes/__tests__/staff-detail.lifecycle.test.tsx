@@ -232,7 +232,7 @@ describe('staff profile lifecycle', () => {
     admin.value = false
     const view = renderPage()
     expect(await screen.findAllByText('Staff Unique ID')).not.toHaveLength(0)
-    expect(screen.queryByRole('button', { name: /Request Leave/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Record leave/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Show sensitive details/ })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('button', { name: /Add Credential/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add Training/ })).not.toBeInTheDocument()
@@ -240,7 +240,7 @@ describe('staff profile lifecycle', () => {
 
     admin.value = true
     renderPage()
-    expect(await screen.findByRole('button', { name: /Request Leave/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Record leave/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Show sensitive details/ })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: /Add Credential/ })).toBeInTheDocument()
   })

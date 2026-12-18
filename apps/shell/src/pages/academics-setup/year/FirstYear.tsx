@@ -28,7 +28,7 @@ import {
   MonthRibbon,
   OptionCardGroup,
   Skeleton,
-  StatusBadge,
+  StatusWord,
   SummaryRail,
   SummaryRecord,
   Switch,
@@ -192,7 +192,7 @@ function DeskFirstYear({ props, form, outcome }: { props: FirstYearProps; form: 
       </button>
       <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
         {k('title')}
-        <StatusBadge tone="neutral">{k('newChip')}</StatusBadge>
+        <StatusWord tone="neutral" label={k('newChip')} />
       </h1>
       <p className="mt-1 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{k('lede')}</p>
 
@@ -359,7 +359,7 @@ function HolidaysStep({ form }: { form: Form }) {
       {draft.useSeed && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone={seed.source.status === 'confirmed' ? 'success' : 'warning'}>{t(`year.publicHolidays.status.${seed.source.status}`)}</StatusBadge>
+            <StatusWord tone={seed.source.status === 'confirmed' ? 'success' : 'warning'} label={t(`year.publicHolidays.status.${seed.source.status}`)} />
             {seeds.data?.appliedFallback === 'country' && <span className="text-sm text-[rgb(var(--text-secondary))]">{k('holidays.country')}</span>}
           </div>
           <div role="group" aria-label={k('holidays.label')} className="flex flex-wrap gap-2">
@@ -376,7 +376,7 @@ function HolidaysStep({ form }: { form: Form }) {
                   className={cn(
                     'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold',
                     on
-                      ? 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+                      ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
                       : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
                     c.tooLong && 'cursor-not-allowed opacity-60',
                   )}
@@ -425,7 +425,7 @@ function WeekChips({ form, language }: { form: Form; language: string }) {
             className={cn(
               'inline-flex min-h-11 min-w-14 items-center justify-center rounded-full border px-3 text-sm font-semibold',
               on
-                ? 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+                ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
                 : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
             )}
           >
@@ -475,7 +475,7 @@ function Rail({ props, form }: { props: FirstYearProps; form: Form }) {
       hero={
         <span
           aria-hidden="true"
-          className="grid h-15 w-15 flex-none place-items-center rounded-2xl bg-[linear-gradient(135deg,rgb(var(--crayon-violet)),rgb(var(--area-academics)))] text-[rgb(var(--text-inverted))] shadow-[0_6px_16px_rgb(var(--area-academics)/0.35)]"
+          className="grid h-15 w-15 flex-none place-items-center rounded-2xl bg-[linear-gradient(135deg,rgb(var(--area-academics-mark)),rgb(var(--area-academics)))] text-[rgb(var(--text-inverted))] shadow-[0_6px_16px_rgb(var(--area-academics)/0.35)]"
         >
           <CalendarDays className="h-8 w-8" strokeWidth={2} />
         </span>
@@ -485,15 +485,15 @@ function Rail({ props, form }: { props: FirstYearProps; form: Form }) {
       preview={
         <>
           <span className="flex flex-wrap gap-1.5">
-            <StatusBadge tone="neutral">{k('rail.planning')}</StatusBadge>
-            {!hasCurrent && <StatusBadge tone="success">{k('rail.current')}</StatusBadge>}
+            <StatusWord tone="neutral" label={k('rail.planning')} />
+            {!hasCurrent && <StatusWord tone="success" label={k('rail.current')} />}
           </span>
           {datesOk && (
             <IconRow icon={<CalendarDays className="h-4 w-4" />} tone="bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]">
               {rangeText(draft.start, draft.end, calendar, language)}
             </IconRow>
           )}
-          <IconRow icon={<LayoutGrid className="h-4 w-4" />} tone="bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]">
+          <IconRow icon={<LayoutGrid className="h-4 w-4" />} tone="bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]">
             {terms.length ? k('rail.terms', { count: terms.length, n: n(terms.length) }) : k('rail.noTerms')}
           </IconRow>
           <IconRow icon={<PartyPopper className="h-4 w-4" />} tone="bg-[rgb(var(--cal-holiday-bg))] text-[rgb(var(--cal-holiday-fg))]">
