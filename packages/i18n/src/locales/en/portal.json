@@ -45,7 +45,6 @@
     "childFees": "{{name}}'s Fees",
     "familyOverview": "Family Overview"
   },
-
   "stats": {
     "gpa": "GPA",
     "attendanceRate": "Attendance",
@@ -61,7 +60,6 @@
     "lateDays": "Late",
     "excusedDays": "Excused"
   },
-
   "status": {
     "present": "Present",
     "absent": "Absent",
@@ -76,7 +74,6 @@
     "inProgress": "In Progress",
     "notGraded": "Not graded yet"
   },
-
   "grades": {
     "cumulativeGpa": "Cumulative GPA",
     "termGpa": "Term GPA",
@@ -90,7 +87,6 @@
     "noGradesYet": "No grades recorded yet. They will appear here as your teachers enter them.",
     "categoryWeights": "Category Weights"
   },
-
   "attendance": {
     "yearToDate": "Year to Date",
     "recentRecords": "Recent Records",
@@ -102,7 +98,6 @@
     "holidayUpcoming": "Holiday coming up on {{date}}",
     "goal": "{{rate}}% goal"
   },
-
   "schedule": {
     "today": "Today",
     "thisWeek": "This Week",
@@ -130,7 +125,6 @@
       "class_periods": "Class period times"
     }
   },
-
   "fees": {
     "yearOnOneLine": "The year on one line",
     "invoices": "Invoices",
@@ -141,7 +135,6 @@
     "daysUntilDue": "{{count}} days",
     "receipt": "Receipt"
   },
-
   "home": {
     "greeting": "Hi, {{name}}.",
     "todayFor": "Today for {{name}}",
@@ -149,11 +142,100 @@
     "viewAll": "View all",
     "noAssignmentsThisWeek": "No assignments this week."
   },
-
   "empty": {
     "noData": "Nothing to show here yet.",
     "selectChild": "Select a child to view their information.",
     "errorRetry": "Something went wrong. Please try again.",
     "retry": "Retry"
+  },
+  "leave": {
+    "pageTitle": "{{name}}’s leave",
+    "back": "Today",
+    "off": "The school doesn’t take leave requests in EdForge. Tell {{name}}’s class teacher the way you usually do.",
+    "tryAgain": "Try again",
+    "emptyTitle": "No leave asked for {{name}} yet",
+    "emptyBody": "When {{name}} needs to miss school, ask here. The class teacher decides, and the answer shows on this page.",
+    "lead_one": "{{name}} has been away {{n}} school day this term, on approved leave.",
+    "lead_other": "{{name}} has been away {{n}} school days this term, on approved leave.",
+    "leadNone": "{{name}} hasn’t been away on leave this term.",
+    "comingUp": "Coming up",
+    "earlier": "Earlier",
+    "rowSub_one": "{{n}} school day",
+    "rowSub_other": "{{n}} school days",
+    "askButton": "Ask for leave",
+    "askDays_one": "Ask for {{n}} school day",
+    "askDays_other": "Ask for {{n}} school days",
+    "askTitle": "Ask for leave",
+    "kind": "What kind of leave",
+    "kinds": {
+      "sick": "Sick",
+      "family": "Family",
+      "travel": "Travel",
+      "other": "Other"
+    },
+    "days": "Which days",
+    "pickDays": "Press the first day, then the last.",
+    "range": "{{from}} to {{to}}",
+    "schoolDays_one": "{{n}} school day.",
+    "schoolDays_other": "{{n}} school days.",
+    "notCountedLine": "{{days}}, so they aren’t counted.",
+    "closedNamed": "{{day}} is {{name}}",
+    "closedWeekly": "{{day}} the school is closed",
+    "and": " and ",
+    "reason": "A few words for the class teacher",
+    "reasonWho": "Only your family, the class teacher and the school’s leaders see this.",
+    "decides": "{{name}}’s class teacher decides.",
+    "answerHere": "The answer shows here.",
+    "honest": "If it’s approved, the class teacher marks {{name}} excused in attendance on those days.",
+    "offline": "No internet. It’s saved on this device and sends itself when you’re back online.",
+    "calendarLabel": "{{month}}, the school calendar",
+    "schoolClosed": "school closed",
+    "notCounted": "not counted",
+    "asked": "asked",
+    "pastLimit": "past the 31-day limit",
+    "sent_one": "Asked for {{n}} school day. {{name}}’s class teacher decides.",
+    "sent_other": "Asked for {{n}} school days. {{name}}’s class teacher decides.",
+    "queued": "Saved on this device. It sends itself when you’re back online.",
+    "queuedLabel": "{{name}}’s leave",
+    "detailTitle": "{{name}}’s leave",
+    "detailHead_one": "{{kind}} leave, {{n}} school day",
+    "detailHead_other": "{{kind}} leave, {{n}} school days",
+    "approvedBy": "The class teacher approved it",
+    "rejectedBy": "The class teacher didn’t approve it",
+    "honestApproved": "Approved leave doesn’t mark attendance by itself. On those days the class teacher sees {{name}} is on leave and marks {{name}} excused.",
+    "honestRejected": "{{name}} is expected at school on those days. They are free to ask again.",
+    "honestPending": "Waiting for the class teacher. The answer shows here.",
+    "yourReason": "Your reason",
+    "askAgain": "Ask again",
+    "cancelLeave": "Cancel this leave",
+    "cancelTitle": "Cancel {{name}}’s leave?",
+    "cancelBody": "{{range}}. The class teacher sees it’s cancelled, and {{name}} is expected at school those days.",
+    "cancelConfirm": "Cancel leave",
+    "keep": "Keep leave",
+    "cancelled": "{{name}}’s leave is cancelled.",
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Not approved",
+      "cancelled": "Cancelled"
+    },
+    "errors": {
+      "kind": "Choose what kind of leave it is.",
+      "days": "Choose the days on the calendar.",
+      "reason": "Write a few words for the class teacher.",
+      "tooLong": "Leave can cover at most 31 days, and this is {{days}}. End it on {{last}} or earlier, and ask again for the rest after it’s decided.",
+      "tooEarly": "Leave can start no earlier than {{first}}. Talk to the class teacher about days before that.",
+      "tooLate": "Leave can be asked up to {{last}}. Ask for later days nearer the time.",
+      "noSchoolDays": "The school is closed on every one of these days, so there’s nothing to ask for.",
+      "overlaps": "There’s already leave asked or approved on some of these days. Open it below to see it.",
+      "dates": "The school can’t take these dates. Choose days within the next six months.",
+      "notAllowed": "This account can’t ask for leave for this child. Ask the school office.",
+      "send": "Couldn’t send the ask. It’s still here; try again.",
+      "changed": "Someone changed this leave meanwhile. Here’s the latest; try again.",
+      "taken": "This leave has already ended. Ask the school to change it.",
+      "cancel": "Couldn’t cancel the leave. Try again."
+    },
+    "todayRow": "{{name}}’s leave",
+    "todayRowSub": "Ask for a day away, or see what the school decided"
   }
 }

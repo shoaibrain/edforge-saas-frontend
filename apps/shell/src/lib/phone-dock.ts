@@ -82,6 +82,8 @@ const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/academics\/setup(\/|$)/, '/academics'],
   [/^\/finance\/configuration(\/|$)/, '/finance'],
   [/^\/people\/(access|roles)(\/|$)/, '/people'],
+  // A family's own screens open pushed from their Today.
+  [/^\/parent-portal\/leave(\/|$)/, '/parent-portal'],
 ]
 
 /** The parent a pushed screen goes back to when there is no history; null when the route is not pushed. */

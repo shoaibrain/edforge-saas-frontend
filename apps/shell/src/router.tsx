@@ -100,6 +100,7 @@ const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-por
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
+const ParentLeavePage = lazyRouteComponent(() => import('./pages/parent-portal/leave/ParentLeavePage'))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
@@ -833,6 +834,13 @@ const parentPortalScheduleRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
+const parentPortalLeaveRoute = createRoute({
+  getParentRoute: () => parentPortalRoute,
+  path: '/leave',
+  component: ParentLeavePage,
+  errorComponent: RouteErrorBoundary,
+})
+
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
@@ -947,6 +955,7 @@ const routeTree = rootRoute.addChildren([
       parentPortalAttendanceRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,
+      parentPortalLeaveRoute,
     ]),
   ]),
 ])
