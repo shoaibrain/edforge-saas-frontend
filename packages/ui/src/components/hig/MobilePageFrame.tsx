@@ -37,6 +37,7 @@ import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 import { TopBar } from './TopBar'
+import { usePageActions, type BarAction } from './BarActions'
 import { Button } from '../Button'
 import { ErrorState } from '../states/ErrorState'
 import { useHigLabels } from './labels'
@@ -114,6 +115,13 @@ export interface MobilePageFrameProps {
    * one filled button for the shell's task bar. Published; the frame draws none.
    */
   task?: PhoneChromeTask
+  /**
+   * Root screens: the actions the shell's top bar carries (FS-7, kit `.pact`):
+   * on a phone at the bar's end, on a tablet in the hand in the head once the
+   * title is under it. Published on every device (`usePageActions`); the frame
+   * draws none, and on a phone `trailing` steps aside for them.
+   */
+  barActions?: BarAction[]
   /** Tablet/desktop only: the existing header (PageHeader, PageHero, …). */
   desktopHeader?: ReactNode
   className?: string
@@ -205,7 +213,7 @@ export function MobilePageFrame({
   subtitle,
   back,
   leading,
-  trailing,
+  trailing: trailingProp,
   accessory,
   bottomBar,
   state = 'ready',
@@ -214,6 +222,7 @@ export function MobilePageFrame({
   primaryAction,
   secondaryAction,
   task,
+  barActions,
   desktopHeader,
   className,
   children,
@@ -229,6 +238,8 @@ export function MobilePageFrame({
   const root = chrome === 'root'
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
+  const actionsInBar = usePageActions(pushed ? null : barActions)
+  const trailing = actionsInBar && isPhone ? undefined : trailingProp
   usePublishedChrome(
     // A tablet in the hand publishes only a task, for the shell's task bar.
     (isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)) || (taskBar && task !== undefined)
