@@ -7,7 +7,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   getCourseCodeAvailability,
   getCourseImpact,
-  getCourseUsage,
   getGradeLevelRules,
   validateCourse,
 } from '../services/academics.service'
@@ -18,7 +17,6 @@ const courseRuleKeys = {
   validate: (body: ValidateCourseRequest | null) => [...courseRuleKeys.all, 'validate', body] as const,
   code: (schoolId: string, code: string) => [...courseRuleKeys.all, 'code', schoolId, code] as const,
   impact: (courseId: string, schoolId: string) => [...courseRuleKeys.all, 'impact', courseId, schoolId] as const,
-  usage: (schoolId: string, yearId: string) => [...courseRuleKeys.all, 'usage', schoolId, yearId] as const,
   gradeLevelRules: (schoolId: string) => [...courseRuleKeys.all, 'gradeLevelRules', schoolId] as const,
 }
 
@@ -49,16 +47,6 @@ export function useCourseImpact(courseId: string, schoolId: string, enabled = tr
     queryKey: courseRuleKeys.impact(courseId, schoolId),
     queryFn: () => getCourseImpact(courseId, schoolId),
     enabled: enabled && !!courseId && !!schoolId,
-    retry: false,
-  })
-}
-
-export function useCourseUsage(schoolId: string, yearId: string | undefined) {
-  return useQuery({
-    queryKey: courseRuleKeys.usage(schoolId, yearId ?? ''),
-    queryFn: () => getCourseUsage(schoolId, yearId as string),
-    enabled: !!schoolId && !!yearId,
-    staleTime: 2 * 60 * 1000,
     retry: false,
   })
 }

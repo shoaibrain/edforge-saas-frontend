@@ -37,21 +37,6 @@ export type SubjectGroup =
   | 'pre_primary'
   | 'unclassified'
 
-/** Catalog order of the groups. */
-export const SUBJECT_GROUPS: readonly SubjectGroup[] = [
-  'mathematics',
-  'nepali',
-  'english',
-  'social_studies',
-  'science',
-  'eph',
-  'hpca',
-  'local',
-  'optional',
-  'pre_primary',
-  'unclassified',
-]
-
 const GROUP_OF_SUBJECT: Record<string, SubjectGroup> = {
   mathematics: 'mathematics',
   nepali: 'nepali',
@@ -215,25 +200,6 @@ export function courseFacts<C extends CurriculumCourse>(courses: readonly C[], s
   })
 }
 
-/** How many courses fail each check. */
-export function checkCounts(facts: readonly CourseFacts[]): Record<CourseCheck, number> {
-  const counts: Record<CourseCheck, number> = { no_subject: 0, outside_grades: 0, duplicate: 0, test: 0 }
-  for (const f of facts) for (const c of f.checks) counts[c]++
-  return counts
-}
-
-/** Courses per band, a course across bands counted in each. */
-export function bandCounts(facts: readonly CourseFacts[]): Record<GradeBand, number> {
-  const counts = Object.fromEntries(GRADE_BANDS.map((b) => [b, 0])) as Record<GradeBand, number>
-  for (const f of facts) for (const b of f.bands) counts[b]++
-  return counts
-}
-
-/** Facts grouped in catalog order, empty groups left out. */
-export function groupFacts<F extends CourseFacts>(facts: readonly F[]): { group: SubjectGroup; facts: F[] }[] {
-  return SUBJECT_GROUPS.map((group) => ({ group, facts: facts.filter((f) => f.group === group) })).filter((g) => g.facts.length > 0)
-}
-
 // ---------------------------------------------------------------------------
 // Grade map
 // ---------------------------------------------------------------------------
@@ -332,91 +298,8 @@ export function gradeRows(
 }
 
 // ---------------------------------------------------------------------------
-// Courses tab
+// Reporting lines
 // ---------------------------------------------------------------------------
-
-export type CourseStatus = 'active' | 'inactive' | 'all'
-export type CourseSort = 'subject' | 'attention' | 'taught' | 'name'
-
-export interface CourseFilter {
-  query?: string
-  group?: SubjectGroup | null
-  grade?: string | null
-  requirement?: Requirement | null
-  status?: CourseStatus
-  band?: GradeBand | null
-  check?: CourseCheck | null
-}
-
-/**
- * Courses matching every filter. `skip` leaves one filter out, so the band
- * chips can count what each band would show with the other filters applied.
- */
-export function filterFacts<F extends CourseFacts>(facts: readonly F[], f: CourseFilter, skip?: keyof CourseFilter): F[] {
-  const q = skip === 'query' ? '' : (f.query ?? '').trim().toLowerCase()
-  const status = skip === 'status' ? 'all' : f.status ?? 'active'
-  return facts.filter((x) => {
-    const c = x.course
-    if (status === 'active' && c.isActive === false) return false
-    if (status === 'inactive' && c.isActive !== false) return false
-    if (q && ![c.courseName, c.courseCode ?? '', c.academicSubject ?? ''].some((s) => s.toLowerCase().replace(/_/g, ' ').includes(q))) return false
-    if (skip !== 'group' && f.group && x.group !== f.group) return false
-    if (skip !== 'grade' && f.grade && !(c.gradeLevels ?? []).includes(f.grade)) return false
-    if (skip !== 'requirement' && f.requirement && x.requirement !== f.requirement) return false
-    if (skip !== 'band' && f.band && !x.bands.includes(f.band)) return false
-    if (skip !== 'check' && f.check && !x.checks.includes(f.check)) return false
-    return true
-  })
-}
-
-function firstGradeRank(x: CourseFacts): number {
-  const ranks = (x.course.gradeLevels ?? []).map((g) => {
-    const band = gradeBand(g)
-    if (band === 'pre') return 0
-    return gradeNumber(g) ?? 99
-  })
-  return ranks.length ? Math.min(...ranks) : 99
-}
-
-export function sortFacts<F extends CourseFacts>(facts: readonly F[], sort: CourseSort, usage: ReadonlyMap<string, { students: number }>): F[] {
-  const byName = (a: CourseFacts, b: CourseFacts) => a.course.courseName.localeCompare(b.course.courseName)
-  const byGrade = (a: CourseFacts, b: CourseFacts) => firstGradeRank(a) - firstGradeRank(b) || byName(a, b)
-  const list = [...facts]
-  if (sort === 'name') return list.sort(byName)
-  if (sort === 'attention') return list.sort((a, b) => b.checks.length - a.checks.length || byGrade(a, b))
-  if (sort === 'taught') return list.sort((a, b) => (usage.get(b.course.courseId)?.students ?? 0) - (usage.get(a.course.courseId)?.students ?? 0) || byGrade(a, b))
-  return list.sort(byGrade)
-}
-
-/** Grades with at least one active course, out of the school's grades. */
-export function gradeCoverage(schoolGrades: readonly string[], facts: readonly CourseFacts[]): { covered: number; total: number; uncovered: string[] } {
-  const taught = new Set(facts.filter((x) => x.course.isActive !== false).flatMap((x) => x.course.gradeLevels ?? []))
-  const uncovered = schoolGrades.filter((g) => !taught.has(g))
-  return { covered: schoolGrades.length - uncovered.length, total: schoolGrades.length, uncovered }
-}
-
-export type ListGroup = 'subject' | 'band' | 'requirement' | 'none'
-
-export interface FactGroup<F extends CourseFacts> {
-  key: string
-  kind: ListGroup
-  value: SubjectGroup | GradeBand | Requirement | null
-  facts: F[]
-}
-
-const REQUIREMENT_ORDER: readonly Requirement[] = ['compulsory', 'optional', 'school_added']
-
-/** The list's groups. By band, a course that spans bands sits under each; a course with no band goes last. */
-export function groupFactsBy<F extends CourseFacts>(facts: readonly F[], by: ListGroup): FactGroup<F>[] {
-  if (by === 'none') return facts.length ? [{ key: 'all', kind: 'none', value: null, facts: [...facts] }] : []
-  if (by === 'subject') return groupFacts(facts).map((g) => ({ key: g.group, kind: 'subject', value: g.group, facts: g.facts }))
-  if (by === 'requirement') {
-    return REQUIREMENT_ORDER.map((r) => ({ key: r, kind: 'requirement' as const, value: r, facts: facts.filter((x) => x.requirement === r) })).filter((g) => g.facts.length > 0)
-  }
-  const groups: FactGroup<F>[] = GRADE_BANDS.map((b) => ({ key: b, kind: 'band' as const, value: b, facts: facts.filter((x) => x.bands.includes(b)) }))
-  groups.push({ key: 'none', kind: 'band', value: null, facts: facts.filter((x) => x.bands.length === 0) })
-  return groups.filter((g) => g.facts.length > 0)
-}
 
 export type ReportingLine = 'reporting_band' | 'as_ecd' | 'as_ppc' | 'basic' | 'secondary'
 

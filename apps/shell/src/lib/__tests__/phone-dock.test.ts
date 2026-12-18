@@ -36,7 +36,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['principal', '/academics/classrooms', 'academics:classes'],
     ['admin', '/academics/exams', 'academics:exams'],
     ['admin', '/academics/exams/exam-1', 'academics:exams'],
-    ['admin', '/academics/curriculum', 'academics:overview'],
     ['principal', '/academics/curriculum/grade-5', 'academics:overview'],
   ] as const)('%s at %s: Level 2 Academics, %s active', (persona, path, active) => {
     const model = dock(path, persona) as Level<'module'>
@@ -118,6 +117,8 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/settings', '/home'],
     ['admin', '/settings/security', '/settings'],
     ['admin', '/academics/setup/day', '/academics'],
+    ['admin', '/academics/curriculum', '/academics'],
+    ['teacher', '/academics/curriculum', '/academics'],
     ['principal', '/academics/setup/year', '/academics'],
     ['admin', '/finance/configuration/fee-structures', '/finance'],
     ['accountant', '/finance/configuration', '/finance'],
@@ -151,7 +152,6 @@ describe('deriveDock rules', () => {
 
   it('a module route outside its four places makes Overview active', () => {
     for (const [path, overview] of [
-      ['/academics/curriculum', 'academics:overview'],
       ['/academics/timetable', 'academics:overview'],
       ['/academics/subjects', 'academics:overview'],
       ['/finance/fee-structures', 'finance:overview'],

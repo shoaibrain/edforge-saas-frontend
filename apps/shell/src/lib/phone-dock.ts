@@ -92,6 +92,8 @@ export function pushedParent(pathname: string): string | null {
   if (classroom && classroom[1] !== 'create') return '/academics/classrooms'
   // A student's record (AC-04): its Call sits in the dock.
   if (/^\/academics\/students\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)) return '/academics/students'
+  // Curriculum opens pushed from the Academics overview, its actions in the dock (AC-14).
+  if (path === '/academics/curriculum') return '/academics'
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null

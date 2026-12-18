@@ -98,6 +98,8 @@ interface ReadOptions {
   attendanceSaved?: boolean
   recordStudent?: 'review'
   cards?: 'draft' | 'published'
+  /** The sections list answers as the API does without a filter: every section of the year, register and subject. */
+  allSections?: boolean
 }
 
 function contextHandlers(school: ReviewSchool): HttpHandler[] {
@@ -169,7 +171,7 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
       const url = new URL(request.url)
       const subject = url.searchParams.get('keepsDailyRegister') === 'false'
       const teacherId = url.searchParams.get('teacherId')
-      const rows = subject ? subjectSectionDtos(school) : sectionRows
+      const rows = subject ? subjectSectionDtos(school) : o.allSections ? [...sectionRows, ...subjectSectionDtos(school)] : sectionRows
       return HttpResponse.json(page(teacherId ? rows.filter((s) => s.primaryTeacherId === teacherId) : rows, url, 200))
     }),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
@@ -486,7 +488,11 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
     custom: { published: () => readHandlers(REVIEW_SCHOOL, { cards: 'published' }), empty: () => readHandlers(REVIEW_SCHOOL, { cards: undefined }) },
     note: 'Unit test 2, Grade 8: 36 cards, Mathematics missing for the seventh student. The 6:00 PM family notice is not served.',
   },
-  'academics-curriculum-courses': { states: ['default', 'empty', 'loading', 'error', 'offline'] },
+  'academics-curriculum-courses': {
+    states: ['default', 'empty', 'loading', 'error', 'offline'],
+    reads: { allSections: true },
+    note: 'The CDC 2083 framework line and Copy from last year are not served: courses carry curriculumRef (CDC_NCF_2076) and there is no course copy endpoint.',
+  },
   'academics-library-desk': {
     states: ['default', 'empty', 'loading', 'error', 'no-access'],
     pending: Object.fromEntries(['default', 'empty', 'loading', 'error', 'no-access'].map((s) => [s, NO_LIBRARY])),

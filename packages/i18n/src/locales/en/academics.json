@@ -7603,5 +7603,78 @@
       "emergency": "Emergency contact",
       "emergencyLine": "{{relation}} · {{phone}}"
     }
+  },
+  "curriculum": {
+    "title": "Curriculum",
+    "back": "Academics",
+    "sub": "Academic year {{year}}",
+    "addCourse": "Add a course",
+    "more": "More",
+    "views": {
+      "gradeMap": "Grade map",
+      "standards": "Standards"
+    },
+    "facts": {
+      "courses_one": "course",
+      "courses_other": "courses",
+      "grades_one": "grade",
+      "grades_other": "grades",
+      "noTeacher": "without a teacher",
+      "follows": "follows the {{name}}"
+    },
+    "ref": {
+      "CDC_NCF_2076": "CDC National Curriculum Framework 2076",
+      "CAMBRIDGE_IGCSE": "Cambridge IGCSE",
+      "IB_MYP": "IB Middle Years Programme",
+      "TEKS": "TEKS",
+      "CCSS": "Common Core (CCSS)"
+    },
+    "search": "Course or code",
+    "searchLabel": "Search courses",
+    "clearSearch": "Clear search",
+    "listName": "courses",
+    "band": {
+      "label": "Grades: {{value}}",
+      "all": "All grades",
+      "pre": "Pre-primary",
+      "p13": "Grades 1 to 3",
+      "primary": "Grades 4 and 5",
+      "lower": "Grades 6 to 8",
+      "sec": "Grades 9 and 10",
+      "higher": "Grades 11 and 12"
+    },
+    "usedBy": "used by {{classes}}",
+    "noGrade": "No grade",
+    "inactive": "Inactive",
+    "periods_one": "{{value}} period a week",
+    "periods_other": "{{value}} periods a week",
+    "noTeacher": "no teacher yet",
+    "moreTeachers_one": "{{name}} and {{value}} more",
+    "moreTeachers_other": "{{name}} and {{value}} more",
+    "teachersFailed": "Who teaches each course couldn't load.",
+    "offline": "You're offline. Showing what was saved at {{time}}.",
+    "offlineNoTime": "You're offline. Showing what was saved last.",
+    "error": "Courses couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "retry": "Try again",
+    "empty": {
+      "title": "No courses for {{year}} yet",
+      "titleNoYear": "No courses yet",
+      "body": "Add the courses each grade studies, one at a time.",
+      "lead1": "English",
+      "lead2": "Nepali",
+      "lead3": "Mathematics"
+    },
+    "col": {
+      "course": "Course",
+      "grade": "Grade",
+      "periods": "Periods a week",
+      "teacher": "Teacher"
+    },
+    "deny": {
+      "what": "Curriculum is for teaching staff",
+      "who": "Your school admin can give you access."
+    },
+    "backToToday": "Back to Today"
   }
 }
