@@ -19,7 +19,7 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useTenantContext } from '@edforge/forms'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
-import { Button, EmptyState, GroupedList, MobileCardRow, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
+import { Button, EmptyState, GroupedList, MobileCardRow, NoAccess, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
@@ -102,7 +102,7 @@ export function PhoneAttendance() {
     return (
       <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back}>
         {!isLead ? (
-          <EmptyState size="card" title={t('attendance.leadsOnly')} />
+          <NoAccess level={2} title={t('attendance.noAccess')} who={t('attendance.leadsOnly')} />
         ) : (
           <EmptyState
             size="card"

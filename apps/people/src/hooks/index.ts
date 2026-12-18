@@ -32,10 +32,6 @@ export {
   useDeleteStaffTraining,
   // Leave
   useStaffLeaveRequests,
-  useCreateLeaveRequest,
-  useApproveLeave,
-  useRejectLeave,
-  useCancelLeave,
 } from './useStaff'
 
 export { useSchools } from './useSchools'

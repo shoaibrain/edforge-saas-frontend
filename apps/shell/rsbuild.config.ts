@@ -36,9 +36,10 @@ export default defineConfig({
       strategy: 'split-by-experience',
       // Pages load in many small chunks: share any module two of them use (not only
       // ones over 20 KB, the default), and every icon in one chunk, rather than
-      // copy it into each page. Measured: ~120 KB gzipped less in all.
+      // copy it into each page. Measured: ~120 KB gzipped less in all; 1000 over
+      // 2000 another 5 KB (lower gains nothing).
       override: {
-        minSize: 2000,
+        minSize: 1000,
         maxAsyncRequests: 60,
         cacheGroups: {
           icons: { name: 'lib-icons', test: /[\\/]node_modules[\\/].*lucide-react[\\/]/, chunks: 'all', priority: 5, enforce: true },

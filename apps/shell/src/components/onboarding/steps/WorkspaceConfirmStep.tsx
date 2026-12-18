@@ -110,7 +110,7 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
         <button
           onClick={handleConfirm}
           disabled={confirming}
-          className="px-6 py-2.5 rounded-full bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))]  dark: text-[rgb(var(--action-primary-fg))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+          className="px-6 py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
         >
           {confirming ? 'Confirming...' : 'Confirm & Continue'}
         </button>
