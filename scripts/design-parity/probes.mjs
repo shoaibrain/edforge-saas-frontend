@@ -176,37 +176,124 @@ export const VOICE = /\bnamaste\b|\bnamaskar\b|\bsir\b|\bma'?am\b|\bmadam\b|\b(?
 /** The R-57 thresholds (wide.js reads them from the same env names). */
 export const WIDE = { MINH: +(process.env.MINH || 320), FRAC: +(process.env.FRAC || 0.55) }
 
-/** Pixel diff + side-by-side, run in a page: design | React | diff, one PNG. */
+/**
+ * The parity score, run in a page: design | React | diff as one PNG, plus
+ *
+ *   pixels   share of pixels within pixelmatch's YIQ distance `threshold` (strict)
+ *   regions  the page cut into `tile`-px tiles; each tile scores its colour
+ *            (YIQ distance graded to 0 at `dmax`, so a beige ground against a grey
+ *            one costs points without counting as a different screen) and its
+ *            layout (F1 of the Sobel edges, each side's edges dilated by `dilate`
+ *            px, best alignment within `shift` px), as half the lower of the two
+ *            plus a quarter of each; tiles blank on both sides weigh `blankWeight`
+ *   worst    mean of the worst `worstShare` of tiles
+ *   score    weights.pixels * pixels + weights.regions * regions + weights.worst * worst
+ *
+ * Also the 3x3 page regions worst first, the worst tiles (outlined on the
+ * diff), and `detail`: the React side's edge count over the design's (a page
+ * with no content is near 0). `opt` is calibration.json's `score`.
+ */
 export const composeDiff = async (args) => {
-  const [a, b, labels, threshold] = args;
+  const [a, b, labels, opt] = args;
+  const T = opt.tile, R = opt.dilate, S = opt.shift, EDGE = opt.edge, DMAX = opt.dmax;
   const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/png;base64,' + src; });
   const [ia, ib] = await Promise.all([load(a), load(b)]);
-  const W = Math.max(ia.width, ib.width), H = Math.max(ia.height, ib.height);
-  const pixels = (img) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return { c, d: g.getImageData(0, 0, W, H).data, w: img.width, h: img.height }; };
+  const W = Math.max(ia.width, ib.width), H = Math.max(ia.height, ib.height), N = W * H;
+  // Outside an image is magenta, so a size mismatch never matches.
+  const pixels = (img) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#ff00ff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0); return g.getImageData(0, 0, W, H).data; };
   const A = pixels(ia), B = pixels(ib);
-  const dc = document.createElement('canvas'); dc.width = W; dc.height = H; const dg = dc.getContext('2d'); const out = dg.createImageData(W, H);
   // pixelmatch's YIQ colour distance; 35215 is the largest possible delta.
-  const maxDelta = 35215 * threshold * threshold; let bad = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4;
-    const inA = x < A.w && y < A.h, inB = x < B.w && y < B.h;
-    let differs = !(inA && inB);
-    if (!differs) {
-      const r1 = A.d[i], g1 = A.d[i + 1], b1 = A.d[i + 2], r2 = B.d[i], g2 = B.d[i + 1], b2 = B.d[i + 2];
-      const yy = (r1 - r2) * 0.29889531 + (g1 - g2) * 0.58662247 + (b1 - b2) * 0.11448223;
-      const ii = (r1 - r2) * 0.59597799 - (g1 - g2) * 0.2741761 - (b1 - b2) * 0.32180189;
-      const qq = (r1 - r2) * 0.21147017 - (g1 - g2) * 0.52261711 + (b1 - b2) * 0.31114694;
-      differs = 0.5053 * yy * yy + 0.299 * ii * ii + 0.1957 * qq * qq > maxDelta;
+  const maxDelta = 35215 * opt.threshold * opt.threshold;
+  const same = new Uint8Array(N), sim = new Float32Array(N);
+  let sameAll = 0;
+  for (let p = 0, i = 0; p < N; p++, i += 4) {
+    const dr = A[i] - B[i], dg = A[i + 1] - B[i + 1], db = A[i + 2] - B[i + 2];
+    const y = dr * 0.29889531 + dg * 0.58662247 + db * 0.11448223;
+    const ii = dr * 0.59597799 - dg * 0.2741761 - db * 0.32180189;
+    const q = dr * 0.21147017 - dg * 0.52261711 + db * 0.31114694;
+    const d = 0.5053 * y * y + 0.299 * ii * ii + 0.1957 * q * q;
+    same[p] = d <= maxDelta ? 1 : 0; sameAll += same[p];
+    sim[p] = Math.max(0, 1 - Math.sqrt(d / 35215) / DMAX);
+  }
+  const edges = (D) => {
+    const L = new Float32Array(N); for (let p = 0, i = 0; p < N; p++, i += 4) L[p] = 0.299 * D[i] + 0.587 * D[i + 1] + 0.114 * D[i + 2];
+    const E = new Uint8Array(N);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const p = y * W + x;
+      const gx = L[p - W + 1] + 2 * L[p + 1] + L[p + W + 1] - L[p - W - 1] - 2 * L[p - 1] - L[p + W - 1];
+      const gy = L[p + W - 1] + 2 * L[p + W] + L[p + W + 1] - L[p - W - 1] - 2 * L[p - W] - L[p - W + 1];
+      if (Math.abs(gx) + Math.abs(gy) > EDGE) E[p] = 1;
     }
-    if (differs) { bad++; out.data[i] = 230; out.data[i + 1] = 40; out.data[i + 2] = 40; out.data[i + 3] = 255; }
-    else { const l = 0.299 * A.d[i] + 0.587 * A.d[i + 1] + 0.114 * A.d[i + 2]; const v = 255 - (255 - l) * 0.15; out.data[i] = v; out.data[i + 1] = v; out.data[i + 2] = v; out.data[i + 3] = 255; }
+    return E;
+  };
+  const dilate = (E) => {
+    const t = new Uint8Array(N), o = new Uint8Array(N);
+    for (let y = 0; y < H; y++) { let r = -1e9; for (let x = 0; x < W; x++) { if (E[y * W + x]) r = x; if (x - r <= R) t[y * W + x] = 1; } r = 1e9; for (let x = W - 1; x >= 0; x--) { if (E[y * W + x]) r = x; if (r - x <= R) t[y * W + x] = 1; } }
+    for (let x = 0; x < W; x++) { let r = -1e9; for (let y = 0; y < H; y++) { if (t[y * W + x]) r = y; if (y - r <= R) o[y * W + x] = 1; } r = 1e9; for (let y = H - 1; y >= 0; y--) { if (t[y * W + x]) r = y; if (r - y <= R) o[y * W + x] = 1; } }
+    return o;
+  };
+  const EA = edges(A), EB = edges(B), DA = dilate(EA), DB = dilate(EB);
+  // Edge pixels of E in the box, and how many land on D when moved by (dx, dy).
+  const hits = (E, D, x0, y0, x1, y1, dx, dy) => { let e = 0, h = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const p = y * W + x; if (!E[p]) continue; e++; const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < H && xx >= 0 && xx < W && D[yy * W + xx]) h++; } return [e, h]; };
+  const tiles = [];
+  let edgesA = 0, edgesB = 0;
+  for (let y0 = 0; y0 < H; y0 += T) for (let x0 = 0; x0 < W; x0 += T) {
+    const x1 = Math.min(W, x0 + T), y1 = Math.min(H, y0 + T), n = (x1 - x0) * (y1 - y0);
+    let c = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) c += sim[y * W + x];
+    const [ea] = hits(EA, DB, x0, y0, x1, y1, 0, 0), [eb] = hits(EB, DA, x0, y0, x1, y1, 0, 0);
+    edgesA += ea; edgesB += eb;
+    const min = n * 0.01, busy = ea >= min || eb >= min;
+    let layout = 1;
+    if (ea < min !== eb < min) layout = 0;
+    else if (busy) {
+      layout = 0;
+      for (let dy = -S; dy <= S; dy++) for (let dx = -S; dx <= S; dx++) {
+        const rec = hits(EA, DB, x0, y0, x1, y1, dx, dy)[1] / ea, pre = hits(EB, DA, x0, y0, x1, y1, -dx, -dy)[1] / eb;
+        const f = rec + pre ? (2 * rec * pre) / (rec + pre) : 0;
+        if (f > layout) layout = f;
+      }
+    }
+    const colour = c / n;
+    tiles.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, colour, layout, busy, score: Math.min(colour, layout) / 2 + (colour + layout) / 4 });
+  }
+  const weight = (t) => (t.busy ? 1 : opt.blankWeight);
+  const mean = (ts) => { const w = ts.reduce((s, t) => s + weight(t), 0); return w ? ts.reduce((s, t) => s + t.score * weight(t), 0) / w : 1; };
+  const regions = mean(tiles);
+  const sorted = [...tiles].sort((p, q) => p.score - q.score);
+  const k = Math.max(1, Math.round(tiles.length * opt.worstShare));
+  const worst = sorted.slice(0, k).reduce((s, t) => s + t.score, 0) / k;
+  const px = sameAll / N;
+  const score = opt.weights.pixels * px + opt.weights.regions * regions + opt.weights.worst * worst;
+  const NAMES = [['top-left', 'top', 'top-right'], ['left', 'middle', 'right'], ['bottom-left', 'bottom', 'bottom-right']];
+  const areas = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const ts = tiles.filter((t) => Math.min(2, Math.floor(((t.y + t.h / 2) / H) * 3)) === r && Math.min(2, Math.floor(((t.x + t.w / 2) / W) * 3)) === c);
+    areas.push({ name: NAMES[r][c], score: Math.round(mean(ts) * 1000) / 10 });
+  }
+  areas.sort((p, q) => p.score - q.score);
+
+  // Diff: red where the pixel is outside the strict threshold, the worst tiles outlined.
+  const dc = document.createElement('canvas'); dc.width = W; dc.height = H; const dg = dc.getContext('2d'); const out = dg.createImageData(W, H);
+  for (let p = 0, i = 0; p < N; p++, i += 4) {
+    if (!same[p]) { out.data[i] = 230; out.data[i + 1] = 40; out.data[i + 2] = 40; out.data[i + 3] = 255; }
+    else { const l = 0.299 * A[i] + 0.587 * A[i + 1] + 0.114 * A[i + 2]; const v = 255 - (255 - l) * 0.15; out.data[i] = v; out.data[i + 1] = v; out.data[i + 2] = v; out.data[i + 3] = 255; }
   }
   dg.putImageData(out, 0, 0);
+  const worstTiles = sorted.slice(0, Math.min(k, 12)).filter((t) => t.score < 0.9);
+  dg.strokeStyle = '#1d4ed8'; dg.lineWidth = 2; dg.font = '600 11px sans-serif'; dg.fillStyle = '#1d4ed8';
+  for (const t of worstTiles) { dg.strokeRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2); dg.fillText(String(Math.round(t.score * 100)), t.x + 4, t.y + 13); }
   const GAP = 16, HEAD = 32;
   const s = document.createElement('canvas'); s.width = W * 3 + GAP * 2; s.height = H + HEAD; const sg = s.getContext('2d');
   sg.fillStyle = '#fff'; sg.fillRect(0, 0, s.width, s.height);
   sg.fillStyle = '#111'; sg.font = '600 16px sans-serif';
-  [ia, ib, dc].forEach((img, k) => { sg.fillText(labels[k], k * (W + GAP) + 4, 22); sg.drawImage(img, k * (W + GAP), HEAD); });
-  const diffRatio = bad / (W * H);
-  return { width: W, height: H, diffRatio, score: Math.round((1 - diffRatio) * 10000) / 100, sideBySide: s.toDataURL('image/png').split(',')[1], diff: dc.toDataURL('image/png').split(',')[1] };
+  [ia, ib, dc].forEach((img, i) => { sg.fillText(labels[i], i * (W + GAP) + 4, 22); sg.drawImage(img, i * (W + GAP), HEAD); });
+  const pct = (v) => Math.round(v * 10000) / 100;
+  return {
+    width: W, height: H,
+    score: pct(score), pixels: pct(px), regions: pct(regions), worst: pct(worst),
+    detail: Math.round((edgesB / Math.max(1, edgesA)) * 100) / 100,
+    areas,
+    worstTiles: worstTiles.map((t) => ({ x: t.x, y: t.y, w: t.w, h: t.h, score: pct(t.score), colour: pct(t.colour), layout: pct(t.layout) })),
+    sideBySide: s.toDataURL('image/png').split(',')[1], diff: dc.toDataURL('image/png').split(',')[1],
+  };
 };
