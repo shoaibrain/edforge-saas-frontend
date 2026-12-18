@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { StatementLine } from '@edforge/types'
-import { kindOf, ledgerFigures, ledgerRows, rowsByDay } from '../ledger-rows'
+import { kindOf } from '../ledger-rows'
 
 function line(overrides: Partial<StatementLine>): StatementLine {
   return {
@@ -33,60 +33,5 @@ describe('ledger rows', () => {
       'payment', 'void', 'payment', 'payment', 'invoice', 'writeOff', 'refund', 'previousChanged',
     ])
     expect(kindOf(line({ entryType: 'adjustment', referenceId: 'inv-9', debit: -2000 }))).toBe('cancelled')
-  })
-
-  it('lists newest first, one signed amount each, and merges one payment spread over invoices', () => {
-    const rows = ledgerRows(LINES)
-    expect(rows.map((r) => [r.kind, r.amount, r.balance])).toEqual([
-      ['previousChanged', 500, 38898],
-      ['refund', 1000, 38398],
-      ['writeOff', -1500, 37398],
-      ['invoice', 1500, 38898],
-      ['payment', -2000, 37398],
-      ['void', 1500, 39398],
-      ['payment', -1500, 37898],
-    ])
-    expect(rows[4].descriptions).toHaveLength(2)
-  })
-
-  it('links only where the reference is certain', () => {
-    const rows = ledgerRows(LINES)
-    const linkOf = (kind: string) => rows.find((r) => r.kind === kind)?.link
-    expect(linkOf('invoice')).toEqual({ to: 'invoice', id: 'inv-84' })
-    expect(linkOf('writeOff')).toEqual({ to: 'invoice', id: 'inv-84' })
-    expect(linkOf('payment')).toEqual({ to: 'payment', id: 'pay-81' })
-    expect(linkOf('void')).toEqual({ to: 'payment', id: 'pay-74' })
-    expect(linkOf('refund')).toBeUndefined()
-    expect(linkOf('previousChanged')).toBeUndefined()
-  })
-
-  it('totals the period as the statement and its PDF do, with reversals netted in', () => {
-    const figures = ledgerFigures(LINES)
-    expect(figures).toEqual({ charges: 500, payments: 1000, takenOff: 1500, returned: 2500 })
-    const broughtForward = 39398
-    expect(broughtForward + figures.charges - figures.payments).toBe(38898)
-  })
-
-  it('merges a payment whose entries were written a millisecond apart', () => {
-    const rows = ledgerRows([
-      line({ entryId: 'p1', entryType: 'payment', referenceId: 'pay-1', credit: 700, balance: 300, createdAt: '2026-11-12T05:00:00.000Z' }),
-      line({ entryId: 'p2', entryType: 'payment', referenceId: 'pay-1', credit: 300, balance: 0, createdAt: '2026-11-12T05:00:00.001Z' }),
-    ])
-    expect(rows.map((r) => [r.kind, r.amount, r.descriptions.length])).toEqual([['payment', -1000, 2]])
-  })
-
-  it('keeps two write-offs of one invoice on one day apart', () => {
-    const rows = ledgerRows([
-      line({ entryId: 'w1', entryType: 'write_off', referenceId: 'inv-1', debit: -100, createdAt: 'a' }),
-      line({ entryId: 'w2', entryType: 'write_off', referenceId: 'inv-1', debit: -200, createdAt: 'b' }),
-    ])
-    expect(rows).toHaveLength(2)
-  })
-
-  it('groups rows by the day they were recorded', () => {
-    expect(rowsByDay(ledgerRows(LINES)).map((d) => [d.date, d.rows.length])).toEqual([
-      ['2026-11-12', 5],
-      ['2026-11-11', 2],
-    ])
   })
 })

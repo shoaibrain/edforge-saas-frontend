@@ -13,59 +13,25 @@
  * account, the student is looked up: an id that is no student of this school
  * (404, and no invoices) reads as not found, not as a student without one.
  *
- * Wave 2 (G7): the band ages what is owed and sets this year's billed against
- * collected; fees billed twice are said before anyone takes money; the family
- * shows with each child's balance; Set previous dues lives in the menu.
- * Phones get PhoneAccount: the balance, what is owed, optional fees and
- * Take a payment (#717 spec §5.2).
+ * With an account, every device renders the review screen "A student's
+ * account" (AccountStatement): the statement, the open bills and the family;
+ * a phone reads the same statement in one column.
  */
 
 import { useCarriedName } from '@edforge/config/carried-name'
-import { useState } from 'react'
-import { useFinanceFlag } from '@edforge/abac'
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
-import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
+import { Avatar, Button, EmptyState, GroupedList, ListRow, MobilePageFrame, Skeleton, buttonVariants, useIsPhone } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { appLinkClick } from '@edforge/config/school-context-channel'
-import {
-  useCurrentAcademicYear,
-  useFamilySummary,
-  useFeeStructures,
-  useStudent,
-  useStudentAccounts,
-  useStudentFamily,
-  useStudentInvoiceHistory,
-} from '@edforge/finance-services'
+import { useStudent, useStudentAccounts, useStudentInvoiceHistory } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import {
-  AccountAside,
-  AccountHeader,
-  AccountInvoices,
-  AccountLedger,
-  AccountOwedCard,
-  openInvoicesOf,
-  owedItems,
-  previousBalanceOf,
-  statementPeriods,
-  type PeriodKey,
-} from '../../../components/billing/student-account'
-import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { useYearLabel } from '../../../hooks/useYearLabel'
-import { calendarKind, dayLabel } from '../../../lib/finance'
-import { FollowUpHistory } from '../../../components/billing/follow-up/FollowUpHistory'
-import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
-import { AccountBand } from '../../../components/billing/student-account/AccountBand'
-import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
-import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
-import { accountFigures } from '../../../components/billing/student-account/account-model'
-import { PhoneAccount } from '../../../components/billing/student-account/PhoneAccount'
-
-type AccountTab = 'ledger' | 'invoices'
+import { AccountInvoices } from '../../../components/billing/student-account'
+import { AccountStatement } from '../../../components/billing/student-account/statement/AccountStatement'
 
 function BackLink() {
   const { t } = useTranslation('payments')
@@ -105,58 +71,50 @@ export default function StudentAccountPage() {
   const { studentId } = useParams({ strict: false }) as { studentId: string }
   const carried = useCarriedName()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  if (isPhone && schoolId) return <PhoneAccount key={`${schoolId}:${studentId}`} schoolId={schoolId} studentId={studentId} studentName={carried} />
-  return <DesktopStudentAccount />
+  return <StudentAccount key={`${schoolId}:${studentId}`} phone={isPhone} schoolId={schoolId} studentId={studentId} carried={carried} />
 }
 
-function DesktopStudentAccount() {
-  const { t, i18n } = useTranslation('payments')
+function PhoneNoAccount({ name, state, onRetry }: { name: string; state: 'loading' | 'error' | 'ready'; onRetry: () => void }) {
+  const { t } = useTranslation('payments')
   const navigate = useNavigate()
-  const { studentId } = useParams({ strict: false }) as { studentId: string }
-  const search = useSearch({ strict: false }) as { tab?: AccountTab }
-  const carried = useCarriedName()
-  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  const settings = useFinanceSettings()
-  const followUpOn = useFinanceFlag('finS6Contracts')
-  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
-  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
-  // Paisa only where there are any.
-  const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
-  const structures = useFeeStructures(schoolId).data
-  const studentFamily = useStudentFamily(schoolId, studentId).data
-  const family = useFamilySummary(schoolId, studentFamily?.family?.id).data ?? null
-  const [settingDues, setSettingDues] = useState(false)
+  return (
+    <MobilePageFrame
+      title={name}
+      back={{ label: t('accountStatement.back'), onPress: () => void navigate({ to: '/accounts' }) }}
+      state={state}
+      errorTitle={t('studentAccount.page.loadFailed')}
+      onRetry={onRetry}
+    >
+      <GroupedList footer={t('studentAccount.page.noAccountBody')}>
+        <ListRow title={t('studentAccount.page.noAccount')} />
+      </GroupedList>
+    </MobilePageFrame>
+  )
+}
 
+function StudentAccount({ phone, schoolId, studentId, carried }: { phone: boolean; schoolId: string; studentId: string; carried?: string }) {
+  const { t, i18n } = useTranslation('payments')
+  const settings = useFinanceSettings()
+  const { format } = useCurrency(settings, { platformLanguage: i18n.language })
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const hasAccount = !!accounts.data?.some((a) => a.studentId === studentId)
   const student = useStudent(schoolId, studentId, { enabled: !accounts.isLoading && !accounts.error && !hasAccount })
-  const { data: academicYear } = useCurrentAcademicYear(schoolId)
-  const { label: yearLabel } = useYearLabel()
-
-  const today = useSchoolToday()
-  const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
-  // The ledger opens on this year; a month alone often reads empty.
-  const [picked, setPeriodKey] = useState<PeriodKey | null>(null)
-  const periodKey: PeriodKey = picked ?? (periods.some((p) => p.key === 'academicYear') ? 'academicYear' : 'thisMonth')
-  // Set from the shown period when the cashier switches to a custom one.
-  const [custom, setCustom] = useState({ from: '', to: '' })
-  const preset = periods.find((p) => p.key === periodKey) ?? periods[0]
-  const activeKey: PeriodKey = periodKey === 'custom' ? 'custom' : preset.key
-  const period = periodKey === 'custom' ? custom : { from: preset.from, to: preset.to }
-
-  const tab: AccountTab = search.tab === 'invoices' ? 'invoices' : 'ledger'
-  const setTab = (next: string) =>
-    void navigate({
-      to: '/accounts/$studentId',
-      params: { studentId },
-      search: { ...search, tab: next === 'invoices' ? 'invoices' : undefined },
-      replace: true,
-    })
 
   if (!schoolId) {
     return (
       <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
+    )
+  }
+
+  const account = accounts.data?.find((a) => a.studentId === studentId) ?? null
+  if (phone && !account) {
+    return (
+      <PhoneNoAccount
+        name={accounts.isLoading ? t('studentAccount.phone.loading') : (carried ?? t('studentAccount.page.unknownStudent'))}
+        state={accounts.isLoading ? 'loading' : accounts.error ? 'error' : 'ready'}
+        onRetry={() => void accounts.refetch()}
+      />
     )
   }
 
@@ -177,175 +135,65 @@ function DesktopStudentAccount() {
     )
   }
 
-  const account = accounts.data?.find((a) => a.studentId === studentId) ?? null
-  const invoices = history.data ?? []
-  const invoicesTab = (
-    <AccountInvoices
-      invoices={invoices}
-      loading={history.isLoading}
-      failed={history.isError}
-      onRetry={() => void history.refetch()}
-      settings={settings}
-      format={format}
-    />
-  )
+  if (account) return <AccountStatement schoolId={schoolId} studentId={studentId} account={account} phone={phone} />
 
-  if (!account) {
-    if (student.isLoading || (student.isError && history.isLoading)) return <PageSkeleton />
-    if (readApiError(student.error).status === 404 && invoices.length === 0) {
-      return (
-        <div className="mx-auto max-w-7xl p-6">
-          <EmptyState
-            size="page"
-            icon={<UserX className="h-6 w-6" aria-hidden="true" />}
-            title={t('studentAccount.page.notFound')}
-            description={t('studentAccount.page.notFoundBody')}
-            action={
-              <Link to="/accounts" className={buttonVariants({ variant: 'outline' })}>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                {t('studentAccount.page.back')}
-              </Link>
-            }
-          />
-        </div>
-      )
-    }
-    const found = student.data
-    const foundName = found?.fullName || [found?.firstName, found?.lastName].filter(Boolean).join(' ')
-    const name = carried ?? (foundName || invoices[0]?.studentName) ?? t('studentAccount.page.unknownStudent')
+  const invoices = history.data ?? []
+  if (student.isLoading || (student.isError && history.isLoading)) return <PageSkeleton />
+  if (readApiError(student.error).status === 404 && invoices.length === 0) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4 p-6">
-        <BackLink />
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar decorative name={name} src={personPicture('student', studentId)} size="lg" />
-          <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
-        </div>
-        <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">
-          <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('studentAccount.page.noAccount')}</p>
-          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.page.noAccountBody')}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <a
-              href={`/academics/students/${studentId}`}
-              onClick={appLinkClick(`/academics/students/${studentId}`)}
-              className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]"
-            >
-              {t('studentAccount.page.studentProfile')}
-            </a>
-          </div>
-        </section>
-        {invoices.length > 0 && (
-          <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
-            <h2 className="border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {t('studentAccount.ledger.invoicesTab')}
-            </h2>
-            {invoicesTab}
-          </section>
-        )}
+      <div className="mx-auto max-w-7xl p-6">
+        <EmptyState
+          size="page"
+          icon={<UserX className="h-6 w-6" aria-hidden="true" />}
+          title={t('studentAccount.page.notFound')}
+          description={t('studentAccount.page.notFoundBody')}
+          action={
+            <Link to="/accounts" className={buttonVariants({ variant: 'outline' })}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {t('studentAccount.page.back')}
+            </Link>
+          }
+        />
       </div>
     )
   }
-
-  const name = account.studentFullName ?? account.studentName
-  const previous = previousBalanceOf(account)
-  const open = openInvoicesOf(invoices, schoolId)
-  const items = history.isSuccess ? owedItems(open, previous) : []
-  const onceFees = new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => r.fee.frequency === 'one_time' || r.fee.frequency === 'annual').flatMap((r) => r.copyIds))
-  const figures = history.isSuccess
-    ? accountFigures({ invoices, previousDues: previous?.remaining ?? 0, lastPaymentDate: account.lastPaymentDate, balance: account.balance, yearName: academicYear?.name, onceFees, today })
-    : null
-  const repeatIds = new Set(figures?.repeats.invoiceIds ?? [])
-
+  const found = student.data
+  const foundName = found?.fullName || [found?.firstName, found?.lastName].filter(Boolean).join(' ')
+  const name = carried ?? (foundName || invoices[0]?.studentName) ?? t('studentAccount.page.unknownStudent')
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">
       <BackLink />
-
-      <AccountHeader
-        studentId={studentId}
-        name={name}
-        gradeLevel={account.gradeLevel}
-        openedAt={account.createdAt}
-        schoolId={schoolId}
-        accountId={account.id}
-        canCollect={account.balance > 0}
-        statementPeriod={{ key: activeKey, from: period.from, to: period.to }}
-        settings={settings}
-        family={family}
-        money={money}
-        balance={account.balance}
-        onSetDues={() => setSettingDues(true)}
-      />
-
-      <AccountBand
-        account={account}
-        figures={figures}
-        money={money}
-        short={formatCompact}
-        yearName={academicYear ? yearLabel(academicYear) : undefined}
-        todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
-      />
-
-      {figures && <AccountRepeats repeats={figures.repeats} studentId={studentId} name={name} money={money} />}
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-4">
-          <AccountOwedCard
-            items={items}
-            balance={account.balance}
+      <div className="flex flex-wrap items-center gap-4">
+        <Avatar decorative name={name} src={personPicture('student', studentId)} size="lg" />
+        <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
+      </div>
+      <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">
+        <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('studentAccount.page.noAccount')}</p>
+        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.page.noAccountBody')}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            href={`/academics/students/${studentId}`}
+            onClick={appLinkClick(`/academics/students/${studentId}`)}
+            className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]"
+          >
+            {t('studentAccount.page.studentProfile')}
+          </a>
+        </div>
+      </section>
+      {invoices.length > 0 && (
+        <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
+          <h2 className="border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
+            {t('studentAccount.ledger.invoicesTab')}
+          </h2>
+          <AccountInvoices
+            invoices={invoices}
             loading={history.isLoading}
             failed={history.isError}
             onRetry={() => void history.refetch()}
-            note={previous?.note}
             settings={settings}
-            format={money}
-            repeatIds={repeatIds}
+            format={format}
           />
-
-          <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
-            <Tabs
-              tabs={[
-                { id: 'ledger', label: t('studentAccount.ledger.tab') },
-                {
-                  id: 'invoices',
-                  label: t('studentAccount.ledger.invoicesTab'),
-                  count: history.isSuccess ? invoices.length : undefined,
-                },
-              ]}
-              value={tab}
-              onChange={setTab}
-              aria-label={t('studentAccount.page.history')}
-              className="border-b border-[rgb(var(--border-primary))] px-4"
-            />
-            {tab === 'ledger' ? (
-              <AccountLedger
-                schoolId={schoolId}
-                accountId={account.id}
-                studentName={name}
-                periods={periods}
-                periodKey={activeKey}
-                period={period}
-                onPeriodKeyChange={(key) => {
-                  if (key === 'custom' && periodKey !== 'custom') setCustom({ from: period.from, to: period.to })
-                  setPeriodKey(key)
-                }}
-                onCustomChange={setCustom}
-                today={today}
-                settings={settings}
-                format={format}
-              />
-            ) : (
-              invoicesTab
-            )}
-          </section>
-          {followUpOn && (
-            <FollowUpHistory schoolId={schoolId} studentId={studentId} dayLabel={(iso) => dayLabel(iso, calendarKind(settings.calendarSystem), lang)} money={money} canEdit />
-          )}
-        </div>
-
-        <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />
-      </div>
-
-      {settingDues && (
-        <PreviousDuesDialog account={account} schoolId={schoolId} today={today} calendarSystem={settings.calendarSystem} money={money} onClose={() => setSettingDues(false)} />
+        </section>
       )}
     </div>
   )

@@ -11,7 +11,8 @@
  */
 
 import type { Page, Route } from '@playwright/test'
-import { PARITY_ACCOUNTS } from '../../test-utils/fixtures/parity-school'
+import { PARITY_ACCOUNTS, PARITY_IDS } from '../../test-utils/fixtures/parity-school'
+import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 
 export interface ScenarioContext {
   /** The school day the capture's clock is frozen on, YYYY-MM-DD. */
@@ -38,6 +39,17 @@ const none = reads((r) => r.fulfill(json({ items: [], hasMore: false })))
 const noCourses = reads((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 })))
 /** The read never answers: the page stays on its loading state. */
 const held = reads(() => undefined)
+
+/**
+ * One student's invoices from the review world, stamped with the parity school: the account keeps
+ * only its own school's open bills, and the review world names another school.
+ */
+const reviewInvoicesHere = reads((r) => {
+  const studentId = new URL(r.request().url()).searchParams.get('studentId')
+  const items = studentId ? reviewWorld().invoices.filter((i) => i.studentId === studentId) : []
+  if (items.length === 0) return r.fallback()
+  return r.fulfill(json({ items: items.map((i) => ({ ...i, schoolId: PARITY_IDS.schoolId })), hasMore: false }))
+})
 
 export const SCENARIOS: Record<string, Scenario> = {
   'academics-students-record:error': async (page) => {
@@ -94,6 +106,21 @@ export const SCENARIOS: Record<string, Scenario> = {
     await page.route(api('/finance/payments/*/receipt'), held)
   },
   'finance-payments-refund:default': async () => {},
+
+  // A student's account (F-6): the review world as it is; its statement failing; its account read held. The credit note sheet opens over it.
+  'finance-accounts-statement:default': async (page) => {
+    await page.route(api('/finance/schools/*/invoices'), reviewInvoicesHere)
+  },
+  'finance-accounts-statement:error': async (page) => {
+    await page.route(api('/finance/schools/*/invoices'), reviewInvoicesHere)
+    await page.route(api('/finance/schools/*/student-accounts/*/statement'), fails)
+  },
+  'finance-accounts-statement:loading': async (page) => {
+    await page.route(api('/finance/schools/*/student-accounts'), held)
+  },
+  'finance-accounts-credit-note:default': async (page) => {
+    await page.route(api('/finance/schools/*/invoices'), reviewInvoicesHere)
+  },
 }
 
 /** Apply the named scenario; an unknown name is a map error, never a silent default. */

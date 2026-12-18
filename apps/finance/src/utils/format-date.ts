@@ -185,14 +185,3 @@ export function formatDateDual(
   return bsStr ? `${adStr} (BS: ${bsStr})` : `${adStr} (${bsOutOfRangeMarker()})`
 }
 
-/** AD and BS together whatever the tenant's dual-display setting, for agreement terms. */
-export function formatDateAdBs(
-  dateStr: string | null | undefined,
-  settings: ResolvedSettings,
-): string {
-  if (!dateStr) return '—'
-  const adStr = formatDate(dateStr, settings)
-  if (adStr === '—') return adStr
-  const bsStr = toBSString(tenantIsoDay(dateStr, settings))
-  return bsStr ? `${adStr} (BS: ${bsStr})` : `${adStr} (${bsOutOfRangeMarker()})`
-}

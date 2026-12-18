@@ -1670,7 +1670,17 @@
         "offline": "finance-accounts-statement:offline"
       },
       "task": "F-6",
-      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001"
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
+      "captures": {
+        "default": "finance-accounts-statement--default",
+        "error": "finance-accounts-statement--error",
+        "loading": "finance-accounts-statement--loading"
+      },
+      "coverage": [
+        "default",
+        "error",
+        "loading"
+      ]
     },
     "finance-accounts-payment-plan": {
       "status": "not built yet",
@@ -1706,7 +1716,13 @@
         "offline": "finance-accounts-credit-note:offline"
       },
       "task": "F-6",
-      "route": "/finance/credit-notes/new"
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
+      "captures": {
+        "default": "finance-accounts-credit-note--default"
+      },
+      "coverage": [
+        "default"
+      ]
     },
     "finance-setup-fees": {
       "status": "not built yet",
@@ -2504,6 +2520,93 @@
       },
       "expect": "Void receipt",
       "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered."
+    },
+    "finance-accounts-statement--default": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/statement.html",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-accounts-statement:default",
+      "expect": "Open bills",
+      "note": "F-6: Aarav's account in the review world (e2e/fixtures/finance-records.ts): statement, open bills, family, the year's totals."
+    },
+    "finance-accounts-statement--error": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/statement.html",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "finance-accounts-statement:error",
+      "note": "F-6: the statement read answers 500; the balance at the top stays, the lines say they did not load."
+    },
+    "finance-accounts-statement--loading": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/statement.html",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "finance-accounts-statement:loading",
+      "score": false,
+      "note": "F-6: the account read held; the page draws its loading shape."
+    },
+    "finance-accounts-credit-note--default": {
+      "status": "mapped",
+      "design": "screens/finance/accounts/credit-note.html",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-accounts-credit-note:default",
+      "open": {
+        "role": "button",
+        "name": "^Credit note$"
+      },
+      "expect": "Open bills",
+      "note": "F-6: the principal opens Credit note on the account; the sheet issues directly. The accountant's \"Propose a credit note\" is not built: the API has no credit-note proposal (shared-types 0.127.0)."
     }
   }
 }

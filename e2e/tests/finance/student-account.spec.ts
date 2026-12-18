@@ -1,9 +1,9 @@
-// Student account page. Pins:
+// Student account page (review screen "A student's account"). Pins:
 //   - a Student Accounts row opens its quick look, whose Open account opens
 //     the student's account page (Wave 2 G6)
-//   - the page shows what is owed (open invoices, linked) and the ledger for
-//     the period, with a payment linked to its receipt
-//   - in a browser far from the school, the ledger window ends on the school's
+//   - the page shows the statement (Charged / Paid or credited / Balance) and
+//     the open bills; Share statement sends the year on the page
+//   - in a browser far from the school, the statement ends on the school's
 //     date (FIN-3.1); the e2e workspace is Asia/Kathmandu
 // The ledger window is read against the school's today and stops at the
 // year's end, so the clock is pinned inside the e2e year (SCHOOL_DAY).
@@ -71,7 +71,7 @@ test.describe('Student account page (Accountant)', () => {
     })
   })
 
-  test('a row opens the account, which shows what is owed and the ledger @smoke', async ({ page }) => {
+  test('a row opens the account: the statement to the balance and the open bills @smoke', async ({ page }) => {
     await page.goto('/finance/accounts')
     await page.getByRole('row', { name: /Aarav Sharma/ }).click()
     await page.getByRole('button', { name: 'Open account' }).click()
@@ -79,66 +79,33 @@ test.describe('Student account page (Accountant)', () => {
     await expect(page).toHaveURL(/\/finance\/accounts\/stu-aarav/)
     await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
 
-    const owed = page.getByRole('region', { name: "What's owed" })
-    await expect(owed.getByRole('link', { name: 'INV-2082-0001' })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
+    const bills = page.getByRole('region', { name: 'Open bills' })
+    await expect(bills).toBeVisible()
 
-    await expect(page.getByText('Payment received')).toBeVisible()
-    await expect(page.getByRole('link', { name: /View receipt/ })).toHaveAttribute(
-      'href',
-      /\/finance\/payments\/pay-1\/receipt$/,
-    )
+    const statement = page.getByRole('table')
+    await expect(statement.getByRole('columnheader', { name: 'Paid or credited' })).toBeVisible()
+    await expect(statement.getByRole('row').last()).toContainText('Payment RCP-2082-0001')
+    // No "family family", no uppercase stat strip, no ledger tabs.
+    await expect(page.getByText(/family family/)).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Ledger' })).toHaveCount(0)
   })
 
-  test('the statement bar downloads the period chosen @smoke', async ({ page }) => {
+  test('Share statement sends the year on the page as a PDF @smoke', async ({ page }) => {
     await page.goto('/finance/accounts/stu-aarav')
     await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Statement', exact: true }).click()
-    const bar = page.getByRole('dialog', { name: 'Statement PDF' })
-    await expect(bar).toBeVisible()
-    // The ledger opens on this year (G7); the bar starts on the ledger's period.
-    await expect(bar.getByRole('radio', { name: 'Last month' })).toHaveAttribute('aria-checked', 'false')
-
-    await bar.getByRole('radio', { name: 'Last month' }).click()
     const request = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement/pdf'))
-    await bar.getByRole('button', { name: 'Download' }).click()
+    await page.getByRole('button', { name: 'Share statement' }).click()
     const url = new URL((await request).url())
-
-    const from = url.searchParams.get('from') ?? ''
-    const to = url.searchParams.get('to') ?? ''
-    expect(from < to).toBe(true)
-    expect(to < SCHOOL_DAY).toBe(true)
-    await expect(bar).toBeHidden()
+    expect(url.searchParams.get('from')).toBe('2025-04-14')
+    expect(url.searchParams.get('to')).toBe(SCHOOL_DAY)
   })
 
-  test('the ledger shows the statement breakdown from the server (FIN-8.13)', async ({ page }) => {
-    await page.route('**/api/finance/schools/*/student-accounts/*/statement?**', (route: Route) =>
-      route.fulfill(
-        json({
-          ...STATEMENT,
-          grossCharges: 5500,
-          adjustments: -500,
-          writeOffs: 0,
-          grossReceipts: 2000,
-          creditAdjustments: 0,
-          voids: -500,
-          refunds: 0,
-        }),
-      ),
-    )
+  test('the accountant is never told only the principal can credit; the credit note waits on the API', async ({ page }) => {
     await page.goto('/finance/accounts/stu-aarav')
-    const breakdown = page.getByTestId('ledger-breakdown')
-    await expect(breakdown).toBeVisible()
-    await expect(breakdown).toContainText('Gross charges')
-    await expect(breakdown).toContainText('Gross receipts')
-    await expect(breakdown).toContainText('Voids')
-    await expect(page.getByTestId('ledger-credit-adjustments')).toHaveCount(0)
-  })
-
-  test('an older statement without the breakdown keeps the summed figures', async ({ page }) => {
-    await page.goto('/finance/accounts/stu-aarav')
-    await expect(page.getByText('Payment received')).toBeVisible()
-    await expect(page.getByTestId('ledger-breakdown')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
+    await expect(page.getByText(/Only the school.s Principal/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Credit note' })).toHaveCount(0)
   })
 
   test.describe('in a Chicago browser', () => {

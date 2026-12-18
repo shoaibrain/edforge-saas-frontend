@@ -440,3 +440,5 @@ export {
 
 export { getCollectionNotes, createCollectionNote } from './services/collection-notes.service'
 export { useCollectionNotes, useCreateCollectionNote, collectionNoteKeys } from './hooks/useCollectionNotes'
+export { useFinanceApprovals, useFinanceApprovalAction, financeApprovalKeys } from './hooks/useFinanceApprovals'
+export type { ApprovalActionRequest } from './hooks/useFinanceApprovals'
