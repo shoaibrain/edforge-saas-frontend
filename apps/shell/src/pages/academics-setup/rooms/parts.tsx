@@ -25,13 +25,13 @@ const ICONS: Record<LocationType, LucideIcon> = {
 }
 
 const TONES: Record<LocationType, string> = {
-  classroom: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  lab: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  gym: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
-  auditorium: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  library: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  classroom: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
+  lab: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  gym: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+  auditorium: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
+  library: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   office: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  cafeteria: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
+  cafeteria: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
@@ -45,8 +45,8 @@ export function RoomTypeIcon({ type, size = 'desk' }: { type: LocationType; size
 }
 
 const CHIP: Record<Occupant['shift'], string> = {
-  morning: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  day: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  morning: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  day: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
   none: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 

@@ -23,7 +23,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { readApiError } from '@edforge/api-client/errors'
 import { changePassword } from '@edforge/auth'
-import { Button, InlineAlert, Modal, ModalFooter, Skeleton, StatusBadge } from '@edforge/ui'
+import { Button, InlineAlert, Modal, ModalFooter, Skeleton, StatusWord } from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
 import { TextField } from '@/components/forms/fields'
 import { TwoStepSetupModal } from '@/components/settings/TwoStepSetupModal'
@@ -106,7 +106,7 @@ function PasswordStrengthIndicator({ password }: { password: string }) {
     if (score <= 2) return { score: 1, labelKey: 'security.passwordStrength.weak', color: 'bg-[rgb(var(--state-danger-fg))]' }
     if (score <= 4) return { score: 2, labelKey: 'security.passwordStrength.fair', color: 'bg-[rgb(var(--state-warning-fg))]' }
     if (score <= 5) return { score: 3, labelKey: 'security.passwordStrength.good', color: 'bg-[rgb(var(--state-success-fg))]' }
-    return { score: 4, labelKey: 'security.passwordStrength.strong', color: 'bg-[rgb(var(--action-primary-bg))]' }
+    return { score: 4, labelKey: 'security.passwordStrength.strong', color: 'bg-[rgb(var(--tint))]' }
   }
 
   const strength = getStrength(password)
@@ -469,14 +469,14 @@ export default function SecurityPage() {
     </Button>
   ) : twoStepOn ? (
     <>
-      <StatusBadge tone="success">{t('security.page.on')}</StatusBadge>
+      <StatusWord tone="success" label={t('security.page.on')} />
       <Button variant="outline" size="sm" onClick={() => setConfirmTwoStepOff(true)}>
         {t('security.twoStep.turnOff')}
       </Button>
     </>
   ) : (
     <>
-      <StatusBadge tone="warning">{t('security.page.off')}</StatusBadge>
+      <StatusWord tone="warning" label={t('security.page.off')} />
       <Button variant="outline" size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
         {t('security.twoStep.turnOn')}
       </Button>
