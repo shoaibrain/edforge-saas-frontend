@@ -84,8 +84,8 @@ export function PaymentsActions({ onExport, exporting, onBill, onTakePayment }: 
         },
       ]}
       primary={
-        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={onTakePayment}>
-          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={onTakePayment}>
+          <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.18)]')}>
             <Plus className="h-4 w-4" aria-hidden="true" />
           </span>
           {k('actions.takePayment')}

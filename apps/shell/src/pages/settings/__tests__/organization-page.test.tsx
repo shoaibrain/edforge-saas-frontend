@@ -11,7 +11,7 @@ import { i18n, initI18n } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { PERSONAS, schoolRow } from '@/test/personas'
 
-const state = vi.hoisted(() => ({ user: null as UserIdentity | null, archetype: 'PABSON' }))
+const state = vi.hoisted(() => ({ user: null as UserIdentity | null, archetype: 'PABSON', tenantName: 'Kathmandu Valley Schools' as string | null }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => <a href={to} className={className}>{children}</a>,
@@ -19,7 +19,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
 vi.mock('@/lib/shell-context', () => ({
   useShell: () => ({
-    tenantName: 'Kathmandu Valley Schools',
+    tenantName: state.tenantName,
     availableSchools: [schoolRow('scoggins'), schoolRow('goldenGate'), schoolRow('westfield', { status: 'setup' })],
   }),
   useTenant: () => ({ archetype: state.archetype }),
@@ -66,6 +66,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   await i18n.changeLanguage('en')
   state.archetype = 'PABSON'
+  state.tenantName = 'Kathmandu Valley Schools'
   deleteLea.mockResolvedValue(undefined)
 })
 
@@ -162,5 +163,12 @@ describe('Organization', () => {
     renderPage(PERSONAS.orgAdmin)
     fireEvent.click(screen.getByRole('button', { name: 'District' }))
     expect(screen.getByRole('dialog', { name: 'lea-create' })).toBeInTheDocument()
+  })
+
+  it('starts the summary with the count, not a stray dot, when the organization name has not loaded', () => {
+    state.tenantName = null
+    renderPage(PERSONAS.orgAdmin)
+    const summary = screen.getByText(/schools in/)
+    expect(summary.textContent?.startsWith('3 schools')).toBe(true)
   })
 })

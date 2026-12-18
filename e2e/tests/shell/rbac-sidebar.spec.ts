@@ -69,11 +69,11 @@ const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Navigat
 const topBar = (page: Page) => page.locator('header[aria-label="Global header"]')
 const crumbsOf = (page: Page) => topBar(page).getByRole('navigation', { name: 'Breadcrumb navigation' }).getByRole('listitem')
 
-/** The sidebar's link names (a folded place is named by its aria-label, an open one by its text), without a badge's ", n need you". */
+/** The sidebar's link names (a folded place is named by its aria-label, an open one by its text), without a badge's " n, need you". */
 async function placeNames(page: Page): Promise<string[]> {
   const nav = sidebar(page)
   await expect(nav.getByRole('link').first()).toBeVisible()
-  return nav.getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.querySelector('.sb-l')?.textContent ?? '').replace(/, .*$/, '')))
+  return nav.getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.querySelector('.sb-l')?.textContent ?? '').replace(/ [^ ]+, .*$/, '')))
 }
 
 for (const [role, persona] of Object.entries(PERSONA_OF) as Array<[E2ERole, Persona]>) {

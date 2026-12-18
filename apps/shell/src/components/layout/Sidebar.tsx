@@ -65,6 +65,7 @@ function Place({ item, on, open, badge, folded }: { item: NavItem; on: boolean; 
       >
         <PlaceIcon item={item} on={on || !!open} />
         <span className="sb-l">{label}</span>
+        {badge ? ' ' : null}
         {badge ? (
           <span aria-hidden="true" className="sbcount" data-sidebar-badge="">
             {words.figure(badge)}
@@ -95,6 +96,7 @@ function Pages({ groups, activeId, badges }: { groups: NavItemGroup[]; activeId:
             data-sidebar-item={item.id}
           >
             <span className="sb-l">{label}</span>
+            {badge ? ' ' : null}
             {badge ? (
               <span aria-hidden="true" className="sbcount" data-sidebar-badge="">
                 {words.figure(badge)}

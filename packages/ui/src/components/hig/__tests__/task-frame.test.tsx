@@ -5,8 +5,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { getPhoneChrome } from '@edforge/config/phone-chrome'
-import { StickySaveBar, TaskBar, useTaskFrame } from '..'
+import { getPhoneChrome, setShellTaskBar } from '@edforge/config/phone-chrome'
+import { MobilePageFrame, StickySaveBar, TaskBar, useTaskFrame } from '..'
 import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../test-utils/phone'
 
 beforeAll(async () => {
@@ -18,7 +18,8 @@ describe('TaskBar', () => {
     const onCancel = vi.fn()
     const onPress = vi.fn()
     render(<TaskBar title="Grade 5 A attendance" onCancel={onCancel} done={{ label: 'Save attendance', onPress }} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Grade 5 A attendance' })).toBeInTheDocument()
+    // The bar's title is the system face, semibold, not the display face (T-1: Anek is for large titles).
+    expect(screen.getByRole('heading', { level: 1, name: 'Grade 5 A attendance' })).toHaveClass('font-sans', 'font-semibold')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: 'Save attendance' }))
@@ -166,5 +167,40 @@ describe('the kit task bar and save pill (FS-8 fixes)', () => {
     setDesktop()
     render(<Page />)
     expect(screen.getByText('false')).toBeInTheDocument()
+  })
+})
+
+describe('a page frame on a task screen (FS-8)', () => {
+  afterEach(() => {
+    act(() => setShellTaskBar(false))
+    resetViewport()
+  })
+
+  it('leaves the title and Cancel to the shell task bar: one h1, one Cancel, which still leaves the page', () => {
+    setPhone()
+    const leave = vi.fn()
+    act(() => setShellTaskBar(true))
+    render(
+      <MobilePageFrame title="Take a payment" back={{ label: 'Cancel', chevron: false, onPress: leave }}>
+        <p>Who is paying?</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    const task = getPhoneChrome()?.task
+    expect(task?.title).toBe('Take a payment')
+    task?.onCancel?.()
+    expect(leave).toHaveBeenCalledOnce()
+  })
+
+  it('draws its own bar and title where the shell has no task bar', () => {
+    setPhone()
+    render(
+      <MobilePageFrame title="Take a payment" back={{ label: 'Cancel', chevron: false, onPress: vi.fn() }}>
+        <p>Who is paying?</p>
+      </MobilePageFrame>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Take a payment' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
   })
 })

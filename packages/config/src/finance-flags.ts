@@ -9,6 +9,9 @@
  * - `finS6Contracts`: edforge#1768 (accounts filters/families/summary, fee
  *   usage views, forecast and unbilled totals, agreements view/preview/end,
  *   cashier drawer close).
+ * - `finCheques`: edforge#1505 (cheque clearance: POST payments/:id/clearance,
+ *   `clearance` on a cheque payment, `chequesNotCleared` on the dashboard).
+ *   The backend's own finCheques switch answers 404 FEATURE_DISABLED while off.
  *
  * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS) or 'all'.
  * Non-production builds may override with VITE_FINANCE_UI_FLAG_OVERRIDES, a JSON map of flag → state.
@@ -19,6 +22,7 @@ export type FinanceFlagState = 'off' | 'internal' | 'all'
 export const FINANCE_UI_FLAGS = {
   finS5Contracts: 'internal',
   finS6Contracts: 'internal',
+  finCheques: 'internal',
 } as const satisfies Record<string, FinanceFlagState>
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS

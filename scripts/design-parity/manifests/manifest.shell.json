@@ -1,0 +1,1189 @@
+[
+  {
+    "id": "shell-today-today",
+    "area": "shell",
+    "flow": "today",
+    "title": "Today",
+    "path": "screens/shell/today/today.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant",
+      "nurse",
+      "parent"
+    ],
+    "states": [
+      "default",
+      "panel",
+      "returned",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "L-6",
+      "P-9",
+      "TD-1",
+      "TD-2",
+      "TD-3",
+      "TD-4",
+      "TD-5",
+      "SU-4",
+      "T-6",
+      "W-7",
+      "P-2",
+      "D-08",
+      "I-9",
+      "DK-10",
+      "SC-7"
+    ],
+    "notes": "One idea: the school day is the page, and what needs the head teacher hangs off the hour it is due. Crafted moment: for admins and principals the spine, a rail of the eight periods, the break and home time, filled to 10:48 AM inside Period 2, with a red tick and “10:48 AM, Bell in 12 min” beside it the way a clock-face calendar marks now; on a teacher's Today the bell strip shows their own periods solid and free ones hollow. Leads read: one big sentence (412 of 438 students are in) and a figure line, then the day. Each problem sits on its hour: Period 1's missing attendance, Period 2's class with no teacher (the page's one filled button, Find a cover), the 2:45 PM bus, the 3:30 PM staff meeting, and leave requests at home time. Quiet hours say so in one grey line, so ink means something. What has no hour (late invoices, unset exam papers, setup, the counter or staff away) goes in a narrow side column called Not on the clock; on phones the usual jobs move under the lead and the side column follows the day. A teacher's page is the next class; an accountant's is the counter and the drawer; a nurse's is the health room; a parent gets one card per child and pays in place. Panel shows where a button lands (a side panel, a sheet on phones); Returned shows the day after acting, with the item gone and a toast; Empty is a morning where every hour is quiet, so the side column looks ahead to the rest of the week (the parent meeting, exams Friday, and Poush fees or the Td vaccination) and both columns end together (L-6). Loading keeps the rail's shape and the side column's. Error fails one block only. Big is a school of 2,412 and the page stays the same length.",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "School",
+        "Session",
+        "GradingPeriod",
+        "Calendar",
+        "CalendarDate",
+        "BellSchedule",
+        "ClassPeriod",
+        "Section (register Section per ED-1; subject Sections share its roster)",
+        "StaffSectionAssociation",
+        "StudentSectionAssociation",
+        "StudentSchoolAttendanceEvent",
+        "StudentSectionAttendanceEvent",
+        "Staff",
+        "StaffSchoolAssociation",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "StaffLeave",
+        "Student",
+        "StudentSchoolAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "Assessment",
+        "AssessmentAdministration (Ed-Fi v5)"
+      ],
+      "writes": [
+        "ext:StaffLeaveDecision (approve or decline a StaffLeave, by date)",
+        "ext:Message (to a Contact about a Student)",
+        "ext:Payment + ext:Receipt (accountant takes a fee)",
+        "ext:HealthRoomVisit (nurse)"
+      ],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor",
+        "StaffLeaveEventCategoryDescriptor",
+        "CalendarEventDescriptor",
+        "StaffClassificationDescriptor",
+        "GradeLevelDescriptor",
+        "RelationDescriptor"
+      ],
+      "extensions": [
+        "SchoolEvent (timed event on a CalendarDate: parent meeting, vaccination)",
+        "ExamSchedule (Assessment + Section sittings by date)",
+        "Invoice / Payment / Receipt (edforge-fees, Student + Contact payer)",
+        "Message (inbox + web push; no SMS)",
+        "HealthRoomVisit (Student, Staff nurse, time in and out)",
+        "StaffLeaveDecision"
+      ],
+      "derived": [
+        "the spine: BellSchedule + ClassPeriod for today, filled to now",
+        "classes not yet marked (register Sections with no attendance event today)",
+        "late fees (Invoice past due date, unpaid)",
+        "This week: CalendarDate + SchoolEvent + ExamSchedule + Invoice due dates, next 7 days"
+      ],
+      "words": {
+        "Attendance": "StudentSchoolAttendanceEvent / StudentSectionAttendanceEvent",
+        "Class 6 B": "register Section",
+        "Period 2": "ClassPeriod",
+        "Leave": "StaffLeave",
+        "Parent / father": "Contact via StudentContactAssociation",
+        "Student ID": "Student.studentUniqueId",
+        "Term": "Session",
+        "Exams": "Assessment + ExamSchedule"
+      }
+    }
+  },
+  {
+    "id": "shell-today-new-school",
+    "area": "shell",
+    "flow": "today",
+    "title": "Today for a new school, from sign-up to the first week",
+    "path": "screens/shell/today/new-school.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher"
+    ],
+    "states": [
+      "reading",
+      "questions",
+      "countdown",
+      "first-morning",
+      "first-week",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "L-6",
+      "P-9",
+      "P-0",
+      "P-2",
+      "P-8",
+      "TD-1",
+      "TD-3",
+      "TD-6",
+      "NX-1",
+      "FR-1",
+      "SC-1",
+      "W-9",
+      "OB-9"
+    ],
+    "notes": "One idea: a new school's Today is never a to-do list; it counts down to one morning and then becomes that morning. Crafted moment: on the first morning the bell bar (TD-6) fills with Scoggins' real periods and the classes come in one by one under it (“21 of 24 classes marked, 6 B was first at 10:02”), the same view an established school sees, so there is no second Today to graduate from. Before it: while files are read, Today says what is being read and that the page can be closed; with questions waiting, it shows how many and the first one; in the countdown, the first-day line with ink up to now and the one thing the admin may still do. The principal sees the plan and the people who haven't signed in; a teacher sees their own first class. In the first week the setup words disappear and one line says what is still optional (63 parents not on the app yet). Designed by the onboarding thread and folded into Shell's Today on 17 Dec (Shoaib: “it can't be just asking them to do a task list”); it replaces the six-stage setup list (SU-1..SU-6). A teacher who opens Today before the plan is ready sees the countdown; the principal sees who is setting the school up. Loading keeps the page's shape, an error names what could not load with Try again, offline keeps the last countdown with the time it was read. Reading (iPad and desktop) sets the files beside the school they are turning into, Scoggins so far, filled line by line (school day, holidays, timetable, classes, students), so the wait shows its result (L-6, P-9). Parents hear through a printed letter home and one ready message per class parent group, in plain, neutral words (no SMS, no honorifics).",
+    "readiness": "needs-backend",
+    "issue": "Needs onboarding state on the server (OB-9) so Today knows the plan, the first day and who has signed in.",
+    "edfi": {
+      "reads": [
+        "ext:ImportBatch staging (rows read from the school's own files, nothing core yet)",
+        "School",
+        "Session",
+        "Staff"
+      ],
+      "writes": [
+        "School (EducationOrganization)",
+        "SchoolYearType",
+        "Session + GradingPeriod",
+        "Calendar + CalendarDate",
+        "BellSchedule + ClassPeriod",
+        "Course + CourseOffering + Section",
+        "Student + StudentSchoolAssociation",
+        "StudentSectionAssociation",
+        "Contact + StudentContactAssociation",
+        "Staff + StaffSchoolAssociation + StaffEducationOrganizationAssignmentAssociation"
+      ],
+      "descriptors": [
+        "CalendarEventDescriptor",
+        "GradeLevelDescriptor",
+        "StaffClassificationDescriptor",
+        "RelationDescriptor"
+      ],
+      "extensions": [
+        "ImportBatch + kept source files (IM-1)",
+        "SetupStage (six stages, each with a start and done date per ED-4)",
+        "Message (first-day notices; no SMS)"
+      ],
+      "derived": [
+        "countdown to the first day (Session.beginDate)",
+        "Scoggins so far: the draft filled line by line from ImportBatch",
+        "parents not on the app yet (Contact with no UserAccount)"
+      ],
+      "words": {
+        "School day": "BellSchedule",
+        "Holidays": "CalendarDate (CalendarEventDescriptor Holiday)",
+        "Classes PG to Grade 10": "GradeLevelDescriptor + Section",
+        "Timetable": "ClassPeriod + Section meeting times"
+      },
+      "note": "Same records as the onboarding draft (onboarding-setup-draft): Today only shows the next setup step and what it unlocks."
+    }
+  },
+  {
+    "id": "shell-navigation-sidebar",
+    "area": "shell",
+    "flow": "navigation",
+    "title": "Sidebar, open and folded",
+    "path": "screens/shell/navigation/sidebar.html",
+    "devices": [
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant",
+      "nurse",
+      "parent"
+    ],
+    "states": [
+      "open",
+      "in-a-module",
+      "folded",
+      "folded-hover",
+      "account-menu",
+      "read-only"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "D-16",
+      "N-1",
+      "N-3",
+      "N-12",
+      "I-3",
+      "SC-1",
+      "SC-2",
+      "R-30",
+      "DK-10",
+      "DK-14"
+    ],
+    "notes": "One idea: who you are, and the few places your job lives. Crafted moment: ⌘\\ folds the sidebar to a 68px rail that keeps the Needs-you counts, so the school's pulse stays in view while the page widens. Desktop with a mouse keeps the 240px sidebar (D-16): the school as who you are (a switcher only with two or more schools), the persona's places with Needs-you counts, Calendar and Settings below the line, and you at the foot. Inside a module the module opens in place with its pages under it. The 36px toggle at the top bar's leading edge, or ⌘\\, folds it to the 68px rail (N-12): the same places as their glyphs in 48px targets with their names as tooltips, counts kept, the account at the foot; the content widens. The account menu opens from the foot (N-3) with the trial as one warm line under your name (R-30). Read-only mode is the one strip that stays at the top. Places use the same EdForge glyphs as the dock, in line, filled with ink where you are (DK-14).",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "School",
+        "StaffLeave (pending count)",
+        "StudentSchoolAttendanceEvent (classes not marked)"
+      ],
+      "writes": [
+        "ext:UserPreference (sidebar folded, per device)"
+      ],
+      "descriptors": [
+        "StaffClassificationDescriptor"
+      ],
+      "extensions": [
+        "UserAccount (sign-in for a Staff or Contact person; never a parallel person record)",
+        "RoleRights (what each StaffClassificationDescriptor may open; ABAC)",
+        "UserPreference",
+        "Invoice (late count on Fees)"
+      ],
+      "derived": [
+        "places shown = RoleRights for the person's StaffClassificationDescriptor in this School",
+        "badges = things that need this person, never standing totals"
+      ],
+      "words": {
+        "Admin / Principal / Teacher / Accountant": "StaffClassificationDescriptor (school picks the labels, ED-2)",
+        "People": "Staff + Student + Contact"
+      }
+    }
+  },
+  {
+    "id": "shell-navigation-dock",
+    "area": "shell",
+    "flow": "navigation",
+    "title": "The glass dock",
+    "path": "screens/shell/navigation/dock.html",
+    "devices": [
+      "phone",
+      "ipad"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant",
+      "nurse",
+      "parent"
+    ],
+    "states": [
+      "level-1",
+      "condensed",
+      "level-2",
+      "level-2-scrolled",
+      "pushed",
+      "area-switch"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "D-15",
+      "DK-1",
+      "DK-2",
+      "DK-3",
+      "DK-4",
+      "DK-8",
+      "DK-9",
+      "DK-10",
+      "DK-11",
+      "R-28",
+      "N-8",
+      "DK-13",
+      "DK-14"
+    ],
+    "notes": "One idea: your places, search and you in one glass row under your thumb. Crafted moment: where you are, the place's own glyph fills with ink under a glass lens, and as you scroll the words fold away and the row slims from 54 to 44px. The floating glass dock Shoaib asked to keep (D-15, DK-8), now one row on every device with a dock (DK-13): your places, then search, then you, the iPad order. On the phone it is 54px at rest (was 64) and 44px once you scroll (DK-4); search left the top corner for the dock (Shoaib, 17 Dec). Each place has EdForge's own glyph (DK-14), a thing from the school's day rather than a stock symbol: the school house, the exercise book, a grown-up with a child, the fee receipt with its stamp, the class board, the ID card, the hanging wall calendar, the money pouch, the note home, the register. They are drawn in line, and filled with ink where you are. Every place keeps its word: under the glyph on the phone, beside it on iPad (Apple's tab bar guidance for compact and regular widths; four words beside their glyphs plus search and you do not fit in 370px). Inside a module (level 2) a round Today button leads, then the module's four places and search; on phones you stay at the end of the top bar, because Today, four words, search and you do not fit without cutting a word (DK-10). On a narrow phone the row tightens, then folds its words, and never cuts one. A pushed screen trades the places for its own actions (N-8), with one Back in the top bar. Area switch is the press-and-hold menu on the Today circle. Scroll the page to see the dock slim down and the bar turn to glass (DK-11).",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation",
+        "School"
+      ],
+      "writes": [],
+      "descriptors": [
+        "StaffClassificationDescriptor"
+      ],
+      "extensions": [
+        "UserAccount (sign-in for a Staff or Contact person; never a parallel person record)",
+        "RoleRights (what each StaffClassificationDescriptor may open; ABAC)"
+      ],
+      "derived": [
+        "places in the dock = RoleRights for this School; search circle opens the global search",
+        "you = the signed-in Staff or Contact (Avatar)"
+      ],
+      "words": {
+        "Academics / People / Finance": "app areas, not data",
+        "you": "Staff or Contact behind the UserAccount"
+      }
+    }
+  },
+  {
+    "id": "shell-navigation-account",
+    "area": "shell",
+    "flow": "navigation",
+    "title": "Account menu and sheet",
+    "path": "screens/shell/navigation/account.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant",
+      "nurse",
+      "parent"
+    ],
+    "states": [
+      "open",
+      "appearance",
+      "contrast",
+      "language",
+      "language-search",
+      "language-none",
+      "trial",
+      "two-or-more-schools"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "N-3",
+      "R-30",
+      "DK-10",
+      "SC-1",
+      "SC-2",
+      "SC-5",
+      "I-7",
+      "A-2",
+      "A-3",
+      "LG-1",
+      "W-11"
+    ],
+    "notes": "One idea: you, and the few settings that are about you. Crafted moment: a trial is one warm line under your name, never a banner across the page. One account menu everywhere (N-3): you (your photo or initials, never a generated picture), the school row only with two or more schools, Appearance, Contrast, Language, Settings and Sign out, seven rows or fewer. Each setting is one line with its value in words (Shoaib, 17 Dec: the segmented switches were bulky everywhere): Appearance and Contrast open a small pop-up menu with a check on the current choice and say there that the choice is saved on this device; Language opens a page. The language page scales to many languages: each language is named in its own script with its name in the reading language beneath, the device's and the school's languages come first, the rest follow in alphabetical order, and a search field finds any by either name or code. A language that is not fully translated says “Some screens in English”. Each name is drawn from a tiny per-script font subset fetched once when the page opens; right-to-left names (Urdu) run right to left inside their row. The twelve languages are a fixture of the size to design for, not a list of what ships. On desktop it opens from the sidebar foot; on iPad from the account circle in the dock; on phones as a sheet from the account circle (or from the avatar in a module's top bar). A trial shows here as one warm line under your name, never as a strip on the page (R-30). Settings is never a dock tab. With several schools the school row opens the switcher (SC-5).",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "Staff (names, StaffElectronicMail)",
+        "Contact (when a parent signs in)",
+        "StaffEducationOrganizationAssignmentAssociation (role in each school)",
+        "School"
+      ],
+      "writes": [
+        "ext:UserPreference (appearance, contrast, language, BS/AD dates, text size)"
+      ],
+      "descriptors": [
+        "StaffClassificationDescriptor",
+        "LanguageDescriptor"
+      ],
+      "extensions": [
+        "UserAccount (sign-in for a Staff or Contact person; never a parallel person record)",
+        "RoleRights (what each StaffClassificationDescriptor may open; ABAC)",
+        "UserPreference (saved on the device for contrast, per R-47)"
+      ],
+      "derived": [
+        "photo else initials from the person's names"
+      ],
+      "words": {
+        "Role": "StaffClassificationDescriptor",
+        "Language": "LanguageDescriptor"
+      }
+    }
+  },
+  {
+    "id": "shell-search-search",
+    "area": "shell",
+    "flow": "search",
+    "title": "Search",
+    "path": "screens/shell/search/search.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant"
+    ],
+    "states": [
+      "before-typing",
+      "typed",
+      "picked",
+      "understood",
+      "in-a-list",
+      "for-a-student",
+      "phone-number",
+      "class",
+      "near-miss",
+      "setting",
+      "no-results",
+      "searching",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "one",
+      "few"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "R-29",
+      "S-1",
+      "S-2",
+      "S-3",
+      "S-4",
+      "W-1",
+      "W-2",
+      "W-3",
+      "W-4",
+      "SC-18",
+      "D-07",
+      "D-15",
+      "M-9",
+      "R-15",
+      "DK-13"
+    ],
+    "notes": "One idea: type what you know (a name, a phone number, a class) and land on the next step. Crafted moment: the heading says what it understood (a phone number, a class, “Take a payment from…”) and the picked row opens in place with its next step as the one filled button. One search for the whole app, composed from the CommandBar card and never redrawn (F-02). Before typing it is never an empty box: your usual jobs, Needs you in sentences and Recently opened. Typing groups results in everyday words (Students, Parents, Staff, Classes, Invoices, Things to do, Go to, Settings), at most three a group, and the row you pick opens in place with one sentence and its next step as the one filled button, with Open beside it. The heading says what it understood (a phone number, a class, “Take a payment from…”). It starts from where you are: “In invoices” on a list, “For Aarav Sharma” on a student. Desktop is a 620px panel under ⌘K; iPad and phone open it from the search circle in the dock, beside your account circle (DK-13): iPad as the same panel full width, phone as a full-height sheet with the keyboard and Cancel while the dock hides. Teachers never see fees or invoices; phone numbers show their last three digits only. With two or more schools it ends with “Search all 3 schools”.",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "Section",
+        "StudentSectionAssociation",
+        "Contact",
+        "StudentContactAssociation",
+        "Staff",
+        "StaffSchoolAssociation",
+        "School"
+      ],
+      "writes": [
+        "ext:Message (the one next step on a picked row, e.g. Message Sarita)"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "RelationDescriptor",
+        "StaffClassificationDescriptor"
+      ],
+      "extensions": [
+        "Invoice (search by family, number INV-)",
+        "Task (Things to do)",
+        "Message",
+        "RecentlyOpened (per UserAccount)"
+      ],
+      "derived": [
+        "what it understood: phone number to Contact.telephones, Class 6 B to register Section, misspelt names to Student",
+        "ABAC: only rows RoleRights allow"
+      ],
+      "words": {
+        "Students": "Student",
+        "Parents": "Contact",
+        "Staff": "Staff",
+        "Classes": "Section",
+        "Invoices": "ext:Invoice",
+        "Things to do": "ext:Task"
+      }
+    }
+  },
+  {
+    "id": "shell-schools-switcher",
+    "area": "shell",
+    "flow": "schools",
+    "title": "School switcher",
+    "path": "screens/shell/schools/switcher.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "open",
+      "find",
+      "switching",
+      "one-school"
+    ],
+    "sizes": [
+      "few",
+      "many",
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "SC-1",
+      "SC-2",
+      "SC-3",
+      "SC-5",
+      "SC-7",
+      "SC-8",
+      "D-20",
+      "N-3"
+    ],
+    "notes": "One idea: change school without losing your place. Crafted moment: switching renames the head at once and says “Now in Janata Secondary School, Dhading” once, with Go back. With one school there is no switcher at all: the sidebar head is who you are, not a button (SC-1; pick size one). With two to ten the head becomes the switcher in the same place: a short menu with each school's mark, name and your role there, All schools first for organization admins (SC-2). Past ten it opens with the find field focused, then Recent and every school by district, A to Z (SC-5); typing a district narrows to it. On iPad and phone the quiet school line under the title opens it, and on phones it is a full-height sheet (also from the account sheet's School row). Switching keeps your place, changes the name at once and says so once, with Go back (SC-8). The switcher never loads figures per school.",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "School",
+        "StaffEducationOrganizationAssignmentAssociation (schools this person works in)",
+        "EducationOrganizationNetworkAssociation"
+      ],
+      "writes": [
+        "ext:UserPreference (last school opened)"
+      ],
+      "descriptors": [
+        "StaffClassificationDescriptor"
+      ],
+      "extensions": [
+        "Tenant (LocalEducationAgency-like owner of the schools)",
+        "UserPreference"
+      ],
+      "derived": [
+        "one school: no switcher at all (SC rules)"
+      ],
+      "words": {
+        "Schools": "School",
+        "Group": "tenant (LocalEducationAgency-like)"
+      }
+    }
+  },
+  {
+    "id": "shell-schools-all-schools",
+    "area": "shell",
+    "flow": "schools",
+    "title": "All schools",
+    "path": "screens/shell/schools/all-schools.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "default",
+      "quicklook",
+      "loading",
+      "error",
+      "offline"
+    ],
+    "sizes": [
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "SC-2",
+      "SC-3",
+      "SC-9",
+      "SC-10",
+      "SC-11",
+      "SC-12",
+      "SC-13",
+      "TD-1",
+      "TD-5",
+      "DT-1",
+      "DT-3",
+      "D-17",
+      "D-20"
+    ],
+    "notes": "One idea: which school needs you this morning, named in a sentence. Crafted moment: the page opens on “Janata needs you first” with the reason in plain words (Grade 9 A and 9 B haven’t taken attendance and Period 2 is nearly over; Janata is also furthest behind on fees) and the one filled button, “See the 2 classes at Janata”, which switches you in with the job already open. Everything else waiting sits under Also waiting, each button naming its school. In the schools list Janata comes first and only its figures are in ink; the others are quiet. The group's totals are one line of words, not a figure card. The organization admin's Today once there are two or more schools (SC-9): one sentence about the group today (students in, fees collected), Needs you, then the schools. With a few schools Needs you lists the actual items, each naming its school, and every school has its row with today's figures. Past ten, Needs you is counted, worst first, at most five lines, each opening the schools table filtered to exactly those schools; the table is the DataTable with status presets, district as a dropdown and a quick look with one filled Open school (SC-10). Figures say when they were counted and how complete they are: “91% across 296 of 300 schools · 4 didn’t answer” (SC-11). No school today is counted apart, never as late (SC-12). Money stays with each school; the group shows totals and shares (SC-13). Two to ten schools work today (the browser reads each school). More than 10 need two backend reads that do not exist yet: a next page on GET /schools (it stops at 50) and one organization summary read; no issue is filed for them yet.",
+    "readiness": "needs-backend",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "School",
+        "EducationOrganizationNetworkAssociation",
+        "StudentSchoolAssociation (current, by dates)",
+        "StudentSchoolAttendanceEvent",
+        "StaffSchoolAssociation",
+        "StaffLeave",
+        "CalendarDate"
+      ],
+      "writes": [],
+      "descriptors": [
+        "AttendanceEventCategoryDescriptor",
+        "StaffLeaveEventCategoryDescriptor"
+      ],
+      "extensions": [
+        "Tenant (LocalEducationAgency-like owner)",
+        "Invoice (late fees per school)",
+        "OrgSummary (server figures with time and coverage, many schools, TD-06)"
+      ],
+      "derived": [
+        "needs you per school",
+        "students on roll = StudentSchoolAssociation with no exitWithdrawDate (ED-4)"
+      ],
+      "words": {
+        "Students": "StudentSchoolAssociation (current)",
+        "Attendance": "StudentSchoolAttendanceEvent"
+      }
+    }
+  },
+  {
+    "id": "shell-calendar-week",
+    "area": "shell",
+    "flow": "calendar",
+    "title": "Calendar, week",
+    "path": "screens/shell/calendar/week.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "quicklook",
+      "find",
+      "layers",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "CL-1",
+      "CL-2",
+      "CL-3",
+      "CL-5",
+      "CL-6",
+      "W-7",
+      "C-3",
+      "D-08",
+      "P-2",
+      "SC-7",
+      "P-0",
+      "TD-6",
+      "CL-7"
+    ],
+    "notes": "One idea: a school's week runs on the bell, not the clock. Crafted moment: the left edge is the timetable (9:30 AM Period 1, 10:15 AM Period 2 … Break … 3:15 PM Period 8), every period the same height, and the red now line at 10:48 AM sits two-thirds of the way through Period 2, where Today and the Day wall put it. Identity is a dot, not a fill (CL-7): every item is a warm neutral fill with a 7px dot in its layer’s mark colour, the same dot as on the Layers button, the quick look, month, year and schedule; exams are violet-soft with violet-ink words, never black. Leave is one bar across the days it covers, with “Waiting for you” in amber. Today is a filled tint circle with an on-tint numeral; a picked item is tint-soft with a 1.5px tint-ink ring (C-3). One row of controls: the lens, Layers (filled dots, a ring when hidden, “4 of 6” when any are off) and Find behind an icon; no count lines. Items that start within 30 minutes sit two side by side, then “+N” at the foot of the second; a later one steps in 14px (CL-3). Every word shows whole: a title takes the lines it needs and swaps to its short form (“Road safety, 4 and 5”) when the full one can’t fit; a subline shows whole or not at all, dropping the place before the time. The teacher’s lens leads with their own periods as quiet solid fills in a 60px column (“10 A”, “Room 13”; the subject is in the spoken label, since Ramesh teaches only Maths), school items beside them with full words, one at a time with “+N” for the next, and never fee items (CL-2). Many schools: exams and public holidays come from the organization, carry a small link glyph, and their quick look says “Set by the organization, for all 300 schools”; only the organization admin gets “Change for all schools”. Saturday stays narrow, with its AD date. Tapping an item opens its quick look beside it, and Add event steps down (P-2). On phones the week is a strip of days with today’s list under it; the quick look is a sheet with its type line above the title. Matrix sweep (R-50): 0 findings.",
+    "readiness": "live",
+    "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1235",
+    "edfi": {
+      "reads": [
+        "Calendar",
+        "CalendarDate",
+        "Session",
+        "GradingPeriod",
+        "BellSchedule",
+        "ClassPeriod",
+        "Section",
+        "StaffSectionAssociation",
+        "Assessment",
+        "AssessmentAdministration (Ed-Fi v5)",
+        "StaffLeave",
+        "School"
+      ],
+      "writes": [
+        "CalendarDate (holidays, school days)",
+        "Calendar + CalendarDate (Copy last year's calendar)",
+        "ext:SchoolEvent (Add an event)",
+        "ext:Message (tell parents in the app)"
+      ],
+      "descriptors": [
+        "CalendarEventDescriptor",
+        "CalendarTypeDescriptor",
+        "StaffLeaveEventCategoryDescriptor",
+        "AssessmentCategoryDescriptor"
+      ],
+      "extensions": [
+        "SchoolEvent (timed event on a CalendarDate, with who it is for)",
+        "ExamSchedule (Assessment + Section sittings)",
+        "FeeDueDate (Invoice due dates from edforge-fees)",
+        "Message (inbox + web push; no SMS)"
+      ],
+      "derived": [
+        "timetable as period counts per Section from ClassPeriod meetings",
+        "BS/AD shown from one stored date (UserPreference)"
+      ],
+      "words": {
+        "Holiday": "CalendarDate (CalendarEventDescriptor Holiday)",
+        "Exams": "Assessment + ExamSchedule",
+        "Period": "ClassPeriod",
+        "Teacher on leave / at training": "StaffLeave (StaffLeaveEventCategoryDescriptor)",
+        "Term": "Session"
+      }
+    }
+  },
+  {
+    "id": "shell-calendar-day",
+    "area": "shell",
+    "flow": "calendar",
+    "title": "Calendar, day",
+    "path": "screens/shell/calendar/day.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher"
+    ],
+    "states": [
+      "default",
+      "quicklook",
+      "find",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "CL-1",
+      "CL-3",
+      "CL-4",
+      "CL-5",
+      "W-7",
+      "C-3",
+      "P-2",
+      "TD-5",
+      "CL-7"
+    ],
+    "notes": "One idea: the school’s day as a timetable wall, with ink only where something is wrong. Crafted moment: under one sentence (“1 class has no teacher · 2 not marked · 4 covered · 2 in the library. Every other lesson is as planned.”) every class runs down and every period across. Normal lessons are bare paper: a faint tick at each period boundary, a hairline between grade groups, Period 1 washed grey as done and Period 2 washed to 10:48 AM. Only an exception has a shape and a word: “No teacher” on the danger mark, “Not marked” on the warning mark, a ring with “Cover · Bikash”, a dot with “Library”. The now line stays in the period head, so red on the wall means only “wrong”. Classes group by grade, the period head sticks under the top bar, and only the rows on screen are drawn, so the 90-section school (state big) is the same page (CL-4). Tapping a period head opens that period under the wall: its exceptions with who and why, one sentence for the rest, then the timetable sheet in columns. Find (“science”) gives matching lessons the picked look (tint-soft, tint-ink ring) with the teacher’s first name and dims the rest; never black (CL-7). The quick look (Grade 4 A, no teacher) rings the cell and floats over the wall beside it, as the week’s does, so the wall never narrows and no exception word is cut. On a phone the day is a period list with counts per period (“2 not marked · 1 covered”), the open period’s detail under its row. A teacher’s lens is their own periods. Matrix sweep (R-50): 0 findings.",
+    "readiness": "live",
+    "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1235",
+    "edfi": {
+      "reads": [
+        "Calendar",
+        "CalendarDate",
+        "Session",
+        "GradingPeriod",
+        "BellSchedule",
+        "ClassPeriod",
+        "Section",
+        "StaffSectionAssociation",
+        "Assessment",
+        "AssessmentAdministration (Ed-Fi v5)",
+        "StaffLeave",
+        "School"
+      ],
+      "writes": [
+        "CalendarDate (holidays, school days)",
+        "Calendar + CalendarDate (Copy last year's calendar)",
+        "ext:SchoolEvent (Add an event)",
+        "ext:Message (tell parents in the app)"
+      ],
+      "descriptors": [
+        "CalendarEventDescriptor",
+        "CalendarTypeDescriptor",
+        "StaffLeaveEventCategoryDescriptor",
+        "AssessmentCategoryDescriptor"
+      ],
+      "extensions": [
+        "SchoolEvent (timed event on a CalendarDate, with who it is for)",
+        "ExamSchedule (Assessment + Section sittings)",
+        "FeeDueDate (Invoice due dates from edforge-fees)",
+        "Message (inbox + web push; no SMS)"
+      ],
+      "derived": [
+        "timetable as period counts per Section from ClassPeriod meetings",
+        "BS/AD shown from one stored date (UserPreference)"
+      ],
+      "words": {
+        "Holiday": "CalendarDate (CalendarEventDescriptor Holiday)",
+        "Exams": "Assessment + ExamSchedule",
+        "Period": "ClassPeriod",
+        "Teacher on leave / at training": "StaffLeave (StaffLeaveEventCategoryDescriptor)",
+        "Term": "Session"
+      }
+    }
+  },
+  {
+    "id": "shell-calendar-month",
+    "area": "shell",
+    "flow": "calendar",
+    "title": "Calendar, month and year",
+    "path": "screens/shell/calendar/month.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "accountant",
+      "parent"
+    ],
+    "states": [
+      "default",
+      "quicklook",
+      "year",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "CL-1",
+      "CL-2",
+      "CL-4",
+      "CL-5",
+      "CL-6",
+      "W-7",
+      "D-08",
+      "P-0",
+      "CL-7"
+    ],
+    "notes": "One idea: the shape of Poush, in BS: when school is shut and when the exams run. Crafted moment: Second term exams are one 4px violet rule under the days they run, Friday 3 to Wednesday 8 Poush, broken only by Saturday, with words only where each run starts (“Exams, continued” after the week break). Christmas and Tamu Lhosar are closed days named in weight on a grey fill. Leave is one neutral bar with a ring dot, the person’s short name where it starts and “Waiting for you” in amber where it ends. Every other item is a short title with its layer dot (CL-7), so a cell never cuts a title (“Constitution talk”); at most three lines a day, then “+N more”. Saturday is a narrow grey column holding only its date. BS dates large and AD small; today is a filled tint circle, and a picked day is tint-soft with a tint-ink ring and its AD date in text-secondary. The lens sets the lead: the accountant opens on fee dates with the exam run stepped down to a thin rule with no words; a parent sees their children’s month (Grades 3 and 6 only), what is owed (“Aarav: NPR 4,500 late” in amber) and their exams; parents cannot add events, and the view switch keeps its place (CL-2). Year shows three things only: closed days, exam days and today, with captions that name them (“Dashain 22 Asoj to 5 Kartik”). On phones the month is a small grid: dots for how busy a day is, a violet line under exam days, grey for days with no school, and the picked day’s list under it. Matrix sweep (R-50): 0 findings.",
+    "readiness": "live",
+    "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1235",
+    "edfi": {
+      "reads": [
+        "Calendar",
+        "CalendarDate",
+        "Session",
+        "GradingPeriod",
+        "BellSchedule",
+        "ClassPeriod",
+        "Section",
+        "StaffSectionAssociation",
+        "Assessment",
+        "AssessmentAdministration (Ed-Fi v5)",
+        "StaffLeave",
+        "School"
+      ],
+      "writes": [
+        "CalendarDate (holidays, school days)",
+        "Calendar + CalendarDate (Copy last year's calendar)",
+        "ext:SchoolEvent (Add an event)",
+        "ext:Message (tell parents in the app)"
+      ],
+      "descriptors": [
+        "CalendarEventDescriptor",
+        "CalendarTypeDescriptor",
+        "StaffLeaveEventCategoryDescriptor",
+        "AssessmentCategoryDescriptor"
+      ],
+      "extensions": [
+        "SchoolEvent (timed event on a CalendarDate, with who it is for)",
+        "ExamSchedule (Assessment + Section sittings)",
+        "FeeDueDate (Invoice due dates from edforge-fees)",
+        "Message (inbox + web push; no SMS)"
+      ],
+      "derived": [
+        "timetable as period counts per Section from ClassPeriod meetings",
+        "BS/AD shown from one stored date (UserPreference)"
+      ],
+      "words": {
+        "Holiday": "CalendarDate (CalendarEventDescriptor Holiday)",
+        "Exams": "Assessment + ExamSchedule",
+        "Period": "ClassPeriod",
+        "Teacher on leave / at training": "StaffLeave (StaffLeaveEventCategoryDescriptor)",
+        "Term": "Session"
+      }
+    }
+  },
+  {
+    "id": "shell-calendar-schedule",
+    "area": "shell",
+    "flow": "calendar",
+    "title": "Calendar, schedule",
+    "path": "screens/shell/calendar/schedule.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant",
+      "nurse",
+      "parent"
+    ],
+    "states": [
+      "default",
+      "quicklook",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "CL-1",
+      "CL-2",
+      "CL-5",
+      "CL-6",
+      "W-7",
+      "C-3",
+      "P-2",
+      "CL-7"
+    ],
+    "notes": "One idea: what’s next, from today on, in the order it happens. Crafted moment: 31 exam papers fold into one row, “Second term exams begin · 31 papers across 17 classes”; a parent’s version says “Aarav sits Maths first, Room 7”. A list by day from today: time and period, a neutral tile with the item’s glyph, the layer dot and title (CL-7), then where and who. Each lens shows what its persona acts on, plus closures and whole-staff items (CL-2): the nurse sees health checks, staff briefings and the football practice she covers (“You’re on first aid”), with “5 consent forms missing” in amber on Thursday’s Td vaccination; the accountant sees fee dates and closures. A status shows only to whoever acts on it, so the exams office’s “4 of 31 still missing” is never on the nurse’s list. Phones open here, with today at the top. It loads by week as you scroll, both ways, and is virtualized (CL-6). On iPad and desktop the picked row is current (C-3) and its quick look stays in the right column. Empty is a brand-new school: “Start with Nepal’s 2083 public holidays”, the government list with Dashain, Tihar, Christmas and Tamu Lhosar, one filled “Check the 2083 holidays”, then “Bring in last year’s”; Add event steps down so only one button is filled. Matrix sweep (R-50): 0 findings.",
+    "readiness": "live",
+    "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1235",
+    "edfi": {
+      "reads": [
+        "Calendar",
+        "CalendarDate",
+        "Session",
+        "GradingPeriod",
+        "BellSchedule",
+        "ClassPeriod",
+        "Section",
+        "StaffSectionAssociation",
+        "Assessment",
+        "AssessmentAdministration (Ed-Fi v5)",
+        "StaffLeave",
+        "School"
+      ],
+      "writes": [
+        "CalendarDate (holidays, school days)",
+        "Calendar + CalendarDate (Copy last year's calendar)",
+        "ext:SchoolEvent (Add an event)",
+        "ext:Message (tell parents in the app)"
+      ],
+      "descriptors": [
+        "CalendarEventDescriptor",
+        "CalendarTypeDescriptor",
+        "StaffLeaveEventCategoryDescriptor",
+        "AssessmentCategoryDescriptor"
+      ],
+      "extensions": [
+        "SchoolEvent (timed event on a CalendarDate, with who it is for)",
+        "ExamSchedule (Assessment + Section sittings)",
+        "FeeDueDate (Invoice due dates from edforge-fees)",
+        "Message (inbox + web push; no SMS)"
+      ],
+      "derived": [
+        "timetable as period counts per Section from ClassPeriod meetings",
+        "BS/AD shown from one stored date (UserPreference)"
+      ],
+      "words": {
+        "Holiday": "CalendarDate (CalendarEventDescriptor Holiday)",
+        "Exams": "Assessment + ExamSchedule",
+        "Period": "ClassPeriod",
+        "Teacher on leave / at training": "StaffLeave (StaffLeaveEventCategoryDescriptor)",
+        "Term": "Session"
+      }
+    }
+  },
+  {
+    "id": "shell-table-students",
+    "area": "shell",
+    "flow": "table",
+    "title": "Data table: students",
+    "path": "screens/shell/table/students.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal",
+      "teacher",
+      "accountant"
+    ],
+    "states": [
+      "default",
+      "cards",
+      "quicklook",
+      "record",
+      "selection",
+      "select-all",
+      "filtered",
+      "empty",
+      "loading",
+      "error",
+      "offline",
+      "big"
+    ],
+    "sizes": [
+      "one",
+      "few"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "DT-1",
+      "DT-2",
+      "DT-3",
+      "DT-4",
+      "DT-5",
+      "D-17",
+      "D-18",
+      "C-3",
+      "P-2",
+      "T-3",
+      "R-12",
+      "R-18",
+      "N-13",
+      "A-1"
+    ],
+    "notes": "One idea: find the students you mean and act on all of them at once. Crafted moment: the first tick turns the search row into the bulk bar in the same place, and from the Absent preset it offers “Select all 26 absent”, exactly the group the message should reach. The shared DataTable, shown on Students. Presets are for status only, with counts that add up (All 438 = 404 + 6 + 26 + 2); grade is a dropdown on the page (D-17). List and cards; the toolbar sticks as glass when the list scrolls (DT-2) and rows are virtualized, so 2,412 scroll like 40 (DT-3). A 44px checkbox column leads every row (D-18): ticked rows take tint-soft, the open row is background-tertiary (C-3). The first tick swaps the search row for the bulk bar in the same place, with one filled action. The header box selects everything the preset shows, not only the drawn rows; with a long list the bar offers “Select all 2,412” and the action gets the scope with the rows you unticked. Teachers see their four classes and never fees; the accountant sees fees and the guardians, not attendance. Record (N-13) is the list and the record side by side on iPad landscape and desktop: the list keeps search, presets and the tick column and drops Guardian, and a 440px pane (460px on desktop) holds the student at a glance, with Mangsir drawn as its days (ink only on the day away and the two late mornings), today, fees, family and bus; on phones the record is a pushed page. Faces are the school's photos (A-1), with initials only for the student who has none yet. Phones get cards with three fields; Select in the top bar (or a long press, where Admit holds that place) turns the dock into Done plus the actions.",
+    "readiness": "live",
+    "issue": "",
+    "edfi": {
+      "reads": [
+        "Student",
+        "StudentSchoolAssociation",
+        "StudentEducationOrganizationAssociation",
+        "Section (register Section per ED-1)",
+        "StudentSectionAssociation",
+        "StudentSchoolAttendanceEvent",
+        "Contact",
+        "StudentContactAssociation",
+        "Session"
+      ],
+      "writes": [
+        "ext:Message (bulk, to the selected students' Contacts)",
+        "ext:ImportBatch (Import a spreadsheet)"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor",
+        "AttendanceEventCategoryDescriptor",
+        "RelationDescriptor",
+        "StudentIdentificationSystemDescriptor"
+      ],
+      "extensions": [
+        "Invoice (fees column: balance, late)",
+        "PersonPhoto (Student photo)",
+        "ImportBatch",
+        "Message"
+      ],
+      "derived": [
+        "attendance strip = last 10 school days of StudentSchoolAttendanceEvent",
+        "guardian = StudentContactAssociation with the lowest contactPriority",
+        "no students yet = no current StudentSchoolAssociation"
+      ],
+      "words": {
+        "Student ID": "Student.studentUniqueId",
+        "Class": "register Section + GradeLevelDescriptor",
+        "Guardian": "Contact via StudentContactAssociation",
+        "Late / Absent": "AttendanceEventCategoryDescriptor"
+      }
+    }
+  }
+]

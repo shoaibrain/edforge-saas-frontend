@@ -13,15 +13,23 @@
  * Task 1.15: Fix partial-save data loss — only clear entries that succeeded
  * edforge#1659: each deliberate Save gets a mutationId, kept with the queue and
  * reused on every retry of that save (timer, reconnect, reload, sign-out), so the
- * server can replay it instead of saving twice. Rows that failed in passing are
- * sent again, byte for byte, under the same id (the server keys it per student);
- * rows changed elsewhere or refused stay with the teacher (their draft), never
- * retried on their own.
+ * server can replay it instead of saving twice. While rows that failed in passing
+ * are open, every retry sends the first request again byte for byte under the same
+ * id (`sent`): the server keeps one record per id and student, replays the rows it
+ * has and refuses a changed row under a used id (IDEMPOTENCY_CONFLICT). Only the
+ * open rows are read from the answer. Rows changed elsewhere or refused stay with
+ * the teacher (their draft), never retried on their own.
  * Task 5.1: localStorage cleanup + quota handling
+ * edforge#1669 (FS-12): a whole save the server refuses (a 4xx, also
+ * IDEMPOTENCY_CONFLICT) is parked, not dropped: it stays on this device and in
+ * the waiting count, is never retried by the timer, reconnect or sign-out, and
+ * waits for the teacher's Retry (a new save, new mutationId) or Discard. Every
+ * write reports into the shared waiting-saves store.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { isTransientError } from '@edforge/api-client'
+import { isTransientError, readApiError } from '@edforge/api-client'
+import { notifyWaitingSaves, type WaitingSaveReason } from '@edforge/config/waiting-saves'
 import type { AttendanceStatus } from '../services/academics.service'
 import { newMutationId, sortOutcomes, hasProblems, type BulkSaveResult, type SortedOutcomes } from '../lib/attendance-outcomes'
 import {
@@ -64,6 +72,17 @@ interface OfflineAttendanceState {
   owner?: StorageOwner | null
   /** The queued save's id: the same on every retry of it. */
   mutationId?: string
+  /** The rows this mutationId first went out with, once some of them are done: every retry sends them unchanged. */
+  sent?: OfflineRecord[]
+  /** The classroom's name, so sign-out can say whose attendance waits. */
+  label?: string
+  /** The server refused the whole save: kept for the teacher's Retry or Discard, never retried alone. */
+  parked?: WaitingSaveReason | null
+}
+
+function parkReason(error: unknown): WaitingSaveReason {
+  const info = readApiError(error)
+  return { status: info.status, code: info.code, message: info.message }
 }
 
 const AUTO_SAVE_INTERVAL_MS = 30 * 1000 // 30 seconds
@@ -109,6 +128,7 @@ function saveToStorage(key: string, unstamped: OfflineAttendanceState) {
       console.warn('Failed to save attendance to localStorage:', error)
     }
   }
+  notifyWaitingSaves()
 }
 
 function clearStorage(key: string) {
@@ -117,6 +137,7 @@ function clearStorage(key: string) {
   } catch {
     // Silently ignore storage errors
   }
+  notifyWaitingSaves()
 }
 
 /**
@@ -160,18 +181,21 @@ export async function sendStoredRollCalls(): Promise<void> {
   for (const key of unsentRollCallKeys()) {
     const [schoolId, sectionId, date] = key.slice(STORAGE_PREFIX.length).split(':')
     const state = loadFromStorage(key)
-    if (!schoolId || !sectionId || !date || !state) continue
-    const records = toRecords(state.entries)
-    if (records.length === 0) continue
+    // A parked save waits for the teacher; sign-out counts it and asks, it never sends it again.
+    if (!schoolId || !sectionId || !date || !state || state.parked) continue
+    const open = toRecords(state.entries)
+    if (open.length === 0) continue
     const mutationId = state.mutationId ?? newMutationId()
+    const records = state.mutationId && state.sent?.length ? state.sent : open
     try {
       const result = await recordBulkSectionAttendance({ schoolId, sectionId, date, records, mutationId })
-      const retry = new Set(sortOutcomes(records.map((r) => r.studentId), result).retry)
+      const retry = new Set(sortOutcomes(open.map((r) => r.studentId), result).retry)
       saveToStorage(key, retry.size > 0
-        ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId }
-        : { entries: state.entries, lastSavedAt: Date.now(), dirty: false })
-    } catch {
-      // Still offline or refused: it stays kept, and sign-out asks.
+        ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId, sent: records, label: state.label }
+        : { entries: state.entries, lastSavedAt: Date.now(), dirty: false, label: state.label })
+    } catch (error) {
+      // Still offline: it stays kept, and sign-out asks. Refused: parked, so nothing retries it in a loop.
+      if (!isTransientError(error)) saveToStorage(key, { ...state, mutationId, sent: undefined, parked: parkReason(error) })
     }
   }
 }
@@ -194,14 +218,20 @@ interface UseOfflineAttendanceOptions {
   schoolId: string
   sectionId: string
   date: string
-  /** Sends one save; its answer says what happened to each row. */
-  onSave: (records: OfflineRecord[], mutationId: string) => Promise<BulkSaveResult | void>
+  /** The classroom's name ("Grade 6 A"), kept with a queued save so sign-out can name it. */
+  label?: string
+  /**
+   * Sends one save; its answer says what happened to each row. A retry sends
+   * the first request's rows again; `open` names the rows not known to be saved.
+   */
+  onSave: (records: OfflineRecord[], mutationId: string, open: readonly string[]) => Promise<BulkSaveResult | void>
 }
 
 export function useOfflineAttendance({
   schoolId,
   sectionId,
   date,
+  label,
   onSave,
 }: UseOfflineAttendanceOptions) {
   const storageKey = getStorageKey(schoolId, sectionId, date)
@@ -221,36 +251,48 @@ export function useOfflineAttendance({
   const inFlightRef = useRef(false)
   const entriesRef = useRef<AttendanceEntry[]>([])
   const mutationRef = useRef<string>('')
+  const sentRef = useRef<OfflineRecord[] | null>(null)
+  const labelRef = useRef(label)
+  labelRef.current = label
+  // The whole save was refused: kept and counted, but nothing sends it until the teacher says so.
+  const [parked, setParked] = useState<WaitingSaveReason | null>(() => loadFromStorage(storageKey)?.parked ?? null)
+  const parkedRef = useRef(parked !== null)
   // What the last save did to each row (edforge#1659).
   const [outcome, setOutcome] = useState<SortedOutcomes | null>(null)
   const draftKey = rollDraftKey(storageKey)
   // A save is queued (kept here, not on the server yet): the only time the timer runs.
-  const queued = pending !== null && pending.length > 0
+  const queued = pending !== null && pending.length > 0 && parked === null
 
   // Flush to server
   const flushToServer = useCallback(async () => {
-    const records = toRecords(entriesRef.current)
+    const open = toRecords(entriesRef.current)
 
-    // Never an empty send, and never two at once (the timer and a reconnect can race).
-    if (records.length === 0 || inFlightRef.current) return
+    // Never an empty send, never two at once (the timer and a reconnect can race), never a parked save.
+    if (open.length === 0 || inFlightRef.current || parkedRef.current) return
     inFlightRef.current = true
 
     setSaveStatus('saving')
     setRefusal(null)
     setLastAttemptAt(Date.now())
-    if (!mutationRef.current) mutationRef.current = newMutationId()
+    if (!mutationRef.current) {
+      mutationRef.current = newMutationId()
+      sentRef.current = null
+    }
+    const records = sentRef.current ?? open
+    const openIds = open.map((r) => r.studentId)
     try {
-      const result = await onSave(records, mutationRef.current)
-      const sorted = sortOutcomes(records.map((r) => r.studentId), result)
+      const result = await onSave(records, mutationRef.current, openIds)
+      const sorted = sortOutcomes(openIds, result)
       setOutcome(sorted)
 
       if (sorted.retry.length > 0) {
-        // Only the rows that failed in passing stay queued, unchanged and under the same id: the server
-        // keys a save per student, so a row that did commit replays its outcome instead of saving twice.
+        // The rows that failed in passing stay open; the retry is this same request again under the same id,
+        // and the server replays the rows that did commit instead of saving them twice.
         const retry = new Set(sorted.retry)
         const failedEntries = entriesRef.current.filter((e) => retry.has(e.studentId))
         entriesRef.current = failedEntries
-        saveToStorage(storageKey, { entries: failedEntries, lastSavedAt: Date.now(), dirty: true, mutationId: mutationRef.current })
+        sentRef.current = records
+        saveToStorage(storageKey, { entries: failedEntries, lastSavedAt: Date.now(), dirty: true, mutationId: mutationRef.current, sent: records, label: labelRef.current })
         dirtyRef.current = true
         setPending(failedEntries)
         setSaveStatus('error')
@@ -260,6 +302,7 @@ export function useOfflineAttendance({
         // Changed elsewhere or refused: nothing to send again; the teacher's draft keeps those marks.
         dirtyRef.current = false
         mutationRef.current = ''
+        sentRef.current = null
         saveToStorage(storageKey, { entries: entriesRef.current, lastSavedAt: Date.now(), dirty: false })
         setPending(null)
         setSaveStatus('error')
@@ -269,6 +312,7 @@ export function useOfflineAttendance({
       // All records succeeded
       dirtyRef.current = false
       mutationRef.current = ''
+      sentRef.current = null
       const now = Date.now()
       saveToStorage(storageKey, {
         entries: entriesRef.current,
@@ -280,10 +324,13 @@ export function useOfflineAttendance({
       setSaveStatus('saved')
     } catch (error) {
       if (!isTransientError(error)) {
-        clearStorage(storageKey)
-        mutationRef.current = ''
-        dirtyRef.current = false
-        setPending(null)
+        const reason = parkReason(error)
+        // The teacher's Retry is a new save of the open rows: no earlier request is kept.
+        sentRef.current = null
+        saveToStorage(storageKey, { entries: entriesRef.current, lastSavedAt: Date.now(), dirty: true, mutationId: mutationRef.current, parked: reason, label: labelRef.current })
+        parkedRef.current = true
+        setParked(reason)
+        setPending(entriesRef.current)
         setRefusal(error)
         setSaveStatus('error')
         return
@@ -299,7 +346,7 @@ export function useOfflineAttendance({
     const handleOnline = () => {
       setIsOnline(true)
       // Auto-flush pending changes on reconnect
-      if (dirtyRef.current) {
+      if (dirtyRef.current && !parkedRef.current) {
         flushToServer()
       }
     }
@@ -329,6 +376,9 @@ export function useOfflineAttendance({
       entriesRef.current = saved.entries
       dirtyRef.current = saved.dirty
       mutationRef.current = saved.dirty ? saved.mutationId ?? '' : ''
+      sentRef.current = saved.dirty && saved.mutationId && saved.sent?.length ? saved.sent : null
+      parkedRef.current = saved.dirty && !!saved.parked
+      setParked(saved.dirty ? saved.parked ?? null : null)
       if (saved.dirty) {
         setPending(saved.entries)
         setSaveStatus(isOnline ? 'idle' : 'offline')
@@ -368,12 +418,17 @@ export function useOfflineAttendance({
     entriesRef.current = entries
     dirtyRef.current = true
     mutationRef.current = newMutationId()
+    sentRef.current = null
+    parkedRef.current = false
+    setParked(null)
+    setRefusal(null)
     setOutcome(null)
     saveToStorage(storageKey, {
       entries,
       lastSavedAt: null,
       dirty: true,
       mutationId: mutationRef.current,
+      label: labelRef.current,
     })
     setPending(entries)
     if (!isOnline) {
@@ -395,6 +450,40 @@ export function useOfflineAttendance({
     clearStorage(storageKey)
     dirtyRef.current = false
     mutationRef.current = ''
+    sentRef.current = null
+    parkedRef.current = false
+    setParked(null)
+    setPending(null)
+    setSaveStatus('idle')
+  }, [storageKey])
+
+  /** The teacher's Retry of a parked save: the same marks as a new save, so a new mutationId. */
+  const retryParked = useCallback(() => {
+    if (!parkedRef.current) return Promise.resolve()
+    mutationRef.current = newMutationId()
+    sentRef.current = null
+    parkedRef.current = false
+    setParked(null)
+    setRefusal(null)
+    saveToStorage(storageKey, { entries: entriesRef.current, lastSavedAt: null, dirty: true, mutationId: mutationRef.current, label: labelRef.current })
+    if (!isOnline) {
+      setSaveStatus('offline')
+      return Promise.resolve()
+    }
+    return flushToServer()
+  }, [storageKey, isOnline, flushToServer])
+
+  /** The teacher's Discard of a parked save: the only way it leaves this device unsent. */
+  const discardParked = useCallback(() => {
+    if (!parkedRef.current) return
+    clearStorage(storageKey)
+    entriesRef.current = []
+    dirtyRef.current = false
+    mutationRef.current = ''
+    sentRef.current = null
+    parkedRef.current = false
+    setParked(null)
+    setRefusal(null)
     setPending(null)
     setSaveStatus('idle')
   }, [storageKey])
@@ -413,6 +502,10 @@ export function useOfflineAttendance({
     draft,
     savedAt,
     refusal,
+    /** Why the whole save is parked (kept here, not retried), until retryParked or discardParked. */
+    parked,
+    retryParked,
+    discardParked,
     /** What the last save did to each row. */
     outcome,
     lastAttemptAt,
