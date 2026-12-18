@@ -81,6 +81,7 @@ const SETUP: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/settings\//, '/settings'],
   [/^\/academics\/setup(\/|$)/, '/academics'],
   [/^\/finance\/configuration(\/|$)/, '/finance'],
+  [/^\/parent-portal\/forms(\/|$)/, '/parent-portal'],
   [/^\/people\/(access|roles)(\/|$)/, '/people'],
 ]
 

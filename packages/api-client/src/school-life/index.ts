@@ -4,3 +4,4 @@
  * from the service DTO at the deployed sha named in the file's header.
  */
 export * from './student-leave'
+export * from './guardian-forms'

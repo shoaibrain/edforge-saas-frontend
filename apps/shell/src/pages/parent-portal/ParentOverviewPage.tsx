@@ -33,6 +33,7 @@ import { useStudentSections } from '../../hooks/useStudentSections'
 import { usePortalShiftDay } from '../../hooks/usePortalShiftDay'
 import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 import { useStudentClasswork } from '../../hooks/useStudentClasswork'
+import { FormsTodayRow } from './forms/FormsTodayRow'
 import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { nextReportCard } from '../../lib/shift-day'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
@@ -212,6 +213,8 @@ export default function ParentOverviewPage() {
           <StatStrip items={statItems} />
         </div>
       </WidgetErrorBoundaryV2>
+
+      <FormsTodayRow schoolId={activeChild?.schoolId} />
 
       {/* Today timeline — schedule for today with humanized empty state */}
       <WidgetErrorBoundaryV2>

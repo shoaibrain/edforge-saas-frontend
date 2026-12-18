@@ -22,6 +22,7 @@ vi.mock('../../../stores/app.store', () => ({
 vi.mock('../../../stores/auth.store', () => ({
   useAuthStore: (select: (s: { user: { name: string } }) => unknown) => select({ user: { name: 'Parent User' } }),
 }))
+vi.mock('../forms/FormsTodayRow', () => ({ FormsTodayRow: () => null }))
 vi.mock('../ParentPortalLayout', () => ({
   useParentPortal: () => ({
     activeChild: { studentId: 'stu-1', schoolId: 'school-1', firstName: 'Aarav', gradeLevel: '5' },

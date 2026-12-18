@@ -92,6 +92,8 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /parent-portal
 /parent-portal/attendance
 /parent-portal/fees
+/parent-portal/forms
+/parent-portal/forms/$formId
 /parent-portal/grades
 /parent-portal/schedule
 /payments/callback
