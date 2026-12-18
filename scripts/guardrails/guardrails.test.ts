@@ -321,6 +321,8 @@ describe('design gate anti-slop rules (scan.mjs)', () => {
 </div>`
     expect(ids(head)).toEqual(['style/icon-in-tile-head@3'])
     expect(ids(head.replace('<h2>Staff</h2>', '<span className="text-sm">Staff</span>'))).toEqual([])
+    expect(ids(head.replace('rounded-xl', 'rounded-full'))).toEqual([])
+    expect(ids(head.replace('bg-background-tertiary', 'bg-state-danger-bg'))).toEqual([])
   })
 
   it('honours guardrail-allow for the new rules', () => {

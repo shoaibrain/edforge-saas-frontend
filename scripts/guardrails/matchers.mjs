@@ -261,14 +261,17 @@ export function isStatTileTag(tag) {
   return /^(?:StatCard|StatBand|StatStrip|KpiCard|KPICard|MetricCard|MetricTile|StatTile)$/.test(tag)
 }
 
-/** A small filled square or circle (the tile an icon sits in). */
+/**
+ * A small filled square an icon sits in, as a decoration. Two approved state patterns are not
+ * this: the empty state's round icon (`rounded-full`) and the error card's state-tinted tile.
+ */
 export function isIconTile(tag, classString) {
   if (!['div', 'span'].includes(tag)) return false
   const c = restingClasses(classString)
   const sized = c.some((u) => /^size-/.test(u)) || (c.some((u) => /^w-\d/.test(u)) && c.some((u) => /^h-\d/.test(u)))
-  const round = c.some((u) => /^rounded(?:-|$)/.test(u))
-  const fill = c.some((u) => /^bg-(?!transparent$)/.test(u))
-  return sized && round && fill
+  const square = c.some((u) => /^rounded(?:-(?:sm|md|lg|xl|2xl|3xl|\[[^\]]+\]))?$/.test(u)) && !c.some((u) => u === 'rounded-full')
+  const fill = c.some((u) => /^bg-(?!transparent$)/.test(u)) && !c.some((u) => /^bg-(?:state-|\[rgb\(var\(--state-)/.test(u))
+  return sized && square && fill
 }
 
 /** A heading next to the tile: h1–h6 or title-sized text (a row label is not a heading). */
