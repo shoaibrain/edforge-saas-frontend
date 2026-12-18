@@ -63,6 +63,9 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   DUE_DATE_REQUIRED: 'financeErrors.dueDateRequired',
   INVALID_TARGET_KIND: 'financeErrors.invalidTargetKind',
   PAYMENT_REFUND_PREVIOUS_BALANCE_UNSUPPORTED: 'financeErrors.refundPreviousBalanceUnsupported',
+  TENANT_CURRENCY_UNKNOWN: 'financeErrors.tenantCurrencyUnknown',
+  TENANT_CURRENCY_MISMATCH: 'financeErrors.tenantCurrencyMismatch',
+  PAYMENT_CURRENCY_MISMATCH: 'financeErrors.paymentCurrencyMismatch',
   CHEQUE_ALREADY_SETTLED: 'financeErrors.chequeAlreadySettled',
   PAYMENT_NOT_A_CHEQUE: 'financeErrors.paymentNotACheque',
 }
@@ -95,6 +98,13 @@ export function financeErrorMessage(err: unknown, t: (key: string) => string): s
  */
 export function paidDateRefusal(err: unknown, t: (key: string) => string): string | null {
   return extractApiErrorCode(err) === 'PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF' ? financeErrorMessage(err, t) : null
+}
+
+const CURRENCY_CODES = new Set(['TENANT_CURRENCY_UNKNOWN', 'TENANT_CURRENCY_MISMATCH', 'PAYMENT_CURRENCY_MISMATCH'])
+
+/** A currency refusal (#2212) in plain words, for forms that otherwise keep the server's text. */
+export function currencyRefusal(err: unknown, t: (key: string) => string): string | null {
+  return CURRENCY_CODES.has(extractApiErrorCode(err) ?? '') ? financeErrorMessage(err, t) : null
 }
 
 /** Why one invoice of a cancel run was not cancelled, in plain words. */

@@ -286,7 +286,7 @@ export function validateStep2(
 /** Build the CreateAgreementDto from a fully-validated wizard state. */
 export function buildCreateDto(
   state: WizardState,
-  currency: string,
+  currency: string | undefined,
 ): CreateAgreementDto {
   const studentIds = state.members.map((m) => m.studentId)
 
@@ -324,7 +324,7 @@ export function buildCreateDto(
     terms,
     coveredFeeTypes: state.coveredFeeTypes,
     billingFrequency: state.billingFrequency,
-    currency,
+    ...(currency && { currency }),
     effectiveFrom: state.effectiveFrom,
     effectiveTo: state.effectiveTo,
     ...(state.notes.trim() ? { notes: state.notes.trim() } : {}),
