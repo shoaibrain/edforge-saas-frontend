@@ -46,9 +46,7 @@ export function SetupSteps({ steps, phone, onSeeAll }: { steps: readonly SetupSt
       </p>
       <div className={cn('flex gap-4 rounded-2xl bg-[rgb(var(--background-secondary))] p-5 shadow-raised', phone ? 'flex-col' : 'items-center')}>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span aria-hidden="true" className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
-            <Icon className="h-6.5 w-6.5" />
-          </span>
+          <Icon aria-hidden="true" className="h-6.5 w-6.5 flex-none text-[rgb(var(--text-secondary))]" />
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="m-0 text-base font-semibold leading-5.5 text-[rgb(var(--text-primary))]">{t(k(next.id))}</h2>
             {!phone && <p className="m-0 text-[0.8125rem] leading-4.5 text-[rgb(var(--text-secondary))]">{t(k(`${next.id}Body`))}</p>}
