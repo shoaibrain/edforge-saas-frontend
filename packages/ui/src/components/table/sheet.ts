@@ -71,11 +71,15 @@ export interface SheetChoice {
 export interface SheetPresets {
   /** The address key the chosen preset is kept under (`status`, `account`). */
   key: string
-  /** The label of "everything", first in the row. */
+  /** The label of "everything". */
   all: string
+  /** Where "All" sits: first (default), or last where the list leads with what needs doing (Finance: 60+ days late, Late, Due, All). */
+  allAt?: 'first' | 'last'
   choices: readonly SheetChoice[]
   /** The one alert preset after a divider (Late, To fix); it carries a status dot. */
   alert?: SheetChoice
+  /** Quiet presets after the divider, outside the everyday flow (Drafts, Voided). */
+  after?: readonly SheetChoice[]
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */
@@ -171,6 +175,6 @@ export function sheetProblems<Row>(sheet: TableSheet<Row>): string[] {
   if (dupKey) out.push(`${sheet.id}: the address key "${dupKey}" is used twice`)
   const reserved = ['q', 'sel', 'page', 'size', 'sort', 'filters']
   for (const k of keys) if (reserved.includes(k)) out.push(`${sheet.id}: "${k}" is kept for the list itself`)
-  if (sheet.presets && sheet.presets.choices.length + (sheet.presets.alert ? 2 : 1) > 7) out.push(`${sheet.id}: more than seven presets`)
+  if (sheet.presets && sheet.presets.choices.length + (sheet.presets.alert ? 2 : 1) + (sheet.presets.after?.length ?? 0) > 7) out.push(`${sheet.id}: more than seven presets`)
   return out
 }

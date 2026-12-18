@@ -162,15 +162,47 @@ describe('formatSchoolTime', () => {
   it("reads a timestamp in the school's zone, in the UI language", () => {
     broadcastSchoolChange('school-1', 'active', PABSON)
     expect(formatSchoolTime('2026-11-24T03:10:00Z')).toBe('8:55 AM')
-    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).toContain('८:५५')
-    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).not.toMatch(/[0-9]/)
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).toBe('बिहान ८:५५')
     expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'UTC' })).toBe('3:10 AM')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'UTC', language: 'ne-NP' })).toBe('राति ३:१०')
+  })
+
+  it('leads a Nepali time with the part of the day, on a 12-hour Devanagari clock (W-7)', () => {
+    const ne = (hhmm: string) => formatSchoolTime(`2026-11-24T${hhmm}:00Z`, { timeZone: 'UTC', language: 'ne' })
+    expect(ne('03:59')).toBe('राति ३:५९')
+    expect(ne('04:00')).toBe('बिहान ४:००')
+    expect(ne('10:48')).toBe('बिहान १०:४८')
+    expect(ne('11:59')).toBe('बिहान ११:५९')
+    expect(ne('12:00')).toBe('दिउँसो १२:००')
+    expect(ne('16:59')).toBe('दिउँसो ४:५९')
+    expect(ne('17:00')).toBe('साँझ ५:००')
+    expect(ne('19:59')).toBe('साँझ ७:५९')
+    expect(ne('20:00')).toBe('राति ८:००')
+    expect(ne('00:00')).toBe('राति १२:००')
+    expect(ne('13:45')).not.toMatch(/[0-9]|पूर्वाह्न|अपराह्न/)
+  })
+
+  it('keeps English exactly as Intl writes it, every minute of the day', () => {
+    for (let minute = 0; minute < 1440; minute += 1) {
+      const at = new Date(Date.UTC(2026, 10, 24, 0, minute))
+      for (const timeZone of ['UTC', 'Asia/Kathmandu']) {
+        const intl = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
+        expect(formatSchoolTime(at, { timeZone })).toBe(intl)
+        expect(formatSchoolTime(at, { timeZone, language: 'en' })).toBe(intl)
+      }
+    }
+  })
+
+  it("reads the Nepali day part on the school's clock, not the device's", () => {
+    expect(formatSchoolTime('2026-11-24T05:03:00Z', { timeZone: 'Asia/Kathmandu', language: 'ne' })).toBe('बिहान १०:४८')
+    expect(formatSchoolTime('2026-11-24T14:15:00Z', { timeZone: 'Asia/Kathmandu', language: 'ne' })).toBe('राति ८:००')
   })
 
   it('is empty for an unreadable value and falls back to the device zone for an unknown one', () => {
     expect(formatSchoolTime(null)).toBe('')
     expect(formatSchoolTime('not a time')).toBe('')
     expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'Nowhere/Unknown' })).toBe('9:10 PM')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'Nowhere/Unknown', language: 'ne' })).toBe('राति ९:१०')
   })
 })
 
