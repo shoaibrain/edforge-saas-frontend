@@ -59,8 +59,9 @@ export function PhoneWorkspace() {
 
   const allowed = !!user && user.globalRole === 'TenantAdmin' && checkPermission({ action: 'view', resource: 'settings:tenant', schoolId: activeSchoolId ?? undefined })
   const schoolCount = countedSchools(availableSchools, schoolsLoadFailed)
+  const leadOrg = tenantName || t('workspace.page.orgFallback').toLowerCase()
   const lead =
-    schoolCount === null ? t('workspace.page.leadUnknown', { org: tenantName ?? '' }) : t('workspace.page.lead', { count: schoolCount, org: tenantName ?? '' })
+    schoolCount === null ? t('workspace.page.leadUnknown', { org: leadOrg }) : t('workspace.page.lead', { count: schoolCount, org: leadOrg })
   const frame = { chrome: 'pushed' as const, hideTabBar: true, back, title: t('workspace.page.title'), titleDisplay: 'hidden' as const }
 
   if (!allowed) {

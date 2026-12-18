@@ -5,6 +5,7 @@ import { Upload, UserPlus } from 'lucide-react'
 import {
   Button,
   DataTable,
+  Figure,
   MobilePageFrame,
   PageHeader,
   PageShell,
@@ -15,8 +16,10 @@ import {
   useIsPhone,
   useListSelection,
   useOnlineStatus,
+  usePageActions,
   useTableUrlState,
   useTableView,
+  type BarAction,
   type ListSearch,
   type ListStateKind,
   type SheetChoice,
@@ -193,7 +196,20 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           : t('studentsList.subNoTerm', { count, n: formatNumber(count) })
 
   const admit = perms.create && !empty && !denied
-  const actions = admit ? (
+  const selectable = phone && !!sheet.bulk && sheet.bulk.length > 0 && total > 0
+  const toImport = () => void navigate({ to: '/students/import' })
+  const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
+  // FS-7: the shell's top bar carries Import and Admit (a phone: Admit, or Select); where it shows them, the head leaves them out.
+  const barActions: BarAction[] | null = admit
+    ? [
+        ...(phone ? [] : [{ label: t('studentsList.import'), icon: Upload, onPress: toImport }]),
+        { label: t('studentsList.admit'), short: t('studentsList.admitShort'), kind: 'filled', icon: UserPlus, onPress: toAdmit },
+      ]
+    : selectable
+      ? [{ label: selecting ? t('studentsList.done') : t('studentsList.select'), onPress: () => setSelecting(!selecting) }]
+      : null
+  const actionsInBar = usePageActions(barActions)
+  const actions = actionsInBar ? null : admit ? (
     <span className="flex items-center gap-2">
       {!phone && (
         <Link to="/students/import" className={cn('inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-tint-ink no-underline hover:bg-tint-soft', focusRing)}>
@@ -206,11 +222,13 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         {phone ? t('studentsList.admitShort') : t('studentsList.admit')}
       </Link>
     </span>
-  ) : phone && sheet.bulk && sheet.bulk.length > 0 && total > 0 ? (
+  ) : selectable ? (
     <Button variant="ghost" onClick={() => setSelecting(!selecting)}>
       {selecting ? t('studentsList.done') : t('studentsList.select')}
     </Button>
   ) : null
+  // Figure parity (S3-21): the school's student count, read the same on every width.
+  const subLine = sub && !teacher && data.total !== null && !empty ? <Figure name="students" value={count}>{sub}</Figure> : sub
 
   const time = data.updatedAt ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(data.updatedAt) : ''
   let body
@@ -294,7 +312,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       <MobilePageFrame chrome="root" title={t('studentsList.title')}>
         {(sub || actions) && (
           <div className="flex items-center justify-between gap-3">
-            <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>
+            <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{subLine}</p>
             {actions}
           </div>
         )}
@@ -305,7 +323,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   return (
     <PageShell as="div" className="flex flex-col gap-4">
-      <PageHeader title={t('studentsList.title')} description={sub} actions={actions} />
+      <PageHeader title={t('studentsList.title')} description={subLine} actions={actions} />
       {body}
       {dialogs}
     </PageShell>

@@ -7,6 +7,8 @@ describe('finance flag allowlist', () => {
     expect(isFinanceFlagOn('finS5Contracts', 't-1', [])).toBe(false)
     expect(isFinanceFlagOn('finS5Contracts', 't-1', ['t-1'])).toBe(true)
     expect(isFinanceFlagOn('finS5Contracts', 't-2', ['t-1'])).toBe(false)
+    expect(isFinanceFlagOn('finCheques', 't-1', ['t-1'])).toBe(true)
+    expect(isFinanceFlagOn('finCheques', 't-2', ['t-1'])).toBe(false)
   })
 
   it('internal means only the listed tenants', () => {

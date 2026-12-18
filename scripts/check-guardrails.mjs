@@ -11,12 +11,17 @@
  *   voice/first-person          "we" / "our" in UI copy
  *   style/uppercase-microlabel  `uppercase` with `tracking-*` or tiny text (CSS: uppercase + letter-spacing)
  *   style/decorative-gradient   `bg-gradient-*` (and v4 `bg-linear-*` / radial / conic)
+ *   type/display-in-rows        Anek only in titles (T-1): a title or figure style, `ef-display` or
+ *                               `var(--font-display)` on or inside a row, cell, field or button (JSX
+ *                               and CSS). The parity sweep's display-font-in-row-or-control is the
+ *                               same rule on the rendered page.
  *   style/tertiary-on-tertiary  text-tertiary on background-tertiary on one element (4.29:1 in light);
  *                               text on that fill is text-secondary
  *   deps/lucide-single-version  extra lucide-react versions in pnpm-lock.yaml
  *   deps/no-react-spring        react-spring imports and package.json declarations
  *   boundaries/cross-app-import a file in apps/<a>/ importing apps/<b>/src
  *   boundaries/country-branch   `=== 'NPL'` / `case 'NPL':` — branch on archetype
+ *   ui/legacy-status-chip       a `<StatusBadge>` / `<StatusPill>` tag: draw status words with StatusWord (SK-1)
  *   dead-code/<issue type>      knip findings (report only; `pnpm check:dead` lists them)
  *
  * "UI copy" = English locale JSON (packages/i18n/src/locales/en) plus, in
@@ -39,20 +44,24 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  countCssDisplayInRows,
   countCssMicroLabels,
   findAiMentions,
   findFirstPerson,
   findGradientClasses,
   findHonorifics,
+  findLegacyStatusChips,
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
+  hasDisplayClass,
   isCountryBranch,
   isReactSpringSpecifier,
+  isRowOrControl,
   isUppercaseMicroLabel,
   lockfileVersions,
 } from './guardrails/matchers.mjs'
-import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, flattenLocale, parse, walk } from './guardrails/extract.mjs'
+import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, findDisplayInRows, flattenLocale, parse, walk } from './guardrails/extract.mjs'
 import { compare, formatReport, lowerBaseline } from './guardrails/ratchet.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -78,11 +87,13 @@ ensure(
   'voice/first-person',
   'style/uppercase-microlabel',
   'style/decorative-gradient',
+  'type/display-in-rows',
   'style/tertiary-on-tertiary',
   'deps/lucide-single-version',
   'deps/no-react-spring',
   'boundaries/cross-app-import',
   'boundaries/country-branch',
+  'ui/legacy-status-chip',
 )
 
 const COPY_CHECKS = [
@@ -173,6 +184,10 @@ for (const file of sourceFiles) {
     }
   }
 
+  for (const { line, tag, within } of findDisplayInRows(sf, { isDisplay: hasDisplayClass, isRowOrControl })) {
+    if (!isAllowed('type/display-in-rows', line)) add('type/display-in-rows', `${rel(file)}:${line}`, `display face on <${tag}>${tag === within ? '' : ` inside <${within}>`}`)
+  }
+
   for (const { line, variants } of extractClassVariants(sf)) {
     if (isAllowed('style/tertiary-on-tertiary', line)) continue
     const states = [...new Set(variants.flatMap(findTertiaryOnTertiary))]
@@ -185,14 +200,19 @@ for (const file of sourceFiles) {
 
   src.split('\n').forEach((text, i) => {
     if (isCountryBranch(text) && !isAllowed('boundaries/country-branch', i + 1)) add('boundaries/country-branch', `${rel(file)}:${i + 1}`, text.trim())
+    if (isAllowed('ui/legacy-status-chip', i + 1)) return
+    for (const tag of findLegacyStatusChips(text)) add('ui/legacy-status-chip', `${rel(file)}:${i + 1}`, `<${tag}> — use StatusWord`)
   })
 }
 
-// ---- CSS micro-labels ----
+// ---- CSS micro-labels and the display face in rows ----
 for (const dir of srcRoots) {
   for (const file of walk(dir, (f) => f.endsWith('.css'))) {
-    const n = countCssMicroLabels(readFileSync(file, 'utf8'))
+    const css = readFileSync(file, 'utf8')
+    const n = countCssMicroLabels(css)
     for (let i = 0; i < n; i++) add('style/uppercase-microlabel', rel(file), 'text-transform: uppercase + letter-spacing')
+    const d = countCssDisplayInRows(css)
+    for (let i = 0; i < d; i++) add('type/display-in-rows', rel(file), 'font-family: var(--font-display) on a row, cell, field or button')
   }
 }
 

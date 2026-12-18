@@ -18,6 +18,16 @@ export function workSchoolIds(user: UserIdentity): string[] {
   return Object.keys(user.assignments ?? {}).filter((id) => rolesAt(user, id).some((role) => !isPortalRole(role)))
 }
 
+/**
+ * Whether the person works at the school: an organization admin, or any role there that is not student or parent.
+ * Only then may they read other people's records (search, lists); families and students read their own portal.
+ */
+export function worksAt(user: UserIdentity | null, schoolId: string | null): boolean {
+  if (!user) return false
+  if (user.globalRole === 'TenantAdmin') return true
+  return !!schoolId && rolesAt(user, schoolId).some((role) => !isPortalRole(role))
+}
+
 /** A person's or school's initials (the shared `initialsOf`). */
 export function monogramOf(name: string | undefined): string {
   return initialsOf(name)

@@ -15,6 +15,7 @@ import type {
   Receipt,
   RecordManualPaymentDto,
   VoidPaymentDto,
+  SetChequeClearanceDto,
   CreateRefundDto,
   Refund,
   DashboardSummary,
@@ -177,6 +178,22 @@ export async function voidPayment(
 ): Promise<Payment> {
   return apiPost<Payment, VoidPaymentDto>(
     `/finance/schools/${schoolId}/payments/${paymentId}/void`,
+    data,
+  )
+}
+
+/**
+ * Settle a pending cheque (#1505): `cleared` marks it paid; `bounced` reverses
+ * it as a void does and records the reason. Behind finCheques: the server
+ * answers 404 FEATURE_DISABLED while its switch is off.
+ */
+export async function setChequeClearance(
+  schoolId: string,
+  paymentId: string,
+  data: SetChequeClearanceDto,
+): Promise<Payment> {
+  return apiPost<Payment, SetChequeClearanceDto>(
+    `/finance/schools/${schoolId}/payments/${paymentId}/clearance`,
     data,
   )
 }
@@ -355,6 +372,7 @@ export const paymentsService = {
   getFamilyOpenInvoices,
   getFamilySummary,
   voidPayment,
+  setChequeClearance,
   createRefund,
   getDashboardSummary,
   getPaymentsSummary,

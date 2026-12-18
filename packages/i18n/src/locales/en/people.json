@@ -1204,6 +1204,7 @@
     "sendFailed": "The invite could not be sent"
   },
   "profile": {
+    "private": "Only the school's leaders, an organization admin and {{name}} see this.",
     "phone": {
       "person": "Person",
       "since": "since {{when}}",
@@ -1435,7 +1436,7 @@
     "aboutCard": {
       "staffId": "Staff ID",
       "address": "Address",
-      "adminOnly": "shown to admins only",
+      "adminOnly": "hidden from colleagues",
       "edit": "Edit"
     },
     "loginCard": {
@@ -1509,7 +1510,7 @@
     "edit": {
       "title": "Edit {{name}}",
       "sub": "The same record as Add staff. Only what you change is saved.",
-      "adminOnly": "Only a school admin can edit staff details.",
+      "adminOnly": "Only the principal or an organization admin can edit staff details.",
       "save": "Save changes",
       "saved": "Saved",
       "unsaved": "Unsaved changes",
@@ -1585,7 +1586,7 @@
       }
     },
     "title": "Add staff",
-    "adminOnly": "Only a school admin can add staff.",
+    "adminOnly": "Only the principal or an organization admin can add staff.",
     "optional": "optional",
     "cancel": "Cancel",
     "save": "Add staff",
@@ -1991,7 +1992,7 @@
       "yearTaken_one": "This year: {{n}} day taken",
       "yearTaken_other": "This year: {{n}} days taken",
       "noPolicy": "no leave policy set yet",
-      "adminsOnly": "Only an organization admin can record leave.",
+      "adminsOnly": "Only the principal or an organization admin can record leave.",
       "mode": "Record or request",
       "request": "Request leave",
       "whoAndType": "Who and what kind",
@@ -2277,7 +2278,10 @@
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
     "saved": "Attendance saved for {{date}}",
-    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again."
+    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again.",
+    "search": "Search a name",
+    "discardTitle": "Discard the marks for {{date}}?",
+    "discardBody": "You marked people here but haven't saved. Another day drops these marks."
   },
   "time": {
     "today": "today",

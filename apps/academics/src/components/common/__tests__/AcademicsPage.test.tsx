@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { UserPlus } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
-import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { getPageActions, getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import { AcademicsPage } from '../AcademicsPage'
 
@@ -45,24 +45,47 @@ describe('AcademicsPage: the title and the one action in the kit’s places', ()
     expect(getPhoneChrome()).toBeNull()
   })
 
-  it('iPad: the action goes to the shell’s head; the title row stays in the page', () => {
+  it('iPad: the action goes to the shell’s head from the first frame; the title row stays in the page', () => {
     setIpad()
     const { unmount } = page()
     expect(screen.getByRole('heading', { level: 1, name: 'Students' })).toBeInTheDocument()
+    expect(screen.getByText('438 students')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Admit' })).toBeNull()
-    expect(getPhoneChrome()).toMatchObject({ title: 'Students', primaryAction: { label: 'Admit' } })
-    expect(getPhoneChrome()?.chrome).toBeUndefined()
-    unmount()
+    expect(getPageActions()).toMatchObject({ ipadAtRest: true, actions: [{ label: 'Admit', kind: 'filled' }] })
     expect(getPhoneChrome()).toBeNull()
+    unmount()
+    expect(getPageActions()).toBeNull()
   })
 
-  it('upright phone: a root page hands its title, line and action to the shell’s bar', () => {
+  it('desktop: the page head keeps the actions, the plain one before the filled one', () => {
+    setDesktop({ width: 1440, height: 900 })
+    page({ secondary: { label: 'Import', onPress: vi.fn() } })
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent)
+    expect(buttons).toEqual(['Import', 'Admit'])
+  })
+
+  it('upright phone: a root page hands its actions to the shell’s bar and keeps its line in the page', () => {
     setPhone()
-    const { unmount } = page()
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Students', subtitle: '438 students', primaryAction: { label: 'Admit' } })
-    expect(screen.queryByRole('button', { name: 'Admit' })).toBeNull()
+    const { unmount } = page({ secondary: { label: 'Import', onPress: vi.fn() }, action: { label: 'Admit a student', short: 'Admit', onPress: admit } })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Students' })
+    expect(getPhoneChrome()?.primaryAction).toBeUndefined()
+    expect(getPageActions()?.actions.map((a) => [a.label, a.kind])).toEqual([
+      ['Import', 'plain'],
+      ['Admit a student', 'filled'],
+    ])
+    expect(getPageActions()?.actions[1].short).toBe('Admit')
+    expect(screen.queryByRole('button', { name: /Admit/ })).toBeNull()
+    expect(screen.getByText('438 students')).toBeInTheDocument()
     unmount()
     expect(getPhoneChrome()).toBeNull()
+    expect(getPageActions()).toBeNull()
+  })
+
+  it('upright phone: a pushed page puts its action in the dock, not the bar', () => {
+    setPhone()
+    page({ kind: 'pushed', back: { label: 'Academics', href: '/academics' } })
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', primaryAction: { label: 'Admit' } })
+    expect(getPageActions()).toBeNull()
   })
 
   it('a blocked action says why beside it on wide screens', () => {

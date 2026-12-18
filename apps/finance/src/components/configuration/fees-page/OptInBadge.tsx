@@ -11,7 +11,7 @@ export function OptInBadge({ feeId, className }: { feeId: string; className?: st
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const assigned = useFeeAssignments(schoolId, feeId).data
   return (
-    <span className={cn('inline-flex h-5 items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]', className)}>
+    <span className={cn('inline-flex h-5 items-center rounded-full bg-[rgb(var(--area-academics-soft))] px-2 text-xs font-semibold text-[rgb(var(--area-academics-ink))]', className)}>
       {assigned ? t('feesPage.tags.optInCount', { count: assigned.length }) : t('feesPage.tags.optIn')}
     </span>
   )

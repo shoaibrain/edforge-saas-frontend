@@ -118,14 +118,22 @@
       "note": "Opens the account menu (desktop popover, phone sheet) before the capture. The design rows Appearance, Contrast and Language as one-line settings are not built yet."
     },
     "shell-search-search": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/shell/search/search.html",
+      "route": "/home",
+      "persona": "principal",
+      "state": "before-typing",
+      "size": "one",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
-      "note": "There is no global search (the dock search circle, the desktop panel under the command key) in the React app yet."
+      "open": {
+        "role": "button",
+        "name": "^Search"
+      },
+      "note": "Opens search before the capture (the desktop bar's field, the dock's search circle on iPad and phone), in its before-typing state. Typed, picked and no-results are captured by typing; Today behind it is FS-18's."
     },
     "shell-schools-switcher": {
       "status": "partial",
@@ -235,6 +243,24 @@
       "lang": "en",
       "state": "default",
       "size": "few"
+    },
+    "kit-stream-schedule": {
+      "status": "partial",
+      "design": "screens/shell/calendar/schedule.html",
+      "route": "/dev/stream?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 dated event list beside the calendar Schedule view (same day grouping and time column, different content)."
     },
     "shell-table-students": {
       "status": "mapped",
@@ -521,6 +547,101 @@
         "desktop"
       ]
     },
+    "kit-import-default": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-upload": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=upload",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "upload",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-matched": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=matched",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "matched",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-running": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=running",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "running",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-done": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=done",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "done",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
     "academics-classes-list": {
       "status": "not built yet",
       "design": "screens/academics/classes/list.html",
@@ -538,6 +659,172 @@
         "ipad",
         "desktop"
       ]
+    },
+    "kit-stream-default": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-empty": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=empty",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-loading": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=loading",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-offline": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=offline",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-error": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=error",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-no-access": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=no-access",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-parent": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=default&persona=parent",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 kit fixture; the rail, views and composer editor are the classroom page's (AC-08)."
+    },
+    "kit-stream-week": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 Week sheet over the stream (design opens it from the Week button).",
+      "open": {
+        "role": "button",
+        "name": "^Week$"
+      }
+    },
+    "kit-stream-earlier": {
+      "status": "partial",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/stream?state=earlier",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "SK-5 Tuesday to Sunday alone (marks, exam routine, meeting slots, quiet attendance strips); compare with the design scrolled to the same days."
     },
     "academics-classes-rollcall": {
       "status": "not built yet",
@@ -565,6 +852,25 @@
         "ipad",
         "desktop"
       ]
+    },
+    "kit-import-sources": {
+      "status": "partial",
+      "design": "screens/academics/classes/marks-bring.html",
+      "route": "/dev/import?state=sources",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "bring",
+      "size": "few",
+      "note": "SK-4 kit dev fixture: BringSourceList only; the blank mark slip beside it is the marks screen's."
     },
     "academics-exams-list": {
       "status": "not built yet",
@@ -636,7 +942,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P5",
+      "route": "/people/",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/' -> routes/overview.tsx Overview -> StaffRoomBand, WhoIsInPanel (not on phone), WeekLeavePanel, TeamsPanel, PeopleSetUp (components/overview/StaffRoom.tsx)",
+      "note": "Live page today; restyled in P5. Cover names wait on A5."
     },
     "people-staff-staff-directory": {
       "status": "not built yet",
@@ -645,7 +955,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P3",
+      "route": "/people/staff",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx: phone -> routes/phone/PhoneStaff.tsx; else DesktopStaff -> StaffBand, StaffList, StaffQuickLook, GiveLoginDialog",
+      "note": "Live page today; P3 moves it to the FS-13 table and deletes PhoneStaff and StaffBand. Last seen and on-now strip are P3b (needs presence, A3)."
     },
     "people-staff-staff-profile": {
       "status": "not built yet",
@@ -654,7 +968,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P4",
+      "route": "/people/staff/$staffId",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/$staffId' -> routes/staff/detail.tsx: phone -> tab overview PhonePerson, access PhoneSignIn, else PhonePersonRecord; desktop -> ProfileSummary + LeaveManagement + CredentialsSection by tab",
+      "note": "Live page today; P4 folds the phone forks into one component."
     },
     "people-staff-add-staff": {
       "status": "not built yet",
@@ -663,7 +981,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P9",
+      "route": "/people/staff/new",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/new' -> routes/staff/new.tsx -> components/add-staff/StaffFormPage.tsx (mode create); edit: '/staff/$staffId/edit' -> routes/staff/edit.tsx -> StaffFormPage (mode edit)",
+      "note": "Live page today; P9 adds the guided steps and the ID card (SchoolPaper)."
     },
     "people-staff-give-login": {
       "status": "not built yet",
@@ -672,7 +994,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P10",
+      "route": "/people/staff",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx GiveLoginDialog (components/staff) opened from routes/staff.tsx (row action), routes/staff/detail.tsx, StaffFormPage (edit), phone PhoneStaff, PhonePerson, PhoneSignIn",
+      "note": "A dialog today with five openers; P10 makes it one panel (sheet on phone). Needs the panel open before capture."
     },
     "people-leave-leave-board": {
       "status": "not built yet",
@@ -681,7 +1007,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P6",
+      "route": "/people/leave",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx: phone -> PhoneLeave (or PhoneRecordLeave when ?rec); else DesktopLeave -> DayStrip, LeaveList, LeaveQuickLook / RecordLeave panel",
+      "note": "Live page today; P6 makes the month board with BS dates and closed days."
     },
     "people-leave-decide-leave": {
       "status": "not built yet",
@@ -690,7 +1020,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P6",
+      "route": "/people/leave?sel=<leaveId>",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?sel -> desktop LeaveQuickLook actions; phone PhoneLeave -> routes/phone/LeaveDecisionSheet.tsx (also from PhonePersonRecord)",
+      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2."
     },
     "people-leave-record-leave": {
       "status": "not built yet",
@@ -699,7 +1033,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P7",
+      "route": "/people/leave?rec=1",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?rec -> desktop RecordLeave (components/leave, admins only); phone PhoneRecordLeave; profile LeaveManagement -> CreateLeaveModal",
+      "note": "Three copies today; P7 keeps components/leave/RecordLeave.tsx and deletes the other two."
     },
     "people-leave-my-leave": {
       "status": "not built yet",
@@ -708,7 +1046,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P8",
+      "trace": "No route. Planned under the account menu (R-28, FS-9), not a /people place.",
+      "note": "Missing; needs self-service leave (A2). Personas include staff without staff:view; check the gate when the route is placed."
     },
     "people-leave-ask-for-leave": {
       "status": "not built yet",
@@ -717,7 +1058,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P8",
+      "trace": "No route. Planned as a task from My leave, Today and search (FS-8 task frame, FS-17).",
+      "note": "Missing; needs A2."
     },
     "people-attendance-staff-attendance-day": {
       "status": "not built yet",
@@ -726,7 +1070,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P11",
+      "route": "/people/attendance?mode=mark",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop mode=mark -> DesktopAttendance; phone -> PhoneAttendance",
+      "note": "Live page today, only while the school has staff attendance on; P11 replaces the P/L/A letters with faces and a tray (FS-16)."
     },
     "people-attendance-attendance-month": {
       "status": "not built yet",
@@ -735,7 +1083,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P12",
+      "route": "/people/attendance",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop (no mode) -> PortraitAttendance frame=desktop; phone portrait -> PortraitAttendance (lib/people/month.ts)",
+      "note": "Partly there today; P12 puts the month strips on the FS-13 grid."
     },
     "people-residence-residence-overview": {
       "status": "not built yet",
@@ -744,7 +1096,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P13",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-rooms-and-beds": {
       "status": "not built yet",
@@ -753,7 +1108,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P14",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-allocate-bed": {
       "status": "not built yet",
@@ -762,7 +1120,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P15",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-warden-roll-call": {
       "status": "not built yet",
@@ -771,7 +1132,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P16",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-out-passes": {
       "status": "not built yet",
@@ -780,7 +1144,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-parent-care": {
       "status": "not built yet",
@@ -789,7 +1156,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17a",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Out of V1 (caretaker handover)."
     },
     "people-residence-caretaker-pickup": {
       "status": "not built yet",
@@ -798,7 +1168,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17b",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-care-week": {
       "status": "not built yet",
@@ -807,7 +1180,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17c",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-student-room": {
       "status": "not built yet",
@@ -816,7 +1192,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17d",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route."
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -825,7 +1204,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17e",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-incidents": {
       "status": "not built yet",
@@ -834,7 +1216,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17f",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-visitors": {
       "status": "not built yet",
@@ -843,7 +1228,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17f",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-transport-transport-overview": {
       "status": "not built yet",
@@ -852,7 +1240,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P18",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-route-detail": {
       "status": "not built yet",
@@ -861,7 +1252,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P19",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-add-route": {
       "status": "not built yet",
@@ -870,7 +1264,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P19",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-helper-trip": {
       "status": "not built yet",
@@ -879,7 +1276,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P20",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-driver-trip": {
       "status": "not built yet",
@@ -888,7 +1288,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P20a",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-parent-bus": {
       "status": "not built yet",
@@ -897,7 +1300,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P21",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -906,7 +1312,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P21a",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. No V1 endpoint."
     },
     "people-transport-gate-boarding": {
       "status": "not built yet",
@@ -915,7 +1324,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22a",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-vehicles": {
       "status": "not built yet",
@@ -924,7 +1336,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22b",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-go-home": {
       "status": "not built yet",
@@ -933,7 +1348,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22c",
+      "trace": "No route.",
+      "note": "Missing; teacher persona. No V1 endpoint for handovers."
     },
     "people-transport-transport-rules": {
       "status": "not built yet",
@@ -942,7 +1360,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22d",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "finance-overview-home": {
       "status": "not built yet",
@@ -951,7 +1372,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-overview-home:default",
+        "empty": "finance-overview-home:empty",
+        "loading": "finance-overview-home:loading",
+        "error": "finance-overview-home:error",
+        "offline": "finance-overview-home:offline",
+        "big": "finance-overview-home:big"
+      },
+      "task": "F-3",
+      "route": "/finance"
     },
     "finance-counter-take-payment": {
       "status": "not built yet",
@@ -960,7 +1391,20 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-counter-take-payment:default",
+        "student": "finance-counter-take-payment:student",
+        "paid": "finance-counter-take-payment:paid",
+        "duplicate": "finance-counter-take-payment:duplicate",
+        "error": "finance-counter-take-payment:error",
+        "offline": "finance-counter-take-payment:offline",
+        "empty": "finance-counter-take-payment:empty",
+        "loading": "finance-counter-take-payment:loading",
+        "big": "finance-counter-take-payment:big"
+      },
+      "task": "F-5, F-5b",
+      "route": "/finance/payments/record"
     },
     "finance-billing-invoices": {
       "status": "not built yet",
@@ -969,7 +1413,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-billing-invoices:default",
+        "selected": "finance-billing-invoices:selected",
+        "bulk": "finance-billing-invoices:bulk",
+        "empty": "finance-billing-invoices:empty",
+        "loading": "finance-billing-invoices:loading",
+        "error": "finance-billing-invoices:error",
+        "offline": "finance-billing-invoices:offline",
+        "big": "finance-billing-invoices:big"
+      },
+      "task": "F-4a",
+      "route": "/finance/invoices"
     },
     "finance-billing-invoice": {
       "status": "not built yet",
@@ -978,7 +1434,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-billing-invoice:default",
+        "paid": "finance-billing-invoice:paid",
+        "voided": "finance-billing-invoice:voided",
+        "loading": "finance-billing-invoice:loading",
+        "error": "finance-billing-invoice:error",
+        "offline": "finance-billing-invoice:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
     },
     "finance-billing-bill-students": {
       "status": "not built yet",
@@ -987,7 +1453,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-billing-bill-students:default",
+        "empty": "finance-billing-bill-students:empty",
+        "error": "finance-billing-bill-students:error",
+        "issuing": "finance-billing-bill-students:issuing",
+        "issued": "finance-billing-bill-students:issued",
+        "loading": "finance-billing-bill-students:loading",
+        "offline": "finance-billing-bill-students:offline",
+        "big": "finance-billing-bill-students:big"
+      },
+      "task": "F-8",
+      "route": "/finance/invoices/generate"
     },
     "finance-payments-payments": {
       "status": "not built yet",
@@ -996,7 +1474,18 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-payments-payments:default",
+        "selected": "finance-payments-payments:selected",
+        "empty": "finance-payments-payments:empty",
+        "loading": "finance-payments-payments:loading",
+        "error": "finance-payments-payments:error",
+        "offline": "finance-payments-payments:offline",
+        "big": "finance-payments-payments:big"
+      },
+      "task": "F-4b",
+      "route": "/finance/payments"
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -1005,7 +1494,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-payments-receipt:default",
+        "refunded": "finance-payments-receipt:refunded",
+        "voided": "finance-payments-receipt:voided",
+        "loading": "finance-payments-receipt:loading",
+        "error": "finance-payments-receipt:error",
+        "offline": "finance-payments-receipt:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-payments-refund": {
       "status": "not built yet",
@@ -1014,7 +1513,16 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-payments-refund:default",
+        "confirm": "finance-payments-refund:confirm",
+        "error": "finance-payments-refund:error",
+        "offline": "finance-payments-refund:offline",
+        "loading": "finance-payments-refund:loading"
+      },
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-accounts-accounts": {
       "status": "not built yet",
@@ -1023,7 +1531,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-accounts:default",
+        "selected": "finance-accounts-accounts:selected",
+        "bulk": "finance-accounts-accounts:bulk",
+        "empty": "finance-accounts-accounts:empty",
+        "loading": "finance-accounts-accounts:loading",
+        "error": "finance-accounts-accounts:error",
+        "offline": "finance-accounts-accounts:offline",
+        "big": "finance-accounts-accounts:big"
+      },
+      "task": "F-4c",
+      "route": "/finance/accounts"
     },
     "finance-accounts-statement": {
       "status": "not built yet",
@@ -1032,7 +1552,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-statement:default",
+        "waiting": "finance-accounts-statement:waiting",
+        "plan": "finance-accounts-statement:plan",
+        "credit": "finance-accounts-statement:credit",
+        "empty": "finance-accounts-statement:empty",
+        "loading": "finance-accounts-statement:loading",
+        "error": "finance-accounts-statement:error",
+        "offline": "finance-accounts-statement:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001"
     },
     "finance-accounts-payment-plan": {
       "status": "not built yet",
@@ -1041,7 +1573,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-payment-plan:default",
+        "approval": "finance-accounts-payment-plan:approval",
+        "agreed": "finance-accounts-payment-plan:agreed",
+        "error": "finance-accounts-payment-plan:error",
+        "offline": "finance-accounts-payment-plan:offline",
+        "loading": "finance-accounts-payment-plan:loading"
+      },
+      "task": "F-7",
+      "route": "/finance/agreements/create"
     },
     "finance-accounts-credit-note": {
       "status": "not built yet",
@@ -1050,7 +1592,15 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-credit-note:default",
+        "confirm": "finance-accounts-credit-note:confirm",
+        "error": "finance-accounts-credit-note:error",
+        "offline": "finance-accounts-credit-note:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/credit-notes/new"
     },
     "finance-setup-fees": {
       "status": "not built yet",
@@ -1059,7 +1609,18 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-setup-fees:default",
+        "discounts": "finance-setup-fees:discounts",
+        "methods": "finance-setup-fees:methods",
+        "empty": "finance-setup-fees:empty",
+        "loading": "finance-setup-fees:loading",
+        "error": "finance-setup-fees:error",
+        "offline": "finance-setup-fees:offline"
+      },
+      "task": "F-9",
+      "route": "/finance/configuration/fee-structures"
     },
     "finance-reports-collections": {
       "status": "not built yet",
@@ -1068,7 +1629,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-reports-collections:default",
+        "loading": "finance-reports-collections:loading",
+        "empty": "finance-reports-collections:empty",
+        "error": "finance-reports-collections:error",
+        "offline": "finance-reports-collections:offline",
+        "big": "finance-reports-collections:big"
+      },
+      "task": "F-10",
+      "route": "/finance/reports"
     },
     "finance-parent-fees": {
       "status": "not built yet",
@@ -1077,7 +1648,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-parent-fees:default",
+        "paid": "finance-parent-fees:paid",
+        "empty": "finance-parent-fees:empty",
+        "loading": "finance-parent-fees:loading",
+        "error": "finance-parent-fees:error",
+        "offline": "finance-parent-fees:offline"
+      },
+      "task": "F-11",
+      "route": "/parent-portal/fees"
     },
     "finance-parent-pay": {
       "status": "not built yet",
@@ -1086,7 +1667,93 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-parent-pay:default",
+        "paying": "finance-parent-pay:paying",
+        "checking": "finance-parent-pay:checking",
+        "paid": "finance-parent-pay:paid",
+        "error": "finance-parent-pay:error",
+        "offline": "finance-parent-pay:offline"
+      },
+      "task": "F-11",
+      "route": "/parent-portal/fees"
+    },
+    "fs12-fresh-stream-offline": {
+      "design": "screens/academics/classes/classroom-stream.html",
+      "route": "/dev/fresh?state=offline",
+      "state": "offline",
+      "note": "FS-12 dev fixture: FreshLine offline with 3 waiting, and the waiting/sent/parked lines, beside the approved offline classroom stream (\"Saved on this phone · sends when online\").",
+      "status": "partial",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few"
+    },
+    "fs12-fresh-today": {
+      "design": "screens/shell/today/today.html",
+      "route": "/dev/fresh",
+      "state": "default",
+      "note": "FS-12 dev fixture: FreshLine \"As of 10:48 AM\" beside the approved Today (\"14 payments, NPR 38,400, as of 10:48 AM\").",
+      "status": "partial",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few"
+    },
+    "dev-status-word-en": {
+      "status": "partial",
+      "design": "screens/finance/billing/invoices.html",
+      "route": "/dev/status-word?lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
+    },
+    "dev-status-word-ne": {
+      "status": "partial",
+      "design": "screens/finance/billing/invoices.html",
+      "route": "/dev/status-word?lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "default",
+      "size": "few",
+      "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
     }
   }
 }

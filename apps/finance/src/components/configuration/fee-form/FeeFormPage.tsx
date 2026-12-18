@@ -15,18 +15,19 @@ import { Button, Checkbox, DateInput, Field, Input, Select, cn } from '@edforge/
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useCreateFeeStructure, useFeeAssignments, useFeeStructures, useGradeCounts, useUpdateFeeStructure } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
-import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel, monthName, monthShort, monthOf, yearMonths } from '../../../lib/finance'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { sanitizeAmountInput } from '../../../utils/amount'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { FEE_TYPES, FREQUENCIES, billingMonths, draftOf, duplicateOf, emptyDraft, isChosen, previewOf, toCreate, toUpdate, validate, type FeeDraft, type FeeField } from './fee-form-model'
 
 const SEG = 'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-50'
 const SEG_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
-const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+const SEG_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 function refusal(error: unknown): { code?: string; message?: string } {
   const data = (error as { response?: { data?: { code?: string; message?: string } } } | null)?.response?.data
@@ -40,6 +41,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
+  const currency = useSchoolCurrency()
   const calendar = calendarKind(settings.calendarSystem)
   const today = useSchoolToday()
   const { format } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -95,7 +97,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
         toast.success(k('updated', { name: d.name.trim() }))
         done(saved?.id ?? fee.id)
       } else {
-        const saved = await create.mutateAsync(toCreate(d, year?.name ?? '', settings.currency))
+        const saved = await create.mutateAsync(toCreate(d, year?.name ?? '', currency))
         toast.success(k('created', { name: d.name.trim() }))
         done(saved.id)
       }
@@ -103,7 +105,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
       const { code, message } = refusal(err)
       if (code === 'FEE_STRUCTURE_DUPLICATE') return setRefused(k('duplicateServer'))
       if (code === 'FEE_STRUCTURE_NOT_CURRENT') return setRefused(k('notCurrent'))
-      setRefused(message || k('failed'))
+      setRefused(financeErrorMessage(err, t) ?? (message || k('failed')))
     }
   }
   const pending = create.isPending || update.isPending
@@ -158,7 +160,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
                 ))}
               </span>
             </Field>
-            {editing && <Link to="/configuration/fee-structures/$feeId/price" params={{ feeId: fee.id }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('changePriceLink')}</Link>}
+            {editing && <Link to="/configuration/fee-structures/$feeId/price" params={{ feeId: fee.id }} className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">{k('changePriceLink')}</Link>}
           </Section>
 
           <Section title={k('who')} sub={touched && errors.grades ? undefined : d.optIn ? k('whoSubOptIn', { count: children }) : k('whoSub', { count: children })}>
@@ -177,7 +179,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
                   const on = d.grades.includes(g)
                   const n = (counts ?? []).find((c) => c.gradeLevel === g)?.count
                   return (
-                    <button key={g} type="button" aria-pressed={on} aria-label={`${gradeLabel(g)}${n !== undefined ? `, ${k('children', { count: n })}` : ''}`} className={cn(SEG, 'h-8 px-2.5', on ? 'border-[rgb(var(--crayon-gold))] bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' : SEG_OFF)} onClick={() => put({ grades: on ? d.grades.filter((x) => x !== g) : [...d.grades, g] })}>
+                    <button key={g} type="button" aria-pressed={on} aria-label={`${gradeLabel(g)}${n !== undefined ? `, ${k('children', { count: n })}` : ''}`} className={cn(SEG, 'h-8 px-2.5', on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : SEG_OFF)} onClick={() => put({ grades: on ? d.grades.filter((x) => x !== g) : [...d.grades, g] })}>
                       {g}
                     </button>
                   )
@@ -204,7 +206,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-4" aria-label={k('preview')}>
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
-            <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]"><span>{k('preview')}</span><span>{yearLabel(year)}</span></div>
+            <div className="flex justify-between bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm font-bold text-[rgb(var(--state-warning-fg))]"><span>{k('preview')}</span><span>{yearLabel(year)}</span></div>
             <div className="flex flex-col gap-3 px-4 py-4">
               <span className="flex items-baseline gap-2">
                 <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(d.frequency === 'one_time' ? preview.perBill : preview.perYear)}</b>
@@ -214,7 +216,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
                 <span role="img" aria-label={k('billsIn', { months: months.filter((_, i) => bills.has(i)).map((m) => monthName(m, calendar, lang)).join(', ') })} className="grid grid-cols-6 gap-0.5 sm:grid-cols-12">
                   {months.map((m, i) => (
                     <span key={`${m.year}-${m.month}`} className="flex flex-col items-center gap-0.5 text-xs text-[rgb(var(--text-tertiary))]">
-                      <i className={cn('block h-4 w-full rounded-sm', bills.has(i) ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--background-tertiary))]', i < startIndex && 'opacity-40')} />
+                      <i className={cn('block h-4 w-full rounded-sm', bills.has(i) ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--background-tertiary))]', i < startIndex && 'opacity-40')} />
                       {lang === 'en' ? monthShort(m, calendar, 'en') : monthName(m, calendar, lang).slice(0, 3)}
                     </span>
                   ))}

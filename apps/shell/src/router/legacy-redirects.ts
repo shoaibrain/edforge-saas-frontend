@@ -26,8 +26,12 @@ export interface LegacyRedirect {
   keepSearch?: boolean
 }
 
+// Roles and Activity are tabs of Users & access (#1160); their own URLs only redirect there.
+const ROLES = { to: '/settings/organization/access', search: { tab: 'roles' } } as const
+const ACTIVITY = { to: '/settings/organization/access', search: { tab: 'activity' } } as const
+
 /** Old `/settings?tab=<name>` links (the menu used `?tab=account`): the page that replaced the tab. */
-const SETTINGS_TABS: Readonly<Record<string, string>> = {
+const SETTINGS_TABS: Readonly<Record<string, string | { to: string; search: Readonly<Record<string, string>> }>> = {
   account: '/settings/account',
   profile: '/settings/account',
   preferences: '/settings/preferences',
@@ -38,15 +42,20 @@ const SETTINGS_TABS: Readonly<Record<string, string>> = {
   access: '/settings/organization/access',
   users: '/settings/organization/access',
   people: '/settings/organization/access',
-  roles: '/settings/organization/roles',
-  rbac: '/settings/organization/roles',
-  audit: '/settings/audit',
-  activity: '/settings/audit',
+  roles: ROLES,
+  rbac: ROLES,
+  audit: ACTIVITY,
+  activity: ACTIVITY,
 }
 
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   // /settings?tab=… (other params go along; the target page drops what it doesn't read)
-  ...Object.entries(SETTINGS_TABS).map(([tab, to]) => ({ from: '/settings', when: { tab }, to, keepSearch: true })),
+  ...Object.entries(SETTINGS_TABS).map(([tab, target]) => ({
+    from: '/settings',
+    when: { tab },
+    ...(typeof target === 'string' ? { to: target } : target),
+    keepSearch: true,
+  })),
   { from: '/settings', when: { tab: 'branding' }, to: '/settings/school', hash: 'identity' },
 
   // One School profile (C-04, C-12, D-3): About, Attendance and Branding are its groups.
@@ -54,14 +63,14 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/settings/school/attendance', to: '/settings/school', hash: 'attendance' },
   { from: '/settings/branding', to: '/settings/school', hash: 'identity' },
 
-  // Old Settings URLs, keeping the query: access and roles are back under Settings › Organization (S2-14); grades and rooms are in Academics (#711 PR-5).
+  // Old Settings URLs, keeping the query: access and roles are back under Settings › Organization (S2-14), roles as a tab of access; grades and rooms are in Academics (#711 PR-5).
   { from: '/settings/access', to: '/settings/organization/access', keepSearch: true },
-  { from: '/settings/roles', to: '/settings/organization/roles', keepSearch: true },
+  { from: '/settings/roles', ...ROLES, keepSearch: true },
   { from: '/settings/school/grades', to: '/academics/setup/classes', keepSearch: true },
 
   // Users & access and Roles & permissions moved to Settings › Organization (S2-14, R4-2), keeping the query (?tab=assignments…).
   { from: '/people/access', to: '/settings/organization/access', keepSearch: true },
-  { from: '/people/roles', to: '/settings/organization/roles', keepSearch: true },
+  { from: '/people/roles', ...ROLES, keepSearch: true },
   { from: '/settings/school/rooms', to: '/academics/setup/rooms', keepSearch: true },
 
   // The old setup URLs fold into the four steps (SET-C1, D-2).
@@ -80,7 +89,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
 
   // The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.
   { from: '/settings/security-policies', when: { tab: 'assignments' }, to: '/settings/organization/access' },
-  { from: '/settings/security-policies', to: '/settings/organization/roles' },
+  { from: '/settings/security-policies', ...ROLES },
 
   // The old "School profile" link: the header's school overview.
   { from: '/settings/organization/schools', to: '/settings/school' },
