@@ -164,6 +164,7 @@ export function CalendarBar({ lens, layers, onToggleLayer, find, compact, classN
             <label className="flex h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-secondary))] px-3 shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]">
               <Search aria-hidden="true" className="h-4 w-4 text-[rgb(var(--text-secondary))]" />
               <input
+                // allow-native-form-control: a bare find field inside the bar's own pill; Input would add a second shell
                 ref={find.inputRef}
                 type="search"
                 value={find.query}

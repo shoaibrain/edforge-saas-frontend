@@ -578,6 +578,7 @@ export default function CalendarPage() {
 
   const searchField = (
     <input
+      // allow-native-form-control: the toolbar's search slot is a bare field, as in the kit
       ref={searchRef}
       type="search"
       value={query}
