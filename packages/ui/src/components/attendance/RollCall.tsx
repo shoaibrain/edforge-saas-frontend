@@ -20,6 +20,7 @@
  */
 import {
   memo,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -192,14 +193,17 @@ export function RollCall({
   const time = useMemo(() => new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit', timeZone }), [lang, timeZone])
 
   const [view, setView] = useState<AttendanceView>(() => readView(viewerId))
-  const chooseView = (next: AttendanceView) => {
-    setView(next)
-    try {
-      window.localStorage.setItem(`${VIEW_KEY}:${viewerId ?? 'me'}`, next)
-    } catch {
-      /* private mode: the choice lasts for this visit */
-    }
-  }
+  const chooseView = useCallback(
+    (next: AttendanceView) => {
+      setView(next)
+      try {
+        window.localStorage.setItem(`${VIEW_KEY}:${viewerId ?? 'me'}`, next)
+      } catch {
+        /* private mode: the choice lasts for this visit */
+      }
+    },
+    [viewerId],
+  )
 
   const names = useMemo(() => seatNames(roll), [roll])
   const count = useMemo(() => countRoll(roll), [roll])
@@ -211,6 +215,10 @@ export function RollCall({
   onMarkRef.current = onMark
   const nowRef = useRef(now)
   nowRef.current = now
+
+  const seats = useState(createSeatStore)[0]
+  const [heard, setHeard] = useState(0)
+  useLayoutEffect(() => seats.settle(heard), [seats, heard])
 
   const flyFrom = useRef(new Map<string, DOMRect>())
   const pressedAt = useRef<{ personId: string; rect: DOMRect } | null>(null)
@@ -231,13 +239,19 @@ export function RollCall({
         if (from) flyFrom.current.set(personId, from)
       }
       pressedAt.current = null
-      onMarkRef.current({
+      const change: AttendanceMarkChange = {
         personId,
         attendanceEventCategoryDescriptor: next,
         ...(next === 'Tardy' ? { arrivalTime: entry.arrivalTime ?? nowRef.current().toISOString() } : {}),
+      }
+      // The seat turns in this frame; the roll, the tray and the counts follow as one transition.
+      const issued = seats.show({ ...entry, attendanceEventCategoryDescriptor: next, arrivalTime: change.arrivalTime ?? null })
+      startTransition(() => {
+        onMarkRef.current(change)
+        setHeard(issued)
       })
     },
-    [],
+    [seats],
   )
 
   const tap = useCallback(
@@ -257,7 +271,7 @@ export function RollCall({
   const [menu, setMenu] = useState<MenuState | null>(null)
   const openMenu = useCallback((personId: string, x: number, y: number) => setMenu({ personId, x, y }), [])
 
-  const focus = useState(() => createFocusStore(markable[0]?.personId))[0]
+  const focus = useState(() => createFocusStore(markable[0]?.personId, seatEls.current))[0]
   useEffect(() => {
     if (!markable.some((e) => e.personId === focus.get())) focus.set(markable[0]?.personId)
   }, [markable, focus])
@@ -401,7 +415,7 @@ export function RollCall({
   )
 
   const menuEntry = menu ? roll.find((e) => e.personId === menu.personId) : undefined
-  const handlers = { focus, register: registerSeat, onPress: press, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
+  const handlers = { focus, seats, textOf: seatText, register: registerSeat, onPress: press, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
 
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
@@ -442,32 +456,21 @@ export function RollCall({
               role="list"
               aria-label={label}
               className={cn(
-                'm-0 grid list-none gap-2 p-0 will-change-transform md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))]',
+                // Paint containment keeps the seats' painting when the tray above grows and moves them; the 4px
+                // of padding (and the margin taking it back) leave room for the edge seats' focus ring.
+                '-m-1 grid list-none gap-2 p-1 will-change-transform [contain:layout_paint_style] md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))]',
                 compact ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(100px,1fr))]',
               )}
             >
-              {group.entries.map((entry) => {
-                const { state, word, unsaid } = seatText(entry)
-                return (
-                  <Seat
-                    key={entry.personId}
-                    entry={entry}
-                    state={state}
-                    shownName={names.get(entry.personId) ?? entry.firstName}
-                    compact={compact}
-                    word={word}
-                    unsaid={unsaid}
-                    {...handlers}
-                  />
-                )
-              })}
+              {group.entries.map((entry) => (
+                <Seat key={entry.personId} entry={entry} shownName={names.get(entry.personId) ?? entry.firstName} compact={compact} {...handlers} />
+              ))}
             </ul>
           ) : (
-            <ul role="list" aria-label={label} className="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-0 will-change-transform">
-              {group.entries.map((entry) => {
-                const { state, word, unsaid } = seatText(entry)
-                return <Row key={entry.personId} entry={entry} state={state} word={word} unsaid={unsaid} {...handlers} />
-              })}
+            <ul role="list" aria-label={label} className="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-0 will-change-transform [contain:layout_paint_style]">
+              {group.entries.map((entry) => (
+                <Row key={entry.personId} entry={entry} {...handlers} />
+              ))}
             </ul>
           )}
         </section>
@@ -612,25 +615,70 @@ const FILLED = cn(
 interface FocusStore {
   get: () => string | undefined
   set: (personId: string | undefined) => void
-  subscribe: (listener: () => void) => () => void
 }
 
-/** The roving tab stop: a seat subscribes to whether it holds it, so moving it re-renders two seats, not the roll. */
-function createFocusStore(initial: string | undefined): FocusStore {
+/** The roving tab stop, moved on the two seats' own elements: a focus re-renders nothing. */
+function createFocusStore(initial: string | undefined, els: Map<string, HTMLElement>): FocusStore {
   let current = initial
-  const listeners = new Set<() => void>()
   return {
     get: () => current,
     set: (personId) => {
       if (personId === current) return
+      const before = current !== undefined ? els.get(current) : undefined
       current = personId
-      listeners.forEach((listener) => listener())
-    },
-    subscribe: (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
+      if (before) before.tabIndex = -1
+      const now = personId !== undefined ? els.get(personId) : undefined
+      if (now) now.tabIndex = 0
     },
   }
+}
+
+interface SeatStore {
+  /** What the seat shows now: the mark just made, before the roll comes back with it. */
+  get: (personId: string) => AttendanceRollEntry | undefined
+  show: (entry: AttendanceRollEntry) => number
+  /** The roll has heard every mark up to `issued`: seats show the roll again. */
+  settle: (issued: number) => void
+  subscribe: (personId: string, listener: () => void) => () => void
+}
+
+/** Marks shown ahead of the roll, one subscription per seat, so a tap re-renders that seat alone in its frame. */
+function createSeatStore(): SeatStore {
+  const shown = new Map<string, { entry: AttendanceRollEntry; issued: number }>()
+  const listeners = new Map<string, Set<() => void>>()
+  let issued = 0
+  const ping = (personId: string) => listeners.get(personId)?.forEach((listener) => listener())
+  return {
+    get: (personId) => shown.get(personId)?.entry,
+    show: (entry) => {
+      issued += 1
+      shown.set(entry.personId, { entry, issued })
+      ping(entry.personId)
+      return issued
+    },
+    settle: (upTo) => {
+      for (const [personId, hit] of shown) {
+        if (hit.issued > upTo) continue
+        shown.delete(personId)
+        ping(personId)
+      }
+    },
+    subscribe: (personId, listener) => {
+      let set = listeners.get(personId)
+      if (!set) listeners.set(personId, (set = new Set()))
+      set.add(listener)
+      return () => {
+        set.delete(listener)
+        if (!set.size) listeners.delete(personId)
+      }
+    },
+  }
+}
+
+function useShownEntry(entry: AttendanceRollEntry, seats: SeatStore): AttendanceRollEntry {
+  const { personId } = entry
+  const subscribe = useCallback((listener: () => void) => seats.subscribe(personId, listener), [seats, personId])
+  return useSyncExternalStore(subscribe, () => seats.get(personId) ?? entry, () => entry)
 }
 
 function listFormat(lang: string, items: string[]): string {
@@ -643,7 +691,7 @@ function listFormat(lang: string, items: string[]): string {
 
 type Translate = ReturnType<typeof useTranslation>['t']
 
-function ViewSwitch({ view, onChange, t }: { view: AttendanceView; onChange: (v: AttendanceView) => void; t: Translate }) {
+const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: AttendanceView; onChange: (v: AttendanceView) => void; t: Translate }) {
   return (
     <div role="group" aria-label={t('attendanceRoll.showAs')} className="inline-flex gap-0.5 rounded-[10px] bg-[rgb(var(--background-tertiary))] p-0.5">
       {(['faces', 'list'] as const).map((v) => (
@@ -664,10 +712,12 @@ function ViewSwitch({ view, onChange, t }: { view: AttendanceView; onChange: (v:
       ))}
     </div>
   )
-}
+})
 
 interface SeatHandlers {
   focus: FocusStore
+  seats: SeatStore
+  textOf: (entry: AttendanceRollEntry) => { state: AttendanceSeatState; word: string; unsaid: string }
   register: (personId: string, el: HTMLElement | null) => void
   onPress: (personId: string) => void
   onTap: (personId: string) => void
@@ -681,11 +731,15 @@ function useSeatEvents(personId: string, disabled: boolean, h: SeatHandlers) {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const longPressed = useRef(false)
   const { register, focus } = h
-  const ref = useCallback((el: HTMLElement | null) => register(personId, el), [register, personId])
-  const holdsTabStop = useSyncExternalStore(focus.subscribe, () => focus.get() === personId, () => focus.get() === personId)
+  const ref = useCallback(
+    (el: HTMLElement | null) => {
+      if (el) el.tabIndex = focus.get() === personId ? 0 : -1
+      register(personId, el)
+    },
+    [register, focus, personId],
+  )
   return {
     ref,
-    tabIndex: holdsTabStop ? 0 : -1,
     onFocus: () => h.onFocusSeat(personId),
     onPointerDown: () => {
       if (!disabled) h.onPress(personId)
@@ -770,14 +824,12 @@ const WORD_TONE: Record<AttendanceSeatState, string> = {
 interface SeatProps extends SeatHandlers {
   entry: AttendanceRollEntry
   compact: boolean
-  state: AttendanceSeatState
   shownName: string
-  word: string
-  /** The mark a screen reader hears when no word shows: "here", "not counted yet". */
-  unsaid: string
 }
 
-const Seat = memo(function Seat({ entry, state, shownName, word, unsaid, compact, ...handlers }: SeatProps) {
+const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers }: SeatProps) {
+  const entry = useShownEntry(given, handlers.seats)
+  const { state, word, unsaid } = handlers.textOf(entry)
   const disabled = state === 'away'
   const events = useSeatEvents(entry.personId, disabled, handlers)
   return (
@@ -795,7 +847,7 @@ const Seat = memo(function Seat({ entry, state, shownName, word, unsaid, compact
         )}
       >
         <span data-seat-face className="relative grid place-items-center rounded-full">
-          {RING[state] && <span aria-hidden="true" className={cn('pointer-events-none absolute -inset-1 rounded-full', RING[state])} />}
+          <span aria-hidden="true" className={cn('pointer-events-none absolute -inset-1 rounded-full', RING[state])} />
           <Avatar
             decorative
             name={entry.name}
@@ -805,7 +857,7 @@ const Seat = memo(function Seat({ entry, state, shownName, word, unsaid, compact
             schoolPhotoUrl={entry.schoolPhotoUrl}
             className={cn(
               compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title3' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18',
-              'transition-[opacity,filter,transform] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
+              'scale-100 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
               FACE[state],
             )}
           />
@@ -822,12 +874,11 @@ const Seat = memo(function Seat({ entry, state, shownName, word, unsaid, compact
 
 interface RowProps extends SeatHandlers {
   entry: AttendanceRollEntry
-  state: AttendanceSeatState
-  word: string
-  unsaid: string
 }
 
-const Row = memo(function Row({ entry, state, word, unsaid, ...handlers }: RowProps) {
+const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
+  const entry = useShownEntry(given, handlers.seats)
+  const { state, word, unsaid } = handlers.textOf(entry)
   const disabled = state === 'away'
   const events = useSeatEvents(entry.personId, disabled, handlers)
   return (
