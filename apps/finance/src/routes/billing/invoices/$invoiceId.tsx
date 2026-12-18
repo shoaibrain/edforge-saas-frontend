@@ -1,20 +1,25 @@
 /**
- * Admin Invoice Detail Page
+ * Invoice page (review screen "An invoice").
  *
- * Route: /finance/invoices/:invoiceId (finance router basepath `/finance`).
- * Redesigned per the Finance detail-page prototypes: state-aware header
- * actions, joined summary band, line items + totals stack, payment history,
- * sidebar (details / student / activity timeline), and the Record Payment
- * drawer.
+ * Route: /finance/invoices/:invoiceId (finance router basepath `/finance`;
+ * shell `/finance/$` loads the finance module, whose `invoiceDetailRoute`
+ * renders this page).
+ *
+ * What is left to pay at hero size, the student and the guardian who pays,
+ * everything that happened to the bill, and the invoice as the guardian
+ * received it at A4 proportions beside them. On a phone the paper sits below,
+ * the bottom pill carries Remind and Take, and More is the bar's circle.
+ * Void (Cancel invoice), Adjust charge and Apply a credit note keep their
+ * roles and dialogs; Take opens the Record Payment drawer.
  */
 
 import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { MobilePageFrame, Skeleton } from '@edforge/ui'
+import { BarActionButtons, Button, GroupedList, ListRow, MobilePageFrame, Sheet, Skeleton, StickySaveBar, useIsPhone, useOnlineStatus, usePageActions } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { AlertTriangle, FileText } from 'lucide-react'
+import { AlertTriangle, MoreHorizontal, Send, Wallet } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -25,7 +30,9 @@ import {
   useCancelInvoice,
   useAdjustInvoiceCharge,
   useApplyCreditNote,
+  useDownloadInvoicePdf,
   useInvoicePayments,
+  useStudentAccounts,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -33,17 +40,17 @@ import { backendPending } from '../../../lib/backend-pending'
 import {
   CancelInvoiceDialog,
   AdjustChargeDialog,
-  InvoiceDetailAside,
   InvoiceDetailHeader,
-  InvoiceBroughtForwardCard,
-  InvoiceLineItemsCard,
-  InvoiceProvenanceCard,
-  InvoicePaymentsCard,
+  InvoiceHappened,
+  InvoicePeople,
   InvoiceStateBanner,
   RecordPaymentDrawer,
+  invoiceMenuItems,
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { isPayable } from '../../../components/billing/invoice-detail/invoice-detail-utils'
 import { InvoiceHero, InvoicePaper } from '../../../components/billing/records/InvoiceRecord'
+import { RecordHeading } from '../../../components/billing/records'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
@@ -72,7 +79,12 @@ export default function InvoiceDetailPage() {
     error,
     refetch,
   } = useInvoice(schoolId ?? '', invoiceId)
-  const { data: payments } = useInvoicePayments(schoolId ?? '', invoiceId)
+  const { data: payments, error: paymentsError } = useInvoicePayments(schoolId ?? '', invoiceId)
+  const isPhone = useIsPhone()
+  const online = useOnlineStatus()
+  const downloadInvoice = useDownloadInvoicePdf()
+  // The student's account: grade, what the account owes, the guardian who pays.
+  const accounts = useStudentAccounts(invoice ? schoolId ?? '' : '', { studentId: invoice?.studentId })
   const issueMutation = useIssueInvoice(schoolId ?? '')
   const cancelMutation = useCancelInvoice(schoolId ?? '')
   const adjustMutation = useAdjustInvoiceCharge(schoolId ?? '')
@@ -86,6 +98,7 @@ export default function InvoiceDetailPage() {
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
   const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
@@ -118,6 +131,25 @@ export default function InvoiceDetailPage() {
       if (extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS') setShowCancelDialog(false)
     }
   }
+
+  const left = invoice && invoice.status !== 'cancelled' ? Math.max(0, invoice.amountDue ?? 0) : 0
+  const payable = !!invoice && isPayable(invoice.status) && left > 0
+  const takeLabel = t('invoiceDetail.actions.take', { amount: formatWhole(left) })
+  const sendReminder = () =>
+    backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+  const print = () =>
+    invoice && schoolId && downloadInvoice.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
+  // A phone's pushed bar is the frame's own: More rides in its trailing slot, not the shell's bar.
+  const inBar = usePageActions(
+    !invoice || isPhone
+      ? null
+      : payable
+          ? [
+              { label: t('invoiceDetail.actions.sendReminder'), icon: Send, onPress: sendReminder },
+              { label: takeLabel, icon: Wallet, kind: 'filled', onPress: () => setRecordPaymentOpen(true) },
+            ]
+          : null,
+  )
 
   if (isLoading || isPending) {
     return <InvoiceDetailSkeleton />
@@ -165,75 +197,154 @@ export default function InvoiceDetailPage() {
   const paymentsList: Payment[] = Array.isArray(payments)
     ? payments
     : ((payments as { items?: Payment[] } | undefined)?.items ?? [])
-
-  return (
-    <MobilePageFrame
-      title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
-      titleDisplay="hidden"
-      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
+  const account = accounts.data?.find((a) => a.studentId === invoice.studentId) ?? null
+  const facts = account
+    ? { gradeLevel: account.gradeLevel, balance: account.balance, payer: account.payerContact ?? null }
+    : null
+  const menuItems = invoiceMenuItems(
+    invoice,
+    {
+      onCancel: () => setShowCancelDialog(true),
+      onAdjustCharge: adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined,
+      onApplyCreditNote: adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined,
+    },
+    t,
+  )
+  const notice = (tone: 'neutral' | 'danger', lead: string, body: string) => (
+    <p
+      role="status"
+      className={
+        tone === 'danger'
+          ? 'm-0 mt-3 rounded-xl bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]'
+          : 'm-0 mt-3 rounded-xl bg-[rgb(var(--background-tertiary))] px-3 py-2 text-sm text-[rgb(var(--text-secondary))]'
+      }
     >
-      <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">
-        {/* No back link: the frame's back row on a phone, the shell's breadcrumb from 768 px (S7-07). */}
-        {generated && (
-          <GeneratedBanner
-            generated={generated}
-            onDismiss={() =>
-              void navigate({ to: '/invoices/$invoiceId', params: { invoiceId }, search: {}, replace: true })
-            }
-          />
-        )}
+      <b className={tone === 'danger' ? undefined : 'text-[rgb(var(--text-primary))]'}>{lead}</b> {body}
+    </p>
+  )
 
-        <InvoiceStateBanner invoice={invoice} settings={settings} />
-
-        <InvoiceDetailHeader
-          invoice={invoice}
-          schoolId={schoolId ?? ''}
-          onIssue={() => handleIssue()}
-          issuePending={issueMutation.isPending}
-          onCancel={() => setShowCancelDialog(true)}
-          onAdjustCharge={
-            adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
-          }
-          onApplyCreditNote={
-            adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
-          }
-          onRecordPayment={() => setRecordPaymentOpen(true)}
-          onSendReminder={() =>
-            backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+  const main = (
+    <div className="flex min-w-0 flex-col">
+      {generated && (
+        <GeneratedBanner
+          generated={generated}
+          onDismiss={() =>
+            void navigate({ to: '/invoices/$invoiceId', params: { invoiceId }, search: {}, replace: true })
           }
         />
+      )}
+      {invoice.status === 'draft' && <InvoiceStateBanner invoice={invoice} settings={settings} />}
+      <InvoiceHero invoice={invoice} money={formatWhole} code={isPhone ? invoice.invoiceNumber : undefined} />
+      {paymentsError && notice('danger', t('invoiceDetail.notice.paymentsFailedLead'), t('invoiceDetail.notice.paymentsFailed'))}
+      {!online && notice('neutral', t('invoiceDetail.notice.offlineLead'), t('invoiceDetail.notice.offline'))}
+      <InvoicePeople invoice={invoice} account={facts} money={formatWhole} />
+      <RecordHeading>{t('invoiceDetail.happened.title')}</RecordHeading>
+      <InvoiceHappened invoice={invoice} payments={paymentsList} money={formatWhole} />
+      {isPhone && menuItems.length > 0 && (
+        <GroupedList className="mt-4">
+          {menuItems.map((item) => (
+            <ListRow key={item.label} title={item.label} destructive={item.danger} onPress={item.onClick} accessory="none" />
+          ))}
+        </GroupedList>
+      )}
+      {invoice.notes && <p className="m-0 mt-4 text-sm leading-relaxed text-[rgb(var(--text-secondary))]">{invoice.notes}</p>}
+    </div>
+  )
+  const paper = (
+    <InvoicePaper
+      invoice={invoice}
+      payments={paymentsList}
+      money={formatWhole}
+      billedTo={{ payer: facts?.payer?.name, grade: facts?.gradeLevel }}
+      caption={!isPhone}
+    />
+  )
 
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-          <div className="min-w-0 space-y-4">
-            <InvoiceHero invoice={invoice} money={formatWhole} />
-            <InvoiceLineItemsCard invoice={invoice} format={format} />
-            <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
-            <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
-            <InvoicePaymentsCard
-              invoice={invoice}
-              payments={paymentsList}
-              onRecordPayment={() => setRecordPaymentOpen(true)}
-              settings={settings}
-              format={format}
+  const page = isPhone ? (
+    <MobilePageFrame
+      title={invoice.invoiceNumber || t('invoiceDetail.invoice')}
+      titleDisplay="content"
+      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
+      trailing={
+        <BarActionButtons
+          variant="phone"
+          actions={[{ label: t('invoiceDetail.actions.moreActions'), icon: MoreHorizontal, kind: 'circle', onPress: () => setMoreOpen(true) }]}
+        />
+      }
+      bottomBar={
+        invoice.status === 'draft' ? (
+          <StickySaveBar primary={{ label: t('invoiceDetail.actions.issueInvoice'), busy: issueMutation.isPending, disabled: issueMutation.isPending, onPress: () => void handleIssue() }} />
+        ) : payable ? (
+          <StickySaveBar
+            leading={
+              <Button variant="ghost" size="lg" onClick={sendReminder} className="flex-none px-3 text-[rgb(var(--text-primary))]">
+                <Send className="h-5 w-5" aria-hidden="true" />
+                {t('invoiceDetail.actions.remind')}
+              </Button>
+            }
+            primary={{ label: takeLabel, onPress: () => setRecordPaymentOpen(true) }}
+          />
+        ) : (
+          // No Share: sending an invoice to the guardian is B10 (not in the API yet).
+          <StickySaveBar primary={{ label: t('invoiceDetail.actions.print'), tone: 'secondary', busy: downloadInvoice.isPending, onPress: print }} />
+        )
+      }
+    >
+      {main}
+      <RecordHeading>{t('invoiceDetail.record.theInvoice')}</RecordHeading>
+      {paper}
+    </MobilePageFrame>
+  ) : (
+    <div className="mx-auto max-w-6xl px-6 pb-10 pt-4">
+      {/* No back link: the shell's breadcrumb carries it from 768 px (S7-07). */}
+      <InvoiceDetailHeader
+        invoice={invoice}
+        schoolId={schoolId ?? ''}
+        onIssue={() => handleIssue()}
+        issuePending={issueMutation.isPending}
+        onCancel={() => setShowCancelDialog(true)}
+        onAdjustCharge={adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined}
+        onApplyCreditNote={adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined}
+        onRecordPayment={() => setRecordPaymentOpen(true)}
+        onSendReminder={sendReminder}
+        takeLabel={takeLabel}
+        inBar={inBar}
+      />
+      <div className="grid items-start gap-7 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+        {main}
+        <div className="md:sticky md:top-16">{paper}</div>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      {page}
+      <div>
+        <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={invoice.invoiceNumber || t('invoiceDetail.invoice')}>
+          <GroupedList>
+            <ListRow
+              title={t('invoiceDetail.actions.print')}
+              onPress={() => {
+                setMoreOpen(false)
+                print()
+              }}
+              accessory="none"
             />
-            {invoice.notes && (
-              <section className="flex items-start gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm leading-relaxed text-[rgb(var(--text-secondary))]">
-                <FileText className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />
-                <span>{invoice.notes}</span>
-              </section>
-            )}
-          </div>
-          <div className="min-w-0 space-y-4">
-            <InvoicePaper invoice={invoice} payments={paymentsList} money={formatWhole} />
-            <InvoiceDetailAside
-              schoolId={schoolId ?? undefined}
-              invoice={invoice}
-              payments={paymentsList}
-              settings={settings}
-              format={format}
-            />
-          </div>
-        </div>
+            {menuItems.map((item) => (
+              <ListRow
+                key={item.label}
+                title={item.label}
+                destructive={item.danger}
+                onPress={() => {
+                  setMoreOpen(false)
+                  item.onClick()
+                }}
+                accessory="none"
+              />
+            ))}
+          </GroupedList>
+        </Sheet>
 
         {/* Cancel Invoice Dialog */}
         <AnimatePresence>
@@ -356,32 +467,21 @@ export default function InvoiceDetailPage() {
           }
         `}</style>
       </div>
-    </MobilePageFrame>
+    </>
   )
 }
 
 function InvoiceDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true">
-      <Skeleton className="h-4 w-28" />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-4 w-48" />
-        </div>
-        <Skeleton className="h-10 w-72" />
-      </div>
-      <Skeleton className="h-28 w-full" />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-4">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-36 w-full" />
-        </div>
-        <div className="space-y-4">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-56 w-full" />
-        </div>
+    <div className="mx-auto max-w-6xl px-6 pb-10 pt-4 phone:px-4" aria-busy="true">
+      <div className="hidden h-15 md:block" />
+      <div className="mt-2 space-y-2.5">
+        <Skeleton className="h-3.5 w-[30%]" />
+        <Skeleton className="h-11 w-[55%] rounded-lg" />
+        <div className="h-4" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
       </div>
     </div>
   )

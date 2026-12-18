@@ -1,10 +1,6 @@
-export { InvoiceDetailHeader } from './InvoiceDetailHeader'
-export { InvoiceLineItemsCard } from './InvoiceLineItemsCard'
-export { InvoiceBroughtForwardCard } from './InvoiceBroughtForwardCard'
-export { InvoiceProvenanceCard } from './InvoiceProvenanceCard'
-export type { InvoiceProvenanceCardProps } from './InvoiceProvenanceCard'
-export { InvoicePaymentsCard } from './InvoicePaymentsCard'
-export { InvoiceDetailAside } from './InvoiceDetailAside'
+export { InvoiceDetailHeader, invoiceMenuItems } from './InvoiceDetailHeader'
+export { InvoiceHappened } from './InvoiceHappened'
+export { InvoicePeople } from './InvoicePeople'
 
 export { InvoiceStateBanner } from './InvoiceStateBanner'
 export { CancelInvoiceDialog } from './CancelInvoiceDialog'

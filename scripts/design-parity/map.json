@@ -1528,7 +1528,23 @@
         "offline": "finance-billing-invoice:offline"
       },
       "task": "F-6",
-      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "captures": {
+        "default": "finance-billing-invoice--default",
+        "paid": "finance-billing-invoice--paid",
+        "voided": "finance-billing-invoice--voided",
+        "loading": "finance-billing-invoice--loading",
+        "error": "finance-billing-invoice--error",
+        "offline": "finance-billing-invoice--offline"
+      },
+      "coverage": [
+        "default",
+        "paid",
+        "voided",
+        "loading",
+        "error",
+        "offline"
+      ]
     },
     "finance-billing-bill-students": {
       "status": "not built yet",
@@ -1598,12 +1614,18 @@
       "captures": {
         "default": "finance-payments-receipt--default",
         "error": "finance-payments-receipt--error",
-        "loading": "finance-payments-receipt--loading"
+        "loading": "finance-payments-receipt--loading",
+        "refunded": "finance-payments-receipt--refunded",
+        "voided": "finance-payments-receipt--voided",
+        "offline": "finance-payments-receipt--offline"
       },
       "coverage": [
         "default",
+        "refunded",
+        "voided",
+        "loading",
         "error",
-        "loading"
+        "offline"
       ]
     },
     "finance-payments-refund": {
@@ -2504,6 +2526,195 @@
       },
       "expect": "Void receipt",
       "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered."
+    },
+    "finance-billing-invoice--default": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "Issued",
+      "note": "F-6: Aarav Sharma's Poush invoice from the review world (e2e/fixtures/finance-records.ts): hero, student and guardian, What happened, the paper."
+    },
+    "finance-billing-invoice--paid": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000345",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "paid",
+      "size": "few",
+      "scenario": "finance-billing-invoice:paid",
+      "expect": "Paid in full",
+      "note": "F-6: a paid invoice (INV-2083-0692): Print only, the paper stamped Paid."
+    },
+    "finance-billing-invoice--voided": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000001091",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "voided",
+      "size": "few",
+      "scenario": "finance-billing-invoice:voided",
+      "expect": "Voided",
+      "note": "F-6: a voided invoice (INV-2083-0157): nothing to pay, the paper stamped Void."
+    },
+    "finance-billing-invoice--loading": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "finance-billing-invoice:loading",
+      "score": false,
+      "note": "F-6: the invoice read held; the page draws its loading shape."
+    },
+    "finance-billing-invoice--error": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "finance-billing-invoice:error",
+      "expect": "didn't load",
+      "note": "F-6: the invoice's payments read answers 500; the page says the amount left may be out of date."
+    },
+    "finance-billing-invoice--offline": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "scenario": "finance-billing-invoice:offline",
+      "expect": "Offline.",
+      "note": "F-6: the browser reports offline; the page says so under the hero."
+    },
+    "finance-payments-receipt--refunded": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009100/receipt",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "refunded",
+      "size": "few",
+      "scenario": "finance-payments-receipt:refunded",
+      "expect": "Refunded",
+      "note": "F-6: a refunded receipt (R-1167): no Something wrong?, the paper stamped Refunded."
+    },
+    "finance-payments-receipt--voided": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009101/receipt",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "voided",
+      "size": "few",
+      "scenario": "finance-payments-receipt:voided",
+      "expect": "Voided",
+      "note": "F-6: a voided receipt (R-1158): it no longer counts."
+    },
+    "finance-payments-receipt--offline": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "scenario": "finance-payments-receipt:offline",
+      "expect": "Offline.",
+      "note": "F-6: the browser reports offline; refunds wait."
     }
   }
 }

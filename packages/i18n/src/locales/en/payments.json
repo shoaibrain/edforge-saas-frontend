@@ -62,7 +62,11 @@
       "cancelDraft": "Cancel draft",
       "moreActions": "More actions",
       "adjustCharge": "Adjust charge",
-      "applyCreditNote": "Apply a credit note"
+      "applyCreditNote": "Apply a credit note",
+      "print": "Print",
+      "remind": "Remind",
+      "take": "Take {{amount}}",
+      "voidInvoice": "Void invoice"
     },
     "sections": {
       "lineItems": "Line Items",
@@ -192,7 +196,38 @@
       "dueOn": "Due {{date}}",
       "howToPay": "Pay at the school office with invoice number {{number}}.",
       "stampPaid": "Paid",
-      "stampVoid": "Void"
+      "stampVoid": "Void",
+      "theInvoice": "The invoice",
+      "forStudent": "for {{name}}",
+      "grade": "Grade {{grade}}"
+    },
+    "people": {
+      "student": "Student",
+      "grade": "Grade {{grade}}",
+      "owes": "Account: owes {{amount}}",
+      "credit": "Account: {{amount}} in credit",
+      "settled": "Account: nothing owed"
+    },
+    "happened": {
+      "title": "What happened",
+      "by": "by {{name}}",
+      "created": "Created",
+      "issued": "Issued",
+      "late": "Became late",
+      "automatic": "automatic",
+      "partPaid": "Part paid, {{amount}} by {{method}}",
+      "partPaidNoMethod": "Part paid, {{amount}}",
+      "paidInFull": "Paid in full, {{amount}} by {{method}}",
+      "paidInFullNoMethod": "Paid in full, {{amount}}",
+      "settled": "Paid in full",
+      "voided": "Voided",
+      "writtenOff": "Written off"
+    },
+    "notice": {
+      "paymentsFailedLead": "Payments on this invoice didn't load.",
+      "paymentsFailed": "The amount left may be out of date until they do.",
+      "offlineLead": "Offline.",
+      "offline": "This is the invoice as it was when you were last online. Take a payment once you are back online."
     }
   },
   "lineItems": {

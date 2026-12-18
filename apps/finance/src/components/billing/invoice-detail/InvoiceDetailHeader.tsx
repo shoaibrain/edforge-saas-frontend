@@ -1,38 +1,60 @@
 /**
- * Invoice-detail header: invoice number + its state word, student meta
- * row, and STATE-AWARE actions —
- *   draft:                     [Issue PRIMARY] [Invoice PDF] ⋯(Cancel draft)
- *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Adjust charge, Apply a credit note, Cancel invoice)
- *   paid/cancelled/written_off:[Invoice PDF]
- *
- * The PDF is never the primary action; `PdfAction` keeps it the same
- * secondary control in every state.
+ * An invoice's head where the page draws one (review screen "An invoice", a
+ * desktop or a tablet with a pointer): the number in the display face, the
+ * billing period under it, and the state-aware actions —
+ *   draft:                  Print · More (Cancel draft) · [Issue]
+ *   issued/part paid/late:  Send reminder · Print · More (Adjust charge, Apply a credit note, Void invoice) · [Take <left>]
+ *   paid/voided:            Print
+ * Send reminder and Take go to the shell's bar instead where it carries them
+ * (`inBar`). The state word lives once, beside the hero, never here.
  */
 
-import { Check, Loader2, MinusCircle, Send, TicketPercent, Wallet, XCircle } from 'lucide-react'
-import { Avatar, Button, PdfAction } from '@edforge/ui'
+import { Check, Loader2, MinusCircle, Printer, Send, TicketPercent, Wallet, XCircle } from 'lucide-react'
+import { Button } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
-import { personPicture } from '@edforge/ui/avatar'
-import { ActionsMenu, FinanceWordMark, type ActionsMenuItem } from '../../shared'
-import { invoiceWord } from '../../../lib/finance-words'
-import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { isPayable } from './invoice-detail-utils'
 
-export interface InvoiceDetailHeaderProps {
-  invoice: Invoice
-  schoolId: string
-  onIssue: () => void
-  issuePending: boolean
+type T = (key: string, o?: Record<string, unknown>) => string
+
+export interface InvoiceMenuHandlers {
   onCancel: () => void
-  onRecordPayment: () => void
-  onSendReminder: () => void
   /** Present only when the user may lower this invoice's charge (FIN-5.9). */
   onAdjustCharge?: () => void
   /** Present only when the user may apply one of the student's credit notes to this invoice. */
   onApplyCreditNote?: () => void
+}
+
+/** What sits in More for this invoice's state; the phone lists the same rows. */
+export function invoiceMenuItems(invoice: Invoice, h: InvoiceMenuHandlers, t: T): ActionsMenuItem[] {
+  if (invoice.status === 'draft') {
+    return [{ label: t('invoiceDetail.actions.cancelDraft'), icon: <XCircle className="h-4 w-4" />, danger: true, onClick: h.onCancel }]
+  }
+  if (!isPayable(invoice.status)) return []
+  return [
+    ...(h.onAdjustCharge ? [{ label: t('invoiceDetail.actions.adjustCharge'), icon: <MinusCircle className="h-4 w-4" />, onClick: h.onAdjustCharge }] : []),
+    ...(h.onApplyCreditNote ? [{ label: t('invoiceDetail.actions.applyCreditNote'), icon: <TicketPercent className="h-4 w-4" />, onClick: h.onApplyCreditNote }] : []),
+    { label: t('invoiceDetail.actions.voidInvoice'), icon: <XCircle className="h-4 w-4" />, danger: true, onClick: h.onCancel },
+  ]
+}
+
+/** The kit's plain head button: tint ink, no fill (`ef-btn plain`). */
+export const PLAIN_HEAD_BUTTON = 'text-[rgb(var(--tint-ink))] hover:text-[rgb(var(--tint-ink))]'
+
+export interface InvoiceDetailHeaderProps extends InvoiceMenuHandlers {
+  invoice: Invoice
+  schoolId: string
+  onIssue: () => void
+  issuePending: boolean
+  onRecordPayment: () => void
+  onSendReminder: () => void
+  /** "Take NPR 4,300": the filled action while money is left. */
+  takeLabel?: string
+  /** The shell's bar shows Send reminder and Take; the head leaves them out. */
+  inBar?: boolean
 }
 
 export function InvoiceDetailHeader({
@@ -45,116 +67,62 @@ export function InvoiceDetailHeader({
   onSendReminder,
   onAdjustCharge,
   onApplyCreditNote,
+  takeLabel,
+  inBar = false,
 }: InvoiceDetailHeaderProps) {
   const { t } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
   const payable = isPayable(invoice.status)
-  const today = useSchoolToday()
-
-  const menuItems: ActionsMenuItem[] = []
-  if (invoice.status === 'draft') {
-    menuItems.push({
-      label: t('invoiceDetail.actions.cancelDraft'),
-      icon: <XCircle className="h-4 w-4" />,
-      danger: true,
-      onClick: onCancel,
-    })
-  } else if (payable) {
-    if (onAdjustCharge) {
-      menuItems.push({
-        label: t('invoiceDetail.actions.adjustCharge'),
-        icon: <MinusCircle className="h-4 w-4" />,
-        onClick: onAdjustCharge,
-      })
-    }
-    if (onApplyCreditNote) {
-      menuItems.push({
-        label: t('invoiceDetail.actions.applyCreditNote'),
-        icon: <TicketPercent className="h-4 w-4" />,
-        onClick: onApplyCreditNote,
-      })
-    }
-    menuItems.push({
-      label: t('invoices.cancelInvoice'),
-      icon: <XCircle className="h-4 w-4" />,
-      danger: true,
-      onClick: onCancel,
-    })
-  }
+  const menuItems = invoiceMenuItems(invoice, { onCancel, onAdjustCharge, onApplyCreditNote }, t)
+  const print = () =>
+    schoolId && downloadInvoice.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
 
   return (
-    <div className="flex flex-wrap items-start gap-4">
-      <div className="min-w-64 flex-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="title-1 text-[rgb(var(--text-primary))]">
-            {invoice.invoiceNumber || (
-              <>
-                {t('invoiceDetail.invoice')} <UuidBadge value={invoice.id} />
-              </>
-            )}
-          </h1>
-          <FinanceWordMark record word={invoiceWord(invoice, today, t)} />
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
-          {invoice.studentName && (
-            <span className="inline-flex items-center gap-1.5">
-              <Avatar decorative name={invoice.studentName} size="xs" src={personPicture('student', invoice.studentId)} />
-              {invoice.studentName}
-            </span>
-          )}
-          {invoice.billingPeriod && (
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="m-0 title-1 tabular-nums text-[rgb(var(--text-primary))]">
+          {invoice.invoiceNumber || (
             <>
-              <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
-              <span>{invoice.billingPeriod}</span>
+              {t('invoiceDetail.invoice')} <UuidBadge value={invoice.id} />
             </>
           )}
-          <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
-          <span>{invoice.academicYear}</span>
-        </div>
+        </h1>
+        {(invoice.billingPeriod || invoice.academicYear) && (
+          <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{invoice.billingPeriod || invoice.academicYear}</p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        {payable && (
-          <Button variant="outline" onClick={onSendReminder}>
-            <Send className="mr-1.5 h-4 w-4" />
+        {payable && !inBar && (
+          <Button variant="ghost" className={PLAIN_HEAD_BUTTON} onClick={onSendReminder}>
+            <Send className="h-4 w-4" aria-hidden="true" />
             {t('invoiceDetail.actions.sendReminder')}
           </Button>
         )}
         {/* The hook owns telemetry and the error toast; invoiceNumber names the file. */}
-        <PdfAction
-          label={t('pdf.invoice')}
-          pendingLabel={t('pdf.preparing')}
-          doneLabel={t('pdf.downloaded')}
+        <Button
+          variant="ghost"
+          className={PLAIN_HEAD_BUTTON}
           aria-label={t('pdf.downloadInvoice', { number: invoice.invoiceNumber })}
-          pending={downloadInvoice.isPending}
-          failed={downloadInvoice.isError}
-          disabled={!schoolId}
-          onClick={() =>
-            schoolId &&
-            downloadInvoice.mutate({
-              schoolId,
-              invoiceId: invoice.id,
-              invoiceNumber: invoice.invoiceNumber,
-            })
-          }
-        />
+          disabled={!schoolId || downloadInvoice.isPending}
+          onClick={print}
+        >
+          {downloadInvoice.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="h-4 w-4" aria-hidden="true" />}
+          {t('invoiceDetail.actions.print')}
+        </Button>
+        <ActionsMenu tone="gray" items={menuItems} label={t('invoiceDetail.actions.moreActions')} />
         {invoice.status === 'draft' && (
           <Button onClick={onIssue} disabled={issuePending}>
-            {issuePending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <Check className="mr-1.5 h-4 w-4" />
-            )}
+            {issuePending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
             {t('invoiceDetail.actions.issueInvoice')}
           </Button>
         )}
-        {payable && (
+        {payable && !inBar && (
           <Button onClick={onRecordPayment}>
-            <Wallet className="mr-1.5 h-4 w-4" />
-            {t('recordPayment.title')}
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            {takeLabel ?? t('recordPayment.title')}
           </Button>
         )}
-        <ActionsMenu items={menuItems} label={t('invoiceDetail.actions.moreActions')} />
       </div>
     </div>
   )

@@ -38,6 +38,8 @@ const none = reads((r) => r.fulfill(json({ items: [], hasMore: false })))
 const noCourses = reads((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 })))
 /** The read never answers: the page stays on its loading state. */
 const held = reads(() => undefined)
+/** The browser says it is offline (the app reads navigator.onLine); the mocked reads still answer. */
+const offline = (page: Page) => page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }))
 
 export const SCENARIOS: Record<string, Scenario> = {
   'academics-students-record:error': async (page) => {
@@ -93,7 +95,22 @@ export const SCENARIOS: Record<string, Scenario> = {
   'finance-payments-receipt:loading': async (page) => {
     await page.route(api('/finance/payments/*/receipt'), held)
   },
+  'finance-payments-receipt:refunded': async () => {},
+  'finance-payments-receipt:voided': async () => {},
+  'finance-payments-receipt:offline': offline,
   'finance-payments-refund:default': async () => {},
+
+  // An invoice (F-6): the review world's invoices (open, paid, voided); its read held; its payments failing; offline.
+  'finance-billing-invoice:default': async () => {},
+  'finance-billing-invoice:paid': async () => {},
+  'finance-billing-invoice:voided': async () => {},
+  'finance-billing-invoice:loading': async (page) => {
+    await page.route(api('/finance/schools/*/invoices/*'), held)
+  },
+  'finance-billing-invoice:error': async (page) => {
+    await page.route(api('/finance/schools/*/invoices/*/payments'), fails)
+  },
+  'finance-billing-invoice:offline': offline,
 }
 
 /** Apply the named scenario; an unknown name is a map error, never a silent default. */

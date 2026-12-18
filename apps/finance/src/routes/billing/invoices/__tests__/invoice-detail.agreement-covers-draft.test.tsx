@@ -29,6 +29,8 @@ vi.mock('@edforge/finance-services', () => ({
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDownloadInvoicePdf: () => ({ mutate: vi.fn(), isPending: false }),
+  useStudentAccounts: () => ({ data: [] }),
 }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
 vi.mock('../../../../components/billing/records/InvoiceRecord', () => ({ InvoiceHero: () => null, InvoicePaper: () => null }))
@@ -37,12 +39,9 @@ vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) 
   const Stub = () => null
   return {
     ...actual,
-    InvoiceDetailAside: Stub,
-    InvoiceBroughtForwardCard: Stub,
-    InvoiceLineItemsCard: Stub,
-    InvoiceProvenanceCard: Stub,
-    InvoicePaymentsCard: Stub,
     InvoiceStateBanner: Stub,
+    InvoiceHappened: Stub,
+    InvoicePeople: Stub,
     RecordPaymentDrawer: Stub,
     InvoiceDetailHeader: ({ onIssue }: { onIssue: () => void }) => <button onClick={onIssue}>issue</button>,
   }
