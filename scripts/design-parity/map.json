@@ -387,6 +387,9 @@
       ],
       "captures": {
         "error": "academics-students-record--error"
+      },
+      "scenarios": {
+        "error": "academics-students-record:error"
       }
     },
     "academics-students-admit": {
@@ -396,7 +399,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-students-admit--no-access"
+      }
     },
     "academics-students-import": {
       "status": "not built yet",
@@ -405,7 +411,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-students-import--no-access"
+      }
     },
     "academics-classes-list": {
       "status": "not built yet",
@@ -414,7 +423,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-classes-list--no-access",
+        "empty": "academics-classes-list--empty",
+        "error": "academics-classes-list--error",
+        "loading": "academics-classes-list--loading"
+      },
+      "scenarios": {
+        "empty": "academics-classes-list:empty",
+        "error": "academics-classes-list:error",
+        "loading": "academics-classes-list:loading"
+      },
+      "note": "FS-11: loading is a capture, never a parity score; route /academics/classrooms with the scenario academics-classes-list:loading (the sections read held)."
     },
     "academics-classes-classroom-stream": {
       "status": "not built yet",
@@ -475,7 +496,10 @@
       "captures": {
         "loading": "academics-exams-exam--loading"
       },
-      "note": "FS-11: loading is a capture, never a parity score (the W0 harness records [aria-busy]/[data-loading] pages as FAILED (load)); route /academics/exams/<id> with the exam read held."
+      "note": "FS-11: loading is a capture, never a parity score (the W0 harness records [aria-busy]/[data-loading] pages as FAILED (load)); route /academics/exams/exam-scale-7 with the scenario academics-exams-exam:loading (the exam read held).",
+      "scenarios": {
+        "loading": "academics-exams-exam:loading"
+      }
     },
     "academics-exams-new": {
       "status": "not built yet",
@@ -514,7 +538,18 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "empty": "academics-curriculum-courses--empty",
+        "error": "academics-curriculum-courses--error",
+        "loading": "academics-curriculum-courses--loading"
+      },
+      "scenarios": {
+        "empty": "academics-curriculum-courses:empty",
+        "error": "academics-curriculum-courses:error",
+        "loading": "academics-curriculum-courses:loading"
+      },
+      "note": "FS-11: loading is a capture, never a parity score; route /academics/curriculum with the scenario academics-curriculum-courses:loading (the courses read held)."
     },
     "academics-library-desk": {
       "status": "not built yet",
@@ -895,6 +930,9 @@
       ],
       "captures": {
         "empty": "finance-payments-payments--empty"
+      },
+      "scenarios": {
+        "empty": "finance-payments-payments:empty"
       }
     },
     "finance-payments-receipt": {
@@ -1220,7 +1258,7 @@
       "note": "FS-11: ExamCreatePage refuses a role without exams:create in the review's words."
     },
     "academics-students-record--error": {
-      "status": "partial",
+      "status": "mapped",
       "design": "screens/academics/students/record.html",
       "route": "/academics/students/11111111-1111-4111-8111-111111111111",
       "persona": "admin",
@@ -1236,11 +1274,12 @@
       "lang": "en",
       "state": "error",
       "size": "few",
+      "scenario": "academics-students-record:error",
       "expect": "record couldn't open",
-      "note": "FS-11: reachable only with /api/academics/students/*/profile answered 500, which the map cannot ask of the harness yet (no per-entry mock layer); FS-11 captured it with page.route over mockSchoolAtScale. Run as is, the mocked session answers the profile, so this scores the wrong state. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\"."
+      "note": "FS-11: the scenario answers /api/academics/students/*/profile with 500 over the parity school. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\"."
     },
     "finance-payments-payments--empty": {
-      "status": "partial",
+      "status": "mapped",
       "design": "screens/finance/payments/payments.html",
       "route": "/finance/payments",
       "persona": "accountant",
@@ -1256,8 +1295,153 @@
       "lang": "en",
       "state": "empty",
       "size": "few",
+      "scenario": "finance-payments-payments:empty",
       "expect": "The counter is open",
-      "note": "FS-11: reachable only with /api/finance/schools/*/payments answered with no items (and three student accounts with a pending promise dated the school day for Expected today), which the map cannot ask of the harness yet; FS-11 captured it with page.route over mockSchoolAtScale. Run as is, the parity school has payments, so this scores the wrong state."
+      "note": "FS-11: the scenario answers /api/finance/schools/*/payments with no items and gives three student accounts a pending promise dated the school day (Expected today)."
+    },
+    "academics-classes-list--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "nurse",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "one",
+      "expect": "Classes are for teaching staff",
+      "note": "FS-11: the review's persona without Classes (the nurse: no scheduling view) passes the Academics gate; the Classes page refuses in the review's words (accessDenied.screens.classes)."
+    },
+    "academics-classes-list--empty": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "one",
+      "scenario": "academics-classes-list:empty",
+      "expect": "No classes yet",
+      "note": "FS-11: no sections this year; the list keeps its column heads around the empty block (EmptyListShape)."
+    },
+    "academics-classes-list--error": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "one",
+      "scenario": "academics-classes-list:error",
+      "expect": "Classes couldn't load",
+      "note": "FS-11: the sections read answers 500; the shared ErrorState names the list."
+    },
+    "academics-curriculum-courses--empty": {
+      "status": "mapped",
+      "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "one",
+      "scenario": "academics-curriculum-courses:empty",
+      "expect": "No courses for",
+      "note": "FS-11: no courses; the list keeps its column heads around the empty block (EmptyListShape)."
+    },
+    "academics-curriculum-courses--error": {
+      "status": "mapped",
+      "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "one",
+      "scenario": "academics-curriculum-courses:error",
+      "expect": "Courses couldn't load",
+      "note": "FS-11: the courses read answers 500; the shared ErrorState names the list."
+    },
+    "academics-students-admit--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/students/admit.html",
+      "route": "/academics/students/new",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Only the office admits students",
+      "note": "FS-11: the review's persona without access is the teacher (no students:create); the page refuses in the review's words under its title."
+    },
+    "academics-students-import--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/students/import.html",
+      "route": "/academics/students/import",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Only the office imports students",
+      "note": "FS-11: the teacher (no students:create) is refused in the review's words under the page title."
     }
   }
 }

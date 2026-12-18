@@ -15,6 +15,7 @@ import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import type { E2ERole } from '../../e2e/fixtures/role-data.mjs'
+import { applyScenario } from './scenarios'
 
 export type Device = 'phone' | 'ipad' | 'desktop'
 
@@ -29,7 +30,11 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** Text the settled React page shows (a regex source); the capture waits for it. */
+  expect?: string
   note?: string
+  /** A scenario in scenarios.ts (`<screen id>:<state>`) applied over the parity school before navigating. */
+  scenario?: string
 }
 
 interface ParityMap {
@@ -100,12 +105,14 @@ export async function openReact(page: Page, s: Screen, d: Device): Promise<strin
   // The design's `many` size is the large school; one and few are the parity school.
   await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
   await freezeSchoolDay(page)
+  if (s.scenario) await applyScenario(page, s.scenario, { today: SCHOOL_DAY })
   await page.setViewportSize(viewport(d))
   await page.goto(s.route)
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
   await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
   // 60 s: a fresh dev server compiles a route on its first request.
   await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
+  if (s.expect) await expect(page.getByText(new RegExp(s.expect)).first(), `${s.route} never showed /${s.expect}/`).toBeVisible({ timeout: 60_000 })
   await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined)
   // Let entrance motion finish so the picture is the settled page (as e2e/screens does).
   await page.waitForTimeout(600)
