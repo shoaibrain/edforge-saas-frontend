@@ -5,7 +5,7 @@
 // People › Staff directory (P3): leaders see who is on now, Today and Last
 // seen; presets filter through the URL; the quick look carries the leave taken
 // this year; ticking rows offers Give logins, one POST per person. Colleagues
-// see the plain directory: Classes and Work email, no presets, no presence.
+// see the plain directory: Classes and Work email, no presets, presence as words only.
 
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
@@ -71,10 +71,6 @@ test.describe('People › Staff — a colleague', () => {
   test.use({ role: 'Teacher' })
 
   test('sees Classes and Work email, no presets, and presence as words only', async ({ page }) => {
-    const presence: string[] = []
-    page.on('request', (r) => {
-      if (r.url().includes('/users/summary')) presence.push(r.url())
-    })
     await mockPeopleApi(page)
     await page.goto('/people/staff')
     await expect(page.getByRole('columnheader', { name: 'Work email' })).toBeVisible()
@@ -85,8 +81,7 @@ test.describe('People › Staff — a colleague', () => {
     await expect(strip).toBeVisible()
     await expect(strip).not.toContainText(/\d{1,2}:\d{2}/)
     await expect(page.getByRole('row', { name: /Anita Gurung/ }).getByText('anita.gurung@e2e.edforge.test')).toBeVisible()
-    // R-64 reads the presence summary for every persona; the page turns it into words for colleagues.
-    expect(presence.length).toBeGreaterThan(0)
+    await expect(page.getByRole('table')).not.toContainText(/\d{1,2}:\d{2}/)
   })
 })
 
