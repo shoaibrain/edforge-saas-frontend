@@ -138,10 +138,10 @@ describe('People reads per route, desktop (S4-02)', () => {
     }
   })
 
-  it('/people/staff: the list shows leave, classrooms and logins, so it reads each once (no audit)', async () => {
+  it('/people/staff: the directory shows leave and classes, so it reads each once (no audit, no user accounts)', async () => {
     renderAt(<StaffPage />)
     await settle()
-    expect(log()).toEqual(['/academics/sections', WINDOW, '/staff', '/users'].sort())
+    expect(log()).toEqual(['/academics/sections', WINDOW, '/staff'].sort())
   })
 
   it('/people/leave: the board reads its leave window once and the classrooms to cover, never the user accounts', async () => {

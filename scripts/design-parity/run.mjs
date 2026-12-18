@@ -3,7 +3,7 @@
  * Design parity harness (W0-7): compare the React app with the approved
  * design-review screens, and run the design team's machine checks on React.
  *
- *   pnpm design:parity [outDir] [--screens <regex>] [--devices phone,desktop] [--themes light,dark]
+ *   pnpm design:parity [outDir] [--screens <regex>] [--devices phone,desktop] [--themes light,dark] [--personas admin,teacher]
  *   pnpm design:sweep  [outDir] [--screens <regex>] [--devices ...] [--themes ...] [--langs en,ne] [--target design]
  *   pnpm design:calibrate [outDir]
  *
@@ -140,6 +140,7 @@ const env = {
   ...(opts.screens ? { DESIGN_PARITY_SCREENS: opts.screens } : {}),
   ...(opts.devices ? { DESIGN_PARITY_DEVICES: opts.devices } : {}),
   ...(opts.themes ? { DESIGN_PARITY_THEMES: opts.themes } : {}),
+  ...(opts.personas ? { DESIGN_PARITY_PERSONAS: opts.personas } : {}),
   ...(opts.langs ? { DESIGN_SWEEP_LANGS: opts.langs } : {}),
   ...(opts.target ? { DESIGN_SWEEP_TARGET: opts.target } : {}),
 }

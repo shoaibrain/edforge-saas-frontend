@@ -1051,8 +1051,32 @@
       ],
       "task": "P3",
       "route": "/people/staff",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx: phone -> routes/phone/PhoneStaff.tsx; else DesktopStaff -> StaffBand, StaffList, StaffQuickLook, GiveLoginDialog",
-      "note": "Live page today; P3 moves it to the FS-13 table and deletes PhoneStaff and StaffBand. Last seen and on-now strip are P3b (needs presence, A3).",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx Staff -> DataTable(staffSheet) beside StaffQuickLook, WhoIsOn strip above (components/staff-list/)",
+      "note": "P3 built (#1378): shared DataTable, quick look beside, presence for everyone (R-64). Left out for want of data: hour bars and Busiest at (no hourly presence history), Import (no staff import endpoint), Works without a login, class teacher of. Offline and big wait on a harness way to go offline and a 160-person school.",
+      "captures": {
+        "default": "people-staff-staff-directory--default",
+        "empty": "people-staff-staff-directory--empty",
+        "loading": "people-staff-staff-directory--loading",
+        "error": "people-staff-staff-directory--error",
+        "offline": "people-staff-staff-directory--offline",
+        "big": "people-staff-staff-directory--big"
+      },
+      "scenarios": {
+        "default": "people-staff-staff-directory:default",
+        "empty": "people-staff-staff-directory:empty",
+        "loading": "people-staff-staff-directory:loading",
+        "error": "people-staff-staff-directory:error",
+        "offline": "people-staff-staff-directory:offline",
+        "big": "people-staff-staff-directory:big"
+      },
+      "coverage": [
+        "default",
+        "empty",
+        "loading",
+        "error",
+        "offline",
+        "big"
+      ],
       "school": "review"
     },
     "people-staff-staff-profile": {
@@ -2653,6 +2677,320 @@
       "size": "few",
       "note": "Release slice: the list as the librarian sees it on the review school.",
       "school": "review"
+    },
+    "people-staff-staff-directory--default": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the leader view (admin). Run with --personas for the other manifest personas.",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
+    },
+    "people-staff-staff-directory--empty": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "expect": "No staff added yet",
+      "school": "review"
+    },
+    "people-staff-staff-directory--loading": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "expect": "People|Staff|Person",
+      "score": false,
+      "school": "review"
+    },
+    "people-staff-staff-directory--error": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "expect": "load the staff list",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the principal view (D-19, R-64).",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
+    },
+    "people-staff-staff-directory--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the vp view (D-19, R-64).",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
+    },
+    "people-staff-staff-directory--as-teacher": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the teacher view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-accountant": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the accountant view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-counselor": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "counselor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the counselor view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-nurse": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "nurse",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the nurse view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-staff": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "staff",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the staff view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-warden": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the warden view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-driver": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "driver",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the driver view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--offline": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "note": "P3: offline.",
+      "school": "review"
+    },
+    "people-staff-staff-directory--big": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "note": "P3: big.",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
     }
   }
 }
