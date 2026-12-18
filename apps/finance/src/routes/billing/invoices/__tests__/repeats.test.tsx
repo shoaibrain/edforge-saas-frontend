@@ -101,6 +101,7 @@ const renderPage = () =>
     </QueryClientProvider>,
   )
 
+const rowOf = (name: string) => screen.getByText(name).closest<HTMLElement>('[data-row-id]')!
 const patchedIds = () => h.apiPatch.mock.calls.map((c) => String(c[0]).split('/').pop())
 
 beforeEach(() => {
@@ -174,10 +175,10 @@ describe('Review repeats page', () => {
   it("a pair's box picks only that pair's unpaid copies, and Cancel selected cancels just those", async () => {
     h.apiPatch.mockResolvedValue({})
     renderPage()
-    fireEvent.click(screen.getByRole('checkbox', { name: /Aarav Shah, Admission Fee/ }))
+    fireEvent.click(within(rowOf('Aarav Shah')).getByRole('checkbox'))
     expect(screen.getByRole('button', { name: /repeatsPage\.selection\.cancel/ })).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox', { name: /Aarav Shah, Admission Fee/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /Bina Rai, Admission Fee/ }))
+    fireEvent.click(within(rowOf('Aarav Shah')).getByRole('checkbox'))
+    fireEvent.click(within(rowOf('Bina Rai')).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: /repeatsPage\.selection\.cancel/ }))
 
     const dialog = screen.getByRole('dialog')
