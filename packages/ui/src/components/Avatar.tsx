@@ -3,10 +3,13 @@
  *
  * What it shows, in order: the person's own photo, else the school's photo of
  * them, else today's generated picture (`avatarUrl`, seeded by their UUID),
- * else their initials on `background-tertiary`. A photo loads lazily and fades
- * in over `--duration-fast` once it arrives (instantly under Reduce Motion);
- * until then the generated picture or the initials hold its place. Every real
- * photo is masked from session replay (`data-clarity-mask`, D-14).
+ * else their initials on `background-tertiary`, about a third of the circle
+ * high (40px circle, 14px letters, as the review's `.ef-av`). A photo loads
+ * lazily and fades in over `--duration-fast` once it arrives (instantly under
+ * Reduce Motion) on top of the generated picture or the initials, which hold
+ * its place until then and stay beneath it, so the fade never dips to an
+ * empty circle. Every real photo is masked from session replay
+ * (`data-clarity-mask`, D-14).
  *
  * `official` is for school papers (ID and admit cards, exam hall sheets): the
  * real photo or an empty photo box, never a generated picture or initials.
@@ -22,11 +25,11 @@ const avatarVariants = cva(
   {
     variants: {
       size: {
-        xs: 'w-6 h-6 text-xs',
-        sm: 'w-8 h-8 text-sm',
-        md: 'w-10 h-10 text-base',
-        lg: 'w-12 h-12 text-lg',
-        xl: 'w-16 h-16 text-xl',
+        xs: 'w-6 h-6 text-3xs',
+        sm: 'w-8 h-8 text-2xs',
+        md: 'w-10 h-10 text-sm',
+        lg: 'w-12 h-12 text-base',
+        xl: 'w-16 h-16 text-phone-title3',
         '2xl': 'w-20 h-20 text-2xl',
         '3xl': 'w-24 h-24 text-3xl',
       },
@@ -112,7 +115,7 @@ export function Avatar({
       data-avatar={photo ? 'photo' : generated ? 'generated' : official ? 'empty' : 'initials'}
       {...(silent ? { 'aria-hidden': true } : label ? { role: 'img', 'aria-label': label } : {})}
     >
-      {!photoShown && generated && (
+      {generated && (
         <img
           src={generated}
           alt=""
@@ -123,7 +126,7 @@ export function Avatar({
           className="h-full w-full object-cover"
         />
       )}
-      {!photoShown && !generated && !official && (
+      {!generated && !official && (
         <Monogram text={initials} className="font-semibold text-[rgb(var(--text-secondary))]" />
       )}
       {photo && (

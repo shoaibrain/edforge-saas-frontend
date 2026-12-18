@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
 import { PhoneStudents } from '../PhoneStudents'
 
@@ -86,6 +87,14 @@ describe('Students on a phone', () => {
     expect(screen.getByRole('link', { name: /Chandra Rai/ })).toHaveAttribute('href', '/academics/students/3')
     expect(screen.getByRole('button', { name: 'Show 25 more' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('hands Admit to the top bar as its one filled button, in a short word (FS-7, kit .pact)', () => {
+    render(<PhoneStudents />)
+    const [action] = getPageActions()?.actions ?? []
+    expect(action).toMatchObject({ label: 'Admit student', short: 'Admit', kind: 'filled' })
+    action.onPress()
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/students/new' }))
   })
 
   it('opens Families and Enrollments from a Records group above the list', () => {

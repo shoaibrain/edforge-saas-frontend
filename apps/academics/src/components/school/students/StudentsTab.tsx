@@ -356,7 +356,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
         <PulseSection
           tone="violet"
           label={t('school.students.hero.enrolled')}
-          value={enrolled.total !== null ? String(enrolled.total) : enrolled.loading ? '…' : '—'}
+          value={enrolled.total !== null ? <Figure name="students" value={enrolled.total}>{String(enrolled.total)}</Figure> : enrolled.loading ? '…' : '—'}
           unit={enrolled.total !== null ? t('school.students.hero.enrolledUnit', { count: enrolled.total }) : undefined}
           caption={enrolled.total !== null ? bandText : enrolledNote && t(`school.students.hero.${enrolledNote}`)}
         >
@@ -620,7 +620,7 @@ export function StudentsTab({ onActiveCount }: StudentsTabProps = {}) {
                             // (HQ QA, Students at 1280 beside Quick look).
                             <TableCell key={f.id} className="min-h-13 w-full max-w-0 px-3 py-2">
                               <span className="flex min-w-0 max-w-xs items-center gap-3">
-                                <Avatar personKind="student" personId={s.studentId} name={name} size="xs" />
+                                <Avatar decorative personKind="student" personId={s.studentId} name={name} size="md" />
                                 <span className="flex min-w-0 flex-col">
                                   <RowLink
                                     href={ql.href(s.studentId)}

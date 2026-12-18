@@ -16,10 +16,9 @@ import { formatSchoolDate } from '@edforge/date-utils'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { useCreateCreditNote } from '@edforge/finance-services'
-import type { CreateCreditNoteDto } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
-import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
@@ -39,7 +38,7 @@ const AMOUNT_MAX = 10_000_000
 
 const SEG = 'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const SEG_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
-const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+const SEG_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) {
   const { t, i18n } = useTranslation('payments')
@@ -48,6 +47,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
+  const currency = useSchoolCurrency()
   const today = useSchoolToday()
   const dates = schoolDateOptions(settings, i18n.language)
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -89,7 +89,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
       const note = await create.mutateAsync({
         studentId: student.studentId,
         amount,
-        currency: settings.currency as CreateCreditNoteDto['currency'],
+        ...(currency && { currency }),
         type,
         description: description.trim(),
         ...(fundingSource.trim() && { fundingSource: fundingSource.trim() }),
@@ -163,7 +163,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-4" aria-label={k('preview')}>
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
-            <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]">
+            <div className="flex justify-between bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm font-bold text-[rgb(var(--state-warning-fg))]">
               <span>{k('preview')}</span>
               <span>{t(`creditNotes.types.${type}`)}</span>
             </div>
