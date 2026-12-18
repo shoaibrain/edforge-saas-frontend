@@ -28,12 +28,12 @@
     "style/decorative-gradient": 15,
     "style/icon-in-tile-head": 23,
     "style/second-filled-button": 18,
-    "style/stat-tiles": 9,
+    "style/stat-tiles": 8,
     "style/tertiary-on-tertiary": 0,
     "style/uppercase-microlabel": 216,
     "type/display-in-rows": 1,
     "ui/legacy-status-chip": 17,
-    "voice/first-person": 91,
+    "voice/first-person": 90,
     "voice/honorifics": 4,
     "voice/roll": 0
   }
