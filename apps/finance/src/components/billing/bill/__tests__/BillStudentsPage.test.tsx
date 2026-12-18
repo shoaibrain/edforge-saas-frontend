@@ -45,7 +45,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       { termId: 't3', name: 'Third Term', periodType: 'term', startDate: '2026-12-16', endDate: '2027-04-13' },
     ] }),
     useFeeStructures: () => ({ data: FEES, isLoading: false }),
-    useSchoolFamilies: () => ({ data: [] }),
+    useFamilySearch: () => ({ data: undefined, isFetching: false }),
     useFamiliesMembers: () => [],
     useGradeCounts: () => ({ data: [{ gradeLevel: '9', count: 15 }, { gradeLevel: '10', count: 16 }] }),
     useEnrolledStudents: () => ({ data: h.roster, isLoading: false }),

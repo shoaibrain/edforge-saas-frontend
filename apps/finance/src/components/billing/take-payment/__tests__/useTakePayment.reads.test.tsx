@@ -85,8 +85,26 @@ describe('useTakePayment reads (S3-11, F-5)', () => {
     expect(paths.filter((p) => /\/payments(\?|$)/.test(p)).every((p) => p.includes('studentId=stu-1'))).toBe(true)
   })
 
-  it('on a phone, the same one account read and the payer\'s last 3 payments', async () => {
-    const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never, { phone: true }), { wrapper })
+  it('reads no fee structures until someone is picked', async () => {
+    const { result, rerender } = renderHook(() => useTakePayment('sch-1', {} as never), { wrapper })
+    rerender()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(paths.filter((p) => p.includes('/fee-structures'))).toEqual([])
+    act(() => result.current.setTokens([{ kind: 'student', studentId: 'stu-1', name: 'Asha Karki' }]))
+    await waitFor(() => expect(paths.filter((p) => p.includes('/fee-structures'))).toHaveLength(1))
+  })
+
+  it("never reads the school's families: a family payer reads that one family for its guardian", async () => {
+    server.use(http.get('*/academics/schools/:schoolId/families/:familyId', () => HttpResponse.json({ id: 'fam-1', schoolId: 'sch-1', name: 'Karki family', primaryContact: { name: 'Sita Karki', phone: '9800000000' } })))
+    const { result } = renderHook(() => useTakePayment('sch-1', { familyId: 'fam-1' } as never), { wrapper })
+    await waitFor(() => expect(result.current.guardian?.name).toBe('Sita Karki'))
+    expect(result.current.familyInfo?.name).toBe('Karki family')
+    expect(paths.filter((p) => /\/families(\?|$)/.test(p))).toEqual([])
+    expect(paths.filter((p) => /\/academics\/schools\/sch-1\/families\/fam-1$/.test(p))).toHaveLength(1)
+  })
+
+  it('a student payer: one account read and the payer\'s last 3 payments', async () => {
+    const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never), { wrapper })
     await waitFor(() => expect(result.current.paidTodayOnAccount).toBe(true))
     expect(paths.filter((p) => p.includes('/student-accounts?'))).toHaveLength(1)
     await waitFor(() => expect(paths.filter((p) => /\/payments\?/.test(p))).toEqual([expect.stringMatching(/payments\?studentId=stu-1&limit=3$/)]))

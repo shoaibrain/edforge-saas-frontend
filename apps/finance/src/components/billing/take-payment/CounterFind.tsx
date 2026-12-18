@@ -9,7 +9,6 @@ import { Banknote, Lock } from 'lucide-react'
 import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, GroupedList, ListRow } from '@edforge/ui'
-import type { FamilyResponse } from '@edforge/types'
 import type { WhoToken } from '../../../lib/finance'
 import { lateWord, methodName } from '../../../lib/finance-words'
 import { FinanceWordMark } from '../../shared/FinanceWordMark'
@@ -22,7 +21,6 @@ type Desk = ReturnType<typeof useCounterDesk>
 export interface CounterFindProps {
   schoolId: string
   desk: Desk
-  families: readonly FamilyResponse[]
   gradeLabel: (g: string) => string
   money: (n: number) => string
   time: (iso: string | null | undefined) => string
@@ -36,7 +34,7 @@ export interface CounterFindProps {
 
 const asToken = (p: CounterPerson): WhoToken => ({ kind: 'student', studentId: p.studentId, name: p.name, grade: p.grade })
 
-export function CounterFind({ schoolId, desk, families, gradeLabel, money, time, onPick, onPrint, onCloseDrawer, onOpenPayment, heading }: CounterFindProps) {
+export function CounterFind({ schoolId, desk, gradeLabel, money, time, onPick, onPrint, onCloseDrawer, onOpenPayment, heading }: CounterFindProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.counter.${key}`, o)
   return (
@@ -44,7 +42,7 @@ export function CounterFind({ schoolId, desk, families, gradeLabel, money, time,
       {heading}
       <div className="grid items-start gap-7 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => next[0] && onPick(next[0])} families={families} grades={[]} gradeLabel={gradeLabel} quick={[]} placeholder={t('takePayment.findPlaceholder')} look="counter" />
+          <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => next[0] && onPick(next[0])} familySearch grades={[]} gradeLabel={gradeLabel} quick={[]} placeholder={t('takePayment.findPlaceholder')} look="counter" />
           <CounterLists desk={desk} money={money} gradeLabel={gradeLabel} onPick={onPick} />
         </div>
         <div className="flex min-w-0 flex-col gap-5 md:sticky md:top-4">
@@ -78,7 +76,7 @@ export function CounterFind({ schoolId, desk, families, gradeLabel, money, time,
 }
 
 /** Who is expected today and who owes money; a row opens that student's payment. */
-export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<Desk, 'expected' | 'owing' | 'accountsLoading' | 'accountsReading' | 'accountsFailed' | 'retryAccounts' | 'accountsShort'>; money: (n: number) => string; gradeLabel: (g: string) => string; onPick: (token: WhoToken) => void }) {
+export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<Desk, 'expected' | 'owing' | 'accountsLoading' | 'accountsFailed' | 'retryAccounts' | 'accountsShort'>; money: (n: number) => string; gradeLabel: (g: string) => string; onPick: (token: WhoToken) => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.counter.${key}`, o)
   const face = (p: CounterPerson) => <Avatar decorative name={p.name} src={personPicture('student', p.studentId)} size="md" />
@@ -97,7 +95,7 @@ export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<D
         {desk.expected.map((r) => (
           <ListRow key={r.studentId} leading={face(r)} title={r.name} subtitle={[r.guardian, why(r)].filter(Boolean).join(' · ')} value={<b className="tabular-nums text-[rgb(var(--text-primary))]">{money(r.amount)}</b>} onPress={() => onPick(asToken(r))} accessory="none" />
         ))}
-        {!desk.accountsLoading && !desk.accountsReading && desk.expected.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{desk.accountsShort ? k('expectedNoneShort', { count: desk.accountsShort }) : k('expectedNone')}</span>} />}
+        {!desk.accountsLoading && desk.expected.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{desk.accountsShort ? k('expectedNoneShort', { count: desk.accountsShort }) : k('expectedNone')}</span>} />}
       </GroupedList>
       {desk.accountsShort > 0 && desk.expected.length > 0 && <p className="-mt-2 px-1 text-xs text-[rgb(var(--text-tertiary))]">{k('expectedShort', { count: desk.accountsShort })}</p>}
       <GroupedList header={k('owe')}>
@@ -117,7 +115,7 @@ export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<D
             accessory="none"
           />
         ))}
-        {!desk.accountsLoading && !desk.accountsReading && desk.owing.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{k('oweNone')}</span>} />}
+        {!desk.accountsLoading && desk.owing.length === 0 && <ListRow title={<span className="text-[rgb(var(--text-secondary))]">{k('oweNone')}</span>} />}
       </GroupedList>
     </>
   )

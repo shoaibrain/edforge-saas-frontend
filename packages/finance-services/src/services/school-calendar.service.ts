@@ -30,13 +30,19 @@ export async function getGradingPeriods(schoolId: string, yearId: string): Promi
   return (Array.isArray(raw) ? raw : (raw?.items ?? [])).filter((p) => p.isActive !== false)
 }
 
-/** GET /academics/schools/:schoolId/families, one page. */
-export async function listFamilies(schoolId: string, params: { cursor?: string; limit?: number } = {}): Promise<FinancePaginatedResponse<FamilyResponse>> {
+/** GET /academics/schools/:schoolId/families, one page; `namePrefix` matches the start of the family's name, any case. */
+export async function listFamilies(schoolId: string, params: { cursor?: string; limit?: number; namePrefix?: string } = {}): Promise<FinancePaginatedResponse<FamilyResponse>> {
   const query: Record<string, unknown> = {}
   if (params.limit) query.limit = params.limit
   if (params.cursor) query.cursor = params.cursor
+  if (params.namePrefix) query.namePrefix = params.namePrefix
   const raw = await apiGet<{ items?: FamilyResponse[]; hasMore?: boolean; lastEvaluatedKey?: string }>(`/academics/schools/${schoolId}/families`, query)
   return { items: raw?.items ?? [], hasMore: !!raw?.hasMore, lastEvaluatedKey: raw?.lastEvaluatedKey }
+}
+
+/** GET /academics/schools/:schoolId/families/:familyId: one family, with its primary contact. */
+export async function getFamily(schoolId: string, familyId: string): Promise<FamilyResponse> {
+  return apiGet<FamilyResponse>(`/academics/schools/${schoolId}/families/${familyId}`)
 }
 
 /** GET /academics/schools/:schoolId/families/:familyId/members: who a family token bills. */

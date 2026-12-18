@@ -48,7 +48,7 @@ export function WhoSection({ m, schoolId }: { m: NewAgreement; schoolId: string 
   const other = m.payerId === 'other' || m.payers.length === 0
   return (
     <Section n={1} title={n('who.title')} sub={n('who.sub')}>
-      <WhoField schoolId={schoolId} tokens={m.who.tokens} onChange={onWho} families={m.who.families} grades={[]} gradeLabel={gradeLabel} quick={quick} placeholder={n('who.placeholder')} />
+      <WhoField schoolId={schoolId} tokens={m.who.tokens} onChange={onWho} familySearch grades={[]} gradeLabel={gradeLabel} quick={quick} placeholder={n('who.placeholder')} />
       {m.members.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm" aria-label={n('who.children')}>
           {m.members.map((c) => {

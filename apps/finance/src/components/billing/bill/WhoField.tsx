@@ -1,7 +1,7 @@
 /**
  * Who to bill: one field of tokens for students, families and grades.
- * Typing searches students on the server and families and grades in what is
- * loaded; arrow keys and Enter pick, Backspace on an empty field drops the
+ * Typing searches students and (with `familySearch`) families on the server
+ * once two characters are in, and grades in what is loaded; arrow keys and Enter pick, Backspace on an empty field drops the
  * last token. Quick add offers the whole school, the picked child's grade and
  * family.
  */
@@ -9,8 +9,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
-import { useSearchStudents } from '@edforge/finance-services'
-import type { FamilyResponse } from '@edforge/types'
+import { useFamilySearch, useSearchStudents } from '@edforge/finance-services'
 import { tokenKey, type WhoToken } from '../../../lib/finance'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
 
@@ -23,7 +22,8 @@ export interface WhoFieldProps {
   schoolId: string
   tokens: readonly WhoToken[]
   onChange: (tokens: WhoToken[]) => void
-  families: readonly FamilyResponse[]
+  /** Offer families too, read by name prefix once two characters are typed. */
+  familySearch?: boolean
   grades: readonly { grade: string; count: number }[]
   gradeLabel: (grade: string) => string
   /** Offered under the field. */
@@ -43,7 +43,7 @@ const TOKEN: Record<WhoToken['kind'], string> = {
   grade: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
 }
 
-export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLabel, quick, placeholder, look = 'field' }: WhoFieldProps) {
+export function WhoField({ schoolId, tokens, onChange, familySearch = false, grades, gradeLabel, quick, placeholder, look = 'field' }: WhoFieldProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.who.${key}`, o)
   const listId = useId()
@@ -58,6 +58,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const wanted = q.length >= 2 ? (words[0] ?? '') : ''
   const term = useDebouncedValue(wanted, WHO_SEARCH_DEBOUNCE_MS)
   const students = useSearchStudents(schoolId, term)
+  const families = useFamilySearch(familySearch ? schoolId : '', term)
   const picked = new Set(tokens.map(tokenKey))
 
   const options = useMemo<{ token: WhoToken; label: string; sub: string }[]>(() => {
@@ -65,7 +66,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     const gradeOptions = grades
       .filter((g) => gradeLabel(g.grade).toLowerCase().includes(q) || g.grade.toLowerCase() === q)
       .map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: gradeLabel(g.grade), sub: k('students', { count: g.count }) }))
-    const familyOptions = families
+    const familyOptions = (families.data ?? [])
       .filter((f) => f.name.toLowerCase().includes(q))
       .slice(0, 5)
       .map((f) => ({ token: { kind: 'family', familyId: f.id, name: f.name } as WhoToken, label: f.name, sub: k('family') }))
@@ -78,7 +79,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     }))
     return [...gradeOptions, ...familyOptions, ...studentOptions].filter((o) => !picked.has(tokenKey(o.token)))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- picked is derived from tokens
-  }, [q, term, grades, families, students.data, tokens])
+  }, [q, term, grades, families.data, students.data, tokens])
 
   const add = (token: WhoToken) => {
     if (!picked.has(tokenKey(token))) onChange([...tokens, token])
@@ -112,7 +113,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
-  const showNone = open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
+  const showNone = open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching && !families.isFetching
 
   return (
     <div className="flex flex-col gap-2">

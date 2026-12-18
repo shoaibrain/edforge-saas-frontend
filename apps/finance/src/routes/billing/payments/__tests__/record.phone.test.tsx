@@ -44,7 +44,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useStudentsPayables: (_s: string, ids: string[]) => ids.map((id) => ({ data: { ...(h.payables[id] ?? { openInvoices: [], previousBalanceRemaining: 0 }), account: h.account?.studentId === id ? h.account : null }, isLoading: false, isError: false, dataUpdatedAt: 1, refetch: vi.fn() })),
     useStudentFamily: (_s: string, id: string | null) => ({ data: id ? { family: null, siblings: [] } : undefined, isLoading: false }),
     useFamiliesMembers: () => [],
-    useSchoolFamilies: (...args: unknown[]) => (h.familiesArgs.push(args), { data: [] }),
+    useFamilySearch: (...args: unknown[]) => (h.familiesArgs.push(args), { data: undefined, isFetching: false }),
+    useFamily: () => ({ data: undefined }),
     useFeeStructures: () => ({ data: [{ id: 'tui', frequency: 'monthly' }] }),
     useInvoice: () => ({ data: undefined }),
     usePayerPayments: () => ({ data: [] }),
@@ -114,7 +115,7 @@ describe('the phone counter', () => {
     expect(screen.getByText('Owes NPR 10,000')).toBeTruthy()
     expect(amount().value).toBe('10000')
     expect(screen.getByRole('button', { name: 'Take NPR 10,000' })).toBeTruthy()
-    expect(h.familiesArgs.every((args) => args[0] === '')).toBe(true)
+    expect(h.familiesArgs.every((args) => args[0] === '' || String(args[1]).length < 2)).toBe(true)
     expect(document.querySelector('table')).toBeNull()
   })
 

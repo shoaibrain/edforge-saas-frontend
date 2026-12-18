@@ -21,7 +21,7 @@ import { getInvoices, getStudentAccounts, type InvoiceListParams } from '../serv
 import type { Invoice } from '@edforge/types'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 import { getSchoolPayments } from '../services/payments.service'
-import { getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
+import { getFamily, getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
 import { drainPages } from '../utils/drain-pages'
 import { paymentKeys } from './usePayments'
 
@@ -140,11 +140,22 @@ export function useGradingPeriods(schoolId: string, yearId: string | undefined) 
   })
 }
 
-export function useSchoolFamilies(schoolId: string) {
+/** Families whose name starts with `prefix` (2+ characters), one page: a who-pays field never drains the school's families. */
+export function useFamilySearch(schoolId: string, prefix: string) {
   return useQuery({
-    queryKey: financeYearKeys.families(schoolId),
-    queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 200, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
-    enabled: !!schoolId,
+    queryKey: [...financeYearKeys.families(schoolId), 'prefix', prefix] as const,
+    queryFn: async () => (await listFamilies(schoolId, { namePrefix: prefix, limit: 20 })).items,
+    enabled: !!schoolId && prefix.length >= 2,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** One family with its primary contact, once a family is picked. */
+export function useFamily(schoolId: string, familyId: string | null) {
+  return useQuery({
+    queryKey: [...financeYearKeys.families(schoolId), 'one', familyId ?? ''] as const,
+    queryFn: () => getFamily(schoolId, familyId!),
+    enabled: !!schoolId && !!familyId,
     staleTime: 5 * 60 * 1000,
   })
 }

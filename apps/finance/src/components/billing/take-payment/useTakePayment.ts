@@ -15,12 +15,12 @@ import { schoolDayOf } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
   useFamiliesMembers,
+  useFamily,
   useFamilyOpenInvoices,
   useFeeStructures,
   useInvoice,
   usePayerPayments,
   useRecordManualPayment,
-  useSchoolFamilies,
   useStudentFamily,
   useStudentsPayables,
 } from '@edforge/finance-services'
@@ -57,12 +57,12 @@ export interface PayResult {
 }
 
 /**
- * `phone` keeps the counter inside the phone budget (spec §5.2, P6): no
- * school-wide family drain. On both, "already paid today" reads the payer's
- * account, and the ten-minute warning reads the payer's last 3 payments from
- * one filtered read, never the school's list.
+ * Inside the request budget on every size (spec §5.2, P6): the school's families
+ * are never drained, a picked family is read alone, "already paid today" reads
+ * the payer's account, and the ten-minute warning reads the payer's last 3
+ * payments from one filtered read, never the school's list.
  */
-export function useTakePayment(schoolId: string, search: PaySearch, { phone = false }: { phone?: boolean } = {}) {
+export function useTakePayment(schoolId: string, search: PaySearch) {
   const carried = useCarriedName()
   const { t, i18n } = useTranslation('payments')
   const { formatWhole } = useCurrency(useFinanceSettings(), { platformLanguage: i18n.language })
@@ -73,7 +73,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const linked = useInvoice(schoolId, search.invoiceId ?? '')
   const [tokens, setTokens] = useState<WhoToken[]>(() =>
     search.familyId
-      ? [{ kind: 'family', familyId: search.familyId, name: '' }]
+      ? [{ kind: 'family', familyId: search.familyId, name: carried ?? '' }]
       : search.studentId
         ? [{ kind: 'student', studentId: search.studentId, name: carried ?? '' }]
         : [],
@@ -84,13 +84,14 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     if (fromInvoice.current && linked.data && tokens.length === 0) setTokens([{ kind: 'student', studentId: linked.data.studentId, name: linked.data.studentName ?? '' }])
   }, [linked.data, tokens.length])
 
-  const families = useSchoolFamilies(phone ? '' : schoolId)
   const multiLeg = useFinanceFlag('finS5Contracts')
   const payer = tokens[0]
   const firstStudent = payer?.kind === 'student' ? payer.studentId : null
   const family = useStudentFamily(schoolId, firstStudent)
   const familyId = payer?.kind === 'family' ? payer.familyId : (family.data?.family?.id ?? null)
-  const familyInfo = families.data?.find((f) => f.id === familyId) ?? family.data?.family ?? null
+  // A picked family: its name from the token, its guardian from the one family read.
+  const pickedFamily = useFamily(schoolId, payer?.kind === 'family' ? payer.familyId : null)
+  const familyInfo = payer?.kind === 'family' ? { name: payer.name || pickedFamily.data?.name || '', primaryContact: pickedFamily.data?.primaryContact } : (family.data?.family ?? null)
   const members = useFamiliesMembers(schoolId, payer?.kind === 'family' ? [payer.familyId] : [])
   // A student's brothers and sisters are offered unticked ("Also in this family"); a ticked bill brings its student in.
   const familyOpen = useFamilyOpenInvoices(schoolId, payer?.kind === 'student' ? familyId : null)
@@ -114,7 +115,8 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
 
   const [left, setLeft] = useState<Set<string>>(new Set())
   const payables = useStudentsPayables(schoolId, people.map((p) => p.studentId))
-  const feesQuery = useFeeStructures(schoolId)
+  // Read once someone is picked: the workspace before that needs no fees (request budget at real scale).
+  const feesQuery = useFeeStructures(payer ? schoolId : '')
   const onceFees = useMemo(() => new Set((Array.isArray(feesQuery.data) ? feesQuery.data : []).filter((f) => ONCE.includes(f.frequency)).map((f) => f.id)), [feesQuery.data])
 
   const payablesKey = payables.map((q) => q.dataUpdatedAt).join(',')
@@ -136,7 +138,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   }
   const owed = useMemo(() => owedLines(children.filter((c) => !left.has(c.studentId)), onceFees, today, describe), [children, left, onceFees, today]) // eslint-disable-line react-hooks/exhaustive-deps
   const [discounts, setDiscounts] = useState<Map<string, InvoiceDiscount>>(new Map())
-  const loading = !!payer && (payables.some((q) => q.isLoading) || family.isLoading)
+  const loading = !!payer && (payables.some((q) => q.isLoading) || family.isLoading || feesQuery.isLoading)
   const failedToLoad = payables.some((q) => q.isError)
 
   const [chosen, setChosen] = useState<Set<string> | null>(null)
