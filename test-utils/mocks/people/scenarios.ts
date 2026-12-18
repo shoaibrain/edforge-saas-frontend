@@ -26,7 +26,7 @@ import {
   type PeopleBus, type PeopleHostel, type PeopleSchool,
 } from '../../fixtures/people-school'
 import { createPeopleHandlers } from './handlers'
-import manifest from './manifest.people.json'
+import manifest from './manifest.people.json' with { type: 'json' }
 
 const A = '/api'
 const failure = (status: number, message: string, code?: string) => HttpResponse.json({ statusCode: status, message, ...(code && { code }) }, { status })
