@@ -91,7 +91,7 @@ export function Insights({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-3 rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">
+      <div className="flex gap-3 rounded-xl bg-[rgb(var(--area-finance-soft))] px-4 py-3 text-sm text-[rgb(var(--area-finance-ink))]">
         <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
         <span>
           <b className="font-semibold">{t('school.insights.noteTitle')}</b> {t('school.insights.note', { blanks: data.blanks, classrooms: data.noMarksClassrooms, seats: data.noMarksSeats })}
@@ -142,7 +142,7 @@ export function Insights({
               />
             )}
             {data.zero.length > 0 && zeroAttendance !== null && zeroAttendance >= 90 && (
-              <p className="rounded-lg bg-[rgb(var(--crayon-gold-soft))] px-3 py-2 text-sm text-[rgb(var(--crayon-gold-ink))]">
+              <p className="rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
                 <b className="font-semibold">{t('school.insights.notAbsence')}</b> {t('school.insights.notAbsenceBody', { count: data.zero.length, pct: zeroAttendance })}
               </p>
             )}
@@ -239,7 +239,7 @@ export function Insights({
                       params={{ sectionId: b.classroomId }}
                       search={{ tab: 'progress', lens: 'marks', focus: 'blank', term: termId ?? undefined } as never}
                       aria-label={t('school.insights.recordFor', { name: b.title })}
-                      className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+                      className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline"
                     >
                       {t('school.classrooms.record')}
                     </Link>
@@ -270,7 +270,7 @@ function StudentList({ t, items }: { t: Translate; items: { id: string; name: st
             params={{ sectionId: s.classroomId }}
             search={{ tab: 'progress', lens: 'marks', term: s.termId ?? undefined } as never}
             aria-label={t('school.insights.checkFor', { name: s.name })}
-            className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+            className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline"
           >
             {t('school.insights.check')}
           </Link>

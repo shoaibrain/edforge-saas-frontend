@@ -90,7 +90,7 @@ export function ExamQuickLook({ ctx, exam, draftCards, readOnly, canDelete, staf
       }
       actions={
         <>
-          <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={() => onOpen(cta.tab)}>
+          <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={() => onOpen(cta.tab)}>
             {cta.label}
           </button>
           {exam.status !== 'draft' && (

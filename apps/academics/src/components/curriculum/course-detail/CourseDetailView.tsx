@@ -36,20 +36,20 @@ type Tab = 'overview' | 'sections' | 'standards'
 type Course = CourseResponseDto & { requirement?: string; learningStandardIds?: string[]; curriculumRef?: string }
 
 const BANNER: Record<string, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  gold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+  teal: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  blue: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
+  violet: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
+  orange: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  gold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  red: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
 }
 const CIRCLE: Record<string, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal)/0.18)]',
-  blue: 'bg-[rgb(var(--crayon-blue)/0.18)]',
-  violet: 'bg-[rgb(var(--crayon-violet)/0.18)]',
-  orange: 'bg-[rgb(var(--crayon-orange)/0.18)]',
-  gold: 'bg-[rgb(var(--crayon-gold)/0.18)]',
-  red: 'bg-[rgb(var(--crayon-red)/0.18)]',
+  teal: 'bg-[rgb(var(--tint)/0.18)]',
+  blue: 'bg-[rgb(var(--area-finance-mark)/0.18)]',
+  violet: 'bg-[rgb(var(--area-academics-mark)/0.18)]',
+  orange: 'bg-[rgb(var(--state-warning-mark)/0.18)]',
+  gold: 'bg-[rgb(var(--state-warning-mark)/0.18)]',
+  red: 'bg-[rgb(var(--action-danger-bg)/0.18)]',
 }
 
 export interface CourseDetailViewProps {
@@ -103,7 +103,7 @@ export function CourseDetailView({ course: dto, schoolId, tab, onTab, onToggleAc
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className={cn('inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold', course.isActive ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+            <span className={cn('inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold', course.isActive ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
               {course.isActive ? k('active') : k('inactive')}
             </span>
             {perms.edit && (
@@ -172,13 +172,13 @@ function CourseAbout({ course: dto, exams, examPapers, canEdit, language }: { co
       )}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-5">
-          <SectionCard title={k('description')} actions={canEdit ? <button type="button" className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline" onClick={() => edit('description')}>{k('editLink')}</button> : undefined}>
+          <SectionCard title={k('description')} actions={canEdit ? <button type="button" className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline" onClick={() => edit('description')}>{k('editLink')}</button> : undefined}>
             <p className="whitespace-pre-line text-sm text-[rgb(var(--text-secondary))]">{course.description || k('noDescription')}</p>
           </SectionCard>
-          <SectionCard title={k('objectives')} actions={canEdit ? <button type="button" className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline" onClick={() => edit('objectives')}>{k('editLink')}</button> : undefined}>
+          <SectionCard title={k('objectives')} actions={canEdit ? <button type="button" className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline" onClick={() => edit('objectives')}>{k('editLink')}</button> : undefined}>
             {objectives.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-[rgb(var(--text-secondary))]">{objectives.map((o) => <li key={o}>{o}</li>)}</ul> : <p className="text-sm text-[rgb(var(--text-secondary))]">{k('noObjectives')}</p>}
           </SectionCard>
-          <SectionCard title={k('materials')} actions={canEdit ? <button type="button" className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline" onClick={() => edit('materials')}>{k('addLink')}</button> : undefined}>
+          <SectionCard title={k('materials')} actions={canEdit ? <button type="button" className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline" onClick={() => edit('materials')}>{k('addLink')}</button> : undefined}>
             {materials.filter(Boolean).length ? <ul className="list-disc space-y-1 pl-5 text-sm text-[rgb(var(--text-secondary))]">{materials.filter(Boolean).map((m) => <li key={m}>{m}</li>)}</ul> : <p className="text-sm text-[rgb(var(--text-secondary))]">{k('noMaterials')}</p>}
           </SectionCard>
         </div>
@@ -260,7 +260,7 @@ function CourseClasses({ course, sections, loading, students, yearLabel, canCrea
                     <StackBar label={k('seats', { cur, max })} parts={[{ value: cur, tone: 'done' }, { value: Math.max(0, max - cur), tone: 'rest' }]} />
                     <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{max ? `${cur} / ${max}` : cur}</span>
                   </span>
-                  <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', s.isActive !== false ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
+                  <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', s.isActive !== false ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
                     {s.isActive !== false ? k('open') : k('closed')}
                   </span>
                 </button>
@@ -330,7 +330,7 @@ function LearningGoals({ course: dto, schoolId, yearId, yearLabel, canEdit }: { 
                   <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
                     <th scope="rowgroup" colSpan={3} className="px-3 py-2 text-left font-normal">
                       <b className="font-mono font-semibold text-[rgb(var(--text-primary))]">{g.competency.learningStandardItemCode}</b> · {g.competency.description}
-                      <span className="ml-2 rounded bg-[rgb(var(--crayon-violet-soft))] px-1.5 py-0.5 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{k('competency')}</span>
+                      <span className="ml-2 rounded bg-[rgb(var(--area-academics-soft))] px-1.5 py-0.5 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">{k('competency')}</span>
                       <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{k('groupLine', { aligned: g.aligned ? k('alignedAll') : k('alignedSome'), n: g.total, a: g.assessedCount })}</span>
                     </th>
                     <td className="px-3 py-2 text-right">
@@ -350,7 +350,7 @@ function LearningGoals({ course: dto, schoolId, yearId, yearLabel, canEdit }: { 
                       <span className="block text-xs text-[rgb(var(--text-tertiary))]">{o.own ? k('own') : k('through', { code: g.competency?.learningStandardItemCode ?? '' })} · {gradeListLabel(o.standard.gradeLevels)}</span>
                     </td>
                     <td className="px-3 py-2">
-                      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', o.assessed ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]')}>
+                      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', o.assessed ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]')}>
                         {o.assessed ? k('assessedChip') : k('notYetChip')}
                       </span>
                     </td>
@@ -374,7 +374,7 @@ function LearningGoals({ course: dto, schoolId, yearId, yearLabel, canEdit }: { 
           <div className="flex items-center gap-3">
             <span className="text-sm text-[rgb(var(--text-secondary))]">{k('selected', { count: picked.length })}</span>
             <span className="flex-1" />
-            <button type="button" disabled={!picked.length || update.isPending} onClick={() => void savePatch((cur) => withStandards(cur, picked)).then(() => { setPicked([]); setDrawer(false) })} className="h-10 rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] disabled:opacity-50">
+            <button type="button" disabled={!picked.length || update.isPending} onClick={() => void savePatch((cur) => withStandards(cur, picked)).then(() => { setPicked([]); setDrawer(false) })} className="h-10 rounded-xl bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))] disabled:opacity-50">
               {k('alignN', { count: picked.length })}
             </button>
           </div>
