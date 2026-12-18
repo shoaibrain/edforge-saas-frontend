@@ -101,7 +101,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     const Frame = ({ children }: { children: ReactNode }) =>
       desktop ? (
         <div className="flex flex-col gap-5 p-6">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           {children}
         </div>
       ) : (
@@ -218,7 +218,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     return (
       <div className="flex flex-col gap-5 p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           <span className="flex-1" />
           {!day && lines.length > 0 && !loading && !failed && <Button onClick={take}>{t('attendance.phone.take')}</Button>}
         </div>

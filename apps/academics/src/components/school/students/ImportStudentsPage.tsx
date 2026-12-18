@@ -13,11 +13,11 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useResourcePermissions } from '@edforge/abac'
+import { ScreenNoAccess } from '../../common/ScreenNoAccess'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { readApiError } from '@edforge/api-client/errors'
 import { schoolDateParts } from '@edforge/date-utils'
@@ -137,23 +137,11 @@ function StepStrip({ step, t }: { step: Step; t: Translate }) {
 }
 
 export function ImportStudentsPage() {
-  const { t } = useAcademicsI18n()
-  const canCreate = useResourcePermissions('students').create
-  if (!canCreate) {
-    // Importing admits students: roles that can't admit see why, not a wizard
-    // that fails at its last step.
-    return (
-      <ReadOnlyFormNotice
-        title={t('school.students.importStudents')}
-        message={t('school.students.add.adminOnly')}
-        back={{ label: t('school.students.add.back'), href: '/students' }}
-      />
-    )
-  }
-  return <ImportStudentsForm />
+  if (!useResourcePermissions('students').create) return <ScreenNoAccess screen="import" />
+  return <ImportStudents />
 }
 
-function ImportStudentsForm() {
+function ImportStudents() {
   const { t, locale } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const archetype = useTenantContext().archetype ?? null

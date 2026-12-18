@@ -9,6 +9,9 @@
  *   own head. The shell draws no root line, so the page keeps it.
  * - Upright phone, pushed page: the kit's phone frame, "‹ {back}" and the
  *   action in the dock.
+ * - Tablet in the hand, pushed page: the head's glass "‹ {back}" pill and the
+ *   actions in the dock (kit `ipadHead()`, `dock()` pushed), as on a phone;
+ *   the page's own head leaves them out.
  * - Desktop: the title row in the page with the actions at its end. The bar
  *   takes the title once it scrolls under it, and the breadcrumb is the way
  *   back.
@@ -19,7 +22,7 @@
  */
 import { useId, type ReactNode } from 'react'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
-import { Button, ErrorState, MobilePageFrame, cn, useHigLabels, useIsPhone, useMediaQuery, usePageActions, type BarAction, type MobilePageBack } from '@edforge/ui'
+import { Button, ErrorState, MobilePageFrame, cn, useHigLabels, useIsPhone, useMediaQuery, usePageActions, useShellTaskBarShown, type BarAction, type MobilePageBack } from '@edforge/ui'
 
 interface PageAction extends PhoneChromeAction {
   /** The phone bar's short word ("Admit") where `label` is too long for it. */
@@ -90,13 +93,15 @@ function ActionButton({ action, filled }: { action: PageAction; filled: boolean 
   )
 }
 
-function WidePage({ title, titleHidden, sub, kind = 'root', action, secondary, menu, head, state = 'ready', onRetry, errorTitle, wide, className, children }: AcademicsPageProps) {
+function WidePage({ title, titleHidden, sub, kind = 'root', back, action, secondary, menu, head, state = 'ready', onRetry, errorTitle, wide, className, children }: AcademicsPageProps) {
   const labels = useHigLabels()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const inBar = usePageActions(barActions(kind, action, secondary), { ipadAtRest: true })
-  const inHead = inBar ? undefined : action
-  const secondaryInHead = inBar ? undefined : secondary
-  return (
+  // A tablet in the hand: a pushed page's back goes to the head's pill and its actions to the dock.
+  const docked = useShellTaskBarShown() && kind === 'pushed' && !!back
+  const inHead = inBar || docked ? undefined : action
+  const secondaryInHead = inBar || docked ? undefined : secondary
+  const page = (
     <div
       data-academics-page=""
       className={cn('mx-auto flex w-full min-w-0 flex-col pb-12', wide ? 'max-w-none' : 'max-w-[var(--content-max)]', touch ? 'px-6' : 'px-8', className)}
@@ -134,6 +139,12 @@ function WidePage({ title, titleHidden, sub, kind = 'root', action, secondary, m
         children
       )}
     </div>
+  )
+  if (kind !== 'pushed') return page
+  return (
+    <MobilePageFrame chrome="pushed" title={title} back={back} primaryAction={action} secondaryAction={secondary}>
+      {page}
+    </MobilePageFrame>
   )
 }
 
