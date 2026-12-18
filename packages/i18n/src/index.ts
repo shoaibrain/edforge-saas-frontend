@@ -8,6 +8,7 @@
 
 export {
   initI18n,
+  i18nReady,
   i18n,
   loadNamespaces,
   bundleAllNamespaces,

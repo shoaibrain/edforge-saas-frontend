@@ -43,11 +43,11 @@ export interface FeeListProps {
 const OPEN: FeeGroup[] = ['due', 'inside', 'once']
 const FOLDED: FeeGroup[] = ['other_cycle', 'billed', 'not_applicable']
 const DOT: Record<FeeGroup, string> = {
-  due: 'bg-[rgb(var(--crayon-teal))]',
-  inside: 'bg-[rgb(var(--crayon-violet))]',
-  once: 'bg-[rgb(var(--crayon-orange))]',
+  due: 'bg-[rgb(var(--tint))]',
+  inside: 'bg-[rgb(var(--area-academics-mark))]',
+  once: 'bg-[rgb(var(--state-warning-mark))]',
   other_cycle: 'bg-[rgb(var(--text-tertiary))]',
-  billed: 'bg-[rgb(var(--crayon-blue))]',
+  billed: 'bg-[rgb(var(--area-finance-mark))]',
   not_applicable: 'bg-[rgb(var(--text-tertiary))]',
 }
 
@@ -65,10 +65,10 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
   const title = (g: FeeGroup) => k(`group.${g}`, { period: periodName, who: many ? k('theseStudents') : whoName })
 
   const row = (r: FeeRow) => (
-    <li key={r.key} className={cn('flex items-center gap-3 border-t border-[rgb(var(--border-primary)/0.35)] px-4 py-2.5', r.checked && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}>
+    <li key={r.key} className={cn('flex items-center gap-3 border-t border-[rgb(var(--border-primary)/0.35)] px-4 py-2.5', r.checked && 'bg-[rgb(var(--tint-soft)/0.45)]')}>
       {r.blocked ? <span className="w-4" /> : <Checkbox size="sm" checked={r.checked} onChange={() => onToggle(r.key, !r.checked)} aria-label={k('tick', { fee: r.name })} />}
       <span className={cn('min-w-0 truncate text-sm font-semibold', r.blocked ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{r.name}</span>
-      <span className="rounded-full bg-[rgb(var(--crayon-teal-soft))] px-2 py-0.5 text-xs text-[rgb(var(--crayon-teal-ink))]">{r.cycle}</span>
+      <span className="rounded-full bg-[rgb(var(--tint-soft))] px-2 py-0.5 text-xs text-[rgb(var(--tint-ink))]">{r.cycle}</span>
       {r.blocked ? <span className="truncate text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{r.blocked}</span> : r.reach && <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{r.reach}</span>}
       <span className="flex-1" />
       {!many && r.checked && onDiscount && (
@@ -81,13 +81,13 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
   )
 
   const head = (g: FeeGroup, list: FeeRow[], action?: { label: string; onClick: () => void }) => (
-    <li className="flex items-center gap-2 border-t border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--crayon-teal-soft)/0.25)] px-4 py-2.5 text-sm first:border-t-0">
+    <li className="flex items-center gap-2 border-t border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--tint-soft)/0.25)] px-4 py-2.5 text-sm first:border-t-0">
       <i aria-hidden="true" className={cn('h-2 w-2 rounded-full', DOT[g])} />
       <b className="text-[rgb(var(--text-primary))]">{title(g)}</b>
       <span className="text-[rgb(var(--text-secondary))]">{list.length}</span>
       <span className="flex-1" />
       {action && (
-        <button type="button" onClick={action.onClick} className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+        <button type="button" onClick={action.onClick} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">
           {action.label}
         </button>
       )}
@@ -101,7 +101,7 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
       <span className="flex-none text-[rgb(var(--text-secondary))]">{list.length}</span>
       <span className="min-w-0 truncate text-[rgb(var(--text-tertiary))]">{list.map((r) => r.name).join(', ')}</span>
       <span className="flex-1" />
-      <button type="button" onClick={onShow} className="flex-none font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+      <button type="button" onClick={onShow} className="flex-none font-semibold text-[rgb(var(--tint-ink))] hover:underline">
         {g === 'inside' ? k('addToInvoice') : k('show')}
       </button>
     </li>
@@ -133,7 +133,7 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
-          <Sparkles className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
+          <Sparkles className="h-4 w-4 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
           {matchNote}
         </p>
         <SearchPill size="sm" className="w-full sm:w-56 sm:flex-none" value={find} onChange={setFind} placeholder={k('find')} />
@@ -144,15 +144,15 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
         <p className="rounded-2xl border border-dashed border-[rgb(var(--border-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{q ? k('noMatch') : k('none')}</p>
       )}
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={onOneOff} className="inline-flex items-center gap-2 rounded-full border border-dashed border-[rgb(var(--crayon-orange))] bg-[rgb(var(--crayon-orange-soft)/0.5)] py-1 pl-1 pr-3 text-sm">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--background-primary))]">
+        <button type="button" onClick={onOneOff} className="inline-flex items-center gap-2 rounded-full border border-dashed border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg)/0.5)] py-1 pl-1 pr-3 text-sm">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--background-primary))]">
             <Plus className="h-4 w-4" aria-hidden="true" />
           </span>
-          <b className="text-[rgb(var(--crayon-orange-ink))]">{k('oneOff')}</b>
+          <b className="text-[rgb(var(--state-warning-fg))]">{k('oneOff')}</b>
           <span className="text-[rgb(var(--text-secondary))]">{k('oneOffHint')}</span>
         </button>
         {tests > 0 && (
-          <p className="rounded-full bg-[rgb(var(--crayon-blue-soft))] px-3 py-1.5 text-sm text-[rgb(var(--crayon-blue-ink))]">
+          <p className="rounded-full bg-[rgb(var(--area-finance-soft))] px-3 py-1.5 text-sm text-[rgb(var(--area-finance-ink))]">
             <b>{k('testsHidden', { count: tests })}</b>{' '}
             <button type="button" onClick={() => setShowTests((s) => !s)} className="font-semibold underline">
               {showTests ? k('hide') : k('show')}

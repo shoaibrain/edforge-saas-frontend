@@ -25,7 +25,7 @@ import { monthStarts, priceBlock, priceEffect, startOptions } from './price-chan
 
 const SEG = 'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const SEG_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
-const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+const SEG_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 export function PriceChangePage({ fee }: { fee: FeeStructure }) {
   const { t, i18n } = useTranslation('payments')
@@ -125,14 +125,14 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
               <span role="img" aria-label={k('yearAria', { before: money(effect.before), after: money(effect.after), month: monthLabel(start.index) })} className="grid grid-cols-12 gap-0.5">
                 {months.map((m, i) => (
                   <span key={`${m.year}-${m.month}`} className="flex flex-col items-center gap-0.5 text-xs text-[rgb(var(--text-tertiary))]">
-                    <i className={cn('block h-5 w-full rounded-sm', i < start.index ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--crayon-violet))]', starts[i] <= today && 'opacity-45')} />
+                    <i className={cn('block h-5 w-full rounded-sm', i < start.index ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--area-academics-mark))]', starts[i] <= today && 'opacity-45')} />
                     {lang === 'en' ? monthShort(m, kind, 'en') : monthName(m, kind, lang).slice(0, 3)}
                   </span>
                 ))}
               </span>
               <span className="flex flex-wrap gap-x-4 text-xs text-[rgb(var(--text-secondary))]">
-                <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-[rgb(var(--crayon-gold))]" aria-hidden="true" />{money(effect.before)}</span>
-                <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-[rgb(var(--crayon-violet))]" aria-hidden="true" />{money(effect.after)}</span>
+                <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-[rgb(var(--state-warning-mark))]" aria-hidden="true" />{money(effect.before)}</span>
+                <span><i className="mr-1.5 inline-block h-2 w-2 rounded-sm bg-[rgb(var(--area-academics-mark))]" aria-hidden="true" />{money(effect.after)}</span>
                 <span>{k('faded')}</span>
               </span>
             </section>
@@ -143,7 +143,7 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
             <div className="flex items-center justify-between border-b border-[rgb(var(--border-secondary))] px-4 py-3">
               <h2 className="text-sm font-bold text-[rgb(var(--text-primary))]">{k('changes')}</h2>
-              <span className="rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">v{versionCount} → v{versionCount + 1}</span>
+              <span className="rounded-full bg-[rgb(var(--area-academics-soft))] px-2 text-xs font-bold text-[rgb(var(--area-academics-ink))]">v{versionCount} → v{versionCount + 1}</span>
             </div>
             {counting ? <p role="status" className="px-4 py-4 text-sm text-[rgb(var(--text-secondary))]">{k('counting')}</p> : (
             <ul className="flex flex-col gap-3 px-4 py-4 text-sm text-[rgb(var(--text-secondary))]">

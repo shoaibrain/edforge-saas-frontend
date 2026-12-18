@@ -13,8 +13,10 @@ import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
 import { registerSearch } from '@edforge/config/search-channel'
+import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
 import { schoolRow } from '@/test/personas'
 import type * as PhonePersonaModule from '../../../lib/phone-persona'
+import type * as UiModule from '@edforge/ui'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -25,6 +27,7 @@ const state = vi.hoisted(() => ({
   activeSchoolId: 'school-sm',
   isTenantAdmin: false,
   persona: 'principal' as string,
+  titled: false,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -36,6 +39,14 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('@edforge/config/account-sheet', () => ({ openAccountSheet }))
+// The shell's scroll owner decides when the title is under the bar; these tests set it.
+vi.mock('@edforge/ui', async (importOriginal) => {
+  const ui = await importOriginal<typeof UiModule>()
+  return {
+    ...ui,
+    useShellScroll: <T,>(select: (s: { titled: boolean; barLook: string; barFrost: boolean }) => T) => select({ titled: state.titled, barLook: '', barFrost: false }),
+  }
+})
 vi.mock('../../../hooks/useSidebarModule', () => ({
   useSidebarModule: () => ({ moduleId: 'home', isSubModule: false, config: { title: 'Home', groups: [] } }),
   useActiveNavItem: () => null,
@@ -82,9 +93,27 @@ beforeEach(() => {
   state.activeSchoolId = 'school-sm'
   state.isTenantAdmin = false
   state.persona = 'principal'
+  state.titled = false
 })
 
-afterEach(() => resetViewport())
+const published: PageActionsHandle[] = []
+afterEach(() => {
+  published.splice(0).forEach((h) => h.release())
+  resetViewport()
+})
+
+const admit = vi.fn()
+const select = vi.fn()
+const publishActions = (ipadAtRest?: boolean) =>
+  published.push(
+    publishPageActions({
+      actions: [
+        { label: 'Select students', short: 'Select', onPress: select },
+        { label: 'Admit a student', short: 'Admit', kind: 'filled', onPress: admit },
+      ],
+      ipadAtRest,
+    }),
+  )
 
 describe('Today upright: a root screen titled "Today" (SH-2, FS-7)', () => {
   it('the h1 is the word Today alone, in the display face, under a clear 52px bar with no buttons', () => {
@@ -243,7 +272,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const handler = vi.fn()
     const unregister = registerSearch(handler)
     render(<TopBar kind="wide" chrome={null} />)
-    const field = screen.getByRole('button', { name: 'Search for a student, parent, teacher, class or invoice' })
+    const field = screen.getByRole('button', { name: 'Search for a name' })
     fireEvent.click(field)
     expect(handler).toHaveBeenCalledTimes(1)
     unregister()
@@ -256,5 +285,97 @@ describe('the iPad head (FS-7)', () => {
     const head = container.querySelector('[data-top-bar="ipad"]')
     expect(head).toHaveAttribute('data-titled', 'false')
     expect(head).toHaveClass('pointer-events-none', '-mb-10')
+  })
+})
+
+describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', () => {
+  it('upright, a root screen’s actions end the bar in short words, before you, the full words their names', () => {
+    state.pathname = '/academics/students'
+    publishActions()
+    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
+    const bar = container.querySelector('[data-top-bar]') as HTMLElement
+    const buttons = within(bar).getAllByRole('button')
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student', 'Your account, Ada Park'])
+    const filled = within(bar).getByRole('button', { name: 'Admit a student' })
+    expect(filled).toHaveTextContent(/^Admit$/)
+    expect(filled).toHaveAttribute('data-bar-action', 'filled')
+    expect(within(bar).getByRole('button', { name: 'Select students' })).toHaveClass('text-[rgb(var(--tint-ink))]')
+    fireEvent.click(filled)
+    expect(admit).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws one filled button at most (P-2) and two actions at most', () => {
+    published.push(
+      publishPageActions({
+        actions: [
+          { label: 'One', kind: 'filled', onPress: vi.fn() },
+          { label: 'Two', kind: 'filled', onPress: vi.fn() },
+          { label: 'Three', onPress: vi.fn() },
+        ],
+      }),
+    )
+    render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
+    expect(screen.getByRole('button', { name: 'One' })).toHaveAttribute('data-bar-action', 'filled')
+    expect(screen.getByRole('button', { name: 'Two' })).toHaveAttribute('data-bar-action', 'plain')
+    expect(screen.queryByRole('button', { name: 'Three' })).not.toBeInTheDocument()
+  })
+
+  it('a page that declares no chrome still gets its actions in the shell’s header', () => {
+    state.pathname = '/finance/invoices'
+    publishActions()
+    render(<TopBar kind="phone" chrome={null} />)
+    expect(screen.getByRole('button', { name: 'Admit a student' })).toBeInTheDocument()
+  })
+
+  it('a pushed screen keeps its own bar: the shell draws no actions', () => {
+    publishActions()
+    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('on its side, the actions sit before your account', () => {
+    setLandscapePhone()
+    publishActions()
+    render(<TopBar kind="phone-landscape" showTabs chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
+    const names = within(banner())
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(names.slice(-3)).toEqual(['Select students', 'Admit a student', 'Your account'])
+  })
+
+  it('iPad: inert and hidden at rest, the head takes no room; once titled they are live, in full words', () => {
+    publishActions()
+    const { container, rerender } = render(<TopBar kind="ipad" chrome={null} />)
+    const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+    const acts = head.querySelector('[data-head-actions]') as HTMLElement
+    expect(acts).toHaveAttribute('data-head-actions', 'titled')
+    expect(acts).toHaveAttribute('inert')
+    expect(acts).toHaveClass('opacity-0')
+    expect(head).toHaveClass('-mb-10', 'pointer-events-none')
+    state.titled = true
+    rerender(<TopBar kind="ipad" chrome={null} />)
+    expect(acts).not.toHaveAttribute('inert')
+    expect(acts).toHaveClass('opacity-100')
+    expect(within(head).getByRole('button', { name: 'Admit a student' })).toHaveTextContent('Admit a student')
+  })
+
+  it('iPad, at rest (kit ipadAction): the head holds the actions from the first frame and takes its room', () => {
+    publishActions(true)
+    const { container } = render(<TopBar kind="ipad" chrome={null} />)
+    const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+    expect(head).not.toHaveClass('-mb-10')
+    expect(head).not.toHaveClass('pointer-events-none')
+    const acts = head.querySelector('[data-head-actions]') as HTMLElement
+    expect(acts).toHaveAttribute('data-head-actions', 'rest')
+    expect(acts).not.toHaveAttribute('inert')
+    fireEvent.click(within(head).getByRole('button', { name: 'Admit a student' }))
+    expect(admit).toHaveBeenCalledTimes(1)
+  })
+
+  it('the desktop bar carries none: they stay in the page head', () => {
+    publishActions(true)
+    state.titled = true
+    render(<TopBar kind="wide" chrome={null} />)
+    expect(screen.queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
   })
 })

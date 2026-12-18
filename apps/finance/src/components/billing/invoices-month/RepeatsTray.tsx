@@ -23,7 +23,7 @@ export function RepeatsTray({ count, yearId }: RepeatsTrayProps) {
   const titleId = useId()
   return (
     <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-5 py-4">
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]">
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]">
         <Copy className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">

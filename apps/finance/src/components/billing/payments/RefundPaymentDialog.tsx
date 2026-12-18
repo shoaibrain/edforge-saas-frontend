@@ -317,7 +317,7 @@ export function RefundPaymentDialog({
             onClick={() => void submit()}
             disabled={isPending || blocker !== null}
             aria-describedby={blocker ? 'refund-blocker' : undefined}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--on-tint))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> : null}
             {parsedAmount > 0 && parsedAmount < payment.amount

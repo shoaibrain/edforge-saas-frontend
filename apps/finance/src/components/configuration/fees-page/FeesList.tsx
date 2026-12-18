@@ -41,7 +41,7 @@ export function FeesList(p: {
     return (
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{p.emptyText}</p>
-        {p.onClear && <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={p.onClear}>{k('empty.clear')}</button>}
+        {p.onClear && <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={p.onClear}>{k('empty.clear')}</button>}
       </div>
     )
   }
@@ -83,17 +83,17 @@ export function FeesList(p: {
                     aria-selected={on}
                     onClick={() => p.onOpen(row)}
                     onKeyDown={(e) => onKey(e, row)}
-                    className={cn('cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', on && 'bg-[rgb(var(--crayon-teal-soft)/0.5)]')}
+                    className={cn('cursor-pointer hover:bg-[rgb(var(--background-tertiary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]', on && 'bg-[rgb(var(--tint-soft)/0.5)]')}
                   >
                     <td className={TD}>
                       <b className="block text-[rgb(var(--text-primary))]">{fee.name}</b>
                       {fee.description && <span className="block max-w-sm truncate text-xs text-[rgb(var(--text-tertiary))]">{fee.description}</span>}
                       <span className="mt-1 flex flex-wrap gap-1">
-                        {fee.autoApplyOnEnrollment && fee.isActive && <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>{k('tags.onEnrolment')}</span>}
+                        {fee.autoApplyOnEnrollment && fee.isActive && <span className={cn(TAG, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>{k('tags.onEnrolment')}</span>}
                         {!!fee.enrollmentTypes?.length && <span className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{k('tags.newOnly')}</span>}
                         {fee.assignmentMode === 'opt_in' && <OptInBadge feeId={fee.id} />}
-                        {taxed && <span className={cn(TAG, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>{k('tags.tax', { type: fee.taxType, rate: fee.taxRate })}</span>}
-                        {row.copies > 1 && <span className={cn(TAG, 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]')}>{k('tags.copies', { count: row.copies })}</span>}
+                        {taxed && <span className={cn(TAG, 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]')}>{k('tags.tax', { type: fee.taxType, rate: fee.taxRate })}</span>}
+                        {row.copies > 1 && <span className={cn(TAG, 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]')}>{k('tags.copies', { count: row.copies })}</span>}
                         {row.standing === 'test' && <span className={cn(TAG, 'border border-dashed border-[rgb(var(--border-primary))] italic text-[rgb(var(--text-tertiary))]')}>{k('tags.test')}</span>}
                         {row.standing === 'retired' && <span className={cn(TAG, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>{k('tags.retired')}</span>}
                       </span>
@@ -107,7 +107,7 @@ export function FeesList(p: {
                     </td>
                     <td className={cn(TD, 'w-48', side)}>
                       <span className="flex gap-0.5" aria-hidden="true">
-                        {p.grades.map((gr) => <i key={gr} className={cn('block h-2.5 flex-1 rounded-sm', appliesToGrade(fee, gr) ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--background-tertiary))]')} />)}
+                        {p.grades.map((gr) => <i key={gr} className={cn('block h-2.5 flex-1 rounded-sm', appliesToGrade(fee, gr) ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--background-tertiary))]')} />)}
                       </span>
                       <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">
                         {gradeSpan(fee, p.grades, p.gradeLabel, k('table.allGrades'))}
@@ -117,7 +117,7 @@ export function FeesList(p: {
                     <td className={cn(TD, side)}>
                       <span className="block whitespace-nowrap">{fee.effectiveFrom ? dayLabel(fee.effectiveFrom, p.calendar, p.lang) : '—'}</span>
                       {row.versions.length > 1 && (
-                        <span className="mt-0.5 inline-flex h-5 items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+                        <span className="mt-0.5 inline-flex h-5 items-center rounded-full bg-[rgb(var(--area-academics-soft))] px-2 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">
                           {k('table.version', { version: fee.version ?? row.versions.length, was: p.money(perBill(row.versions[1])) })}
                         </span>
                       )}

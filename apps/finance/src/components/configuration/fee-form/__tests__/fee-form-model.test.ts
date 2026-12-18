@@ -49,6 +49,11 @@ describe('toCreate and toUpdate', () => {
     expect(toCreate(d, '2083', 'NPR')).toMatchObject({ name: 'Admission Fee', amount: 20000, taxType: 'VAT', taxRate: 13, gradeLevels: [], enrollmentTypes: ['new_admission'], academicYear: '2083', currency: 'NPR', effectiveFrom: '2026-12-16' })
   })
 
+  it('leaves the currency out when the school has not set one, so the server writes its own', () => {
+    const d = { ...emptyDraft({ academicYearId: 'y', today: '2026-11-22', kind: 'bs' }), name: 'Tuition', amountText: '1000', allGrades: true }
+    expect(toCreate(d, '2083', undefined)).not.toHaveProperty('currency')
+  })
+
   it('sends only what changed, and never the price', () => {
     const f = fee('pri', { autoApplyOnEnrollment: false })
     const d = { ...draftOf(f), name: 'Tuition · Primary (1–3)', grades: ['1', '2', '3'], amountText: '9999', autoApply: true }

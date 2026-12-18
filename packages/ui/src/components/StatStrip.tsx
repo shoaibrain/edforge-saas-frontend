@@ -5,7 +5,7 @@
  *   - Card: white bg, 22px 24px padding, 22px radius, warm shadow
  *   - Icon chip: 34x34, 10px radius, semantic background color
  *   - Label: font-mono, 10px, uppercase, 0.12em tracking, ink-3
- *   - Value: font-display (Fraunces), 40px, weight 500, SOFT 40
+ *   - Value: font-display (the display face; Fraunces inside the family portal), 40px, weight 500
  *   - Subtitle: 12px, ink-3
  *   - Hover: translateY(-2px), shadow-hover
  *   - Grid: 4 columns, 16px gap, 44px bottom margin
@@ -98,7 +98,7 @@ function StatTile({ label, value, subtitle, icon, iconBgColor, iconColor, loadin
         </div>
       ) : (
         <span
-          // allow-presentation-style: 40px Fraunces display size is an editorial value with no scale token
+          // allow-presentation-style: 40px display size is an editorial value with no scale token
           className="font-display leading-none tabular-nums font-medium tracking-[-0.025em] text-[rgb(var(--text-primary))]"
           style={{ fontSize: 40 }}
         >

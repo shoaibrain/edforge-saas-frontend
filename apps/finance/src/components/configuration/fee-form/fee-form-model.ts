@@ -172,13 +172,13 @@ export function previewOf(draft: FeeDraft, startIndex: number): FeePreview {
   return { perBill, perYear: roundMoney(perBill * (BILLS_A_YEAR[draft.frequency] ?? 1)), billsLeft, restOfYear: roundMoney(perBill * billsLeft) }
 }
 
-export function toCreate(draft: FeeDraft, academicYearName: string, currency: string): CreateFeeStructureDto {
+export function toCreate(draft: FeeDraft, academicYearName: string, currency: string | undefined): CreateFeeStructureDto {
   return {
     name: draft.name.trim(),
     description: draft.description.trim() || undefined,
     feeType: draft.feeType,
     amount: amountOf(draft),
-    currency,
+    ...(currency && { currency }),
     taxType: draft.taxType,
     taxRate: taxRateOf(draft.taxType),
     frequency: draft.frequency,
