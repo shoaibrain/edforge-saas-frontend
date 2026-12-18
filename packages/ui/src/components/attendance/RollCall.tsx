@@ -10,13 +10,14 @@
  * Once saved (`saved`), the tray becomes "Add a reason" rows and the save
  * bar goes; a change afterwards is the consumer's to reopen.
  *
- * Marking re-renders only the seat that changed and the tray copy that
- * arrives: seats are memoized, the roving tab stop lives in a small store
- * the seats subscribe to, and the fly reads the seat's place on pointer down,
- * before the update, so no layout is forced while React commits. The fly is
- * the review's own `EdForge.fly`, one Web Animations tween on the compositor. The seats
- * sit on their own compositor layer: when the tray grows and pushes them
- * down, the layer moves and no seat (or its picture) is painted again.
+ * A tap turns its seat in the same frame (each seat subscribes to its own
+ * mark in a small store) and hands the change to `onMark` inside a
+ * transition, so the roll, the tray and the counts follow a frame later. The
+ * roving tab stop moves on the seats' elements without a render. Nothing in
+ * the tap reads layout: the fly measures the seat and the tray place in one
+ * frame, then plays the review's own `EdForge.fly`, one Web Animations tween
+ * on the compositor. The seat lists sit on their own layer with paint
+ * containment, so a tray that grows moves them without painting any seat again.
  */
 import {
   memo,
@@ -220,8 +221,7 @@ export function RollCall({
   const [heard, setHeard] = useState(0)
   useLayoutEffect(() => seats.settle(heard), [seats, heard])
 
-  const flyFrom = useRef(new Map<string, DOMRect>())
-  const pressedAt = useRef<{ personId: string; rect: DOMRect } | null>(null)
+  const flyFrom = useRef(new Map<string, Element>())
   const seatEls = useRef(new Map<string, HTMLElement>())
   const registerSeat = useCallback((personId: string, el: HTMLElement | null) => {
     if (el) seatEls.current.set(personId, el)
@@ -232,13 +232,8 @@ export function RollCall({
     (personId: string, next: AttendanceEventCategoryDescriptor | null) => {
       const entry = rollRef.current.find((e) => e.personId === personId)
       if (!entry || entry.away) return
-      if (next !== null && next !== 'In Attendance') {
-        const pressed = pressedAt.current?.personId === personId ? pressedAt.current.rect : undefined
-        const face = pressed ? undefined : seatEls.current.get(personId)?.querySelector('[data-seat-face]')
-        const from = pressed ?? face?.getBoundingClientRect()
-        if (from) flyFrom.current.set(personId, from)
-      }
-      pressedAt.current = null
+      const face = next !== null && next !== 'In Attendance' ? seatEls.current.get(personId)?.querySelector('[data-seat-face]') : null
+      if (face) flyFrom.current.set(personId, face)
       const change: AttendanceMarkChange = {
         personId,
         attendanceEventCategoryDescriptor: next,
@@ -275,11 +270,6 @@ export function RollCall({
   useEffect(() => {
     if (!markable.some((e) => e.personId === focus.get())) focus.set(markable[0]?.personId)
   }, [markable, focus])
-
-  const press = useCallback((personId: string) => {
-    const face = seatEls.current.get(personId)?.querySelector('[data-seat-face]')
-    pressedAt.current = face ? { personId, rect: face.getBoundingClientRect() } : null
-  }, [])
 
   const move = useCallback(
     (personId: string, by: number) => {
@@ -415,7 +405,7 @@ export function RollCall({
   )
 
   const menuEntry = menu ? roll.find((e) => e.personId === menu.personId) : undefined
-  const handlers = { focus, seats, textOf: seatText, register: registerSeat, onPress: press, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
+  const handlers = { focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
 
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
@@ -719,7 +709,6 @@ interface SeatHandlers {
   seats: SeatStore
   textOf: (entry: AttendanceRollEntry) => { state: AttendanceSeatState; word: string; unsaid: string }
   register: (personId: string, el: HTMLElement | null) => void
-  onPress: (personId: string) => void
   onTap: (personId: string) => void
   onChoose: (personId: string, choice: 'here' | 'absent' | 'late') => void
   onMove: (personId: string, by: number) => void
@@ -741,9 +730,6 @@ function useSeatEvents(personId: string, disabled: boolean, h: SeatHandlers) {
   return {
     ref,
     onFocus: () => h.onFocusSeat(personId),
-    onPointerDown: () => {
-      if (!disabled) h.onPress(personId)
-    },
     onClick: () => {
       if (longPressed.current) {
         longPressed.current = false
@@ -927,7 +913,7 @@ interface TrayProps {
   names: Map<string, string>
   wordFor: (entry: AttendanceRollEntry, state: AttendanceSeatState) => string
   count: string
-  flyFrom: React.MutableRefObject<Map<string, DOMRect>>
+  flyFrom: React.MutableRefObject<Map<string, Element>>
   onUndo: (personId: string) => void
   onCameIn: (personId: string) => void
   t: Translate
@@ -979,7 +965,7 @@ const TrayItem = memo(function TrayItem({
   shownName: string
   word: string
   late: boolean
-  flyFrom: React.MutableRefObject<Map<string, DOMRect>>
+  flyFrom: React.MutableRefObject<Map<string, Element>>
   onUndo: (personId: string) => void
   onCameIn: (personId: string) => void
   t: Translate
@@ -988,18 +974,19 @@ const TrayItem = memo(function TrayItem({
   const reduced = useReducedMotion()
 
   useLayoutEffect(() => {
-    const from = flyFrom.current.get(entry.personId)
+    const seat = flyFrom.current.get(entry.personId)
     flyFrom.current.delete(entry.personId)
     const el = scope.current
-    if (!from || reduced || !el || typeof el.animate !== 'function') return
-    // Hidden until the next frame measures where it landed, so no layout is forced in the commit;
-    // then the review's EdForge.fly: one compositor tween of transform and opacity.
+    if (!seat || reduced || !el || typeof el.animate !== 'function') return
+    // Hidden until the next frame measures the seat and where it landed in one layout, so none is
+    // forced in the tap or the commit; then the review's EdForge.fly: one compositor tween of transform and opacity.
     el.style.opacity = '0'
     let flight: Animation | undefined
     const frame = requestAnimationFrame(() => {
       el.style.opacity = ''
       const to = el.getBoundingClientRect()
-      if (!to.width) return
+      const from = seat.getBoundingClientRect()
+      if (!to.width || !from.width) return
       flight = el.animate(
         [
           { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`, opacity: 0.6 },
