@@ -116,8 +116,8 @@ export function invoicesListSpec(c: InvoicesSpecContext): ListSpec<Invoice> {
         const pct = inv.grandTotal > 0 ? Math.min(100, Math.round((inv.amountPaid / inv.grandTotal) * 100)) : 0
         return (
           <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
-              <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+            <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]">
+              <span className="block h-full bg-[rgb(var(--tint))]" style={{ width: `${pct}%` }} />
             </span>
             <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: c.money(inv.amountPaid), total: c.money(inv.grandTotal) })}</span>
           </span>
@@ -167,7 +167,7 @@ export function invoicesListSpec(c: InvoicesSpecContext): ListSpec<Invoice> {
             {isLate(inv, c.schoolToday) ? (
               <span className={cn('block text-xs font-bold', lateText(days))}>{k('table.daysLate', { count: days })}</span>
             ) : !draft && inv.amountDue > 0 && days <= 0 ? (
-              <span className="block text-xs font-semibold text-[rgb(var(--crayon-blue-ink))]">{days === 0 ? k('table.dueToday') : k('table.inDays', { count: -days })}</span>
+              <span className="block text-xs font-semibold text-[rgb(var(--area-finance-ink))]">{days === 0 ? k('table.dueToday') : k('table.inDays', { count: -days })}</span>
             ) : null}
           </>
         )
