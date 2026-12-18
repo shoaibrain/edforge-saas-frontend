@@ -46,7 +46,7 @@ export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToda
 
   return (
     <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary))] px-5 py-4">
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]">
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]">
         <PencilLine className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -54,7 +54,7 @@ export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToda
           {summary.isError ? k('failed') : !drafts ? <span role="status">{k('loading')}</span> : some ? k('count', { count: drafts.count, year: yearLabel }) : k('none', { year: yearLabel })}
         </h2>
         {summary.isError && (
-          <button type="button" className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => void summary.refetch()}>
+          <button type="button" className="self-start text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => void summary.refetch()}>
             {k('retry')}
           </button>
         )}
@@ -62,7 +62,7 @@ export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToda
         {some && ages && (
           <ul aria-label={k('agesLabel')} className="flex flex-wrap gap-2">
             {DRAFT_AGE_CHOICES.map((days) => (
-              <li key={days} className="rounded-full bg-[rgb(var(--crayon-blue-soft))] px-2.5 py-0.5 text-xs text-[rgb(var(--crayon-blue-ink))]">
+              <li key={days} className="rounded-full bg-[rgb(var(--area-finance-soft))] px-2.5 py-0.5 text-xs text-[rgb(var(--area-finance-ink))]">
                 {k('atLeast', { days, count: ages.atLeast[days] })}
               </li>
             ))}
