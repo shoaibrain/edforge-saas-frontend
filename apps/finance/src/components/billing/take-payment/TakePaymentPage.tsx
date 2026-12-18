@@ -76,6 +76,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const taskBar = useTaskFrame({ title: k('title'), onCancel: leave, ...(p.result ? { done: { label: c('done.done'), onPress: () => void navigate({ to: '/payments' }) } } : {}) })
   const print = (paymentId: string, receiptNumber?: string) => download.mutate({ schoolId, paymentId, receiptNumber })
   const openPayment = (paymentId: string) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId }, search: {} as never })
+  // Wider than a phone the way out is the back link above the title, as on the approved screen ("‹ Payments").
+  const back = { label: c('back'), href: '/finance/payments', onClick: () => void navigate({ to: '/payments' }), everyWidth: true }
 
   if (!p.payer && !p.result) {
     return (
@@ -86,7 +88,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
         ) : (
           // The approved desktop names the school's size here ("2,412 students · 517 owe money this term");
           // that needs the accounts summary, a read past this page's request budget, so the line stays the hint.
-          <PageHero variant="page" title={c('who')} description={c('whoSub')} />
+          <PageHero variant="page" back={back} title={c('who')} description={c('whoSub')} />
         )}
         <WaitingPayments schoolId={schoolId} money={money} time={time} timeZone={timeZone} />
         <CounterFind
@@ -178,7 +180,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
     <div className="flex flex-col gap-5 p-6">
       <OfflineBanner message={c('offline')} />
       {printing && <PrintSlip slip={shown} onDone={() => setPrinting(false)} />}
-      {!taskBar && <PageHero variant="page" title={k('title')} />}
+      {!taskBar && <PageHero variant="page" back={back} title={k('title')} />}
       <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-7">
         <div className="flex min-w-0 flex-col">
           {p.result && taken ? (
