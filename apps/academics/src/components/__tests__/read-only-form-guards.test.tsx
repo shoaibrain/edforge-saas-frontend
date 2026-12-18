@@ -70,7 +70,7 @@ describe('read-only roles see why, not a form', () => {
       </QueryClientProvider>,
     )
     expect(screen.getByText('Only the office imports students')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Back to Today' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     expect(screen.queryByRole('button', { name: /choose|bring/i })).not.toBeInTheDocument()
   })
 })
