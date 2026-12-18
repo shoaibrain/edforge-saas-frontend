@@ -461,6 +461,16 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     expect(screen.getByText('overview')).toBeInTheDocument()
   })
 
+  it('a task route’s done step publishes taskDone and no task, so the shell leaves task mode', () => {
+    render(
+      <MobilePageFrame title="Admitted" taskDone>
+        <p>done</p>
+      </MobilePageFrame>,
+    )
+    expect(getPhoneChrome()).toMatchObject({ title: 'Admitted', taskDone: true, hideTabBar: false })
+    expect(getPhoneChrome()?.task).toBeUndefined()
+  })
+
   it('back.chevron false draws a plain Cancel, a 36px pill reaching 44px with the same href and onPress', () => {
     const onPress = vi.fn()
     const { rerender } = render(

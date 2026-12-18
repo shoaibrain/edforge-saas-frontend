@@ -12,15 +12,17 @@ import { act, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
-import { MobilePageFrame } from '@edforge/ui'
+import { MobilePageFrame, useTaskDone } from '@edforge/ui'
 
 const layout = vi.hoisted(() => ({ current: 'phone' as 'phone' | 'desktop' | 'tablet' }))
+const route = vi.hoisted(() => ({ path: '/finance' }))
 
 // Search has its own tests (search/__tests__); the layout only needs it out of the way.
 vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => () => undefined,
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/finance', search: {} } }),
+  useRouter: () => ({ history: { back: () => undefined } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: route.path, search: {} } }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
@@ -81,6 +83,7 @@ beforeAll(async () => {
 beforeEach(() => {
   setPhone()
   layout.current = 'phone'
+  route.path = '/finance'
 })
 
 afterEach(() => {
@@ -232,6 +235,36 @@ describe('AppShell phone chrome', () => {
     )
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance')
+    expect(tabBar()).toHaveAttribute('data-device', 'phone')
+  })
+})
+
+describe('AppShell task screens (FS-8)', () => {
+  function Admitted() {
+    useTaskDone('Welcome, Asha')
+    return <p>admitted</p>
+  }
+
+  it('a task route draws the task bar and no dock', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <p>form</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-task-bar]')).not.toBeNull()
+    expect(tabBar()).not.toBeInTheDocument()
+  })
+
+  it('once its page says the last step is done, the task bar goes and the dock comes back', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <Admitted />
+      </AppShell>,
+    )
+    expect(screen.getByText('admitted')).toBeInTheDocument()
+    expect(document.querySelector('[data-task-bar]')).toBeNull()
     expect(tabBar()).toHaveAttribute('data-device', 'phone')
   })
 })

@@ -5,7 +5,7 @@
  */
 import { Link } from '@tanstack/react-router'
 import { Check, LayoutGrid, Plus, User, Users } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, useTaskDone } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
 import { UploadList } from '../../common/UploadList'
 import type { QueuedUpload } from '../../../hooks/useUploadQueue'
@@ -41,6 +41,9 @@ export function AdmissionWelcome({
   onSibling: () => void
 }) {
   const first = student.name.split(' ')[0]
+  const title = t('school.students.welcome.title', { name: first })
+  // Admitted: Add student is over, so a phone gets the dock back, not Cancel.
+  useTaskDone(title)
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-5" role="status" aria-live="polite">
@@ -48,7 +51,7 @@ export function AdmissionWelcome({
           <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]" aria-hidden="true">
             <Check className="h-8 w-8" />
           </span>
-          <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{t('school.students.welcome.title', { name: first })}</h1>
+          <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{title}</h1>
           <p className="text-sm text-[rgb(var(--text-secondary))]">
             {t('school.students.welcome.body', { name: student.name, grade: gradeName(student.grade, t) })}
             {student.number && ` · ${student.number}`}

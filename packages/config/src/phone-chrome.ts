@@ -60,6 +60,11 @@ export interface PhoneChrome {
    * `title` and Cancel goes back.
    */
   task?: PhoneChromeTask
+  /**
+   * A task route's last step (Admit's "admitted" view): the task is over, so
+   * the shell draws the screen's own chrome and the dock, not the task bar.
+   */
+  taskDone?: boolean
 }
 
 export interface PhoneChromePageBack {
@@ -178,7 +183,8 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     sameAction(a.secondaryAction, b.secondaryAction) &&
     sameAction(a.back, b.back) &&
     samePageBack(a.pageBack, b.pageBack) &&
-    sameTask(a.task, b.task)
+    sameTask(a.task, b.task) &&
+    (a.taskDone ?? false) === (b.taskDone ?? false)
   )
 }
 

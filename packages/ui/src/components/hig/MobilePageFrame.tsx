@@ -116,6 +116,11 @@ export interface MobilePageFrameProps {
    */
   task?: PhoneChromeTask
   /**
+   * A task route's last step (Admit's "admitted" view): the task is over, so
+   * the shell draws this screen's chrome and the dock instead of its task bar.
+   */
+  taskDone?: boolean
+  /**
    * Root screens: the actions the shell's top bar carries (FS-7, kit `.pact`):
    * on a phone at the bar's end, on a tablet in the hand in the head once the
    * title is under it. Published on every device (`usePageActions`); the frame
@@ -181,6 +186,16 @@ export function useTaskFrame(task: TaskFrame): boolean {
   return shown
 }
 
+/**
+ * A task route's last step that draws its own page (Admit's "admitted" view):
+ * while mounted, tells the shell the task is over, so the phone and the tablet
+ * in the hand show the section's name and the dock instead of the task bar.
+ */
+export function useTaskDone(title: string): void {
+  const shown = useShellTaskBarShown()
+  usePublishedChrome(shown ? { title, hideTabBar: false, taskDone: true } : null)
+}
+
 const SCROLLABLE = /(auto|scroll|overlay)/
 
 /** The element that scrolls `el`: its nearest scrolling ancestor, else the shell's content pane. */
@@ -221,6 +236,7 @@ export function MobilePageFrame({
   primaryAction,
   secondaryAction,
   task,
+  taskDone,
   barActions,
   desktopHeader,
   className,
@@ -239,12 +255,12 @@ export function MobilePageFrame({
   const trailing = actionsInBar && isPhone ? undefined : trailingProp
   // On a task screen the shell's task bar carries the title and Cancel (FS-8): the frame draws neither.
   const shellTask = useSyncExternalStore(subscribePhoneChrome, getShellTaskBar, () => false)
-  const frameTask = task ?? (shellTask ? { title, onCancel: back?.onPress } : undefined)
+  const frameTask = taskDone ? undefined : (task ?? (shellTask ? { title, onCancel: back?.onPress } : undefined))
   // A tablet in the hand publishes a task for the shell's task bar, and a pushed screen for its head's
   // back pill and the dock's actions, as on a phone (kit `ipadHead()`, `dock()` pushed).
   const tablet = taskBar && !isPhone
   usePublishedChrome(
-    (isPhone && (chrome !== undefined || hideTabBar !== undefined || frameTask !== undefined)) || (tablet && (frameTask !== undefined || (pushed && back !== undefined)))
+    (isPhone && (chrome !== undefined || hideTabBar !== undefined || frameTask !== undefined || taskDone)) || (tablet && (frameTask !== undefined || (pushed && back !== undefined) || taskDone))
       ? {
           chrome,
           title,
@@ -254,6 +270,7 @@ export function MobilePageFrame({
           secondaryAction: pushed ? secondaryAction : undefined,
           pageBack: tablet && pushed ? back : undefined,
           task: frameTask,
+          taskDone: taskDone || undefined,
         }
       : null,
   )

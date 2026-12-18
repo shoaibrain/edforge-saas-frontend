@@ -182,6 +182,11 @@ describe('deriveDock rules', () => {
     expect(model.activeId).toBeNull()
   })
 
+  it('a task route whose page says its last step is done shows the dock again (Admit’s admitted view)', () => {
+    expect(dock('/academics/students/new', 'admin', {}, {}, { taskDone: true }).level).not.toBe('hidden')
+    expect(dock('/academics/students/new', 'admin', {}, {}, { taskDone: true, keyboardOpen: true })).toEqual({ level: 'hidden' })
+  })
+
   it('the open keyboard, or a screen that asks, hides the dock', () => {
     expect(dock('/home', 'admin', {}, {}, { keyboardOpen: true })).toEqual({ level: 'hidden' })
     expect(dock('/academics/students', 'admin', {}, {}, { hideTabBar: true })).toEqual({ level: 'hidden' })
