@@ -1,7 +1,9 @@
 /**
- * The glass dock (#759, spec §4): its levels, names, badges, account circle,
- * module switcher, press and hold, and scroll condensing. Landscape keeps its
- * inline tabs, with no account circle.
+ * The glass dock (#759, spec §4; FS-6 kit `dock()`): one clear-glass row of
+ * the capsule of places, search once a surface registers, and you. Its
+ * levels, names, badges, the Today circle's area switch, press and hold,
+ * scroll condensing and fitDock. Landscape keeps its inline tabs, with no
+ * account circle.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -9,6 +11,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { Check, Mail } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
 import { publishPhoneChrome, type PhoneChromeHandle } from '@edforge/config/phone-chrome'
+import { registerSearch } from '@edforge/config/search-channel'
 
 const state = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -48,6 +51,7 @@ vi.mock('../../../hooks/useSecureNavItems', () => ({
   useSecureNavGroups: (groups: Array<{ items: Array<{ id: string }> }>) =>
     groups.map((g) => ({ ...g, items: g.items.filter((i) => !state.hidden.includes(i.id)) })).filter((g) => g.items.length > 0),
 }))
+vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))
@@ -56,8 +60,8 @@ vi.mock('../PhoneAccountSheet', () => ({
 }))
 vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<object>()), returnToAccount: trip.returnToAccount }))
 
-import { TabBar } from '../TabBar'
-import { PhoneDock } from '../PhoneDock'
+import { InlineTabs } from '../TabBar'
+import { Dock, type DockDevice } from '../Dock'
 import { shellScroll } from '@edforge/ui'
 
 const ADMIN = { userId: 'u-1', name: 'Asha Admin', displayName: 'Asha Admin', globalRole: 'TenantAdmin', assignments: {} }
@@ -70,14 +74,16 @@ function at(path: string, user: Record<string, unknown> = ADMIN, extra: Partial<
   Object.assign(state, { path, user, search: {}, hidden: [], counts: {}, canGoBack: false }, extra)
 }
 
-function renderDock() {
+function renderDock(device: DockDevice = 'phone') {
   return render(
     <>
       <main id="main-content" />
-      <PhoneDock />
+      <Dock device={device} />
     </>,
   )
 }
+
+const row = () => document.querySelector('[data-dock]') as HTMLElement
 
 function scrollPane(top: number) {
   const pane = document.getElementById('main-content')!
@@ -88,7 +94,7 @@ function scrollPane(top: number) {
   })
 }
 
-const linkNames = (nav: HTMLElement) => within(nav).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('aria-label'))
+const linkNames = (nav: HTMLElement) => within(nav).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('aria-label') ?? a.textContent)
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -103,16 +109,17 @@ afterEach(async () => {
 })
 
 describe('Level 1', () => {
-  it('an admin on Today: Today, Academics, People, Finance, then the account circle', () => {
+  it('an admin on Today: Today, Academics, People, Finance in the capsule, then you', () => {
     at('/home')
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(dock).toHaveClass('ef-dock-cap', 'ef-glass-clear')
     expect(linkNames(dock)).toEqual(['Today', 'Academics', 'People', 'Finance'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
-    // Icon-led: only the active place shows its name.
-    expect(within(dock).getByRole('link', { name: 'Today' })).toHaveTextContent('Today')
-    expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument()
-    expect(document.querySelector('[data-dock="root"]')).not.toBeNull()
+    expect(dock.querySelector('[data-dock-tab="home"] svg.ef-dg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
+    expect(row()).toHaveAttribute('data-dock', 'root')
+    expect(row()).toHaveClass('ef-dock')
   })
 
   it('a badge reads with its place: "People, 6 need you"', () => {
@@ -120,6 +127,7 @@ describe('Level 1', () => {
     renderDock()
     const people = screen.getByRole('link', { name: 'People, 6 need you' })
     expect(people.querySelector('[data-dock-badge]')).toHaveTextContent('6')
+    expect(people.querySelector('[data-dock-badge]')).toHaveClass('ef-dock-badge')
     expect(screen.getByRole('link', { name: 'Academics, 1 needs you' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Finance' }).querySelector('[data-dock-badge]')).toBeNull()
   })
@@ -130,26 +138,21 @@ describe('Level 1', () => {
       await initI18n().changeLanguage('ne')
     })
     renderDock()
-    const wide = screen.getByRole('link', { name: 'व्यक्तिहरू, १४० तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')
-    expect(wide).toHaveTextContent('९९+')
-    // A three-figure badge ends at its tab's edge; one or two figures sit at the icon's corner.
-    expect(wide).toHaveClass('-right-2.75')
-    expect(wide).not.toHaveClass('left-3.5')
-    expect(screen.getByRole('link', { name: 'शैक्षिक, ६ तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')).toHaveClass('left-3.5')
+    expect(screen.getByRole('link', { name: 'व्यक्तिहरू, १४० तपाईंले हेर्नुपर्ने' }).querySelector('[data-dock-badge]')).toHaveTextContent('९९+')
     expect(screen.getByRole('link', { name: 'शैक्षिक, ६ तपाईंले हेर्नुपर्ने' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'खाता' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'तपाईंको खाता, Asha Admin' })).toBeInTheDocument()
   })
 
-  it('the account circle reads "Account" and opens the account sheet', () => {
+  it('you open the account sheet', () => {
     at('/home')
     renderDock()
-    const account = screen.getByRole('button', { name: 'Account' })
-    expect(account).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(account.querySelector('[data-initials="AA"]')).not.toBeNull()
+    const you = screen.getByRole('button', { name: 'Your account, Asha Admin' })
+    expect(you).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(you.querySelector('[data-initials="AA"]')).not.toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    fireEvent.click(account)
+    fireEvent.click(you)
     expect(screen.getByRole('dialog', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
-    expect(account).toHaveAttribute('aria-expanded', 'true')
+    expect(you).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('a place the role cannot open is not shown (the sidebar ABAC filter)', () => {
@@ -158,13 +161,13 @@ describe('Level 1', () => {
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Academics', 'People'])
   })
 
-  it('a teacher keeps Level 1 inside Academics: Today, Classrooms, Students', () => {
+  it('a teacher keeps Level 1 inside Academics: Today, Classes, Students, Calendar', () => {
     at('/academics/classrooms', TEACHER, { counts: { classesNotMarked: 2 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'Classrooms', 'Students'])
-    expect(within(dock).getByRole('link', { name: 'Classrooms' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('button', { name: /Back to Today/ })).not.toBeInTheDocument()
+    expect(linkNames(dock)).toEqual(['Today', 'Classes', 'Students', 'Calendar'])
+    expect(within(dock).getByRole('link', { name: /^Classes/ })).toHaveAttribute('aria-current', 'page')
+    expect(document.querySelector('[data-dock-home]')).toBeNull()
   })
 
   it('pressing a module place fetches that module first', () => {
@@ -175,8 +178,40 @@ describe('Level 1', () => {
   })
 })
 
+describe('Search (DK-13)', () => {
+  it('draws no circle until a search surface registers; then the circle opens it', () => {
+    at('/home')
+    renderDock()
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+    const handler = vi.fn()
+    let unregister = () => {}
+    act(() => {
+      unregister = registerSearch(handler)
+    })
+    const search = screen.getByRole('button', { name: 'Search' })
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K /')
+    const parts = [...row().children].filter((el) => el.hasAttribute('data-dock-part'))
+    expect(parts.indexOf(search)).toBe(parts.length - 2)
+    fireEvent.click(search)
+    expect(handler).toHaveBeenCalledTimes(1)
+    act(() => unregister())
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+  })
+
+  it('reads "खोज्नुहोस्" in Nepali', async () => {
+    await act(async () => {
+      await initI18n().changeLanguage('ne')
+    })
+    at('/home')
+    const unregister = registerSearch(() => {})
+    renderDock()
+    expect(screen.getByRole('button', { name: 'खोज्नुहोस्' })).toBeInTheDocument()
+    unregister()
+  })
+})
+
 describe('Level 2', () => {
-  it('an admin in Academics: the lead circle, then Overview, Students, Classes, Exams', () => {
+  it('an admin in Academics on a phone: the Today circle, then Overview, Students, Classes, Exams; you are in the top bar', () => {
     at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
@@ -184,22 +219,32 @@ describe('Level 2', () => {
     expect(within(dock).getByRole('link', { name: 'Students' })).toHaveAttribute('aria-current', 'page')
     // Only the active place is current: the router's own match must not also mark Overview.
     expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument()
-    expect(document.querySelector('[data-dock="module"]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Your account/ })).not.toBeInTheDocument()
+    expect(row()).toHaveAttribute('data-dock', 'module')
+    expect(row().firstElementChild?.querySelector('[data-dock-home] svg.ef-dg')).not.toBeNull()
   })
 
-  it('the lead circle goes to Today', () => {
+  it('on an iPad you stay at the end of the dock', () => {
+    at('/academics/students', ADMIN)
+    renderDock('ipad')
+    expect(row()).toHaveAttribute('data-device', 'ipad')
+    expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
+  })
+
+  it('the Today circle goes to Today, and says how to switch', () => {
     at('/finance/invoices')
     renderDock()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Today. Press and hold to switch module' }))
+    const today = screen.getByRole('button', { name: 'Today' })
+    expect(today).toHaveAttribute('aria-description', 'Press and hold, or press the up arrow, to go to another area')
+    fireEvent.click(today)
     expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
   })
 
-  it('holding the lead circle opens the switcher, and that press does not navigate', () => {
+  it('holding the Today circle opens the switcher, and that press does not navigate', () => {
     vi.useFakeTimers()
     at('/people/staff')
     renderDock()
-    const lead = screen.getByRole('button', { name: /Back to Today/ })
+    const lead = screen.getByRole('button', { name: 'Today' })
     fireEvent.pointerDown(lead)
     act(() => {
       vi.advanceTimersByTime(420)
@@ -209,6 +254,7 @@ describe('Level 2', () => {
     expect(router.navigate).not.toHaveBeenCalled()
     const menu = screen.getByRole('menu', { name: 'Go to' })
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Today', 'Academics', 'People', 'Finance'])
+    for (const item of within(menu).getAllByRole('menuitem')) expect(item.querySelector('svg')).not.toBeNull()
     expect(lead).toHaveAttribute('aria-expanded', 'true')
 
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Finance' }))
@@ -219,7 +265,7 @@ describe('Level 2', () => {
   it('the switcher lists only the modules the role may open, and Escape closes it', () => {
     at('/academics', ADMIN, { hidden: ['finance'] })
     renderDock()
-    const lead = screen.getByRole('button', { name: /Back to Today/ })
+    const lead = screen.getByRole('button', { name: 'Today' })
     fireEvent.keyDown(lead, { key: 'ArrowUp' })
     const menu = screen.getByRole('menu')
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Today', 'Academics', 'People'])
@@ -245,15 +291,13 @@ describe('Vice principal and support staff tabs', () => {
 })
 
 describe('Names and taps', () => {
-  it('every tab shows its name, and a long press opens no context menu', () => {
+  it('every tab shows its name under its glyph, and a long press opens no context menu', () => {
     at('/home')
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
     for (const name of ['Today', 'Academics', 'People', 'Finance']) {
-      expect(dock.querySelector(`[data-dock-tab]:not([aria-hidden])`)).not.toBeNull()
-      expect(within(dock).getByRole('link', { name })).toHaveTextContent(name)
+      expect(within(dock).getByRole('link', { name }).querySelector('[data-dock-name]')).toHaveTextContent(name)
     }
-    expect(dock.querySelector('[data-dock-peek]')).toBeNull()
     for (const el of [screen.getByRole('link', { name: 'People' }), screen.getByRole('link', { name: 'Today' })]) {
       expect(fireEvent.contextMenu(el)).toBe(false)
     }
@@ -279,72 +323,101 @@ describe('Names and taps', () => {
 })
 
 describe('Scroll condenses the dock', () => {
-  it('scrolling down lowers the tabs and fades the names without moving them; scrolling up restores', () => {
+  it('scrolling down condenses the whole row in place; scrolling up restores', () => {
     at('/home', ADMIN, { counts: { staffCantSignIn: 2 } })
     renderDock()
-    const dock = screen.getByRole('navigation', { name: 'Main' })
-    const account = screen.getByRole('button', { name: 'Account' })
-    const tabIds = () => [...dock.querySelectorAll('[data-dock-tab]')].map((el) => el.getAttribute('data-dock-tab'))
+    const tabIds = () => [...row().querySelectorAll('[data-dock-tab]')].map((el) => el.getAttribute('data-dock-tab'))
     const before = tabIds()
-    expect(dock).not.toHaveAttribute('data-condensed')
+    expect(row()).not.toHaveAttribute('data-condensed')
 
     scrollPane(200)
-    expect(dock).toHaveAttribute('data-condensed')
-    expect(account).toHaveAttribute('aria-hidden', 'true')
+    expect(row()).toHaveAttribute('data-condensed')
     expect(tabIds()).toEqual(before)
-    expect(dock.querySelector('[data-dock-tab="people"]')).not.toHaveAttribute('aria-hidden')
-    expect(dock.querySelector('[data-dock-tab="people"] [data-dock-name]')?.className).toContain('opacity-0')
+    expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).not.toHaveAttribute('aria-hidden')
 
     scrollPane(150)
-    expect(dock).not.toHaveAttribute('data-condensed')
-    expect(account).not.toHaveAttribute('aria-hidden')
+    expect(row()).not.toHaveAttribute('data-condensed')
   })
 
   it('stopping for a second restores the dock, and near the top it is always full', () => {
     vi.useFakeTimers()
     at('/academics/students')
     renderDock()
-    const dock = screen.getByRole('navigation', { name: 'Academics sections' })
     scrollPane(300)
-    expect(dock).toHaveAttribute('data-condensed')
+    expect(row()).toHaveAttribute('data-condensed')
     act(() => {
       vi.advanceTimersByTime(1000)
     })
-    expect(dock).not.toHaveAttribute('data-condensed')
+    expect(row()).not.toHaveAttribute('data-condensed')
 
     scrollPane(400)
-    expect(dock).toHaveAttribute('data-condensed')
+    expect(row()).toHaveAttribute('data-condensed')
     scrollPane(10)
-    expect(dock).not.toHaveAttribute('data-condensed')
+    expect(row()).not.toHaveAttribute('data-condensed')
   })
 
   it('a dock with no active place does not condense', () => {
     at('/schools')
     renderDock()
     scrollPane(300)
-    expect(screen.getByRole('navigation', { name: 'Main' })).not.toHaveAttribute('data-condensed')
+    expect(row()).not.toHaveAttribute('data-condensed')
   })
 })
 
-describe('Context circle', () => {
-  it('is the account until a root page publishes an action that has scrolled out of view', () => {
+describe('fitDock (DK-13)', () => {
+  /** A 320 px phone: the capsule overflows at rest; `tight` is enough when `fitsTight`, else the words fold. */
+  function narrow(fitsTight: boolean) {
+    const width = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      if (!this.classList.contains('ef-dock-cap')) return 0
+      const tight = this.closest('.ef-dock')?.classList.contains('dk-tight')
+      return tight && fitsTight ? 200 : 260
+    })
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('ef-dock-cap') ? 200 : 0
+    })
+    return () => {
+      width.mockRestore()
+      client.mockRestore()
+    }
+  }
+
+  it.each([
+    [true, 'dk-tight'],
+    [false, 'dk-fold'],
+  ])('a row that runs past the screen tightens, and folds its words when tight is not enough (fits tight: %s)', (fitsTight, cls) => {
+    const restore = narrow(fitsTight)
+    at('/home')
+    renderDock()
+    expect(row()).toHaveClass(cls)
+    expect(row()).not.toHaveClass('dk-measure')
+    restore()
+  })
+
+  it('a row that fits stays as drawn, and an iPad never measures', () => {
+    at('/home')
+    renderDock()
+    expect(row().className).not.toMatch(/dk-/)
+    cleanup()
+    const restore = narrow(false)
+    renderDock('ipad')
+    expect(row().className).not.toMatch(/dk-/)
+    restore()
+  })
+})
+
+describe('You stay you (DK-10)', () => {
+  it('a root page that publishes an action does not swap you out', () => {
     const take = vi.fn()
     at('/home')
-    chrome = publishPhoneChrome({ chrome: 'root', title: 'Today', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take }, primaryActionInView: true })
+    chrome = publishPhoneChrome({ chrome: 'root', title: 'Today', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take }, primaryActionInView: false })
     renderDock()
-    expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).toBeNull()
-    act(() => {
-      chrome?.update({ chrome: 'root', title: 'Today', hideTabBar: false, primaryAction: { label: 'Take attendance', onPress: take }, primaryActionInView: false })
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
-    expect(take).toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'Account' })).toBeNull()
   })
 })
 
 describe('Pushed', () => {
-  it('a classroom: the lead circle goes back, and the screen’s actions fill the dock', () => {
+  it('a classroom: its page’s bar holds the back, and the screen’s actions fill the dock', () => {
     const take = vi.fn()
     const message = vi.fn()
     at('/academics/classrooms/cls-1', ADMIN, { canGoBack: true })
@@ -357,15 +430,16 @@ describe('Pushed', () => {
     })
     renderDock()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Take attendance' }))
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    const primary = screen.getByRole('button', { name: 'Take attendance' })
+    expect(primary).toHaveAttribute('data-filled')
+    fireEvent.click(primary)
     expect(take).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Message' }))
     expect(message).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(router.back).toHaveBeenCalledTimes(1)
   })
 
-  it('with no history, back goes to the parent; with no published action, back is all there is', () => {
+  it('a pushed route whose page draws no bar keeps a back circle: with no history, back goes to the parent', () => {
     at('/academics/classrooms/cls-1')
     renderDock()
     expect(document.querySelector('[data-dock-primary]')).toBeNull()
@@ -432,12 +506,12 @@ describe('Hidden', () => {
 })
 
 describe('Students and parents', () => {
-  it('keep their portal tabs in the same glass, with the account circle', () => {
+  it('keep their portal tabs in the same glass row, with you', () => {
     at('/home', STUDENT)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
     expect(within(dock).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Your account, Sita Student' })).toBeInTheDocument()
     expect(document.querySelector('[data-dock="portal"]')).not.toBeNull()
   })
 })
@@ -445,8 +519,8 @@ describe('Students and parents', () => {
 describe('Landscape', () => {
   it('the inline tabs have no account circle', () => {
     at('/home')
-    render(<TabBar layout="inline" />)
+    render(<InlineTabs />)
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Your account/ })).not.toBeInTheDocument()
   })
 })

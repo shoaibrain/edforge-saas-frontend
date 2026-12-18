@@ -1,9 +1,6 @@
 /**
- * Phone tabs (#711 PR-3, #756 §4).
- *
- * `bar` (portrait): the floating glass dock (PhoneDock), whose places follow
- * the route, the module and the persona.
- * `inline` (landscape): the persona's tabs inside the 44px top bar, icon
+ * A phone on its side (#711 PR-3, #756 §6.8): the persona's tabs inside the
+ * 44px top bar, icon
  * beside label (§6.8: landscape is unchanged). Staff see their persona's 3–4
  * places (#717 §10.3); students and parents keep their portal module's tabs,
  * with "More" when they do not fit. Every tab passes the sidebar's own ABAC
@@ -19,13 +16,7 @@ import { usePathname } from '../../hooks/useSidebarModule'
 import { preloadFor, useTabLayout } from '../../hooks/useTabLayout'
 import { MAX_TABS, matchActiveTab } from '../../lib/tab-bar'
 import { cn } from '../../lib/utils'
-import { PhoneDock } from './PhoneDock'
-
-export function TabBar({ layout }: { layout: 'bar' | 'inline' }) {
-  return layout === 'bar' ? <PhoneDock /> : <InlineTabs />
-}
-
-function InlineTabs() {
+export function InlineTabs() {
   const { t } = useTranslation('nav')
   const pathname = usePathname()
   const { tabs, more, layout } = useTabLayout(MAX_TABS)

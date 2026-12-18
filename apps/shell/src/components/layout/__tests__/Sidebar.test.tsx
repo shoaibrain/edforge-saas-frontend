@@ -61,11 +61,11 @@ describe('Level 1: the persona places', () => {
     expect(lit(nav)).toEqual(['Classrooms'])
   })
 
-  it('accountant: Today, Payments, Student accounts, Also in Finance (Invoices, Agreements, Fee structures), Settings', () => {
+  it('accountant: Today, Payments, Invoices, Student accounts, Also in Finance (Agreements, Fee structures), Calendar, Settings', () => {
     const nav = sidebar('/finance/invoices/inv-1', at('Accountant'))
-    expect(names(nav)).toEqual(['Today', 'Payments', 'Student accounts', 'Invoices', 'Agreements', 'Fee structures', 'Settings'])
+    expect(names(nav)).toEqual(['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings'])
     const also = within(nav).getByRole('group', { name: 'Also in Finance' })
-    expect(within(also).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Invoices', 'Agreements', 'Fee structures'])
+    expect(within(also).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Agreements', 'Fee structures'])
     expect(lit(nav)).toEqual(['Invoices'])
   })
 
@@ -142,8 +142,8 @@ describe('Needs you badges (S7-09)', () => {
     expect(badges(sidebar('/home', at('Teacher'), { classesNotMarked: 1 }))).toEqual([['classes', '1']])
   })
 
-  it("an accountant's Student accounts carries the accounts overdue, 99+ past 99", () => {
-    expect(badges(sidebar('/home', at('Accountant'), { accountsOverdue30: 120 }))).toEqual([['accounts', '99+']])
+  it("an accountant's Invoices carries the drafts to issue, 99+ past 99; a standing count (accounts overdue) draws none", () => {
+    expect(badges(sidebar('/home', at('Accountant'), { accountsOverdue30: 120, invoicesToIssue: 140 }))).toEqual([['invoices', '99+']])
   })
 
   it('the Schools hub draws none', () => {

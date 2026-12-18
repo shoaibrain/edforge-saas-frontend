@@ -21,12 +21,16 @@ describe('LEVEL_1: each persona its places, Today first', () => {
     expect(hrefs('principal')).toEqual(['/home', '/academics', '/people'])
   })
 
-  it('teacher: Today · Classrooms · Students', () => {
-    expect(hrefs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students'])
+  it('teacher: Today · Classes · Students · Calendar (DK-14 board)', () => {
+    expect(hrefs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students', '/calendar'])
+    expect(LEVEL_1.teacher.find((p) => p.id === 'classes')?.labelKey).toBe('classes')
   })
 
-  it('accountant: Today · Payments · Student accounts ("Accounts" in the dock)', () => {
-    expect(hrefs('accountant')).toEqual(['/home', '/finance/payments', '/finance/accounts'])
+  it('accountant: Today · Payments · Invoices · Student accounts ("Accounts" in the dock)', () => {
+    expect(hrefs('accountant')).toEqual(['/home', '/finance/payments', '/finance/invoices', '/finance/accounts'])
+    expect(LEVEL_1.accountant.find((p) => p.id === 'invoices')?.count).toBe('invoicesToIssue')
+    // A standing count carries no badge.
+    expect(LEVEL_1.accountant.find((p) => p.id === 'accounts')?.count).toBeUndefined()
     const accounts = LEVEL_1.accountant.find((p) => p.id === 'accounts')!
     expect(accounts.labelKey).toBe('accounts')
     expect(accounts.wideLabelKey).toBe('sidebar.student-accounts')
@@ -49,17 +53,17 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       ['more', ['/calendar', '/settings']],
     ])
     expect(wide('teacher')).toEqual([
-      ['places', ['/home', '/academics/classrooms', '/academics/students']],
-      ['more', ['/calendar', '/settings']],
+      ['places', ['/home', '/academics/classrooms', '/academics/students', '/calendar']],
+      ['more', ['/settings']],
     ])
     expect(wideNavGroups('admin').find((g) => g.id === 'more')?.separated).toBe(true)
   })
 
-  it('accountant: their places, "Also in Finance" (Invoices, Agreements, Fee structures), then Settings', () => {
+  it('accountant: their places, "Also in Finance" (Agreements, Fee structures), then Calendar and Settings', () => {
     expect(wide('accountant')).toEqual([
-      ['places', ['/home', '/finance/payments', '/finance/accounts']],
-      ['also-finance', ['/finance/invoices', '/finance/agreements', '/finance/configuration/fee-structures']],
-      ['more', ['/settings']],
+      ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts']],
+      ['also-finance', ['/finance/agreements', '/finance/configuration/fee-structures']],
+      ['more', ['/calendar', '/settings']],
     ])
     expect(wideNavGroups('accountant').find((g) => g.id === 'also-finance')?.label).toBe('Also in Finance')
   })
@@ -73,6 +77,7 @@ describe('wideNavGroups: the rail and the sidebar', () => {
       invoices: 'phoneTabs.invoices',
       agreements: 'sidebar.agreements',
       'fee-structures': 'sidebar.fee-structures',
+      calendar: 'sidebar.calendar',
       settings: 'sidebar.settings',
     })
   })
@@ -147,7 +152,8 @@ describe('wideBadges (S7-09)', () => {
 
   it('Level 1: a counted place carries its own count; a zero draws none', () => {
     expect([...wideBadges(places('teacher'), { classesNotMarked: 3 })]).toEqual([['classes', 3]])
-    expect([...wideBadges(places('accountant'), { accountsOverdue30: 0 })]).toEqual([])
+    expect([...wideBadges(places('accountant'), { invoicesToIssue: 0, accountsOverdue30: 7 })]).toEqual([])
+    expect([...wideBadges(places('accountant'), { invoicesToIssue: 2 })]).toEqual([['invoices', 2]])
   })
 
   it('Level 2: every Needs you item on its sidebar item, unless the person may not open it', () => {

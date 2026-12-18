@@ -264,10 +264,12 @@
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",
     "needYou_other": "{{label}}, {{n}} need you",
-    "lead": "Back to Today. Press and hold to switch module",
     "back": "Back",
     "switcher": "Go to",
-    "sections": "{{module}} sections"
+    "sections": "{{module}} sections",
+    "search": "Search",
+    "you": "Your account, {{name}}",
+    "leadHint": "Press and hold, or press the up arrow, to go to another area"
   },
   "accountSheet": {
     "title": "Your account",
@@ -332,5 +334,9 @@
   "sidebarToggle": {
     "hide": "Hide sidebar",
     "show": "Show sidebar"
+  },
+  "search": {
+    "label": "Search for a student, parent, teacher, class or invoice",
+    "hint": "Search for a name"
   }
 }

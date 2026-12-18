@@ -58,7 +58,7 @@ export function hasPlaceGlyph(id: string): id is PlaceGlyphId {
 /** A cut-out: the shape in black, widened by `width`, over a white mask. */
 function Cut({ shape, width }: { shape?: ReactElement; width: number }) {
   return shape ? (
-    <g fill="#000" stroke="#000" strokeWidth={width} strokeLinejoin="round">
+    <g fill="black" stroke="black" strokeWidth={width} strokeLinejoin="round">
       {shape}
     </g>
   ) : null
@@ -67,7 +67,7 @@ function Cut({ shape, width }: { shape?: ReactElement; width: number }) {
 /** A detail line cut out of a fill. */
 function Line({ shape }: { shape?: ReactElement }) {
   return shape ? (
-    <g fill="none" stroke="#000" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <g fill="none" stroke="black" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
       {shape}
     </g>
   ) : null
@@ -76,7 +76,7 @@ function Line({ shape }: { shape?: ReactElement }) {
 function Mask({ id, children }: { id: string; children: ReactElement | ReactElement[] | null }) {
   return (
     <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-      <rect width="24" height="24" fill="#fff" />
+      <rect width="24" height="24" fill="white" />
       {children}
     </mask>
   )

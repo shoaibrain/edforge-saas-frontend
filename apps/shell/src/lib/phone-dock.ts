@@ -16,6 +16,7 @@
  * asks.
  */
 import type { LucideIcon } from 'lucide-react'
+import type { PlaceGlyphId } from '@edforge/ui'
 import { isSchoolsHub } from '../components/schools/hub'
 import {
   LEVEL_1,
@@ -38,6 +39,8 @@ export interface DockPlace {
   labelKey: string
   href: string
   icon: LucideIcon
+  /** EdForge's own glyph (DK-14); absent falls back to `icon`. */
+  glyph?: PlaceGlyphId
   /** The badge to draw: 0 draws none. Never set on the active place. */
   badge: number
 }
@@ -58,9 +61,6 @@ export interface DockEnv {
   /** Place ids that passed the sidebar's ABAC filter; undefined allows every place. */
   allowed?: ReadonlySet<string>
 }
-
-/** The module switcher's crayon per place (spec §4.2, board D6). */
-export const SWITCHER_TONE = { home: 'teal', academics: 'violet', people: 'orange', finance: 'gold' } as const
 
 function normalise(pathname: string): string {
   const path = pathname.replace(/\/+$/, '')
@@ -105,7 +105,7 @@ function activeOf(path: string, defs: PlaceDef[]): string | null {
 }
 
 function toPlaces(defs: PlaceDef[], activeId: string | null, badgeOf: (def: PlaceDef) => number): DockPlace[] {
-  return defs.map((d) => ({ id: d.id, labelKey: d.labelKey, href: d.href, icon: d.icon, badge: d.id === activeId ? 0 : Math.max(0, badgeOf(d)) }))
+  return defs.map((d) => ({ id: d.id, labelKey: d.labelKey, href: d.href, icon: d.icon, glyph: d.glyph, badge: d.id === activeId ? 0 : Math.max(0, badgeOf(d)) }))
 }
 
 export function deriveDock(
@@ -119,7 +119,9 @@ export function deriveDock(
   if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
 
   const parent = pushedParent(path)
-  if (parent) return { level: 'pushed', parent }
+  // Calendar is pushed from Today, except for a persona whose places include it (the teacher's, DK-14 board).
+  const calendarPlace = !!persona && owns(path, '/calendar') && LEVEL_1[persona].some((d) => d.id === 'calendar')
+  if (parent && !calendarPlace) return { level: 'pushed', parent }
   if (!persona) return { level: 'portal' }
 
   const allowed = allowedBy(env)
