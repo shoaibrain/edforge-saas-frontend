@@ -8,9 +8,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { usePermission } from '@edforge/abac'
 import { academicYearLabel, localDigits } from '@edforge/date-utils'
-import { InlineAlert } from '@edforge/ui'
+import { InlineAlert, useBreakpoint } from '@edforge/ui'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
@@ -65,8 +64,8 @@ function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom
   const { k, n, language } = useClassesText()
   const navigate = useNavigate()
   const back = useBack()
-  const layout = useShellLayout()
-  const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  const phone = layout === 'phone'
   const { calendarSystem } = useSettings()
   const data = useClassesData(schoolId)
   const yearName = data.year ? localDigits(academicYearLabel(data.year, calendarSystem) || data.year.name, language) : ''

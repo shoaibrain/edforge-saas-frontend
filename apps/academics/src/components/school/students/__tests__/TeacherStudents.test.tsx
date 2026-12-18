@@ -46,7 +46,6 @@ const row = (id: string, grade: string, subject: string, over: Partial<PhoneClas
   recorded: 0,
   meetsToday: true,
   due: true,
-  meetsLater: false,
   register: false,
   mine: true,
   room: null,
@@ -56,7 +55,7 @@ const row = (id: string, grade: string, subject: string, over: Partial<PhoneClas
 })
 const section = (key: string, classroomIds: string[], classTeacherId: string | null): GradeSection => {
   const [grade = '', letter = ''] = key.split('|')
-  return { key, grade, letter, openId: classroomIds[0]!, classTeacher: null, classTeacherId, teachers: [], classroomIds, students: 30, recorded: 0, meetsToday: true, due: true, meetsLater: false, today: 'notTaken' }
+  return { key, grade, letter, openId: classroomIds[0]!, classTeacher: null, classTeacherId, teachers: [], classroomIds, students: 30, recorded: 0, meetsToday: true, due: true, today: 'notTaken' }
 }
 const TAUGHT: PhoneClasses = {
   schoolId: 'school-1',

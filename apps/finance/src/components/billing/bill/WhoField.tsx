@@ -17,6 +17,8 @@ import { useDebouncedValue } from '../generate-invoice/use-debounced'
 /** The student search waits this long after the last key (S13-14). */
 export const WHO_SEARCH_DEBOUNCE_MS = 300
 
+const PHONE_LIKE = /^\+?\d[\d-]*$/
+
 export interface WhoFieldProps {
   schoolId: string
   tokens: readonly WhoToken[]
@@ -64,14 +66,16 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
       .filter((f) => f.name.toLowerCase().includes(q))
       .slice(0, 5)
       .map((f) => ({ token: { kind: 'family', familyId: f.id, name: f.name } as WhoToken, label: f.name, sub: k('family') }))
-    const studentOptions = (students.data ?? []).filter((s) => words.every((w) => s.fullName.toLowerCase().includes(w) || (s.studentNumber ?? '').toLowerCase().includes(w))).slice(0, 8).map((s) => ({
+    // The server also matches a guardian's phone, which the result doesn't carry: keep its matches for the digits it was asked.
+    const serverMatched = (w: string) => w === term && PHONE_LIKE.test(w)
+    const studentOptions = (students.data ?? []).filter((s) => words.every((w) => serverMatched(w) || s.fullName.toLowerCase().includes(w) || (s.studentNumber ?? '').toLowerCase().includes(w))).slice(0, 8).map((s) => ({
       token: { kind: 'student', studentId: s.studentId, name: s.fullName, grade: s.currentGradeLevel, studentNumber: s.studentNumber } as WhoToken,
       label: s.fullName,
       sub: [gradeLabel(s.currentGradeLevel), s.studentNumber].filter(Boolean).join(' · '),
     }))
     return [...gradeOptions, ...familyOptions, ...studentOptions].filter((o) => !picked.has(tokenKey(o.token)))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- picked is derived from tokens
-  }, [q, grades, families, students.data, tokens])
+  }, [q, term, grades, families, students.data, tokens])
 
   const add = (token: WhoToken) => {
     if (!picked.has(tokenKey(token))) onChange([...tokens, token])

@@ -5113,7 +5113,7 @@
       "title": "Take a payment (the counter)",
       "task": "F-5, F-5b",
       "route": "/finance/payments/record",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {

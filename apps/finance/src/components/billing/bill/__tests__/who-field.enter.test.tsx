@@ -52,6 +52,25 @@ describe('WhoField Enter', () => {
     expect(onChange).toHaveBeenCalledWith([{ kind: 'student', studentId: 'b', name: 'Aashik Chaudhary', grade: '2', studentNumber: 'N-65' }])
   })
 
+  it("keeps the server's match on a guardian's phone, which the name doesn't hold", () => {
+    vi.useFakeTimers()
+    const { onChange, box } = setup()
+    fireEvent.change(box, { target: { value: '9841234567' } })
+    act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
+    expect(searched).toContain('9841234567')
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([expect.stringContaining('Aadesh Chaudhary'), expect.stringContaining('Aashik Chaudhary')])
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith([{ kind: 'student', studentId: 'a', name: 'Aadesh Chaudhary', grade: '3', studentNumber: 'N-8' }])
+  })
+
+  it('narrows a phone match by the name typed after it', () => {
+    vi.useFakeTimers()
+    const { box } = setup()
+    fireEvent.change(box, { target: { value: '9841234567 aashik' } })
+    act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([expect.stringContaining('Aashik Chaudhary')])
+  })
+
   it('does nothing on Enter with no match', () => {
     const { onChange, box } = setup()
     fireEvent.change(box, { target: { value: 'zz' } })

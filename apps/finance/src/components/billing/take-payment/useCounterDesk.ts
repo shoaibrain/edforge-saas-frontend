@@ -5,8 +5,8 @@
  * `payments`). Expected today is joined here from those rows until the server
  * lists it (gap B).
  */
-import { useContext, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useContext, useEffect, useMemo } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ABACContext, useIsSchoolAccountant } from '@edforge/abac'
 import { getSchoolPayments, getStudentAccounts, paymentKeys, usePaymentsSummary } from '@edforge/finance-services'
 import type { Payment, StudentAccount } from '@edforge/types'
@@ -20,22 +20,25 @@ const PAYMENT_PAGES = 3
 export function useCounterDesk(schoolId: string, today: string, timeZone: string | undefined, { enabled = true, drawer: withDrawer = true }: { enabled?: boolean; drawer?: boolean } = {}) {
   const accountant = useIsSchoolAccountant(schoolId)
   const userId = useContext(ABACContext)?.user?.id
-  const accounts = useQuery({
+  // Page by page, so the first page shows while the rest are read (up to the cap).
+  const accounts = useInfiniteQuery({
     queryKey: [...paymentKeys.studentAccounts(schoolId), 'counter'] as const,
-    queryFn: async () => {
-      const items: StudentAccount[] = []
-      let cursor: string | undefined
-      for (let page = 0; page < ACCOUNT_PAGES; page++) {
-        const res = await getStudentAccounts(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'followUp', include: 'payerContact', limit: ACCOUNTS, ...(cursor ? { cursor } : {}) })
-        items.push(...res.items)
-        if (!res.hasMore || !res.lastEvaluatedKey) return { items, short: false }
-        cursor = res.lastEvaluatedKey
-      }
-      return { items, short: true }
-    },
+    queryFn: ({ pageParam }) =>
+      getStudentAccounts(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'followUp', include: 'payerContact', limit: ACCOUNTS, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last, pages) => (pages.length < ACCOUNT_PAGES && last.hasMore && last.lastEvaluatedKey ? last.lastEvaluatedKey : undefined),
     enabled: enabled && !!schoolId,
     staleTime: 60_000,
   })
+  const { hasNextPage, isFetchingNextPage, isError: accountsError, fetchNextPage } = accounts
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !accountsError) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, accountsError, fetchNextPage])
+  const pages = accounts.data?.pages
+  const accountsReading = !!hasNextPage && !accountsError
+  // The list stops at the cap, or where a later page failed: say how many it holds.
+  const stopped = !!pages && ((pages.length >= ACCOUNT_PAGES && pages[pages.length - 1]!.hasMore) || (accountsError && !!hasNextPage))
+  const accountsShort = stopped ? pages!.reduce((n, p) => n + p.items.length, 0) : 0
   const payments = useQuery({
     queryKey: [...paymentKeys.all, 'counter-day', schoolId, today] as const,
     queryFn: async () => {
@@ -54,7 +57,7 @@ export function useCounterDesk(schoolId: string, today: string, timeZone: string
   })
   const summary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: enabled && withDrawer })
 
-  const rows = accounts.data?.items
+  const rows = useMemo(() => pages?.flatMap((p) => p.items as StudentAccount[]), [pages])
   const expected = useMemo(() => expectedToday(rows ?? [], today), [rows, today])
   const owing = useMemo(() => owingRows(rows ?? [], 6), [rows])
   const own = accountant && userId ? userId : undefined
@@ -64,10 +67,12 @@ export function useCounterDesk(schoolId: string, today: string, timeZone: string
   return {
     accountant,
     accountsLoading: accounts.isLoading,
-    accountsFailed: accounts.isError,
+    // Later pages are still coming: an empty list may not be empty yet.
+    accountsReading,
+    accountsFailed: accounts.isError && !pages,
     retryAccounts: () => void accounts.refetch(),
     // Expected today is joined from the accounts read; past the page cap it may miss someone (gap B).
-    accountsShort: accounts.data?.short ? accounts.data.items.length : 0,
+    accountsShort,
     expected,
     owing,
     drawer: {

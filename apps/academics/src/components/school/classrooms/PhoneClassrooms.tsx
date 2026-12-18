@@ -5,16 +5,13 @@
  * (`usePhoneClasses`). The tiles, the list grid and the quick look stay on
  * larger screens.
  *
- * Upright, by persona (§2 principle 6):
+ * By persona (§2 principle 6):
  * - Admin and principal (board A2): grade sections, not subject classrooms
  *   (C-2), "Not marked yet" first, then "Marked today · N classrooms"; each row
  *   with its class teacher, its students and "Not taken" or "N present"
  *   ("Taken" when the overview does not count who attended).
  * - Teacher (board A5): their own classes. "Today" in timetable order, each
  *   with what it still needs, then "Rest of the week" with its days.
- *
- * On its side the phone keeps the classroom list: the teacher's own
- * classrooms first, then by grade.
  *
  * Every view is the one data view (#756 §6.5): search and filters run on the
  * loaded rows, so the sheet's count is the rows it then shows. A lead
@@ -33,10 +30,8 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
-  StatusBadge,
   decodeFilters,
   encodeFilters,
-  useIsPhonePortrait,
   useListFilters,
   type FilterGroup,
   type FilterValue,
@@ -69,16 +64,15 @@ function dayNames(days: readonly number[], language: string): string {
 
 export function PhoneClassrooms() {
   const { t, i18n } = useAcademicsI18n()
-  // Upright, counts in the UI language's digits (P9); on its side as before.
+  // Counts in the UI language's digits (P9).
   const n = usePhoneNumber()
   const digits = usePhoneDigits()
   const navigate = useNavigate()
   const router = useRouter()
   const search = useSearch({ strict: false }) as ClassroomsModuleSearch
-  const portrait = useIsPhonePortrait()
   const data = usePhoneClasses()
   const lead = useIsSchoolLead(data.schoolId)
-  const view: 'sections' | 'mine' | 'list' = !portrait ? 'list' : lead ? 'sections' : 'mine'
+  const view: 'sections' | 'mine' = lead ? 'sections' : 'mine'
   const periods = useSchoolClassPeriods(data.schoolId, view === 'mine')
   const query = search.q ?? ''
 
@@ -88,13 +82,11 @@ export function PhoneClassrooms() {
     () => data.rows.filter((r) => r.mine).map((r) => ({ ...r, grade: sectionOf.get(r.id)?.grade ?? r.grade, letter: sectionOf.get(r.id)?.letter ?? '' })),
     [data.rows, sectionOf],
   )
-  // On its side too, what is due is what Today counts (`due`).
-  const listRows = data.rows
-  const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : view === 'mine' ? mine : listRows
+  const items: ReadonlyArray<ClassRowLike> = view === 'sections' ? data.sections : mine
   const gradesHere = useMemo(() => sortGradeCodes([...new Set(items.map((r) => r.grade).filter(Boolean))]), [items])
   const groupsDef = useMemo<FilterGroup<ClassRowLike>[]>(
-    () => (lead && view !== 'mine' ? classLeadGroups(t, items, gradesHere, (g) => digits(gradeName(g, t))) : classTeacherGroups(t, items, view === 'mine')),
-    [lead, view, t, items, gradesHere, digits],
+    () => (lead ? classLeadGroups(t, items, gradesHere, (g) => digits(gradeName(g, t))) : classTeacherGroups(t, items)),
+    [lead, t, items, gradesHere, digits],
   )
   const set = (patch: Partial<ClassroomsModuleSearch>) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
   const value = useMemo(() => decodeFilters(search.filters), [search.filters])
@@ -150,7 +142,7 @@ export function PhoneClassrooms() {
           <GroupedList aria-label={t('phoneLists.classes.all')}>{shown.map(row)}</GroupedList>
         )
     }
-  } else if (view === 'mine') {
+  } else {
     const searched = mine.filter((r) => hit(className(r, t, n), r.title, r.teacher))
     const shown = filters.filter(searched)
     countDraft = (draft) => filters.filter(searched, draft).length
@@ -211,41 +203,6 @@ export function PhoneClassrooms() {
         </>
       )
     }
-  } else {
-    const searched = listRows.filter((r) => hit(r.title, r.teacher))
-    const shown = filters.filter(searched)
-    countDraft = (draft) => filters.filter(searched, draft).length
-    const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, undefined, { numeric: true })
-    const groups: Array<{ key: string; label: string; rows: typeof shown }> = []
-    const own = shown.filter((r) => r.mine).sort(byTitle)
-    if (own.length > 0) groups.push({ key: 'mine', label: t('classrooms.phone.yours'), rows: own })
-    const by = new Map<string, typeof shown>()
-    for (const r of shown.filter((x) => !x.mine)) by.set(r.grade, [...(by.get(r.grade) ?? []), r])
-    const order = sortGradeCodes([...by.keys()].filter(Boolean))
-    if (by.has('')) order.push('')
-    for (const g of order) groups.push({ key: g || 'none', label: g ? digits(gradeName(g, t)) : t('classrooms.phone.noGrade'), rows: (by.get(g) ?? []).sort(byTitle) })
-    if (shown.length > 0) {
-      body = groups.map((g) => (
-        <GroupedList key={g.key} header={g.label}>
-          {g.rows.map((r) => (
-            <MobileCardRow
-              key={r.id}
-              title={r.title}
-              meta={[r.teacher, studentsLine(r.students)].filter(Boolean).join(' · ')}
-              trailing={
-                // A classroom not due today owes no register, so it is not "Not taken".
-                r.recorded === null || (r.recorded === 0 && !r.due) ? undefined : r.recorded > 0 ? (
-                  <StatusBadge tone={r.recorded >= r.students ? 'success' : 'warning'}>{t('classrooms.phone.ofMarked', { recorded: n(r.recorded), total: n(r.students) })}</StatusBadge>
-                ) : (
-                  <StatusBadge tone="warning">{t('classrooms.phone.notTakenShort')}</StatusBadge>
-                )
-              }
-              {...open(r.id)}
-            />
-          ))}
-        </GroupedList>
-      ))
-    }
   }
 
   const loading = data.loading || (view === 'mine' && data.staffLoading)
@@ -254,9 +211,9 @@ export function PhoneClassrooms() {
   const firstRun = !loading && !data.error && view !== 'mine' && items.length === 0
   return (
     <MobilePageFrame
-      // "Classrooms" upright and on its side, as the dock names it (P-4: one name for every role, S7-10).
+      // "Classrooms", as the dock names it (P-4: one name for every role, S7-10).
       title={t('classrooms.phone.listTitle')}
-      chrome={portrait ? 'root' : undefined}
+      chrome="root"
       titleDisplay="hidden"
       accessory={
         firstRun ? undefined : (
