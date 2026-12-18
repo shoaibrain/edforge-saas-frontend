@@ -65,9 +65,9 @@ function renderAs(persona: Persona = 'lead') {
 
 function scenario(state: string, years: readonly unknown[] = [YEAR]) {
   server.use(
-    ...academicsScenario(`academics-exams-list:${state}`),
     http.get('*/schools/:schoolId/academic-years', () => HttpResponse.json({ items: years, hasMore: false })),
     http.get('*/schools/:schoolId', () => HttpResponse.json({ schoolId: SCHOOL, enabledGradeLevels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] })),
+    ...academicsScenario(`academics-exams-list:${state}`),
   )
 }
 
