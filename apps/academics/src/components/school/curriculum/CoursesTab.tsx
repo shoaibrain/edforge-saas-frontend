@@ -14,8 +14,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { BookOpen, Download, LayoutGrid, List, Plus, Search } from 'lucide-react'
-import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
+import { Download, LayoutGrid, List, Search } from 'lucide-react'
+import { Button, ErrorState, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useAllSchoolCourses, useCourseTotal } from '../../../hooks/useCourses'
@@ -44,6 +44,7 @@ import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { downloadCoursesCsv } from '../../curriculum/course-csv-export'
 import { Flag, PulseBand, PulseSection, StackBar, type PulseTone as Tone } from '@edforge/ui'
 import { CourseTile } from './CourseTile'
+import { CoursesFirstRun } from './CoursesFirstRun'
 import { CoursesList } from './CoursesList'
 import { CourseQuickLook } from './CourseQuickLook'
 import { CourseStatusDialog, type CourseStatusTarget } from './CourseStatusDialog'
@@ -218,6 +219,12 @@ export function CoursesTab() {
     const on = search.check === k
     if (!on) setStatus('active')
     setSearch({ check: on ? undefined : k })
+  }
+
+  // No course could load, or the school has none: the state alone, never a catalog's figures and filters around nothing.
+  if (!archivedView && !data.isLoading && data.facts.length === 0) {
+    if (data.coursesFailed) return <ErrorState title={t('school.curriculum.firstRun.error')} onRetry={data.retryCourses} />
+    return <CoursesFirstRun year={yearName} onAdd={perms.create ? () => void navigate({ to: '/curriculum/create' }) : undefined} />
   }
 
   return (
@@ -456,20 +463,6 @@ export function CoursesTab() {
         archivedList.isError ? null : (
           <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.archive.none')}</p>
         )
-      ) : facts.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]" aria-hidden="true">
-            <BookOpen className="h-6 w-6" />
-          </span>
-          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.curriculum.emptyTitle')}</p>
-          <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.emptyBody')}</p>
-          {perms.create && (
-            <Button onClick={() => navigate({ to: '/curriculum/create' })}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('curriculumModule.actions.addCourse')}
-            </Button>
-          )}
-        </div>
       ) : shown.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.noMatch')}</p>
       ) : view === 'list' ? (

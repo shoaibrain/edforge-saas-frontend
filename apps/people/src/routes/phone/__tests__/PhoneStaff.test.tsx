@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
-import { getPageActions } from '@edforge/config/phone-chrome'
+import { getPageActions, getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import StaffPage from '../../staff'
 import { leave, roster, staff } from './phone'
@@ -63,15 +63,18 @@ describe('Staff on a phone (P2)', () => {
     h.roster.mockReturnValue(roster(people, [leave({ leaveId: 'l1', staffId: 'anita' })]))
   })
 
-  it('on its side, groups rows by job family, one exception badge each, and pushes the person', () => {
+  it('for anyone but a leader, groups rows by job family, one exception badge each, and pushes the person, upright or on its side', () => {
+    h.lead = false
     setLandscapePhone()
     render(<StaffPage />)
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root' })
     expect(screen.getByText('3 on staff · 2 working today')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Search staff')).toBeInTheDocument()
     const teachers = screen.getByRole('region', { name: 'Teachers · 2' })
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveAttribute('href', '/people/staff/anita')
     expect(within(teachers).getByRole('link', { name: /Anita Gurung/ })).toHaveTextContent('On leave')
-    expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).toHaveTextContent("Can't sign in")
+    // Sign-in is a leader's concern: the badge is not on anyone else's rows.
+    expect(within(teachers).getByRole('link', { name: /Bimala Karki/ })).not.toHaveTextContent("Can't sign in")
     expect(teachers.querySelector('[data-initials="AG"]')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('region', { name: 'Office · 1' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument()
@@ -313,6 +316,7 @@ describe('Staff upright for a leader (board E2)', () => {
 
   it('shows 25 rows, then Show 25 more, with the page in the URL (S8-03)', async () => {
     const user = userEvent.setup()
+    h.lead = false
     setLandscapePhone()
     const crowd = Array.from({ length: 30 }, (_, i) => staff({ staffId: `t${String(i).padStart(2, '0')}`, firstName: `T${String(i).padStart(2, '0')}` }))
     h.roster.mockReturnValue(roster(crowd))

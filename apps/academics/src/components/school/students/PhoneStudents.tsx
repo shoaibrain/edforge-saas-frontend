@@ -3,7 +3,7 @@
  * query (25 at a time, with the search and the class the person picked),
  * rows grouped by grade, "Show 25 more", and a tap through to the student.
  *
- * Upright it is the one data view (#756 §6.5): the root title, the toolbar
+ * It is the one data view (#756 §6.5): the root title, the toolbar
  * pinned under the compact bar, the filter sheet with a live count, chips,
  * and "No students match these filters". The filters (Class, Status) run on
  * the server, so the sheet counts a draft with one debounced total request.
@@ -12,7 +12,7 @@
  * the duplicate scan for its checks band, export and bulk actions. A phone
  * budget rules that out (P6), so those stay on larger screens.
  *
- * Upright, a teacher (anyone who does not lead the school) sees their own
+ * A teacher (anyone who does not lead the school) sees their own
  * classes instead (board A6, `TeacherStudents`); one who teaches no class
  * sees this list.
  */
@@ -32,7 +32,6 @@ import {
   decodeFilters,
   encodeFilters,
   sameFilters,
-  useIsPhonePortrait,
   useListFilters,
   cardSlots,
   type FilterValue,
@@ -58,22 +57,20 @@ import { TeacherStudents } from './phone/TeacherStudents'
 const PAGE = 25
 
 export function PhoneStudents() {
-  const portrait = useIsPhonePortrait()
   const lead = useIsSchoolLead(useActiveSchoolId() || null)
-  return portrait && !lead ? <TeacherStudents fallback={<SchoolStudents />} /> : <SchoolStudents />
+  return !lead ? <TeacherStudents fallback={<SchoolStudents />} /> : <SchoolStudents />
 }
 
 /** The school's students, server-paged. */
 function SchoolStudents() {
   const { t } = useAcademicsI18n()
-  // Upright, counts in the UI language's digits (P9); on its side as before.
+  // Counts in the UI language's digits (P9).
   const formatNumber = usePhoneNumber()
   const digits = usePhoneDigits()
   const navigate = useNavigate()
   const router = useRouter()
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as StudentsModuleSearch
-  const portrait = useIsPhonePortrait()
   const term = search.q ?? ''
   const grades = useSchoolEnabledGradeOptions(schoolId || null)
   const profile = useSchoolProfile(schoolId || null)
@@ -142,15 +139,15 @@ function SchoolStudents() {
   const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
   const listName = t('phoneLists.students.list')
-  // Upright, the line says what the server counted: active students by default, not the Academics tile's
-  // "enrolled this year" (#777 QA 6a). On its side it keeps "N students".
+  // The line says what the server counted: active students by default, not the Academics tile's
+  // "enrolled this year" (#777 QA 6a).
   const listedStatus = studentServerFilters(filters.value, phoneReads).status
-  const totalKey = !portrait ? 'studentsModule.phone.total' : listedStatus === 'active' ? 'studentsModule.phone.totalActive' : listedStatus === 'suspended' ? 'studentsModule.phone.totalSuspended' : 'studentsModule.phone.total'
+  const totalKey = listedStatus === 'active' ? 'studentsModule.phone.totalActive' : listedStatus === 'suspended' ? 'studentsModule.phone.totalSuspended' : 'studentsModule.phone.total'
 
   return (
     <MobilePageFrame
       title={t('studentsModule.phone.title')}
-      chrome={portrait ? 'root' : undefined}
+      chrome="root"
       titleDisplay="hidden"
       barActions={
         perms.create

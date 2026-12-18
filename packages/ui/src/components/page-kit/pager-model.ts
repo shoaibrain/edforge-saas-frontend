@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { localDigits } from '@edforge/date-utils'
-import { useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 
 export interface PagerLabels {
   /** "1–50 of 515" */
@@ -27,8 +27,8 @@ export type AllPagerLabels = Required<PagerLabels>
 /** The pager's words from `common.pager` (en / ne), with digits as the HIG labels show them. */
 export function usePagerLabels(): AllPagerLabels {
   const { t, i18n } = useTranslation('common')
-  const upright = useIsPhonePortrait()
-  const lang = upright ? i18n.language : 'en'
+  const phone = useIsPhone()
+  const lang = phone ? i18n.language : 'en'
   return useMemo(() => {
     const n = (v: number) => localDigits(v, lang)
     const labels: AllPagerLabels = {

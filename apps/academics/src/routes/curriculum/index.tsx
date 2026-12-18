@@ -7,7 +7,7 @@
  * - Standards: the school's learning standards by subject and grade, and the
  *   standards each course covers (components/school/curriculum/StandardsTab).
  *
- * The `?tab=` URL is the source of truth. On an upright phone the Courses
+ * The `?tab=` URL is the source of truth. On a phone the Courses
  * tab is a plain list (CU-1, `PhoneCurriculum`).
  *
  * Curriculum is a linked page, not a place (P-3 `curriculum`, S10-04): it
@@ -20,7 +20,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { localDigits } from '@edforge/date-utils'
-import { PageHero, Tabs, useIsPhonePortrait } from '@edforge/ui'
+import { PageHero, Tabs, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
@@ -40,9 +40,9 @@ const TABS: { id: CurriculumTab; labelKey: string; icon: typeof BookOpen }[] = [
 ]
 
 export function CurriculumModule() {
-  const portrait = useIsPhonePortrait()
+  const phone = useIsPhone()
   const search = useSearch({ strict: false }) as CurriculumModuleSearch
-  return portrait && (search.tab ?? 'courses') === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
+  return phone && (search.tab ?? 'courses') === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
 }
 
 function CurriculumTabs() {
@@ -68,7 +68,7 @@ function CurriculumTabs() {
         {t(tab.labelKey)}
       </span>
     ),
-    count: tab.id === 'courses' && typeof activeCount === 'number' ? activeCount : undefined,
+    count: tab.id === 'courses' && activeCount ? activeCount : undefined,
   }))
   const activeTabLabel = t(TABS.find((x) => x.id === activeTab)?.labelKey ?? 'curriculumModule.tabs.courses')
 
@@ -80,9 +80,10 @@ function CurriculumTabs() {
           className="pb-1 md:pb-1"
           back={{ label: t('curriculumModule.back'), href: '/academics', onClick: () => void navigate({ to: '/', search: {} as never }), everyWidth: true }}
           title={t('school.curriculum.title')}
-          description={typeof activeCount === 'number' ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
+          description={activeCount ? t('curriculumModule.count', { count: activeCount, n: localDigits(formatNumber(activeCount), i18n.language) }) : undefined}
           primary={
-            activeTab === 'courses' && coursePerms.create
+            // With no course yet the empty state carries Add a course itself.
+            activeTab === 'courses' && coursePerms.create && activeCount !== 0
               ? { label: t('curriculumModule.actions.addCourse'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/curriculum/create' }) }
               : undefined
           }

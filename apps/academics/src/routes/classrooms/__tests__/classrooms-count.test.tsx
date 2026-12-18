@@ -36,4 +36,20 @@ describe('Classrooms tab count', () => {
     const tab = await screen.findByRole('tab', { name: /Classrooms\s*2/ })
     expect(within(tab).getByText('2')).toBeInTheDocument()
   })
+
+  it('shows no zero before the first classroom: the empty state says it (FS-11)', async () => {
+    apiGet.mockImplementation(async (url: string) => {
+      if (url === '/schools/school-1/academic-years/current') return { yearId: 'y83', name: '2083' }
+      if (url === '/academics/sections') return { items: [], hasMore: false, total: 0 }
+      throw new Error(`unexpected ${url}`)
+    })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClassroomsModule />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day/)).toBeInTheDocument()
+    expect(screen.queryByText(/classrooms? ·/)).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Classrooms/ })).not.toHaveTextContent(/\d/)
+  })
 })

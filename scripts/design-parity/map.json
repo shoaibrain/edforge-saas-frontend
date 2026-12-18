@@ -280,7 +280,7 @@
       "state": "default",
       "size": "few"
     },
-    "shell-table-students-kit": {
+    "kit-table-students": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin",
@@ -299,7 +299,7 @@
       "size": "few",
       "note": "FS-13 table kit on the review fixture rows (DEV-only route)."
     },
-    "shell-table-students-kit-selection": {
+    "kit-table-students-selection": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=selection",
@@ -318,7 +318,7 @@
       "size": "few",
       "note": "FS-13 table kit, three rows ticked (DEV-only route)."
     },
-    "shell-table-students-kit-accountant": {
+    "kit-table-students-accountant": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=accountant",
@@ -337,7 +337,7 @@
       "size": "few",
       "note": "FS-13 table kit, the accountant sheet (DEV-only route)."
     },
-    "shell-table-students-kit-quicklook": {
+    "kit-table-students-quicklook": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=quicklook",
@@ -356,7 +356,7 @@
       "size": "few",
       "note": "FS-14 quick look beside the grid, Aarav open (DEV-only route)."
     },
-    "shell-table-students-kit-record": {
+    "kit-table-students-record": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=record",
@@ -375,7 +375,7 @@
       "size": "few",
       "note": "FS-14 record pane beside the list; a pushed page on phones (DEV-only route)."
     },
-    "shell-table-students-kit-cards": {
+    "kit-table-students-cards": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=cards",
@@ -500,6 +500,12 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-overview-overview--no-access"
+      },
+      "coverage": [
+        "no-access"
       ]
     },
     "academics-students-list": {
@@ -509,6 +515,12 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-students-list--no-access"
+      },
+      "coverage": [
+        "no-access"
       ]
     },
     "academics-students-record": {
@@ -518,6 +530,15 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "error": "academics-students-record--error"
+      },
+      "scenarios": {
+        "error": "academics-students-record:error"
+      },
+      "coverage": [
+        "error"
       ]
     },
     "academics-students-admit": {
@@ -527,6 +548,12 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-students-admit--no-access"
+      },
+      "coverage": [
+        "no-access"
       ]
     },
     "academics-students-import": {
@@ -536,6 +563,12 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-students-import--no-access"
+      },
+      "coverage": [
+        "no-access"
       ]
     },
     "kit-import-default": {
@@ -640,6 +673,24 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-classes-list--no-access",
+        "empty": "academics-classes-list--empty",
+        "error": "academics-classes-list--error",
+        "loading": "academics-classes-list--loading"
+      },
+      "scenarios": {
+        "empty": "academics-classes-list:empty",
+        "error": "academics-classes-list:error",
+        "loading": "academics-classes-list:loading"
+      },
+      "note": "FS-11 built no-access, empty, error and loading. Loading is captured, never scored (score: false on academics-classes-list--loading).",
+      "coverage": [
+        "no-access",
+        "empty",
+        "error",
+        "loading"
       ]
     },
     "academics-classes-classroom-stream": {
@@ -870,6 +921,12 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-exams-list--no-access"
+      },
+      "coverage": [
+        "no-access"
       ]
     },
     "academics-exams-exam": {
@@ -879,6 +936,16 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "loading": "academics-exams-exam--loading"
+      },
+      "note": "FS-11 built loading. Loading is captured, never scored (score: false on academics-exams-exam--loading): the settled-page harness would record it as FAILED (load).",
+      "scenarios": {
+        "loading": "academics-exams-exam:loading"
+      },
+      "coverage": [
+        "loading"
       ]
     },
     "academics-exams-new": {
@@ -888,6 +955,12 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "no-access": "academics-exams-new--no-access"
+      },
+      "coverage": [
+        "no-access"
       ]
     },
     "academics-exams-check-marks": {
@@ -915,6 +988,22 @@
         "phone",
         "ipad",
         "desktop"
+      ],
+      "captures": {
+        "empty": "academics-curriculum-courses--empty",
+        "error": "academics-curriculum-courses--error",
+        "loading": "academics-curriculum-courses--loading"
+      },
+      "scenarios": {
+        "empty": "academics-curriculum-courses:empty",
+        "error": "academics-curriculum-courses:error",
+        "loading": "academics-curriculum-courses:loading"
+      },
+      "note": "FS-11 built empty, error and loading. Loading is captured, never scored (score: false on academics-curriculum-courses--loading).",
+      "coverage": [
+        "empty",
+        "error",
+        "loading"
       ]
     },
     "academics-library-desk": {
@@ -1480,7 +1569,13 @@
         "big": "finance-payments-payments:big"
       },
       "task": "F-4b",
-      "route": "/finance/payments"
+      "route": "/finance/payments",
+      "captures": {
+        "empty": "finance-payments-payments--empty"
+      },
+      "coverage": [
+        "empty"
+      ]
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -1677,6 +1772,487 @@
       "task": "F-11",
       "route": "/parent-portal/fees"
     },
+    "dev-states-students-empty-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=empty&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-students-empty-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=empty&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "empty",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-students-error-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=error&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-students-error-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=error&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-students-no-access-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=no-access&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-students-no-access-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=no-access&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "no-access",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-payments-error-en": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=error&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "dev-states-payments-error-ne": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=error&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "academics-students-list--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Students is for school staff",
+      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.students)."
+    },
+    "academics-exams-list--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/exams/list.html",
+      "route": "/academics/exams",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Exams are run by teaching staff",
+      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.exams)."
+    },
+    "academics-overview-overview--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Academics isn't part of your work here",
+      "note": "FS-11: the review draws this refusal for a role outside Academics (the nurse); the mocked nurse session is let into Academics, so the parent, whom the app gate refuses, stands in. The review lets a parent see the overview: a product gap outside FS-11."
+    },
+    "academics-exams-new--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/exams/new.html",
+      "route": "/academics/exams/new",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Exams are planned by the principal's office",
+      "note": "FS-11: ExamCreatePage refuses a role without exams:create in the review's words."
+    },
+    "academics-exams-exam--loading": {
+      "status": "mapped",
+      "design": "screens/academics/exams/exam.html",
+      "route": "/academics/exams/exam-scale-7",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "academics-exams-exam:loading",
+      "score": false,
+      "note": "FS-11: the exam read held; the exam page draws its loading shape."
+    },
+    "academics-students-record--error": {
+      "status": "mapped",
+      "design": "screens/academics/students/record.html",
+      "route": "/academics/students/11111111-1111-4111-8111-111111111111",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "academics-students-record:error",
+      "expect": "record couldn't open",
+      "note": "FS-11: the scenario answers /api/academics/students/*/profile with 500 over the parity school. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\"."
+    },
+    "finance-payments-payments--empty": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "scenario": "finance-payments-payments:empty",
+      "expect": "The counter is open",
+      "note": "FS-11: the scenario answers /api/finance/schools/*/payments with no items and gives three student accounts a pending promise dated the school day (Expected today)."
+    },
+    "academics-classes-list--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "nurse",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "one",
+      "expect": "Classes are for teaching staff",
+      "note": "FS-11: the review's persona without Classes (the nurse: no scheduling view) passes the Academics gate; the Classes page refuses in the review's words (accessDenied.screens.classes)."
+    },
+    "academics-classes-list--empty": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "one",
+      "scenario": "academics-classes-list:empty",
+      "expect": "No classes yet",
+      "note": "FS-11: no sections this year; the list keeps its column heads around the empty block (EmptyListShape)."
+    },
+    "academics-classes-list--error": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "one",
+      "scenario": "academics-classes-list:error",
+      "expect": "Classes couldn't load",
+      "note": "FS-11: the sections read answers 500; the shared ErrorState names the list."
+    },
+    "academics-classes-list--loading": {
+      "status": "mapped",
+      "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "academics-classes-list:loading",
+      "score": false,
+      "note": "FS-11: the sections read held; the list draws its loading shape."
+    },
+    "academics-curriculum-courses--empty": {
+      "status": "mapped",
+      "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "one",
+      "scenario": "academics-curriculum-courses:empty",
+      "expect": "No courses for",
+      "note": "FS-11: no courses; the list keeps its column heads around the empty block (EmptyListShape)."
+    },
+    "academics-curriculum-courses--error": {
+      "status": "mapped",
+      "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "one",
+      "scenario": "academics-curriculum-courses:error",
+      "expect": "Courses couldn't load",
+      "note": "FS-11: the courses read answers 500; the shared ErrorState names the list."
+    },
+    "academics-curriculum-courses--loading": {
+      "status": "mapped",
+      "design": "screens/academics/curriculum/courses.html",
+      "route": "/academics/curriculum",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "academics-curriculum-courses:loading",
+      "score": false,
+      "note": "FS-11: the courses read held; the list draws its loading shape."
+    },
+    "academics-students-admit--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/students/admit.html",
+      "route": "/academics/students/new",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Only the office admits students",
+      "note": "FS-11: the review's persona without access is the teacher (no students:create); the page refuses in the review's words under its title."
+    },
+    "academics-students-import--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/students/import.html",
+      "route": "/academics/students/import",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Only the office imports students",
+      "note": "FS-11: the teacher (no students:create) is refused in the review's words under the page title."
+    },
     "fs12-fresh-stream-offline": {
       "design": "screens/academics/classes/classroom-stream.html",
       "route": "/dev/fresh?state=offline",
@@ -1790,6 +2366,44 @@
       "state": "default",
       "size": "few",
       "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
+    },
+    "dev-attendance-everyday": {
+      "status": "mapped",
+      "design": "screens/academics/classes/rollcall.html",
+      "route": "/dev/attendance?kind=everyday",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control; Academics' Take attendance is AC-09."
+    },
+    "dev-attendance-safety": {
+      "status": "mapped",
+      "design": "screens/people/residence/warden-roll-call.html",
+      "route": "/dev/attendance?kind=safety",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control (safety kind)."
     }
   }
 }

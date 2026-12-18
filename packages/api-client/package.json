@@ -10,11 +10,13 @@
     "./errors": "./src/errors.ts",
     "./idempotency": "./src/idempotency.ts",
     "./request-gate": "./src/request-gate.ts",
+    "./request-guard": "./src/request-guard.ts",
     "./rate-limit": "./src/rate-limit.ts",
     "./school-reads": "./src/school-reads/index.ts",
     "./save-queue": "./src/save-queue/index.ts",
     "./features": "./src/features/index.ts",
-    "./photos": "./src/photos.ts"
+    "./photos": "./src/photos.ts",
+    "./school-life": "./src/school-life/index.ts"
   },
   "files": ["src"],
   "scripts": {
@@ -24,7 +26,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "~0.126.0",
+    "@aibrains/shared-types": "~0.127.0",
     "@edforge/auth": "workspace:*",
     "@edforge/config": "workspace:*",
     "@tanstack/react-query": "^5.60.0",

@@ -64,44 +64,29 @@ afterEach(() => {
   window.matchMedia = realMatchMedia
 })
 
-describe('Exams on a phone on its side (E1)', () => {
-  it('groups the term into Needs you, Coming up and Done, with no table', async () => {
+describe('Exams on a phone (E1), upright or on its side', () => {
+  it('on its side, groups the term by stage, with no table', async () => {
     setLandscapePhone()
     renderAs(<ExamsModule />)
-    const needs = await screen.findByRole('region', { name: /Needs you/ })
-    expect(await within(needs).findByText('Mid-term Exam')).toBeInTheDocument()
-    expect(within(needs).getByText('Marks close today')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Coming up' })).getByText('Send-up Exam')).toBeInTheDocument()
-    expect(within(needs).getByRole('link', { name: /Mid-term Exam/ })).toHaveAttribute('href', '/academics/exams/mid')
+    const marks = await screen.findByRole('region', { name: 'Entering marks' })
+    expect(await within(marks).findByText(/Mid-term Exam/)).toBeInTheDocument()
+    expect(within(marks).getByText('Marks close today')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Coming up' })).getByText(/Send-up Exam/)).toBeInTheDocument()
+    expect(within(marks).getByRole('link', { name: /Mid-term Exam/ })).toHaveAttribute('href', '/academics/exams/mid')
+    expect(screen.queryByRole('region', { name: /Needs you/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('says when an exam ended, not "close today", when its marks are still open after the end date', async () => {
-    setLandscapePhone()
     apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', startDate: day(-10), endDate: day(-3) })], hasMore: false } : undefined)))
     renderAs(<ExamsModule />)
-    const needs = await screen.findByRole('region', { name: /Needs you/ })
-    expect(await within(needs).findByText(/^Ended .+, marks still open$/)).toBeInTheDocument()
-    expect(within(needs).queryByText('Marks close today')).not.toBeInTheDocument()
+    const marks = await screen.findByRole('region', { name: 'Entering marks' })
+    expect(await within(marks).findByText(/^Ended .+, marks still open$/)).toBeInTheDocument()
+    expect(within(marks).queryByText('Marks close today')).not.toBeInTheDocument()
   })
 
-  it('reads the year once and no papers or result cards: no row shows a card count (S4-05)', async () => {
-    setLandscapePhone()
-    search.current = { term: 'all' }
-    apiGet.mockImplementation(examsApi(bucketsApi))
-    renderAs(<ExamsModule />)
-    const needs = await screen.findByRole('region', { name: /Needs you/ })
-    // Closed with results built is ready, as on the Academics tile and Home; the empty draft is flagged from papersTotal.
-    expect(await within(needs).findByRole('link', { name: /Unit Test 2/ })).toBeInTheDocument()
-    expect(within(needs).getByRole('link', { name: /Unit Test 3/ })).toBeInTheDocument()
-    expect(within(needs).getAllByText('Ready to publish')).toHaveLength(2)
-    expect(within(needs).getByText('No subjects yet')).toBeInTheDocument()
-    expect(within(needs).queryByRole('link', { name: /Unit Test 4/ })).not.toBeInTheDocument()
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
-  })
-
-  it('upright, reads the year once and no papers or result cards (S4-05)', async () => {
+  it('reads the year once and no papers or result cards (S4-05)', async () => {
     apiGet.mockImplementation(examsApi(bucketsApi))
     renderAs(<ExamsModule />)
     expect(await screen.findByRole('region', { name: 'Ready to publish' })).toBeInTheDocument()
