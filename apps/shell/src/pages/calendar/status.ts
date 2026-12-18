@@ -44,12 +44,6 @@ export function dayStatus(
   return text.t('day.closedNamed', { name: closure?.title ?? text.words.closed(status.reason ?? 'holiday') })
 }
 
-/** School days among `days` that the ledger knows to be instructional; undefined when no ledger is loaded. */
-export function schoolDaysIn(days: readonly string[], ledger: Readonly<Record<string, DayStatus>> | undefined): number | undefined {
-  if (!ledger || Object.keys(ledger).length === 0) return undefined
-  return days.filter((day) => ledger[day]?.instructional === true).length
-}
-
 /** School days between two AD days inclusive, from the year's ledger; undefined until it is read. */
 export function schoolDaysInRange(
   start: string,

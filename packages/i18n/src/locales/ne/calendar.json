@@ -685,7 +685,23 @@
   },
   "week": {
     "allDay": "दिनभर",
-    "noAllDay": "यो हप्ता दिनभरको केही छैन"
+    "title": "हप्ता",
+    "thisWeek": "यो हप्ता",
+    "periods": "घण्टी",
+    "periodN": "घण्टी {{n}}",
+    "break": "खाजा बिदा",
+    "before": "विद्यालय अघि",
+    "after": "विद्यालय पछि",
+    "room": "कोठा {{room}}",
+    "dayLine_one": "{{bs}} · {{ad}} · {{n}} वटा",
+    "dayLine_other": "{{bs}} · {{ad}} · {{n}} वटा",
+    "more_one": "{{n}} वटा थप: {{names}}",
+    "more_other": "{{n}} वटा थप: {{names}}",
+    "range": "{{from}} देखि {{to}} {{year}}",
+    "rangeYears": "{{from}} देखि {{to}}",
+    "adRange": "{{from}} देखि {{to}} {{month}} {{year}}",
+    "adRangeMonths": "{{from}} {{fromMonth}} देखि {{to}} {{toMonth}} {{year}}",
+    "adRangeYears": "{{from}} {{fromMonth}} {{fromYear}} देखि {{to}} {{toMonth}} {{toYear}}"
   },
   "keys": {
     "title": "किबोर्ड सर्टकट",
@@ -753,5 +769,29 @@
     "short": "छोटो दिन",
     "event": "विद्यालय कार्यक्रम",
     "off": "साप्ताहिक बिदा"
+  },
+  "bar": {
+    "label": "देखाउनुहोस्",
+    "showing": "देखाउँदै",
+    "showingLens": "देखाउँदै: {{lens}}",
+    "lensMenu": "पात्रो कसको लागि",
+    "lens": {
+      "school": "पूरै विद्यालय",
+      "yours": "तपाईंको",
+      "me": "मेरो",
+      "health": "स्वास्थ्य कक्ष",
+      "fees": "शुल्कका मिति"
+    },
+    "layers": "तहहरू",
+    "layersOn": "{{total}} मध्ये {{on}}",
+    "names": {
+      "events": "कार्यक्रम",
+      "closures": "सार्वजनिक बिदा",
+      "terms": "सत्र र परीक्षा",
+      "staff": "कर्मचारी",
+      "fees": "शुल्क",
+      "leave": "कर्मचारी बिदा"
+    },
+    "find": "कार्यक्रम खोज्नुहोस्"
   }
 }

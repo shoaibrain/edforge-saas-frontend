@@ -53,9 +53,32 @@ export function usePageText() {
       if (a.month !== b.month) return t('weekTitle.twoMonths', { from: bsDay(start, false), to: bsDay(end, false), year: n(b.year) })
       return t('weekTitle.sameMonth', { from: n(a.day), to: n(b.day), month: bsMonthName(a.month, lang), year: n(a.year) })
     }
+    /** "27 Mangsir to 4 Poush 2083", with each year when the week crosses the BS new year. */
+    const weekRange = (start: string, end: string) => {
+      const a = bsOf(start)
+      const b = bsOf(end)
+      if (!a || !b) return ''
+      if (a.year !== b.year) return t('week.rangeYears', { from: bsDay(start), to: bsDay(end) })
+      return t('week.range', { from: bsDay(start, false), to: bsDay(end, false), year: n(b.year) })
+    }
+    const adMonthLong = (iso: string) =>
+      new Intl.DateTimeFormat(ne ? 'ne-NP-u-nu-deva' : 'en', { month: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
+    /** "13 to 19 December 2026", "29 November to 5 December 2026". */
+    const adWeek = (start: string, end: string) => {
+      const day = (iso: string) => n(Number(iso.slice(8, 10)))
+      if (start.slice(0, 4) !== end.slice(0, 4)) {
+        return t('week.adRangeYears', { from: day(start), fromMonth: adMonthLong(start), fromYear: n(start.slice(0, 4)), to: day(end), toMonth: adMonthLong(end), toYear: n(end.slice(0, 4)) })
+      }
+      if (start.slice(5, 7) !== end.slice(5, 7)) {
+        return t('week.adRangeMonths', { from: day(start), fromMonth: adMonthLong(start), to: day(end), toMonth: adMonthLong(end), year: n(end.slice(0, 4)) })
+      }
+      return t('week.adRange', { from: day(start), to: day(end), month: adMonthLong(end), year: n(end.slice(0, 4)) })
+    }
     return {
       t,
       lang,
+      weekRange,
+      adWeek,
       adDay,
       adSpan,
       weekTitle,

@@ -36,3 +36,37 @@ export function defaultLensFor(input: { roles: readonly SchoolRole[]; portalOnly
   if (input.roles.includes('Teacher')) return 'classes'
   return 'school'
 }
+
+/**
+ * What a role may see inside a lens (FS-20, CL-2): a nurse sees closures and
+ * whole-staff days, an accountant fee dates and closures, and nothing outside
+ * that. Everyone else keeps the lens's own layers. A person with any other role
+ * at the school keeps those roles' view.
+ */
+const ROLE_LAYERS: Partial<Record<SchoolRole, readonly LayerId[]>> = {
+  Nurse: ['closures', 'staff'],
+  Accountant: ['fees', 'closures'],
+}
+
+export function restrictLayersByRole(roles: readonly SchoolRole[], layers: readonly LayerId[]): LayerId[] {
+  if (roles.length === 0 || !roles.every((role) => ROLE_LAYERS[role])) return [...layers]
+  const allowed = new Set(roles.flatMap((role) => ROLE_LAYERS[role] ?? []))
+  return layers.filter((id) => allowed.has(id))
+}
+
+export type LensWord = 'school' | 'yours' | 'me' | 'health' | 'fees'
+
+/** The word that names a lens for this person: "Whole school", "Yours", "Health room", "Fee dates". */
+export function lensWord(lens: CalendarLens, roles: readonly SchoolRole[]): LensWord {
+  if (roles.length > 0 && roles.every((r) => r === 'Nurse')) return 'health'
+  if (roles.length > 0 && roles.every((r) => r === 'Accountant')) return 'fees'
+  if (lens === 'classes') return 'yours'
+  return lens === 'me' ? 'me' : 'school'
+}
+
+/** The lenses offered in the one toolbar row; a nurse or an accountant has only their own. */
+export function lensOptionsFor(roles: readonly SchoolRole[], portalOnly: boolean): CalendarLens[] {
+  if (portalOnly) return ['me']
+  if (restrictLayersByRole(roles, LAYER_ORDER).length < LAYER_ORDER.length) return ['school']
+  return roles.includes('Teacher') ? ['classes', 'me', 'school'] : ['school', 'classes', 'me']
+}

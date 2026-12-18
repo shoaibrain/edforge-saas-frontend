@@ -1,5 +1,5 @@
 /**
- * Week, Day, Year, the keyboard and the §10 edge cases (#717 CK-03b, CK-03c,
+ * Day, Year, the keyboard and the §10 edge cases (#717 CK-03b, CK-03c,
  * CK-03d keyboard, §10.2, §10.3). Mangsir 2083 is the N1/N2 fixture (today
  * Tuesday 15 Mangsir, 1 Dec 2026); Ashadh 2083/2084 have 32 days, Poush 2084
  * has 29.
@@ -7,7 +7,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
-import { weekDays } from '@edforge/date-utils'
 import {
   CalendarToolbar,
   DayView,
@@ -15,7 +14,6 @@ import {
   KeyboardHelp,
   MonthView,
   PEEK_DELAY,
-  WeekView,
   YearView,
   useCalendarKeyboard,
   type CalendarEvent,
@@ -32,7 +30,6 @@ afterEach(async () => {
 })
 
 const TODAY = '2026-12-01'
-const WEEK = weekDays(TODAY)
 
 const EVENTS: CalendarEvent[] = [
   { id: 'marks', title: 'Marks due · Unit test 3', role: 'exam', start: '2026-12-02' },
@@ -42,60 +39,6 @@ const EVENTS: CalendarEvent[] = [
   { id: 'ut', title: 'Unit test 3', role: 'exam', start: '2026-11-27', end: '2026-11-30' },
   { id: 'bibah', title: 'Bibah Panchami', role: 'closure', start: '2026-12-13' },
 ]
-
-describe('WeekView (agenda style)', () => {
-  it('draws the days, one all-day lane with bands, then each day with its status and timed items', () => {
-    const onSelectDay = vi.fn()
-    render(
-      <WeekView
-        days={WEEK}
-        today={TODAY}
-        events={EVENTS}
-        statuses={{ '2026-11-29': 'School day', '2026-12-05': 'Day off' }}
-        label="13 – 19 Mangsir 2083"
-        onSelectDay={onSelectDay}
-        onSelectEvent={vi.fn()}
-      />,
-    )
-    const week = screen.getByRole('region', { name: '13 – 19 Mangsir 2083' })
-    const lane = within(week).getByRole('group', { name: 'All day' })
-    expect(within(lane).getByRole('button', { name: /Exam · Unit test 3/ })).toHaveAttribute('data-variant', 'band')
-    expect(within(lane).getByRole('button', { name: /Marks due · Unit test 3/ })).toBeInTheDocument()
-    expect(within(lane).getByRole('button', { name: /Classes end at 1:00/ })).toBeInTheDocument()
-    expect(within(lane).queryByRole('button', { name: /Parent–teacher meeting/ })).toBeNull()
-
-    const header = week.querySelector('button[data-day="2026-12-01"]') as HTMLElement
-    expect(header).toHaveAttribute('aria-current', 'date')
-    expect(header).toHaveTextContent('15')
-    expect(header).toHaveTextContent('Dec 1')
-    expect(week.querySelector('button[data-day="2026-12-05"]')).toHaveTextContent('Sat · Day off')
-
-    const friday = within(week).getByRole('listitem', { name: 'Friday 18 Mangsir 2083' })
-    expect(within(friday).getByRole('button', { name: /1:15 · Parent–teacher meeting/ })).toHaveAttribute('data-variant', 'dot')
-    expect(within(friday).queryByText('Classes end at 1:00')).toBeNull()
-    expect(within(week).getByRole('listitem', { name: 'Sunday 13 Mangsir 2083' })).toHaveTextContent('School day')
-
-    fireEvent.click(header)
-    expect(onSelectDay).toHaveBeenCalledWith('2026-12-01')
-  })
-
-  it('compact (768–1023, N12): no lane; each day lists its all-day items, then timed, and a closure band replaces the status', () => {
-    const days = weekDays('2026-12-13')
-    render(<WeekView days={days} today={TODAY} events={EVENTS} statuses={{ '2026-12-13': 'Closed: Bibah Panchami' }} compact onSelectEvent={vi.fn()} />)
-    expect(screen.queryByRole('group', { name: 'All day' })).toBeNull()
-    const sunday = screen.getByRole('listitem', { name: 'Sunday 27 Mangsir 2083' })
-    expect(within(sunday).getByRole('button', { name: /Bibah Panchami · closed/ })).toBeInTheDocument()
-    expect(within(sunday).queryByText('Closed: Bibah Panchami')).toBeNull()
-    expect(screen.getByRole('listitem', { name: 'Monday 28 Mangsir 2083' })).toHaveTextContent('Nothing on this day')
-  })
-
-  it('crosses the BS year: the week of 1 Baishakh 2084 shows Chaitra and Baishakh days', () => {
-    render(<WeekView days={weekDays('2027-04-15')} events={[]} compact />)
-    const rows = screen.getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))
-    expect(rows.some((r) => /Chaitra 2083$/.test(r!))).toBe(true)
-    expect(rows).toContain('Wednesday 1 Baishakh 2084')
-  })
-})
 
 describe('DayView', () => {
   it('shows the day, its status line, the all-day items, then timed ones in clock order', () => {

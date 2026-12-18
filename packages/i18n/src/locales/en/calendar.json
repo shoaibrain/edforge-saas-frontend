@@ -685,7 +685,23 @@
   },
   "week": {
     "allDay": "All day",
-    "noAllDay": "Nothing all day this week"
+    "title": "Week",
+    "thisWeek": "This week",
+    "periods": "Periods",
+    "periodN": "Period {{n}}",
+    "break": "Break",
+    "before": "Before school",
+    "after": "After school",
+    "room": "Room {{room}}",
+    "dayLine_one": "{{bs}} · {{ad}} · {{n}} item",
+    "dayLine_other": "{{bs}} · {{ad}} · {{n}} items",
+    "more_one": "{{n}} more: {{names}}",
+    "more_other": "{{n}} more: {{names}}",
+    "range": "{{from}} to {{to}} {{year}}",
+    "rangeYears": "{{from}} to {{to}}",
+    "adRange": "{{from}} to {{to}} {{month}} {{year}}",
+    "adRangeMonths": "{{from}} {{fromMonth}} to {{to}} {{toMonth}} {{year}}",
+    "adRangeYears": "{{from}} {{fromMonth}} {{fromYear}} to {{to}} {{toMonth}} {{toYear}}"
   },
   "keys": {
     "title": "Keyboard shortcuts",
@@ -753,5 +769,29 @@
     "short": "Short day",
     "event": "School event",
     "off": "Weekly off"
+  },
+  "bar": {
+    "label": "Show",
+    "showing": "Showing",
+    "showingLens": "Showing: {{lens}}",
+    "lensMenu": "Who the calendar is for",
+    "lens": {
+      "school": "Whole school",
+      "yours": "Yours",
+      "me": "Me",
+      "health": "Health room",
+      "fees": "Fee dates"
+    },
+    "layers": "Layers",
+    "layersOn": "{{on}} of {{total}}",
+    "names": {
+      "events": "Events",
+      "closures": "Holidays",
+      "terms": "Terms and exams",
+      "staff": "Staff",
+      "fees": "Fees",
+      "leave": "Leave"
+    },
+    "find": "Find an event"
   }
 }
