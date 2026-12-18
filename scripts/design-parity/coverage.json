@@ -1553,8 +1553,8 @@
       "area": "academics",
       "title": "Academics overview",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
@@ -1620,8 +1620,8 @@
       "area": "academics",
       "title": "Students",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/students",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
@@ -1687,8 +1687,8 @@
       "area": "academics",
       "title": "Student record",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/students/stu-101",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
@@ -1984,8 +1984,8 @@
       "area": "academics",
       "title": "Classes",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/classrooms",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
@@ -2399,8 +2399,8 @@
       "area": "academics",
       "title": "Exams",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/exams",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
@@ -2710,8 +2710,8 @@
       "area": "academics",
       "title": "Curriculum",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/curriculum",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {

@@ -32,7 +32,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/academics', 'academics:overview'],
     ['principal', '/academics', 'academics:overview'],
     ['admin', '/academics/students', 'academics:students'],
-    ['admin', '/academics/students/stu-1', 'academics:students'],
     ['principal', '/academics/classrooms', 'academics:classes'],
     ['admin', '/academics/exams', 'academics:exams'],
     ['principal', '/academics/curriculum/grade-5', 'academics:overview'],
@@ -79,7 +78,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/home', 'home'],
     ['/academics/classrooms', 'classes'],
     ['/academics/students', 'students'],
-    ['/academics/students/stu-1', 'students'],
     ['/calendar', 'calendar'],
     ['/academics', null],
     ['/academics/exams', null],
@@ -116,8 +114,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/settings', '/home'],
     ['admin', '/settings/security', '/settings'],
     ['admin', '/academics/setup/day', '/academics'],
-    ['admin', '/academics/curriculum', '/academics'],
-    ['admin', '/academics/exams/exam-1', '/academics/exams'],
     ['teacher', '/academics/exams/exam-1', '/academics/exams'],
     ['principal', '/academics/exams/exam-1/results', '/academics/exams/exam-1'],
     ['teacher', '/academics/curriculum', '/academics'],
@@ -126,6 +122,13 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['accountant', '/finance/configuration', '/finance'],
     ['admin', '/settings/organization/access', '/settings'],
     ['admin', '/settings/organization/roles', '/settings'],
+    ['admin', '/academics/students/stu-1', '/academics/students'],
+    ['principal', '/academics/students/stu-1', '/academics/students'],
+    ['teacher', '/academics/students/stu-1', '/academics/students'],
+    ['admin', '/academics/exams/exam-1', '/academics/exams'],
+    ['principal', '/academics/exams/exam-1', '/academics/exams'],
+    ['admin', '/academics/curriculum', '/academics'],
+    ['principal', '/academics/curriculum', '/academics'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
     expect(dock(path, persona)).toEqual({ level: 'pushed', parent })
   })
@@ -162,6 +165,27 @@ describe('deriveDock rules', () => {
     ] as const) {
       expect((dock(path, 'admin') as Level<'module'>).activeId).toBe(overview)
     }
+  })
+
+  it("a student's record is pushed for any id; the Students list's own pages are not", () => {
+    expect(pushedParent('/academics/students/2f9c1a7e-0b4d-4c55-9a51-3d1e8f6a2b10')).toBe('/academics/students')
+    expect(pushedParent('/academics/students/stu-1/')).toBe('/academics/students')
+    for (const sibling of ['new', 'import', 'reports', 'enrollment', 'families']) {
+      expect(pushedParent(`/academics/students/${sibling}`)).toBeNull()
+    }
+    expect(pushedParent('/academics/students')).toBeNull()
+  })
+
+  it('an exam is pushed; planning and a new exam are not', () => {
+    expect(pushedParent('/academics/exams/exam-1')).toBe('/academics/exams')
+    expect(pushedParent('/academics/exams/new')).toBeNull()
+    expect(pushedParent('/academics/exams/plan')).toBeNull()
+    expect(pushedParent('/academics/exams')).toBeNull()
+  })
+
+  it('Curriculum is pushed from the overview; a course stays under Overview', () => {
+    expect(pushedParent('/academics/curriculum')).toBe('/academics')
+    expect(pushedParent('/academics/curriculum/grade-5')).toBeNull()
   })
 
   it('a classroom list sibling (create) is not a pushed record', () => {

@@ -339,6 +339,27 @@ export async function mockSchoolAtScale(
     if (include.includes('sections') || include.includes('attendanceRate')) rows = rows.map((s) => withIncludes(s, include, data.rooms))
     return paged(r, rows, 20)
   }))
+  // The student record (AC-04): the student and their profile. The specific `/academics/students/<word>` routes below win.
+  const studentOf = (url: string) => data.students.find((s) => s.id === new URL(url).pathname.split('/')[4])
+  await page.route(api('/academics/students/*'), get((r) => {
+    const s = studentOf(r.request().url())
+    return s ? r.fulfill(json({ ...s, enrollmentDate: '2026-04-14', guardians: [], createdAt: NOW, updatedAt: NOW })) : r.fallback()
+  }))
+  await page.route(api('/academics/students/*/profile'), get((r) => {
+    const s = studentOf(r.request().url())
+    const room = s && data.rooms.find((x) => x.name === s.sectionName)
+    if (!s) return r.fallback()
+    return r.fulfill(json({
+      ...s,
+      enrollmentDate: '2026-04-14',
+      guardians: [],
+      emergencyContacts: [],
+      currentEnrollment: { enrollmentId: `enr-${s.id}`, academicYearId: AY_ID, gradeLevel: s.gradeLevel, enrollmentDate: '2026-04-14', status: 'enrolled' },
+      classrooms: room ? [{ classroomId: room.sectionId, name: room.name }] : [],
+      createdAt: NOW,
+      updatedAt: NOW,
+    }))
+  }))
   await page.route(api('/academics/students/duplicate-candidates'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   await page.route(api('/academics/schools/*/movements'), get((r) => r.fulfill(json({ items: [], hasMore: false, counts: { entries: 0, exits: 0 } }))))
   // NET-2: `includeMembers=true` lists each family's member ids, so the Students list needs no per-family read.

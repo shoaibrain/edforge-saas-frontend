@@ -7,13 +7,13 @@
  */
 import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronLeft, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import {
   AddOutcome,
-  Button,
   ImportCommitNote,
   ImportNumberFormat,
   ImportStepFrame,
+  NoAccess,
   StickySaveBar,
   useIsPhone,
   useOnlineStatus,
@@ -36,7 +36,6 @@ import { IMPORT_FIELDS, TEMPLATE_FIELDS, missingRequired, templateCsv, type Impo
 import { useCurrentAcademicYear, useSchoolProfile } from '../../../hooks/useSchool'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { gradeName } from '../curriculum/labels'
-import { StudentsNoAccess } from './StudentsStates'
 import { BringStage, CheckStage, MatchStage } from './import/ImportStages'
 import { useAddView } from './import/useAddView'
 import type { ImportWords } from './import/words'
@@ -135,16 +134,7 @@ export function ImportStudentsPage() {
   if (!perms.create) {
     return (
       <AcademicsPage kind="pushed" title={title} back={back}>
-        <StudentsNoAccess
-          title={t(k('deny.title'))}
-          body={t(k('deny.body'))}
-          action={
-            <Button variant="ghost" className="mt-2" onClick={() => navigateApp('/home')}>
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-              {t(k('deny.back'))}
-            </Button>
-          }
-        />
+        <NoAccess level={2} title={t(k('deny.title'))} who={t(k('deny.body'))} back={{ label: t(k('deny.back')), href: '/home', onClick: () => navigateApp('/home') }} />
       </AcademicsPage>
     )
   }

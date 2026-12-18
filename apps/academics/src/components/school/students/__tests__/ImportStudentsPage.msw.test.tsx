@@ -219,7 +219,7 @@ describe('Import students (AC-06) over the review school', () => {
     use('no-access')
     show(TEACHER)
     expect(await screen.findByText('Only the office imports students')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Back to Today' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Back to Today' }))
     expect(nav.app).toEqual(['/home'])
   })
 

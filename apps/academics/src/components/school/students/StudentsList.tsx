@@ -9,6 +9,7 @@ import {
   MobilePageFrame,
   PageHeader,
   PageShell,
+  NoAccess,
   TableBeside,
   cn,
   focusRing,
@@ -38,7 +39,7 @@ import { gradeName } from '../curriculum/labels'
 import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { MoveClassDialog } from './MoveClassDialog'
 import { StudentQuickLook } from './StudentQuickLook'
-import { OfflineLine, StudentsEmpty, StudentsError, StudentsNoAccess } from './StudentsStates'
+import { OfflineLine, StudentsEmpty, StudentsError } from './StudentsStates'
 import { studentsSheet } from './students-sheet'
 import { useStudentsList, type StudentRow } from './useStudentsList'
 
@@ -185,15 +186,20 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const empty = !data.loading && err == null && total === 0
   const myClasses = teacherSections.length
   const count = Math.max(total, data.total ?? 0)
+  // The school's figure is its enrolled students (the approved screen, L-15): a student who left is not counted, so it waits for every page.
+  const complete = data.total === null || total >= data.total
+  const enrolled = complete ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : null
   const sub = empty
     ? data.termName ?? undefined
     : data.loading && total === 0
       ? undefined
       : teacher
         ? t('studentsList.teacherSub', { count: myClasses, n: formatNumber(count), classes: formatNumber(myClasses) })
-        : data.termName
-          ? t('studentsList.sub', { count, n: formatNumber(count), term: data.termName })
-          : t('studentsList.subNoTerm', { count, n: formatNumber(count) })
+        : enrolled === null
+          ? data.termName ?? undefined
+          : data.termName
+            ? t('studentsList.sub', { count: enrolled, n: formatNumber(enrolled), term: data.termName })
+            : t('studentsList.subNoTerm', { count: enrolled, n: formatNumber(enrolled) })
 
   const admit = perms.create && !empty && !denied
   const selectable = phone && !!sheet.bulk && sheet.bulk.length > 0 && total > 0
@@ -227,12 +233,12 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
       {selecting ? t('studentsList.done') : t('studentsList.select')}
     </Button>
   ) : null
-  // Figure parity (S3-21): the school's student count, read the same on every width.
-  const subLine = sub && !teacher && data.total !== null && !empty ? <Figure name="students" value={count}>{sub}</Figure> : sub
+  // Figure parity (S3-21): the school's enrolled students, read the same on every width.
+  const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
 
   const time = data.updatedAt ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(data.updatedAt) : ''
   let body
-  if (denied) body = <StudentsNoAccess title={t('studentsList.deny.title')} body={t('studentsList.deny.body')} />
+  if (denied) body = <NoAccess level={2} title={t('studentsList.deny.title')} who={t('studentsList.deny.body')} />
   else if (err != null && total === 0)
     body = (
       <StudentsError
