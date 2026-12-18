@@ -1,6 +1,7 @@
 /**
  * #1099: an Accountant holds no scheduling:view. Classes says the list is not
- * open to the role instead of reading it and showing a connection error.
+ * open to the role instead of reading it and showing a connection error, in the
+ * reviewed Classes screen's words (FS-11, classes/list.html `no-access`).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -34,9 +35,12 @@ describe('Classes without access', () => {
     apiGet.mockClear()
   })
 
-  it('shows the no-access state and reads nothing without scheduling:view', () => {
+  it("refuses under the Classes title in the review's words, with a way back, and reads nothing without scheduling:view", () => {
     renderModule()
-    expect(screen.getByText('Classes are for teaching staff')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Classes are for teaching staff' })).toBeInTheDocument()
+    expect(screen.getByText('You can find any student in Students. Your school admin can give you more access.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     expect(screen.queryByText(/check your connection/i)).toBeNull()
     expect(apiGet).not.toHaveBeenCalled()
   })

@@ -28,7 +28,8 @@ vi.mock('@edforge/abac', () => ({
   useResourcePermissions: () => ({ view: who.view, create: who.create, edit: who.create }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/config/school-context-channel', () => ({
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
@@ -173,6 +174,7 @@ describe('Curriculum (AC-14) over the review school', () => {
     who.view = false
     renderModule()
     expect(screen.getByText('Curriculum is for teaching staff')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Back to Today/ })).toHaveAttribute('href', '/home')
     await new Promise((r) => setTimeout(r, 50))
     expect(asked.filter((p) => p.includes('/courses'))).toEqual([])
   })

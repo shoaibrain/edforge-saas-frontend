@@ -4,8 +4,8 @@
  * list drawn as its real columns with faint rows and the one step (A.shape).
  */
 import type { ReactNode } from 'react'
-import { BookOpen, ChevronLeft, CircleAlert, Lock, Plus, RefreshCw, WifiOff } from 'lucide-react'
-import { Button, EmptyState, ListState, Skeleton, cn, focusRing } from '@edforge/ui'
+import { BookOpen, CircleAlert, Plus, RefreshCw, WifiOff } from 'lucide-react'
+import { Button, EmptyState, ListState, NoAccess, Skeleton } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 export function CurriculumLoading({ phone }: { phone: boolean }) {
@@ -43,20 +43,7 @@ export function CurriculumOffline({ time }: { time: string | null }) {
 
 export function CurriculumDenied() {
   const { t } = useAcademicsI18n()
-  return (
-    <EmptyState
-      size="page"
-      icon={<Lock className="h-7 w-7" aria-hidden="true" />}
-      title={t('curriculum.deny.what')}
-      description={t('curriculum.deny.who')}
-      action={
-        <a href="/" className={cn('inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-tint-ink no-underline', focusRing)}>
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          {t('curriculum.backToToday')}
-        </a>
-      }
-    />
-  )
+  return <NoAccess level={2} title={t('curriculum.deny.what')} who={t('curriculum.deny.who')} />
 }
 
 export function CurriculumEmpty({ phone, title, onAdd }: { phone: boolean; title: string; onAdd?: () => void }) {

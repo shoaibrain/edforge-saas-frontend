@@ -1036,7 +1036,8 @@
       "inviteName": "Invite {{name}}",
       "remind": "Remind",
       "remindName": "Remind {{name}}",
-      "new": "New"
+      "new": "New",
+      "add": "Add"
     },
     "title": "Staff",
     "error": "Staff could not be loaded.",
@@ -1895,7 +1896,8 @@
   "peopleOverview": {
     "phone": {
       "sections": "Sections",
-      "staffAttendance": "Staff attendance"
+      "staffAttendance": "Staff attendance",
+      "add": "Add staff"
     },
     "title": "People",
     "logins": "Logins",
@@ -2148,7 +2150,8 @@
       "order": "Ends before it starts",
       "why": "Why",
       "whyPh": "Phoned in with a fever",
-      "note": "Recorded by the office"
+      "note": "Recorded by the office",
+      "short": "Record"
     },
     "showingA": "Showing",
     "showingB": "who is away in {{month}}",
