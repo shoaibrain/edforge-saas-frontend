@@ -39,7 +39,7 @@ const AMOUNT_MAX = 10_000_000
 
 const SEG = 'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const SEG_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.8)]'
-const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+const SEG_ON = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
 
 export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) {
   const { t, i18n } = useTranslation('payments')
@@ -163,7 +163,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-4" aria-label={k('preview')}>
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
-            <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]">
+            <div className="flex justify-between bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm font-bold text-[rgb(var(--state-warning-fg))]">
               <span>{k('preview')}</span>
               <span>{t(`creditNotes.types.${type}`)}</span>
             </div>
