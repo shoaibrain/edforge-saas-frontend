@@ -951,7 +951,9 @@
         "error": "finance-overview-home:error",
         "offline": "finance-overview-home:offline",
         "big": "finance-overview-home:big"
-      }
+      },
+      "task": "F-3",
+      "route": "/finance"
     },
     "finance-counter-take-payment": {
       "status": "not built yet",
@@ -971,7 +973,9 @@
         "empty": "finance-counter-take-payment:empty",
         "loading": "finance-counter-take-payment:loading",
         "big": "finance-counter-take-payment:big"
-      }
+      },
+      "task": "F-5, F-5b",
+      "route": "/finance/payments/record"
     },
     "finance-billing-invoices": {
       "status": "not built yet",
@@ -990,7 +994,9 @@
         "error": "finance-billing-invoices:error",
         "offline": "finance-billing-invoices:offline",
         "big": "finance-billing-invoices:big"
-      }
+      },
+      "task": "F-4a",
+      "route": "/finance/invoices"
     },
     "finance-billing-invoice": {
       "status": "not built yet",
@@ -1007,7 +1013,9 @@
         "loading": "finance-billing-invoice:loading",
         "error": "finance-billing-invoice:error",
         "offline": "finance-billing-invoice:offline"
-      }
+      },
+      "task": "F-6",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
     },
     "finance-billing-bill-students": {
       "status": "not built yet",
@@ -1026,7 +1034,9 @@
         "loading": "finance-billing-bill-students:loading",
         "offline": "finance-billing-bill-students:offline",
         "big": "finance-billing-bill-students:big"
-      }
+      },
+      "task": "F-8",
+      "route": "/finance/invoices/generate"
     },
     "finance-payments-payments": {
       "status": "not built yet",
@@ -1044,7 +1054,9 @@
         "error": "finance-payments-payments:error",
         "offline": "finance-payments-payments:offline",
         "big": "finance-payments-payments:big"
-      }
+      },
+      "task": "F-4b",
+      "route": "/finance/payments"
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -1061,7 +1073,9 @@
         "loading": "finance-payments-receipt:loading",
         "error": "finance-payments-receipt:error",
         "offline": "finance-payments-receipt:offline"
-      }
+      },
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-payments-refund": {
       "status": "not built yet",
@@ -1077,7 +1091,9 @@
         "error": "finance-payments-refund:error",
         "offline": "finance-payments-refund:offline",
         "loading": "finance-payments-refund:loading"
-      }
+      },
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-accounts-accounts": {
       "status": "not built yet",
@@ -1096,7 +1112,9 @@
         "error": "finance-accounts-accounts:error",
         "offline": "finance-accounts-accounts:offline",
         "big": "finance-accounts-accounts:big"
-      }
+      },
+      "task": "F-4c",
+      "route": "/finance/accounts"
     },
     "finance-accounts-statement": {
       "status": "not built yet",
@@ -1115,7 +1133,9 @@
         "loading": "finance-accounts-statement:loading",
         "error": "finance-accounts-statement:error",
         "offline": "finance-accounts-statement:offline"
-      }
+      },
+      "task": "F-6",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001"
     },
     "finance-accounts-payment-plan": {
       "status": "not built yet",
@@ -1132,7 +1152,9 @@
         "error": "finance-accounts-payment-plan:error",
         "offline": "finance-accounts-payment-plan:offline",
         "loading": "finance-accounts-payment-plan:loading"
-      }
+      },
+      "task": "F-7",
+      "route": "/finance/agreements/create"
     },
     "finance-accounts-credit-note": {
       "status": "not built yet",
@@ -1147,7 +1169,9 @@
         "confirm": "finance-accounts-credit-note:confirm",
         "error": "finance-accounts-credit-note:error",
         "offline": "finance-accounts-credit-note:offline"
-      }
+      },
+      "task": "F-6",
+      "route": "/finance/credit-notes/new"
     },
     "finance-setup-fees": {
       "status": "not built yet",
@@ -1165,7 +1189,9 @@
         "loading": "finance-setup-fees:loading",
         "error": "finance-setup-fees:error",
         "offline": "finance-setup-fees:offline"
-      }
+      },
+      "task": "F-9",
+      "route": "/finance/configuration/fee-structures"
     },
     "finance-reports-collections": {
       "status": "not built yet",
@@ -1182,7 +1208,9 @@
         "error": "finance-reports-collections:error",
         "offline": "finance-reports-collections:offline",
         "big": "finance-reports-collections:big"
-      }
+      },
+      "task": "F-10",
+      "route": "/finance/reports"
     },
     "finance-parent-fees": {
       "status": "not built yet",
@@ -1199,7 +1227,9 @@
         "loading": "finance-parent-fees:loading",
         "error": "finance-parent-fees:error",
         "offline": "finance-parent-fees:offline"
-      }
+      },
+      "task": "F-11",
+      "route": "/parent-portal/fees"
     },
     "finance-parent-pay": {
       "status": "not built yet",
@@ -1216,7 +1246,9 @@
         "paid": "finance-parent-pay:paid",
         "error": "finance-parent-pay:error",
         "offline": "finance-parent-pay:offline"
-      }
+      },
+      "task": "F-11",
+      "route": "/parent-portal/fees"
     },
     "fs12-fresh-stream-offline": {
       "design": "screens/academics/classes/classroom-stream.html",
