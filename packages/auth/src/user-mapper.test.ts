@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapCognitoToUserIdentity, mapSchoolRoles } from './user-mapper'
+import { mapCognitoToPartialUserIdentity, mapCognitoToUserIdentity, mapSchoolRoles } from './user-mapper'
 import type { CognitoIdTokenPayload, SchoolAssignment } from './types'
 
 describe('mapSchoolRoles', () => {
@@ -36,5 +36,14 @@ describe('mapCognitoToUserIdentity', () => {
     ])
     expect(user.assignments).toEqual({ s1: 'Teacher' })
     expect(user.schoolRoles).toEqual({ s1: ['Teacher', 'Accountant'] })
+  })
+
+  it("keeps the services' stable user id apart from the Cognito sub", () => {
+    const base = { email: 'a@b.c', 'custom:userRole': 'StandardUser', 'custom:tenantId': 't1' }
+    const moved = mapCognitoToUserIdentity({ ...base, sub: 'sub-new-pool', 'custom:edforgeUserId': 'u-first-sub' } as unknown as CognitoIdTokenPayload, [])
+    expect(moved.id).toBe('sub-new-pool')
+    expect(moved.serviceUserId).toBe('u-first-sub')
+    const never = mapCognitoToPartialUserIdentity({ ...base, sub: 'sub-1', 'custom:edforgeUserId': '  ' } as unknown as CognitoIdTokenPayload)
+    expect(never.serviceUserId).toBe('sub-1')
   })
 })

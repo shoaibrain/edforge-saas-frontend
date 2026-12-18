@@ -1497,7 +1497,107 @@
         "big": "finance-counter-take-payment:big"
       },
       "task": "F-5, F-5b",
-      "note": "F-5 built: the workspace before anyone is picked (expected today, who owes, the drawer). The student, paid and duplicate states need a picked student; F-5b (offline, queued) is not built."
+      "note": "F-5 rebuilt on the redesigned screen (#counter-desk): the workspace before anyone is picked (expected today, who owes, the drawer with its one-bar mix and what is still expected), then three step cards (Who, Bills, Payment) beside the receipt and what the payment does, then Taken with What changed. student, paid, error and big are captured on computer and iPad; the phone counter is unchanged.",
+      "captures": {
+        "student": "finance-counter-take-payment--student",
+        "paid": "finance-counter-take-payment--paid",
+        "error": "finance-counter-take-payment--error",
+        "big": "finance-counter-take-payment--big"
+      },
+      "coverage": [
+        "student",
+        "paid",
+        "error",
+        "big"
+      ]
+    },
+    "finance-counter-take-payment--student": {
+      "status": "mapped",
+      "design": "screens/finance/counter/take-payment.html",
+      "route": "/finance/payments/record?studentId=stu-230",
+      "persona": "accountant",
+      "devices": [
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "student",
+      "size": "few",
+      "scenario": "finance-counter-take-payment:student",
+      "expect": "Aarav Sharma",
+      "note": "The scenario gives a parity student the review's four bills and a sister's bill under Also in this family."
+    },
+    "finance-counter-take-payment--paid": {
+      "status": "mapped",
+      "design": "screens/finance/counter/take-payment.html",
+      "route": "/finance/payments/record?studentId=stu-230",
+      "persona": "accountant",
+      "devices": [
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "paid",
+      "size": "few",
+      "scenario": "finance-counter-take-payment:paid",
+      "expect": "Aarav Sharma",
+      "open": {
+        "role": "button",
+        "name": "^Take "
+      },
+      "note": "Take is pressed; the scenario records the payment as R-1189."
+    },
+    "finance-counter-take-payment--error": {
+      "status": "mapped",
+      "design": "screens/finance/counter/take-payment.html",
+      "route": "/finance/payments/record?studentId=stu-230",
+      "persona": "accountant",
+      "devices": [
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "finance-counter-take-payment:error",
+      "expect": "Aarav Sharma",
+      "open": {
+        "role": "button",
+        "name": "^Take "
+      },
+      "note": "Take is pressed; the scenario refuses it with PAYMENT_EXCEEDS_ALLOCATABLE, shown by its code."
+    },
+    "finance-counter-take-payment--big": {
+      "status": "mapped",
+      "design": "screens/finance/counter/take-payment.html",
+      "route": "/finance/payments/record",
+      "persona": "accountant",
+      "devices": [
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "many",
+      "scenario": "finance-counter-take-payment:big",
+      "expect": "Expected at the counter today",
+      "note": "The large school before anyone is picked."
     },
     "finance-billing-invoices": {
       "status": "not built yet",

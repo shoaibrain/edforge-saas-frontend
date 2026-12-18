@@ -109,7 +109,7 @@ export function buildAuthStorageValue(role) {
   if (!user) throw new Error(`Unknown E2E role: ${role}`)
   return JSON.stringify({
     state: {
-      user: { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole },
+      user: { id: user.id, serviceUserId: user.id, tenantId: user.tenantId, globalRole: user.globalRole },
       isAuthenticated: true,
     },
     version: 0,

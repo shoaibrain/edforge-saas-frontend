@@ -48,6 +48,7 @@ const desk = {
   owing: [{ studentId: 's8', name: 'Bishal Thapa', grade: '5', guardian: 'Ram Thapa', phone: '9800000001', owed: 15800, daysLate: 45 }],
   drawer: { total: 128400, count: 14, methods: [{ gateway: 'cash', count: 9, amount: 61800 }, { gateway: 'esewa', count: 2, amount: 31200 }], cash: 61800, since: '2026-12-06T03:25:00.000Z', last: { id: 'pay-1188', receiptNumber: 'R-1188', studentName: 'Aarav Sharma', createdAt: '2026-12-06T03:56:00.000Z' }, rows: [] },
   drawerLoading: false,
+  drawerKnown: true,
   drawerFailed: false,
   drawerShort: false,
   taken: [],
@@ -75,7 +76,8 @@ const base = () => ({
   loading: false,
   failedToLoad: false,
   busy: false,
-  error: null,
+  online: true,
+  error: null as string | null,
   blocked: null as string | null,
   amount: 1500,
   received: '',
@@ -122,9 +124,12 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('one owed total on both counters (S1-11)', () => {
-  it('the wide counter says the payer owes Rs 1500, not Rs 2000', () => {
+  it('the wide counter counts the payer as owing Rs 1500, not Rs 2000: paying Rs 1000 leaves Rs 500', () => {
+    p.amount = 1000
+    p.allocation = { ...allocation, paying: new Map([['i1', 1000]]), applied: 1000, leftAfter: 500 }
     render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
-    expect(screen.getByText('takePayment.counter.owes Rs 1500')).toBeInTheDocument()
+    expect(screen.getByText('takePayment.desk.owed Rs 500')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'takePayment.counter.paper.label' })).toHaveTextContent('takePayment.counter.paper.balance Rs 500')
     expect(screen.queryByText(/Rs 2000/)).toBeNull()
   })
 
@@ -138,10 +143,11 @@ describe('one owed total on both counters (S1-11)', () => {
 describe('one late total on both counters (S3-11, W2-D1)', () => {
   const late = () => [{ ...lines[0]!, daysLate: 47 }, { ...lines[1]!, daysLate: 16 }, { ...lines[2]!, daysLate: 15 }]
 
-  it('the wide counter shows Rs 1500 late, 47 days at the oldest', () => {
+  it('the wide counter says how late each bill is, as the approved bills step does', () => {
     p.lines = late()
     render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
-    expect(screen.getByText(/takePayment\.owed\.late Rs 1500 47/)).toBeInTheDocument()
+    expect(screen.getByText('words.daysLate 47')).toBeInTheDocument()
+    expect(screen.getByText('words.daysLate 16')).toBeInTheDocument()
   })
 
   it('the phone counter shows the same Rs 1500 late', () => {
@@ -162,11 +168,11 @@ describe('the workspace before anyone is picked', () => {
     p.payer = undefined
   })
 
-  it('asks who is paying, with Cancel, the people expected today and who owes money', () => {
+  it('asks who is paying (no Cancel beside the title, as approved), the people expected today and who owes money', () => {
     render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1.textContent).toBe('takePayment.counter.who')
-    expect(h1.closest('header')!.textContent).toContain('takePayment.cancel')
+    expect(screen.queryByRole('button', { name: 'takePayment.cancel' })).toBeNull()
     expect(screen.getByText('Sneha Rai')).toBeInTheDocument()
     expect(screen.getByText(/Mina Rai · takePayment\.counter\.why\.plan/)).toBeInTheDocument()
     expect(screen.getByText('Bishal Thapa')).toBeInTheDocument()
@@ -178,7 +184,9 @@ describe('the workspace before anyone is picked', () => {
     const drawer = screen.getByRole('region', { name: /takePayment\.counter\.drawer\.mine/ })
     expect(drawer).toHaveTextContent('Rs 128400')
     expect(drawer).toHaveTextContent('takePayment.counter.drawer.receipts 14')
-    expect(drawer).toHaveTextContent('words.method.cash9Rs 61800')
+    expect(drawer).toHaveTextContent('words.method.cash961800')
+    expect(within(drawer).getByRole('img', { name: 'takePayment.counter.drawer.mix' }).children).toHaveLength(2)
+    expect(drawer).toHaveTextContent('takePayment.counter.drawer.expected Rs 3950 1')
     expect(drawer).toHaveTextContent('takePayment.counter.drawer.cash Rs 61800')
     expect(drawer).toHaveTextContent('R-1188')
     fireEvent.click(within(drawer).getByRole('button', { name: 'takePayment.counter.drawer.printAgain' }))
@@ -255,6 +263,58 @@ describe('the pay step', () => {
   })
 })
 
+describe('the payment step on a computer or iPad', () => {
+  it('says what the payment will do to the account, the drawer and the receipt before Take', () => {
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText('takePayment.desk.account Aarav')).toBeInTheDocument()
+    expect(screen.getByText('takePayment.desk.paidUp')).toBeInTheDocument()
+    expect(screen.getByText('takePayment.desk.drawerMine').nextElementSibling).toHaveTextContent('Rs 128400 → Rs 129900')
+    expect(screen.getByText('takePayment.desk.toApp Sita')).toBeInTheDocument()
+  })
+
+  it('asks for the cash handed over and says what to give back', () => {
+    const { rerender } = render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    const given = screen.getByLabelText('takePayment.desk.cashGiven')
+    expect(given).toHaveValue('1500')
+    expect(screen.getByText('takePayment.desk.exact')).toBeInTheDocument()
+    fireEvent.change(given, { target: { value: '2,000' } })
+    rerender(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    expect(screen.getByText(/takePayment\.desk\.giveBack/).closest('p')).toHaveTextContent('Rs 500')
+    fireEvent.change(given, { target: { value: '1200' } })
+    expect(screen.getByText('takePayment.desk.short Rs 300')).toBeInTheDocument()
+    const take = screen.getByRole('button', { name: 'takePayment.desk.blockedShort' })
+    fireEvent.click(take)
+    expect(p.submit).not.toHaveBeenCalled()
+  })
+
+  it('asks a wallet, QR or bank payment for its reference and prints it on the receipt', () => {
+    p.method = 'esewa'
+    p.methods = ['cash', 'bank_transfer', 'cheque', 'esewa', 'khalti', 'fonepay', 'connectips']
+    p.reference = 'ES-77421'
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    const radios = screen.getAllByRole('radio').map((r) => r.textContent)
+    expect(radios).toHaveLength(6)
+    expect(radios.slice(0, 2)).toEqual([expect.stringMatching(/cash/), 'takePayment.desk.method.fonepay'])
+    expect(radios[4]).toBe('takePayment.desk.method.bank_transfer')
+    const ref = screen.getByLabelText('takePayment.desk.reference.esewa')
+    expect(ref).toHaveValue('ES-77421')
+    expect(screen.queryByLabelText('takePayment.desk.cashGiven')).toBeNull()
+    fireEvent.change(ref, { target: { value: 'ES-1' } })
+    expect(p.setReference).toHaveBeenCalledWith('ES-1')
+    expect(screen.getByRole('group', { name: 'takePayment.counter.paper.label' })).toHaveTextContent('ES-77421')
+  })
+
+  it('a refusal says why by its code and that nothing was recorded, with Try again', () => {
+    p.error = 'The bill was paid by someone else'
+    render(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('The bill was paid by someone else')
+    expect(alert).toHaveTextContent('takePayment.desk.nothingRecorded')
+    fireEvent.click(within(alert).getByRole('button', { name: 'takePayment.desk.tryAgain' }))
+    expect(p.submit).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('Done offers Print, Share and Next payment', () => {
   const done = () => {
     p.result = { recorded: [{ id: 'pay-1189', amount: 1500, receiptNumber: 'R-1189', gateway: 'cash', status: 'completed', metadata: {}, refunds: [] }] }
@@ -266,8 +326,12 @@ describe('Done offers Print, Share and Next payment', () => {
     done()
     rerender(<TakePaymentPage schoolId="sch-1" search={{} as never} />)
     expect(screen.getByText('Rs 1500', { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByText(/takePayment\.counter\.done\.received/)).toHaveTextContent('Sita Sharma')
+    expect(screen.getByText(/takePayment\.desk\.received/)).toHaveTextContent('Sita Sharma')
     expect(screen.getByRole('group', { name: 'takePayment.counter.paper.label' })).toHaveTextContent('R-1189')
+    const changed = screen.getByRole('region', { name: 'takePayment.desk.changed' })
+    expect(changed).toHaveTextContent('takePayment.desk.account AaravtakePayment.desk.paidUp')
+    expect(changed).toHaveTextContent('takePayment.desk.drawerMineRs 128400 → Rs 129900')
+    expect(changed).toHaveTextContent('takePayment.desk.inbox Sita')
     fireEvent.click(screen.getByRole('button', { name: 'takePayment.counter.done.print' }))
     expect(download).toHaveBeenCalledWith({ schoolId: 'sch-1', paymentId: 'pay-1189', receiptNumber: 'R-1189' })
     fireEvent.click(screen.getByRole('button', { name: 'takePayment.counter.done.share' }))

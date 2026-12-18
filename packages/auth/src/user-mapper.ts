@@ -43,6 +43,15 @@ export function mapSchoolRoles(
 }
 
 /**
+ * The id the services key rows by (backend `stableUserId`): the token's
+ * `custom:edforgeUserId`, else its `sub`.
+ */
+function serviceUserIdOf(payload: Pick<CognitoIdTokenPayload, 'sub' | 'custom:edforgeUserId'>): string {
+  const stable = payload['custom:edforgeUserId']?.trim()
+  return stable || payload.sub
+}
+
+/**
  * Maps Cognito ID token payload to UserIdentity
  * 
  * @param payload - Decoded Cognito ID token payload
@@ -63,6 +72,7 @@ export function mapCognitoToUserIdentity(
 ): UserIdentity {
   return {
     id: payload.sub,
+    serviceUserId: serviceUserIdOf(payload),
     email: payload.email,
     name: payload.name ?? payload.email.split('@')[0],
     displayName: payload.given_name || payload.nickname || payload.preferred_username || undefined,
@@ -86,6 +96,7 @@ export function mapCognitoToPartialUserIdentity(
 ): UserIdentity {
   return {
     id: payload.sub,
+    serviceUserId: serviceUserIdOf(payload),
     email: payload.email,
     name: payload.name ?? payload.email.split('@')[0],
     displayName: payload.given_name || payload.nickname || payload.preferred_username || undefined,

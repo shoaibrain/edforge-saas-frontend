@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Banknote, Lock } from 'lucide-react'
+import { Banknote, Clock, Lock } from 'lucide-react'
 import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, GroupedList, ListRow } from '@edforge/ui'
@@ -15,6 +15,7 @@ import { lateWord, methodName } from '../../../lib/finance-words'
 import { FinanceWordMark } from '../../shared/FinanceWordMark'
 import { WhoField } from '../bill/WhoField'
 import type { CounterPerson, DrawerFigures, ExpectedRow, OweRow } from './counter-desk'
+import { drawerMix, stillExpected } from './desk-model'
 import type { useCounterDesk } from './useCounterDesk'
 
 type Desk = ReturnType<typeof useCounterDesk>
@@ -123,12 +124,21 @@ export function CounterLists({ desk, money, gradeLabel, onPick }: { desk: Pick<D
   )
 }
 
-/** The drawer being filled: the total, each way of paying, cash to count, the last receipt and, for a cashier, Close my drawer. */
+/**
+ * The drawer being filled: the total, one bar of how the day's money came in
+ * with each way of paying under it, what is still expected today, cash to
+ * count, the last receipt and, for a cashier, Close my drawer.
+ */
 function CounterDrawer({ desk, money, time, onPrint, onClose }: { desk: Desk; money: (n: number) => string; time: (iso: string | null | undefined) => string; onPrint: (paymentId: string, receiptNumber?: string) => void; onClose: () => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.counter.drawer.${key}`, o)
   const d: DrawerFigures = desk.drawer
   const label = desk.accountant ? (d.since ? k('mine', { time: time(d.since) }) : k('mineNone')) : k('all')
+  const mix = drawerMix(d.methods)
+  const expected = stillExpected(desk.expected)
+  const ink = (shade: number) => ({ background: `color-mix(in srgb, rgb(var(--text-primary)) ${shade}%, transparent)` })
+  // The rows show bare figures under the drawer's total, as the approved drawer does.
+  const num = (n: number) => money(n).replace(/^[^0-9०-९-]+/, '')
   return (
     <section aria-labelledby="counter-drawer" className="rounded-2xl bg-[rgb(var(--background-secondary))] p-4.5" aria-busy={desk.drawerLoading || undefined}>
       <h2 id="counter-drawer" className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{label}</h2>
@@ -138,18 +148,32 @@ function CounterDrawer({ desk, money, time, onPrint, onClose }: { desk: Desk; mo
         <>
           <p className="mt-1 font-display text-phone-title1 font-semibold leading-8.5 tabular-nums text-[rgb(var(--text-primary))]">{money(d.total)}</p>
           <p className="text-sm text-[rgb(var(--text-secondary))]">{k('receipts', { count: d.count })}</p>
-          {d.methods.length > 0 && (
-            <dl className="mb-1 mt-3.5 border-t border-[rgb(var(--separator))]">
-              {d.methods.map((m) => (
-                <div key={m.gateway} className="flex items-baseline justify-between border-b border-[rgb(var(--separator))] py-2.25 text-sm">
-                  <dt className="text-[rgb(var(--text-primary))]">
-                    {methodName(m.gateway, t)}
-                    <small className="ml-1.5 text-xs text-[rgb(var(--text-tertiary))]">{m.count}</small>
-                  </dt>
-                  <dd className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(m.amount)}</dd>
-                </div>
-              ))}
-            </dl>
+          {mix.length > 0 && (
+            <>
+              <div role="img" aria-label={k('mix')} className="mb-1 mt-3.5 flex h-2.5 gap-0.75">
+                {mix.map((m) => (
+                  <i key={m.gateway} className="block min-w-1.5 rounded" style={{ flex: m.amount, ...ink(m.shade) }} />
+                ))}
+              </div>
+              <dl className="mb-1 mt-3.5 border-t border-[rgb(var(--separator))]">
+                {mix.map((m) => (
+                  <div key={m.gateway} className="flex items-baseline justify-between border-b border-[rgb(var(--separator))] py-2.25 text-sm">
+                    <dt className="text-[rgb(var(--text-primary))]">
+                      <i aria-hidden="true" className="mr-2.25 inline-block h-2.25 w-2.25 rounded-xs" style={ink(m.shade)} />
+                      {methodName(m.gateway, t)}
+                      <small className="ml-1.5 text-xs text-[rgb(var(--text-tertiary))]">{m.count}</small>
+                    </dt>
+                    <dd className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{num(m.amount)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+          {expected.amount > 0 && (
+            <p className="mt-2.5 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">
+              <Clock className="h-4 w-4 flex-none" aria-hidden="true" />
+              {k('expected', { amount: money(expected.amount), count: expected.families })}
+            </p>
           )}
           {d.cash > 0 && (
             <p className="mt-3 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">

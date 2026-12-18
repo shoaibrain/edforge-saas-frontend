@@ -1563,7 +1563,8 @@
     },
     "tenantCurrencyUnknown": "The school's currency could not be read, so nothing was saved. Try again in a moment.",
     "tenantCurrencyMismatch": "This was in a different currency from the school's, so nothing was saved. Reload the page and try again.",
-    "paymentCurrencyMismatch": "This payment is in a different currency from the invoice, so it was not recorded. Reload the page and try again."
+    "paymentCurrencyMismatch": "This payment is in a different currency from the invoice, so it was not recorded. Reload the page and try again.",
+    "paymentExceedsAllocatable": "These bills now owe less than this. What they owe has been read again."
   },
   "auditTrail": {
     "title": "Audit trail",
@@ -2646,7 +2647,10 @@
         "close": "Close my drawer",
         "failed": "The drawer didn’t load. Check the connection.",
         "empty": "Nothing taken yet today.",
-        "short": "Counted from the latest payments only."
+        "short": "Counted from the latest payments only.",
+        "mix": "How today’s money came in",
+        "expected_one": "{{amount}} more expected today from {{count}} family",
+        "expected_other": "{{amount}} more expected today from {{count}} families"
       },
       "change": "Change",
       "previousDues": "Previous dues",
@@ -2707,6 +2711,52 @@
       "offline": "Offline. Payments you take are kept on this device and sent when you are back online.",
       "waiting": "Waiting to send · {{n}}",
       "waitingRow": "{{method}} · {{time}} · number comes when sent"
+    },
+    "desk": {
+      "who": "Who is paying",
+      "bills": "Bills",
+      "ticked": "{{on}} of {{count}} ticked · oldest first",
+      "paysForBoth": "{{name}} pays for both",
+      "payment": "Payment",
+      "method": {
+        "fonepay": "QR",
+        "bank_transfer": "Bank"
+      },
+      "cashGiven": "Cash given",
+      "giveBack": "Give back",
+      "short": "{{amount}} short of the amount received.",
+      "exact": "Exact. Nothing to give back.",
+      "blockedShort": "The cash given is less than the amount received",
+      "reference": {
+        "fonepay": "QR reference",
+        "esewa": "eSewa transaction code",
+        "khalti": "Khalti transaction ID",
+        "connectips": "connectIPS reference",
+        "bank_transfer": "Voucher or transfer number",
+        "cheque": "Cheque number"
+      },
+      "referencePlaceholder": "From their phone or slip",
+      "referenceHint": "Printed on the receipt, so it matches your statement.",
+      "referenceHintOptional": "Optional. Printed on the receipt, so it matches your statement.",
+      "nothingRecorded": "Nothing has been recorded.",
+      "tryAgain": "Try again",
+      "account": "{{name}}’s account",
+      "owed": "{{amount}} owed",
+      "paidUp": "Paid up",
+      "drawerMine": "Your drawer",
+      "drawerAll": "At the counter today",
+      "receipt": "Receipt",
+      "toApp": "to {{name}} in the app",
+      "toAppNone": "in the parent app",
+      "queued": "Queued",
+      "changed": "What changed",
+      "receiptNumber": "Receipt {{number}}",
+      "inbox": "In {{name}}’s app inbox",
+      "inboxNone": "In the parent app",
+      "queuedNumber": "Queued · number comes when sent",
+      "queuedHero": "Queued · prints now, sends to the guardian when online",
+      "received_one": "Received from {{name}} by {{method}}. Receipt {{number}} sent in the app.",
+      "received_other": "Received from {{name}} by {{method}}. Receipts {{number}} sent in the app."
     }
   },
   "agreementsList": {

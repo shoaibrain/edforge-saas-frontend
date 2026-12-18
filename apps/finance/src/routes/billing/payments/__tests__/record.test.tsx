@@ -130,21 +130,26 @@ describe('one child', () => {
   it('cash over what is owed is change, and only what is owed is sent', async () => {
     render(<RecordPaymentPage />)
     type('30000')
-    expect(screen.getByText('Give back NPR 6,000 in change.')).toBeTruthy()
+    expect(screen.getByText('Give back').closest('p')?.textContent).toBe('Give back NPR 6,000')
     fireEvent.click(takeButton())
     await waitFor(() => expect(h.record).toHaveBeenCalled())
     expect(sent()).toMatchObject({ amount: 24000, applications: [{ invoiceId: 'inv-a', amount: 4000 }, { invoiceId: 'inv-b', amount: 20000 }] })
   })
 
-  it('a bank transfer can not over-pay, and needs its reference', () => {
+  it('a bank transfer can not over-pay, and needs its reference, which goes with the payment', async () => {
     render(<RecordPaymentPage />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Bank transfer' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Bank' }))
     type('30000')
     expect(takeButton().textContent).toMatch(/can't pay more than is owed/)
     type('100')
     expect(takeButton().textContent).toBe('Type the bank reference')
     fireEvent.click(takeButton())
     expect(h.record).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Voucher or transfer number'), { target: { value: ' TX-2083-1 ' } })
+    expect(screen.getByRole('group', { name: 'Receipt preview' }).textContent).toContain('TX-2083-1')
+    fireEvent.click(takeButton())
+    await waitFor(() => expect(h.record).toHaveBeenCalled())
+    expect(sent()).toMatchObject({ gateway: 'bank_transfer', amount: 100, referenceNumber: 'TX-2083-1' })
   })
 
   it('an answer that never arrived keeps the form, and the retry sends the same key', async () => {
@@ -164,7 +169,7 @@ describe('one child', () => {
     render(<RecordPaymentPage />)
     type('100')
     fireEvent.click(takeButton())
-    expect(await screen.findByText('Received from Asha Thakur by Cash. Receipt RCP-0009.')).toBeTruthy()
+    expect(await screen.findByText('Received from Asha Thakur by Cash. Receipt RCP-0009 sent in the app.')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Receipt preview' }).textContent).toContain('RCP-0009')
     expect(document.querySelector('[data-save-bar]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
@@ -201,7 +206,7 @@ describe('also in this family', () => {
     render(<RecordPaymentPage />)
     const sibling = screen.getByRole('checkbox', { name: 'Add Bikash’s bill INV-Y' }) as HTMLInputElement
     expect(sibling.checked).toBe(false)
-    expect(screen.getByText('Ram Thakur pays for them too')).toBeTruthy()
+    expect(screen.getByText('Ram Thakur pays for both')).toBeTruthy()
     fireEvent.click(takeButton())
     await waitFor(() => expect(h.record).toHaveBeenCalled())
     expect(sent()).toMatchObject({ invoiceId: 'inv-a', amount: 4100 })

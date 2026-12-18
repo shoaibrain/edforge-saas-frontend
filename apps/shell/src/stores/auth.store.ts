@@ -71,14 +71,14 @@ export interface AuthStore {
  */
 export interface PersistedAuth {
   isAuthenticated: boolean
-  user: Pick<UserIdentity, 'id' | 'tenantId' | 'globalRole'> | null
+  user: Pick<UserIdentity, 'id' | 'serviceUserId' | 'tenantId' | 'globalRole'> | null
 }
 
 function toPersistedAuth(state: Pick<AuthStore, 'isAuthenticated' | 'user'>): PersistedAuth {
   const { user } = state
   return {
     isAuthenticated: state.isAuthenticated,
-    user: user ? { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole } : null,
+    user: user ? { id: user.id, ...(user.serviceUserId ? { serviceUserId: user.serviceUserId } : {}), tenantId: user.tenantId, globalRole: user.globalRole } : null,
   }
 }
 
@@ -88,7 +88,7 @@ function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthenticated
   if (!p?.isAuthenticated || !u?.id || !u.tenantId || !u.globalRole) return null
   return {
     isAuthenticated: true,
-    user: { id: u.id, tenantId: u.tenantId, globalRole: u.globalRole, email: '', name: '', assignments: {} },
+    user: { id: u.id, ...(u.serviceUserId ? { serviceUserId: u.serviceUserId } : {}), tenantId: u.tenantId, globalRole: u.globalRole, email: '', name: '', assignments: {} },
   }
 }
 

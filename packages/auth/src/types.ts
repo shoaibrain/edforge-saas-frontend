@@ -43,7 +43,9 @@ export interface CognitoIdTokenPayload {
   'custom:tenantTier': string
   /** Global role: TenantAdmin or StandardUser */
   'custom:userRole': string
-  
+  /** The services' stable user id, set once to the user's first `sub`; absent, the services use `sub`. */
+  'custom:edforgeUserId'?: string
+
   // Standard JWT claims
   /** Token issuer */
   iss: string

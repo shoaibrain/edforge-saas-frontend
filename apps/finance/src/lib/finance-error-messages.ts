@@ -28,6 +28,7 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   REFUND_ADJUSTMENT_SINGLE_INVOICE_ONLY: 'financeErrors.refundAdjustmentSingleInvoiceOnly',
   CHARGE_ADJUSTMENTS_DISABLED: 'financeErrors.chargeAdjustmentsDisabled',
   ADJUSTMENT_EXCEEDS_AMOUNT_DUE: 'financeErrors.adjustmentExceedsAmountDue',
+  PAYMENT_EXCEEDS_ALLOCATABLE: 'financeErrors.paymentExceedsAllocatable',
   INVOICE_NOT_ADJUSTABLE: 'financeErrors.invoiceNotAdjustable',
   CREDIT_NOTE_NOT_ACTIVE: 'financeErrors.creditNoteNotActive',
   CREDIT_NOTE_BALANCE_EXCEEDED: 'financeErrors.creditNoteBalanceExceeded',

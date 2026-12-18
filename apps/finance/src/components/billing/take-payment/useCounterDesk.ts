@@ -19,7 +19,8 @@ const PAYMENT_PAGES = 3
 
 export function useCounterDesk(schoolId: string, today: string, timeZone: string | undefined, { enabled = true, drawer: withDrawer = true }: { enabled?: boolean; drawer?: boolean } = {}) {
   const accountant = useIsSchoolAccountant(schoolId)
-  const userId = useContext(ABACContext)?.user?.id
+  // A payment's `paidBy` is the services' user id, never the Cognito `sub` (it differs for anyone who moved user pool).
+  const serviceUserId = useContext(ABACContext)?.user?.serviceUserId
   // Page by page, so the first page shows while the rest are read (up to the cap).
   const accounts = useInfiniteQuery({
     queryKey: [...paymentKeys.studentAccounts(schoolId), 'counter'] as const,
@@ -52,16 +53,19 @@ export function useCounterDesk(schoolId: string, today: string, timeZone: string
       }
       return { rows, short: true }
     },
-    enabled: enabled && withDrawer && !!schoolId,
+    // The drawer stays read while a payment is taken: the wide counter shows what the payment does to it.
+    enabled: withDrawer && !!schoolId,
     staleTime: 30_000,
   })
-  const summary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: enabled && withDrawer })
+  const summary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: withDrawer })
 
   const rows = useMemo(() => pages?.flatMap((p) => p.items as StudentAccount[]), [pages])
   const expected = useMemo(() => expectedToday(rows ?? [], today), [rows, today])
   const owing = useMemo(() => owingRows(rows ?? [], 6), [rows])
-  const own = accountant && userId ? userId : undefined
-  const drawer = useMemo(() => drawerFigures(payments.data?.rows ?? [], today, timeZone, own), [payments.data, today, timeZone, own])
+  const own = accountant ? serviceUserId : undefined
+  // An accountant's drawer is their own: until their services id is known it waits rather than showing the school's.
+  const waitingForId = accountant && !serviceUserId
+  const drawer = useMemo(() => drawerFigures(waitingForId ? [] : (payments.data?.rows ?? []), today, timeZone, own), [payments.data, today, timeZone, own, waitingForId])
   const received = summary.data ? receivedOf(summary.data) : undefined
 
   return {
@@ -78,9 +82,11 @@ export function useCounterDesk(schoolId: string, today: string, timeZone: string
     drawer: {
       ...drawer,
       // The school's own figures for the whole counter; a cashier's drawer counts their payments.
-      ...(own || !received ? {} : { total: received.net, count: received.count }),
+      ...(accountant || !received ? {} : { total: received.net, count: received.count }),
     },
-    drawerLoading: payments.isLoading,
+    drawerLoading: payments.isLoading || waitingForId,
+    /** The drawer's figures are read (and, for an accountant, theirs). */
+    drawerKnown: !!payments.data && !waitingForId && (accountant || !!summary.data),
     drawerFailed: payments.isError,
     drawerShort: !!payments.data?.short || !!summary.data?.truncated,
     taken: drawer.rows,

@@ -34,7 +34,7 @@ export interface CounterDoneProps {
   next?: boolean
 }
 
-function QueuedNote({ id, timeZone }: { id: string; timeZone?: string }) {
+export function QueuedNote({ id, timeZone }: { id: string; timeZone?: string }) {
   const save = useWaitingSave(id)
   return <WaitingNote save={save} timeZone={timeZone} onRetry={() => void retrySave(id)} onDiscard={() => discardSave(id)} className="justify-center" />
 }

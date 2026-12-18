@@ -25,6 +25,8 @@ export interface ReceiptPaperProps {
   total: number
   words: string
   method: string
+  /** The wallet, QR or bank reference, printed beside the method so it matches the statement. */
+  reference?: string
   receivedBy?: string
   balance: number
   paid?: boolean
@@ -72,7 +74,7 @@ export function ReceiptPaper(p: ReceiptPaperProps) {
         <span>{k('total')}</span>
         <span>{p.money(p.total)}</span>
       </div>
-      <p className={cn(muted, 'mt-1.5')}>{[p.words, p.method].filter(Boolean).join(' · ')}</p>
+      <p className={cn(muted, 'mt-1.5')}>{[p.words, p.method, p.reference].filter(Boolean).join(' · ')}</p>
       <div className={cn(muted, 'mt-7 flex justify-between gap-3')}>
         <span>{p.receivedBy ? k('by', { name: p.receivedBy }) : ''}</span>
         <span>{k('balance', { amount: p.money(p.balance) })}</span>
