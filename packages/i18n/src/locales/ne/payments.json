@@ -18,9 +18,6 @@
     "dueDate": "भुक्तानी मिति",
     "issuedDate": "जारी मिति",
     "noInvoices": "कुनै बीजक फेला परेन",
-    "noInvoicesDescription": "चयन गरिएको अवधिको लागि कुनै बीजक छैन।",
-    "noOutstanding": "सबै मिलाइएको छ!",
-    "noOutstandingDescription": "यस समय कुनै बाँकी बीजक छैन।",
     "issue": "जारी गर्नुहोस्",
     "issueSuccess": "बीजक सफलतापूर्वक जारी भयो",
     "issueFailed": "बीजक जारी गर्न असफल भयो",
@@ -54,8 +51,6 @@
   "invoiceDetail": {
     "backToInvoices": "बीजकहरूमा फर्कनुहोस्",
     "invoice": "बीजक",
-    "student": "विद्यार्थी: {{name}}",
-    "due": "तिर्नुपर्ने: {{date}}",
     "actions": {
       "issueInvoice": "बीजक जारी गर्नुहोस्",
       "sendReminder": "रिमाइन्डर पठाउनुहोस्",
@@ -77,11 +72,6 @@
       "empty": "यस बीजकमा हालसम्म कुनै भुक्तानी रेकर्ड गरिएको छैन।",
       "recordFirst": "पहिलो भुक्तानी रेकर्ड गर्नुहोस्",
       "partOf": "{{total}} को भुक्तानीबाट"
-    },
-    "metadata": {
-      "created": "सिर्जना: {{date}}",
-      "issued": "जारी: {{date}}",
-      "notes": "नोट: {{notes}}"
     },
     "banner": {
       "draftTitle": "यो बीजक ड्राफ्ट हो।",
@@ -144,11 +134,8 @@
       }
     },
     "provenance": {
-      "title": "बिलिङ स्रोत",
       "description": "यस बीजकको प्रत्येक लाइन कहाँबाट आयो।",
       "source": {
-        "fee_structure": "शुल्क सूची",
-        "agreement": "सम्झौता",
         "custom": "कस्टम लाइन"
       },
       "viaFeeStructure": "शुल्क संरचना {{name}} बाट",
@@ -156,8 +143,6 @@
       "suppressed": "यस सम्झौताले {{count}} सूची शुल्क दबायो",
       "suppressed_other": "यस सम्झौताले {{count}} सूची शुल्कहरू दबायो",
       "discountFromRule": "नियम {{name}} बाट {{amount}} छुट",
-      "overrideBanner": "यस बीजकका लागि शुल्क संरचनाहरू ओभरराइड गरियो।",
-      "overrideDetail": "सम्झौता {{title}} {{date}} मा {{operator}} द्वारा बाइपास गरियो।",
       "empty": "यस बीजकको कुनै स्रोत रेकर्ड छैन।",
       "error": "बिलिङ स्रोत लोड गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
       "howCalculated": "यो कसरी गणना गरियो?",
@@ -238,13 +223,8 @@
     "notConfigured": "कन्फिगर गरिएको छैन"
   },
   "flow": {
-    "confirmPayment": "भुक्तानी पुष्टि गर्नुहोस्",
-    "confirmDescription": "तपाईं {{gateway}} मार्फत {{amount}} भुक्तानी गर्न लाग्नुभएको छ",
-    "redirecting": "{{gateway}} मा पठाउँदै...",
-    "redirectDescription": "तपाईंलाई भुक्तानी पूरा गर्न {{gateway}} मा पठाइनेछ",
     "verifying": "भुक्तानी प्रमाणित गर्दै...",
     "verifyDescription": "कृपया {{gateway}} सँग तपाईंको भुक्तानी प्रमाणित हुँदा पर्खनुहोस्",
-    "processingPayment": "भुक्तानी प्रक्रिया गर्दै...",
     "paymentSuccessful": "भुक्तानी सफल भयो!",
     "paymentFailed": "भुक्तानी असफल भयो",
     "paymentCancelled": "भुक्तानी रद्द भयो",
@@ -252,25 +232,18 @@
     "cancelledDescription": "तपाईंले भुक्तानी रद्द गर्नुभयो। कुनै रकम काटिएको छैन।",
     "tryAgain": "फेरि प्रयास गर्नुहोस्",
     "returnToInvoices": "बीजकहरूमा फर्कनुहोस्",
-    "returnToPayments": "भुक्तानीहरूमा फर्कनुहोस्",
-    "sessionExpired": "भुक्तानी सत्र समाप्त भएको छ। कृपया फेरि प्रयास गर्नुहोस्।",
-    "paymentInProgress": "भुक्तानी प्रक्रियामा छ",
-    "paymentInProgressDescription": "खुलेको {{gateway}} ट्याबमा तपाईंको भुक्तानी पूरा गर्नुहोस्। सकिएपछि 'स्थिति जाँच गर्नुहोस्' मा क्लिक गर्नुहोस्।",
-    "checkStatus": "स्थिति जाँच गर्नुहोस्"
+    "returnToPayments": "भुक्तानीहरूमा फर्कनुहोस्"
   },
   "receipt": {
     "title": "भुक्तानी रसिद",
     "receiptNumber": "रसिद नं.",
     "transactionId": "कारोबार ID",
-    "paymentDate": "भुक्तानी मिति",
     "paymentMethod": "भुक्तानी विधि",
     "paidBy": "अभिलेखकर्ता",
     "studentName": "विद्यार्थी",
     "studentNumber": "विद्यार्थी नं.",
     "emisStudentId": "EMIS ID",
     "schoolName": "विद्यालय",
-    "emailReceipt": "रसिद इमेल गर्नुहोस्",
-    "taxInvoice": "कर बीजक",
     "panNumber": "PAN",
     "vatNumber": "VAT दर्ता",
     "taxableAmount": "करयोग्य रकम",
@@ -299,20 +272,16 @@
   },
   "billingSource": {
     "standard": "मानक",
-    "agreement": "सम्झौता",
-    "mixed": "मिश्रित"
+    "agreement": "सम्झौता"
   },
   "agreement": {
     "title": "सम्झौताहरू",
     "description": "परिवार र बहु-विद्यार्थी बिलिङ सम्झौताहरू।",
     "overrideTitle": "सक्रिय सम्झौता ओभरराइड गर्नुहोस्",
     "overrideRequiresManage": "सक्रिय सम्झौता ओभरराइड गर्न तपाईंलाई बिलिङ व्यवस्थापन अनुमति चाहिन्छ।",
-    "overrideConfirm": "यो विद्यार्थी सम्झौता {{title}} अन्तर्गत छ। सूचीबाट बिलिङले यसलाई ओभरराइड गर्नेछ। जारी राख्ने?",
     "overrideDescription": "सक्रिय सम्झौताले यो विद्यार्थीलाई अनुरोध गरिएका शुल्क प्रकारहरूका लागि पहिले नै समेट्छ। अवस्थित बीजक खोल्नुहोस्, वा शुल्क सूचीबाट बिल गर्न सम्झौता ओभरराइड गर्नुहोस्।",
     "overrideGenerate": "ओभरराइड गरी सिर्जना गर्नुहोस्",
     "overrideGenerating": "ओभरराइड गर्दै…",
-    "overrideSuccess": "सम्झौता ओभरराइड गरी बीजक सिर्जना गरियो",
-    "overrideFailed": "सम्झौता ओभरराइड गर्न सकिएन",
     "viewExistingInvoice": "अवस्थित बीजक हेर्नुहोस्",
     "keepAgreement": "सम्झौता राख्नुहोस्",
     "coveredFeeTypes": "समेटिएका शुल्क प्रकारहरू",
@@ -323,7 +292,6 @@
     "create": "नयाँ सम्झौता",
     "edit": "सम्झौता सम्पादन गर्नुहोस्",
     "version": "संस्करण {{version}}",
-    "versionHistory": "संस्करण इतिहास",
     "payer": "भुक्तानीकर्ता",
     "students": "विद्यार्थीहरू",
     "effectivePeriod": "प्रभावकारी {{from}} – {{to}}",
@@ -357,12 +325,10 @@
       "studentCount": "{{count}} विद्यार्थी",
       "studentCount_other": "{{count}} विद्यार्थीहरू",
       "searchPlaceholder": "सम्झौताहरू खोज्नुहोस्…",
-      "loadedCount": "{{count}} लोड भयो",
       "emptyDescription": "दाजुभाइहरूबीच बिलिङ बन्डल गर्न आफ्नो पहिलो परिवार-बिलिङ सम्झौता सिर्जना गर्नुहोस्।",
       "agreement": "सम्झौता",
       "term": "अवधि",
       "more": "+{{count}}",
-      "termCancelled": "रद्द गरिएको",
       "termDraft": "अहिलेसम्म लागू छैन",
       "termEnded": "समाप्त",
       "neverBilled": "कहिल्यै बिल भएन",
@@ -383,13 +349,7 @@
       "inForce": "आज लागू",
       "covering": "{{count}} विद्यार्थी समेटिएको",
       "covering_other": "{{count}} विद्यार्थी समेटिएका",
-      "agreedInForce": "लागू सहमति रकम",
-      "agreedSub": "हालका अवधिहरूका लागि",
       "stillOwed": "अझै तिर्न बाँकी",
-      "lateAgreements": "{{count}} सम्झौताका बिल ढिला छन्",
-      "lateAgreements_other": "{{count}} सम्झौताका बिल ढिला छन्",
-      "nothingLate": "केही ढिला छैन",
-      "draftsWaiting": "प्रतीक्षारत मस्यौदा",
       "none": "कुनै छैन",
       "draftsSub": "टेनेन्ट एडमिनले सक्रिय गर्नका लागि"
     },
@@ -398,7 +358,6 @@
       "terms": "सर्तहरू",
       "totalAmount": "कुल रकम",
       "allocation": "बाँडफाँड",
-      "perStudentLines": "प्रति-विद्यार्थी पङ्क्तिहरू",
       "student": "विद्यार्थी",
       "amount": "रकम",
       "feeType": "शुल्क प्रकार",
@@ -407,7 +366,6 @@
       "noStatusHistory": "अहिलेसम्म कुनै स्थिति परिवर्तन रेकर्ड गरिएको छैन।",
       "transition": "{{from}} → {{to}}",
       "versions": "संस्करणहरू",
-      "noVersions": "कुनै अघिल्लो संस्करण छैन।",
       "currentVersion": "हालको",
       "error": {
         "forbidden": "यो सम्झौता हेर्ने अनुमति तपाईंसँग छैन।",
@@ -420,8 +378,6 @@
       "invoice": "बीजक",
       "issued": "जारी मिति",
       "auditTrail": "लेखापरीक्षण विवरण",
-      "noAuditTrail": "अहिलेसम्म कुनै लेखापरीक्षण प्रविष्टि रेकर्ड गरिएको छैन।",
-      "auditBy": "{{actor}} द्वारा · {{at}}",
       "termsHash": "सर्त ह्यास {{hash}}",
       "auditAction": {
         "created": "सिर्जना गरियो",
@@ -514,8 +470,6 @@
     "issueAnyway": "जसरी पनि जारी गर्नुहोस् (ओभरराइड)",
     "issuingAnyway": "जारी गर्दै…",
     "issueAnywaySuccess": "सम्झौता ओभरराइड गरी बीजक जारी गरियो",
-    "feePricedByAgreementInvoice": "यो शुल्क सम्झौता बीजक {{invoice}} ले पहिल्यै बिल गरिसकेको छ।",
-    "alreadyPricedNotice": "सम्झौताअन्तर्गत पहिल्यै बिल भइसकेका समेटिएका शुल्कहरू छोडिए।",
     "tenantAdminOnly": "टेनेन्ट एडमिनले मात्र सम्झौता सक्रिय गर्न सक्छन्।",
     "termsVersion": "सर्त संस्करण {{version}}",
     "invoiceTermsVersion": "सम्झौता सर्त संस्करण {{version}}",
@@ -628,27 +582,8 @@
     }
   },
   "feeStructure": {
-    "title": "शुल्क संरचनाहरू",
-    "description": "तपाईंको विद्यालयको शुल्क प्रकार र रकम कन्फिगर गर्नुहोस्",
-    "addFee": "शुल्क संरचना थप्नुहोस्",
-    "editFee": "शुल्क संरचना सम्पादन गर्नुहोस्",
-    "deleteFee": "शुल्क संरचना मेटाउनुहोस्",
-    "deleteConfirmation": "के तपाईं यो शुल्क संरचना मेटाउन निश्चित हुनुहुन्छ? यो पूर्ववत गर्न सकिँदैन।",
-    "name": "शुल्कको नाम",
     "type": "शुल्क प्रकार",
     "amount": "रकम",
-    "frequency": "आवृत्ति",
-    "taxRate": "कर दर (%)",
-    "taxType": "कर प्रकार",
-    "gradeLevels": "कक्षा तहहरू",
-    "allGrades": "सबै कक्षाहरू",
-    "effectiveFrom": "लागू मिति",
-    "effectiveTo": "अन्तिम मिति",
-    "noFeeStructures": "कुनै शुल्क संरचना कन्फिगर गरिएको छैन",
-    "noFeeStructuresDescription": "बीजक सिर्जना गर्न सुरु गर्न तपाईंको विद्यालयको शुल्क संरचनाहरू थप्नुहोस्।",
-    "created": "शुल्क संरचना सफलतापूर्वक सिर्जना भयो",
-    "updated": "शुल्क संरचना सफलतापूर्वक अद्यावधिक भयो",
-    "deleted": "शुल्क संरचना सफलतापूर्वक मेटाइयो",
     "types": {
       "tuition": "शिक्षण शुल्क",
       "admission": "भर्ना शुल्क",
@@ -661,28 +596,7 @@
       "miscellaneous": "विविध शुल्क",
       "custom": "अनुकूल शुल्क",
       "other": "अन्य शुल्क"
-    },
-    "frequencies": {
-      "one_time": "एक पटक",
-      "monthly": "मासिक",
-      "quarterly": "त्रैमासिक",
-      "annual": "वार्षिक"
     }
-  },
-  "gatewayConfig": {
-    "title": "भुक्तानी गेटवेहरू",
-    "description": "तपाईंको विद्यालयको भुक्तानी गेटवे कन्फिगर गर्नुहोस्",
-    "enable": "सक्रिय गर्नुहोस्",
-    "disable": "निष्क्रिय गर्नुहोस्",
-    "merchantCode": "मर्चेन्ट कोड",
-    "apiKey": "API कुञ्जी",
-    "secretKey": "गोप्य कुञ्जी",
-    "publicKey": "सार्वजनिक कुञ्जी",
-    "saveConfig": "कन्फिगरेसन सुरक्षित गर्नुहोस्",
-    "testPayment": "परीक्षण भुक्तानी",
-    "testPaymentDescription": "कन्फिगरेसन प्रमाणित गर्न रू १ को परीक्षण कारोबार गर्नुहोस्",
-    "saved": "गेटवे कन्फिगरेसन सफलतापूर्वक सुरक्षित भयो",
-    "credentialsMasked": "सुरक्षाको लागि प्रमाणहरू लुकाइएको छ"
   },
   "paymentsList": {
     "title": "भुक्तानीहरू",
@@ -804,14 +718,6 @@
   },
   "asyncJobs": {
     "common": {
-      "closeDrawer": "ड्रअर बन्द गर्नुहोस्",
-      "starting": "सुरु हुँदै...",
-      "channel": "च्यानल",
-      "optional": "(वैकल्पिक)",
-      "unknownStudent": "अज्ञात विद्यार्थी",
-      "recipients": "प्रापकहरू ({{count}})",
-      "willSkip": "छोडिने ({{count}})",
-      "balance": "शेष {{amount}}",
       "selected": {
         "accounts": "{{count}} खाता चयन भयो",
         "accounts_other": "{{count}} खाताहरू चयन भए",
@@ -820,70 +726,8 @@
         "invoices": "{{count}} बीजक चयन भयो",
         "invoices_other": "{{count}} बीजकहरू चयन भए"
       },
-      "channels": {
-        "email": "इमेल",
-        "sms": "SMS",
-        "both": "दुवै"
-      },
       "cancel": "रद्द गर्नुहोस्",
       "close": "बन्द गर्नुहोस्"
-    },
-    "statements": {
-      "title": "स्टेटमेन्टहरू पठाउनुहोस्",
-      "progress": "स्टेटमेन्टहरू पठाउँदै",
-      "description": "फाइलमा रहेका प्रत्येक अभिभावकले हालको शेष र पछिल्लो लेजर गतिविधि PDF संलग्नकका रूपमा पाउँछन्। इमेलबाट मात्र पठाइन्छ।",
-      "send": "{{count}} पठाउनुहोस्",
-      "jobFailed": "स्टेटमेन्ट पठाउने काम असफल भयो।",
-      "failedToStart": "स्टेटमेन्ट पठाउने काम सुरु गर्न असफल भयो।"
-    },
-    "receipts": {
-      "title": "रसिदहरू पठाउनुहोस्",
-      "progress": "रसिदहरू पठाउँदै",
-      "willSend": "पठाइने ({{count}})",
-      "noneEligible": "चयन गरिएका कुनै भुक्तानी योग्य छैनन् - रसिदका लागि सम्पन्न भुक्तानी र रसिद नम्बर आवश्यक छ।",
-      "send": "{{count}} पठाउनुहोस्",
-      "jobFailed": "रसिद पठाउने काम असफल भयो।",
-      "failedToStart": "रसिद पठाउने काम सुरु गर्न असफल भयो।"
-    },
-    "reminders": {
-      "title": "रिमाइन्डरहरू पठाउनुहोस्",
-      "progress": "रिमाइन्डरहरू पठाउँदै",
-      "customNote": "अनुकूल नोट",
-      "customNotePlaceholder": "जस्तै मैत्रीपूर्ण रिमाइन्डर - कृपया टर्म अन्त्यअघि भुक्तानी गर्नुहोस्।",
-      "willRemind": "रिमाइन्ड गरिने ({{count}})",
-      "noneEligible": "चयन गरिएका कुनै बीजकमा बाँकी शेष छैन।",
-      "send": "{{count}} पठाउनुहोस्",
-      "jobFailed": "रिमाइन्डर पठाउने काम असफल भयो।",
-      "failedToStart": "रिमाइन्डर पठाउने काम सुरु गर्न असफल भयो।"
-    },
-    "adjustments": {
-      "title": "शेष समायोजन गर्नुहोस्",
-      "progress": "लेजर प्रविष्टिहरू पोस्ट गर्दै",
-      "warning": "उही समायोजन प्रत्येक चयन गरिएको खाताको लेजरमा लेखिन्छ। sign-threshold guard छोड्न override toggle प्रयोग गर्नुहोस्, जस्तै पहिले नै surplus भएको खातामा credit गर्नु।",
-      "type": "प्रकार",
-      "types": {
-        "debit": "डेबिट (तिर्नुपर्ने बढ्छ)",
-        "credit": "क्रेडिट (तिर्नुपर्ने घट्छ)"
-      },
-      "amount": "रकम",
-      "effectiveDate": "लागू मिति",
-      "reason": "कारण",
-      "reasonPlaceholder": "जस्तै टर्म सुरुमा छात्रवृत्ति क्रेडिट लागू भयो",
-      "override": "sign-threshold guard override गर्नुहोस् - समायोजनले शेषको चिन्ह सीमा पार गरे पनि लागू गर्नुहोस्।",
-      "apply": "{{count}} मा लागू गर्नुहोस्",
-      "jobFailed": "शेष समायोजन काम असफल भयो।",
-      "failedToStart": "शेष समायोजन काम सुरु गर्न असफल भयो।"
-    },
-    "voidPayments": {
-      "title": "रसिदहरू रद्द गर्नुहोस्",
-      "warning": "Void गर्दा प्रत्येक भुक्तानीको लेजर प्रविष्टि उल्टिन्छ र जोडिएको बीजकमा बाँकी रकम पुनर्स्थापना हुन्छ। प्रत्येक पङ्क्ति छुट्टै अनुरोध हो र एउटा पङ्क्ति असफल हुँदा अरू उल्टिँदैनन्।",
-      "reason": "Void गर्ने कारण",
-      "reasonPlaceholder": "जस्तै दोहोरिएको भुक्तानी, डाटा प्रविष्टि त्रुटि",
-      "reasonHelp": "उही कारण प्रत्येक void गरिएको भुक्तानीमा रेकर्ड हुन्छ।",
-      "willVoid": "Void गरिने ({{count}})",
-      "noneEligible": "चयन गरिएका कुनै भुक्तानी void गर्न योग्य छैनन्।",
-      "voiding": "Void गर्दै...",
-      "apply": "{{count}} void गर्नुहोस्"
     },
     "pdfExport": {
       "title": "बल्क PDF निर्यात",
@@ -1095,16 +939,7 @@
         "endYes": "रोक्नुहोस्"
       }
     },
-    "title": "विद्यार्थी खाता",
-    "pageTitle": "विद्यार्थी खाताहरू",
-    "description": "विद्यार्थी बिलिङ खाता, बीजक, भुक्तानी र लेजर इतिहास हेर्नुहोस्।",
     "selectSchool": "विद्यार्थी खाताहरू हेर्न विद्यालय चयन गर्नुहोस्।",
-    "balance": "बाँकी",
-    "totalPaid": "कुल भुक्तानी",
-    "lastPayment": "अन्तिम भुक्तानी",
-    "noTransactions": "अहिलेसम्म कुनै कारोबार छैन",
-    "never": "कहिल्यै छैन",
-    "searchPlaceholder": "विद्यार्थीको नामबाट खोज्नुहोस्...",
     "statement": {
       "from": "देखि",
       "to": "सम्म",
@@ -1117,7 +952,6 @@
       "opened": "{{date}} मा खोलिएको",
       "grade": "कक्षा {{grade}}",
       "studentProfile": "विद्यार्थी प्रोफाइल",
-      "recordPayment": "भुक्तानी लिनुहोस्",
       "moreActions": "थप कार्यहरू",
       "copyLink": "लिङ्क प्रतिलिपि गर्नुहोस्",
       "linkCopied": "लिङ्क प्रतिलिपि भयो",
@@ -1359,10 +1193,7 @@
     "receiptForbidden": "तपाईंलाई यो रसिद हेर्ने अनुमति छैन।"
   },
   "headerZone": {
-    "region": "तपाईंले हेर्नुपर्ने",
     "selection": {
-      "aria": "चयन कारबाहीहरू",
-      "selected": "{{count}} चयन गरियो",
       "selectAll": "सबै {{count}} चयन गर्नुहोस्",
       "clear": "चयन खाली गर्नुहोस्"
     }
@@ -1720,10 +1551,6 @@
     "previousBalanceAsOf": "अघिल्लो बक्यौता · {{date}} सम्मको",
     "previousBalances": "{{count}} विद्यार्थीको अघिल्लो बक्यौता",
     "previousBalances_other": "{{count}} विद्यार्थीको अघिल्लो बक्यौता"
-  },
-  "serverSearch": {
-    "partial": "अहिलेसम्म खोजिएका रेकर्डबाट मिल्दा नतिजा देखाइएको छ; अझ हुन सक्छन्।",
-    "continue": "खोज जारी राख्नुहोस्"
   },
   "dates": {
     "outsideBsRange": "बि.सं.: समर्थित पात्रो दायराभन्दा बाहिर"

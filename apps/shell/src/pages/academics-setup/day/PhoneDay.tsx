@@ -5,7 +5,7 @@
  */
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { GroupedList, InlineAlert, ListRow, MobilePageFrame, StatusBadge, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, InlineAlert, ListRow, MobilePageFrame, StatusWord, cn, focusRing, toMinutes, type MobilePageBack } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { span, type DayColumn } from './day'
 import type { DayViewProps } from './DeskDay'
@@ -16,13 +16,13 @@ import { RoutinesCard } from './RoutinesCard'
 import { useAcadFlag } from '@edforge/abac'
 
 const BAR: Record<DayColumn['tone'], string> = {
-  morning: 'bg-[rgb(var(--crayon-gold-soft))]',
-  day: 'bg-[rgb(var(--crayon-blue-soft))]',
+  morning: 'bg-[rgb(var(--state-warning-bg))]',
+  day: 'bg-[rgb(var(--area-finance-soft))]',
   academics: 'bg-[rgb(var(--area-academics-soft))]',
 }
 const MARK: Record<DayColumn['tone'], string> = {
-  morning: 'bg-[rgb(var(--crayon-gold))]',
-  day: 'bg-[rgb(var(--crayon-blue))]',
+  morning: 'bg-[rgb(var(--state-warning-mark))]',
+  day: 'bg-[rgb(var(--area-finance-mark))]',
   academics: 'bg-[rgb(var(--area-academics))]',
 }
 
@@ -124,7 +124,7 @@ export function PhoneDay({ data, state, caption, columns, canCreate, canEdit, ca
                   ]
                     .filter(Boolean)
                     .join(' · ')}
-                  badge={card.isDefault ? <StatusBadge tone="neutral" size="sm">{k('default')}</StatusBadge> : undefined}
+                  badge={card.isDefault ? <StatusWord tone="neutral" label={k('default')} /> : undefined}
                   href={canEdit ? href(card.bell.bellScheduleId) : undefined}
                   onPress={canEdit ? () => open(card.bell.bellScheduleId) : undefined}
                   accessory={canEdit ? 'chevron' : 'none'}

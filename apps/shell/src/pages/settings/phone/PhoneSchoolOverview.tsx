@@ -19,7 +19,7 @@ import { CheckCircle2, Circle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { localDigits } from '@edforge/date-utils'
-import { Button, GroupedList, ListRow, Sheet, StatusBadge } from '@edforge/ui'
+import { Button, GroupedList, ListRow, Sheet, StatusWord } from '@edforge/ui'
 import type { SchoolStatus } from '@edforge/types'
 import { DeleteDialog, StatusDialog, statusChoices, useDeleteSchool, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
 import { inSetupOrder } from '@/lib/settings/activation-order'
@@ -56,8 +56,8 @@ export function Identity({ school }: { school: SchoolRecord }) {
   const tone = SCHOOL_STATUS_TONE[school.status] ?? 'neutral'
   return (
     <p className="m-0 -mt-3 flex flex-wrap items-center gap-x-1.5 px-1 text-sm text-[rgb(var(--text-secondary))]">
-      {/* The same StatusBadge and tone as Settings › Organization (S13-04, audit §10.3), not raw dot classes. */}
-      {status && <StatusBadge tone={tone}>{status}</StatusBadge>}
+      {/* The same StatusWord and tone as Settings › Organization (S13-04, audit §10.3), not raw dot classes. */}
+      {status && <StatusWord tone={tone} label={status} />}
       {[place, school.code ? t('schoolPages.phone.code', { code: localDigits(school.code, language) }) : ''].filter(Boolean).map((part) => (
         <span key={part}>· {part}</span>
       ))}
