@@ -24,7 +24,7 @@ import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
-import { SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
+import { PEOPLE_IDS, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { serveHandlers } from './msw-route'
@@ -81,7 +81,9 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   // The signed-in person and the school, in the frame's names; the rest of the session is mockShellApi's.
   const user = ROLE_USERS[persona.role]
   const name = `${persona.first} ${persona.last}`
-  const assignments = Object.entries(user.assignments as Record<string, string>)
+  // The People dataset's staff belong to its own school id; the signed-in person must be assigned to it.
+  const schoolId = opts.scenario?.startsWith('people-') ? PEOPLE_IDS.schoolId : E2E_TENANT.schoolId
+  const assignments = Object.entries(user.assignments as Record<string, string>).map(([id, role]) => [id === E2E_TENANT.schoolId ? schoolId : id, role] as const)
   await page.route('**/api/users/me', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({
@@ -110,7 +112,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
           body: JSON.stringify({
             items: [
               {
-                schoolId: E2E_TENANT.schoolId,
+                schoolId,
                 tenantId: E2E_TENANT.tenantId,
                 name: school,
                 schoolCode: 'SMS-01',
