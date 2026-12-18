@@ -1026,10 +1026,34 @@
         "desktop"
       ],
       "task": "P5",
-      "route": "/people/",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/' -> routes/overview.tsx Overview -> StaffRoomBand, WhoIsInPanel (not on phone), WeekLeavePanel, TeamsPanel, PeopleSetUp (components/overview/StaffRoom.tsx)",
-      "note": "Live page today; restyled in P5. Cover names wait on A5.",
-      "school": "review"
+      "route": "/people",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute) -> PeopleModule -> apps/people/src/router.tsx '/' -> routes/overview.tsx Overview -> StaffRoomBand, WhoIsInPanel (not on phone), WeekLeavePanel, TeamsPanel, PeopleSetUp (components/overview/StaffRoom.tsx)",
+      "note": "Live page, restyled in P5. Cover names wait on A5.",
+      "school": "review",
+      "captures": {
+        "default": "people-overview-people-overview--default",
+        "empty": "people-overview-people-overview--empty",
+        "loading": "people-overview-people-overview--loading",
+        "error": "people-overview-people-overview--error",
+        "offline": "people-overview-people-overview--offline",
+        "big": "people-overview-people-overview--big"
+      },
+      "scenarios": {
+        "default": "people-overview-people-overview:default",
+        "empty": "people-overview-people-overview:empty",
+        "loading": "people-overview-people-overview:loading",
+        "error": "people-overview-people-overview:error",
+        "offline": "people-overview-people-overview:offline",
+        "big": "people-overview-people-overview:big"
+      },
+      "coverage": [
+        "default",
+        "empty",
+        "loading",
+        "error",
+        "offline",
+        "big"
+      ]
     },
     "people-staff-staff-directory": {
       "status": "not built yet",
@@ -2998,6 +3022,152 @@
       "state": "default",
       "school": "review",
       "note": "P4: warden default."
+    },
+    "people-overview-people-overview--default": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-overview-people-overview--empty": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "school": "review"
+    },
+    "people-overview-people-overview--loading": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "school": "review",
+      "score": false
+    },
+    "people-overview-people-overview--error": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "school": "review",
+      "expect": "load People"
+    },
+    "people-overview-people-overview--offline": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "school": "review"
+    },
+    "people-overview-people-overview--big": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "school": "review"
+    },
+    "people-overview-people-overview--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-overview-people-overview--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/overview/people-overview.html",
+      "route": "/people",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
     }
   }
 }
