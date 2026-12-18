@@ -25,7 +25,6 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../services/staff.service', () => ({ staffService }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill' }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: tenant.archetype }) }))
 vi.mock('../../hooks/usePeopleData', () => ({ usePeopleRoster: () => ({ rows: [], counts: { onStaff: 12 } }) }))
 vi.mock('../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-hill', 'Hill School']]) }) }))
@@ -39,6 +38,9 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { toast } from 'sonner'
 import StaffEditPage from '../staff/edit'
+import { AsPersona, type Persona } from '../../__tests__/as-persona'
+
+let persona: Persona = 'TenantAdmin'
 
 const STAFF = {
   staffId: 'staff-1',
@@ -68,9 +70,11 @@ function renderPage(over: Record<string, unknown> = {}) {
   staffService.getStaff.mockResolvedValue({ ...STAFF, ...over })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <StaffEditPage />
-    </QueryClientProvider>,
+    <AsPersona persona={persona}>
+      <QueryClientProvider client={client}>
+        <StaffEditPage />
+      </QueryClientProvider>
+    </AsPersona>,
   )
 }
 
@@ -80,6 +84,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  persona = 'TenantAdmin'
   route.search = {}
   tenant.archetype = 'PABSON'
   staffService.updateStaff.mockResolvedValue(STAFF)
@@ -89,6 +94,21 @@ beforeEach(() => {
     { historyId: 'h1', staffId: 'staff-1', previousStatus: 'active', newStatus: 'resigned', effectiveDate: '2025-03-31', createdAt: '2025-03-31' },
     { historyId: 'h2', staffId: 'staff-1', previousStatus: 'resigned', newStatus: 'active', effectiveDate: '2025-06-01', createdAt: '2025-06-01' },
   ])
+})
+
+describe('who may edit staff: the ABAC matrix, edit:staff at their school (16 Dec)', () => {
+  it('opens the form for the Principal', async () => {
+    persona = 'Principal'
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit Sunita Rai' })).toBeInTheDocument()
+  })
+
+  it('refuses the Vice Principal, naming who can', async () => {
+    persona = 'VicePrincipal'
+    renderPage()
+    expect(await screen.findByText('Only the principal or an organization admin can edit staff details.')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
+  })
 })
 
 describe('Edit staff', () => {
