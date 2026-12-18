@@ -24,6 +24,7 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft } from 'lucide-react'
 import {
   getPhoneChromeSlot,
+  getShellTaskBar,
   publishPhoneChrome,
   subscribePhoneChrome,
   type PhoneChrome,
@@ -243,9 +244,12 @@ export function MobilePageFrame({
   const large = titleDisplay === 'large' && !root
   const actionsInBar = usePageActions(pushed ? null : barActions)
   const trailing = actionsInBar && isPhone ? undefined : trailingProp
+  // On a task screen the shell's task bar carries the title and Cancel (FS-8): the frame draws neither.
+  const shellTask = useSyncExternalStore(subscribePhoneChrome, getShellTaskBar, () => false)
+  const frameTask = task ?? (shellTask ? { title, onCancel: back?.onPress } : undefined)
   usePublishedChrome(
     // A tablet in the hand publishes only a task, for the shell's task bar.
-    (isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)) || (taskBar && task !== undefined)
+    (isPhone && (chrome !== undefined || hideTabBar !== undefined || frameTask !== undefined)) || (taskBar && frameTask !== undefined)
       ? {
           chrome,
           title,
@@ -253,7 +257,7 @@ export function MobilePageFrame({
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
-          task,
+          task: frameTask,
         }
       : null,
   )
@@ -286,7 +290,7 @@ export function MobilePageFrame({
 
   const body = (
     // A pushed screen's floating action sits over the bottom of the page: leave room so the last rows can scroll clear of it (#1069).
-    <div className={cn('flex flex-1 flex-col gap-5 px-4 pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
+    <div className={cn('flex flex-1 flex-col gap-5 px-4', titleDisplay === 'content' ? 'pt-0' : 'pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
       {state === 'error' ? (
         <ErrorState
           size="card"
@@ -312,13 +316,13 @@ export function MobilePageFrame({
     return (
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
-        {pushed ? (
+        {shellTask ? null : pushed ? (
           <TopBar title={title} titled={titled || (!large && titleDisplay !== 'content')} back={back} trailing={trailing} />
         ) : (
           !root && large && <TopBar title={title} titled={titled} overlay />
         )}
 
-        {root ? null : pushed && large ? (
+        {root || shellTask ? null : pushed && large ? (
           <div className="flex items-start gap-3 px-4 pt-1">
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">

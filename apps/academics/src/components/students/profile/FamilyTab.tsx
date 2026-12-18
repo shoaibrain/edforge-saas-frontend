@@ -23,14 +23,13 @@ import {
   Loader2,
 } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
-import { Button, ConfirmSheet, PresenceDot, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
+import { Button, ConfirmSheet, PresenceDot, presenceBandOf, type PresenceSummaryItem, Avatar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
-import { UserAvatar } from '../../common/UserAvatar'
 
 // ============================================================================
 // TYPES
@@ -118,7 +117,7 @@ function GuardianRow({
       <div className="flex items-start justify-between gap-4">
         {/* Left: Avatar + Name + relationship */}
         <div className="flex flex-1 min-w-0 items-start gap-3">
-          <UserAvatar userId={guardian.guardianId} role="staff" userName={`${guardian.firstName} ${guardian.lastName}`} size="md" />
+          <Avatar personKind="staff" personId={guardian.guardianId} name={`${guardian.firstName} ${guardian.lastName}`} size="sm" />
           <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-text-primary">

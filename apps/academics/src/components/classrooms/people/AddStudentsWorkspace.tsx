@@ -15,13 +15,12 @@ import { toast } from 'sonner'
 import { AlertTriangle, ArrowRightLeft, ChevronLeft, Search, X } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, Checkbox, ErrorState, Input, cn, ConfirmSheet } from '@edforge/ui'
+import { Button, Checkbox, ErrorState, Input, cn, ConfirmSheet, Avatar } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useEnrollSectionStudents, useMoveSectionStudent } from '../../../hooks/useSections'
 import { matchesSearch, pickAll, seatsLeft, type Candidate } from '../../../lib/add-students'
 import { classroomTitle } from '../../../lib/classroom-title'
 import { longDate } from '../../../lib/school-date'
-import { UserAvatar } from '../../common/UserAvatar'
 import { GradeChip, gradeLabel, type Translate } from './PeopleViews'
 import { useAddStudentsData } from './useAddStudentsData'
 import { schoolToday } from '@edforge/date-utils'
@@ -40,7 +39,7 @@ function GroupHead({ id, label, count, tone, children }: { id: string; label: st
 function Who({ c, sub, subId }: { c: Candidate; sub?: string; subId?: string }) {
   return (
     <>
-      <UserAvatar userId={c.studentId} userName={c.name} size="md" />
+      <Avatar personKind="student" personId={c.studentId} name={c.name} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{c.name}</span>
         {sub ? (
@@ -407,7 +406,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
               <ul className="flex flex-col gap-1.5" aria-live="polite">
                 {pickedList.map((c) => (
                   <li key={c.studentId} className="flex items-center gap-2.5 text-sm">
-                    <UserAvatar userId={c.studentId} userName={c.name} size="sm" />
+                    <Avatar personKind="student" personId={c.studentId} name={c.name} size="xs" />
                     <span className="min-w-0 flex-1">
                       <b className="font-semibold text-[rgb(var(--text-primary))]">{c.name}</b>{' '}
                       <span className="text-[rgb(var(--text-tertiary))]">· {gradeLabel(c.grade, t)}</span>

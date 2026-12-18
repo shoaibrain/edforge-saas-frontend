@@ -13,6 +13,7 @@ vi.mock('@edforge/i18n', () => ({
 vi.mock('../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', dateFormat: 'YYYY-MM-DD', locale: 'en-US', timezone: 'Asia/Kathmandu' }),
   useFinanceSettingsReady: () => true,
+  useSchoolCurrency: () => 'NPR',
 }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => String(n) }) }))
 vi.mock('@edforge/finance-services', () => ({

@@ -117,6 +117,7 @@ interface Store {
   stack: Entry[]
   actions?: ActionsEntry[]
   slot: HTMLElement | null
+  taskBar?: boolean
   listeners: Set<() => void>
 }
 
@@ -211,6 +212,20 @@ export function setPhoneChromeSlot(slot: HTMLElement | null): void {
 
 export function getPhoneChromeSlot(): HTMLElement | null {
   return store().slot
+}
+
+/**
+ * The shell says while it draws a task screen's bar (FS-8), so a page frame
+ * leaves out its own bar and title: one title and one Cancel per screen.
+ */
+export function setShellTaskBar(on: boolean): void {
+  if (!!store().taskBar === on) return
+  store().taskBar = on
+  notify()
+}
+
+export function getShellTaskBar(): boolean {
+  return !!store().taskBar
 }
 
 function actionsStack(): ActionsEntry[] {
