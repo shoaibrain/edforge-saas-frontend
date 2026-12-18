@@ -4,7 +4,7 @@
  * tap. No day strip, no all-caps weekdays, BS dates only (PE-06). The same
  * leave reads as the desktop board, so the counts agree.
  *
- * It is the one data view (#756 §6.5): a root page upright that keeps the dock,
+ * It is the one data view (#756 §6.5): a root page that keeps the dock,
  * the toolbar, When (Away today, Coming up) and Type in the sheet over the
  * month's loaded requests, so the count is the rows it then shows; chips; the
  * honest filtered-empty state. Waiting / Away now / All gave way to it. Role
@@ -17,13 +17,12 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarPlus, ChevronDown, Plus } from 'lucide-react'
+import { CalendarPlus, ChevronDown } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { useIsSchoolLead } from '@edforge/abac'
 import {
-  Button,
   EmptyState,
   FilterSheet,
   GroupedList,
@@ -37,7 +36,6 @@ import {
   StatusBadge,
   decodeFilters,
   encodeFilters,
-  useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
 import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
@@ -64,7 +62,6 @@ export function PhoneLeave() {
   const isLead = useIsSchoolLead(schoolId)
   // Deciding and recording leave is manage:staff (the Principal or a TenantAdmin).
   const { canDecideLeave } = useStaffRights(schoolId)
-  const portrait = useIsPhonePortrait()
   const archetype = useTenantContext().archetype ?? null
   const { today, calendar, format, formatRange } = useSchoolDate()
   const kind = calendarKindOf(calendar)
@@ -118,7 +115,7 @@ export function PhoneLeave() {
   const back = { label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }
   if (!isLead) {
     return (
-      <MobilePageFrame chrome={portrait ? 'root' : 'pushed'} title={t('leaveBoard.title')} back={back}>
+      <MobilePageFrame chrome="root" title={t('leaveBoard.title')} back={back}>
         <EmptyState size="card" title={t('leaveBoard.leadsOnly')} />
       </MobilePageFrame>
     )
@@ -140,19 +137,11 @@ export function PhoneLeave() {
 
   return (
     <MobilePageFrame
-      chrome={portrait ? 'root' : 'pushed'}
+      chrome="root"
       title={t('leaveBoard.title')}
-      subtitle={portrait ? undefined : monthButton}
       back={back}
-      // Upright, Record sits at the top bar's end (kit `.pact`); on its side the screen is pushed and keeps the + here.
+      // Record sits at the top bar's end (kit `.pact`).
       barActions={canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : undefined}
-      trailing={
-        canDecideLeave ? (
-          <Button variant="ghost" size="icon" aria-label={t('leaveBoard.record.open')} onClick={() => set({ rec: true, sel: undefined })}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        ) : undefined
-      }
       accessory={
         <ListToolbar
           listName={listName}
@@ -166,7 +155,7 @@ export function PhoneLeave() {
         />
       }
     >
-      {portrait && monthButton}
+      {monthButton}
       {state === 'empty' && (filters.on || !!q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...LEAVE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
       ) : state !== 'ready' ? (
