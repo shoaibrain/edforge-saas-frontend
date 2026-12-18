@@ -45,7 +45,7 @@ export function AdmissionWelcome({
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-5" role="status" aria-live="polite">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]" aria-hidden="true">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]" aria-hidden="true">
             <Check className="h-8 w-8" />
           </span>
           <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{t('school.students.welcome.title', { name: first })}</h1>

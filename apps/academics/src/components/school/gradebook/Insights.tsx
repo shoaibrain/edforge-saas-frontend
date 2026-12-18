@@ -10,7 +10,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Info } from 'lucide-react'
-import { cn } from '@edforge/ui'
+import { cn, Avatar } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { gradesLabel, type ClassroomRow } from '../../../lib/school/classrooms'
@@ -18,7 +18,6 @@ import { buildInsights, type InsightsBook, type InsightsPolicy } from '../../../
 import { letterFor } from '../../../lib/school/policy'
 import { PulseBand, PulseSection } from '@edforge/ui'
 import { LetterColumns, PercentBars, ScatterPlot } from '../Charts'
-import { UserAvatar } from '../../common/UserAvatar'
 import { useStudentRates } from './useStudentRates'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -92,7 +91,7 @@ export function Insights({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-3 rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">
+      <div className="flex gap-3 rounded-xl bg-[rgb(var(--area-finance-soft))] px-4 py-3 text-sm text-[rgb(var(--area-finance-ink))]">
         <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
         <span>
           <b className="font-semibold">{t('school.insights.noteTitle')}</b> {t('school.insights.note', { blanks: data.blanks, classrooms: data.noMarksClassrooms, seats: data.noMarksSeats })}
@@ -143,7 +142,7 @@ export function Insights({
               />
             )}
             {data.zero.length > 0 && zeroAttendance !== null && zeroAttendance >= 90 && (
-              <p className="rounded-lg bg-[rgb(var(--crayon-gold-soft))] px-3 py-2 text-sm text-[rgb(var(--crayon-gold-ink))]">
+              <p className="rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
                 <b className="font-semibold">{t('school.insights.notAbsence')}</b> {t('school.insights.notAbsenceBody', { count: data.zero.length, pct: zeroAttendance })}
               </p>
             )}
@@ -240,7 +239,7 @@ export function Insights({
                       params={{ sectionId: b.classroomId }}
                       search={{ tab: 'progress', lens: 'marks', focus: 'blank', term: termId ?? undefined } as never}
                       aria-label={t('school.insights.recordFor', { name: b.title })}
-                      className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+                      className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline"
                     >
                       {t('school.classrooms.record')}
                     </Link>
@@ -261,7 +260,7 @@ function StudentList({ t, items }: { t: Translate; items: { id: string; name: st
     <ul className="flex flex-col gap-2.5">
       {items.map((s) => (
         <li key={s.id} className="flex items-center gap-3 text-sm">
-          <UserAvatar userId={s.id.split(':').pop() ?? s.id} userName={s.name} size="sm" />
+          <Avatar personKind="student" personId={s.id.split(':').pop() ?? s.id} name={s.name} size="xs" />
           <span className="min-w-0 flex-1">
             <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</b>
             <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{s.line}</span>
@@ -271,7 +270,7 @@ function StudentList({ t, items }: { t: Translate; items: { id: string; name: st
             params={{ sectionId: s.classroomId }}
             search={{ tab: 'progress', lens: 'marks', term: s.termId ?? undefined } as never}
             aria-label={t('school.insights.checkFor', { name: s.name })}
-            className="text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+            className="text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline"
           >
             {t('school.insights.check')}
           </Link>

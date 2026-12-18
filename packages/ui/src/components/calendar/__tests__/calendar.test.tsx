@@ -179,7 +179,7 @@ describe('PeriodList', () => {
     render(<PeriodList rows={TUESDAY} now={nowPeriod(TUESDAY, '12:05')} />)
     expect(screen.getByText('टिफिन · १५ मिनेट')).toBeInTheDocument()
     expect(screen.getByText('२५ मिनेट बाँकी')).toBeInTheDocument()
-    expect(screen.getByText('१०:००')).toBeInTheDocument()
+    expect(screen.getByText('बिहान १०:००')).toBeInTheDocument()
   })
 
   it('shows a break by the name the school saved ("Tiffin"), in every language', async () => {

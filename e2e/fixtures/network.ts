@@ -84,6 +84,16 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
     ),
   )
 
+  // Presence (#1160): the shell's heartbeat on every page and the people lists' summary read.
+  await page.route(
+    (url) => url.pathname.endsWith('/api/users/me') && url.searchParams.get('view') === 'presence',
+    (route) => (route.request().method() === 'PUT' ? route.fulfill(json({})) : route.fallback()),
+  )
+  await page.route(
+    (url) => url.pathname.endsWith('/api/users/summary') && url.searchParams.get('view') === 'presence',
+    (route) => route.fulfill(json({ items: [] })),
+  )
+
   // The server's resolved permissions (shell ABAC). The catch-all `{}` has no
   // `schools`, which the shell maps over; TenantAdmin is full access, other roles
   // get a failed read so the UI falls back to ROLE_PERMISSIONS (the server's defaults).
