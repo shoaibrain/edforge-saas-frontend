@@ -59,7 +59,7 @@ export function GradeChips({ grades, value, onChange, label, className }: GradeC
                 'inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors',
                 'group-focus-visible:ring-2 group-focus-visible:ring-[rgb(var(--border-focus))] group-focus-visible:ring-offset-2',
                 on
-                  ? 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+                  ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
                   : 'border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
                 !on && !disabled && 'group-hover:bg-[rgb(var(--background-tertiary))]',
                 disabled && 'text-[rgb(var(--text-tertiary))]',

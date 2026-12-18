@@ -18,10 +18,10 @@
  */
 import type { MouseEvent, ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Banknote, ChevronRight, Phone, ReceiptText, Send } from 'lucide-react'
+import { BarChart3, Banknote, ChevronRight, Phone, ReceiptText, Send } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime } from '@edforge/date-utils'
-import { Button, GroupedList, GroupedListSkeleton, ListRow, RowInitials, Skeleton, buttonVariants, cn, focusRing } from '@edforge/ui'
+import { Button, GroupedList, GroupedListSkeleton, ListRow, RowInitials, Skeleton, buttonVariants, cn, focusRing, useIsPhone, useMediaQuery } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { lateWord, methodName } from '../../lib/finance-words'
@@ -32,7 +32,7 @@ import { LATEST_PAYMENTS, type FinanceOverview } from './useFinanceOverview'
 type Search = Record<string, string | true>
 
 /** A link inside Finance: a real href, opened in place by the router unless a modifier asks for a new tab. */
-function useGo() {
+export function useGo() {
   const navigate = useNavigate()
   return (to: string, search?: Search) => {
     const query = search ? `?${new URLSearchParams(Object.entries(search).map(([k, v]) => [k, String(v)])).toString()}` : ''
@@ -128,9 +128,14 @@ const JOB = cn(
   focusRing,
 )
 
+/** A touch screen without hover (an iPad): the page draws the phone's head, so Reports sits with the jobs. */
+const TOUCH_QUERY = '(hover: none) and (pointer: coarse)'
+
 export function Jobs() {
   const { k } = useHomeText()
   const go = useGo()
+  const touch = useMediaQuery(TOUCH_QUERY)
+  const reportsHere = useIsPhone() || touch
   return (
     <nav aria-label={k('jobs.label')} className="flex flex-wrap gap-2">
       <a {...go('/payments/record')} className={JOB}>
@@ -141,6 +146,12 @@ export function Jobs() {
         <ReceiptText className="h-5 w-5" aria-hidden="true" />
         {k('jobs.bill')}
       </a>
+      {reportsHere && (
+        <a {...go('/reports')} className={JOB}>
+          <BarChart3 className="h-5 w-5" aria-hidden="true" />
+          {k('jobs.reports')}
+        </a>
+      )}
     </nav>
   )
 }
@@ -374,6 +385,7 @@ export function SetUpCard({ data }: { data: FinanceOverview }) {
     <section aria-labelledby="ov-setup" className={cn(CARD, 'shadow-[var(--shadow-raised)]')}>
       <p className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{k('setup.eyebrow')}</p>
       <div className="mt-3.5 flex items-start gap-3.5">
+        {/* guardrail-allow style/icon-in-tile-head: the approved empty state (overview/home) draws the banknote in a tile */}
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]" aria-hidden="true">
           <Banknote className="h-6 w-6" />
         </span>
