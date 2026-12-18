@@ -48,6 +48,8 @@ export const PERSONAS = {
   teacherAndParent: identity('user-sita', 'Sita Gurung', 'StandardUser', { scoggins: ['Teacher'], goldenGate: ['Parent'] }),
   teacher: identity('user-bikash', 'Bikash Rai', 'StandardUser', { scoggins: ['Teacher'] }),
   parent: identity('user-kamala', 'Kamala Shrestha', 'StandardUser', { goldenGate: ['Parent'] }),
+  /** A student at Scoggins, signed in to their own account. */
+  student: identity('user-maya', 'Maya Lama', 'StandardUser', { scoggins: ['Student'] }),
 } as const
 
 export type PersonaKey = keyof typeof PERSONAS

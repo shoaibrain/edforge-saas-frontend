@@ -16,11 +16,16 @@ const h = vi.hoisted(() => ({
   security: vi.fn(),
   invite: vi.fn(),
   admin: true,
+  lead: true,
   scheduled: null as null | { employmentStatus: string; effectiveDate: string; reason?: string },
 }))
 
+vi.mock('@edforge/api-client/photos', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useApiImage: (path: string | null | undefined) => (path ? `blob:${path}` : null),
+}))
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search, { staffId: 'anita' }))
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => true, useIsTenantAdmin: () => h.admin, usePermission: () => true }))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead || h.admin, useIsTenantAdmin: () => h.admin, usePermission: (action: string) => action === 'view' || h.admin }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-1', 'Hillside School']]) }) }))
 vi.mock('../../../hooks/usePeopleData', async () => ({
@@ -50,6 +55,8 @@ vi.mock('../../../services/staff.service', async () => ({
 const anita = staff({ staffId: 'anita', firstName: 'Anita', lastSurname: 'Gurung', accessStatus: 'invited', hireDate: '2022-04-14' })
 const renderPage = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StaffDetailPage /></QueryClientProvider>)
 
+const photoImg = (src: string) => Array.from(document.querySelectorAll('img')).find((img) => img.getAttribute('src') === src)
+
 describe('One person on a phone (P3, P4)', () => {
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
@@ -59,6 +66,7 @@ describe('One person on a phone (P3, P4)', () => {
     vi.clearAllMocks()
     h.search = {}
     h.admin = true
+    h.lead = true
     h.scheduled = null
     setPhone()
     ;(globalThis as { __roster?: unknown }).__roster = roster([anita], [leave({ leaveId: 'l1', staffId: 'anita', endDate: '2026-12-03' })])
@@ -80,6 +88,14 @@ describe('One person on a phone (P3, P4)', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   })
 
+  it('shows the person’s own photo in its 96px copy (A-1, FS-10)', () => {
+    const withPhoto = { ...anita, photoUrl: '/staff/anita/photo?v=5' }
+    ;(globalThis as { __roster?: unknown }).__roster = roster([withPhoto])
+    h.detail.mockReturnValue({ data: withPhoto, isLoading: false, isError: false, refetch: vi.fn() })
+    renderPage()
+    expect(photoImg('blob:/staff/anita/photo?v=5&size=96')).toBeTruthy()
+  })
+
   it('shows a status change dated ahead, as the wider profile does (#921)', async () => {
     h.scheduled = { employmentStatus: 'on_leave', effectiveDate: '2026-12-20', reason: 'Study leave' }
     renderPage()
@@ -92,6 +108,24 @@ describe('One person on a phone (P3, P4)', () => {
     h.admin = false
     renderPage()
     expect(screen.queryByText(/Study leave/)).not.toBeInTheDocument()
+  })
+
+  it('shows a teacher on a colleague no call, and Work as the only record; typed record and sign-in addresses say who sees them (16 Dec)', () => {
+    h.admin = false
+    h.lead = false
+    const view = renderPage()
+    expect(screen.getByRole('heading', { level: 1, name: 'Anita Gurung' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Call' })).not.toBeInTheDocument()
+    const records = screen.getByRole('region', { name: 'Records' })
+    expect(within(records).getAllByRole('link')).toHaveLength(1)
+    expect(within(records).queryByRole('link', { name: /Sign-in and roles/ })).not.toBeInTheDocument()
+    view.unmount()
+    for (const tab of ['access', 'leave', 'records', 'history']) {
+      h.search = { tab }
+      const page = renderPage()
+      expect(screen.getByText("Only the school's leaders, an organization admin and Anita see this.")).toBeInTheDocument()
+      page.unmount()
+    }
   })
 
   it('keeps Record leave for those who can open the form', () => {

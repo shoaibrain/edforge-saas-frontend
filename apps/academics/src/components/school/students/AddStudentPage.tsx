@@ -308,7 +308,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
     }
   }
 
-  const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, currency: 'NPR', ...getSchoolContext().resolvedSettings })
+  const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, ...getSchoolContext().resolvedSettings })
   const { data: feeStructures = [], isLoading: feeStructuresLoading } = useFeeStructures(schoolId)
   const autoInvoices = useMemo(() => {
     if (!draft.gradeLevel || !year) return { lines: [] as Array<{ id: string; name: string; amount: number }>, total: 0 }

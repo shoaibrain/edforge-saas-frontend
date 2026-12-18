@@ -206,6 +206,14 @@ describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
 describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
   beforeEach(resetAll)
 
+  it('reads a currency refusal (#2212) in plain words, not the server text', async () => {
+    outcomes = [{ err: Object.assign(new Error('raw'), { response: { status: 400, data: { code: 'PAYMENT_CURRENCY_MISMATCH', message: 'Currency mismatch: raw' } } }) }]
+    renderDrawer()
+    await submit()
+    expect(screen.getByText('financeErrors.paymentCurrencyMismatch')).toBeTruthy()
+    expect(screen.queryByText(/Currency mismatch: raw/)).toBeNull()
+  })
+
   it("refuses a paid date after the school's today and records nothing", async () => {
     renderDrawer()
     const date = document.getElementById('record-payment-date') as HTMLInputElement

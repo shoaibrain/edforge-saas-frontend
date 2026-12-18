@@ -74,8 +74,8 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
           </span>
           {!draft && (
             <span className="flex items-center gap-2">
-              <span aria-hidden="true" className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
-                <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+              <span aria-hidden="true" className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]">
+                <span className="block h-full bg-[rgb(var(--tint))]" style={{ width: `${pct}%` }} />
               </span>
               <span className="text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: p.money(inv.amountPaid), total: p.money(inv.grandTotal) })}</span>
             </span>
@@ -85,11 +85,11 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
       actions={
         <>
           {draft ? (
-            <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onIssue} disabled={p.issuing} aria-busy={p.issuing || undefined}>
+            <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={p.onIssue} disabled={p.issuing} aria-busy={p.issuing || undefined}>
               {k('quick.issue')}
             </button>
           ) : inv.amountDue > 0 ? (
-            <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onTakePayment}>
+            <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={p.onTakePayment}>
               {k('actions.takePayment')}
             </button>
           ) : null}

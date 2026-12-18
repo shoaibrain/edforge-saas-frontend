@@ -245,7 +245,7 @@ export default function AgreementDetailPage() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] transition-colors hover:bg-[rgb(var(--action-primary-bg-hover))]"
+            className="rounded-lg bg-[rgb(var(--tint))] px-4 py-2 text-sm font-medium text-[rgb(var(--on-tint))] transition-colors hover:bg-[rgb(var(--tint-hover))]"
           >
             {t('actions.retry')}
           </button>
@@ -307,7 +307,7 @@ export default function AgreementDetailPage() {
               <h1 className={cn('text-2xl font-bold tracking-tight', ended ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{detail.title}</h1>
               <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-bold', PILL[pill.tone])}>{pill.text}</span>
               {detail.termsVersion !== undefined && (
-                <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2.5 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">{t('agreementPage.version', { version: detail.termsVersion })}</span>
+                <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--area-academics-soft))] px-2.5 text-xs font-bold text-[rgb(var(--area-academics-ink))]">{t('agreementPage.version', { version: detail.termsVersion })}</span>
               )}
             </div>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[rgb(var(--text-secondary))]">

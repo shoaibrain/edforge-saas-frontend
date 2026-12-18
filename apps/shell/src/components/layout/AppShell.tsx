@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { setShellTaskBar } from '@edforge/config/phone-chrome'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
@@ -11,6 +12,7 @@ import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
 import { PhoneInstallBanner } from './PhoneInstallBanner'
+import { GlobalSearch } from '../search/GlobalSearch'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarCollapseStore } from '../../stores/sidebar-collapse.store'
@@ -47,11 +49,6 @@ const MAIN_STYLE: CSSProperties = {
 const DESKTOP_STYLE = { transition: 'background 0.3s' }
 
 /**
- * A task screen on a phone or a tablet in the hand (FS-8): Cancel, the task's
- * name and, on a phone without a save bar, the one filled button; no dock.
- * The page names the task through its frame; Cancel goes back by default.
- */
-/**
  * The page's own heading, for a task screen that names itself no other way.
  * Read once the page has rendered and again whenever it changes (a lazy page
  * mounts after the shell), never from the task bar's own h1.
@@ -73,8 +70,17 @@ export function usePageHeading(enabled: boolean): string {
   return enabled ? heading : ''
 }
 
+/**
+ * A task screen on a phone or a tablet in the hand (FS-8): Cancel, the task's
+ * name and, on a phone without a save bar, the one filled button; no dock.
+ * The page names the task through its frame; Cancel goes back by default.
+ */
 function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome> }) {
   const router = useRouter()
+  useLayoutEffect(() => {
+    setShellTaskBar(true)
+    return () => setShellTaskBar(false)
+  }, [])
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const done = chrome?.task?.done
   return (
@@ -160,11 +166,10 @@ export function AppShell({ children }: AppShellProps) {
       tabIndex={-1}
       aria-busy={isSchoolTransitioning || undefined}
       className={cn(
-        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[var(--shell-cp-bg)]',
+        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[rgb(var(--background-primary))]',
         isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
-        // Room under the last row for the floating dock (#756 §4.1); a page frame's grouped background runs on under it.
+        // Room under the last row for the floating dock (#756 §4.1).
         showDock && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
-        showDock && chrome && 'bg-[var(--shell-page-bg)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
@@ -207,6 +212,7 @@ export function AppShell({ children }: AppShellProps) {
       </div>
       {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
       {showDock && <Dock device={dockDevice} />}
+      <GlobalSearch />
     </div>
   )
 }

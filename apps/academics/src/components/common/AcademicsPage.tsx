@@ -3,12 +3,13 @@
  * title, one quiet line under it and its one action; the frame puts them
  * where the Shell kit draws them, so no page draws chrome of its own:
  *
- * - Upright phone: the kit's phone frame. A root page's large title, line and
- *   action go to the shell's bar (the action is the pill at its end); a
- *   pushed page gets "‹ {back}" and its action in the dock.
- * - iPad in the hand: the title row in the page; a root page's action in the
- *   shell's iPad head from the first frame.
- * - Desktop: the title row in the page with the action at its end. The bar
+ * - A root page's actions go to the shell's top bar through `usePageActions`
+ *   (FS-7): the bar's end on a phone, the iPad head from the first frame
+ *   (`ipadAtRest`). Where the bar shows them, the page leaves them out of its
+ *   own head. The shell draws no root line, so the page keeps it.
+ * - Upright phone, pushed page: the kit's phone frame, "‹ {back}" and the
+ *   action in the dock.
+ * - Desktop: the title row in the page with the actions at its end. The bar
  *   takes the title once it scrolls under it, and the breadcrumb is the way
  *   back.
  *
@@ -16,11 +17,13 @@
  *     …
  *   </AcademicsPage>
  */
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { publishPhoneChrome, type PhoneChromeAction, type PhoneChromeHandle } from '@edforge/config/phone-chrome'
-import { Button, ErrorState, MobilePageFrame, cn, useHigLabels, useIsPhone, useMediaQuery, type MobilePageBack } from '@edforge/ui'
+import { useId, type ReactNode } from 'react'
+import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
+import { Button, ErrorState, MobilePageFrame, cn, useHigLabels, useIsPhone, useMediaQuery, usePageActions, type BarAction, type MobilePageBack } from '@edforge/ui'
 
 interface PageAction extends PhoneChromeAction {
+  /** The phone bar's short word ("Admit") where `label` is too long for it. */
+  short?: string
   /** Why it can't be done yet, written under it on wide screens while `enabled` is false. */
   reason?: string
 }
@@ -59,26 +62,13 @@ interface AcademicsPageProps {
   children: ReactNode
 }
 
-/** While the iPad head shows a root page's action, publish it to the shell. */
-function useIpadAction(action: PageAction | undefined, title: string) {
-  const handle = useRef<PhoneChromeHandle | null>(null)
-  useLayoutEffect(() => {
-    if (!action) {
-      handle.current?.release()
-      handle.current = null
-      return
-    }
-    const value = { title, hideTabBar: false, primaryAction: action }
-    if (handle.current) handle.current.update(value)
-    else handle.current = publishPhoneChrome(value)
-  })
-  useLayoutEffect(
-    () => () => {
-      handle.current?.release()
-      handle.current = null
-    },
-    [],
-  )
+/** A root page's actions for the shell's bar: the plain one first, the filled one last (P-2). */
+function barActions(kind: 'root' | 'pushed', action: PageAction | undefined, secondary: PageAction | undefined): BarAction[] | null {
+  if (kind !== 'root') return null
+  const list: BarAction[] = []
+  if (secondary) list.push({ label: secondary.label, short: secondary.short, icon: secondary.icon, onPress: secondary.onPress, enabled: secondary.enabled, kind: 'plain' })
+  if (action) list.push({ label: action.label, short: action.short, icon: action.icon, onPress: action.onPress, enabled: action.enabled, kind: 'filled' })
+  return list
 }
 
 function ActionButton({ action, filled }: { action: PageAction; filled: boolean }) {
@@ -103,9 +93,9 @@ function ActionButton({ action, filled }: { action: PageAction; filled: boolean 
 function WidePage({ title, titleHidden, sub, kind = 'root', action, secondary, menu, head, state = 'ready', onRetry, errorTitle, wide, className, children }: AcademicsPageProps) {
   const labels = useHigLabels()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
-  const ipadAction = touch && kind === 'root' ? action : undefined
-  useIpadAction(ipadAction, title)
-  const inHead = ipadAction ? undefined : action
+  const inBar = usePageActions(barActions(kind, action, secondary), { ipadAtRest: true })
+  const inHead = inBar ? undefined : action
+  const secondaryInHead = inBar ? undefined : secondary
   return (
     <div
       data-academics-page=""
@@ -119,9 +109,9 @@ function WidePage({ title, titleHidden, sub, kind = 'root', action, secondary, m
             <h1 className={cn('ef-ltitle m-0', touch && 'text-2xl leading-7.5')}>{title}</h1>
             {sub && <p className="m-0 mt-1 text-sm leading-5 text-[rgb(var(--text-secondary))]">{sub}</p>}
           </div>
-          {(secondary || inHead || menu) && (
+          {(secondaryInHead || inHead || menu) && (
             <div className="flex items-start gap-2">
-              {secondary && <ActionButton action={secondary} filled={false} />}
+              {secondaryInHead && <ActionButton action={secondaryInHead} filled={false} />}
               {inHead && <ActionButton action={inHead} filled />}
               {menu}
             </div>
@@ -151,15 +141,17 @@ export function AcademicsPage(props: AcademicsPageProps) {
   const phone = useIsPhone()
   if (!phone) return <WidePage {...props} />
   const { title, titleHidden, sub, kind = 'root', back, action, secondary, menu, head, accessory, state, onRetry, errorTitle, className, children } = props
+  const root = kind === 'root'
   return (
     <MobilePageFrame
       chrome={kind}
       title={title}
       titleDisplay={titleHidden ? 'hidden' : 'large'}
-      subtitle={sub}
+      subtitle={root ? undefined : sub}
       back={back}
-      primaryAction={action}
-      secondaryAction={kind === 'pushed' ? secondary : undefined}
+      primaryAction={root ? undefined : action}
+      secondaryAction={root ? undefined : secondary}
+      barActions={barActions(kind, action, secondary) ?? undefined}
       trailing={menu}
       accessory={accessory}
       state={state}
@@ -167,6 +159,7 @@ export function AcademicsPage(props: AcademicsPageProps) {
       errorTitle={errorTitle}
       className={className}
     >
+      {root && sub && !titleHidden && <p className="m-0 -mt-3 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))]">{sub}</p>}
       {head}
       {children}
     </MobilePageFrame>

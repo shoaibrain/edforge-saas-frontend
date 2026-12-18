@@ -5,6 +5,9 @@ import {
   adMonthShort,
   bsMonthMatrix,
   bsMonthName,
+  minutesOf,
+  nepaliClock,
+  nepaliDayPart,
   nowPeriod,
   periodClock,
   periodClockLabel,
@@ -178,12 +181,31 @@ describe('names', () => {
     expect(periodClock('12:30')).toBe('12:30')
   })
 
-  it('names the day half in English and leaves Nepali on the school clock', () => {
+  it('names the day half in English and leads with the day part in Nepali (W-7)', () => {
     expect(periodClockLabel('06:55', 'en')).toBe('6:55 AM')
     expect(periodClockLabel('14:25', 'en')).toBe('2:25 PM')
     expect(periodClockLabel('12:00', 'en')).toBe('12:00 PM')
     expect(periodClockLabel('00:10', 'en-GB')).toBe('12:10 AM')
-    expect(periodClockLabel('14:25', 'ne')).toBe('2:25')
+    expect(periodClockLabel('10:00', 'ne')).toBe('बिहान १०:००')
+    expect(periodClockLabel('14:25', 'ne')).toBe('दिउँसो २:२५')
+    expect(periodClockLabel('14:25:00', 'ne-NP')).toBe('दिउँसो २:२५')
     expect(periodClockLabel('nope', 'en')).toBe('nope')
+    expect(periodClockLabel('nope', 'ne')).toBe('nope')
+  })
+
+  it('splits the Nepali day at 4 AM, noon, 5 PM and 8 PM', () => {
+    const at = (time: string) => nepaliClock(minutesOf(time))
+    expect(at('03:59')).toBe('राति ३:५९')
+    expect(at('04:00')).toBe('बिहान ४:००')
+    expect(at('11:59')).toBe('बिहान ११:५९')
+    expect(at('12:00')).toBe('दिउँसो १२:००')
+    expect(at('16:59')).toBe('दिउँसो ४:५९')
+    expect(at('17:00')).toBe('साँझ ५:००')
+    expect(at('19:59')).toBe('साँझ ७:५९')
+    expect(at('20:00')).toBe('राति ८:००')
+    expect(at('23:59')).toBe('राति ११:५९')
+    expect(at('00:00')).toBe('राति १२:००')
+    expect(at('24:00')).toBe('राति १२:००')
+    expect(nepaliDayPart(-1)).toBe('राति')
   })
 })
