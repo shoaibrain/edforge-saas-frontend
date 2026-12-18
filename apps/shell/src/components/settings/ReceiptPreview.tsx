@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { StatusBadge, initialsOf } from '@edforge/ui'
+import { StatusWord, initialsOf } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 
 export interface ReceiptPreviewProps {
@@ -71,7 +71,7 @@ export function ReceiptPreview({ name, tagline, details, logoUrl, accent, amount
       )}
     >
       <div className="flex items-center justify-between">
-        <StatusBadge tone="neutral">{t('parts.receipt.sample')}</StatusBadge>
+        <StatusWord tone="neutral" label={t('parts.receipt.sample')} />
         {date && <span className="text-xs text-[rgb(var(--text-tertiary))]">{date}</span>}
       </div>
       <div className="flex items-center gap-3">
@@ -80,7 +80,7 @@ export function ReceiptPreview({ name, tagline, details, logoUrl, accent, amount
         ) : (
           <span
             aria-hidden="true"
-            className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-[var(--receipt-accent)] text-sm font-bold text-[rgb(var(--action-primary-fg))]"
+            className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-[var(--receipt-accent)] text-sm font-bold text-[rgb(var(--on-tint))]"
           >
             {initialsOf(name)}
           </span>

@@ -18,9 +18,6 @@
     "dueDate": "Due Date",
     "issuedDate": "Issued Date",
     "noInvoices": "No invoices found",
-    "noInvoicesDescription": "There are no invoices for the selected period.",
-    "noOutstanding": "All caught up!",
-    "noOutstandingDescription": "There are no outstanding invoices at this time.",
     "issue": "Issue",
     "issueSuccess": "Invoice issued successfully",
     "issueFailed": "Failed to issue invoice",
@@ -54,8 +51,6 @@
   "invoiceDetail": {
     "backToInvoices": "Back to Invoices",
     "invoice": "Invoice",
-    "student": "Student: {{name}}",
-    "due": "Due: {{date}}",
     "actions": {
       "issueInvoice": "Issue Invoice",
       "sendReminder": "Send reminder",
@@ -77,11 +72,6 @@
       "empty": "No payments recorded on this invoice yet.",
       "recordFirst": "Record the first payment",
       "partOf": "of a {{total}} payment"
-    },
-    "metadata": {
-      "created": "Created: {{date}}",
-      "issued": "Issued: {{date}}",
-      "notes": "Notes: {{notes}}"
     },
     "banner": {
       "draftTitle": "This invoice is a draft.",
@@ -144,11 +134,8 @@
       }
     },
     "provenance": {
-      "title": "Billing provenance",
       "description": "Where each line on this invoice came from.",
       "source": {
-        "fee_structure": "Fee catalog",
-        "agreement": "Agreement",
         "custom": "Custom line"
       },
       "viaFeeStructure": "From fee structure {{name}}",
@@ -156,8 +143,6 @@
       "suppressed": "{{count}} catalog fee suppressed by this agreement",
       "suppressed_other": "{{count}} catalog fees suppressed by this agreement",
       "discountFromRule": "Discount {{amount}} from rule {{name}}",
-      "overrideBanner": "Fee structures were overridden for this invoice.",
-      "overrideDetail": "Agreement {{title}} bypassed at {{date}} by {{operator}}.",
       "empty": "No provenance recorded for this invoice.",
       "error": "Couldn't load billing provenance. Please try again.",
       "howCalculated": "How was this calculated?",
@@ -220,13 +205,8 @@
     "notConfigured": "Not Configured"
   },
   "flow": {
-    "confirmPayment": "Confirm Payment",
-    "confirmDescription": "You are about to pay {{amount}} via {{gateway}}",
-    "redirecting": "Redirecting to {{gateway}}...",
-    "redirectDescription": "You will be redirected to {{gateway}} to complete your payment",
     "verifying": "Verifying payment...",
     "verifyDescription": "Please wait while we verify your payment with {{gateway}}",
-    "processingPayment": "Processing payment...",
     "paymentSuccessful": "Payment Successful!",
     "paymentFailed": "Payment Failed",
     "paymentCancelled": "Payment Cancelled",
@@ -234,25 +214,18 @@
     "cancelledDescription": "You cancelled the payment. No amount was charged.",
     "tryAgain": "Try again",
     "returnToInvoices": "Return to Invoices",
-    "returnToPayments": "Return to Payments",
-    "sessionExpired": "Payment session has expired. Please try again.",
-    "paymentInProgress": "Payment in Progress",
-    "paymentInProgressDescription": "Complete your payment in the {{gateway}} tab that just opened. Click 'Check Status' once you're done.",
-    "checkStatus": "Check Status"
+    "returnToPayments": "Return to Payments"
   },
   "receipt": {
     "title": "Payment Receipt",
     "receiptNumber": "Receipt #",
     "transactionId": "Transaction ID",
-    "paymentDate": "Payment Date",
     "paymentMethod": "Payment Method",
     "paidBy": "Recorded By",
     "studentName": "Student",
     "studentNumber": "Student No.",
     "emisStudentId": "EMIS ID",
     "schoolName": "School",
-    "emailReceipt": "Email Receipt",
-    "taxInvoice": "Tax Invoice",
     "panNumber": "PAN",
     "vatNumber": "VAT Reg.",
     "taxableAmount": "Taxable Amount",
@@ -281,20 +254,16 @@
   },
   "billingSource": {
     "standard": "Standard",
-    "agreement": "Agreement",
-    "mixed": "Mixed"
+    "agreement": "Agreement"
   },
   "agreement": {
     "title": "Agreements",
     "description": "Family and multi-student billing agreements.",
     "overrideTitle": "Override active agreement",
     "overrideRequiresManage": "You need billing manage permission to override an active agreement.",
-    "overrideConfirm": "This student is covered by agreement {{title}}. Billing from the catalog will override it. Continue?",
     "overrideDescription": "An active agreement already covers this student for the requested fee types. Open the existing invoice, or override the agreement to bill from the fee catalog.",
     "overrideGenerate": "Override & generate",
     "overrideGenerating": "Overriding…",
-    "overrideSuccess": "Invoice generated with agreement overridden",
-    "overrideFailed": "Could not override the agreement",
     "viewExistingInvoice": "View existing invoice",
     "keepAgreement": "Keep agreement",
     "coveredFeeTypes": "Covered fee types",
@@ -305,7 +274,6 @@
     "create": "New agreement",
     "edit": "Edit agreement",
     "version": "Version {{version}}",
-    "versionHistory": "Version history",
     "payer": "Payer",
     "students": "Students",
     "effectivePeriod": "Effective {{from}} – {{to}}",
@@ -339,12 +307,10 @@
       "studentCount": "{{count}} student",
       "studentCount_other": "{{count}} students",
       "searchPlaceholder": "Search agreements…",
-      "loadedCount": "{{count}} loaded",
       "emptyDescription": "Create your first family-billing agreement to bundle billing across siblings.",
       "agreement": "Agreement",
       "term": "Term",
       "more": "+{{count}}",
-      "termCancelled": "Cancelled",
       "termDraft": "Not in force yet",
       "termEnded": "Ended",
       "neverBilled": "Never billed",
@@ -365,13 +331,7 @@
       "inForce": "In force today",
       "covering": "covering {{count}} student",
       "covering_other": "covering {{count}} students",
-      "agreedInForce": "Agreed in force",
-      "agreedSub": "for the current terms",
       "stillOwed": "Still owed",
-      "lateAgreements": "{{count}} agreement has late invoices",
-      "lateAgreements_other": "{{count}} agreements have late invoices",
-      "nothingLate": "Nothing late",
-      "draftsWaiting": "Drafts waiting",
       "none": "None",
       "draftsSub": "for a tenant admin to activate"
     },
@@ -380,7 +340,6 @@
       "terms": "Terms",
       "totalAmount": "Total amount",
       "allocation": "Allocation",
-      "perStudentLines": "Per-student lines",
       "student": "Student",
       "amount": "Amount",
       "feeType": "Fee type",
@@ -389,7 +348,6 @@
       "noStatusHistory": "No status changes recorded yet.",
       "transition": "{{from}} → {{to}}",
       "versions": "Versions",
-      "noVersions": "No prior versions.",
       "currentVersion": "Current",
       "error": {
         "forbidden": "You don't have permission to view this agreement.",
@@ -402,8 +360,6 @@
       "invoice": "Invoice",
       "issued": "Issued",
       "auditTrail": "Audit trail",
-      "noAuditTrail": "No audit entries recorded yet.",
-      "auditBy": "by {{actor}} · {{at}}",
       "termsHash": "Terms hash {{hash}}",
       "auditAction": {
         "created": "Created",
@@ -496,8 +452,6 @@
     "issueAnyway": "Issue anyway (override)",
     "issuingAnyway": "Issuing…",
     "issueAnywaySuccess": "Invoice issued with the agreement overridden",
-    "feePricedByAgreementInvoice": "This fee is already billed by agreement invoice {{invoice}}.",
-    "alreadyPricedNotice": "Covered fees already billed under the agreement were skipped.",
     "tenantAdminOnly": "Only a tenant admin can activate an agreement.",
     "termsVersion": "Terms v{{version}}",
     "invoiceTermsVersion": "Agreement terms v{{version}}",
@@ -610,27 +564,8 @@
     }
   },
   "feeStructure": {
-    "title": "Fee Structures",
-    "description": "Configure fee types and amounts for your school",
-    "addFee": "Add Fee Structure",
-    "editFee": "Edit Fee Structure",
-    "deleteFee": "Delete Fee Structure",
-    "deleteConfirmation": "Are you sure you want to delete this fee structure? This cannot be undone.",
-    "name": "Fee Name",
     "type": "Fee Type",
     "amount": "Amount",
-    "frequency": "Frequency",
-    "taxRate": "Tax Rate (%)",
-    "taxType": "Tax Type",
-    "gradeLevels": "Grade Levels",
-    "allGrades": "All Grades",
-    "effectiveFrom": "Effective From",
-    "effectiveTo": "Effective Until",
-    "noFeeStructures": "No fee structures configured",
-    "noFeeStructuresDescription": "Add your school's fee structures to start generating invoices.",
-    "created": "Fee structure created successfully",
-    "updated": "Fee structure updated successfully",
-    "deleted": "Fee structure deleted successfully",
     "types": {
       "tuition": "Tuition",
       "admission": "Admission",
@@ -643,28 +578,7 @@
       "miscellaneous": "Miscellaneous",
       "custom": "Custom",
       "other": "Other fees"
-    },
-    "frequencies": {
-      "one_time": "One-time",
-      "monthly": "Monthly",
-      "quarterly": "Quarterly",
-      "annual": "Annual"
     }
-  },
-  "gatewayConfig": {
-    "title": "Payment Gateways",
-    "description": "Configure payment gateways for your school",
-    "enable": "Enable",
-    "disable": "Disable",
-    "merchantCode": "Merchant Code",
-    "apiKey": "API Key",
-    "secretKey": "Secret Key",
-    "publicKey": "Public Key",
-    "saveConfig": "Save Configuration",
-    "testPayment": "Test Payment",
-    "testPaymentDescription": "Make a NPR 1 test transaction to verify the configuration",
-    "saved": "Gateway configuration saved successfully",
-    "credentialsMasked": "Credentials are masked for security"
   },
   "paymentsList": {
     "title": "Payments",
@@ -784,14 +698,6 @@
   },
   "asyncJobs": {
     "common": {
-      "closeDrawer": "Close drawer",
-      "starting": "Starting...",
-      "channel": "Channel",
-      "optional": "(optional)",
-      "unknownStudent": "Unknown student",
-      "recipients": "Recipients ({{count}})",
-      "willSkip": "Will skip ({{count}})",
-      "balance": "balance {{amount}}",
       "selected": {
         "accounts": "{{count}} account selected",
         "accounts_other": "{{count}} accounts selected",
@@ -800,70 +706,8 @@
         "invoices": "{{count}} invoice selected",
         "invoices_other": "{{count}} invoices selected"
       },
-      "channels": {
-        "email": "Email",
-        "sms": "SMS",
-        "both": "Both"
-      },
       "cancel": "Cancel",
       "close": "Close"
-    },
-    "statements": {
-      "title": "Send statements",
-      "progress": "Sending statements",
-      "description": "Each guardian on file receives the current balance and recent ledger activity as a PDF attachment. Delivered by email only.",
-      "send": "Send {{count}}",
-      "jobFailed": "Send-statements job failed.",
-      "failedToStart": "Failed to start send-statements job."
-    },
-    "receipts": {
-      "title": "Send receipts",
-      "progress": "Sending receipts",
-      "willSend": "Will send ({{count}})",
-      "noneEligible": "None of the selected payments are eligible - receipts require a completed payment with a receipt number.",
-      "send": "Send {{count}}",
-      "jobFailed": "Send-receipts job failed.",
-      "failedToStart": "Failed to start send-receipts job."
-    },
-    "reminders": {
-      "title": "Send reminders",
-      "progress": "Sending reminders",
-      "customNote": "Custom note",
-      "customNotePlaceholder": "e.g. Friendly reminder - please settle before term-end.",
-      "willRemind": "Will remind ({{count}})",
-      "noneEligible": "Nothing is owed on the selected invoices.",
-      "send": "Send {{count}}",
-      "jobFailed": "Send-reminders job failed.",
-      "failedToStart": "Failed to start send-reminders job."
-    },
-    "adjustments": {
-      "title": "Adjust balance",
-      "progress": "Posting ledger entries",
-      "warning": "The same adjustment is written against every selected account's ledger. Use the override toggle to skip the sign-threshold guard, for example crediting an already-surplus account.",
-      "type": "Type",
-      "types": {
-        "debit": "Debit (increase owed)",
-        "credit": "Credit (reduce owed)"
-      },
-      "amount": "Amount",
-      "effectiveDate": "Effective date",
-      "reason": "Reason",
-      "reasonPlaceholder": "e.g. Scholarship credit applied at start of term",
-      "override": "Override sign-threshold guard - apply even for accounts where the adjustment crosses a balance sign boundary.",
-      "apply": "Apply to {{count}}",
-      "jobFailed": "Adjust-balance job failed.",
-      "failedToStart": "Failed to start adjust-balance job."
-    },
-    "voidPayments": {
-      "title": "Void receipts",
-      "warning": "Voiding reverses the ledger entry on each payment and restores the amount due on the linked invoice. Each row is a separate request and a failure on one row does not undo the others.",
-      "reason": "Reason for voiding",
-      "reasonPlaceholder": "e.g. Duplicate payment, data entry error",
-      "reasonHelp": "The same reason is recorded against every voided payment.",
-      "willVoid": "Will void ({{count}})",
-      "noneEligible": "None of the selected payments are eligible to void.",
-      "voiding": "Voiding...",
-      "apply": "Void {{count}}"
     },
     "pdfExport": {
       "title": "Bulk PDF export",
@@ -1075,16 +919,7 @@
         "endYes": "Stop"
       }
     },
-    "title": "Student Account",
-    "pageTitle": "Student accounts",
-    "description": "View student billing accounts, invoices, payments, and ledger history.",
     "selectSchool": "Select a school to view student accounts.",
-    "balance": "Owed",
-    "totalPaid": "Total Paid",
-    "lastPayment": "Last Payment",
-    "noTransactions": "No transactions yet",
-    "never": "Never",
-    "searchPlaceholder": "Search by student name...",
     "statement": {
       "from": "From",
       "to": "To",
@@ -1097,7 +932,6 @@
       "opened": "Opened {{date}}",
       "grade": "Grade {{grade}}",
       "studentProfile": "Student profile",
-      "recordPayment": "Take a payment",
       "moreActions": "More actions",
       "copyLink": "Copy link",
       "linkCopied": "Link copied",
@@ -1339,10 +1173,7 @@
     "receiptForbidden": "You don't have permission to view this receipt."
   },
   "headerZone": {
-    "region": "Needs you",
     "selection": {
-      "aria": "Selection actions",
-      "selected": "{{count}} selected",
       "selectAll": "Select all {{count}}",
       "clear": "Clear selection"
     }
@@ -1657,10 +1488,6 @@
     "previousBalanceAsOf": "Previous dues · as of {{date}}",
     "previousBalances": "Previous dues of {{count}} child",
     "previousBalances_other": "Previous dues of {{count}} children"
-  },
-  "serverSearch": {
-    "partial": "Showing matches from the records searched so far; more may exist.",
-    "continue": "Continue searching"
   },
   "dates": {
     "outsideBsRange": "BS: outside the supported calendar range"

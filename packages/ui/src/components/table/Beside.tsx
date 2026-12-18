@@ -83,10 +83,10 @@ export function TableBeside({ kind, side, pushed, children, className }: TableBe
               'min-w-0',
               beside
                 ? cn(
-                    'sticky max-h-[calc(100dvh-var(--ef-table-top,0px)-var(--ef-table-bar-h,60px)-24px)] overflow-y-auto overscroll-contain rounded-2xl',
+                    'sticky max-h-[calc(100dvh-var(--ef-table-top,var(--ef-bar-h,0px))-var(--ef-table-bar-h,60px)-24px)] overflow-y-auto overscroll-contain rounded-2xl',
                     kind === 'quick'
-                      ? 'top-[calc(var(--ef-table-top,0px)+var(--ef-table-bar-h,60px)+8px)]'
-                      : 'top-[calc(var(--ef-table-top,0px)+var(--ef-table-bar-h,60px)+12px)]',
+                      ? 'top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+8px)]'
+                      : 'top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+12px)]',
                   )
                 : 'order-first',
             )}

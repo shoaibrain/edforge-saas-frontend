@@ -35,8 +35,8 @@ export function hoursText(start: string | null, end: string | null, language: st
 }
 
 export const SHIFT_TONE = {
-  early: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  day: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  early: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  day: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
 } as const
 
 export function ShiftIcon({ shift, size = 24, className }: { shift: Shift; size?: 20 | 24 | 26; className?: string }) {
