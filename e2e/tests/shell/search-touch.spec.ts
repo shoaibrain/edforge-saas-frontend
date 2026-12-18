@@ -53,10 +53,13 @@ for (const role of ['Parent', 'Student'] as const) {
 
     test('never reads other people’s records', async ({ page }) => {
       const reads: string[] = []
+      await page.goto('/home')
+      // A student's page reads their own record once for their picture (FS-10), scoped
+      // to them by the server; count only what happens once search is in use.
+      await page.waitForLoadState('networkidle')
       page.on('request', (r: Request) => {
         if (RECORD_READ.test(new URL(r.url()).pathname + new URL(r.url()).search)) reads.push(r.url())
       })
-      await page.goto('/home')
       await page.getByRole('button', { name: /^Search/ }).first().click()
       const field = page.getByRole('combobox', { name: 'Search' })
       await expect(field).toBeFocused()

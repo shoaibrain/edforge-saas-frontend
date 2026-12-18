@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import {
   normalizeLocaleCode,
   useTranslation,
@@ -7,7 +7,7 @@ import {
 import enAcademics from '@edforge/i18n/locales/en/academics.json'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { isIsoDay, localDigits } from '@edforge/date-utils'
-import { useIsPhone, type DataTableExportFormat, type DataTableLabels } from '@edforge/ui'
+import { useIsPhone } from '@edforge/ui'
 import type { AttendanceStatus } from '../services/academics.service'
 
 const DATE_FALLBACK = '—'
@@ -163,47 +163,10 @@ export function useAcademicsI18n() {
     [t],
   )
 
-  const dataTableLabels = useMemo<DataTableLabels>(
-    () => ({
-      errorTitle: t('dataTable.errorTitle'),
-      errorDescription: t('dataTable.errorDescription'),
-      retry: t('dataTable.retry'),
-      clearSearch: t('dataTable.clearSearch'),
-      clearFilters: t('dataTable.clearFilters'),
-      clearActiveFilters: (count) => t('dataTable.clearActiveFilters', { count }),
-      clearSelection: t('dataTable.clearSelection'),
-      selectedRows: (count) => t('dataTable.selectedRows', { count }),
-      paginationShowing: (start, end, total) =>
-        t('dataTable.paginationShowing', { start, end, total }),
-      rowsPerPage: (size) => t('dataTable.rowsPerPage', { size }),
-      previousPage: t('dataTable.previousPage'),
-      nextPage: t('dataTable.nextPage'),
-      loadingPage: t('dataTable.loadingPage'),
-      rowDensity: t('dataTable.rowDensity'),
-      comfortableDensity: t('dataTable.comfortableDensity'),
-      comfortableDensityTitle: t('dataTable.comfortableDensityTitle'),
-      compactDensity: t('dataTable.compactDensity'),
-      compactDensityTitle: t('dataTable.compactDensityTitle'),
-      viewOptions: t('dataTable.viewOptions'),
-      toggleColumns: t('dataTable.toggleColumns'),
-      moreFilters: t('dataTable.moreFilters'),
-      export: t('dataTable.export'),
-      exportFormat: (format: DataTableExportFormat) =>
-        t(`dataTable.exportFormats.${format}`),
-      xlsxUnavailable: t('dataTable.xlsxUnavailable'),
-      filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
-      clearFilter: t('dataTable.clearFilter'),
-      partialSearch: t('dataTable.partialSearch'),
-      continueSearching: t('dataTable.continueSearching'),
-    }),
-    [t],
-  )
-
   return {
     t,
     i18n,
     locale,
-    dataTableLabels,
     formatNumber,
     formatCount,
     formatDate,

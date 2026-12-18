@@ -14,7 +14,7 @@ import {
   GuidedFormLayout,
   LockedValue,
   OptionCardGroup,
-  StatusBadge,
+  StatusWord,
   SummaryRail,
   SummaryRecord,
   type CheckItem,
@@ -52,7 +52,7 @@ export function GradeForm({ data, draft, yearName, canAddClassroom, onCancel }: 
       </button>
       <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
         {title}
-        {yearName && <StatusBadge tone="neutral">{yearName}</StatusBadge>}
+        {yearName && <StatusWord tone="neutral" label={yearName} />}
       </h1>
       <p className="mt-1 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{draft.adding ? k('form.addLede') : k('form.editLede')}</p>
 
@@ -146,7 +146,7 @@ export function GradeForm({ data, draft, yearName, canAddClassroom, onCancel }: 
                   search={newClassroomSearch(draft.code) as never}
                   aria-label={k('form.addClassroomLabel', { name: draft.shownName || k('form.thisGrade') })}
                   className={cn(
-                    'inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[rgb(var(--crayon-teal-soft))] px-3 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[rgb(var(--tint-soft))] px-3 text-sm font-semibold text-[rgb(var(--tint-ink))]',
                     focusRing,
                   )}
                 >
@@ -232,7 +232,7 @@ function Rail({ data, draft, yearName, onCancel }: GradeFormProps) {
       hero={
         <span
           aria-hidden="true"
-          className="grid h-15 w-15 flex-none place-items-center rounded-2xl bg-[linear-gradient(135deg,rgb(var(--crayon-red)),rgb(var(--crayon-red-ink)))] text-[rgb(var(--text-inverted))] shadow-[0_6px_16px_rgb(var(--crayon-red)/0.35)]"
+          className="grid h-15 w-15 flex-none place-items-center rounded-2xl bg-[linear-gradient(135deg,rgb(var(--action-danger-bg)),rgb(var(--state-danger-fg)))] text-[rgb(var(--text-inverted))] shadow-[0_6px_16px_rgb(var(--action-danger-bg)/0.35)]"
         >
           <Blocks className="h-8 w-8" strokeWidth={2} />
         </span>
@@ -242,8 +242,8 @@ function Rail({ data, draft, yearName, onCancel }: GradeFormProps) {
       preview={
         <>
           <span className="flex flex-wrap gap-1.5">
-            {draft.code && <StatusBadge tone="neutral">{draft.code}</StatusBadge>}
-            {shift && <StatusBadge tone="neutral">{shift.name}</StatusBadge>}
+            {draft.code && <StatusWord tone="neutral" label={draft.code} />}
+            {shift && <StatusWord tone="neutral" label={shift.name} />}
           </span>
           {shift && (
             <IconRow icon={early ? <Sunrise className="h-4 w-4" /> : <Sun className="h-4 w-4" />} tone={early ? SHIFT_TONE.early : SHIFT_TONE.day}>

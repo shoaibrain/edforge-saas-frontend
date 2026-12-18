@@ -10,13 +10,8 @@
  *   `{ all: true, except }` to send to the server.
  * - The phone selects only in selection mode (`phone`); otherwise nothing
  *   selects and the count stays 0.
- *
- * Feeds `DataTable`'s `rowSelection` / `onRowSelectionChange`, with
- * `getRowId` returning the same ids as `pageIds`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { OnChangeFn, RowSelectionState } from '@tanstack/react-table'
-import { useTranslation } from 'react-i18next'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 
 /** What a bulk action applies to. */
@@ -58,8 +53,6 @@ export interface ListSelection {
   togglePage: (on?: boolean) => void
   selectAll: () => void
   clear: () => void
-  rowSelection: RowSelectionState
-  onRowSelectionChange: OnChangeFn<RowSelectionState>
 }
 
 interface State {
@@ -142,21 +135,6 @@ export function useListSelection({
     else if (total != null) setState({ all: true, ids: new Set() })
   }, [enabled, allIds, total])
 
-  const rowSelection = useMemo<RowSelectionState>(() => {
-    const out: RowSelectionState = {}
-    for (const id of pageIds) if (isSelected(id)) out[id] = true
-    return out
-  }, [pageIds, isSelected])
-
-  const onRowSelectionChange = useCallback<OnChangeFn<RowSelectionState>>(
-    (updater) => {
-      if (!enabled) return
-      const next = typeof updater === 'function' ? updater(rowSelection) : updater
-      setState((s) => setMany(s, pageIds.map((id) => [id, !!next[id]])))
-    },
-    [enabled, rowSelection, pageIds],
-  )
-
   const scope = useMemo<ListSelectionScope>(
     () =>
       all
@@ -177,29 +155,5 @@ export function useListSelection({
     togglePage,
     selectAll,
     clear,
-    rowSelection,
-    onRowSelectionChange,
   }
-}
-
-export interface SelectionCheckboxLabels {
-  /** The header checkbox. */
-  page: string
-  /** A row's checkbox, named after the row ("Select Manisha Sherpa"). */
-  row: (name?: string) => string
-}
-
-/** The checkbox names from `common.selection` (en / ne). */
-export function useSelectionLabels(): SelectionCheckboxLabels {
-  const { t } = useTranslation('common')
-  return useMemo(
-    () => ({
-      page: t('selection.page', { defaultValue: 'Select the rows on this page' }),
-      row: (name?: string) =>
-        name
-          ? t('selection.row', { name, defaultValue: `Select ${name}` })
-          : t('selection.rowPlain', { defaultValue: 'Select row' }),
-    }),
-    [t],
-  )
 }

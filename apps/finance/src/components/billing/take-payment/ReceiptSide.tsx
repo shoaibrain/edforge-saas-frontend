@@ -38,9 +38,9 @@ export interface ReceiptPaperProps {
 export function ReceiptPaper(p: ReceiptPaperProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.counter.paper.${key}`, o)
-  const muted = /* allow-hardcoded-color: ink on the white paper */ 'text-black/70'
+  const muted = /* allow-hardcoded-color, guardrail-allow style/colour-literal: ink on the white paper */ 'text-black/70'
   return (
-    <div aria-label={k('label')} role="group" className={/* allow-hardcoded-color: printed paper, white in both themes */ 'rounded-lg bg-white px-7 pb-6 pt-7 text-phone-footnote leading-4.75 text-black/85 shadow-md'}>
+    <div aria-label={k('label')} role="group" className={/* allow-hardcoded-color, guardrail-allow style/colour-literal: printed paper, white in both themes */ 'rounded-lg bg-white px-7 pb-6 pt-7 text-phone-footnote leading-4.75 text-black/85 shadow-md'}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={muted}>{k('receipt')}</p>
@@ -65,7 +65,7 @@ export function ReceiptPaper(p: ReceiptPaperProps) {
         {p.grade ? `, ${p.grade}` : ''}
       </p>
       {p.lines.map((l) => (
-        <div key={l.key} className={/* allow-hardcoded-color: rule on the white paper */ 'flex justify-between gap-3 border-b border-black/10 py-1.75 tabular-nums'}>
+        <div key={l.key} className={/* allow-hardcoded-color, guardrail-allow style/colour-literal: rule on the white paper */ 'flex justify-between gap-3 border-b border-black/10 py-1.75 tabular-nums'}>
           <span>{l.label}</span>
           <span>{p.money(l.amount)}</span>
         </div>
