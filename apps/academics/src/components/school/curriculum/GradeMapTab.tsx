@@ -49,9 +49,9 @@ const FOCUS: { key: GradeFocus; tone: 'red' | 'orange' | 'gold' }[] = [
 
 const DOT = 'inline-grid h-7 min-w-7 place-items-center rounded-lg px-1.5 text-xs font-bold tabular-nums'
 const CELL: Record<'on' | 'two' | 'miss' | 'none', string> = {
-  on: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  two: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  miss: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))] ring-1 ring-[rgb(var(--crayon-orange)/0.5)]',
+  on: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  two: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  miss: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] ring-1 ring-[rgb(var(--state-warning-mark)/0.5)]',
   none: 'text-[rgb(var(--text-tertiary))]',
 }
 
@@ -183,7 +183,7 @@ export function GradeMapTab() {
       </PulseBand>
 
       {doubleCountsPrePrimary(schoolGrades, archetype) && (
-        <p role="note" className="rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-violet-ink))]">
+        <p role="note" className="rounded-xl bg-[rgb(var(--area-academics-soft))] px-4 py-2.5 text-sm text-[rgb(var(--area-academics-ink))]">
           <b>{t('school.curriculum.map.bothTitle')}</b> {t('school.curriculum.map.bothBody')}
         </p>
       )}
@@ -239,7 +239,7 @@ export function GradeMapTab() {
                 </thead>
                 {bands.map((g) => (
                   <tbody key={g.band ?? 'other'}>
-                    <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)]">
+                    <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--area-academics-soft)/0.3)]">
                       <th scope="colgroup" colSpan={SUBJECT_COLUMNS.length + (hasStudents ? 3 : 2)} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                         {g.band ? t(`school.curriculum.band.${g.band}`) : t('school.curriculum.noBand')} <span className="font-medium text-[rgb(var(--text-tertiary))]">· {g.rows.length}</span>
                       </th>
@@ -248,7 +248,7 @@ export function GradeMapTab() {
                       const line = reportingLine(r.code, archetype)
                       const isOpen = open?.code === r.code
                       return (
-                        <tr key={r.code} className={cn('border-t border-[rgb(var(--border-secondary))]', isOpen && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+                        <tr key={r.code} className={cn('border-t border-[rgb(var(--border-secondary))]', isOpen && 'bg-[rgb(var(--area-academics-soft)/0.5)]')}>
                           <th scope="row" className="px-4 py-2 text-left font-normal">
                             <button
                               type="button"
@@ -258,7 +258,7 @@ export function GradeMapTab() {
                               onClick={() => setSearch({ grade: isOpen ? undefined : r.code })}
                               className="flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
                             >
-                              <span className="inline-grid h-8 min-w-10 place-items-center rounded-lg bg-[rgb(var(--crayon-violet-soft))] px-1.5 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">{r.code}</span>
+                              <span className="inline-grid h-8 min-w-10 place-items-center rounded-lg bg-[rgb(var(--area-academics-soft))] px-1.5 text-xs font-bold text-[rgb(var(--area-academics-ink))]">{r.code}</span>
                               <span className="flex flex-col">
                                 <b className="font-semibold text-[rgb(var(--text-primary))]">{gradeName(r.code, t)}</b>
                                 {line && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t(`school.curriculum.map.line.${line}`)}</span>}
@@ -337,7 +337,7 @@ function GradePanel({
       className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg xl:max-h-[calc(100vh-var(--shell-topbar-h,4rem)-3rem)] xl:overflow-y-auto"
     >
       <div className="flex items-start gap-3.5 border-b border-[rgb(var(--border-secondary))] px-5 pb-4 pt-5">
-        <span className="grid h-12 min-w-12 flex-none place-items-center rounded-2xl bg-[rgb(var(--crayon-violet-soft))] px-2 text-base font-bold text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
+        <span className="grid h-12 min-w-12 flex-none place-items-center rounded-2xl bg-[rgb(var(--area-academics-soft))] px-2 text-base font-bold text-[rgb(var(--area-academics-ink))]" aria-hidden="true">
           {row.code}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -357,7 +357,7 @@ function GradePanel({
       </div>
       {(row.noCourse || row.missing.length > 0) && (
         <div className="border-b border-[rgb(var(--border-secondary))] px-5 py-4">
-          <p className="rounded-xl bg-[rgb(var(--crayon-orange-soft))] px-3.5 py-2.5 text-sm text-[rgb(var(--crayon-orange-ink))]">
+          <p className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3.5 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
             <b>
               {row.noCourse
                 ? t('school.curriculum.map.noCourseFor', { grade: gradeName(row.code, t) })

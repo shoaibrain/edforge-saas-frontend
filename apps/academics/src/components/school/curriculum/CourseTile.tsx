@@ -27,7 +27,7 @@ export function CourseTile({ facts, usage, t }: { facts: CourseFacts; usage: Cou
       aria-label={name}
       className={cn(
         'flex min-w-0 flex-col gap-2.5 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4',
-        'transition-shadow hover:border-[rgb(var(--crayon-violet))] hover:shadow-md',
+        'transition-shadow hover:border-[rgb(var(--area-academics-mark))] hover:shadow-md',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
         c.isActive === false && 'opacity-70',
       )}
