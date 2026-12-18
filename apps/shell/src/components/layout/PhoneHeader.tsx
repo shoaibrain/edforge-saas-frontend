@@ -116,8 +116,8 @@ function SectionMenu() {
 }
 
 /**
- * A root page's title, its h1. Upright it is the lean large title alone (#756
- * §3.2: 28 / 34, 700, −0.02em), which wraps; the dock is the module's
+ * A root page's title, its h1. Upright it is the large title alone (T-2:
+ * Anek 30 / 36, 650), which wraps; the dock is the module's
  * navigation (SH-4). On its side, a module's section root opens the section
  * sheet from it.
  */
@@ -126,7 +126,7 @@ function LargeRootTitle({ title }: { title: string }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useShellScrollPart('title', ref)
   return (
-    <h1 ref={ref} className="m-0 min-w-0 break-words text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+    <h1 ref={ref} className="large-title m-0 min-w-0 break-words text-[rgb(var(--text-primary))]">
       {title}
     </h1>
   )
@@ -139,10 +139,10 @@ function RootTitle({ title, compact }: { title: string; compact: boolean }) {
 
   if (!compact) return <LargeRootTitle title={title} />
   if (!sections) {
-    return <h1 className="m-0 min-w-0 truncate text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
+    return <h1 className="m-0 min-w-0 truncate font-sans text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
   }
   return (
-    <h1 aria-label={title} className="m-0 min-w-0">
+    <h1 aria-label={title} className="m-0 min-w-0 font-sans">
       <button
         type="button"
         aria-haspopup="dialog"

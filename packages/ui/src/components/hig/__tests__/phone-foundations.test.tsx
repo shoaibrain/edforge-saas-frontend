@@ -93,7 +93,7 @@ const bar = (container: HTMLElement) => container.querySelector('[data-compact-b
 // ---------------------------------------------------------------------------
 
 describe('MobilePageFrame, upright (#756 §5)', () => {
-  it('draws the root title at 28 / 34, 700, −0.02em, with padding 0 16 8', () => {
+  it('draws the root title as the large title (Anek 30 / 36, 650), with padding 0 16 8', () => {
     render(
       <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students">
@@ -102,7 +102,7 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
       </main>,
     )
     const title = screen.getByRole('heading', { level: 1, name: 'Students' })
-    expect(title).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(title).toHaveClass('large-title')
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
   })
 
@@ -153,7 +153,7 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(compact).not.toHaveClass('-mb-[calc(var(--safe-top)+44px)]')
 
     const title = screen.getByRole('heading', { level: 1, name: 'Class 7 B' })
-    expect(title).toHaveClass('text-phone-title2', 'leading-8', 'font-bold')
+    expect(title).toHaveClass('ef-display', 'text-phone-title2', 'leading-8')
     const line = screen.getByText('Grade 7 · you teach Science')
     expect(line).toHaveClass('text-phone-footnote', 'font-semibold')
     expect(line.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -497,7 +497,7 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Attendance' })).toHaveClass('text-phone-subhead', 'font-semibold', 'text-inherit')
     const figure = screen.getByText('92% present')
     expect(figure.tagName).toBe('P')
-    expect(figure).toHaveClass('text-phone-figure', 'leading-9.5', 'font-bold', 'tabular-nums')
+    expect(figure).toHaveClass('ef-display', 'text-phone-figure', 'leading-9.5', 'tabular-nums')
     const card = figure.closest('section')!
     expect(card).toHaveClass('w-70', 'h-53', 'rounded-[26px]', 'px-4', 'pt-4', 'pb-3.5', 'snap-start', 'bg-[image:var(--brand-gradient)]', 'text-[rgb(var(--text-on-accent))]')
     // White like the figure, at 4.5:1 on every stop of the gradient (spec §9, F8).
