@@ -8,6 +8,7 @@ import { useMemo } from 'react'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { usePeopleRoster, useSchoolClosed, useSchoolConfig, useStaffAttendance, useStaffCantSignIn } from '../../hooks/usePeopleData'
 import { awayPeople, buildRegister, inToday, weekLeave } from '../../lib/people'
 
@@ -15,6 +16,7 @@ export function usePeopleOverview() {
   const schoolId = useActiveSchoolId()
   const isLead = useIsSchoolLead(schoolId)
   const isAdmin = useIsTenantAdmin()
+  const { canAddStaff, canDecideLeave } = useStaffRights(schoolId)
   // A phone never pages through the user accounts: its Can't sign in is the
   // staff summary the dock's Staff badge reads, under the same query key.
   const isPhone = useIsPhone()
@@ -38,6 +40,10 @@ export function usePeopleOverview() {
     schoolId,
     isLead,
     isAdmin,
+    /** create:staff at the school (Principal or a TenantAdmin). */
+    canAddStaff,
+    /** manage:staff: decides leave, so the band's Leave to decide is theirs. */
+    canDecideLeave,
     leaveKnown,
     closed,
     loginsKnown,

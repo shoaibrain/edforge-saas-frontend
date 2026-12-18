@@ -43,6 +43,7 @@ import {
   type FilterSheetSection,
   type FilterValue,
 } from '..'
+import { shellScroll } from '../../../hooks/useShellScroll'
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -53,25 +54,34 @@ beforeEach(() => setPhone())
 afterEach(async () => {
   resetViewport()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 
-/** A scroll container around the frame; `scrollTo(y)` moves the frame's top y px above it. */
+const box = (top: number, height: number, width = 375) => ({ top, bottom: top + height, left: 0, right: width, width, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+
+/**
+ * The shell's content pane around the frame, laid out as on a 375 × 812
+ * phone: the bar stuck at the top (44 tall) and the large title 8 to 42 down
+ * the content. `scrollTo(y)` scrolls the pane and runs the scroll owner's frame.
+ */
 function scroller() {
   let y = 0
   const real = HTMLElement.prototype.getBoundingClientRect
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    if (this.hasAttribute('data-frame-top')) return { top: -y, bottom: -y, left: 0, right: 0, width: 0, height: 0, x: 0, y: -y, toJSON: () => ({}) } as DOMRect
-    if (this.dataset.testid === 'pane') return { top: 0, bottom: 812, left: 0, right: 375, width: 375, height: 812, x: 0, y: 0, toJSON: () => ({}) } as DOMRect
+    if (this.id === 'main-content') return box(0, 812)
+    if (this.hasAttribute('data-compact-bar')) return box(0, 44)
+    if (this.tagName === 'H1') return box(8 - y, 34, 343)
     return real.call(this)
   })
   return {
     scrollTo: (next: number) =>
       act(() => {
         y = next
-        const pane = screen.getByTestId('pane')
+        const pane = document.getElementById('main-content')!
         pane.scrollTop = next
         pane.dispatchEvent(new Event('scroll'))
+        shellScroll.flush()
       }),
   }
 }
@@ -83,61 +93,67 @@ const bar = (container: HTMLElement) => container.querySelector('[data-compact-b
 // ---------------------------------------------------------------------------
 
 describe('MobilePageFrame, upright (#756 §5)', () => {
-  it('draws the root title at 28 / 34, 700, −0.02em, with padding 0 16 8', () => {
+  it('draws the root title as the large title (Anek 30 / 36, 650), with padding 0 16 8', () => {
     render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students">
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const title = screen.getByRole('heading', { level: 1, name: 'Students' })
-    expect(title).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(title).toHaveClass('large-title')
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
   })
 
-  it('keeps the compact bar transparent at rest and fills it with glass, the hairline and the title past 28 (D3)', () => {
+  it('keeps the compact bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
     const { scrollTo } = scroller()
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students">
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const compact = bar(container)
-    expect(compact).toHaveClass('sticky', 'top-0', 'h-[calc(var(--safe-top)+44px)]', '-mb-[calc(var(--safe-top)+44px)]')
-    expect(compact).not.toHaveClass('ef-glass')
+    expect(compact).toHaveClass('ef-bar', 'sticky', 'top-0', 'h-[calc(var(--safe-top)+44px)]', '-mb-[calc(var(--safe-top)+44px)]')
+    expect(compact.className).not.toMatch(/ef-glass/)
     expect(within(compact).getByText('Students')).toHaveClass('opacity-0', 'text-phone-body', 'font-semibold', 'text-center')
 
-    scrollTo(28)
+    scrollTo(14)
+    expect(compact.style.getPropertyValue('--edge')).toBe('0.500')
     expect(compact).toHaveAttribute('data-collapsed', 'false')
-    scrollTo(29)
+    // The title's bottom (42) is under the bar's (44) from the first pixels; the bar waits for 16.
+    scrollTo(16)
+    expect(compact).toHaveAttribute('data-collapsed', 'false')
+    scrollTo(17)
     expect(compact).toHaveAttribute('data-collapsed', 'true')
-    expect(compact).toHaveClass('ef-glass', 'ef-glass-hairline', 'duration-200', 'motion-reduce:transition-none')
     expect(within(compact).getByText('Students')).toHaveClass('opacity-100')
+    scrollTo(40)
+    expect(compact.style.getPropertyValue('--edge')).toBe('1.000')
 
     scrollTo(0)
-    expect(compact).not.toHaveClass('ef-glass')
+    expect(compact).toHaveAttribute('data-collapsed', 'false')
+    expect(compact.style.getPropertyValue('--edge')).toBe('0.000')
   })
 
   it('a pushed screen has "‹ {previous}" in the bar from the first frame, and its title and line below the bar (D7)', () => {
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Class 7 B" subtitle="Grade 7 · you teach Science" back={{ label: 'Classes', href: '/academics/classrooms' }}>
           <p>rows</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const compact = bar(container)
     const back = within(compact).getByRole('link', { name: 'Classes' })
     expect(back).toHaveAttribute('href', '/academics/classrooms')
-    expect(back).toHaveClass('h-11', 'text-phone-body', 'text-[rgb(var(--tint))]')
+    expect(back).toHaveClass('h-11', 'text-phone-body', 'text-[rgb(var(--tint-ink))]')
     expect(back.querySelector('svg')).toHaveClass('h-5.5', 'w-5.5')
     expect(compact).not.toHaveClass('-mb-[calc(var(--safe-top)+44px)]')
 
     const title = screen.getByRole('heading', { level: 1, name: 'Class 7 B' })
-    expect(title).toHaveClass('text-phone-title2', 'leading-8', 'font-bold')
+    expect(title).toHaveClass('ef-display', 'text-phone-title2', 'leading-8')
     const line = screen.getByText('Grade 7 · you teach Science')
     expect(line).toHaveClass('text-phone-footnote', 'font-semibold')
     expect(line.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -188,23 +204,17 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(getPhoneChrome()?.primaryAction).toBeUndefined()
   })
 
-  it('the stuck toolbar carries the glass and the hairline, 6 above and 8 below, and the bar drops its hairline (L4)', () => {
-    const { scrollTo } = scroller()
+  it('the toolbar sticks under the bar on the page ground, with no fill of its own, so it can join the bar’s glass (L4)', () => {
     const { container } = render(
-      <div data-testid="pane" style={{ overflowY: 'auto' }}>
+      <main id="main-content" style={{ overflowY: 'auto' }}>
         <MobilePageFrame title="Students" accessory={<input aria-label="Search students" />}>
           <p>list</p>
         </MobilePageFrame>
-      </div>,
+      </main>,
     )
     const toolbar = container.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveClass('sticky', 'top-[calc(var(--safe-top)+44px)]')
-    expect(toolbar).not.toHaveClass('ef-glass')
-    scrollTo(200)
-    expect(toolbar).toHaveAttribute('data-stuck', 'true')
-    expect(toolbar).toHaveClass('ef-glass', 'ef-glass-hairline', 'pt-1.5', 'pb-2')
-    expect(bar(container)).toHaveClass('ef-glass')
-    expect(bar(container)).not.toHaveClass('ef-glass-hairline')
+    expect(toolbar).toHaveClass('sticky', 'top-[calc(var(--safe-top)+44px)]', 'z-20')
+    expect(toolbar.className).not.toMatch(/\bbg-|ef-glass/)
   })
 
   it('a phone on its side keeps the 44px back row and no glass bar (§6.8)', () => {
@@ -487,7 +497,7 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Attendance' })).toHaveClass('text-phone-subhead', 'font-semibold', 'text-inherit')
     const figure = screen.getByText('92% present')
     expect(figure.tagName).toBe('P')
-    expect(figure).toHaveClass('text-phone-figure', 'leading-9.5', 'font-bold', 'tabular-nums')
+    expect(figure).toHaveClass('ef-display', 'text-phone-figure', 'leading-9.5', 'tabular-nums')
     const card = figure.closest('section')!
     expect(card).toHaveClass('w-70', 'h-53', 'rounded-[26px]', 'px-4', 'pt-4', 'pb-3.5', 'snap-start', 'bg-[image:var(--brand-gradient)]', 'text-[rgb(var(--text-on-accent))]')
     // White like the figure, at 4.5:1 on every stop of the gradient (spec §9, F8).
@@ -513,6 +523,19 @@ describe('Today card variants (#756 §6.1, T1)', () => {
   })
 
   it('the row snaps to start and its page dots follow the card in view', () => {
+    const observed = { callback: (() => {}) as IntersectionObserverCallback, targets: [] as Element[] }
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          observed.callback = cb
+        }
+        observe(el: Element) {
+          observed.targets.push(el)
+        }
+        disconnect() {}
+      },
+    )
     render(
       <TodayCardRow label="Today">
         <TodayCard variant="brand" title="92% present" />
@@ -525,10 +548,14 @@ describe('Today card variants (#756 §6.1, T1)', () => {
     const dots = () => Array.from(row.parentElement!.querySelectorAll('[data-active]'))
     expect(dots()).toHaveLength(3)
     expect(dots()[0]).toHaveClass('w-4.5', 'bg-[rgb(var(--tint))]')
+    const cards = Array.from(row.children).slice(0, 3)
     act(() => {
-      row.scrollLeft = 292
-      row.dispatchEvent(new Event('scroll'))
+      observed.callback(
+        cards.map((target, i) => ({ target, intersectionRatio: i === 1 ? 1 : i === 0 ? 0.1 : 0.3 }) as unknown as IntersectionObserverEntry),
+        {} as IntersectionObserver,
+      )
     })
+    expect(observed.targets).toEqual(cards)
     expect(dots()[0]).toHaveClass('w-1.75')
     expect(dots()[1]).toHaveAttribute('data-active', 'true')
   })

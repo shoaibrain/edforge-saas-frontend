@@ -8,6 +8,7 @@
 
 import {
     createRoute,
+    lazyRouteComponent,
     createRootRoute,
     Outlet,
 } from '@tanstack/react-router'
@@ -16,27 +17,33 @@ import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
 import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
-import InvoicesPage from './routes/billing/invoices/index'
-import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
-import GenerateInvoicesPage from './routes/billing/invoices/generate'
-import RepeatsPage from './routes/billing/invoices/repeats'
-import PaymentsPage from './routes/billing/payments/index'
-import RecordPaymentPage from './routes/billing/payments/record'
-import FinanceReceiptPage from './routes/billing/payments/receipt'
-import StudentAccountsPage from './routes/billing/accounts/index'
-import StudentAccountPage from './routes/billing/accounts/$studentId'
-import FeeStructuresPage from './routes/configuration/fee-structures'
-import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
-import PaymentGatewaysPage from './routes/configuration/payment-gateways'
-import DiscountRulesPage from './routes/configuration/discount-rules'
-import { EditDiscountRulePage, NewDiscountRulePage } from './routes/configuration/discount-rule-form'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
-import AgreementsListPage from './routes/billing/agreements/index'
-import AgreementDetailPage from './routes/billing/agreements/$agreementId'
-import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
-import CreditNotesPage from './routes/billing/credit-notes/index'
-import NewCreditNotePage from './routes/billing/credit-notes/new'
+
+// One chunk per area (named below), not one for the whole module: a phone on a slow
+// link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
+const InvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/index'))
+const InvoiceDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/$invoiceId'))
+const GenerateInvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/generate'))
+const RepeatsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/repeats'))
+const PaymentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/index'))
+const RecordPaymentPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/record'))
+const FinanceReceiptPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/receipt'))
+const StudentAccountsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/index'))
+const StudentAccountPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/$studentId'))
+const FeeStructuresPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structures'))
+const EditFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'EditFeePage')
+const NewFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'NewFeePage')
+const PriceFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'PriceFeePage')
+const PaymentGatewaysPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/payment-gateways'))
+const DiscountRulesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/discount-rules'))
+const EditDiscountRulePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/discount-rule-form'), 'EditDiscountRulePage')
+const NewDiscountRulePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/discount-rule-form'), 'NewDiscountRulePage')
+const AgreementsListPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-agreements" */ './routes/billing/agreements/index'))
+const AgreementDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-agreements" */ './routes/billing/agreements/$agreementId'))
+const ChangeTermsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-agreements" */ './routes/billing/agreements/$agreementId.change'))
+const CreditNotesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/credit-notes/index'))
+const NewCreditNotePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/credit-notes/new'))
 
 // ============================================================================
 // ROOT ROUTE

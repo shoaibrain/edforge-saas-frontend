@@ -104,7 +104,7 @@ export function PulseSection({
       </span>
       {(value !== undefined || unit) && (
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          {value !== undefined && <b className="whitespace-nowrap text-phone-title1 font-bold leading-8 tracking-[-0.02em] tabular-nums text-[rgb(var(--text-primary))] md:text-2xl md:leading-7">{value}</b>}
+          {value !== undefined && <b className="figure whitespace-nowrap tabular-nums text-[rgb(var(--text-primary))]">{value}</b>}
           {unit && <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{unit}</span>}
         </span>
       )}

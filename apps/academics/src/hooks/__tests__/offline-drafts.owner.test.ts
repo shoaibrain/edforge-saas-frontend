@@ -71,6 +71,16 @@ describe('sendStoredRollCalls', () => {
     expect(unsentRollCallKeys()).toEqual([ROLL])
   })
 
+  it('parks a roll call the server refuses, and never sends a parked one again (edforge#1669)', async () => {
+    localStorage.setItem(ROLL, roll(who))
+    bulk.mockRejectedValueOnce({ response: { status: 422, data: { statusCode: 422, code: 'SECTION_CLOSED', message: 'closed' } } })
+    await sendStoredRollCalls()
+    expect(JSON.parse(localStorage.getItem(ROLL) ?? '{}').parked).toMatchObject({ status: 422, code: 'SECTION_CLOSED' })
+    expect(unsentRollCallKeys()).toEqual([ROLL])
+    await sendStoredRollCalls()
+    expect(bulk).toHaveBeenCalledTimes(1)
+  })
+
   it('never sends another user\'s roll call', async () => {
     localStorage.setItem(ROLL, roll({ userId: 'admin-1', tenantId: 'tenant-1' }))
     await sendStoredRollCalls()

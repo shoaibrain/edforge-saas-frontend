@@ -102,7 +102,7 @@ export const GpaRing = forwardRef<SVGSVGElement, GpaRingProps>(
           />
         )}
 
-        {/* Center value — uses Fraunces display serif for editorial weight */}
+        {/* Center value: a lead figure, in the display face (T-1) */}
         <text
           x={center}
           y={center}
@@ -110,9 +110,8 @@ export const GpaRing = forwardRef<SVGSVGElement, GpaRingProps>(
           dominantBaseline="central"
           fill="rgb(var(--text-primary))"
           fontSize={config.fontSize}
-          fontWeight="500"
-          fontFamily="'Fraunces', Georgia, serif"
-          style={{ fontVariantNumeric: 'tabular-nums' }}
+          fontWeight="650"
+          style={{ fontFamily: 'var(--font-display)', fontVariationSettings: '"wdth" 88', fontVariantNumeric: 'tabular-nums' }}
         >
           {displayValue}
         </text>

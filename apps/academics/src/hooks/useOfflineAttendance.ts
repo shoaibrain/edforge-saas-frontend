@@ -18,10 +18,16 @@
  * rows changed elsewhere or refused stay with the teacher (their draft), never
  * retried on their own.
  * Task 5.1: localStorage cleanup + quota handling
+ * edforge#1669 (FS-12): a whole save the server refuses (a 4xx, also
+ * IDEMPOTENCY_CONFLICT) is parked, not dropped: it stays on this device and in
+ * the waiting count, is never retried by the timer, reconnect or sign-out, and
+ * waits for the teacher's Retry (a new save, new mutationId) or Discard. Every
+ * write reports into the shared waiting-saves store.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { isTransientError } from '@edforge/api-client'
+import { isTransientError, readApiError } from '@edforge/api-client'
+import { notifyWaitingSaves, type WaitingSaveReason } from '@edforge/config/waiting-saves'
 import type { AttendanceStatus } from '../services/academics.service'
 import { newMutationId, sortOutcomes, hasProblems, type BulkSaveResult, type SortedOutcomes } from '../lib/attendance-outcomes'
 import {
@@ -64,6 +70,13 @@ interface OfflineAttendanceState {
   owner?: StorageOwner | null
   /** The queued save's id: the same on every retry of it. */
   mutationId?: string
+  /** The server refused the whole save: kept for the teacher's Retry or Discard, never retried alone. */
+  parked?: WaitingSaveReason | null
+}
+
+function parkReason(error: unknown): WaitingSaveReason {
+  const info = readApiError(error)
+  return { status: info.status, code: info.code, message: info.message }
 }
 
 const AUTO_SAVE_INTERVAL_MS = 30 * 1000 // 30 seconds
@@ -109,6 +122,7 @@ function saveToStorage(key: string, unstamped: OfflineAttendanceState) {
       console.warn('Failed to save attendance to localStorage:', error)
     }
   }
+  notifyWaitingSaves()
 }
 
 function clearStorage(key: string) {
@@ -117,6 +131,7 @@ function clearStorage(key: string) {
   } catch {
     // Silently ignore storage errors
   }
+  notifyWaitingSaves()
 }
 
 /**
@@ -160,7 +175,8 @@ export async function sendStoredRollCalls(): Promise<void> {
   for (const key of unsentRollCallKeys()) {
     const [schoolId, sectionId, date] = key.slice(STORAGE_PREFIX.length).split(':')
     const state = loadFromStorage(key)
-    if (!schoolId || !sectionId || !date || !state) continue
+    // A parked save waits for the teacher; sign-out counts it and asks, it never sends it again.
+    if (!schoolId || !sectionId || !date || !state || state.parked) continue
     const records = toRecords(state.entries)
     if (records.length === 0) continue
     const mutationId = state.mutationId ?? newMutationId()
@@ -170,8 +186,9 @@ export async function sendStoredRollCalls(): Promise<void> {
       saveToStorage(key, retry.size > 0
         ? { entries: state.entries.filter((e) => retry.has(e.studentId)), lastSavedAt: Date.now(), dirty: true, mutationId }
         : { entries: state.entries, lastSavedAt: Date.now(), dirty: false })
-    } catch {
-      // Still offline or refused: it stays kept, and sign-out asks.
+    } catch (error) {
+      // Still offline: it stays kept, and sign-out asks. Refused: parked, so nothing retries it in a loop.
+      if (!isTransientError(error)) saveToStorage(key, { ...state, mutationId, parked: parkReason(error) })
     }
   }
 }
@@ -221,18 +238,21 @@ export function useOfflineAttendance({
   const inFlightRef = useRef(false)
   const entriesRef = useRef<AttendanceEntry[]>([])
   const mutationRef = useRef<string>('')
+  // The whole save was refused: kept and counted, but nothing sends it until the teacher says so.
+  const [parked, setParked] = useState<WaitingSaveReason | null>(() => loadFromStorage(storageKey)?.parked ?? null)
+  const parkedRef = useRef(parked !== null)
   // What the last save did to each row (edforge#1659).
   const [outcome, setOutcome] = useState<SortedOutcomes | null>(null)
   const draftKey = rollDraftKey(storageKey)
   // A save is queued (kept here, not on the server yet): the only time the timer runs.
-  const queued = pending !== null && pending.length > 0
+  const queued = pending !== null && pending.length > 0 && parked === null
 
   // Flush to server
   const flushToServer = useCallback(async () => {
     const records = toRecords(entriesRef.current)
 
-    // Never an empty send, and never two at once (the timer and a reconnect can race).
-    if (records.length === 0 || inFlightRef.current) return
+    // Never an empty send, never two at once (the timer and a reconnect can race), never a parked save.
+    if (records.length === 0 || inFlightRef.current || parkedRef.current) return
     inFlightRef.current = true
 
     setSaveStatus('saving')
@@ -280,10 +300,11 @@ export function useOfflineAttendance({
       setSaveStatus('saved')
     } catch (error) {
       if (!isTransientError(error)) {
-        clearStorage(storageKey)
-        mutationRef.current = ''
-        dirtyRef.current = false
-        setPending(null)
+        const reason = parkReason(error)
+        saveToStorage(storageKey, { entries: entriesRef.current, lastSavedAt: Date.now(), dirty: true, mutationId: mutationRef.current, parked: reason })
+        parkedRef.current = true
+        setParked(reason)
+        setPending(entriesRef.current)
         setRefusal(error)
         setSaveStatus('error')
         return
@@ -299,7 +320,7 @@ export function useOfflineAttendance({
     const handleOnline = () => {
       setIsOnline(true)
       // Auto-flush pending changes on reconnect
-      if (dirtyRef.current) {
+      if (dirtyRef.current && !parkedRef.current) {
         flushToServer()
       }
     }
@@ -329,6 +350,8 @@ export function useOfflineAttendance({
       entriesRef.current = saved.entries
       dirtyRef.current = saved.dirty
       mutationRef.current = saved.dirty ? saved.mutationId ?? '' : ''
+      parkedRef.current = saved.dirty && !!saved.parked
+      setParked(saved.dirty ? saved.parked ?? null : null)
       if (saved.dirty) {
         setPending(saved.entries)
         setSaveStatus(isOnline ? 'idle' : 'offline')
@@ -368,6 +391,9 @@ export function useOfflineAttendance({
     entriesRef.current = entries
     dirtyRef.current = true
     mutationRef.current = newMutationId()
+    parkedRef.current = false
+    setParked(null)
+    setRefusal(null)
     setOutcome(null)
     saveToStorage(storageKey, {
       entries,
@@ -395,6 +421,37 @@ export function useOfflineAttendance({
     clearStorage(storageKey)
     dirtyRef.current = false
     mutationRef.current = ''
+    parkedRef.current = false
+    setParked(null)
+    setPending(null)
+    setSaveStatus('idle')
+  }, [storageKey])
+
+  /** The teacher's Retry of a parked save: the same marks as a new save, so a new mutationId. */
+  const retryParked = useCallback(() => {
+    if (!parkedRef.current) return Promise.resolve()
+    mutationRef.current = newMutationId()
+    parkedRef.current = false
+    setParked(null)
+    setRefusal(null)
+    saveToStorage(storageKey, { entries: entriesRef.current, lastSavedAt: null, dirty: true, mutationId: mutationRef.current })
+    if (!isOnline) {
+      setSaveStatus('offline')
+      return Promise.resolve()
+    }
+    return flushToServer()
+  }, [storageKey, isOnline, flushToServer])
+
+  /** The teacher's Discard of a parked save: the only way it leaves this device unsent. */
+  const discardParked = useCallback(() => {
+    if (!parkedRef.current) return
+    clearStorage(storageKey)
+    entriesRef.current = []
+    dirtyRef.current = false
+    mutationRef.current = ''
+    parkedRef.current = false
+    setParked(null)
+    setRefusal(null)
     setPending(null)
     setSaveStatus('idle')
   }, [storageKey])
@@ -413,6 +470,10 @@ export function useOfflineAttendance({
     draft,
     savedAt,
     refusal,
+    /** Why the whole save is parked (kept here, not retried), until retryParked or discardParked. */
+    parked,
+    retryParked,
+    discardParked,
     /** What the last save did to each row. */
     outcome,
     lastAttemptAt,

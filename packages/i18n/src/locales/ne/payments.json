@@ -1,6 +1,6 @@
 {
   "title": "शुल्क भुक्तानी",
-  "description": "बीजक हेर्नुहोस्, भुक्तानी गर्नुहोस्, र रसिद डाउनलोड गर्नुहोस्",
+  "description": "शुल्क र बाँकी रकम हेर्नुहोस्। भुक्तानी विद्यालयको कार्यालयमा गर्नुहोस्।",
   "overview": {
     "selectSchoolDescription": "वित्तीय डेटा हेर्न माथिल्लो नेभिगेसनबाट विद्यालय छान्नुहोस्।",
     "kpi": {
@@ -676,7 +676,7 @@
     "originalAmount": "मूल रकम",
     "alreadyRefunded": "पहिले नै फिर्ता गरिएको",
     "maxRefundable": "अधिकतम फिर्तायोग्य",
-    "refundAmount": "फिर्ता रकम ({{currency}}) *",
+    "refundAmount": "फिर्ता रकम ({{currency}})",
     "reasonRequired": "कारण *",
     "refundReasonPlaceholder": "फिर्ताको कारण...",
     "exceedsRefundable": "फिर्तायोग्य रकमभन्दा बढी ({{amount}})",
@@ -2153,6 +2153,7 @@
       "cancelled_one": "{{count}} बिल रद्द भयो",
       "cancelled_other": "{{count}} बिल रद्द भए",
       "cancelFailed": "{{invoice}} रद्द हुन सकेन: {{reason}}",
+      "cancelError": "केही पनि रद्द भएन। जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।",
       "draftsMany_one": "{{count}} विद्यार्थीको {{label}} ड्राफ्ट पहिल्यै छ, त्यसैले नयाँ बिल बन्दैन।",
       "draftsMany_other": "{{count}} विद्यार्थीको {{label}} ड्राफ्ट पहिल्यै छ, त्यसैले नयाँ बिल बन्दैन।"
     },
