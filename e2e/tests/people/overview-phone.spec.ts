@@ -6,7 +6,7 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('People on a phone (S10-03)', () => {
-  test('the staff room, who works today (attendance off), and the places on its side @phone', async ({ page }) => {
+  test('the staff room, who works today (attendance off), with the People places in the dock @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people')
     const band = page.getByRole('region', { name: 'The staff room today' })
@@ -14,12 +14,11 @@ test.describe('People on a phone (S10-03)', () => {
     await expect(band.getByText(/Anita Gurung \(sick\)/)).toBeVisible()
     await expect(page.getByText('In today')).toHaveCount(0)
     await expect(page.getByText(/Coming soon|Teaching load|Not set up yet/)).toHaveCount(0)
-    if ((page.viewportSize()?.height ?? 0) <= 500) {
-      // On its side there is no dock: the People places follow as rows.
-      const places = page.getByRole('region', { name: 'Sections' })
-      await expect(places.getByRole('link', { name: /^Staff/ })).toHaveAttribute('href', '/people/staff')
-      await expectTapTargets(places.getByRole('link'))
-    }
+    // The People places are in the dock, upright or on its side: no place rows on the page.
+    await expect(page.getByRole('region', { name: 'Sections' })).toHaveCount(0)
+    const places = page.getByRole('navigation', { name: 'People sections' })
+    await expect(places.getByRole('link', { name: /^Staff/ })).toHaveAttribute('href', '/people/staff')
+    await expectTapTargets(places.getByRole('link'))
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
   })

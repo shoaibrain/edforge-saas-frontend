@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { ABACContext, usePermission, useResourcePermissions } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Avatar, Button, MoreMenu, Skeleton, Tabs, cn, focusRing, useIsPhone, useOnlineStatus, type MoreMenuItem } from '@edforge/ui'
+import { Avatar, Button, MoreMenu, NoAccess, Skeleton, Tabs, cn, focusRing, useIsPhone, useOnlineStatus, type MoreMenuItem } from '@edforge/ui'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useCurrentAcademicYear, useDeleteStudent, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { useYearExams } from '../../hooks/useExams'
@@ -24,7 +24,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { AcademicsPage } from '../../components/common'
 import { gradeName } from '../../components/school/curriculum/labels'
 import { RECORD_TABS, type RecordTab } from '../../lib/school/student-record-search'
-import { OfflineLine, StudentsNoAccess } from '../../components/school/students/StudentsStates'
+import { OfflineLine } from '../../components/school/students/StudentsStates'
 import { EnrollExistingStudentModal } from '../../components/enrollment/EnrollExistingStudentModal'
 import { EditStudentModal } from '../../components/students/EditStudentModal'
 import { AddToSectionModal } from '../../components/students/profile/AddToSectionModal'
@@ -82,7 +82,7 @@ export function StudentProfilePage() {
   if (profile.isError && status === 403) {
     return (
       <AcademicsPage kind="pushed" back={back} title={name ?? k('denied.title')} titleHidden>
-        <StudentsNoAccess title={k('denied.title')} body={k('denied.body')} />
+        <NoAccess level={2} title={k('denied.title')} who={k('denied.body')} back={{ label: back.label, href: '/academics/students', onClick: back.onPress }} />
       </AcademicsPage>
     )
   }

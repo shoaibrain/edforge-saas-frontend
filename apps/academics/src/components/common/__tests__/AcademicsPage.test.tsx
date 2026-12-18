@@ -88,6 +88,25 @@ describe('AcademicsPage: the title and the one action in the kit’s places', ()
     expect(getPageActions()).toBeNull()
   })
 
+  it('iPad: a pushed page hands its back to the head’s pill and its action to the dock, not its own head', () => {
+    setIpad()
+    const onBack = vi.fn()
+    const { unmount } = page({ kind: 'pushed', title: 'Curriculum', back: { label: 'Academics', href: '/academics', onPress: onBack }, action: { label: 'Add a course', onPress: admit } })
+    expect(screen.getByRole('heading', { level: 1, name: 'Curriculum' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a course' })).toBeNull()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', pageBack: { label: 'Academics' }, primaryAction: { label: 'Add a course' } })
+    expect(getPageActions()).toBeNull()
+    unmount()
+    expect(getPhoneChrome()).toBeNull()
+  })
+
+  it('desktop: a pushed page keeps its action in its head and publishes nothing', () => {
+    setDesktop({ width: 1440, height: 900 })
+    page({ kind: 'pushed', back: { label: 'Academics', href: '/academics' } })
+    expect(screen.getByRole('button', { name: 'Admit' })).toBeInTheDocument()
+    expect(getPhoneChrome()).toBeNull()
+  })
+
   it('a blocked action says why beside it on wide screens', () => {
     setDesktop({ width: 1440, height: 900 })
     page({ action: { label: 'Publish', onPress: admit, enabled: false, reason: 'Marks are still coming in' } })
