@@ -13,6 +13,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { BellOff, Moon, Sun } from 'lucide-react'
 import { useFeatureSwitches } from '@edforge/api-client/features'
+import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import type { MessagePrefs, SystemNoteCategory } from '@edforge/api-client/school-life'
 import { EmptyState, ErrorState, MobilePageFrame, Monogram, OfflineBanner, Skeleton, Switch, cn, focusRing, useIsPhone } from '@edforge/ui'
 import { useActiveSchool } from '../../lib/shell-context'
@@ -192,24 +193,32 @@ function Row({ title, body, control, children }: { title: string; body: string; 
 
 /** Titles a lock screen would carry for each kind; muted kinds and a switched-off account drop out. */
 function Preview({ prefs, phone }: { prefs: MessagePrefs; phone: boolean }) {
-  const { t } = useTranslation('messages')
+  const { t, i18n } = useTranslation('messages')
   const { activeSchool } = useActiveSchool()
+  const now = useMemo(() => Date.now(), [])
+  const at = (minutesAgo: number) => formatSchoolTime(new Date(now - minutesAgo * 60_000).toISOString(), { language: i18n.language })
   const shown = prefs.push ? KINDS.filter((k) => !prefs.mutedCategories.includes(k)).slice(0, 3) : []
   return (
     <section aria-label={phone ? t('notify.preview.headPhone') : t('notify.preview.head')} className="flex flex-col gap-3">
       <h2 className="ef-display m-0 px-1 text-lg leading-6 font-semibold text-[rgb(var(--text-primary))]">{phone ? t('notify.preview.headPhone') : t('notify.preview.head')}</h2>
       <div className="flex min-h-40 flex-col gap-2 rounded-[20px] bg-[rgb(var(--background-tertiary))] p-3">
+        <p className={cn('m-0 text-center text-[rgb(var(--text-secondary))]', phone ? 'pt-3 text-base' : 'text-right text-sm')}>
+          {formatSchoolDate(new Date(now).toISOString(), 'weekday', { language: i18n.language })}
+          {!phone && ` · ${at(0)}`}
+        </p>
+        {phone && <p aria-hidden="true" className="ef-display m-0 pb-2 text-center text-6xl leading-none font-semibold text-[rgb(var(--text-primary))]">{at(0)}</p>}
         {shown.length === 0 ? (
           <p className="m-0 p-4 text-sm text-[rgb(var(--text-secondary))]">{t('notify.preview.empty')}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {shown.map((kind) => (
+            {shown.map((kind, i) => (
               <li key={kind} className="flex items-center gap-3 rounded-[16px] bg-[rgb(var(--background-secondary))] p-3">
                 <Monogram text={initials(activeSchool?.name ?? 'EF')} />
-                <span className="flex min-w-0 flex-col">
+                <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-xs text-[rgb(var(--text-secondary))]">{t('notify.preview.app')}</span>
                   <b className="truncate text-base font-semibold text-[rgb(var(--text-primary))]">{t(`notify.kinds.${kind}Ex`)}</b>
                 </span>
+                <span aria-hidden="true" className="self-start text-xs text-[rgb(var(--text-secondary))]">{at([2, 10, 44][i] ?? 60)}</span>
               </li>
             ))}
           </ul>
