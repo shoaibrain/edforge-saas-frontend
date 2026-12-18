@@ -194,14 +194,16 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
   })
 
-  it('a root screen never publishes actions; it tells the shell it has a sticky accessory', () => {
+  it('a root screen publishes its one action and line for the shell bar, never a secondary; it tells the shell it has a sticky accessory', () => {
+    const add = vi.fn()
     render(
-      <MobilePageFrame chrome="root" title="Students" accessory={<input aria-label="Search students" />} primaryAction={{ label: 'Add', onPress: vi.fn() }}>
+      <MobilePageFrame chrome="root" title="Students" subtitle="31 students" accessory={<input aria-label="Search students" />} primaryAction={{ label: 'Add', onPress: add }} secondaryAction={{ label: 'Import', onPress: vi.fn() }}>
         <p>list</p>
       </MobilePageFrame>,
     )
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', accessory: true })
-    expect(getPhoneChrome()?.primaryAction).toBeUndefined()
+    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', accessory: true, subtitle: '31 students', primaryAction: { label: 'Add' } })
+    expect(getPhoneChrome()?.secondaryAction).toBeUndefined()
+    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
   })
 
   it('the toolbar sticks under the bar on the page ground, with no fill of its own, so it can join the bar’s glass (L4)', () => {

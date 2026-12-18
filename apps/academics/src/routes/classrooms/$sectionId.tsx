@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { Button, InlineAlert, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -39,6 +39,7 @@ import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
+import { AcademicsPage } from '../../components/common'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
 
@@ -316,25 +317,26 @@ export function ClassroomDetailPage() {
     )
   }
   return (
-    <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
-      <PageHero
-        variant="page"
-        eyebrow={subtitle}
-        title={title}
-        description={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
-        primary={
-          canTakeAttendance && !closed
-            ? { label: t('classrooms.pushed.takeAttendance'), icon: <Check className="h-4 w-4" />, onClick: () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) }
-            : undefined
-        }
-        secondary={
-          markable ? (
-            <EnterMarksAction section={section} schoolId={schoolId} />
-          ) : undefined
-        }
-        menu={actions}
-        className="pb-0 md:pb-0"
-      />
+    <AcademicsPage
+      kind="pushed"
+      wide
+      title={title}
+      sub={[subtitle, closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')].filter(Boolean).join(' · ')}
+      action={
+        canTakeAttendance && !closed
+          ? { label: t('classrooms.pushed.takeAttendance'), icon: Check, onPress: () => void navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) }
+          : undefined
+      }
+      menu={
+        markable || actions ? (
+          <>
+            {markable && <EnterMarksAction section={section} schoolId={schoolId} />}
+            {actions}
+          </>
+        ) : undefined
+      }
+      className="gap-4"
+    >
 
       {closed && !showClose && <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />}
       {teacherLeft && !showClose && (
@@ -408,6 +410,6 @@ export function ClassroomDetailPage() {
       )}
 
       {deleteSheet}
-    </div>
+    </AcademicsPage>
   )
 }
