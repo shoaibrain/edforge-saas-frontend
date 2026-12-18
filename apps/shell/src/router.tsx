@@ -17,16 +17,16 @@ import {
   useNavigate,
   useRouterState,
   type AnyRoute,
-  type ErrorComponentProps,
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
 import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
-import { AppStartLoader, endAppStart, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
+import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
+import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
@@ -38,12 +38,12 @@ import { useAppStore } from './stores/app.store'
 import { useShellLayout } from './hooks/useShellLayout'
 import { phonePersona, uprightPhoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
-import { loadNamespaces, useLocaleEffect, useTranslation } from '@edforge/i18n'
+import { loadNamespaces, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
 import { toasterPlacement } from './lib/toaster'
-import { useBreakpoint } from '@edforge/ui'
+import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
 import { PublicErrorBoundary } from './components/public/PublicErrorBoundary'
@@ -104,9 +104,11 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
+const StatesDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/states')) : null
 const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
+const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/request')) : null
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
@@ -505,18 +507,16 @@ const schoolsRoute = createRoute({
 
 const devRoutes = [
   ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
+  ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
+  ...(ImportKitDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })] : []),
+  ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
+  ...(StatesDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/states', component: StatesDevPage })] : []),
+  ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
+  ...(StreamKitDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/stream', component: StreamKitDevPage })] : []),
   // FS-13: the Students fixture through the table kit, held next to the review's Students table.
   ...(TableDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/table', component: TableDevPage })] : []),
-  ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
-  ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
-  ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
+  ...(TwoPersonRequestDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/request', component: TwoPersonRequestDevPage })] : []),
 ]
-const importKitDevRoutes = ImportKitDevPage
-  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })]
-  : []
-const streamKitDevRoutes = StreamKitDevPage
-  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/stream', component: StreamKitDevPage })]
-  : []
 
 // ============================================================================
 // SETTINGS ROUTES
@@ -652,61 +652,6 @@ const settingsOrgSchoolCreateRoute = createRoute({
 
 
 // ============================================================================
-// REMOTE MODULE ERROR COMPONENT
-// ============================================================================
-
-function RemoteModuleError({ error, reset }: ErrorComponentProps) {
-  useEffect(endAppStart, [])
-  const isDeploymentError = error && (
-    error.name === 'ChunkLoadError' ||
-    error.message.toLowerCase().includes('loading chunk') ||
-    error.message.includes("Unexpected token '<'")
-  )
-
-  return (
-    <div className="min-h-96 flex items-center justify-center p-6">
-      <div className="max-w-lg w-full text-center">
-        <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-danger-bg)/0.18)] flex items-center justify-center mx-auto mb-6">
-          <svg className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182M2.985 19.644l3.181-3.183" />
-          </svg>
-        </div>
-        <h2 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">
-          {isDeploymentError ? 'New version available' : 'Something went wrong'}
-        </h2>
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
-          {isDeploymentError
-            ? 'A new version of EdForge has been deployed. Please reload the page to get the latest version.'
-            : 'We encountered an unexpected error loading this module.'}
-        </p>
-        <div className="flex items-center justify-center gap-3">
-          <button
-            onClick={() => window.location.reload()}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg))]  dark:hover:bg-[rgb(var(--action-primary-bg-hover))] text-[rgb(var(--action-primary-fg))] font-medium text-sm transition-colors"
-          >
-            Reload Page
-          </button>
-          {!isDeploymentError && (
-            <button
-              onClick={reset}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] font-medium text-sm border border-[rgb(var(--border-primary))] transition-colors"
-            >
-              Try Again
-            </button>
-          )}
-          <a
-            href="/home"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] font-medium text-sm border border-[rgb(var(--border-primary))] transition-colors"
-          >
-            Go Home
-          </a>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
 // ACADEMICS ROUTES
 // ============================================================================
 
@@ -746,7 +691,7 @@ const academicsYearRoute = createRoute({
 // URL navigation to /academics/* without flashing protected UI.
 function AcademicsRemote() {
   return (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback />}>
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
       <Suspense fallback={<LoadingScreen />}>
         <AcademicsModule />
       </Suspense>
@@ -757,7 +702,7 @@ function AcademicsRemote() {
 const academicsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/$', // Splat route
-  errorComponent: RemoteModuleError,
+  errorComponent: RouteErrorBoundary,
   component: AcademicsRemote,
 })
 
@@ -780,7 +725,7 @@ function FinanceRemote() {
   const to = layout === 'phone-portrait' ? uprightPhoneRedirect(pathname, phonePersona(user, schoolId)) : null
   if (to) return <Navigate to={to} replace />
   return (
-    <RequirePermission action="view" resource="billing" fallback={<AccessFallback />}>
+    <RequirePermission action="view" resource="billing" fallback={<AccessFallback area="finance" />}>
       <Suspense fallback={<ModuleLoading moduleId="finance" />}>
         <FinanceModule />
       </Suspense>
@@ -791,7 +736,7 @@ function FinanceRemote() {
 const financeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/finance/$',
-  errorComponent: RemoteModuleError,
+  errorComponent: RouteErrorBoundary,
   component: FinanceRemote,
 })
 
@@ -804,9 +749,9 @@ const financeRoute = createRoute({
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/$',
-  errorComponent: RemoteModuleError,
+  errorComponent: RouteErrorBoundary,
   component: () => (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback />}>
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
       <Suspense fallback={<LoadingScreen />}>
         <PeopleModule />
       </Suspense>
@@ -814,57 +759,6 @@ const peopleRoute = createRoute({
   ),
 })
 
-
-// ============================================================================
-// PORTAL ERROR COMPONENT
-// ============================================================================
-
-function PortalPageError({ error, reset }: ErrorComponentProps) {
-  useEffect(endAppStart, [])
-  const { t } = useTranslation('errors')
-
-  return (
-    <div className="min-h-96 flex items-center justify-center p-6">
-      <div className="max-w-lg w-full text-center">
-        <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-danger-bg)/0.18)] flex items-center justify-center mx-auto mb-6">
-          <svg className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-          </svg>
-        </div>
-        <h2 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">
-          {t('generic')}
-        </h2>
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
-          {t('genericDescription')}
-        </p>
-        <div className="flex items-center justify-center gap-3">
-          <button
-            onClick={reset}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg))]  dark:hover:bg-[rgb(var(--action-primary-bg-hover))] text-[rgb(var(--action-primary-fg))] font-medium text-sm transition-colors"
-          >
-            {t('tryAgain', { ns: 'common' })}
-          </button>
-          <a
-            href="/home"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] font-medium text-sm border border-[rgb(var(--border-primary))] transition-colors"
-          >
-            {t('goHome', { ns: 'common' })}
-          </a>
-        </div>
-        {import.meta.env.DEV && error && (
-          <details className="mt-6 text-left p-4 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]">
-            <summary className="text-xs text-[rgb(var(--text-secondary))] cursor-pointer">{t('developerInfo')}</summary>
-            <pre className="mt-2 p-3 rounded-lg bg-[rgb(var(--background-secondary))] text-xs text-[rgb(var(--state-danger-fg))] font-mono overflow-x-auto max-h-40">
-              {error.message}
-              {'\n\n'}
-              {error.stack}
-            </pre>
-          </details>
-        )}
-      </div>
-    </div>
-  )
-}
 
 // ============================================================================
 // PORTAL ROUTES
@@ -880,28 +774,28 @@ const studentPortalIndexRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/',
   component: StudentHomePage, // Scope exception §1.0: replaced redirect with home page
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const studentPortalGradesRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/grades',
   component: StudentGradesPage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const studentPortalAttendanceRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/attendance',
   component: StudentAttendancePage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const studentPortalScheduleRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/schedule',
   component: StudentSchedulePage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 
@@ -915,35 +809,35 @@ const parentPortalIndexRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/',
   component: ParentOverviewPage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const parentPortalGradesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/grades',
   component: ParentGradesPage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const parentPortalAttendanceRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/attendance',
   component: ParentAttendancePage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const parentPortalScheduleRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/schedule',
   component: ParentSchedulePage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
   component: FeePaymentPage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 
@@ -955,7 +849,7 @@ const paymentCallbackRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/payments/callback',
   component: PaymentCallbackPage,
-  errorComponent: PortalPageError,
+  errorComponent: RouteErrorBoundary,
 })
 
 // Sprint M1.5-FU.2 moved the receipt page into Finance MFE at
@@ -1012,8 +906,6 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     schoolsRoute,
     ...devRoutes,
-    ...importKitDevRoutes,
-    ...streamKitDevRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
       settingsAccountRoute,
@@ -1069,6 +961,9 @@ export const router = createRouter({
   defaultNotFoundComponent: NotFound,
   // W1: a stale chunk reloads once; anything else gets a real page in both languages.
   defaultErrorComponent: RouteErrorBoundary,
+  // M-14: the previous page stays while the next one loads; after 400ms its skeleton shows.
+  defaultPendingMs: LOADING_DELAY_MS,
+  defaultPendingComponent: RoutePending,
 })
 
 // A signed-in cold load keeps the index.html loader up until a route renders
