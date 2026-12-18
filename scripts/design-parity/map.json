@@ -1178,8 +1178,9 @@
         "desktop"
       ],
       "task": "P17a",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Out of V1 (caretaker handover)."
+      "trace": "No route yet. P1 names it /parent-portal/care: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Out of V1 (caretaker handover).",
+      "route": "/parent-portal/care"
     },
     "people-residence-caretaker-pickup": {
       "status": "not built yet",
@@ -1214,8 +1215,9 @@
         "desktop"
       ],
       "task": "P17d",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route."
+      "trace": "No route yet. P1 names it /student-portal/room: a child of the /student-portal route in apps/shell/src/router.tsx, in the student portal (this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route.",
+      "route": "/student-portal/room"
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -1322,8 +1324,9 @@
         "desktop"
       ],
       "task": "P21",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
+      "trace": "No route yet. P1 names it /parent-portal/bus: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking).",
+      "route": "/parent-portal/bus"
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -1334,8 +1337,9 @@
         "desktop"
       ],
       "task": "P21a",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. No V1 endpoint."
+      "trace": "No route yet. P1 names it /parent-portal/bus/someone-else: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. No V1 endpoint.",
+      "route": "/parent-portal/bus/someone-else"
     },
     "people-transport-gate-boarding": {
       "status": "not built yet",
@@ -1725,6 +1729,44 @@
       "note": "FS-12 dev fixture: FreshLine \"As of 10:48 AM\" beside the approved Today (\"14 payments, NPR 38,400, as of 10:48 AM\").",
       "status": "partial",
       "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few"
+    },
+    "kit-request-statement": {
+      "design": "screens/finance/accounts/statement.html",
+      "route": "/dev/request",
+      "state": "waiting",
+      "note": "SK-3 dev fixture: the two-person request kit inline, beside the approved statement's \"A credit note waits for you\" card (\"Approve NPR 350 off\", plain \"Decline\"; the proposer's plain \"Withdraw\").",
+      "status": "partial",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "size": "few"
+    },
+    "kit-request-decide-leave": {
+      "design": "screens/people/leave/decide-leave.html",
+      "route": "/dev/request",
+      "state": "default",
+      "note": "SK-3 dev fixture: the kit as a decision panel, beside the approved leave decision (\"Turn down\", \"Approve 2 days\"; the vice principal's \"Waiting for Bishnu Prasad Gautam, the principal, to decide.\").",
+      "status": "partial",
+      "persona": "principal",
       "devices": [
         "phone",
         "ipad",

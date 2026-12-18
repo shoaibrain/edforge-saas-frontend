@@ -1,16 +1,10 @@
-import { formatGatewayLabel } from '@edforge/types'
+import { methodName } from '../../../lib/finance-words'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
-/** Localized gateway label with a formatted-English fallback. */
+/** A payment method by its name (F-1); "Payment" when the record names none. */
 export function formatPaymentGateway(gateway: string | undefined, t: Translate): string {
   if (!gateway) return t('invoiceDetail.paymentHistory.payment')
   const normalized = gateway.toLowerCase().replace(/[-\s]+/g, '_')
-  const key =
-    normalized === 'bank_transfer'
-      ? 'bankTransfer'
-      : normalized === 'connect_ips'
-        ? 'connectips'
-        : normalized
-  return t(`gateway.${key}`, { defaultValue: formatGatewayLabel(gateway) })
+  return methodName(normalized === 'connect_ips' ? 'connectips' : normalized, t)
 }

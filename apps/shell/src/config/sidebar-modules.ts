@@ -65,6 +65,8 @@ export interface NavItem {
   /** EdForge's own place glyph (DK-14); the rail and the sidebar draw it in place of `icon`. */
   glyph?: PlaceGlyphId
   href?: string
+  /** Other routes the item lights, when no item's own href owns them more closely (a record opened from it). */
+  owns?: readonly string[]
   onClick?: () => void
 
   // ABAC Security

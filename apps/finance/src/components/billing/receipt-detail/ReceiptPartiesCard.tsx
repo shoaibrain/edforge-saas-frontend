@@ -38,7 +38,7 @@ function KvRow({ label, value, sub }: { label: string; value: ReactNode; sub?: s
       <span className="flex-none text-[rgb(var(--text-secondary))]">{label}</span>
       <span className="min-w-0 break-words text-right text-[rgb(var(--text-primary))]">
         {value}
-        {sub && <span className="block font-mono text-2xs text-[rgb(var(--text-tertiary))]">{sub}</span>}
+        {sub && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">{sub}</span>}
       </span>
     </div>
   )
@@ -56,7 +56,7 @@ export function ReceiptPartiesCard({ receipt, showAccountLink = true }: ReceiptP
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{receipt.studentName}</span>
         {receipt.studentNumber && (
-          <span className="block font-mono text-2xs text-[rgb(var(--text-tertiary))]">{receipt.studentNumber}</span>
+          <span className="block text-2xs text-[rgb(var(--text-tertiary))]">{receipt.studentNumber}</span>
         )}
       </span>
     </>
@@ -90,7 +90,7 @@ export function ReceiptPartiesCard({ receipt, showAccountLink = true }: ReceiptP
         {receipt.emisStudentId && (
           <KvRow
             label={t('receiptDetail.aside.emisId')}
-            value={<span className="font-mono text-xs">{receipt.emisStudentId}</span>}
+            value={<span className="text-xs">{receipt.emisStudentId}</span>}
           />
         )}
       </section>
@@ -100,7 +100,7 @@ export function ReceiptPartiesCard({ receipt, showAccountLink = true }: ReceiptP
           <h2 className="mb-1.5 px-1 text-xs font-medium text-[rgb(var(--text-secondary))]">{t('receiptDetail.card.school')}</h2>
           <div className={`${CARD} px-4 py-3`}>
             <p className="text-sm text-[rgb(var(--text-primary))]">{receipt.schoolName}</p>
-            {schoolLine && <p className="font-mono text-2xs text-[rgb(var(--text-tertiary))]">{schoolLine}</p>}
+            {schoolLine && <p className="text-2xs text-[rgb(var(--text-tertiary))]">{schoolLine}</p>}
           </div>
         </section>
       )}

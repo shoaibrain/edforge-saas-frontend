@@ -19,9 +19,12 @@ test.describe('Exam mark entry on a phone', () => {
     await expect(field).toHaveAttribute('inputmode', 'numeric')
     await field.fill('75')
     await expect(page.getByRole('button', { name: 'Next' })).toBeVisible()
-    // Tap away on the step's title to put the number pad down. Not a corner of the page: held sideways
-    // the step's Back sits in the top-left corner, and a tap there leaves the step.
-    await page.getByRole('heading', { level: 1, name: 'Mathematics marks' }).click()
+    // Tap away on the title to put the number pad down. Not a corner of the page: held sideways
+    // the step's Back sits in the top-left corner, and a tap there leaves the step. Upright the
+    // title sits in the shell's task bar, between its Cancel and its end.
+    const taskBar = page.locator('[data-task-bar]')
+    if (await taskBar.isVisible()) await taskBar.click()
+    else await page.getByRole('heading', { level: 1, name: 'Mathematics marks' }).click()
     await page.getByRole('button', { name: 'Save 1 mark' }).click()
     await expect.poll(() => state.writes.filter((w) => w.path.endsWith('/scores/bulk')).length).toBe(1)
   })

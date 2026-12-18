@@ -25,7 +25,7 @@ import { Button } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { FeeTypeChip } from '../shared'
+import { feeTypeLabel } from '../shared/fee-types'
 
 export const OVERRIDE_REASON_MIN_LENGTH = 10
 const OVERRIDE_REASON_MAX_LENGTH = 500
@@ -120,11 +120,9 @@ export function AgreementActiveDialog({
               <span className="block text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
                 {t('agreement.coveredFeeTypes')}
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {coveredFeeTypes.map((feeType) => (
-                  <FeeTypeChip key={feeType} type={feeType} />
-                ))}
-              </div>
+              <p className="text-sm text-[rgb(var(--text-primary))]">
+                {coveredFeeTypes.map((feeType) => feeTypeLabel(t, feeType.toLowerCase())).join(', ')}
+              </p>
             </div>
           )}
 
