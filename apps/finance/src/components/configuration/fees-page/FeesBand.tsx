@@ -60,19 +60,19 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
                 aria-label={label}
                 title={label}
                 onClick={() => onGrade(c.grade)}
-                className={cn('flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1 rounded-md p-0.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', on ? 'bg-[rgb(var(--crayon-gold-soft))]' : 'hover:bg-[rgb(var(--background-tertiary)/0.6)]')}
+                className={cn('flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1 rounded-md p-0.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', on ? 'bg-[rgb(var(--state-warning-bg))]' : 'hover:bg-[rgb(var(--background-tertiary)/0.6)]')}
               >
                 {c.tuition > 0 ? (
                   <span className="flex flex-col-reverse overflow-hidden rounded-t" aria-hidden="true">
-                    <i className="block bg-[rgb(var(--crayon-teal))]" style={{ height: h(c.tuition) }} />
-                    <i className="block bg-[rgb(var(--crayon-orange))]" style={{ height: h(c.exam) }} />
-                    <i className="block bg-[rgb(var(--crayon-gold))]" style={{ height: h(c.other) }} />
+                    <i className="block bg-[rgb(var(--tint))]" style={{ height: h(c.tuition) }} />
+                    <i className="block bg-[rgb(var(--state-warning-mark))]" style={{ height: h(c.exam) }} />
+                    <i className="block bg-[rgb(var(--state-warning-mark))]" style={{ height: h(c.other) }} />
                   </span>
                 ) : (
-                  <span className="block h-2.5 rounded border border-dashed border-[rgb(var(--crayon-red))]" aria-hidden="true" />
+                  <span className="block h-2.5 rounded border border-dashed border-[rgb(var(--action-danger-bg))]" aria-hidden="true" />
                 )}
                 <span
-                  className={cn('mx-auto whitespace-nowrap text-xs font-semibold leading-none', on ? 'text-[rgb(var(--crayon-gold-ink))]' : 'text-[rgb(var(--text-secondary))]')}
+                  className={cn('mx-auto whitespace-nowrap text-xs font-semibold leading-none', on ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}
                   // allow-presentation-style: more grades than fit side by side read top to bottom instead of being cut
                   style={upright ? { writingMode: 'vertical-rl', transform: 'rotate(180deg)' } : undefined}
                 >{c.grade}</span>
@@ -81,9 +81,9 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
           })}
         </div>
         <span className="flex flex-wrap gap-x-3 text-xs text-[rgb(var(--text-secondary))]">
-          <Key tone="bg-[rgb(var(--crayon-teal))]">{k('groups.tuition')}</Key>
-          <Key tone="bg-[rgb(var(--crayon-orange))]">{k('groups.exam')}</Key>
-          <Key tone="bg-[rgb(var(--crayon-gold))]">{k('groups.other')}</Key>
+          <Key tone="bg-[rgb(var(--tint))]">{k('groups.tuition')}</Key>
+          <Key tone="bg-[rgb(var(--state-warning-mark))]">{k('groups.exam')}</Key>
+          <Key tone="bg-[rgb(var(--state-warning-mark))]">{k('groups.other')}</Key>
         </span>
       </PulseSection>
       <PulseSection

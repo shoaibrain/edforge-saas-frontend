@@ -1,0 +1,608 @@
+[
+  {
+    "id": "onboarding-start-sign-up",
+    "area": "onboarding",
+    "flow": "start",
+    "title": "Sign up a school",
+    "path": "screens/onboarding/start/sign-up.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "empty",
+      "typing",
+      "filled",
+      "sending",
+      "school-taken",
+      "too-many",
+      "full",
+      "offline"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-3",
+      "SP-1",
+      "W-5",
+      "A-1",
+      "SU-1"
+    ],
+    "notes": "One idea: you type your school's name and it is set on your school's own paper, before you have given anything else. Crafted moment: the paper beside the form (desktop and iPad; above it on phone) shows the name in the display face on a blank letterhead with a dashed place for the logo; it fills with the crest, colours, motto and address later, from the prospectus. Two fields only, school name and email, with neutral words anyone can read (Shoaib, 17 Dec: a first-time visitor is never asked which group they belong to, never sees local jargon, and the public page has no language picker; it follows the browser's language). Which association or market the school belongs to is inferred later from its prospectus and shown on the draft as a row the admin can change, never a gate. A second sign-up for the same school is caught by the email's domain and the school name, and the person is offered an invitation instead. No password, no phone, no plan picker: the trial is 60 days with everything, and the email link is the next step. What happens next is said as three plain lines, not a feature list. Errors speak in the school's terms: a school already on EdForge is told who set it up and offered an invitation, or to carry on if it is a different school; a full trial list says when to try. The CAPTCHA is Turnstile, invisible unless it needs a tap.",
+    "readiness": "needs-backend",
+    "issue": "Routes live in edforge PR #2015 (POST /signup, /signup/verify), behind CDK_PARAM_SIGNUP_ENABLED; owner steps (Turnstile, SES, trial cap) still open",
+    "edfi": {
+      "reads": [],
+      "writes": [
+        "EdForge extension: TenantRegistration (school name, email)"
+      ],
+      "notes": "No Ed-Fi record until the draft is saved. Duplicate check reads EducationOrganization names + email domains."
+    }
+  },
+  {
+    "id": "onboarding-start-check-email",
+    "area": "onboarding",
+    "flow": "start",
+    "title": "Confirm the email and make the school",
+    "path": "screens/onboarding/start/check-email.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "sent",
+      "resent",
+      "wrong-email",
+      "expired",
+      "password",
+      "making",
+      "ready"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "SU-1",
+      "I-6",
+      "A-1",
+      "FR-1"
+    ],
+    "notes": "One idea: the wait between signing up and using EdForge is a few honest seconds, never a second email with a temporary password. Crafted moment: while the space is made, the lines name what is really being made (your school's space, your login, your alerts), each ticking as the provisioner finishes it, and the school's paper sits above them with the name you typed. Check your email shows the email exactly as it will arrive (sender, subject, the one button), so you know what to look for in a crowded inbox; resending waits 45 seconds and says so. Ready is calm and points to one thing: bring what you have.",
+    "readiness": "needs-backend",
+    "issue": "Verify route is live in edforge PR #2015; asking for the person's name and password on this page needs backend ask OB-1 (today the provisioner sends a Cognito invite with a temporary password)",
+    "focused": [
+      "expired",
+      "password"
+    ],
+    "edfi": {
+      "reads": [
+        "Staff (the signer)"
+      ],
+      "writes": [
+        "Staff",
+        "StaffElectronicMail",
+        "EdForge extension: login"
+      ],
+      "notes": ""
+    }
+  },
+  {
+    "id": "onboarding-setup-bring",
+    "area": "onboarding",
+    "flow": "setup",
+    "title": "Bring what you have",
+    "path": "screens/onboarding/setup/bring.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "empty",
+      "slow",
+      "reading",
+      "read",
+      "problem",
+      "template"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-3",
+      "P-8",
+      "SU-1",
+      "SU-3",
+      "SU-5",
+      "IM-1",
+      "FR-1",
+      "A-1",
+      "I-9"
+    ],
+    "notes": "One idea: a school is set up from what it already keeps, not from forms. Crafted moment: the school's own paper on the right fills in as each file is read, in the school's words, each line naming the file it came from (the crest and motto from the prospectus, 24 classes from the student list). Nothing is called AI: the source is the label. The kinds of file are named as a Nepali school has them (prospectus, fee chart, a photo of the timetable, the Excel list, the IEMIS export). Spreadsheets are read by code (the import checker), never by a model; photos of pages and registers are read by a model, and a person checks every row it reads. On a slow connection photos are shrunk on the phone first and uploads carry on when the screen locks. Problems say what to do (a dark photo: take it again near a window). The principal sees a helper's version: add the files, Asha checks the draft. No files at all is fine: start from a ready-made school year, which drafts the same way.",
+    "readiness": "needs-backend",
+    "issue": "Reading prospectus pages and photos needs backend ask OB-3 (document reader on Bedrock); spreadsheets use the import engine (import design IM-1..IM-3)",
+    "edfi": {
+      "reads": [],
+      "writes": [
+        "EdForge extension: ImportBatch + kept source files (IM-1)"
+      ],
+      "notes": "Files only; every row is staged, nothing written to core entities until Set up."
+    }
+  },
+  {
+    "id": "onboarding-setup-draft",
+    "area": "onboarding",
+    "flow": "setup",
+    "title": "Check the drafted school",
+    "path": "screens/onboarding/setup/draft.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "questions",
+      "answered",
+      "saving",
+      "saved",
+      "partly-saved"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-3",
+      "P-8",
+      "SU-2",
+      "SU-3",
+      "SU-6",
+      "IM-1",
+      "IM-4",
+      "IM-6",
+      "W-5",
+      "W-6",
+      "I-6"
+    ],
+    "notes": "One idea: the whole school on one page, in its own shape, before anything is saved. Crafted moment: every fact shows the file and page it came from, and the five places the files disagree or are unclear become questions answered once in the column beside it (Grade 9 fee: the chart says NPR 4,500, the prospectus NPR 4,200; 7 B is written three ways; period 6 is smudged on the photo). Each part is drawn as what it is: grades as a row of classes with their counts, the day as its eight periods with lunch, fees as the chart parents know, staff as faces. “How Scoggins keeps its records” shows one real student from their own list (Anu Sharma) already written the school's way: BS birthday with AD beside it, both scripts, रु. Under her sit the workspace settings each with where it was read (dates, names, money, week, class names), the yearly government report fields asked kindly and never blocking, and a line that later imports read these so nobody is asked twice (shared model WS-1..WS-7 with the import design). Saving names what is being made, line by line, and ends calm: undo stays open for 7 days for anything nobody has touched (import rule), and the next thing is picking the first day. Nothing is sent to anyone at this step.",
+    "readiness": "needs-backend",
+    "issue": "Answers, kept sources and undo come from the import system (IM-4..IM-6); one commit for year, classes, day, fees, staff and students is backend ask OB-4",
+    "edfi": {
+      "reads": [
+        "ImportBatch staging"
+      ],
+      "writes": [
+        "School (EducationOrganization) with EducationOrganizationIdentificationCode (IEMIS)",
+        "EducationOrganizationNetworkAssociation (association, e.g. PABSON)",
+        "SchoolYearType",
+        "Session + GradingPeriod",
+        "Calendar + CalendarDate (CalendarEventDescriptor)",
+        "ClassPeriod + BellSchedule",
+        "Course + CourseOffering + Section",
+        "Student (otherNames for second script, StudentIdentificationCode for old admission number)",
+        "StudentSchoolAssociation (entryGradeLevelDescriptor)",
+        "StudentSectionAssociation",
+        "Contact + StudentContactAssociation (Contact.telephones Mobile)",
+        "Staff + StaffSchoolAssociation + StaffEducationOrganizationAssignmentAssociation",
+        "StudentEducationOrganizationAssociation (SexDescriptor, LanguageDescriptor, DisabilityDescriptor, EthnicityDescriptor)",
+        "EdForge extension: FeePlan / fee heads on Student",
+        "EdForge extension: WorkspaceSettings (calendar, date format, currency, number format, week start, languages)"
+      ],
+      "descriptors": [
+        "GradeLevelDescriptor (school labels PG/NUR/LKG/UKG mapped)",
+        "SexDescriptor",
+        "LanguageDescriptor",
+        "DisabilityDescriptor",
+        "EthnicityDescriptor",
+        "CalendarEventDescriptor",
+        "TermDescriptor"
+      ],
+      "notes": "Workspace settings choose the descriptor catalogues and their labels (ED-2); birthDate stored AD, shown BS (WS-1..WS-7, shared with import)."
+    }
+  },
+  {
+    "id": "onboarding-setup-first-day",
+    "area": "onboarding",
+    "flow": "setup",
+    "title": "Pick the first day",
+    "path": "screens/onboarding/setup/first-day.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "pick",
+      "too-soon",
+      "planned"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-8",
+      "SU-2",
+      "SU-5",
+      "C-3",
+      "W-5",
+      "NX-1"
+    ],
+    "notes": "One idea: setup ends at a date, not a checklist. You pick the school's first day on EdForge and everything else lines up behind it, so teachers and parents hear from the school at the right moment instead of all at once. Crafted moment: the line of days from today to Sunday 5 Poush, each day saying who hears what (Thursday 4 PM staff logins, Friday a reminder to whoever hasn't signed in, Saturday evening a short note to each class's parent group, Sunday 10 AM the first attendance), with the actual email a teacher gets and the letter that goes home to parents shown beside it. Days are school days only (Saturday is off), BS first. Picking tomorrow is allowed but says what it costs. There is no SMS: staff with an email get one, staff with only a mobile get a WhatsApp link the admin sends with one tap each, staff with neither get a printed slip, and parents get a letter in the school bag plus a link for each class's WhatsApp group.",
+    "readiness": "needs-backend",
+    "issue": "Email invitations work today. Sending at a set time needs OB-5; WhatsApp share links (issue #1798, a person taps to send) and printed login slips and parent letters need OB-7. No SMS: Shoaib ruled 17 Dec that EdForge does not use an SMS service in Nepal for now",
+    "edfi": {
+      "reads": [
+        "Session",
+        "CalendarDate",
+        "Staff",
+        "Contact"
+      ],
+      "writes": [
+        "EdForge extension: scheduled messages (OB-5)"
+      ],
+      "notes": ""
+    }
+  },
+  {
+    "id": "onboarding-setup-invite",
+    "area": "onboarding",
+    "flow": "setup",
+    "title": "Who gets a login",
+    "path": "screens/onboarding/setup/invite.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin",
+      "principal"
+    ],
+    "states": [
+      "review",
+      "role",
+      "sent",
+      "some-failed"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-8",
+      "D-19",
+      "A-1",
+      "W-6",
+      "DT-6",
+      "I-10"
+    ],
+    "notes": "One idea: roles come from the posts the school already wrote, and each person is told exactly what they will see. Crafted moment: every row keeps the post as the staff list wrote it (“Sr. Teacher (Maths), Class teacher 6 B”) beside the role it became (Teacher, class teacher of 6 B), so a wrong guess is obvious at a glance; picking a role opens a short sheet that says in one line what that role can and cannot see (a teacher sees their classes, never fees), following the permission matrix. Grouped the way a school thinks: leadership, office and accounts, teachers, staff who need no login (the driver and the guard are listed, not invited). Anyone with neither a mobile nor an email gets a printed slip. The principal sees the same list but can only change teachers' roles (D-19).",
+    "readiness": "needs-backend",
+    "issue": "Logins today: POST /staff/with-user and /users/:id/invitations (email). WhatsApp share links (issue #1798, the admin taps to send each), sending at a time and printed slips are backend asks OB-5 and OB-7. No SMS (Shoaib 17 Dec)",
+    "edfi": {
+      "reads": [
+        "Staff + StaffElectronicMail + StaffTelephone"
+      ],
+      "writes": [
+        "EdForge extension: login invitations"
+      ],
+      "notes": ""
+    }
+  },
+  {
+    "id": "onboarding-join-invited",
+    "area": "onboarding",
+    "flow": "join",
+    "title": "A teacher joins",
+    "path": "screens/onboarding/join/invited.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "teacher",
+      "accountant",
+      "principal"
+    ],
+    "states": [
+      "opened",
+      "set-password",
+      "first-look",
+      "expired",
+      "wrong-person"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-8",
+      "SP-1",
+      "A-1",
+      "W-6",
+      "W-9",
+      "LG-1"
+    ],
+    "notes": "One idea: the person invited meets their school and their own Sunday, not a product. Crafted moment: the link opens on Scoggins' own crest and colour with their name and what the school says they are (“Ramesh Adhikari, class teacher of Grade 6 B”). Copy is neutral and plain, first names, no honorifics (Shoaib, 17 Dec); after one password field the first thing they see is their own first day: 10:00 AM, 6 B attendance, with the 37 faces that will be there. Each person sees their own job: the accountant sees the fee chart that came from the school's photo and is asked to check one figure; the principal sees the plan for Sunday and the teachers' roles he may change. A link that's too old sends a fresh one to the same number by itself (no asking the office), and a wrong person can say so without opening anything.",
+    "readiness": "needs-backend",
+    "issue": "Today the invitation is a Cognito email with a temporary password. A short link, sent by email or as a WhatsApp link the admin taps to send (no SMS, Shoaib 17 Dec), that opens a set-a-password page (OB-1, OB-7) and a link that can be sent again by the person (OB-8) are backend asks",
+    "focused": [
+      "opened",
+      "set-password",
+      "expired",
+      "wrong-person"
+    ],
+    "edfi": {
+      "reads": [
+        "Staff",
+        "StaffEducationOrganizationAssignmentAssociation (StaffClassificationDescriptor)",
+        "StaffSectionAssociation"
+      ],
+      "writes": [
+        "EdForge extension: login"
+      ],
+      "notes": ""
+    }
+  },
+  {
+    "id": "onboarding-schools-add-school",
+    "area": "onboarding",
+    "flow": "schools",
+    "title": "Add another school",
+    "path": "screens/onboarding/schools/add-school.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "choose",
+      "copying",
+      "added"
+    ],
+    "sizes": [
+      "one",
+      "few",
+      "many"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "SC-1",
+      "SC-2",
+      "SC-12",
+      "D-20",
+      "SP-1"
+    ],
+    "notes": "One idea: a second school starts from the first, not from zero. Crafted moment: the copy list is written as Scoggins' own things (“Bell: 8 periods of 40 minutes, 10:00 to 4:00”, “Fees: 5 rates, PG 2,800 to Grade 10 5,400”), each one a switch, and the new school's paper takes its name with a plain band and its initials until it gets its own logo; students and staff are never copied, they come from the new school's own files through the same Bring step. With one school this is the first time the word “schools” appears at all (SC-1): the page says what changes (a switcher appears at the top of the sidebar). With more than ten, one sheet of schools runs as a background job you can leave, with a dry run first (SC-12).",
+    "readiness": "needs-backend",
+    "issue": "POST /schools exists. Copying a school's year, bell, fee plans and roles into a new one (OB-10) and adding many schools from one sheet as a background job (OB-11, jobs API) are backend asks",
+    "edfi": {
+      "reads": [
+        "School",
+        "EducationOrganizationNetworkAssociation"
+      ],
+      "writes": [
+        "School + EducationOrganizationIdentificationCode",
+        "EducationOrganizationNetworkAssociation"
+      ],
+      "notes": "Tenant = LocalEducationAgency-like owner; each school a School."
+    }
+  },
+  {
+    "id": "onboarding-plan-plan",
+    "area": "onboarding",
+    "flow": "plan",
+    "title": "Your plan",
+    "path": "screens/onboarding/plan/plan.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "trial",
+      "trial-ending",
+      "free",
+      "over-cap",
+      "invoice",
+      "paid",
+      "read-only"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-8",
+      "W-6",
+      "FR-1"
+    ],
+    "notes": "One idea: the plan is one sentence about Scoggins' own students, never a pricing table. Crafted moment: a single line of the year with the school's student count drawn as it went, the busiest day marked (446 on 12 Baisakh) and the bill read straight off it (“446 students on your busiest day × NPR 150 = NPR 66,900 for 2083”), so the invoice explains itself. The trial says the day it ends in Bikram Sambat and what changes on it (only new admissions wait; nothing already in EdForge locks). Paying has no card form: EdForge records bank and cash payments, so the page shows the invoice number to quote. An unpaid school past its date becomes read-only for setup, but fee payments keep working, and the page says so first.",
+    "readiness": "needs-backend",
+    "issue": "The PLAN, USAGE and INVOICE rows exist (signup-billing-storage.md); a tenant read route for them (OB-12) and the invoice screen are not built. The free cap (50 is the #1958 hypothesis) and the price per student (#1952, NPR 150 here is an example) are owner decisions",
+    "edfi": {
+      "reads": [
+        "StudentSchoolAssociation (count of current, by dates)"
+      ],
+      "writes": [
+        "EdForge extension: subscription + invoice"
+      ],
+      "notes": ""
+    }
+  },
+  {
+    "id": "onboarding-leaving-data-copy",
+    "area": "onboarding",
+    "flow": "leaving",
+    "title": "A copy of everything",
+    "path": "screens/onboarding/leaving/data-copy.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "none",
+      "building",
+      "ready",
+      "too-soon",
+      "failed",
+      "expired"
+    ],
+    "sizes": [
+      "one"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-8",
+      "FR-1",
+      "W-6"
+    ],
+    "notes": "One idea: the school's data is the school's, and taking it is as easy as one button, with no reason asked. Crafted moment: before anything is built, the page lists what the copy holds in Scoggins' own counts (438 students, 31 staff, 2,914 fee payments, 16 documents, the logo) and the files they come in (a spreadsheet per kind of record that opens in Excel, plus a machine-readable copy and a checksum), so the person knows exactly what they'll hold. Building takes a few minutes and can be left; a ready copy downloads through a short-lived link that is made fresh each time the button is pressed (the 10-minute link never shows as a deadline). The once-a-day limit is shown as the time it opens again, not as an error.",
+    "readiness": "live",
+    "issue": "POST /data-exports and GET /data-exports/latest (#2073): 202 then building, ready with a 10-minute link, archive kept 7 days, one request per 24 hours (429 DATA_EXPORT_RATE_LIMITED with nextAllowedAt)",
+    "edfi": {
+      "reads": [
+        "every Ed-Fi entity of the tenant"
+      ],
+      "writes": [
+        "EdForge extension: export job"
+      ],
+      "notes": "Copy is Ed-Fi JSON plus spreadsheets."
+    }
+  },
+  {
+    "id": "onboarding-leaving-close",
+    "area": "onboarding",
+    "flow": "leaving",
+    "title": "Close a school or leave EdForge",
+    "path": "screens/onboarding/leaving/close.html",
+    "devices": [
+      "phone",
+      "ipad",
+      "desktop"
+    ],
+    "personas": [
+      "admin"
+    ],
+    "states": [
+      "explain",
+      "confirm",
+      "closing",
+      "deleted",
+      "cancelled"
+    ],
+    "sizes": [
+      "one",
+      "few"
+    ],
+    "langs": [
+      "en",
+      "ne"
+    ],
+    "rules": [
+      "P-0",
+      "P-2",
+      "P-8",
+      "SC-1",
+      "W-6"
+    ],
+    "notes": "One idea: leaving is calm, complete and reversible for 30 days, and the school leaves with everything. Crafted moment: the closing page is a dated line, like the first day's line run backwards: today the school becomes read-only (fee payments still record), the copy of everything is made and downloaded, day 30 (14 Magh) is the last day anything can be undone, then the data is deleted and a deletion receipt with the copy's checksum is emailed. Confirming takes typing the school's name, never a red button alone. With 2 to 10 schools the same flow closes one school (Janata), its students and fee history leave with its own copy, and the others are untouched; the words say which.",
+    "readiness": "needs-backend",
+    "issue": "Offboarding is operator-only today (#2052: read-only, export, retention window 1-365 days default 30, delete, receipt, cancel). Asks: a tenant-facing request that an operator approves (OB-13), and closing ONE school in a multi-school organisation (OB-14)",
+    "edfi": {
+      "reads": [
+        "School",
+        "StudentSchoolAssociation"
+      ],
+      "writes": [
+        "EdForge extension: tenant/school closure (read-only, then delete)"
+      ],
+      "notes": "Closing a school never deletes associations before the 30-day window; leaving ends at the deletion receipt."
+    }
+  }
+]

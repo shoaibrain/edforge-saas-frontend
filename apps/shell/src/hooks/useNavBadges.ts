@@ -34,14 +34,12 @@ export function useNavBadges(nav: Pick<ShellNav, 'kind' | 'moduleId' | 'persona'
   }, [hub, kind, moduleId, persona, counts, allowed, activeId])
 }
 
-/** A badge's figure ("99+" past 99) and its item's name with the count, as the dock words them. */
+/** A badge's figure ("99+" past 99) and its item's name with that figure, for the dock and the sidebar. */
 export function useBadgeWords() {
   const { t, i18n } = useTranslation('nav')
-  return useMemo(
-    () => ({
-      figure: (n: number) => (n > 99 ? `${localDigits(99, i18n.language)}+` : localDigits(n, i18n.language)),
-      label: (label: string, n: number) => t('dock.needYou', { label, n: localDigits(n, i18n.language), count: n }),
-    }),
-    [t, i18n.language],
-  )
+  return useMemo(() => {
+    const figure = (n: number) => (n > 99 ? `${localDigits(99, i18n.language)}+` : localDigits(n, i18n.language))
+    // The name starts with what the eye reads, place then figure (WCAG 2.5.3 label in name).
+    return { figure, label: (label: string, n: number) => t('dock.needYou', { label, n: figure(n), count: n }) }
+  }, [t, i18n.language])
 }

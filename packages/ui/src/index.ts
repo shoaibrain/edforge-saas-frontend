@@ -21,6 +21,7 @@ export {
   type PdfActionProps,
 } from './components/PdfAction'
 export * from './components/import-kit'
+export * from './components/stream-kit'
 export {
   Card,
   CardHeader,
@@ -379,7 +380,7 @@ export * from './components/scheduling'
 // Portal Primitives
 export { ContentSection, type ContentSectionProps } from './components/ContentSection'
 export { DashedDivider, type DashedDividerProps } from './components/DashedDivider'
-export { StatusPill, type StatusPillProps, type StatusPillVariant } from './components/StatusPill'
+export { StatusWord, type StatusWordProps, type StatusWordTone } from './components/StatusWord'
 export { StatStrip, type StatStripProps, type StatStripItem } from './components/StatStrip'
 export {
   StatBand,
@@ -520,6 +521,9 @@ export * from './components/page-kit'
 // Apple HIG phone primitives (#717 PR-A): page frame, grouped lists, card rows,
 // search and filter sheets, forms and save bar, status choice, Today card.
 export * from './components/hig'
+
+// FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
+export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
 
 // Hooks
@@ -542,3 +546,6 @@ export {
   type PresenceDotProps,
   type PresenceSummaryItem,
 } from './components/PresenceDot'
+
+// School paper (SP-1..SP-6): what a school hands out, in the school's brand
+export * from './components/school-paper'

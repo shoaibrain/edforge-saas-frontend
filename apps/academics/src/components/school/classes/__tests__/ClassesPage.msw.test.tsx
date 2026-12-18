@@ -5,6 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { SetupServerApi } from 'msw/node'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 
 const ROOT = '../../../../../../../test-utils'
 const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as { server: SetupServerApi }
@@ -175,5 +176,17 @@ describe('Classes (AC-07) over the review school', () => {
     scenario('default')
     renderPage()
     expect(await screen.findByText('7 B')).toBeInTheDocument()
+  })
+
+  it('on a phone, hands Add a section to the top bar as its one filled button (FS-7)', async () => {
+    setPhone()
+    scenario('default')
+    renderPage()
+    expect(await screen.findByText('7 B')).toBeInTheDocument()
+    const actions = getPageActions()?.actions ?? []
+    expect(actions).toEqual([expect.objectContaining({ label: 'Add a section', short: 'Add section', kind: 'filled' })])
+    expect(screen.queryByRole('button', { name: /Add section/ })).not.toBeInTheDocument()
+    actions[0].onPress()
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create' })
   })
 })

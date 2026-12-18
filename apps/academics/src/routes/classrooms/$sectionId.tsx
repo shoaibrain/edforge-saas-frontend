@@ -281,7 +281,7 @@ export function ClassroomDetailPage() {
         persona={persona}
         title={title}
         view={search.view === 'progress' ? 'progress' : 'stream'}
-        canPost={!closed && !family && schedPerms.edit}
+        canPost={!closed && !family && (schedPerms.edit || onStaff)}
         canTake={!closed && !family && canTakeAttendance}
         menu={
           markable || actions ? (
