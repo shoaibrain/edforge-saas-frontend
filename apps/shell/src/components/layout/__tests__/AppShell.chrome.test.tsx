@@ -50,6 +50,15 @@ vi.mock('../TabBar', () => ({ TabBar: ({ layout: variant }: { layout: string }) 
 vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
 
 import { AppShell } from '../AppShell'
+import { shellScroll } from '@edforge/ui'
+
+function scrollMain(main: HTMLElement, top: number) {
+  act(() => {
+    main.scrollTop = top
+    main.dispatchEvent(new Event('scroll'))
+    shellScroll.flush()
+  })
+}
 
 const tabBar = () => screen.queryByRole('navigation', { name: 'Main' })
 /** Portrait has no top bar: the shell's header is the first thing in the scrolling page. */
@@ -128,7 +137,7 @@ describe('AppShell phone chrome', () => {
     expect(within(screen.getByRole('dialog', { name: 'Finance' })).getByRole('link', { name: /Overview/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('a root page’s title is 28 / 34 and the compact bar fills with glass and shows it past 28 (D3)', () => {
+  it('a root page’s title is 28 / 34 and the clear compact bar shows it once the title is under it (D3, R-45)', () => {
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Finance">
@@ -143,22 +152,25 @@ describe('AppShell phone chrome', () => {
     const bar = bars[0] as HTMLElement
     expect(bar.compareDocumentPosition(pageTop()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(bar).toHaveAttribute('data-collapsed', 'false')
-    expect(bar).not.toHaveClass('ef-glass')
-    act(() => {
-      main.scrollTop = 28
-      main.dispatchEvent(new Event('scroll'))
-    })
+    expect(bar).toHaveClass('ef-bar')
+    expect(bar.className).not.toMatch(/ef-glass/)
+    // jsdom lays nothing out, so the title has no measurable bottom: the bar takes it past 30.
+    scrollMain(main, 30)
     expect(bar).toHaveAttribute('data-collapsed', 'false')
-    act(() => {
-      main.scrollTop = 29
-      main.dispatchEvent(new Event('scroll'))
-    })
+    scrollMain(main, 31)
     expect(bar).toHaveAttribute('data-collapsed', 'true')
-    expect(bar).toHaveClass('ef-glass', 'ef-glass-hairline')
+    expect(bar.className).not.toMatch(/ef-glass/)
+    expect(bar.style.getPropertyValue('--edge')).toBe('1.000')
     expect(within(bar).getByText('Finance')).toHaveClass('opacity-100')
   })
 
-  it('above a root page’s sticky toolbar the bar keeps its glass but drops its hairline (L4)', () => {
+  it('one scroll listener on the pane drives the bar, whatever the page renders (FS-5)', () => {
+    const scrolls: unknown[] = []
+    const real = HTMLElement.prototype.addEventListener
+    vi.spyOn(HTMLElement.prototype, 'addEventListener').mockImplementation(function (this: HTMLElement, type: string, fn: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) {
+      if (type === 'scroll' && this.id === 'main-content') scrolls.push(opts)
+      return real.call(this, type, fn, opts)
+    })
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Students" accessory={<input aria-label="Search students" />}>
@@ -166,17 +178,13 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
+    expect(scrolls).toEqual([{ passive: true }])
     const main = screen.getByRole('main')
-    act(() => {
-      main.scrollTop = 120
-      main.dispatchEvent(new Event('scroll'))
-    })
+    scrollMain(main, 120)
     const bar = main.querySelector('[data-compact-bar]') as HTMLElement
-    expect(bar).toHaveClass('ef-glass')
-    expect(bar).not.toHaveClass('ef-glass-hairline')
-    const toolbar = main.querySelector('[data-accessory]') as HTMLElement
-    expect(toolbar).toHaveAttribute('data-stuck', 'true')
-    expect(toolbar).toHaveClass('ef-glass', 'ef-glass-hairline')
+    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    // The toolbar has no fill of its own: stuck under the bar, the scroll owner joins it to the bar's glass.
+    expect((main.querySelector('[data-accessory]') as HTMLElement).className).not.toMatch(/\bbg-|ef-glass/)
   })
 
   it('a pushed page draws its own bar: the shell header goes, the tab bar stays', () => {

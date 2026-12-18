@@ -20,7 +20,7 @@ export {
 } from './StatusChoice'
 export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from './AvatarStack'
 export { TodayCard, TodayCardRow, PageDots, type TodayCardProps, type TodayCardAction, type TodayCardRowProps, type PageDotsProps } from './TodayCard'
-export { MobilePageFrame, COMPACT_BAR_THRESHOLD, type MobilePageFrameProps, type MobilePageBack } from './MobilePageFrame'
+export { MobilePageFrame, type MobilePageFrameProps, type MobilePageBack } from './MobilePageFrame'
 export { useAccountBack } from './useAccountBack'
 export { CompactBar, COMPACT_BAR_HEIGHT, type CompactBarProps, type CompactBarBack } from './CompactBar'
 export { SearchBar, type SearchBarProps } from './SearchBar'

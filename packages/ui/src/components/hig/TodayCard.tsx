@@ -190,9 +190,6 @@ function TodayCardButton({ action }: { action: TodayCardAction }) {
 // The phone Today row (#756 §6.1, §3.3)
 // ---------------------------------------------------------------------------
 
-const CARD_WIDTH = 280
-const CARD_GAP = 12
-
 function TodayDeckCard({ variant, icon: Icon, eyebrow, title, subtitle, headingLevel = 2, action, className }: TodayCardProps & { variant: 'brand' | CrayonHue }) {
   const Heading: ElementType = headingLevel === 1 ? 'h1' : 'h2'
   // The label names the card in the headings list; without one the figure does.
@@ -304,12 +301,25 @@ export function TodayCardRow({ children, label, className }: TodayCardRowProps) 
   const [active, setActive] = useState(0)
   const count = Children.toArray(children).length
 
+  // The dot follows the card most in view. An observer, not a scroll listener: the shell keeps one (FS-5).
   useEffect(() => {
     const el = scroller.current
-    if (!el) return
-    const onScroll = () => setActive(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / (CARD_WIDTH + CARD_GAP)))))
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const cards = Array.from(el.children).slice(0, count)
+    const seen = new Map<Element, number>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target, e.intersectionRatio)
+        let best = 0
+        cards.forEach((card, i) => {
+          if ((seen.get(card) ?? 0) > (seen.get(cards[best]) ?? 0) + 0.01) best = i
+        })
+        setActive(best)
+      },
+      { root: el, threshold: [0, 0.25, 0.5, 0.75, 1] },
+    )
+    for (const card of cards) observer.observe(card)
+    return () => observer.disconnect()
   }, [count])
 
   return (
