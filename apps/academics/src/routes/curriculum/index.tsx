@@ -7,7 +7,7 @@
  * - Standards: the school's learning standards by subject and grade, and the
  *   standards each course covers (components/school/curriculum/StandardsTab).
  *
- * The `?tab=` URL is the source of truth. On an upright phone the Courses
+ * The `?tab=` URL is the source of truth. On a phone the Courses
  * tab is a plain list (CU-1, `PhoneCurriculum`).
  *
  * Curriculum is a linked page, not a place (P-3 `curriculum`, S10-04): it
@@ -20,7 +20,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { localDigits } from '@edforge/date-utils'
-import { PageHero, Tabs, useIsPhonePortrait } from '@edforge/ui'
+import { PageHero, Tabs, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
@@ -40,9 +40,9 @@ const TABS: { id: CurriculumTab; labelKey: string; icon: typeof BookOpen }[] = [
 ]
 
 export function CurriculumModule() {
-  const portrait = useIsPhonePortrait()
+  const phone = useIsPhone()
   const search = useSearch({ strict: false }) as CurriculumModuleSearch
-  return portrait && (search.tab ?? 'courses') === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
+  return phone && (search.tab ?? 'courses') === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
 }
 
 function CurriculumTabs() {

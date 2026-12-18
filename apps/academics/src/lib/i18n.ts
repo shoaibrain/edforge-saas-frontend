@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import {
   normalizeLocaleCode,
   useTranslation,
@@ -7,7 +7,7 @@ import {
 import enAcademics from '@edforge/i18n/locales/en/academics.json'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { isIsoDay, localDigits } from '@edforge/date-utils'
-import { useIsPhonePortrait, type DataTableExportFormat, type DataTableLabels } from '@edforge/ui'
+import { useIsPhone } from '@edforge/ui'
 import type { AttendanceStatus } from '../services/academics.service'
 
 const DATE_FALLBACK = '—'
@@ -163,47 +163,10 @@ export function useAcademicsI18n() {
     [t],
   )
 
-  const dataTableLabels = useMemo<DataTableLabels>(
-    () => ({
-      errorTitle: t('dataTable.errorTitle'),
-      errorDescription: t('dataTable.errorDescription'),
-      retry: t('dataTable.retry'),
-      clearSearch: t('dataTable.clearSearch'),
-      clearFilters: t('dataTable.clearFilters'),
-      clearActiveFilters: (count) => t('dataTable.clearActiveFilters', { count }),
-      clearSelection: t('dataTable.clearSelection'),
-      selectedRows: (count) => t('dataTable.selectedRows', { count }),
-      paginationShowing: (start, end, total) =>
-        t('dataTable.paginationShowing', { start, end, total }),
-      rowsPerPage: (size) => t('dataTable.rowsPerPage', { size }),
-      previousPage: t('dataTable.previousPage'),
-      nextPage: t('dataTable.nextPage'),
-      loadingPage: t('dataTable.loadingPage'),
-      rowDensity: t('dataTable.rowDensity'),
-      comfortableDensity: t('dataTable.comfortableDensity'),
-      comfortableDensityTitle: t('dataTable.comfortableDensityTitle'),
-      compactDensity: t('dataTable.compactDensity'),
-      compactDensityTitle: t('dataTable.compactDensityTitle'),
-      viewOptions: t('dataTable.viewOptions'),
-      toggleColumns: t('dataTable.toggleColumns'),
-      moreFilters: t('dataTable.moreFilters'),
-      export: t('dataTable.export'),
-      exportFormat: (format: DataTableExportFormat) =>
-        t(`dataTable.exportFormats.${format}`),
-      xlsxUnavailable: t('dataTable.xlsxUnavailable'),
-      filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
-      clearFilter: t('dataTable.clearFilter'),
-      partialSearch: t('dataTable.partialSearch'),
-      continueSearching: t('dataTable.continueSearching'),
-    }),
-    [t],
-  )
-
   return {
     t,
     i18n,
     locale,
-    dataTableLabels,
     formatNumber,
     formatCount,
     formatDate,
@@ -215,18 +178,18 @@ export function useAcademicsI18n() {
 }
 
 /**
- * Text as an upright phone writes it: any digits in the UI language's, so
+ * Text as a phone writes it: any digits in the UI language's, so
  * Devanagari in Nepali (#756 §2, P9), whatever digits the browser's number
  * data gives for the locale ("कक्षा 6" → "कक्षा ६"). Elsewhere unchanged.
  */
 export function usePhoneDigits(): (text: string) => string {
   const { i18n } = useAcademicsI18n()
-  const portrait = useIsPhonePortrait()
+  const phone = useIsPhone()
   const language = i18n.language
-  return useCallback((text: string) => (portrait ? localDigits(text, language) : text), [portrait, language])
+  return useCallback((text: string) => (phone ? localDigits(text, language) : text), [phone, language])
 }
 
-/** A count as an upright phone writes it (`usePhoneDigits`); elsewhere `formatNumber`, unchanged. */
+/** A count as a phone writes it (`usePhoneDigits`); elsewhere `formatNumber`, unchanged. */
 export function usePhoneNumber(): (value: number) => string {
   const { formatNumber } = useAcademicsI18n()
   const digits = usePhoneDigits()

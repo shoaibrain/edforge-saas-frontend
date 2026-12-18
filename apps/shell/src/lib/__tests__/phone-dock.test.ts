@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PhonePersona } from '../phone-persona'
-import { deriveDock, dockNavGroups, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
+import { deriveDock, dockNavGroups, pushedFor, pushedParent, type DockCounts, type DockEnv, type DockModel } from '../phone-dock'
 
 type Level<L extends DockModel['level']> = Extract<DockModel, { level: L }>
 
@@ -113,7 +113,6 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['teacher', '/academics/classrooms/cls-1', '/academics/classrooms'],
     ['accountant', '/academics/classrooms/cls-1', '/academics/classrooms'],
     [null, '/academics/classrooms/cls-1', '/academics/classrooms'],
-    ['principal', '/calendar', '/home'],
     ['admin', '/academics/calendar', '/home'],
     ['admin', '/settings', '/home'],
     ['admin', '/settings/security', '/settings'],
@@ -125,6 +124,17 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['admin', '/settings/organization/roles', '/settings'],
   ] as const)('%s at %s: pushed, back to %s', (persona, path, parent) => {
     expect(dock(path, persona)).toEqual({ level: 'pushed', parent })
+  })
+
+  it.each([['principal'], ['admin']] as const)('%s on the calendar keeps the dock with Today lit; the bar says ‹ Today', (persona) => {
+    const model = dock('/calendar', persona) as Level<'root'>
+    expect(model.level).toBe('root')
+    expect(model.activeId).toBe('home')
+    expect(pushedFor('/calendar', persona)).toBe('/home')
+  })
+
+  it('a persona with no places on the calendar still goes back to Today', () => {
+    expect(dock('/calendar', null)).toEqual({ level: 'pushed', parent: '/home' })
   })
 
   it.each([

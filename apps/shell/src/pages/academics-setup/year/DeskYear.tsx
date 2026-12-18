@@ -9,7 +9,7 @@ import { useEffect } from 'react'
 import { Check, Lock, Pencil, Plus, RotateCw, Archive } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDateRange, localDigits, weekdayName } from '@edforge/date-utils'
-import { Button, InlineAlert, MoreMenu, Select, StatusBadge, type MoreMenuItem } from '@edforge/ui'
+import { Button, InlineAlert, MoreMenu, Select, StatusWord, type MoreMenuItem } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import { yearStatus } from './plan'
@@ -54,9 +54,7 @@ export function DeskYear(props: PlannerProps) {
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 text-xl font-semibold leading-7 text-[rgb(var(--text-primary))]">{props.title}</h1>
-            <StatusBadge tone={STATUS_TONE[status]} size="md">
-              {t(`year.status.${status}`)}
-            </StatusBadge>
+            <StatusWord tone={STATUS_TONE[status]} label={t(`year.status.${status}`)} />
             {years.length > 1 && (
               <Select
                 aria-label={t('year.switchYear')}

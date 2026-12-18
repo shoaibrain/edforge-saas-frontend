@@ -16,7 +16,7 @@ import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Button, InlineAlert, PulseBand, PulseSection, SearchPill, StickySaveBar, cn, type PulseTone } from '@edforge/ui'
+import { Button, InlineAlert, NoAccess, PulseBand, PulseSection, SearchPill, StickySaveBar, cn, type PulseTone } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../hooks/usePeopleData'
@@ -35,11 +35,12 @@ import {
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
-import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { useIsPhone } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
 import { PortraitAttendance } from './phone/PortraitAttendance'
 import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
 import { useConfirm } from '../components/people-ui/confirm'
+import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
@@ -105,10 +106,7 @@ function DesktopAttendance() {
   if (!schoolId) return null
   if (!isLead) {
     return (
-      <div className="p-6">
-        <h1 className="sr-only">{t('attendance.title')}</h1>
-        <InlineAlert variant="info">{t('attendance.leadsOnly')}</InlineAlert>
-      </div>
+      <NoAccess page={t('attendance.title')} title={t('attendance.noAccess')} who={t('attendance.leadsOnly')} />
     )
   }
   if (config.isSuccess && !enabled) {
@@ -183,6 +181,7 @@ function DesktopAttendance() {
         ))}
       </PulseBand>
 
+      <OfflineFresh asOf={att.dataUpdatedAt || null} />
       {closed && <InlineAlert variant="info">{t('attendance.closed')}</InlineAlert>}
       {savedDay ? (
         <p className="text-sm text-[rgb(var(--text-secondary))]">{t('attendance.markedBy', { name: savedDay.markedByName ?? t('peopleOverview.latest.anAdmin'), when: format(savedDay.markedAt, 'monthDay') })}</p>
@@ -236,14 +235,12 @@ function DesktopAttendance() {
 }
 
 /**
- * On a phone held upright, and on a tablet or desktop (S2-16), the address is
- * the day list and `?mode=mark` the register (#756 D6). A phone on its side
- * keeps the register at both, as before.
+ * On every device (S2-16) the address is the day list and `?mode=mark` the
+ * register (#756 D6).
  */
 export default function AttendancePage() {
   const phone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const { mode } = useSearch({ strict: false }) as AttendanceSearch
   if (!phone) return mode === 'mark' ? <DesktopAttendance /> : <PortraitAttendance frame="desktop" />
-  return portrait && mode !== 'mark' ? <PortraitAttendance /> : <PhoneAttendance />
+  return mode === 'mark' ? <PhoneAttendance /> : <PortraitAttendance />
 }

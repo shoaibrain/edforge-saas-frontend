@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { OfflineBanner, TaskBar, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
+import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { TopBar } from './TopBar'
@@ -18,7 +18,6 @@ import { useAppStore } from '../../stores/app.store'
 import { useSidebarCollapseStore } from '../../stores/sidebar-collapse.store'
 import { WIDE_DESKTOP_PX, isSidebarShortcut, sidebarCollapsed } from '../../lib/sidebar-collapse'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
-import { useShellLayout } from '../../hooks/useShellLayout'
 import { useTouchWide } from '../../hooks/useTouchWide'
 import { useTextEntryFocused } from '../../hooks/useTextEntryFocused'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
@@ -38,9 +37,8 @@ const MAIN_STYLE: CSSProperties = {
 }
 
 /**
- * One navigation system per layout (#711 §5, D-16, FS-6): an upright phone
- * and a tablet held in the hand get the floating glass dock; a phone on its
- * side one top bar with the tabs inline; a tablet with a pointer the 68px
+ * One navigation system per layout (#711 §5, D-16, FS-6): a phone, held
+ * either way, and a tablet held in the hand get the floating glass dock; a tablet with a pointer the 68px
  * rail; a desktop the 240px sidebar (the rail when folded). Every layout has
  * the one top bar (FS-7). The content pane is always #main-content; where the
  * dock floats over it, the content scrolls underneath with room at its end so
@@ -95,16 +93,18 @@ function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome
 
 export function AppShell({ children }: AppShellProps) {
   const { t } = useTranslation('common')
-  const layout = useShellLayout()
-  const isPhone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  const isPhone = layout === 'phone'
   const touchWide = useTouchWide()
   const isSchoolTransitioning = useAppStore((s) => s.isSchoolTransitioning)
-  const onTaskScreen = useRouterState({
+  const chrome = usePhoneChrome()
+  // A task route is a task until its page says its last step is done (Admit's "admitted" view).
+  const taskRoute = useRouterState({
     select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
   })
+  const onTaskScreen = taskRoute && !chrome?.taskDone
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
-  const chrome = usePhoneChrome()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const wideScreen = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
   const choice = useSidebarCollapseStore((s) => s.collapsed)
@@ -149,13 +149,9 @@ export function AppShell({ children }: AppShellProps) {
 
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
   const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
-  const landscape = layout === 'phone-landscape'
-  const portrait = layout === 'phone-portrait'
-  const dockDevice = portrait ? 'phone' : touchWide ? 'ipad' : null
+  // A phone held either way has the dock and the phone's bar: one phone experience.
+  const dockDevice = isPhone ? 'phone' : touchWide ? 'ipad' : null
   const showDock = dockDevice !== null && showTabs
-  // On its side the header is also the tab bar, so it stays while tabs show; a pushed page draws its own bar.
-  const pushed = chrome?.chrome === 'pushed'
-  const showLandscapeBar = landscape && (!pushed || showTabs)
   // The tablet with a pointer always has the rail; a desktop has it when the sidebar is folded.
   const rail = !touchWide && (layout === 'tablet' || collapsed)
   const wide = !isPhone && !touchWide
@@ -174,11 +170,11 @@ export function AppShell({ children }: AppShellProps) {
       style={MAIN_STYLE}
       aria-label="Main content"
     >
-      {(portrait || touchWide) && onTaskScreen ? (
-        <ShellTaskBar variant={portrait ? 'phone' : 'tablet'} chrome={chrome} />
+      {(isPhone || touchWide) && onTaskScreen ? (
+        <ShellTaskBar variant={isPhone ? 'phone' : 'tablet'} chrome={chrome} />
       ) : (
         <>
-          {portrait && <TopBar kind="phone" chrome={chrome} />}
+          {isPhone && <TopBar kind="phone" chrome={chrome} />}
           {touchWide && <TopBar kind="ipad" chrome={chrome} />}
         </>
       )}
@@ -197,7 +193,6 @@ export function AppShell({ children }: AppShellProps) {
       style={isPhone ? undefined : DESKTOP_STYLE}
     >
       <SkipLink targetId="main-content" />
-      {showLandscapeBar && <TopBar kind="phone-landscape" chrome={chrome} showTabs={showTabs} />}
       {wide && (rail ? <IconRail /> : <Sidebar />)}
       <div
         className={

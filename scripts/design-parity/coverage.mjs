@@ -21,6 +21,8 @@
  *              "partial") only says a route exists to compare, not that a state is built.
  *   scenarios  { state: MSW scenario name }  registered scenarios
  *   captures   { state: capture name }       registered captures
+ * A map entry keyed `<id>--as-<persona>` (one of the screen's manifest personas)
+ * is that persona's capture of the screen (pnpm gate:design requires one per persona).
  * Expected names are derived: scenario `<id>:<state>`, capture `<id>--<state>`.
  * A capture name counts only when map.json has an entry of that name (or, with
  * --captures, an image of it exists). A map entry keyed `<id>--<state>` (one of
@@ -92,7 +94,8 @@ function captureGap(screenId, state, name, scenario) {
   if (e.status === 'not built yet' || !e.route || !e.persona) return `capture ${name} is not captured (needs a route, a persona and a status other than not built yet)`
   if (e.route.startsWith('/dev/')) return `capture ${name} is a dev fixture, not the screen's route`
   if (e.state !== state) return `capture ${name} draws state ${e.state ?? 'default'}, not ${state}`
-  if (!PERSONA_STATES.has(state) && e.scenario !== scenario) return `capture ${name} does not apply the scenario ${scenario}`
+  const applied = e.scenario ?? (e.school === 'review' ? `${name.replace(/--.*$/, '')}:${e.state ?? 'default'}` : undefined)
+  if (!PERSONA_STATES.has(state) && applied !== scenario) return `capture ${name} does not apply the scenario ${scenario}`
   if (capturesDir) {
     const missing = (e.devices ?? []).filter((d) => !imageDevices(name).has(d))
     if (missing.length) return `capture ${name} has no image in ${capturesDir} for ${missing.join(', ')}`
@@ -108,6 +111,7 @@ for (const area of AREAS) {
   }
   for (const s of JSON.parse(readFileSync(file, 'utf8'))) {
     seen.add(s.id)
+    for (const persona of s.personas ?? []) seen.add(`${s.id}--as-${persona}`)
     const m = map[s.id] ?? {}
     const builtStates = m.coverage === 'built' ? new Set(s.states ?? []) : new Set(Array.isArray(m.coverage) ? m.coverage : [])
     for (const state of builtStates) if (!(s.states ?? []).includes(state)) problems.push(`${s.id} marks ${state} built, which its manifest does not list`)

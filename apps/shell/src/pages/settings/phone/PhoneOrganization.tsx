@@ -16,7 +16,7 @@ import { useId, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { EmptyState, GroupedList, InlineAlert, ListRow, MobileCardRow, MobilePageFrame, MoreMenu, SearchBar, Sheet, StatusBadge } from '@edforge/ui'
+import { EmptyState, GroupedList, InlineAlert, ListRow, MobileCardRow, MobilePageFrame, MoreMenu, SearchBar, Sheet, StatusWord } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
@@ -54,7 +54,7 @@ function District({
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
       <div className="flex min-h-11 items-center gap-2 pe-1">
-        <h2 id={headingId} className="ef-hig-section-header m-0 min-w-0 flex-1 px-4 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+        <h2 id={headingId} className="ef-hig-section-header m-0 min-w-0 flex-1 px-4 font-semibold">
           {name} · {localDigits(String(group.schools.length), i18n.language)}
           {!group.active && ` · ${t('organization.page.statuses.inactive')}`}
         </h2>
@@ -81,9 +81,7 @@ function District({
                 meta={school?.code ? t('organization.phone.schoolId', { code: localDigits(school.code, i18n.language) }) : t('organization.phone.noSchoolId')}
                 trailing={
                   status && status !== 'active' ? (
-                    <StatusBadge tone={SCHOOL_STATUS_TONE[status] ?? 'neutral'} size="sm">
-                      {t(`organization.page.statuses.${status}`)}
-                    </StatusBadge>
+                    <StatusWord tone={SCHOOL_STATUS_TONE[status] ?? 'neutral'} label={t(`organization.page.statuses.${status}`)} />
                   ) : undefined
                 }
                 href={`/settings/organization/schools/${s.id}`}

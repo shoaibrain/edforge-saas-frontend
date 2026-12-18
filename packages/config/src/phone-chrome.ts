@@ -2,15 +2,12 @@
  * Phone chrome channel (#717 plan §1.3, constraint C1).
  *
  * A page tells the shell which kind of screen it is: a root (the shell header
- * shows its large title; on its side, one trailing action) or a pushed screen
+ * shows its large title) or a pushed screen
  * (the page draws its own bar and the shell header hides), and whether the tab
  * bar hides. `MobilePageFrame` publishes while it is mounted; the shell's
  * `AppShell` and `TopBar` read the top of the stack. A stack, so a frame
  * nested in another, or the next page's frame mounting before the last one
  * unmounts, hands back the value under it when it goes.
- *
- * The shell also registers the element its landscape root header keeps for
- * the page's trailing action, so the page can portal into it.
  *
  * A pushed screen also declares its primary action and at most one secondary
  * here (#756 §4.2), so the dock can show them without knowing the screen. A
@@ -55,7 +52,7 @@ export interface PhoneChrome {
   secondaryAction?: PhoneChromeAction
   /** Pushed screens: the dock's lead does this instead of going back, in words (a list's selection mode: "Done"). */
   back?: PhoneChromeAction
-  /** A pushed screen on a tablet in the hand: the head's glass back pill, "‹ Students" (kit `ipadHead()` `.pback`). */
+  /** A pushed screen on a tablet in the hand, or a task's done step: the glass back pill, "‹ Students" (kit `ipadHead()` `.pback`). */
   pageBack?: PhoneChromePageBack
   /**
    * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
@@ -63,6 +60,12 @@ export interface PhoneChrome {
    * `title` and Cancel goes back.
    */
   task?: PhoneChromeTask
+  /**
+   * A task route's last step (Admit's "admitted" view): the task is over, so
+   * the shell draws a pushed screen instead of the task bar: `pageBack` as the
+   * way back, the task's name as the large title, and no dock.
+   */
+  taskDone?: boolean
 }
 
 export interface PhoneChromePageBack {
@@ -127,7 +130,6 @@ interface ActionsEntry {
 interface Store {
   stack: Entry[]
   actions?: ActionsEntry[]
-  slot: HTMLElement | null
   taskBar?: boolean
   listeners: Set<() => void>
 }
@@ -136,7 +138,7 @@ const STORE_KEY = '__edforgePhoneChrome'
 
 function store(): Store {
   const holder = globalThis as typeof globalThis & { [STORE_KEY]?: Store }
-  holder[STORE_KEY] ??= { stack: [], slot: null, listeners: new Set() }
+  holder[STORE_KEY] ??= { stack: [], listeners: new Set() }
   return holder[STORE_KEY]
 }
 
@@ -182,7 +184,8 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     sameAction(a.secondaryAction, b.secondaryAction) &&
     sameAction(a.back, b.back) &&
     samePageBack(a.pageBack, b.pageBack) &&
-    sameTask(a.task, b.task)
+    sameTask(a.task, b.task) &&
+    (a.taskDone ?? false) === (b.taskDone ?? false)
   )
 }
 
@@ -218,17 +221,6 @@ export function subscribePhoneChrome(listener: () => void): () => void {
   return () => {
     listeners.delete(listener)
   }
-}
-
-/** The shell's landscape root header registers its trailing slot here (null when it goes). */
-export function setPhoneChromeSlot(slot: HTMLElement | null): void {
-  if (store().slot === slot) return
-  store().slot = slot
-  notify()
-}
-
-export function getPhoneChromeSlot(): HTMLElement | null {
-  return store().slot
 }
 
 /**
