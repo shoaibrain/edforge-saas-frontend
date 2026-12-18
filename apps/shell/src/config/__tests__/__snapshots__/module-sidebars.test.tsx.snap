@@ -7,7 +7,7 @@ exports[`module sidebars (S2-15) > what Accountant sees in each module sidebar 1
   ],
   "finance": [
     "—: Overview · Invoices · Student accounts · Payments · Agreements",
-    "Setup: Fee structures · Discount rules",
+    "Setup: Fee setup",
   ],
   "people": [
     "—: Overview · Staff · Leave",
@@ -47,7 +47,7 @@ exports[`module sidebars (S2-15) > what Principal sees in each module sidebar 1`
   ],
   "finance": [
     "—: Overview · Invoices · Student accounts · Payments · Agreements",
-    "Setup: Fee structures · Discount rules",
+    "Setup: Fee setup",
   ],
   "people": [
     "—: Overview · Staff · Leave",
@@ -87,7 +87,7 @@ exports[`module sidebars (S2-15) > what TenantAdmin sees in each module sidebar 
   ],
   "finance": [
     "—: Overview · Invoices · Student accounts · Payments · Agreements",
-    "Setup: Fee structures · Discount rules",
+    "Setup: Fee setup",
   ],
   "people": [
     "—: Overview · Staff · Leave",

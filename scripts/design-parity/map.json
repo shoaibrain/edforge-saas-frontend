@@ -1599,6 +1599,7 @@
     },
     "finance-setup-fees": {
       "status": "mapped",
+      "persona": "accountant",
       "design": "screens/finance/setup/fees.html",
       "devices": [
         "phone",

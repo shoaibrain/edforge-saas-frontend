@@ -12,3 +12,14 @@ export const GATEWAY_KEYS: Record<OnlineMethod, ReadonlyArray<{ key: string; sec
   connectips: [{ key: 'merchantCode', secret: false }, { key: 'apiKey', secret: true }, { key: 'secretKey', secret: true }],
   stripe: [{ key: 'publicKey', secret: false }, { key: 'secretKey', secret: true }],
 }
+
+/**
+ * The merchant ID a connected method shows ("Merchant 9801xxxx21"): its one
+ * key that is not secret. The server masks every saved key as `****` today,
+ * so this is empty until it sends that key unmasked.
+ */
+export function merchantOf(method: OnlineMethod, config: { credentials?: Record<string, string> } | null | undefined): string {
+  const field = GATEWAY_KEYS[method].find((f) => !f.secret)
+  const value = field ? (config?.credentials?.[field.key]?.trim() ?? '') : ''
+  return /^\**$/.test(value) ? '' : value
+}

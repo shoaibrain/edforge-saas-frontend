@@ -10,7 +10,12 @@ import { Button, GroupedList, ListRow, Switch } from '@edforge/ui'
 import { useFinanceFlag } from '@edforge/abac'
 import { methodName } from '../../../lib/finance-words'
 import { OFFLINE_METHODS } from '../../../lib/finance'
-import { ONLINE_METHODS, type OnlineMethod } from './gateway-fields'
+import { ONLINE_METHODS, merchantOf, type OnlineMethod } from './gateway-fields'
+
+/** A row's line wraps: "Not connected. Families can't choose it yet." is a sentence, not a label (a row's own subtitle keeps to one line). */
+function Line({ children }: { children: string }) {
+  return <span className="block whitespace-normal">{children}</span>
+}
 
 function isConnected(config: PaymentGatewayConfig | null | undefined): config is PaymentGatewayConfig {
   return !!config && Object.keys(config.credentials ?? {}).length > 0
@@ -30,7 +35,7 @@ export function WaysToPayPanel(p: {
     <div className="flex flex-col gap-6">
       <GroupedList header={k('counter')} footer={k('counterNote')}>
         {OFFLINE_METHODS.map((m) => (
-          <ListRow key={m} title={methodName(m, t)} subtitle={m === 'cheque' && chequesClear ? k('chequeClears') : k(m)} accessory="none" />
+          <ListRow key={m} title={methodName(m, t)} subtitle={<Line>{m === 'cheque' && chequesClear ? k('chequeClears') : k(m)}</Line>} accessory="none" />
         ))}
       </GroupedList>
       <GroupedList header={k('online')} footer={k('onlineNote')}>
@@ -42,7 +47,7 @@ export function WaysToPayPanel(p: {
               <ListRow
                 key={m}
                 title={name}
-                subtitle={k('notConnected')}
+                subtitle={<Line>{k('notConnected')}</Line>}
                 control={
                   <Button variant="secondary" size="sm" disabled={p.disabled} onClick={() => p.onConnect(m)}>
                     {k('connect')}
@@ -51,11 +56,12 @@ export function WaysToPayPanel(p: {
               />
             )
           }
+          const merchant = merchantOf(m, config)
           return (
             <ListRow
               key={m}
               title={name}
-              subtitle={config.isEnabled ? (config.isTestMode ? k('onTest') : k('on')) : k('off')}
+              subtitle={<Line>{[merchant && k('merchant', { code: merchant }), config.isEnabled ? (config.isTestMode ? k('onTest') : k('on')) : k('off')].filter(Boolean).join(' · ')}</Line>}
               control={
                 <span className="flex items-center gap-3">
                   <Button variant="ghost" size="sm" disabled={p.disabled} onClick={() => p.onConnect(m)}>

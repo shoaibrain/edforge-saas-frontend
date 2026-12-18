@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   online: true,
   gateways: [] as unknown[],
   rules: [] as unknown[],
+  rulesArgs: [] as string[],
 }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
@@ -54,7 +55,7 @@ vi.mock('@edforge/finance-services', () => ({
   useFeeStructureVersions: () => ({ data: undefined }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),
   useDeleteFeeStructure: () => ({ mutateAsync: h.remove, isPending: false }),
-  useDiscountRules: () => ({ data: h.rules, isSuccess: true, isError: false }),
+  useDiscountRules: (schoolId: string) => (h.rulesArgs.push(schoolId), { data: schoolId ? h.rules : undefined, isSuccess: !!schoolId, isError: false }),
   useDeleteDiscountRule: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useGatewayConfigs: (schoolId: string) => ({ data: schoolId ? h.gateways : undefined, isLoading: false, isError: false, error: null }),
   useSaveGatewayConfig: () => ({ mutateAsync: h.saveGateway, isPending: false }),
@@ -89,6 +90,7 @@ beforeEach(() => {
   h.online = true
   h.gateways = []
   h.rules = RULES
+  h.rulesArgs = []
 })
 afterEach(cleanup)
 
@@ -187,6 +189,15 @@ describe('Fee setup, Fees', () => {
 })
 
 describe('Fee setup, Discounts', () => {
+  it('the Fees tab reads no discount rules; the Discounts tab does', () => {
+    render(<Page />)
+    expect(h.rulesArgs.every((id) => id === '')).toBe(true)
+    cleanup()
+    h.search = { tab: 'discounts' }
+    render(<Page />)
+    expect(h.rulesArgs.at(-1)).toBe('s')
+  })
+
   it('keeps the discounts that apply on their own apart from the ones someone grants', () => {
     h.search = { tab: 'discounts' }
     render(<Page />)
@@ -233,10 +244,33 @@ describe('Fee setup, Ways to pay', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'feeSetup.methods.connect' })[0])
     const sheet = screen.getByRole('dialog')
     const save = within(sheet).getByRole('button', { name: 'feeSetup.methods.sheet.save' })
-    expect(save).toBeDisabled()
+    expect(save).toBeEnabled()
+    fireEvent.click(save)
+    const alerts = await within(sheet).findAllByRole('alert')
+    expect(alerts.map((a) => a.textContent)).toEqual([
+      'feeSetup.methods.sheet.missing:{"key":"paymentGateways.credentials.merchantCode"}',
+      'feeSetup.methods.sheet.missing:{"key":"paymentGateways.credentials.secretKey"}',
+    ])
+    expect(within(sheet).getByLabelText(/paymentGateways\.credentials\.merchantCode/)).toHaveAttribute('aria-describedby', expect.stringContaining(alerts[0]!.id))
+    expect(within(sheet).getByLabelText(/paymentGateways\.credentials\.merchantCode/)).toHaveFocus()
+    expect(h.saveGateway).not.toHaveBeenCalled()
     fireEvent.change(within(sheet).getByLabelText(/paymentGateways\.credentials\.merchantCode/), { target: { value: 'EPAYTEST' } })
     fireEvent.change(within(sheet).getByLabelText(/paymentGateways\.credentials\.secretKey/), { target: { value: 's3cret' } })
     fireEvent.click(save)
     await vi.waitFor(() => expect(h.saveGateway).toHaveBeenCalledWith({ gateway: 'esewa', config: { isEnabled: true, isTestMode: true, credentials: { merchantCode: 'EPAYTEST', secretKey: 's3cret' } } }))
+  })
+
+  it('a gateway list that is not a list reads as nothing connected instead of crashing', () => {
+    h.search = { tab: 'methods' }
+    h.gateways = { items: [] } as unknown as unknown[]
+    render(<Page />)
+    expect(screen.getAllByRole('button', { name: 'feeSetup.methods.connect' })).toHaveLength(5)
+  })
+
+  it('a connected method names its merchant ID when the server sends it unmasked', () => {
+    h.search = { tab: 'methods' }
+    h.gateways = [{ id: 'g1', schoolId: 's', gateway: 'esewa', isEnabled: true, isTestMode: false, displayName: 'eSewa', displayOrder: 1, credentials: { merchantCode: '9801xxxx21', secretKey: '****' } }]
+    render(<Page />)
+    expect(screen.getByText('feeSetup.methods.merchant:{"code":"9801xxxx21"} · feeSetup.methods.on')).toBeInTheDocument()
   })
 })

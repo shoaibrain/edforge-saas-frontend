@@ -679,6 +679,10 @@ export async function mockSchoolAtScale(
     return r.fulfill(json({ schoolId: SCHOOL_ID, academicYear: AY_NAME, items, truncated: false }))
   }))
   await page.route(api('/finance/schools/*/discount-rules'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  // Ways to pay (Fee setup): the admin list is a bare array; saved keys come back masked.
+  await page.route(api('/finance/schools/*/payment-gateways/admin'), get((r) =>
+    r.fulfill(json([{ id: 'gw-esewa', schoolId: SCHOOL_ID, gateway: 'esewa', isEnabled: true, isTestMode: false, displayName: 'eSewa', displayOrder: 1, credentials: { merchantCode: '****', secretKey: '****' } }])),
+  ))
 
   // ── People ─────────────────────────────────────────────────────────────────
   await page.route(api('/staff'), get((r) => paged(r, SCALE_STAFF, 100)))

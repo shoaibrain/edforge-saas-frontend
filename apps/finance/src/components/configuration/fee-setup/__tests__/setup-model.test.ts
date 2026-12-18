@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DiscountRule, FeeStructure } from '@edforge/types'
 import { catalogEntries } from '../../../../lib/finance'
 import { classFees, discountGroups, monthlyForMost, monthlyTuition, whoPays } from '../setup-model'
+import { merchantOf } from '../gateway-fields'
 
 const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
@@ -59,5 +60,14 @@ describe('discountGroups', () => {
     const g = discountGroups([rule('scholar', { type: 'scholarship', studentIds: ['a'] }), rule('sib', { type: 'sibling', minSiblings: 2 }), rule('staff', { type: 'staff_child', studentIds: ['b'] }, 5)])
     expect(g.automatic.map((r) => r.id)).toEqual(['sib'])
     expect(g.granted.map((r) => r.id)).toEqual(['staff', 'scholar'])
+  })
+})
+
+describe('merchantOf', () => {
+  it("is a connected method's key that is not secret, and nothing while the server masks it", () => {
+    expect(merchantOf('esewa', { credentials: { merchantCode: '9801xxxx21', secretKey: '****' } })).toBe('9801xxxx21')
+    expect(merchantOf('khalti', { credentials: { publicKey: 'live_public_1', secretKey: '****' } })).toBe('live_public_1')
+    expect(merchantOf('esewa', { credentials: { merchantCode: '****', secretKey: '****' } })).toBe('')
+    expect(merchantOf('esewa', null)).toBe('')
   })
 })

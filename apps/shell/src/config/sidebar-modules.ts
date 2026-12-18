@@ -22,7 +22,6 @@ import {
   UsersRound,
   CreditCard,
   Wallet,
-  BadgePercent,
   type LucideIcon,
   Calendars,
   ClipboardPlus,
@@ -523,8 +522,7 @@ const financeModule: ModuleConfig = {
       id: 'setup',
       label: 'Setup',
       items: [
-        { id: 'fee-structures', label: 'Fee structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'discount-rules', label: 'Discount rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'fee-structures', label: 'Fee setup', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
   ],

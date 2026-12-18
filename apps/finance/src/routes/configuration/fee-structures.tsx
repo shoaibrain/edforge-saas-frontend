@@ -79,10 +79,12 @@ export default function FeeStructuresPage() {
   const usageQuery = useFeeStructureUsage(schoolId, year?.name)
   const usage = usageQuery.data && !usageQuery.data.truncated ? usageById(usageQuery.data.items) : null
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
-  const rulesQuery = useDiscountRules(schoolId)
+  // Each tab reads only what it draws: the Fees tab opens without the discount rules.
+  const rulesQuery = useDiscountRules(tab === 'discounts' ? schoolId : '')
   const removeRule = useDeleteDiscountRule(schoolId)
   const gatewaysQuery = useGatewayConfigs(canManage && tab === 'methods' ? schoolId : '')
   const saveGateway = useSaveGatewayConfig(schoolId)
+  const gateways = Array.isArray(gatewaysQuery.data) ? gatewaysQuery.data : []
 
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
   const [deleting, setDeleting] = useState<DiscountRule | null>(null)
@@ -238,12 +240,12 @@ export default function FeeStructuresPage() {
     <GroupedListSkeleton label={k('loading')} rows={5} />
   ) : (
     <WaysToPayPanel
-      configs={gatewaysQuery.data ?? []}
+      configs={gateways}
       busy={toggling}
       disabled={!change || gatewaysRefused}
       onConnect={setConnecting}
       onToggle={(m, on) => {
-        const config = gatewaysQuery.data?.find((c) => c.gateway === m)
+        const config = gateways.find((c) => c.gateway === m)
         if (!config) return
         const name = methodName(m, t)
         setToggling(m)
@@ -304,7 +306,7 @@ export default function FeeStructuresPage() {
         <ConnectMethodSheet
           method={connecting}
           name={methodName(connecting, t)}
-          config={gatewaysQuery.data?.find((c) => c.gateway === connecting) ?? null}
+          config={gateways.find((c) => c.gateway === connecting) ?? null}
           saving={saveGateway.isPending}
           onClose={() => setConnecting(null)}
           onSave={(data) => {

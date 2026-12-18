@@ -4770,7 +4770,8 @@
         "hide": "Hide",
         "save": "Save",
         "cancel": "Cancel",
-        "keep": "Leave blank to keep the saved key"
+        "keep": "Leave blank to keep the saved key",
+        "missing": "Enter the {{key}} from your merchant account."
       }
     }
   }

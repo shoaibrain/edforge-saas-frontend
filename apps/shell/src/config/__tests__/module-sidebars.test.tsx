@@ -61,7 +61,7 @@ describe('module sidebars (S2-15)', () => {
     ])
     expect(labels('finance')).toEqual([
       ['', ['Overview', 'Invoices', 'Student accounts', 'Payments', 'Agreements']],
-      ['Setup', ['Fee structures', 'Discount rules']],
+      ['Setup', ['Fee setup']],
     ])
     expect(labels('people')).toEqual([['', ['Overview', 'Staff', 'Leave']]])
   })
