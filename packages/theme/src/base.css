@@ -347,7 +347,12 @@
   --mint-border: rgb(var(--tint));
 }
 
-.dark {
+/* Dark-only values the JSON does not carry: on every selector a dark theme is
+   applied by (tokens.css uses the same ones), not only .dark. */
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   --today-from: 33 76 83;
   --today-to: 22 50 55;
   --today-ink: 236 244 240;

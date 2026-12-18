@@ -104,6 +104,7 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // Development builds only (S2-09): in production `import.meta.env.DEV` is false at build time,
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
+const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -497,9 +498,11 @@ const schoolsRoute = createRoute({
   component: SchoolsPage,
 })
 
-const devRoutes = DesignSystemDevPage
-  ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })]
-  : []
+const devRoutes = [
+  ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
+  // FS-13: the Students fixture through the table kit, held next to the review's Students table.
+  ...(TableDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/table', component: TableDevPage })] : []),
+]
 
 // ============================================================================
 // SETTINGS ROUTES
@@ -836,7 +839,7 @@ function PortalPageError({ error, reset }: ErrorComponentProps) {
         </div>
         {import.meta.env.DEV && error && (
           <details className="mt-6 text-left p-4 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]">
-            <summary className="text-xs text-[rgb(var(--text-tertiary))] cursor-pointer">{t('developerInfo')}</summary>
+            <summary className="text-xs text-[rgb(var(--text-secondary))] cursor-pointer">{t('developerInfo')}</summary>
             <pre className="mt-2 p-3 rounded-lg bg-[rgb(var(--background-secondary))] text-xs text-[rgb(var(--state-danger-fg))] font-mono overflow-x-auto max-h-40">
               {error.message}
               {'\n\n'}

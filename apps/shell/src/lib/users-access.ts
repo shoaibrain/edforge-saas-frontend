@@ -4,7 +4,6 @@
  * and every refusal in plain words.
  */
 
-import type { MouseEvent } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { isVersionConflict, normalizeServerSearch } from '@edforge/ui'
 import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@aibrains/shared-types'
@@ -90,12 +89,6 @@ export function isFilterRefusal(err: unknown): boolean {
 }
 
 export const PERSON_DRAWER_ID = 'person-drawer'
-
-/** A row or card click opens the drawer, unless it landed on one of the row's own controls. */
-export function openUnlessControl(event: MouseEvent<HTMLElement>, open: () => void) {
-  if ((event.target as HTMLElement).closest('button, a, input, label, [role="menu"], [role="menuitem"]')) return
-  open()
-}
 
 export function hasFilters(search: AccessSearch): boolean {
   return !!(search.q || search.account || search.role || search.schoolRole || search.school)
@@ -252,42 +245,6 @@ export function inviteActionOf(status: AccountStatus): InviteAction | null {
 /** Never signed in: no sign-in on record and the account still waits on its invite. */
 export function neverSignedIn(user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>): boolean {
   return !user.lastLoginAt && (user.accountStatus === 'invited' || user.accountStatus === 'expired')
-}
-
-export type RowAction = 'changeRole' | 'disable' | 'enable' | 'cancelInvite'
-
-/**
- * A row's "More actions" (N3):
- * - an account still waiting on its invite (invited, expired): Change role and
- *   Cancel invitation (the server's delete, allowed only before a first sign-in);
- * - an active account: Change role and Disable;
- * - a disabled account: Enable (the server keeps its role as it is).
- * Nobody changes, disables or cancels their own account, and the last active
- * organization admin's role and account stay as they are (rule: the server
- * refuses LAST_TENANT_ADMIN; turning them off says so before the click).
- */
-export function rowActionsOf(
-  user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>,
-  isSelf: boolean,
-  isLastAdmin = false,
-): { action: RowAction; disabled: boolean }[] {
-  if (user.accountStatus === 'disabled') {
-    return [
-      { action: 'changeRole', disabled: true },
-      { action: 'enable', disabled: false },
-    ]
-  }
-  const locked = isSelf || isLastAdmin
-  if (neverSignedIn(user)) {
-    return [
-      { action: 'changeRole', disabled: locked },
-      { action: 'cancelInvite', disabled: isSelf },
-    ]
-  }
-  return [
-    { action: 'changeRole', disabled: locked },
-    { action: 'disable', disabled: locked },
-  ]
 }
 
 /**

@@ -151,7 +151,7 @@ export function SelectionDock({ count, what, actions, onClear, label, clearLabel
       <b className="whitespace-nowrap text-sm font-semibold text-[rgb(var(--text-primary))]">{count}</b>
       {what && <span className="whitespace-nowrap text-sm text-[rgb(var(--text-secondary))]">{what}</span>}
       <span className="flex items-center gap-2">{actions}</span>
-      <button type="button" onClick={onClear} aria-label={clearLabel} className={cn('grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]', FOCUS)}>
+      <button type="button" onClick={onClear} aria-label={clearLabel} className={cn('grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]', FOCUS)}>
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>

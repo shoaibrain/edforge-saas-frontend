@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import { SelectionContextBar } from '../../header-zone/SelectionContextBar'
 import type { ColumnDef } from '@tanstack/react-table'
 
@@ -21,10 +21,10 @@ const data: Row[] = [
   { id: 'r2', name: 'Row 2' },
 ]
 
-describe('DataTable — ⑨ selectionBar swap', () => {
+describe('LegacyDataTable — ⑨ selectionBar swap', () => {
   it('morphs the toolbar into the selection bar in place when rows are selected', () => {
     const { getByRole, queryByPlaceholderText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={data}
         getRowId={(r) => r.id}
@@ -45,7 +45,7 @@ describe('DataTable — ⑨ selectionBar swap', () => {
 
   it('keeps the default toolbar and no floating pill when nothing is selected', () => {
     const { getByPlaceholderText, queryByRole } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={data}
         getRowId={(r) => r.id}
@@ -68,7 +68,7 @@ describe('DataTable — ⑨ selectionBar swap', () => {
     // Both the prop and the pill are gone (#303a): selecting rows without a
     // `selectionBar` leaves the ordinary toolbar and adds no extra surface.
     const { getByPlaceholderText, queryByRole } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={data}
         getRowId={(r) => r.id}

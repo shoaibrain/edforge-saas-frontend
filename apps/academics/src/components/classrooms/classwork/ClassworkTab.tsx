@@ -498,7 +498,7 @@ function ItemPanel({
           <h3 id="cw-panel-h" ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-[rgb(var(--text-primary))] !outline-none">{item.title}</h3>
           <p className="text-sm text-[rgb(var(--text-secondary))]">{t(`classrooms.cw.type.${item.type}`)} · {t(`classrooms.cw.status.${item.status}`)}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label={t('classrooms.cw.closePanel')} className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"><X className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" onClick={onClose} aria-label={t('classrooms.cw.closePanel')} className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]"><X className="h-4 w-4" aria-hidden="true" /></button>
       </div>
       <dl className="flex flex-col gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-4 text-sm">
         {graded && <Kv label={t('classrooms.cw.dueLabel')} value={item.dueDate ? longDate(item.dueDate, data.calendar) : t('classrooms.cw.noDue')} />}

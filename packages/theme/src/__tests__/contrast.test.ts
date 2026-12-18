@@ -41,8 +41,6 @@ const PAIRS: [fg: string, bg: string][] = [
   // HIG primitives (#717 PR-A): group headers/footers on the page, pressed rows,
   // the search field and the neutral segment, selected rows on cells.
   ['text-tertiary', 'background-primary'],
-  // text-tertiary sits on background-secondary and -primary only (tokens.json note); on
-  // background-tertiary it is 4.3:1 in light, so text there is text-primary or -secondary.
   ['text-secondary', 'background-tertiary'],
   ['text-primary', 'background-tertiary'],
   ['tint-ink', 'background-secondary'],
@@ -79,6 +77,15 @@ const PAIRS: [fg: string, bg: string][] = [
   ['cal-short-fg', 'cal-short'],
   ['cal-short-fg', 'background-secondary'],
 ]
+
+/**
+ * Pairings the design language forbids because they miss AA in a theme. The code
+ * never puts them on one element: `pnpm check:guardrails` holds
+ * style/tertiary-on-tertiary at zero, and text on background-tertiary is
+ * text-secondary. If a token change lifts a pair to AA in every theme, this
+ * fails, and the pair moves to PAIRS.
+ */
+const FORBIDDEN: [fg: string, bg: string][] = [['text-tertiary', 'background-tertiary']]
 
 /** Marks (dots, bars, rings, lines) sit on cells: WCAG 1.4.11 non-text contrast there. */
 const MARKS = [
@@ -141,6 +148,13 @@ describe.each(Object.entries(THEMES))('color tokens — %s theme', (_name, theme
     for (const status of ['state-success-fg', 'state-warning-fg', 'state-danger-fg', 'state-success-border', 'state-warning-border']) {
       expect(rgb(theme, status).join(), `--${status} must not reuse the tint`).not.toBe(tint)
     }
+  })
+})
+
+describe('forbidden pairings', () => {
+  it.each(FORBIDDEN)('--%s on --%s misses AA in some theme, so the code keeps them apart', (fg, bg) => {
+    const ratios = Object.values(THEMES).map((theme) => contrast(rgb(theme, fg), rgb(theme, bg)))
+    expect(Math.min(...ratios)).toBeLessThan(4.5)
   })
 })
 

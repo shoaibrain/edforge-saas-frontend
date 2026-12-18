@@ -29,7 +29,7 @@ const FILL: Record<(typeof SEQ)[number], string> = {
   '--chart-seq-4': 'bg-[rgb(var(--chart-seq-4))] text-[rgb(var(--text-inverted))]',
   '--chart-seq-5': 'bg-[rgb(var(--chart-seq-5))] text-[rgb(var(--text-inverted))]',
 }
-const EMPTY = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]'
+const EMPTY = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
 
 function termTone(index: number, count: number): string {
   const slot = (PALETTE[Math.min(Math.max(count, 1), 4)] ?? PALETTE[3]!)[index]

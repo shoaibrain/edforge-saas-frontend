@@ -103,7 +103,7 @@ function ModalContent({
           className={cn(
             'p-2 rounded-lg',
             'text-[rgb(var(--text-tertiary))]',
-            'hover:bg-[rgb(var(--background-tertiary))]',
+            'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]',
             'transition-colors'
           )}
         >
