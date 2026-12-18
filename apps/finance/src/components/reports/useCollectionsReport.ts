@@ -19,7 +19,7 @@ import { lowestMonth, reportGrades, reportMethods, reportMonths, reportTotals } 
 export const WHOLE_YEAR = 'year'
 
 /** The term the address names, `null` for the whole year; by default the term today falls in. */
-export function pickTerm(terms: readonly GradingPeriod[], wanted: string | undefined, today: string): GradingPeriod | null {
+function pickTerm(terms: readonly GradingPeriod[], wanted: string | undefined, today: string): GradingPeriod | null {
   if (wanted === WHOLE_YEAR) return null
   if (wanted) return terms.find((p) => p.termId === wanted) ?? null
   return terms.find((p) => p.isCurrent) ?? terms.find((p) => p.startDate.slice(0, 10) <= today && today <= p.endDate.slice(0, 10)) ?? null

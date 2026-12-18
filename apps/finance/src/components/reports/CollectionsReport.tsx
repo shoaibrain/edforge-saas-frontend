@@ -9,7 +9,6 @@
  * Neutral ink only. Every figure is the server's dashboard summary for the
  * chosen period; a part it does not send is left out, never drawn as 0.
  */
-import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Download, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -61,7 +60,7 @@ export function CollectionsReport() {
   const span = data.term ?? (data.year?.startDate && data.year?.endDate ? { startDate: data.year.startDate, endDate: data.year.endDate } : null)
   const sub = span ? k('sub', { period: data.term ? data.term.name : data.yearName, from: monthYear(span.startDate, data.kind, locale, num), to: monthYear(span.endDate, data.kind, locale, num) }) : period
 
-  const termFilter: SheetFilter = useMemo(() => ({ key: 'term', label: k('term'), all: k('wholeYear'), choices: data.terms.map((p) => ({ value: p.termId, label: p.name })) }), [data.terms, k])
+  const termFilter: SheetFilter = { key: 'term', label: k('term'), all: k('wholeYear'), choices: data.terms.map((p) => ({ value: p.termId, label: p.name })) }
   const termPill = data.terms.length > 0 ? <FilterPill filter={termFilter} value={data.term?.termId} onChange={(v) => data.setTerm(v ?? WHOLE_YEAR)} /> : null
 
   const exportCsv = () => downloadCsv(reportCsv(data, k, t, locale), `collections-${(data.term?.name ?? data.yearName ?? 'year').replace(/[^\w-]+/g, '-').toLowerCase()}.csv`)
