@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface Row {
@@ -26,7 +26,7 @@ const bodyRows = (c: HTMLElement) => c.querySelectorAll('tbody tr').length
 function Server({ initialSearch = '', data = DATA, tableId = 'finance.payments' }: { initialSearch?: string; data?: Row[]; tableId?: string }) {
   const [search, setSearch] = useState(initialSearch)
   return (
-    <DataTable<Row>
+    <LegacyDataTable<Row>
       columns={columns}
       data={data}
       getRowId={(r) => r.id}
@@ -42,7 +42,7 @@ function Server({ initialSearch = '', data = DATA, tableId = 'finance.payments' 
   )
 }
 
-describe('DataTable with serverPagination: the server filters, the client never does', () => {
+describe('LegacyDataTable with serverPagination: the server filters, the client never does', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => vi.restoreAllMocks())
 
@@ -85,7 +85,7 @@ describe('DataTable with serverPagination: the server filters, the client never 
   it('warns in development when a server table has an uncontrolled search box', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={DATA}
         tableId="finance.invoices"
@@ -99,7 +99,7 @@ describe('DataTable with serverPagination: the server filters, the client never 
 
   it('a client table still filters and sorts its rows', () => {
     const { container } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={DATA}
         enableSorting

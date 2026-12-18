@@ -19,9 +19,9 @@ import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../components/people-ui/StaffAvatar'
 import { useIsSchoolLead } from '@edforge/abac'
-import { Avatar, Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn } from '@edforge/ui'
+import { Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn, usePageActions } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
@@ -119,6 +119,9 @@ function DesktopLeave() {
     if (made) set({ rec: undefined, sel: made.leaveId, f: 'all' })
   }
 
+  // A tablet in the hand: once the title is under the head, the head carries Record (kit `.ih-act`).
+  usePageActions(isLead && canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : null)
+
   if (!schoolId) return null
   if (!isLead) {
     return (
@@ -144,6 +147,7 @@ function DesktopLeave() {
       const p = personOf(id)
       return !p || p.readiness.classrooms === null ? null : p.teaching.classrooms.length
     },
+    photoOf: (id) => personOf(id)?.staff.photoUrl,
   })
   const searching = !!search.q?.trim()
   const ready = leaveQuery.isSuccess
@@ -213,7 +217,7 @@ function DesktopLeave() {
               <span className="flex -space-x-1">
                 {board.awayIds.slice(0, 6).map((id) => {
                   const p = personOf(id)
-                  return <Avatar key={id} name={p?.name ?? '?'} src={personPicture('staff', id)} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
+                  return <StaffAvatar key={id} name={p?.name ?? '?'} staffId={id} photoUrl={p?.staff.photoUrl} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
                 })}
               </span>
             )}

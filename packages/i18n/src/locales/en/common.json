@@ -166,6 +166,7 @@
     "saturday": "Saturday"
   },
   "hig": {
+    "cancel": "Cancel",
     "back": "Back",
     "account": "Account",
     "close": "Close",
@@ -361,6 +362,25 @@
       "declined": "Turned down",
       "withdrawn": "Withdrawn"
     }
+  },
+  "table": {
+    "search": "Search {{list}}",
+    "show": "Show",
+    "view": "View",
+    "list": "List",
+    "cards": "Cards",
+    "more": "More",
+    "selectShown": "Select all {{n}} shown",
+    "selected": "{{n}} selected",
+    "selectedAllExcept": "All {{n}} selected, except {{except}}",
+    "selectAll": "Select all {{n}}",
+    "cleared": "Selection cleared",
+    "countLine": "{{shown}} of {{total}} {{noun}}",
+    "quickLook": "Quick look",
+    "close": "Close",
+    "select": "Select",
+    "done": "Done",
+    "deselectAll": "Deselect all"
   },
   "fresh": {
     "justNow": "Just now",

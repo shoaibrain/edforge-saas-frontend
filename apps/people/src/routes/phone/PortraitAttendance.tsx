@@ -37,13 +37,12 @@ import {
   ListToolbar,
   MobileCardRow,
   MobilePageFrame,
-  RowInitials,
   StatusBadge,
   decodeFilters,
   encodeFilters,
   useListFilters,
 } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolConfig, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
 import { buildRegister, calendarKindOf, dayStatusOf, inToday, jobKey, schoolMonthOf, type AttendanceSearch, type DayStatus, type RegisterLine } from '../../lib/people'
@@ -102,7 +101,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     const Frame = ({ children }: { children: ReactNode }) =>
       desktop ? (
         <div className="flex flex-col gap-5 p-6">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           {children}
         </div>
       ) : (
@@ -195,7 +194,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
         {rows.map((l) => (
           <MobileCardRow
             key={l.row.id}
-            leading={<RowInitials name={l.row.name} src={personPicture('staff', l.row.id)} />}
+            leading={<StaffAvatar decorative name={l.row.name} size="md" staffId={l.row.id} photoUrl={l.row.staff.photoUrl} />}
             title={l.row.name}
             meta={meta(l)}
             trailing={pill(l)}
@@ -219,7 +218,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     return (
       <div className="flex flex-col gap-5 p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{title}</h1>
           <span className="flex-1" />
           {!day && lines.length > 0 && !loading && !failed && <Button onClick={take}>{t('attendance.phone.take')}</Button>}
         </div>

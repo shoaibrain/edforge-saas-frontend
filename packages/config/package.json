@@ -14,6 +14,7 @@
     "./school-context-channel": "./src/school-context-channel.ts",
     "./remote-router": "./src/remote-router.ts",
     "./phone-chrome": "./src/phone-chrome.ts",
+    "./search-channel": "./src/search-channel.ts",
     "./account-sheet": "./src/account-sheet.ts",
     "./resolved-settings": "./src/resolved-settings.ts",
     "./env": "./src/env.ts",

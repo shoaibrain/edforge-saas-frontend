@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, cleanup, fireEvent, waitFor } from '@testing-library/react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface Row {
@@ -17,10 +17,10 @@ function rows(n: number): Row[] {
   return Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, name: `Row ${i + 1}` }))
 }
 
-describe('DataTable pagination — client-side', () => {
+describe('LegacyDataTable pagination — client-side', () => {
   it('enables Next on page 1 when data exceeds pageSize (40 rows / pageSize 20)', () => {
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(40)}
         pagination={{ pageSize: 20 }}
@@ -33,7 +33,7 @@ describe('DataTable pagination — client-side', () => {
 
   it('enables Prev on page 2', () => {
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(40)}
         pagination={{ pageSize: 20 }}
@@ -47,7 +47,7 @@ describe('DataTable pagination — client-side', () => {
 
   it('disables Next when data <= pageSize and no server pagination', () => {
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(15)}
         pagination={{ pageSize: 20 }}
@@ -60,7 +60,7 @@ describe('DataTable pagination — client-side', () => {
 
   it('renders supplied labels for shared table chrome', () => {
     const { getByLabelText, getByPlaceholderText, getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(3)}
         pagination={{ pageSize: 2, pageSizeOptions: [2, 3] }}
@@ -108,10 +108,10 @@ describe('DataTable pagination — client-side', () => {
   })
 })
 
-describe('DataTable pagination — server-side', () => {
+describe('LegacyDataTable pagination — server-side', () => {
   it('keeps Next enabled when loaded data fits one page but server reports hasMore=true', () => {
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -128,7 +128,7 @@ describe('DataTable pagination — server-side', () => {
 
   it('disables Next when client pages exhausted AND server hasMore=false', () => {
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -146,7 +146,7 @@ describe('DataTable pagination — server-side', () => {
   it('calls onLoadMore when user presses Next past the last loaded page', () => {
     const onLoadMore = vi.fn()
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -164,7 +164,7 @@ describe('DataTable pagination — server-side', () => {
   it('does not call onLoadMore while a fetch is already in-flight', () => {
     const onLoadMore = vi.fn()
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -186,7 +186,7 @@ describe('DataTable pagination — server-side', () => {
   it('auto-advances to the next client page after new server rows land', async () => {
     const onLoadMore = vi.fn()
     const { getByText, rerender, queryByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -202,7 +202,7 @@ describe('DataTable pagination — server-side', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1)
 
     rerender(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -215,7 +215,7 @@ describe('DataTable pagination — server-side', () => {
     )
 
     rerender(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(40)}
         pagination={{ pageSize: 20 }}
@@ -235,7 +235,7 @@ describe('DataTable pagination — server-side', () => {
 
   it('omits numbered page buttons when server pagination is active', () => {
     const { queryByText, getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -255,7 +255,7 @@ describe('DataTable pagination — server-side', () => {
 
   it('renders "Showing N+ results" when total is unknown and hasMore=true', () => {
     const { getByText } = render(
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={rows(20)}
         pagination={{ pageSize: 20 }}
@@ -280,7 +280,7 @@ describe('DataTable pagination — server-side', () => {
  * the 50-row server page does not divide by the 20-row client page — skipped
  * the rows that filled it out.
  */
-describe('DataTable pagination — Next past the loaded rows skips nothing (#356)', () => {
+describe('LegacyDataTable pagination — Next past the loaded rows skips nothing (#356)', () => {
   it('lands on the page holding the first unseen row, not one page further', async () => {
     const onLoadMore = vi.fn()
     const props = (data: Row[], isFetching: boolean) => ({
@@ -291,7 +291,7 @@ describe('DataTable pagination — Next past the loaded rows skips nothing (#356
     })
 
     const { getByText, rerender, queryByText } = render(
-      <DataTable<Row> {...props(rows(50), false)} />,
+      <LegacyDataTable<Row> {...props(rows(50), false)} />,
     )
 
     // Walk to the third client page (41-50), the end of the loaded rows.
@@ -304,8 +304,8 @@ describe('DataTable pagination — Next past the loaded rows skips nothing (#356
     fireEvent.click(getByText('Next'))
     expect(onLoadMore).toHaveBeenCalledTimes(1)
 
-    rerender(<DataTable<Row> {...props(rows(50), true)} />)
-    rerender(<DataTable<Row> {...props(rows(100), false)} />)
+    rerender(<LegacyDataTable<Row> {...props(rows(50), true)} />)
+    rerender(<LegacyDataTable<Row> {...props(rows(100), false)} />)
 
     // Rows 41-50 were the short last page; the newly loaded rows fill it out
     // to 41-60, so 51-60 are revealed without being stepped over.
