@@ -6,7 +6,7 @@
  * invoice it shows (S13-18, W4-9), as the desktop row does; the account is a
  * tap away from there. Repeats stay on desktop: there they mean duplicate copies.
  *
- * It is the one data view (#756 §6.5): a root page upright, the toolbar,
+ * It is the one data view (#756 §6.5): a root page, the toolbar,
  * Status (Issued, Draft, Overdue, Late more than 30 days, Paid) and Month
  * in the sheet over the year's loaded invoices (so the count is the rows it
  * then shows), chips, and the honest filtered-empty state. The month picker
@@ -48,7 +48,6 @@ import {
   decodeFilters,
   encodeFilters,
   lateLabel,
-  useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
@@ -82,10 +81,9 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const calendar = calendarKind(settings.calendarSystem)
   const { formatWhole, formatShort } = useCurrency(settings, { platformLanguage: i18n.language })
   const { label: labelOf } = useYearLabel()
-  const portrait = useIsPhonePortrait()
-  // Upright, Invoices is a Finance place for a leader but not for the accountant: Today opens it
+  // Invoices is a Finance place for a leader but not for the accountant: Today opens it
   // pushed, so their page goes back to Today, as their dock does (#777 QA A-2).
-  const pushedFromToday = useIsSchoolAccountant(schoolId) && portrait
+  const pushedFromToday = useIsSchoolAccountant(schoolId)
 
   const set = (patch: Partial<InvoicesSearch>) =>
     void navigate({ to: '/invoices', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
@@ -152,7 +150,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     const days = isLate(inv, schoolToday) ? daysPastDue(inv.dueDate, schoolToday) : 0
     return (
       <span className="block text-end">
-        {/* An overdue amount is in danger ink upright and on its side, as on the desktop (S13-03, audit §10.3). */}
+        {/* An overdue amount is in danger ink, as on the desktop (S13-03, audit §10.3). */}
         <span className={cn('block', days > 0 && 'text-[rgb(var(--state-danger-fg))]')}>{formatWhole(inv.amountDue)}</span>
         {days > 0 && <span className={cn('block text-sm', lateText(days))}>{lateLabel(days, (key, o) => t(key, vals(o)), 'invoicesMonth.table.daysLate')}</span>}
       </span>
@@ -160,9 +158,9 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   }
 
   const listState = list.error && invoices.length === 0 ? 'error' : list.isLoading || !settingsReady || !year || (flag === 'same_fee' && structures.isLoading) ? 'loading' : rows.length === 0 && !more ? 'empty' : 'ready'
-  // Upright the line names the year it counts: Accounts' figure spans every year and earlier dues, so the two differ (#777 QA 6b).
+  // The line names the year it counts: Accounts' figure spans every year and earlier dues, so the two differ (#777 QA 6b).
   // With pages still to read it says the figures are of the invoices loaded so far.
-  const summaryKey = (portrait ? 'summaryYear' : 'summary') + (more ? 'Loaded' : '')
+  const summaryKey = 'summaryYear' + (more ? 'Loaded' : '')
   const summaryText = k(summaryKey, { count: rows.length, amount: formatShort(figures.owed), year: yearName })
   // The filters work on the loaded pages: say so, and offer the next page (as Accounts does, #777 A-9).
   const partial = narrowed && more
@@ -196,14 +194,13 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     <>
       <OfflineBanner />
       <MobilePageFrame
-        chrome={portrait && !pushedFromToday ? 'root' : 'pushed'}
+        chrome={pushedFromToday ? 'pushed' : 'root'}
         title={t('invoices.title')}
         back={
           pushedFromToday
             ? { label: k('backToday'), href: '/home', onPress: () => navigateApp('/home') }
             : { label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }
         }
-        subtitle={portrait ? undefined : summary}
         accessory={
           <ListToolbar
             listName={listName}
@@ -218,7 +215,7 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        {portrait && summary && <p className="m-0 -mb-3 px-4 text-sm">{summary}</p>}
+        {summary && <p className="m-0 -mb-3 px-4 text-sm">{summary}</p>}
         {listState === 'empty' && narrowed ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ ...INVOICE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
         ) : (
@@ -234,8 +231,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
             hasMore={leftLoaded > 0 || (more && !partial)}
             loadingMore={list.isFetchingNextPage && leftLoaded === 0}
             onLoadMore={showMore}
-            // Upright the button names what it adds: the next 25, or fewer when fewer are left (#777 A-4).
-            pageSize={portrait && !more ? Math.min(PAGE, leftLoaded) : PAGE}
+            // The button names what it adds: the next 25, or fewer when fewer are left (#777 A-4).
+            pageSize={!more ? Math.min(PAGE, leftLoaded) : PAGE}
             renderRow={(inv) => (
               <MobileCardRow
                 leading={<RowInitials name={inv.studentName} src={personPicture('student', inv.studentId)} />}
@@ -253,10 +250,9 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
         sections={filters.sections}
         value={filters.value}
         onApply={filters.apply}
-        // Counted on the loaded pages. With more to read, upright the button says "Show N loaded";
-        // on its side the count is not known, so it says Apply.
-        resultCount={(draft) => (more && !portrait ? undefined : filters.filter(view.rows, draft).length)}
-        resultLabel={portrait && more ? (n) => k('showLoaded', { count: n }) : undefined}
+        // Counted on the loaded pages. With more to read, the button says "Show N loaded".
+        resultCount={(draft) => filters.filter(view.rows, draft).length}
+        resultLabel={more ? (n) => k('showLoaded', { count: n }) : undefined}
       />
     </>
   )
