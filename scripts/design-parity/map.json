@@ -280,7 +280,7 @@
       "state": "default",
       "size": "few"
     },
-    "shell-table-students-kit": {
+    "kit-table-students": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin",
@@ -299,7 +299,7 @@
       "size": "few",
       "note": "FS-13 table kit on the review fixture rows (DEV-only route)."
     },
-    "shell-table-students-kit-selection": {
+    "kit-table-students-selection": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=selection",
@@ -318,7 +318,7 @@
       "size": "few",
       "note": "FS-13 table kit, three rows ticked (DEV-only route)."
     },
-    "shell-table-students-kit-accountant": {
+    "kit-table-students-accountant": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=accountant",
@@ -337,7 +337,7 @@
       "size": "few",
       "note": "FS-13 table kit, the accountant sheet (DEV-only route)."
     },
-    "shell-table-students-kit-quicklook": {
+    "kit-table-students-quicklook": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=quicklook",
@@ -356,7 +356,7 @@
       "size": "few",
       "note": "FS-14 quick look beside the grid, Aarav open (DEV-only route)."
     },
-    "shell-table-students-kit-record": {
+    "kit-table-students-record": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=record",
@@ -375,7 +375,7 @@
       "size": "few",
       "note": "FS-14 record pane beside the list; a pushed page on phones (DEV-only route)."
     },
-    "shell-table-students-kit-cards": {
+    "kit-table-students-cards": {
       "status": "mapped",
       "design": "screens/shell/table/students.html",
       "route": "/dev/table?persona=admin&state=cards",
