@@ -11,21 +11,19 @@
  * Phones get the grouped list in `phone/PhoneOrganization` (S1, SH-02).
  */
 
-import { useMemo, useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Plus, Search } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, StatusWord, useBreakpoint } from '@edforge/ui'
+import { Button, DataTable, EmptyState, InlineAlert, useBreakpoint, useTableUrlState, type ListSearch, type RowGroup } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShell } from '@/lib/shell-context'
 import { useIsPabson } from '@/lib/settings/archetype'
 import { orgLabelKeys } from '@/lib/settings/org-labels'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
-import { monogramOf } from '@/lib/shell-people'
 import { groupSchools, type SchoolGroup as Group } from '@/lib/settings/organization'
 import { useOrganizationHierarchy, useStateEducationAgency } from '@/hooks/useEducationOrgs'
-import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import type { SchoolRecord } from '@/services/tenant.service'
 import { SEASetupForm } from '@/components/settings/SEASetupForm'
 import { LEAForm } from '@/components/settings/LEAForm'
@@ -34,6 +32,7 @@ import { ArchivedSchools } from '@/components/settings/ArchivedSchools'
 import { QuickSchoolReassign } from '@/components/settings/QuickSchoolReassign'
 import { DeleteDistrictDialog } from '@/components/settings/DeleteDistrictDialog'
 import { SettingsCard, SettingsFrame, SettingsLine, SettingsSkeleton, SettingsSplit } from '@/components/settings/SettingsShared'
+import { organizationSheet, type OrgRow } from '@/components/settings/organization-spec'
 import { PhoneOrganization } from './phone/PhoneOrganization'
 
 export default function OrganizationSettingsPage() {
@@ -50,7 +49,6 @@ function DesktopOrganization() {
   const { tenantName, availableSchools } = useShell()
   const hierarchy = useOrganizationHierarchy(isAdmin)
   const sea = useStateEducationAgency(isAdmin)
-  const [query, setQuery] = useState('')
   const [seaOpen, setSeaOpen] = useState(false)
   const [lea, setLea] = useState<{ mode: 'create' | 'edit'; id?: string } | null>(null)
   const [deleting, setDeleting] = useState<Group | null>(null)
@@ -58,19 +56,65 @@ function DesktopOrganization() {
 
   const schoolById = useMemo(() => new Map<string, School>(availableSchools.map((s) => [s.id, s])), [availableSchools])
   const { groups, districtNotReturned } = useMemo(() => groupSchools(hierarchy.data, availableSchools as SchoolRecord[]), [hierarchy.data, availableSchools])
-  const needle = query.trim().toLowerCase()
-  const shown = useMemo(
-    () =>
-      groups
-        .map((g) => ({
-          ...g,
-          schools: needle
-            ? g.schools.filter((s) => s.name.toLowerCase().includes(needle) || schoolById.get(s.id)?.code?.toLowerCase().includes(needle) || g.name.toLowerCase().includes(needle))
-            : g.schools,
-        }))
-        .filter((g) => !needle || g.schools.length > 0),
-    [groups, needle, schoolById],
+  const local = t(labels.local).toLowerCase()
+  const sheet = organizationSheet({
+    t,
+    local,
+    move: (r) => (
+      <button
+        type="button"
+        className="text-sm font-medium text-tint-ink"
+        aria-label={t(r.leaId ? 'organization.page.moveNamed' : 'organization.page.addToNamed', { name: r.name, local })}
+        onClick={() => setMoving({ schoolId: r.id, schoolName: r.name, leaId: r.leaId, leaName: r.leaName })}
+      >
+        {t(r.leaId ? 'organization.page.move' : 'organization.page.addTo', { local })}
+      </button>
+    ),
+  })
+  const raw = useSearch({ strict: false }) as Record<string, unknown>
+  const navigate = useNavigate()
+  const go = useCallback(
+    (next: ListSearch) => void navigate({ to: '/settings/organization', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
+    [navigate],
   )
+  const url = useTableUrlState(raw, go, sheet)
+  const needle = url.query.q?.trim().toLowerCase() ?? ''
+  const { rows, groupHeads, counts } = useMemo(() => {
+    const out: OrgRow[] = []
+    const heads: RowGroup[] = []
+    const tally: Record<string, number> = { '': 0 }
+    for (const g of groups) {
+      const all = g.schools.map((s) => ({ id: s.id, name: s.name, school: schoolById.get(s.id), leaId: g.id, leaName: g.id ? g.name : null }))
+      for (const r of all) {
+        tally[''] += 1
+        if (r.school) tally[r.school.status] = (tally[r.school.status] ?? 0) + 1
+      }
+      const kept = all.filter(
+        (r) =>
+          (!url.preset || r.school?.status === url.preset) &&
+          (!needle || r.name.toLowerCase().includes(needle) || r.school?.code?.toLowerCase().includes(needle) || g.name.toLowerCase().includes(needle)),
+      )
+      if (url.narrowed && kept.length === 0) continue
+      heads.push({
+        at: out.length,
+        label: g.id ? g.name : t(labels.noLocal),
+        sub: [t('organization.page.schools', { count: g.schools.length }), !g.active && t('organization.page.statuses.inactive')].filter(Boolean).join(' · '),
+        action:
+          g.id && g.active ? (
+            <>
+              <button type="button" className="text-sm text-tint-ink" aria-label={t('organization.page.editNamed', { name: g.name })} onClick={() => setLea({ mode: 'edit', id: g.id! })}>
+                {t('common.edit')}
+              </button>
+              <button type="button" className="text-sm text-state-danger-fg" aria-label={t('organization.page.deleteNamed', { name: g.name })} onClick={() => setDeleting(g)}>
+                {t('common.delete')}
+              </button>
+            </>
+          ) : undefined,
+      })
+      out.push(...kept)
+    }
+    return { rows: out, groupHeads: heads, counts: url.narrowed ? undefined : tally }
+  }, [groups, schoolById, url.preset, url.narrowed, needle, t, labels.noLocal])
   const schoolTotal = groups.reduce((n, g) => n + g.schools.length, 0)
   const localTotal = groups.filter((g) => g.id && g.active).length
 
@@ -145,18 +189,6 @@ function DesktopOrganization() {
           </>
         }
       >
-        <label className="flex h-10 w-full max-w-sm items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-[rgb(var(--text-tertiary))]">
-          <Search className="h-4 w-4" aria-hidden="true" />
-          <span className="sr-only">{t('organization.page.find')}</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('organization.page.findPlaceholder', { local: t(labels.local).toLowerCase() })}
-            className="flex-1 border-0 bg-transparent text-sm text-[rgb(var(--text-primary))] outline-none phone:text-base"
-          />
-        </label>
-
         {hierarchy.isError ? (
           // The schools still list (from GET /schools); only the district names are missing.
           <InlineAlert variant="warning">{t('organization.page.districtsUnavailable', { local: t(labels.local).toLowerCase(), none: t(labels.noLocal), reason: serverErrorMessage(hierarchy.error, t) })}</InlineAlert>
@@ -167,92 +199,28 @@ function DesktopOrganization() {
             </InlineAlert>
           )
         )}
-        {shown.length === 0 ? (
-          <SettingsCard title={needle ? t('organization.page.noMatch') : t('organization.page.empty')} description={needle ? undefined : t('organization.page.emptySub')} />
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))]">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-                  <th scope="col" className="px-3.5 py-3">{t('organization.page.school')}</th>
-                  <th scope="col" className="px-3.5 py-3">{t('organization.page.code')}</th>
-                  <th scope="col" className="px-3.5 py-3">{t('organization.page.status')}</th>
-                  <th scope="col" className="px-3.5 py-3"><span className="sr-only">{t('organization.page.actions')}</span></th>
-                </tr>
-              </thead>
-              {shown.map((g) => (
-                <tbody key={g.id ?? 'none'}>
-                  <tr className="bg-[rgb(var(--background-primary))]">
-                    <th scope="rowgroup" colSpan={3} className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2 text-left font-normal text-[rgb(var(--text-secondary))]">
-                      <b className="font-semibold text-[rgb(var(--text-primary))]">{g.id ? g.name : t(labels.noLocal)}</b>
-                      {' · '}
-                      {t('organization.page.schools', { count: g.schools.length })}
-                      {!g.active && (
-                        <>
-                          {' '}
-                          <StatusWord tone="neutral" label={t('organization.page.statuses.inactive')} />
-                        </>
-                      )}
-                    </th>
-                    <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2 text-right">
-                      {g.id && g.active && (
-                        <span className="inline-flex gap-3 text-sm">
-                          <button
-                            type="button"
-                            className="font-semibold text-[rgb(var(--tint-ink))]"
-                            aria-label={t('organization.page.editNamed', { name: g.name })}
-                            onClick={() => setLea({ mode: 'edit', id: g.id! })}
-                          >
-                            {t('common.edit')}
-                          </button>
-                          <button
-                            type="button"
-                            className="font-semibold text-[rgb(var(--state-danger-fg))]"
-                            aria-label={t('organization.page.deleteNamed', { name: g.name })}
-                            onClick={() => setDeleting(groups.find((x) => x.id === g.id) ?? g)}
-                          >
-                            {t('common.delete')}
-                          </button>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                  {g.schools.map((s) => {
-                    const school = schoolById.get(s.id)
-                    return (
-                      <tr key={s.id} className="hover:bg-[rgb(var(--background-primary))]">
-                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5">
-                          <span className="flex items-center gap-2.5">
-                            <span aria-hidden="true" className="grid h-7.5 w-7.5 flex-none place-items-center rounded-lg border border-[rgb(var(--border-primary))] text-xs font-bold text-[rgb(var(--text-secondary))]">
-                              {monogramOf(s.name)}
-                            </span>
-                            <Link to="/settings/organization/schools/$schoolId" params={{ schoolId: s.id }} search={{ tab: undefined }} className="font-semibold text-[rgb(var(--text-primary))] no-underline hover:underline">
-                              {s.name}
-                            </Link>
-                          </span>
-                        </td>
-                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-[rgb(var(--text-secondary))]">{school?.code ?? '—'}</td>
-                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5">
-                          {school ? <StatusWord tone={SCHOOL_STATUS_TONE[school.status] ?? 'neutral'} label={t(`organization.page.statuses.${school.status}`)} /> : '—'}
-                        </td>
-                        <td className="border-t border-[rgb(var(--border-secondary))] px-3.5 py-2.5 text-right">
-                          <button
-                            type="button"
-                            className="text-sm font-semibold text-[rgb(var(--tint-ink))]"
-                            aria-label={t(g.id ? 'organization.page.moveNamed' : 'organization.page.addToNamed', { name: s.name, local: t(labels.local).toLowerCase() })}
-                            onClick={() => setMoving({ schoolId: s.id, schoolName: s.name, leaId: g.id, leaName: g.id ? g.name : null })}
-                          >
-                            {t(g.id ? 'organization.page.move' : 'organization.page.addTo', { local: t(labels.local).toLowerCase() })}
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              ))}
-            </table>
-          </div>
-        )}
+        <DataTable
+          sheet={sheet}
+          rows={rows}
+          url={url}
+          counts={counts}
+          total={schoolTotal}
+          groups={groupHeads}
+          onOpen={(r) => r && void navigate({ to: '/settings/organization/schools/$schoolId', params: { schoolId: r.id }, search: { tab: undefined } })}
+          state={rows.length ? null : url.narrowed ? 'filtered' : 'empty'}
+          stateView={
+            url.narrowed ? (
+              <EmptyState
+                className="rounded-2xl bg-background-secondary"
+                title={t('organization.page.noMatch')}
+                action={<Button variant="outline" size="sm" onClick={url.clear}>{t('organization.page.clear')}</Button>}
+              />
+            ) : (
+              <EmptyState className="rounded-2xl bg-background-secondary" title={t('organization.page.empty')} description={t('organization.page.emptySub')} />
+            )
+          }
+          sortOnDevice
+        />
       </SettingsSplit>
 
       <SEASetupForm

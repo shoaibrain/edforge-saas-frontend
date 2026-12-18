@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({ user: null as UserIdentity | null, archetype: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => <a href={to} className={className}>{children}</a>,
+  useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
 }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: (s: (x: unknown) => unknown) => s({ user: state.user }) }))
 vi.mock('@/lib/shell-context', () => ({
@@ -107,11 +109,11 @@ describe('Organization', () => {
   it('shows the groups in the tenant’s words, with no "without a district" warning', () => {
     renderPage(PERSONAS.orgAdmin)
     expect(screen.getByText(/3 schools in 2 districts/)).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: /Kathmandu · 2 schools/ })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: /No district · 1 school/ })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /Kathmandu\s*2 schools/ })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: /No district\s*1 school/ })).toBeInTheDocument()
     expect(screen.queryByText(/have no district|Reports to the education authority group/)).not.toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: 'Education authority' })).toBeInTheDocument()
-    expect(screen.getByText('Setting up')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Westfield/ })).toHaveTextContent('Setting up')
   })
 
   it('reads the Ed-Fi words for a GENERIC tenant', () => {

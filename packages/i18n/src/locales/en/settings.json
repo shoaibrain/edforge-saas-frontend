@@ -874,7 +874,11 @@
         "sub": "Out of every list and switcher. Restore one to use it again.",
         "open": "Open",
         "none": "No archived schools."
-      }
+      },
+      "list": "Schools",
+      "noun": "school",
+      "all": "All",
+      "clear": "Clear search"
     }
   },
   "rbac": {

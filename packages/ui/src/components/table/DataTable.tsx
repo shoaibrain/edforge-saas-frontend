@@ -63,6 +63,8 @@ export interface RowGroup {
   at: number;
   label: string;
   sub?: string;
+  /** Plain tint words for the group itself (Edit a district), at the end of its head. */
+  action?: ReactNode;
 }
 
 export interface DataTableProps<Row> {
@@ -1242,14 +1244,21 @@ const CELL =
   "border-b border-separator px-3 py-2 align-middle leading-5 [tr:last-child>&]:border-b-0";
 
 /** Inside TableBeside the rows sit in the first column, under the full-width toolbar. */
-function GroupLabel({ g }: { g: { label: string; sub?: string } }) {
-  return (
+function GroupLabel({ g }: { g: { label: string; sub?: string; action?: ReactNode } }) {
+  const words = (
     <>
       {g.label}
       {g.sub && (
         <span className="ms-1.5 font-normal text-text-secondary">{g.sub}</span>
       )}
     </>
+  );
+  if (!g.action) return words;
+  return (
+    <span className="flex items-center gap-3">
+      <span className="min-w-0 flex-1">{words}</span>
+      <span className="flex flex-none items-center gap-3 font-medium">{g.action}</span>
+    </span>
   );
 }
 
