@@ -34,6 +34,7 @@
     "design:sweep": "node scripts/design-parity/run.mjs sweep",
     "design:coverage": "node scripts/design-parity/coverage.mjs",
     "design:calibrate": "node scripts/design-parity/run.mjs calibrate",
+    "gate:design": "node scripts/design-gate/gate.mjs",
     "test:e2e:ui": "playwright test --project=full --ui",
     "test:e2e:headed": "playwright test --project=full --headed",
     "test:e2e:report": "playwright show-report",
