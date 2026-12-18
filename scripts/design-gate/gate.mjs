@@ -50,6 +50,8 @@ mkdirSync(OUT, { recursive: true })
 const GAP_REASON = /#2200 Q\d+|#(?!2200\b)\d{3,}\b/
 /** A mask may cover at most this share of the viewport: it hides one element group, never a section. */
 const GAP_MAX_SHARE = 0.15
+/** At most this many gaps per state, so a screen can't be painted out row by row. */
+const GAP_MAX_COUNT = 3
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const failures = []
@@ -185,10 +187,11 @@ if (!STATIC) {
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
+      if ((e.gaps ?? []).length > GAP_MAX_COUNT) lines.push(`${e.key}: ${e.gaps.length} gap masks; at most ${GAP_MAX_COUNT} per state`)
       for (const g of e.gaps ?? []) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
         if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
-        for (const side of ['design', 'react']) if (/,/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists several selectors; one mask covers one element group`)
+        for (const side of ['design', 'react']) if (/,|>>/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists or chains selectors (\`,\` or \`>>\`); one mask covers one element group`)
         if (!GAP_REASON.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask ("#2200 Q14" or an issue number such as "#2215")`)
       }
       const devices = e.devices ?? []
@@ -212,6 +215,11 @@ if (!STATIC) {
       for (const d of e.devices ?? []) {
         for (const t of ['light', 'dark']) {
           const r = last.get(`${k}|${d}|${t}`)
+          const hidden = r?.masks ?? []
+          for (const side of ['design', 'react']) {
+            const total = hidden.filter((m) => m.side === side).reduce((a, m) => a + (m.share ?? 0), 0)
+            if (total > GAP_MAX_SHARE) lines.push(`${k} ${d} ${t}: gap masks and removed gaps together cover ${Math.round(total * 100)}% of the ${side} viewport; at most ${GAP_MAX_SHARE * 100}% in total`)
+          }
           for (const m of r?.masks ?? []) {
             maskLines.push(`${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched, ${Math.round((m.share ?? 0) * 100)}% of the view): ${m.reason}`)
             if (m.count !== 1) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` matched ${m.count} elements on the ${m.side} side; it must match exactly one`)
