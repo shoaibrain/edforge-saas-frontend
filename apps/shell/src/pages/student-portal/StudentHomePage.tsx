@@ -222,7 +222,6 @@ function AssignmentsSection({
       items={classwork}
       loading={isLoading}
       staggerIndex={3}
-      viewAllHref="/student-portal/grades"
     />
   )
 }

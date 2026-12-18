@@ -189,33 +189,6 @@ const studentHomeModule: ModuleConfig = {
   title: 'My Portal',
   groups: [
     {
-      id: 'academics',
-      label: 'MY ACADEMICS',
-      items: [
-        {
-          id: 'my-grades',
-          label: 'My Grades',
-          icon: GraduationCap,
-          href: '/student-portal/grades',
-          permission: { action: 'view', resource: 'student-portal:grades' },
-        },
-        {
-          id: 'my-attendance',
-          label: 'My Attendance',
-          icon: ClipboardPlus,
-          href: '/student-portal/attendance',
-          permission: { action: 'view', resource: 'student-portal:attendance' },
-        },
-        {
-          id: 'my-schedule',
-          label: 'My Schedule',
-          icon: Calendar,
-          href: '/student-portal/schedule',
-          permission: { action: 'view', resource: 'student-portal:schedule' },
-        },
-      ],
-    },
-    {
       id: 'account',
       items: [
         {
@@ -587,33 +560,6 @@ const studentPortalModule: ModuleConfig = {
   icon: GraduationCap,
   backTo: { path: '/home', label: 'Back to Today' },
   groups: [
-    {
-      id: 'academics',
-      label: 'MY ACADEMICS',
-      items: [
-        {
-          id: 'my-grades',
-          label: 'My Grades',
-          icon: GraduationCap,
-          href: '/student-portal/grades',
-          permission: { action: 'view', resource: 'student-portal:grades' },
-        },
-        {
-          id: 'my-attendance',
-          label: 'My Attendance',
-          icon: ClipboardPlus,
-          href: '/student-portal/attendance',
-          permission: { action: 'view', resource: 'student-portal:attendance' },
-        },
-        {
-          id: 'my-schedule',
-          label: 'My Schedule',
-          icon: Calendar,
-          href: '/student-portal/schedule',
-          permission: { action: 'view', resource: 'student-portal:schedule' },
-        },
-      ],
-    },
   ],
 }
 

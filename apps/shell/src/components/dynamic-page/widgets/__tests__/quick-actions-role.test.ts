@@ -14,11 +14,10 @@ describe('getQuickActionsForRole', () => {
     expect(getQuickActionsForRole(null)).toEqual([])
   })
 
-  it('returns the portal sets for students and parents; staff have Today instead (S9-07)', () => {
-    const student = getQuickActionsForRole('student')
+  it('returns the parent set; students and staff have Today instead (S9-07)', () => {
     const parent = getQuickActionsForRole('parent')
 
-    expect(student.length).toBeGreaterThan(0)
+    expect(getQuickActionsForRole('student')).toEqual([])
     expect(parent.length).toBeGreaterThan(0)
     expect(getQuickActionsForRole('administrator')).toEqual([])
     expect(getQuickActionsForRole('educator')).toEqual([])
