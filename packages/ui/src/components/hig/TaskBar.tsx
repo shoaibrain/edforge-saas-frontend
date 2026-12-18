@@ -1,0 +1,93 @@
+/**
+ * The bar of a task screen (FS-8, DK-12): take attendance, enter marks, bill
+ * students, take a payment, a new record. A task has no large title and no
+ * dock, so its bar carries the title from the first frame: Cancel at the
+ * leading end, the task's short name in the middle, and on a phone, when the
+ * task has no save bar, its one filled button at the trailing end (P-2).
+ *
+ * Clear like every bar (R-45): no band at rest, and the scroll edge rises as
+ * the content passes under it (the shell's scroll owner sets `--edge`).
+ * Cancel is a clear glass pill; its words are text-primary, never tint (DK-7).
+ * The iPad bar is 56px with the title alone; the task's button stays in its
+ * save bar. On a desktop a task keeps the ordinary top bar.
+ */
+import { useRef } from 'react'
+import { cn, focusRingInset } from '../../utils'
+import { useShellScrollPart } from '../../hooks/useShellScroll'
+import { useHigLabels } from './labels'
+
+export interface TaskBarDone {
+  /** Names the result: "Save attendance", "Check", "Add 38". */
+  label: string
+  onPress: () => void
+  /** @default true */
+  enabled?: boolean
+}
+
+export interface TaskBarProps {
+  /** The task's short name: "Grade 5 A attendance". */
+  title: string
+  /** Leaves the task. The page asks first when there is unsaved work. */
+  onCancel: () => void
+  /** Overrides "Cancel". */
+  cancelLabel?: string
+  /** Phone only: the task's one filled button, when it has no save bar. */
+  done?: TaskBarDone
+  /** `phone` (52px) or `tablet` (56px). @default 'phone' */
+  variant?: 'phone' | 'tablet'
+  className?: string
+}
+
+const PILL = cn(
+  'ef-glass-clear-control ef-press relative z-[1] inline-flex h-9 flex-none items-center rounded-full px-3.5',
+  'text-base font-medium text-[rgb(var(--text-primary))]',
+  focusRingInset,
+)
+
+export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone', className }: TaskBarProps) {
+  const labels = useHigLabels()
+  const bar = useRef<HTMLElement>(null)
+  useShellScrollPart('bar', bar)
+  const phone = variant === 'phone'
+  return (
+    <header
+      ref={bar}
+      data-task-bar={variant}
+      className={cn(
+        'ef-bar sticky top-0 z-30 flex flex-none items-center gap-2',
+        phone ? 'h-13 pl-2 pr-3 pt-[var(--safe-top,0px)]' : 'h-14 px-6',
+        className,
+      )}
+    >
+      <button type="button" onClick={onCancel} className={PILL}>
+        {cancelLabel ?? labels.cancel}
+      </button>
+      <h1
+        className={cn(
+          'pointer-events-none absolute inset-x-0 truncate text-center font-semibold text-[rgb(var(--text-primary))]',
+          phone ? 'px-30 text-phone-body leading-5.5' : 'px-40 text-base leading-5',
+        )}
+      >
+        {title}
+      </h1>
+      <span className="flex-1" />
+      {phone && done ? (
+        <button
+          type="button"
+          onClick={done.onPress}
+          disabled={done.enabled === false}
+          data-task-done=""
+          className={cn(
+            'ef-press relative z-[1] inline-flex h-9 flex-none items-center rounded-full px-3.5',
+            'bg-[rgb(var(--tint))] text-phone-subhead font-semibold leading-5 text-[rgb(var(--on-tint))] disabled:opacity-50',
+            focusRingInset,
+          )}
+        >
+          {done.label}
+        </button>
+      ) : (
+        !phone && <span aria-hidden="true" className="w-15 flex-none" />
+      )}
+    </header>
+  )
+}
