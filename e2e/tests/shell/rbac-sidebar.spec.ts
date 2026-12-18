@@ -280,7 +280,7 @@ test.describe('Portal home — Parent', () => {
   })
 })
 
-// FIN-1.11: finance is staff-only. A typed /finance URL shows Access Denied to
+// FIN-1.11: finance is staff-only. A typed /finance URL shows "You can't open Finance" to
 // every role without a finance-staff role. The allowlist is PINNED here, not
 // computed from can(): a wrong grant in permissions.ts must fail this spec. It
 // mirrors the backend FINANCE_STAFF_ROLES (Principal, VicePrincipal,
@@ -299,7 +299,7 @@ for (const role of E2E_ROLES as E2ERole[]) {
       await page.goto('/finance/invoices')
       await expect(sidebar(page)).toBeVisible()
 
-      const denied = page.getByRole('heading', { name: 'Access Denied' })
+      const denied = page.getByRole('heading', { name: "You can't open Finance" })
       if (FINANCE_STAFF.has(role)) {
         // The finance module itself rendered, not merely "no denial yet".
         await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()

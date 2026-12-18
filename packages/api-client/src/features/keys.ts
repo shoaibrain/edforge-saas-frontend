@@ -1,6 +1,6 @@
 /**
  * The tenant feature switches the server can answer with: every `acad*` key
- * of the backend's ACADEMIC_FLAGS (shoaibrain/edforge main 715200a, PR #2220).
+ * of the backend's ACADEMIC_FLAGS (shoaibrain/edforge 720f404, batch 10).
  * A key the server leaves out reads as off.
  */
 export const FEATURE_KEYS = [
@@ -64,6 +64,22 @@ export const FEATURE_KEYS = [
   'acadYearRollover',
   'acadSchoolPaper',
   'acadFirstYearAdminOnly',
+  'acadAdmitCards',
+  'acadConversations',
+  'acadDiary',
+  'acadDocVerify',
+  'acadIdCards',
+  'acadInvigilationRoster',
+  'acadIssuedDocuments',
+  'acadLessonLog',
+  'acadNotices',
+  'acadOfficeInbox',
+  'acadPtm',
+  'acadPtmOwnTeachers',
+  'acadRecordDocuments',
+  'acadResultPapers',
+  'acadSeatPlans',
+  'acadWhatsappQueue',
 ] as const
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number]
