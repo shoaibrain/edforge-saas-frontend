@@ -26,7 +26,6 @@ const h = vi.hoisted(() => ({
   paymentArgs: [] as unknown[][],
   manages: true,
   phone: false,
-  portrait: false,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -46,7 +45,6 @@ vi.mock('@edforge/finance-services', async () => ({
 vi.mock('@edforge/ui', async (original) => ({
   ...(await original<typeof UiModule>()),
   useIsPhone: () => h.phone,
-  useIsPhonePortrait: () => h.portrait,
 }))
 vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
@@ -95,7 +93,6 @@ beforeEach(() => {
   h.paymentArgs = []
   h.manages = true
   h.phone = false
-  h.portrait = false
 })
 afterEach(cleanup)
 
@@ -298,21 +295,14 @@ describe('Finance overview (S10-02)', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 
-  it('a phone shows the same band, charts and panels, with no head actions', () => {
+  it('a phone, upright or on its side, shows the same band, charts and panels, with no head actions or place rows (the dock holds the places)', () => {
     h.phone = true
-    h.portrait = true
     render(<Overview />)
     expect(within(band()).getByTestId('figure-paidSoFar')).toBeInTheDocument()
     expect(screen.getByRole('figure', { name: /owedBracket/ })).toBeInTheDocument()
     expect(panel(/todayPanel\.title/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'overviewPage.audit.action' })).toBeNull()
     expect(screen.queryByText('paymentsList.title')).toBeNull()
-  })
-
-  it('a phone on its side lists the Finance places as rows', () => {
-    h.phone = true
-    render(<Overview />)
-    expect(screen.getByRole('link', { name: 'paymentsList.title' })).toHaveAttribute('href', '/finance/payments')
   })
 
   it('Paid by method shows Total equal to Collected and shares sum to 100% (#1127)', () => {
