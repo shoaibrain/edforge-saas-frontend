@@ -16,6 +16,7 @@ import {
   listQueryKey,
   useIsPhone,
   useListSelection,
+  useMediaQuery,
   useOnlineStatus,
   usePageActions,
   useTableUrlState,
@@ -49,6 +50,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const { t, formatNumber } = useAcademicsI18n()
   const navigate = useNavigate()
   const phone = useIsPhone()
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const online = useOnlineStatus()
   const raw = useSearch({ strict: false }) as Record<string, unknown>
   const user = useContext(ABACContext)?.user
@@ -193,7 +195,9 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   // The school's figure is its enrolled students (the approved screen, L-15): a student who left is not counted, so it waits for every page.
   const complete = data.total === null || total >= data.total
   const enrolled = complete ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : null
-  const sub = empty
+  // A list that couldn't load has no count: "0 students" would claim the school has none.
+  const failed = err != null && total === 0
+  const sub = empty || failed
     ? data.termName ?? undefined
     : data.loading && total === 0
       ? undefined
@@ -205,23 +209,26 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             ? t('studentsList.sub', { count: enrolled, n: formatNumber(enrolled), term: data.termName })
             : t('studentsList.subNoTerm', { count: enrolled, n: formatNumber(enrolled) })
 
-  const admit = perms.create && !empty && !denied
+  // The approved frame's error card stands alone: no head actions while the list couldn't load.
+  const admit = perms.create && !empty && !denied && !failed
   const selectable = phone && !!sheet.bulk && sheet.bulk.length > 0 && total > 0
   const toImport = () => void navigate({ to: '/students/import' })
   const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
-  // FS-7: the shell's top bar carries Import and Admit (a phone: Admit, or Select); where it shows them, the head leaves them out.
+  // FS-7: the shell's top bar carries Admit (a phone: Admit, or Select; an iPad in the hand: Admit in its head at rest);
+  // Import sits beside it only on a desktop, as the approved frame draws it. Where the bar shows them, the head leaves them out.
+  const importHere = !phone && !touch
   const barActions: BarAction[] | null = admit
     ? [
-        ...(phone ? [] : [{ label: t('studentsList.import'), icon: Upload, onPress: toImport }]),
+        ...(importHere ? [{ label: t('studentsList.import'), icon: Upload, onPress: toImport }] : []),
         { label: t('studentsList.admit'), short: t('studentsList.admitShort'), kind: 'filled', icon: UserPlus, onPress: toAdmit },
       ]
     : selectable
       ? [{ label: selecting ? t('studentsList.done') : t('studentsList.select'), onPress: () => setSelecting(!selecting) }]
       : null
-  const actionsInBar = usePageActions(barActions)
+  const actionsInBar = usePageActions(barActions, { ipadAtRest: true })
   const actions = actionsInBar ? null : admit ? (
     <span className="flex items-center gap-2">
-      {!phone && (
+      {importHere && (
         <Link to="/students/import" className={cn('inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-tint-ink no-underline hover:bg-tint-soft', focusRing)}>
           <Upload className="h-4 w-4" aria-hidden="true" />
           {t('studentsList.import')}
@@ -332,7 +339,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     )
 
   return (
-    <PageShell as="div" className="flex flex-col gap-4">
+    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
       <PageHeader title={t('studentsList.title')} description={subLine} actions={actions} />
       {body}
       {dialogs}

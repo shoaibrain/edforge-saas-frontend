@@ -137,6 +137,25 @@ describe('Exams list (AC-11)', () => {
     expect(names()).toEqual(['First terminal exam', 'Unit test 1'])
   })
 
+  it('offers the Cards view as Access does: the toggle keeps it in the address, and cards draw the exams', async () => {
+    scenario('default')
+    const { unmount } = renderAs('lead')
+    await screen.findAllByRole('row')
+    const views = screen.getByRole('radiogroup')
+    const [list, cards] = within(views).getAllByRole('radio')
+    expect(list).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(cards)
+    const call = navigate.mock.calls.at(-1)?.[0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
+    expect(call.search({})).toMatchObject({ view: 'cards' })
+    unmount()
+    search.current = { view: 'cards' }
+    renderAs('lead')
+    expect(await screen.findByText('Second terminal exam')).toBeInTheDocument()
+    expect(within(screen.getByRole('radiogroup')).getAllByRole('radio')[1]).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('columnheader', { name: 'Papers' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Published').length).toBeGreaterThan(0)
+  })
+
   it('puts the next exam above the table for a lead, with Plan an exam', async () => {
     scenario('default')
     renderAs('lead')

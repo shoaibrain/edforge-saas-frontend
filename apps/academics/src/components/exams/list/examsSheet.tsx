@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
 import { Download } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate } from '@edforge/date-utils'
-import type { SheetChoice, SheetColumn, SheetFilter, TableSheet } from '@edforge/ui'
+import { Who, type SheetChoice, type SheetColumn, type SheetFilter, type TableSheet } from '@edforge/ui'
 import { STAGES, dayParts, gradeSpan, owesMarks, resultsState } from '../../../lib/exams/exam-list'
 import { DateLead, StageBar } from './parts'
 
@@ -126,6 +126,15 @@ export function examsSheet(input: ExamsSheetInput): TableSheet<ExamResponseDto> 
       title: (e: ExamResponseDto) => e.examName,
       sub,
       value: (e: ExamResponseDto) => k(`stage.${e.status}`),
+    },
+    card: {
+      who: (e: ExamResponseDto) => <Who face={<DateLead parts={when(e)} planned={planned(e)} className="w-10" />} name={e.examName} sub={sub(e)} />,
+      foot: (e: ExamResponseDto) => (
+        <span className="flex w-full items-center justify-between gap-2">
+          <span className="tabular-nums text-text-secondary">{papersText(t, n, e)}</span>
+          <span className="text-text-primary">{k(`stage.${e.status}`)}</span>
+        </span>
+      ),
     },
     search: false as const,
     presets,

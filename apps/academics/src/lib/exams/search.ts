@@ -14,6 +14,8 @@ const EXAM_STAGES = ['draft', 'scheduled', 'in_progress', 'closed', 'published',
 export interface ExamsSearch {
   stage?: (typeof EXAM_STAGES)[number]
   year?: string
+  /** The Cards view (the list is the default). */
+  view?: 'cards'
   sel?: string
 }
 
@@ -22,6 +24,7 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
   return {
     stage: pick(s.stage, EXAM_STAGES) ?? (s.flag === 'ready' ? 'closed' : pick(s.chip, EXAM_STAGES)),
     year: str(s.year),
+    view: pick(s.view, ['cards'] as const),
     sel: str(s.sel),
   }
 }
