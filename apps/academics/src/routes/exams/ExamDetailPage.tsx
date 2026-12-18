@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Eye, Lock, PenLine } from 'lucide-react'
+import { Eye, ListChecks, Lock, PenLine } from 'lucide-react'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
 import { Button, EmptyState, LoadingState } from '@edforge/ui'
@@ -68,11 +68,23 @@ export function ExamDetailPage() {
     const first = data.papers.find((p) => abilities.enterMarks(p.courseId))
     void navigate({ to: '/exams/$examId/marks', params: { examId }, search: { paper: first?.examCourseId } as never })
   }
-  const side = anyMarks ? (
+  const toCheck = () => void navigate({ to: '/exams/$examId/check', params: { examId } })
+  const enter = (
     <Button size="sm" variant="secondary" className="rounded-full" onClick={toMarks}>
       <PenLine className="h-4 w-4" aria-hidden="true" />
       {k('enterMarks')}
     </Button>
+  )
+  const side = exam.status === 'in_progress' && ctx.perms.transition ? (
+    <>
+      <Button size="sm" variant="secondary" className="rounded-full" onClick={toCheck}>
+        <ListChecks className="h-4 w-4" aria-hidden="true" />
+        {k('checkMarks')}
+      </Button>
+      {anyMarks && enter}
+    </>
+  ) : anyMarks ? (
+    enter
   ) : results ? (
     <Button size="sm" variant="secondary" className="rounded-full" onClick={toResults}>
       <Eye className="h-4 w-4" aria-hidden="true" />

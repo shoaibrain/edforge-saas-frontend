@@ -420,6 +420,8 @@ interface MarksDeskOptions {
   entered?: number
   /** The exam's status; `scheduled` is a paper not sat yet, so marks are not open. */
   status?: 'in_progress' | 'scheduled'
+  /** Marks on every other paper too (Check marks): most classes in, a few part way, a few not started. */
+  everyPaper?: boolean
 }
 
 function marksDesk(school: ReviewSchool, o: MarksDeskOptions = {}): HttpHandler[] {
@@ -449,6 +451,21 @@ function marksDesk(school: ReviewSchool, o: MarksDeskOptions = {}): HttpHandler[
     return score(MARKS_PAPER, s, { rawScore: theory + practical, componentScores: { theory, practical } })
   })
   const last = kids.map((s, i) => score(LAST_TERM_PAPER, s, { rawScore: i === 10 ? 64 : 45 + ((i * 11) % 50) }))
+  if (o.everyPaper) {
+    SECOND_TERMINAL_PAPERS.forEach((paper, p) => {
+      if (paper === MARKS_PAPER) return
+      school.sections
+        .filter((x) => x.grade.key === paper.gradeKey)
+        .forEach((x, j) => {
+          const list = studentsOf(school, x)
+          const turn = (p * 3 + j) % 9
+          const upTo = turn === 4 ? 0 : turn === 7 ? Math.ceil(list.length * 0.6) : list.length
+          list.slice(0, upTo).forEach((st, i) =>
+            now.push({ ...score(paper, st, { rawScore: 40 + ((i * 7 + p) % 55) }), examScoreId: reviewUuid(122, p * 1000 + st.index) }),
+          )
+        })
+    })
+  }
   const exam = (e: (typeof REVIEW_EXAMS)[number]) => (e.id === SECOND_TERMINAL.id ? { ...examDto(e), status: o.status ?? 'in_progress', papersMarked: 0, marksLeft: e.papers } : examDto(e))
   return [
     http.get(`${A}/schools/:schoolId/years/:yearId/enrollments`, ({ request }) => {
@@ -606,7 +623,12 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   },
   'academics-exams-check-marks': {
     states: ['default', 'paper', 'request', 'sendback', 'empty', 'offline', 'loading', 'error', 'no-access'],
-    pending: Object.fromEntries(['default', 'paper', 'request', 'sendback', 'empty', 'offline', 'loading', 'error', 'no-access'].map((s) => [s, NO_WORKFLOW])),
+    pending: { paper: NO_WORKFLOW, request: NO_WORKFLOW, sendback: NO_WORKFLOW, offline: NO_WORKFLOW },
+    custom: {
+      default: () => [...marksDesk(REVIEW_SCHOOL, { everyPaper: true }), ...readHandlers(REVIEW_SCHOOL)],
+      empty: () => [...marksDesk(REVIEW_SCHOOL, { entered: 0 }), ...readHandlers(REVIEW_SCHOOL)],
+    },
+    note: 'Second terminal exam in progress, every paper by class from the enrolments and saved marks. Checked / sent back per paper, change requests, the marker of each paper and the marks-close day are not served. empty is the exam with no marks in yet.',
   },
   'academics-exams-results': {
     states: ['default', 'confirm', 'published', 'empty', 'loading', 'error', 'no-access'],

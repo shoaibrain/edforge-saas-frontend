@@ -44,6 +44,7 @@ export const ACAD_UI_FLAGS = {
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
+  acadApprovalsInbox: 'internal',
   acadSectionsSetup: 'internal',
 } as const satisfies Record<string, AcadFlagState>
 

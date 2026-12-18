@@ -2661,6 +2661,23 @@ export async function getExamScores(
  *
  * Idempotent on (correlationId, (examCourseId, enrollmentId) tuples).
  */
+/**
+ * Remind the markers of classes with no marks yet (POST
+ * /academics/approvals/nudges, behind acadApprovalsInbox). School-wide leads
+ * only (403 NUDGE_LEADER_ONLY); a class already reminded today comes back
+ * marked duplicate.
+ */
+export interface MarksNudgeBody {
+  reason: 'marks_not_entered'
+  examId: string
+  academicYearId: string
+  sectionIds: string[]
+}
+
+export async function remindMarkers(schoolId: string, body: MarksNudgeBody): Promise<unknown> {
+  return apiPost<unknown>(`/academics/approvals/nudges?schoolId=${encodeURIComponent(schoolId)}`, body)
+}
+
 export async function createBulkExamScores(
   examId: string,
   schoolId: string,

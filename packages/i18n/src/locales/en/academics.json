@@ -2653,7 +2653,8 @@
         "failed_one": "{{value}} paper could not be added. Try again.",
         "failed_other": "{{value}} papers could not be added. Try again.",
         "waiting": "The exam coordinator is still adding the papers. Yours show here once they're in."
-      }
+      },
+      "checkMarks": "Check marks"
     },
     "results": {
       "title": "{{exam}} results",
@@ -2806,6 +2807,40 @@
       "fileName": "{{subject}} {{class}} marks",
       "sheetStudent": "Student",
       "sheetNumber": "Student number"
+    },
+    "check": {
+      "title": "Check marks",
+      "needs": "Needs you",
+      "notStarted_one": "{{n}} paper hasn't started.",
+      "notStarted_other": "{{n}} papers haven't started.",
+      "remind_one": "Remind the markers of {{n}} class",
+      "remind_other": "Remind the markers of {{n}} classes",
+      "remindedShort": "Reminded today",
+      "reminded": "Markers reminded",
+      "remindFailed": "The reminder didn't go. Try again in a moment.",
+      "remindLeaders": "Only school leads can send this reminder.",
+      "lead_one": "{{in}} of {{n}} paper is in.",
+      "lead_other": "{{in}} of {{n}} papers are in.",
+      "leadRest": "{{some}} being marked and {{none}} not started.",
+      "allIn_one": "The paper is in.",
+      "allIn_other": "All {{n}} papers are in.",
+      "gridLabel": "Papers by class",
+      "class": "Class",
+      "cellIn": "all {{n}} in",
+      "cellSome": "{{entered}} of {{n}}",
+      "cellNone": "Not started",
+      "rowIn": "{{done}} of {{n}} papers in",
+      "rowAll": "Every paper is in",
+      "notYet": "Marks open when the exam starts",
+      "notYetBody": "Once the first paper is sat, each class's marks show here as they go in.",
+      "noRoster": "Class lists aren't open to you",
+      "noRosterBody": "Checking marks needs the class lists. Ask a school lead for access.",
+      "empty": "This exam has no papers yet",
+      "emptyBody": "Add papers on the exam page; they show here by class.",
+      "error": "The marks couldn't be read",
+      "retry": "Try again",
+      "deny": "Checking marks is for the exam's coordinators",
+      "denyBody": "Teachers enter marks from the exam page or their class."
     }
   },
   "classrooms": {

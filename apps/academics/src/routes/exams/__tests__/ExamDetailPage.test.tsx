@@ -55,6 +55,8 @@ describe('Exam details (wave 4)', () => {
     await waitFor(() => expect(primary).not.toBeDisabled())
     expect(within(screen.getByRole('list', { name: 'Stage' })).getByText('Marking').closest('li')).toHaveAttribute('aria-current', 'step')
     expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Check marks' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId/check', params: { examId: 'mid' } })
     fireEvent.click(primary)
     const sheet = await screen.findByRole('alertdialog')
     expect(within(sheet).getByText(/can't be undone/)).toBeInTheDocument()
