@@ -20,6 +20,8 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 vi.mock('@edforge/abac', async () => ({
   ...(await vi.importActual<object>('@edforge/abac')),
   useAcadFlag: (flag: string) => flag === 'acadStandards' && standardsOn,
+  // A school admin: the read-only notice has its own test.
+  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: true, manage: true }),
 }))
 vi.mock('@edforge/forms', async () => ({
   ...(await vi.importActual<object>('@edforge/forms')),

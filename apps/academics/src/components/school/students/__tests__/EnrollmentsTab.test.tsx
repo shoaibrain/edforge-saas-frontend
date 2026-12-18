@@ -23,7 +23,6 @@ vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => perms, usePermis
 vi.mock('@edforge/finance-services', () => ({ useStudentAccounts: () => ({ data: [] }) }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
 vi.mock('../../../../hooks/useSchool', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y83', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }, { yearId: 'y82', name: '2082', isCurrent: false, startDate: '2025-04-14', endDate: '2026-04-13' }] }),
 }))

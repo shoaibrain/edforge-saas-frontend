@@ -67,7 +67,7 @@ export function CoursesList({
         return (
           <div key={g.key} role="rowgroup">
             {label && (
-              <div role="row" className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
+              <div role="row" className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--area-academics-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
                 <span role="columnheader" className="flex items-center gap-2">
                   {style && (
                     <span className={cn('grid h-6 w-6 place-items-center rounded-md', SUBJECT_COVER[style.tone])} aria-hidden="true">
@@ -130,7 +130,7 @@ function Row({
       className={cn(
         columns,
         'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
-        (open || selected) && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]',
+        (open || selected) && 'bg-[rgb(var(--area-academics-soft)/0.5)]',
       )}
     >
       <span role="gridcell">
