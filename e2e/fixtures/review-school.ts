@@ -121,7 +121,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
                 schoolCode: 'SMS-01',
                 schoolType: 'secondary',
                 status: 'active',
-                calendarSystem: 'BS',
+                calendarSystem: 'bikram_sambat',
                 currentAcademicYearId: E2E_TENANT.academicYearId,
                 enabledGradeLevels: ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
               },
