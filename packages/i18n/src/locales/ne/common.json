@@ -256,6 +256,8 @@
     "principal": "प्रधानाध्यापक",
     "logo": "{{school}}को लोगो",
     "photo": "फोटो",
+    "photoOf": "{{name}}को फोटो",
+    "noPhoto": "फोटो छैन",
     "name": "नाम",
     "addLogo": "सेटिङमा आफ्नो लोगो थप्नुहोस्",
     "whatThisCreates": "यसले के बनाउँछ"

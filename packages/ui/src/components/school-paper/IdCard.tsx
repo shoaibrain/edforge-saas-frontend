@@ -49,15 +49,12 @@ export interface IdCardProps {
   className?: string
 }
 
-const ID1_RATIO = 85.6 / 54
 const PRINT_WIDTH_PX = { band: (85.6 / 25.4) * 96, tall: (54 / 25.4) * 96 }
 const DEFAULT_WIDTH = { band: 360, tall: 244 }
 
 function paperVars(colors: PaperColors, template: IdCardTemplate, width: number): CSSProperties {
-  const height = Math.round(template === 'tall' ? width * ID1_RATIO : width / ID1_RATIO)
   return {
     width,
-    height,
     '--sp-brand': colors.fill,
     '--sp-on': colors.onFill,
     '--sp-ink': colors.ink,
@@ -105,16 +102,16 @@ function Crest({ brand, colors, size, label }: { brand: SchoolPaperBrand; colors
   )
 }
 
-function Fields({ fields }: { fields: IdCardField[] }) {
+function Fields({ fields, className }: { fields: IdCardField[]; className: string }) {
   return (
-    <>
+    <dl className={className}>
       {fields.map((f) => (
         <div className="sp-f" key={f.label}>
-          <span>{f.label}</span>
-          <b>{f.value.trim() ? f.value : '—'}</b>
+          <dt>{f.label}</dt>
+          <dd>{f.value.trim() ? f.value : '—'}</dd>
         </div>
       ))}
-    </>
+    </dl>
   )
 }
 
@@ -155,6 +152,7 @@ export function IdCard({
   const cardName = p(kind === 'staff' ? 'staffCard' : 'studentCard')
   const holder = name.trim()
   const crestLabel = p('logo', { school })
+  const otherLang: PaperLanguage = lang === 'ne' ? 'en' : 'ne'
 
   const head: ReactNode = (
     <div className="sp-head" data-surface={colors.fillSurface}>
@@ -172,15 +170,15 @@ export function IdCard({
       style={style}
       lang={lang}
       data-surface="light"
-      role="img"
+      role="group"
       aria-label={`${cardName}, ${holder || p('name')}`}
     >
       {head}
       <div className="sp-body">
         {photoUrl ? (
-          <img className="sp-photo" src={photoUrl} alt="" />
+          <img className="sp-photo" src={photoUrl} alt={holder ? p('photoOf', { name: holder }) : p('photo')} />
         ) : (
-          <span className="sp-photo sp-nophoto" data-testid="sp-photo-box">
+          <span className="sp-photo sp-nophoto" data-testid="sp-photo-box" role="img" aria-label={p('noPhoto')}>
             {p('photo')}
           </span>
         )}
@@ -188,12 +186,12 @@ export function IdCard({
           <b className="sp-name" {...(holder ? {} : { 'data-empty': '' })}>
             {holder || p('name')}
           </b>
-          {nameAlt?.trim() ? <span className="sp-alt">{nameAlt}</span> : null}
-          {fields.length > 0 ? (
-            <div className="sp-fs">
-              <Fields fields={fields} />
-            </div>
+          {nameAlt?.trim() ? (
+            <span className="sp-alt" lang={otherLang}>
+              {nameAlt}
+            </span>
           ) : null}
+          {fields.length > 0 ? <Fields className="sp-fs" fields={fields} /> : null}
         </div>
       </div>
       <div className="sp-foot">
@@ -209,14 +207,10 @@ export function IdCard({
       style={style}
       lang={lang}
       data-surface="light"
-      role="img"
+      role="group"
       aria-label={p('back', { card: cardName })}
     >
-      {back.length > 0 ? (
-        <div className="sp-bf">
-          <Fields fields={back} />
-        </div>
-      ) : null}
+      {back.length > 0 ? <Fields className="sp-bf" fields={back} /> : null}
       <p className="sp-ret">
         {p('returnTo')}
         <br />

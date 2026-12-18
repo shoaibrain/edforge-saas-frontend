@@ -256,6 +256,8 @@
     "principal": "Principal",
     "logo": "{{school}} logo",
     "photo": "Photo",
+    "photoOf": "Photo of {{name}}",
+    "noPhoto": "No photo yet",
     "name": "Name",
     "addLogo": "Add your logo in Settings",
     "whatThisCreates": "What this creates"

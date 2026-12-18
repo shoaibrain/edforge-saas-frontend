@@ -17,7 +17,7 @@ export function SchoolPaperPreview({ title, children, note, className }: SchoolP
   const { t } = useTranslation('common')
   const id = useId()
   return (
-    <section aria-labelledby={id} className={cn('flex flex-col gap-3', className)}>
+    <section aria-labelledby={id} className={cn('flex min-w-0 max-w-full flex-col gap-3', className)}>
       <h2 id={id} className="m-0 text-phone-footnote font-semibold text-text-secondary">
         {title ?? t('schoolPaper.whatThisCreates')}
       </h2>
