@@ -154,7 +154,20 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   return (
     <div className="flex flex-col gap-5 px-6 pt-6">
       {shellBar ? (
-        draftsLink && <div className="flex">{draftsLink}</div>
+        (firstLabel || draftsLink) && (
+          <div className="flex min-w-0 items-center justify-between gap-3 text-sm tabular-nums text-[rgb(var(--text-secondary))]">
+            {firstLabel ? (
+              <span className="min-w-0">
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel}</b>
+                {' · '}
+                {k('dueOn', { date: dueDay })}
+              </span>
+            ) : (
+              <span />
+            )}
+            {draftsLink}
+          </div>
+        )
       ) : (
         <PageHero
           variant="page"

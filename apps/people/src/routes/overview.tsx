@@ -8,9 +8,9 @@
  * Every figure comes from the roster People › Staff reads.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Plus, UserPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { BandAction, Button, EmptyState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { BandAction, Button, EmptyState, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, useIsPhone, useIsPhonePortrait, usePageActions } from '@edforge/ui'
 import { PeopleSetUp, StaffRoomBand, TeamsPanel, WeekLeavePanel, WhoIsInPanel } from '../components/overview/StaffRoom'
 import { usePeopleOverview, type PeopleOverview } from '../components/overview/usePeopleOverview'
 import { usePush } from './phone/push'
@@ -52,11 +52,18 @@ export function Overview() {
   const portrait = useIsPhonePortrait()
   const data = usePeopleOverview()
 
+  // A tablet in the hand: once the title is under the head, the head carries Add staff (kit `.ih-act`). A phone's frame publishes its own.
+  usePageActions(!isPhone && data.canAddStaff ? [{ label: t('staffList.add'), icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : null)
+
   if (!data.schoolId) return null
 
   if (isPhone) {
     return (
-      <MobilePageFrame title={t('peopleOverview.title')} chrome="root" state={data.error ? 'error' : 'ready'} onRetry={data.refetch} errorTitle={t('staffList.error')}>
+      <MobilePageFrame
+        title={t('peopleOverview.title')}
+        chrome="root"
+        barActions={data.canAddStaff ? [{ label: t('staffList.add'), short: t('peopleOverview.phone.add'), icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : undefined}
+        state={data.error ? 'error' : 'ready'} onRetry={data.refetch} errorTitle={t('staffList.error')}>
         <OverviewBody data={data} />
         {/* On its side a phone has no dock: the People places as rows. */}
         {!portrait && data.rows.length > 0 && (
