@@ -1,12 +1,16 @@
 /**
  * Taken: the money, who it came from and how, each receipt with its state (a
  * cheque waits to clear), Print and Share, what is left on the account, and
- * Next payment. A request that failed says what was not recorded.
+ * Next payment. A request that failed says what was not recorded. Taken
+ * offline (F-5b), it says the payment waits on this device: the slip prints
+ * now without a number, and each waiting payment says when it was sent.
  */
 import { AlertTriangle, Check, Clock, Printer, Share2, Plus } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, ListRow } from '@edforge/ui'
+import { Button, GroupedList, ListRow, WaitingNote } from '@edforge/ui'
+import { discardSave, retrySave } from '@edforge/api-client/save-queue'
+import { useWaitingSave } from '@edforge/config/waiting-saves'
 import { paymentWord } from '../../../lib/finance-words'
 import { FinanceWordMark } from '../../shared/FinanceWordMark'
 import { recordedReduction } from './counter-discount'
@@ -23,23 +27,30 @@ export interface CounterDoneProps {
   onShare: (paymentId: string, receiptNumber?: string) => void
   onNext: () => void
   onAccount: (studentId: string) => void
-  /** Kept on this device, to send when back online (F-5b). */
-  queued?: boolean
+  /** Taken offline: prints the slip on this device, with no receipt number (F-5b). */
+  onPrintSlip?: () => void
+  timeZone?: string
   /** The phone draws Next payment in its own bar. */
   next?: boolean
 }
 
-export function CounterDone({ result, from, method, student, left, money, onPrint, onShare, onNext, onAccount, queued = false, next = true }: CounterDoneProps) {
+function QueuedNote({ id, timeZone }: { id: string; timeZone?: string }) {
+  const save = useWaitingSave(id)
+  return <WaitingNote save={save} timeZone={timeZone} onRetry={() => void retrySave(id)} onDiscard={() => discardSave(id)} className="justify-center" />
+}
+
+export function CounterDone({ result, from, method, student, left, money, onPrint, onShare, onNext, onAccount, onPrintSlip, timeZone, next = true }: CounterDoneProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.counter.done.${key}`, o)
-  const total = result.recorded.reduce((n, p) => n + p.amount, 0)
+  const queued = !!result.queued && result.queued.ids.length > 0
+  const total = result.recorded.reduce((n, p) => n + p.amount, 0) + (result.queued?.amount ?? 0)
   const reduced = recordedReduction(result.recorded)
   const numbers = result.recorded.map((p) => p.receiptNumber).filter(Boolean).join(', ')
   const first = result.recorded[0]
 
   return (
     <section aria-live="polite" className="flex flex-col">
-      {result.recorded.length > 0 && (
+      {(result.recorded.length > 0 || queued) && (
         <div className="flex flex-col items-center px-0 pb-2 pt-6 text-center">
           <span aria-hidden="true" className="mb-3.5 grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
             {queued ? <Clock className="h-10 w-10" strokeWidth={2} /> : <Check className="h-10 w-10" strokeWidth={2} />}
@@ -52,6 +63,7 @@ export function CounterDone({ result, from, method, student, left, money, onPrin
             const word = paymentWord(p, t)
             return word ? <FinanceWordMark key={p.id} word={word} record className="mt-2" /> : null
           })}
+          {queued && result.queued!.ids.map((id) => <QueuedNote key={id} id={id} timeZone={timeZone} />)}
           {reduced > 0 && <p className="mt-1.5 text-sm text-[rgb(var(--text-secondary))]">{t('takePayment.paid.discounted', { amount: money(reduced) })}</p>}
         </div>
       )}
@@ -60,6 +72,14 @@ export function CounterDone({ result, from, method, student, left, money, onPrin
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
           {result.recorded.length > 0 ? t('takePayment.paid.partly', { count: result.failed.left, message: result.failed.message }) : result.failed.message}
         </p>
+      )}
+      {queued && onPrintSlip && (
+        <div className="mt-2 flex justify-center gap-2">
+          <Button variant="secondary" onClick={onPrintSlip}>
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            {k('print')}
+          </Button>
+        </div>
       )}
       {first && (
         <div className="mt-2 flex justify-center gap-2">

@@ -28,6 +28,8 @@ import { CounterDone } from './CounterDone'
 import { CounterLists } from './CounterFind'
 import { DuplicateWarning } from './DuplicateWarning'
 import { MoneyPanel } from './MoneyPanel'
+import { PrintSlip } from './PrintSlip'
+import { WaitingPayments } from './WaitingPayments'
 import { ReceiptPaper, type ReceiptPaperProps } from './ReceiptSide'
 import { useCounterDesk } from './useCounterDesk'
 import { useTakePayment, type PaySearch } from './useTakePayment'
@@ -53,6 +55,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
   const chequeClears = useFinanceFlag('finCheques')
   const userName = useContext(ABACContext)?.user?.name
   const [taken, setTaken] = useState<ReceiptPaperProps | null>(null)
+  const [printing, setPrinting] = useState(false)
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
   const leave = () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: '/payments' }))
@@ -90,7 +93,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
   }
 
   if (p.result && taken) {
-    const shown = { ...taken, receiptNumber: p.result.recorded[0]?.receiptNumber, paid: p.result.recorded.length > 0 }
+    const shown = { ...taken, receiptNumber: p.result.recorded[0]?.receiptNumber, paid: p.result.recorded.length > 0, queued: !!p.result.queued }
     return (
       <MobilePageFrame title={k('title')} titleDisplay="hidden" task={task} bottomBar={<StickySaveBar primary={{ label: c('done.next'), onPress: next }} />}>
         <CounterDone
@@ -104,10 +107,13 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
           onShare={(paymentId, receiptNumber) =>
             share.mutate({ paymentId, schoolId, receiptNumber, title: t('takePayment.phone.done.shareTitle', { name, number: receiptNumber ?? '' }) }, { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(t('takePayment.phone.done.downloaded')) })
           }
+          onPrintSlip={() => setPrinting(true)}
+          timeZone={timeZone}
           onNext={next}
           onAccount={(studentId) => void navigate({ to: '/accounts/$studentId', params: { studentId } })}
           next={false}
         />
+        {printing && <PrintSlip slip={shown} onDone={() => setPrinting(false)} />}
         <div className="my-4.5">
           <ReceiptPaper {...shown} />
         </div>
@@ -118,10 +124,11 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
   if (!p.payer) {
     return (
       <>
-        <OfflineBanner />
+        <OfflineBanner message={c('offline')} />
         <MobilePageFrame title={k('title')} titleDisplay="hidden" task={task}>
           <h1 className="font-display text-phone-title1 font-semibold leading-8.5 text-[rgb(var(--text-primary))]">{c('who')}</h1>
           <FindStudent schoolId={schoolId} onPick={(tk) => p.setTokens([tk])} />
+          <WaitingPayments schoolId={schoolId} money={money} time={time} timeZone={timeZone} />
           <CounterLists desk={desk} money={money} gradeLabel={gradeLabel} onPick={(tk) => p.setTokens([tk])} />
         </MobilePageFrame>
       </>
@@ -133,7 +140,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
 
   return (
     <>
-      <OfflineBanner />
+      <OfflineBanner message={c('offline')} />
       <MobilePageFrame
         title={k('title')}
         titleDisplay="hidden"

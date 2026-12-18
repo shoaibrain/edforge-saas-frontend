@@ -22,6 +22,7 @@ import { currencyEnum } from '@aibrains/shared-types'
 import type { Currency } from '@aibrains/shared-types'
 import { useAppStore } from '../stores/app.store'
 import { FinanceSettingsStatusContext } from './settings-status'
+import { registerOfflinePayments } from '../components/billing/take-payment/offline-payments'
 
 // ============================================================================
 // FINANCE SETTINGS CONTEXT
@@ -222,6 +223,9 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
       })
       .catch(() => setSettingsFailed(true))
   }, [])
+
+  // Payments taken offline at the counter send as soon as Finance is open (F-5b).
+  useEffect(registerOfflinePayments, [])
 
   // Sync school context and resolved settings from Shell broadcasts.
   // Falls back to a direct API fetch when the synchronous payload has no

@@ -3,11 +3,14 @@
  * brothers and sisters, a family), what each child owes, the money typed,
  * how it spreads oldest first, and recording it in as many requests as the
  * receipt plan needs, each with its own idempotency key kept on retry.
+ * Offline, a cash or cheque payment is kept on this device and sent when the
+ * connection comes back (F-5b).
  */
 import { useCarriedName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
+import { useOnlineStatus } from '@edforge/ui'
 import { schoolDayOf } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
@@ -33,6 +36,7 @@ import { isFuturePaidDate } from '../../../utils/school-date'
 import { recentPayment } from './counter-desk'
 import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor, type Child } from './pay-model'
 import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from './counter-discount'
+import { isQueueable, queuePayment } from './offline-payments'
 
 const ONCE: FeeFrequency[] = ['one_time', 'annual']
 export type { ManualMethod }
@@ -48,6 +52,8 @@ export interface PayResult {
   recorded: Payment[]
   /** Entries a failed request carried, when one failed; the requests before it were recorded. */
   failed?: { message: string; left: number }
+  /** Taken offline: kept on this device and sent when back online (F-5b). No receipt number until then. */
+  queued?: { ids: string[]; amount: number }
 }
 
 /**
@@ -191,6 +197,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   // The server said counter discounts are off for this school: hide the control.
   const [discountsDisabled, setDiscountsDisabled] = useState(false)
   const referenceMissing = referenceRequired(method) && !reference.trim()
+  const online = useOnlineStatus()
   const blocked =
     !payer
       ? t('takePayment.blocked.who')
@@ -208,24 +215,36 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
                 ? t(method === 'cheque' ? 'takePayment.blocked.cheque' : 'takePayment.blocked.reference')
                 : isFuturePaidDate(paidDate, today) || !paidDate
                   ? t('takePayment.blocked.date')
-                  : null
+                  : !online && !isQueueable(method)
+                    ? t('takePayment.blocked.offline', { method: manualMethodWord(t, method) })
+                    : null
 
   const submit = async () => {
     if (blocked || busy) return
     setBusy(true)
     setError(null)
     const requests = requestsFor(lines, allocation.paying, active, multiLeg)
+    const dtos: RecordManualPaymentDto[] = requests.map((req) => ({
+      ...req,
+      gateway: method,
+      ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+      paidDate,
+      ...(familyId && 'applications' in req && people.length > 1 ? { familyId } : {}),
+    }))
+    // No network: each request waits on this device under its own key and sends when back online.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && isQueueable(method)) {
+      const takenAt = new Date().toISOString()
+      const studentId = firstStudent ?? people[0]?.studentId ?? ''
+      const label = children.find((c) => c.studentId === studentId)?.name || people[0]?.name || familyInfo?.name || ''
+      const ids = dtos.map((dto) => queuePayment({ schoolId, dto }, { schoolId, studentId, amount: String(dto.amount), method, takenAt }, label))
+      setBusy(false)
+      setResult({ recorded: [], queued: { ids, amount: roundMoney(dtos.reduce((n, d) => n + d.amount, 0)) } })
+      return
+    }
     const recorded: Payment[] = []
     let failed: PayResult['failed']
-    for (const [i, req] of requests.entries()) {
-      const dto: RecordManualPaymentDto = {
-        ...req,
-        gateway: method,
-        ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-        paidDate,
-        ...(familyId && 'applications' in req && people.length > 1 ? { familyId } : {}),
-      }
+    for (const [i, dto] of dtos.entries()) {
       const signature = JSON.stringify(dto)
       if (!keys.current.has(signature)) keys.current.set(signature, crypto.randomUUID())
       try {
@@ -235,7 +254,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
         if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
         const refusal = discountRefusal(err, lines, t, money)
         if (refusal?.disabled) setDiscountsDisabled(true)
-        failed = { message: refusal?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
+        failed = { message: refusal?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: dtos.length - i }
         break
       }
     }
@@ -321,6 +340,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     paidTodayOnAccount,
     payerAccount,
     blocked,
+    online,
     busy,
     submit,
     result,

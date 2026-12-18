@@ -176,6 +176,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
     enabled: isAuthenticated && !!user,
     retry: false,
     staleTime: Infinity,
+    // A failed read has no data, so a refetch puts it back to pending and
+    // reopens the bootstrap gate: the whole app unmounts and the page loses
+    // its state (an offline counter payment's Taken screen on reconnect).
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
   })
 
   // Track if we've already synced profile data for this userProfile

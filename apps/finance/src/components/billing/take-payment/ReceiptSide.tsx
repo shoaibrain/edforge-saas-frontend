@@ -8,7 +8,7 @@ import { useId } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, cn } from '@edforge/ui'
 
-export interface PaperLine {
+interface PaperLine {
   key: string
   label: string
   amount: number
@@ -28,6 +28,8 @@ export interface ReceiptPaperProps {
   receivedBy?: string
   balance: number
   paid?: boolean
+  /** Taken offline (F-5b): the number comes when the payment is sent. */
+  queued?: boolean
   money: (n: number) => string
 }
 
@@ -40,7 +42,7 @@ export function ReceiptPaper(p: ReceiptPaperProps) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={muted}>{k('receipt')}</p>
-          <b className="font-mono">{p.receiptNumber ?? k('numberLater')}</b>
+          <b className="font-mono">{p.receiptNumber ?? k(p.queued ? 'numberWhenSent' : 'numberLater')}</b>
         </div>
         <div className="text-right">
           <p className={muted}>{k('date')}</p>

@@ -16,7 +16,7 @@ export interface CounterPerson {
   familyId?: string
 }
 
-export type ExpectedWhy = { kind: 'plan'; part: number; of: number } | { kind: 'promise' }
+type ExpectedWhy = { kind: 'plan'; part: number; of: number } | { kind: 'promise' }
 
 export interface ExpectedRow extends CounterPerson {
   why: ExpectedWhy

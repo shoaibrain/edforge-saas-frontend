@@ -28,6 +28,8 @@ import { CounterDone } from './CounterDone'
 import { CounterFind } from './CounterFind'
 import { DuplicateWarning } from './DuplicateWarning'
 import { MoneyPanel } from './MoneyPanel'
+import { PrintSlip } from './PrintSlip'
+import { WaitingPayments } from './WaitingPayments'
 import { ReceiptPaper, TakeBar, type ReceiptPaperProps } from './ReceiptSide'
 import { useCounterDesk } from './useCounterDesk'
 import { useTakePayment, type PaySearch } from './useTakePayment'
@@ -57,6 +59,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const [closing, setClosing] = useState(false)
   // The receipt as it was taken: what is owed reloads once the payment is recorded.
   const [taken, setTaken] = useState<ReceiptPaperProps | null>(null)
+  const [printing, setPrinting] = useState(false)
   const userName = useContext(ABACContext)?.user?.name
   // A counter discount is a concession: the same people who may adjust a charge.
   const discountApprover = useIsConcessionApprover(schoolId)
@@ -87,12 +90,13 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   if (!p.payer && !p.result) {
     return (
       <div className="flex flex-col gap-5 p-6">
-        <OfflineBanner />
+        <OfflineBanner message={c('offline')} />
         {taskBar ? (
           <h1 className="font-display text-phone-title1 font-semibold leading-8.5 text-[rgb(var(--text-primary))]">{c('who')}</h1>
         ) : (
           <PageHero variant="page" title={c('who')} description={c('whoSub')} menu={cancel} />
         )}
+        <WaitingPayments schoolId={schoolId} money={money} time={time} timeZone={timeZone} />
         <CounterFind
           schoolId={schoolId}
           desk={desk}
@@ -133,7 +137,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
     balance: Math.max(0, owesAll - a.applied),
     money,
   }
-  const shown = p.result && taken ? { ...taken, receiptNumber: p.result.recorded[0]?.receiptNumber, paid: p.result.recorded.length > 0 } : live
+  const shown = p.result && taken ? { ...taken, receiptNumber: p.result.recorded[0]?.receiptNumber, paid: p.result.recorded.length > 0, queued: !!p.result.queued } : live
   const take = async () => {
     setTaken(live)
     await p.submit()
@@ -145,7 +149,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <OfflineBanner />
+      <OfflineBanner message={c('offline')} />
+      {printing && <PrintSlip slip={shown} onDone={() => setPrinting(false)} />}
       {!taskBar && <PageHero variant="page" title={k('title')} menu={p.result ? <Button onClick={() => void navigate({ to: '/payments' })}>{c('done.done')}</Button> : cancel} />}
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col">
@@ -159,6 +164,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
               money={money}
               onPrint={print}
               onShare={onShare}
+              onPrintSlip={() => setPrinting(true)}
+              timeZone={timeZone}
               onNext={next}
               onAccount={(studentId) => void navigate({ to: '/accounts/$studentId', params: { studentId } })}
             />

@@ -2558,7 +2558,8 @@
       "cheque": "Type the cheque number",
       "reference": "Type the bank reference",
       "date": "Pick the day it was received, today or before",
-      "discount": "Fix the discount first."
+      "discount": "Fix the discount first.",
+      "offline": "Only cash or a cheque can be taken offline, not {{method}}"
     },
     "paid": {
       "discounted": "Discounts took {{amount}} off the invoices (not money received).",
@@ -2674,7 +2675,8 @@
         "for": "for",
         "total": "Total received",
         "by": "Received by {{name}}",
-        "balance": "Balance {{amount}}"
+        "balance": "Balance {{amount}}",
+        "numberWhenSent": "Number comes when sent"
       },
       "take": "Take {{amount}}",
       "takeAgain": "Take it again · {{amount}}",
@@ -2689,7 +2691,7 @@
         "open": "Open {{receipt}}"
       },
       "done": {
-        "queued": "Queued · prints now, sends to the guardian when online",
+        "queued": "Queued · the slip prints now, the payment sends when you’re back online",
         "received_one": "Received from {{name}} by {{method}}. Receipt {{number}}.",
         "received_other": "Received from {{name}} by {{method}}. Receipts {{number}}.",
         "receivedNoNumber": "Received from {{name}} by {{method}}.",
@@ -2701,7 +2703,10 @@
         "nothingLeft": "Nothing left to pay",
         "next": "Next payment",
         "done": "Done"
-      }
+      },
+      "offline": "Offline. Payments you take are kept on this device and sent when you are back online.",
+      "waiting": "Waiting to send · {{n}}",
+      "waitingRow": "{{method}} · {{time}} · number comes when sent"
     }
   },
   "agreementsList": {
