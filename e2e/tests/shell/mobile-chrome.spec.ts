@@ -1,19 +1,18 @@
 // spec: #711 PR-3, #717 PR-S (role tabs, account sheet, Today homes, task screens)
 // seed: e2e/tests/seed.spec.ts
 //
-// Runs on phone-portrait (390×844) and phone-landscape (727×400). One
-// navigation system per viewport: the floating glass dock in portrait (#759),
-// the tabs inline in a single 44px top bar in landscape; never the sidebar.
-// Each staff role gets its own 3–4 places and no Settings tab; Settings,
-// language, dark mode and the school switcher live in the account sheet
-// behind the dock's account circle (the avatar in landscape).
+// Runs on phone-portrait (390×844), phone-landscape (727×400) and
+// phone-small. One navigation system, the same upright and on its side (the
+// kit has one phone chrome): the floating glass dock (#759); never the
+// sidebar. Each staff role gets its own 3–4 places and no Settings tab;
+// Settings, language, dark mode and the school switcher live in the account
+// sheet behind the dock's account circle.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { expectNoHorizontalOverflow } from '../../fixtures/sheet'
 
-const isLandscape = (page: Page) => (page.viewportSize()?.height ?? 0) <= 500
-// The dock's capsule (upright), or the tabs in the top bar (on its side). The sidebar's own list is also named Main, so a page that has the sidebar is checked through `dock` and `sidebar`.
+// The dock's capsule. The sidebar's own list is also named Main, so a page that has the sidebar is checked through `dock` and `sidebar`.
 const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true })
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Navigation', exact: true })
 const dock = (page: Page) => page.locator('[data-dock]')
@@ -36,43 +35,31 @@ test.describe('Phone chrome — organization admin', () => {
     }
 
     const viewport = page.viewportSize()!
-    if (isLandscape(page)) {
-      const header = page.getByRole('banner')
-      await expect(header.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible()
-      const headerBox = (await header.boundingBox())!
-      expect(headerBox.height / viewport.height).toBeLessThanOrEqual(0.2)
-    } else {
-      // Upright there is no fixed top bar (#752 UI-24): the title scrolls with the page.
-      await expect(page.getByRole('banner')).toHaveCount(0)
-      // The dock floats 24 px above the bottom edge, clear of the home indicator.
-      const row = (await page.locator('[data-dock="root"]').boundingBox())!
-      expect(Math.round(viewport.height - (row.y + row.height))).toBeGreaterThanOrEqual(24)
-      const navBox = (await nav.boundingBox())!
-      expect(Math.round(viewport.height - (navBox.y + navBox.height))).toBeGreaterThanOrEqual(24)
-      // The account circle sits in the same dock, beside the tabs.
-      await expect(page.locator('[data-dock="root"]').getByRole('button', { name: /^Your account/ })).toBeVisible()
-    }
+    // There is no fixed top bar (#752 UI-24): the title scrolls with the page.
+    await expect(page.getByRole('banner')).toHaveCount(0)
+    // The dock floats 24 px above the bottom edge, clear of the home indicator.
+    const row = (await page.locator('[data-dock="root"]').boundingBox())!
+    expect(Math.round(viewport.height - (row.y + row.height))).toBeGreaterThanOrEqual(24)
+    const navBox = (await nav.boundingBox())!
+    expect(Math.round(viewport.height - (navBox.y + navBox.height))).toBeGreaterThanOrEqual(24)
+    // The account circle sits in the same dock, beside the tabs.
+    await expect(page.locator('[data-dock="root"]').getByRole('button', { name: /^Your account/ })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 
-  test('Home is titled Today upright, with no date or switcher (SH-2); on its side too; no greeting @phone', async ({ page }) => {
+  test('Home is titled Today, with no date or switcher (SH-2), no greeting @phone', async ({ page }) => {
     await page.goto('/home')
-    if (isLandscape(page)) {
-      // On its side the bar reads "Today" with the tabs beside it (5f845ad); the school is in the account sheet.
-      await expect(page.getByRole('heading', { level: 1, name: 'Today', exact: true })).toBeVisible()
-    } else {
-      // Upright the page head is part of the scrolling page, not a top bar (#752 UI-24).
-      const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Today', exact: true })
-      await expect(title).toBeVisible()
-      await expect(page.getByRole('banner')).toHaveCount(0)
-      await expect(page.getByRole('main').getByRole('button', { name: /^School: / })).toHaveCount(0)
-      await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
-    }
+    // The page head is part of the scrolling page, not a top bar (#752 UI-24).
+    const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Today', exact: true })
+    await expect(title).toBeVisible()
+    await expect(page.getByRole('banner')).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('button', { name: /^School: / })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
     await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
     await expect(page.locator('[data-page="today"]')).toBeVisible()
   })
 
-  test('the account circle (the avatar in landscape) opens the account sheet, which holds the school switcher @phone', async ({ page }) => {
+  test('the account circle opens the account sheet, which holds the school switcher @phone', async ({ page }) => {
     await page.goto('/home')
     await expect(page.getByRole('banner').getByRole('button', { name: /Switch school/ })).toHaveCount(0)
     await page.getByRole('button', { name: /^Your account/ }).click()
@@ -95,21 +82,15 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(sheet).toHaveCount(0)
   })
 
-  test('a module tab opens the module; the dock (upright) or the title (on its side) lists the sections @phone', async ({ page }) => {
+  test('a module tab opens the module, and the dock lists its sections @phone', async ({ page }) => {
     await page.goto('/home')
     await tabBar(page).getByRole('link', { name: /^Finance/ }).click()
     await expect(page).toHaveURL(/\/finance/)
-    if (isLandscape(page)) {
-      await expect(tabBar(page).getByRole('link', { name: 'Finance' })).toHaveAttribute('aria-current', 'page')
-      await page.getByRole('button', { name: /^Finance sections/ }).click()
-      await expect(page.getByRole('dialog', { name: 'Finance' })).toBeVisible()
-    } else {
-      // Upright, the module's own places take the dock, behind the lead circle back to Today; the title opens nothing (SH-4).
-      const sections = page.getByRole('navigation', { name: 'Finance sections' })
-      await expect(sections.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
-      await expect(page.locator('[data-dock="module"]').getByRole('button', { name: 'Today', exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: /^Finance sections/ })).toHaveCount(0)
-    }
+    // The module's own places take the dock, behind the lead circle back to Today; the title opens nothing (SH-4).
+    const sections = page.getByRole('navigation', { name: 'Finance sections' })
+    await expect(sections.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('[data-dock="module"]').getByRole('button', { name: 'Today', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Finance sections/ })).toHaveCount(0)
   })
 
   test('a task screen hides the tabs @phone', async ({ page }) => {
@@ -143,7 +124,7 @@ test.describe('Phone chrome — accountant', () => {
   test.use({ role: 'Accountant' })
 
   // Since Today is built from the person's jobs (5f845ad), both orientations lead with the same card.
-  test('the accountant’s Home opens on taking a payment, upright and on its side @phone', async ({ page }) => {
+  test('the accountant’s Home opens on taking a payment @phone', async ({ page }) => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Payments/, /Invoices/, /Accounts/])
     await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', /^\/finance\/accounts(\?|$)/)
@@ -154,22 +135,13 @@ test.describe('Phone chrome — parent', () => {
   test.use({ role: 'Parent' })
 
   // Kit `PLACES.parent`: a family's places fit the dock, so Fees is one tap and there is no More.
-  test('Fees is a place in the dock, with no More @phone', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'phone-landscape', 'held sideways the family keeps the top tab row')
+  test('Fees is a place in the dock, with no More, upright and on its side @phone', async ({ page }) => {
     await page.goto('/home')
     const fees = tabBar(page).getByRole('link', { name: /^Fees/ })
     await expect(fees).toBeVisible()
     await expect(tabBar(page).getByRole('button', { name: 'More' })).toHaveCount(0)
     await fees.click()
     await expect(page).toHaveURL(/\/parent-portal\/fees/)
-  })
-
-  test('held sideways, overflow goes behind More, so Fee Payments stays reachable @phone', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'phone-landscape', 'upright the family has the dock')
-    await page.goto('/home')
-    await tabBar(page).getByRole('button', { name: 'More' }).click()
-    const sheet = page.getByRole('dialog', { name: 'More' })
-    await expect(sheet.getByRole('link', { name: 'Fee Payments' })).toBeVisible()
   })
 })
 
