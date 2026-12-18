@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import { CircleAlert, Plus, Presentation, RefreshCw } from 'lucide-react'
-import { Button, EmptyState, ListState, NoAccess, Skeleton } from '@edforge/ui'
+import { Button, EmptyState, ListState, NoAccess } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 export function ClassesLoading({ phone }: { phone: boolean }) {
@@ -16,6 +16,7 @@ export function ClassesError({ onRetry }: { onRetry: () => void }) {
   const { t } = useAcademicsI18n()
   return (
     <div role="alert" className="flex max-w-160 gap-4 rounded-2xl bg-background-secondary p-5 shadow-raised">
+      {/* guardrail-allow style/icon-in-tile-head: the approved frame's error card draws this danger tile beside its head (classes/list.html errorBlock `.ef-tile`) */}
       <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-state-danger-bg text-state-danger-fg" aria-hidden="true">
         <CircleAlert className="h-4.5 w-4.5" />
       </span>
@@ -53,7 +54,7 @@ export function ClassesEmpty({ columns, rows, onAdd }: { columns: readonly strin
         {rows.map((r) => (
           <div key={r} className="grid min-h-13 items-center gap-3 border-b-[0.5px] border-separator px-5 text-phone-subhead text-text-secondary" style={grid}>
             {cell(r, 0)}
-            {columns.slice(1).map((_, i) => cell(<Skeleton className="h-2 w-3/5 rounded-full" />, i + 1))}
+            {columns.slice(1).map((_, i) => cell(<span className="block h-2 w-3/5 rounded-full bg-background-tertiary" />, i + 1))}
           </div>
         ))}
       </div>
