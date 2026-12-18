@@ -70,25 +70,6 @@ export function remoteForPath(href: string): 'academics' | 'people' | 'finance' 
 export const DOCK_HOLD_MS = 420
 /** The dock ignores taps until the content has been still this long, so a tap that only stops a fling never lands on a tab. */
 const DOCK_STILL_MS = 120
-/** Stopped scrolling this long, the condensed dock comes back as it was. */
-export const DOCK_RESTORE_MS = 1000
-/** Within this distance of the top the dock is always full (§4.3). */
-export const DOCK_TOP_ZONE = 24
-/** A scroll step smaller than this changes nothing (§4.3). */
-export const DOCK_SCROLL_STEP = 3
-
-/**
- * The dock's next state after the pane scrolled to `scrollTop` by `dy` (§4.3):
- * full near the top or scrolling up, condensed scrolling down, and as it was
- * when idle (D2).
- */
-export function nextDockCondensed(condensed: boolean, scrollTop: number, dy: number): boolean {
-  if (scrollTop < DOCK_TOP_ZONE) return false
-  if (dy > DOCK_SCROLL_STEP) return true
-  if (dy < -DOCK_SCROLL_STEP) return false
-  return condensed
-}
-
 /** A tap on the dock counts only once the content has been still for DOCK_STILL_MS. */
 export function dockTapAllowed(now: number, lastScrollAt: number): boolean {
   return now - lastScrollAt >= DOCK_STILL_MS

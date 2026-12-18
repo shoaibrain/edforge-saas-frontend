@@ -15,24 +15,25 @@
   border: 1px solid rgb(var(--border-primary) / 0.5);
 }
 
-/* Phone glass (#756 §3.1): the material of the compact bar, the stuck list
-   toolbar and the dock. Without backdrop-filter, or when the person asks for
-   less transparency, it is the solid cell surface at 94 %. */
+/* Frosted glass (R-45): sheets, menus and popovers. Without backdrop-filter,
+   or when the person asks for less transparency, it is the near-solid fallback. */
 .ef-glass {
-  background-color: rgb(var(--background-secondary) / 0.94);
+  background-color: var(--glass-fallback);
+  box-shadow: var(--glass-highlight), var(--shadow-float);
+  border: 0.5px solid var(--glass-edge);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ef-glass {
-    background-color: var(--material-glass);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .ef-glass {
-    background-color: rgb(var(--background-secondary) / 0.94);
+    background-color: var(--glass-fallback);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -53,13 +54,134 @@
   }
 }
 
-/* The 0.5px glass edge: under a bar, and around a floating capsule. */
-.ef-glass-hairline {
-  box-shadow: 0 0.5px 0 var(--material-glass-edge);
+/* The 0.5px glass edge around a floating capsule. */
+.ef-glass-edge {
+  border: 0.5px solid var(--glass-edge);
 }
 
-.ef-glass-edge {
-  border: 0.5px solid var(--material-glass-edge);
+/* Clear glass (R-45, 17 Dec): the dock and the round bar buttons. Content
+   shows through as soft colour under a bright rim, as on iOS. The
+   more-contrast themes and Reduce Transparency get the solid fill through the
+   tokens (glass-clear-bg falls back to glass-fallback, the filter to none). */
+.ef-glass-clear,
+.ef-glass-clear-control {
+  background-color: var(--glass-clear-bg);
+  -webkit-backdrop-filter: var(--glass-clear-filter);
+  backdrop-filter: var(--glass-clear-filter);
+  border: 0.5px solid var(--glass-edge);
+}
+.ef-glass-clear {
+  box-shadow: var(--glass-clear-rim), var(--shadow-float);
+}
+.ef-glass-clear-control {
+  box-shadow: var(--glass-clear-rim), 0 1px 3px rgba(36, 33, 29, 0.08);
+}
+.ef-glass-clear-control:hover {
+  background-color: color-mix(in srgb, var(--glass-clear-bg), rgb(var(--text-primary)) 5%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ef-glass-clear,
+  .ef-glass-clear-control {
+    background-color: var(--glass-fallback);
+  }
+}
+
+/* The picked place on clear glass: an inset lens, not a fill. */
+.ef-lens {
+  background-color: var(--glass-clear-on);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+}
+.dark .ef-lens,
+[data-theme^='dark'] .ef-lens,
+.ef-look-dark .ef-lens {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ef-look-light .ef-lens {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+}
+
+/* Glass that took the other look over what is under it (set by the shell's
+   scroll owner) reads its words from the swapped tokens, not the page's. Over
+   a marked paper, or one of the other brightness, it frosts: a paper is never
+   as quiet as our own ground. Words on glass are text-primary or tint-ink,
+   never tint (DK-7). */
+.ef-look-light,
+.ef-look-dark {
+  color: rgb(var(--text-primary));
+}
+.ef-frost {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 86%, transparent);
+  --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
+}
+
+/* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
+.ef-press {
+  transition: scale 280ms var(--ease-spring);
+}
+.ef-press:active {
+  scale: 0.92;
+}
+
+/* Top bars have no band (R-45): clear at rest, and a scroll edge that rises
+   with the scroll (--edge, 0 to 1, set by the scroll owner) as content passes
+   under them. The edge fades out 24px below the bar. */
+.ef-bar::before,
+[data-ef-band]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: -24px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--scroll-edge-bg);
+  -webkit-backdrop-filter: var(--scroll-edge-filter);
+  backdrop-filter: var(--scroll-edge-filter);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  opacity: var(--edge, 0);
+  transition: opacity var(--duration-fast) linear;
+}
+/* Something opaque stuck right under the edge (column heads): the edge ends
+   there instead of fading over it. The more-contrast themes get a solid edge. */
+[data-edge-flat] .ef-bar::before,
+[data-ef-band-flat]::before,
+[data-theme$='more-contrast'] .ef-bar::before,
+[data-theme$='more-contrast'] [data-ef-band]::before {
+  bottom: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-theme$='more-contrast'] .ef-bar::before,
+[data-theme$='more-contrast'] [data-ef-band]::before {
+  border-bottom: 0.5px solid var(--glass-edge);
+}
+/* A toolbar stuck under the bar joins it: no fill of its own, and one scroll
+   edge for both, from the top of the screen. */
+[data-banded] .ef-bar::before {
+  opacity: 0;
+  transition: none;
+}
+[data-ef-band] {
+  background: transparent !important;
+  isolation: isolate;
+}
+[data-ef-band]::before {
+  left: -100vw;
+  right: -100vw;
+  top: calc(-1 * var(--band-top, 56px));
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-press,
+  .ef-bar::before {
+    transition: none;
+  }
+  .ef-press:active {
+    scale: none;
+  }
 }
 
 /* The phone dock (landing v3.1): condense and return. Tabs keep their width
@@ -69,7 +191,8 @@
 .ef-dock-tab {
   transition:
     background-color 200ms ease,
-    height 300ms ease;
+    height 300ms ease,
+    scale 280ms var(--ease-spring);
 }
 .ef-dock-label {
   transition:
@@ -85,7 +208,8 @@
 .ef-dock-account {
   transition:
     opacity 250ms ease,
-    transform 300ms ease;
+    transform 300ms ease,
+    scale 280ms var(--ease-spring);
 }
 .ef-dock-account[data-condensed] {
   opacity: 0;
@@ -177,7 +301,10 @@
   color: #005f73;
 }
 
-.dark .badge-primary {
+.dark .badge-primary,
+[data-theme="dark"] .badge-primary,
+[data-theme="dark-more-contrast"] .badge-primary,
+.ef-look-dark .badge-primary {
   background-color: rgb(10 147 150 / 0.2);
   color: #0ed3d7;
 }
@@ -221,7 +348,10 @@
   --sheet-shadow: 0 -16px 48px rgba(55, 45, 20, 0.2);
 }
 
-.dark {
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   --sheet-scrim-bg: rgba(0, 0, 0, 0.58);
   --sheet-shadow: 0 -16px 48px rgba(0, 0, 0, 0.6);
 }
@@ -406,11 +536,17 @@ html[lang='ne'] .ef-hig-section-header {
  * CALENDAR KIT (#717 CAL-0, calendar spec §4.2) — roles mapped onto existing
  * colours; the mark colours (holiday, vacation, short day, event) live in
  * base.css. Values are RGB channels: rgb(var(--cal-today)).
- * Declared on .dark too so they follow the theme where it is set.
+ * Declared on every theme selector too so they follow the theme where it is set.
  * ============================================================================ */
 
 :root,
-.dark {
+.dark,
+[data-theme="light"],
+[data-theme="dark"],
+[data-theme="light-more-contrast"],
+[data-theme="dark-more-contrast"],
+.ef-look-light,
+.ef-look-dark {
   /* Today: a teal circle with a halo (SET-A5). Now: the inverted text colour. */
   --cal-today: var(--tint);
   --cal-on-today: var(--on-tint);

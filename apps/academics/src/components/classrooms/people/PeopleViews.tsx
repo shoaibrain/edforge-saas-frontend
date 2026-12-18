@@ -98,7 +98,7 @@ export function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
       className={cn(
         'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold tabular-nums',
         !row.mark
-          ? 'bg-[rgb(var(--background-tertiary))] font-medium text-[rgb(var(--text-tertiary))]'
+          ? 'bg-[rgb(var(--background-tertiary))] font-medium text-[rgb(var(--text-secondary))]'
           : row.belowPass
             ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]'
             : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',

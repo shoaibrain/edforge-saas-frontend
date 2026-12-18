@@ -10,9 +10,10 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { Button, GroupedList, ListRow, MobilePageFrame } from '@edforge/ui'
+import { Button, EmptyState, GroupedList, ListRow, MobilePageFrame } from '@edforge/ui'
 import { useUserRoles, invalidatePeople, retryNewLogin } from '../../hooks'
 import { useSchools } from '../../hooks/useSchools'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { peopleService } from '../../services/people.service'
 import { staffService } from '../../services/staff.service'
 import { jobKey, rolesAt } from '../../lib/people'
@@ -31,7 +32,9 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   const isAdmin = useIsTenantAdmin()
   const isLead = useIsSchoolLead(schoolId)
   const { schoolMap } = useSchools()
-  const userId = staff?.userId
+  // Sign-in and history are confidential: the school's leads, an admin and the person themselves (16 Dec).
+  const confidential = useStaffRights(schoolId).seesConfidential(staff)
+  const userId = confidential ? staff?.userId : undefined
   const security = useQuery({ queryKey: ['user', userId, 'security'], queryFn: () => peopleService.getUserSecurity(userId!), enabled: !!userId && isLead, retry: retryNewLogin, retryDelay: 3_000 })
   const roles = useUserRoles(userId, isLead)
   const changeEmail = useChangeLoginEmailAction(staff)
@@ -42,6 +45,10 @@ export function PhoneSignIn({ staffId }: { staffId: string }) {
   const title = t('profile.phone.tab.access')
   if (loading || error || !staff || !row) {
     return <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back} state={error || (!loading && !staff) ? 'error' : 'loading'} onRetry={refetch}>{null}</MobilePageFrame>
+  }
+
+  if (!confidential) {
+    return <MobilePageFrame chrome="pushed" hideTabBar title={title} back={back}><EmptyState size="card" title={t('profile.private', { name: staff.firstName || row.name })} /></MobilePageFrame>
   }
 
   const here = schoolId ?? staff.primarySchoolId

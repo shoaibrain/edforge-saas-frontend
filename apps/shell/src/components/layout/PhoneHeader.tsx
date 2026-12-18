@@ -19,7 +19,7 @@
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
-import { COMPACT_BAR_THRESHOLD, CompactBar, Sheet, cn, useScrolledPast } from '@edforge/ui'
+import { CompactBar, Sheet, cn, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
@@ -116,24 +116,33 @@ function SectionMenu() {
 }
 
 /**
- * A root page's title, its h1. Upright it is the lean large title alone (#756
- * §3.2: 28 / 34, 700, −0.02em), which wraps; the dock is the module's
+ * A root page's title, its h1. Upright it is the large title alone (T-2:
+ * Anek 30 / 36, 650), which wraps; the dock is the module's
  * navigation (SH-4). On its side, a module's section root opens the section
  * sheet from it.
  */
+/** A root screen's large title, which the compact bar picks up once it scrolls under it. */
+function LargeRootTitle({ title }: { title: string }) {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useShellScrollPart('title', ref)
+  return (
+    <h1 ref={ref} className="large-title m-0 min-w-0 break-words text-[rgb(var(--text-primary))]">
+      {title}
+    </h1>
+  )
+}
+
 function RootTitle({ title, compact }: { title: string; compact: boolean }) {
   const { t } = useTranslation('nav')
   const sections = useSections()
   const [open, setOpen] = useState(false)
 
-  if (!compact) {
-    return <h1 className="m-0 min-w-0 break-words text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">{title}</h1>
-  }
+  if (!compact) return <LargeRootTitle title={title} />
   if (!sections) {
-    return <h1 className="m-0 min-w-0 truncate text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
+    return <h1 className="m-0 min-w-0 truncate font-sans text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h1>
   }
   return (
-    <h1 aria-label={title} className="m-0 min-w-0">
+    <h1 aria-label={title} className="m-0 min-w-0 font-sans">
       <button
         type="button"
         aria-haspopup="dialog"
@@ -249,22 +258,17 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
 }
 
 /**
- * The glass compact bar over a root screen and Today (#756 §5, board D3): the
- * first thing in the scrolling pane, floating over the large title. It fills
- * with glass and shows the title once the pane scrolls past 28, and drops its
- * hairline when the page's list toolbar is stuck under it (L4). Pushed pages
- * and pages that draw their own title bring their own bar.
+ * The clear compact bar over a root screen and Today (#756 §5, board D3,
+ * R-45): the first thing in the scrolling pane, floating over the large
+ * title. Its scroll edge rises as the page scrolls under it, and it shows the
+ * title once the large title is under it; the page's list toolbar joins its
+ * glass when stuck (L4). Pushed pages and pages that draw their own title
+ * bring their own bar.
  */
 export function PhoneCompactBar({ chrome }: { chrome: PhoneChrome | null }) {
   const { t } = useTranslation('nav')
   const onHome = usePathname().replace(/\/+$/, '') === '/home'
-  const top = useRef<HTMLSpanElement>(null)
+  const titled = useShellScroll((s) => s.titled)
   const title = chrome?.chrome === 'root' ? chrome.title : onHome && !chrome ? t('phoneTabs.today') : null
-  const collapsed = useScrolledPast(top, COMPACT_BAR_THRESHOLD, 'container', title !== null)
-  return (
-    <>
-      <span ref={top} aria-hidden="true" className="block h-0" />
-      {title !== null && <CompactBar title={title} collapsed={collapsed} overlay hairline={!chrome?.accessory} />}
-    </>
-  )
+  return title !== null ? <CompactBar title={title} collapsed={titled} overlay /> : null
 }

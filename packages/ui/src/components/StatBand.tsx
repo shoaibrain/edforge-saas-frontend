@@ -114,8 +114,8 @@ export interface StatBandProps extends HTMLAttributes<HTMLDivElement> {
 // Chips stay neutral at rest (#711 HIG Color): colour is reserved for status
 // and the tint, so data never competes with what is tappable or urgent.
 const CHIP: Record<StatBandState, string> = {
-  normal: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
-  muted: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  normal: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+  muted: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   good: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
   info: 'bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]',
   warn: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',

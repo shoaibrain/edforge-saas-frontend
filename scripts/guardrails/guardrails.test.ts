@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error -- plain ESM script, no type declarations
 import { compare, formatReport, lowerBaseline } from './ratchet.mjs'
 import {
+  countCssDisplayInRows,
   countCssMicroLabels,
   findAiMentions,
   findFirstPerson,
@@ -10,14 +11,17 @@ import {
   findLegacyStatusChips,
   findRollWording,
   findSlopTags,
+  findTertiaryOnTertiary,
+  hasDisplayClass,
   isCountryBranch,
   isReactSpringSpecifier,
+  isRowOrControl,
   isUppercaseMicroLabel,
   lockfileVersions,
   // @ts-expect-error -- plain ESM script, no type declarations
 } from './matchers.mjs'
 // @ts-expect-error -- plain ESM script, no type declarations
-import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, parse } from './extract.mjs'
+import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, findDisplayInRows, parse } from './extract.mjs'
 
 describe('ratchet', () => {
   it('passes when every count is at or below its baseline', () => {
@@ -115,6 +119,27 @@ describe('style matchers', () => {
     expect(findGradientClasses('bg-surface')).toEqual([])
   })
 
+  it('finds text-tertiary on an opaque background-tertiary in the same state', () => {
+    expect(findTertiaryOnTertiary('rounded bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')).toEqual([''])
+    expect(findTertiaryOnTertiary('bg-background-tertiary text-text-tertiary')).toEqual([''])
+    expect(findTertiaryOnTertiary('hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-tertiary))]')).toEqual(['hover:'])
+    expect(findTertiaryOnTertiary('bg-[repeating-linear-gradient(135deg,rgb(var(--background-tertiary))_0_5px,rgb(var(--background-primary))_5px_10px)] text-[rgb(var(--text-tertiary))]')).toEqual([''])
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary))] placeholder:text-[rgb(var(--text-tertiary))]')).toEqual(['placeholder:'])
+  })
+
+  it('finds resting text-tertiary on an element whose interactive fill is background-tertiary', () => {
+    expect(findTertiaryOnTertiary('text-[rgb(var(--text-tertiary))] data-[focus]:bg-[rgb(var(--background-tertiary))]')).toEqual(['data-[focus]:'])
+    expect(findTertiaryOnTertiary('text-text-tertiary hover:bg-background-tertiary')).toEqual(['hover:'])
+    expect(findTertiaryOnTertiary('text-[rgb(var(--text-tertiary))] focus:bg-[rgb(var(--background-tertiary))] data-[selected]:bg-[rgb(var(--background-tertiary))]')).toEqual(['focus:', 'data-[selected]:'])
+  })
+
+  it('leaves the allowed neighbours of that pairing alone', () => {
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')).toEqual([])
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-tertiary)/0.5)] text-[rgb(var(--text-tertiary))]')).toEqual([])
+    expect(findTertiaryOnTertiary('text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')).toEqual([])
+    expect(findTertiaryOnTertiary('bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]')).toEqual([])
+  })
+
   it('counts CSS micro-label blocks', () => {
     expect(countCssMicroLabels('.a{text-transform:uppercase;letter-spacing:.1em}.b{text-transform:uppercase}')).toBe(1)
   })
@@ -179,6 +204,16 @@ describe('source extraction', () => {
     expect(groups.some((g: string) => isUppercaseMicroLabel(g))).toBe(true)
   })
 
+  it('reads the arms of a ternary as separate class lists, each with the always-present classes', () => {
+    const tsx = [
+      'const A = () => <span className={cn("rounded px-2", on ? "bg-[rgb(var(--background-tertiary))]" : "text-[rgb(var(--text-tertiary))]")} />',
+      'const B = () => <span className={`p-1 text-[rgb(var(--text-tertiary))] ${open ? "bg-[rgb(var(--background-tertiary))]" : ""}`} />',
+    ].join('\n')
+    const variants = extractClassVariants(parse('/tmp/V.tsx', tsx))
+    const hits = variants.filter((v: { variants: string[] }) => v.variants.some((c) => findTertiaryOnTertiary(c).length)).map((v: { line: number }) => v.line)
+    expect(hits).toEqual([2])
+  })
+
   it('extracts static and dynamic import specifiers', () => {
     expect(extractSpecifiers(sf).map((s: { spec: string }) => s.spec)).toEqual(['../../academics/src/router', '../../finance/src/x'])
   })
@@ -187,5 +222,37 @@ describe('source extraction', () => {
     const allowed = allowedLines('a\n// guardrail-allow voice/first-person: quoted legal text\nb\nc', 'voice/first-person')
     expect([...allowed].sort()).toEqual([2, 3])
     expect(allowedLines('// guardrail-allow voice: all voice rules\n', 'voice/roll').has(1)).toBe(true)
+  })
+})
+
+describe('Anek only in titles (type/display-in-rows)', () => {
+  const find = (src: string) =>
+    findDisplayInRows(parse('x.tsx', src), { isDisplay: hasDisplayClass, isRowOrControl }).map((f: { tag: string; within: string }) => `${f.tag}@${f.within}`)
+
+  it('knows the display classes, with or without a breakpoint', () => {
+    expect(hasDisplayClass('m-0 large-title md:title-1')).toBe(true)
+    expect(hasDisplayClass('figure tabular-nums')).toBe(true)
+    expect(hasDisplayClass('text-base font-semibold')).toBe(false)
+    expect(hasDisplayClass('figure-caption')).toBe(false)
+  })
+
+  it('leaves titles and figures alone', () => {
+    expect(find(`<section><h1 className="large-title">Today</h1><b className={cn('figure', x)}>94%</b></section>`)).toEqual([])
+  })
+
+  it('finds the display face on a button, in a row, in a cell or in a kit row', () => {
+    expect(find(`<button className="title-2">Save</button>`)).toEqual(['button@button'])
+    expect(find(`<tr><td><span className={cn('figure', y)}>12</span></td></tr>`)).toEqual(['span@tr'])
+    expect(find(`<div role="row"><span style={{ fontFamily: 'var(--font-display)' }}>A</span></div>`)).toEqual(['span@div'])
+    expect(find(`<ListRow title={<span className="ef-display">Aarav</span>} />`)).toEqual(['span@ListRow'])
+    expect(find(`<ListRow><span className="ef-display">Aarav</span></ListRow>`)).toEqual(['span@ListRow'])
+  })
+
+  it('counts CSS rules that put the display face on rows and controls', () => {
+    expect(countCssDisplayInRows('.t h1 { font-family: var(--font-display); }')).toBe(0)
+    expect(countCssDisplayInRows('.tbl td b { font-family: var(--font-display); }')).toBe(1)
+    expect(countCssDisplayInRows('button.big, .x { font: 650 15px/18px var(--font-display); }')).toBe(1)
+    expect(countCssDisplayInRows("li .n { font-family: 'Anek Latin', sans-serif; }")).toBe(1)
+    expect(countCssDisplayInRows('label { font-family: var(--font-sans); }')).toBe(0)
   })
 })

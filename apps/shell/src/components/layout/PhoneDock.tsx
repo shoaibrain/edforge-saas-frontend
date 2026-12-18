@@ -14,14 +14,16 @@
  * Icon-led: only the active place is named; press and hold names any other
  * (420 ms, gone 900 ms after release), and that press never navigates.
  * Scrolling the content down condenses the dock to the active place;
- * scrolling up or reaching the top brings it back (§4.3). Badges carry the
+ * scrolling up or reaching the top brings it back (§4.3); the shell's one
+ * scroll owner decides (FS-5). The capsule and circles are clear glass that
+ * takes the look of what is under it (R-45, DK-7). Badges carry the
  * Needs you counts the shell already holds. Students and parents keep their
  * portal tabs in the same capsule until their own design round (P10).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { Check, ChevronLeft, MoreHorizontal, type LucideIcon } from 'lucide-react'
-import { IconChip, Monogram, Sheet, cn } from '@edforge/ui'
+import { IconChip, Monogram, Sheet, cn, shellScroll, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
@@ -32,7 +34,7 @@ import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
 import { preloadFor, useTabLayout } from '../../hooks/useTabLayout'
-import { DOCK_HOLD_MS, DOCK_RESTORE_MS, MAX_TABS, dockTapAllowed, matchActiveTab, nextDockCondensed, showContextAction } from '../../lib/tab-bar'
+import { DOCK_HOLD_MS, MAX_TABS, dockTapAllowed, matchActiveTab, showContextAction } from '../../lib/tab-bar'
 import { SWITCHER_TONE, deriveDock, dockNavGroups, type DockPlace } from '../../lib/phone-dock'
 import { phonePersona } from '../../lib/phone-persona'
 import { monogramOf } from '../../lib/shell-people'
@@ -46,46 +48,20 @@ interface AccountControl {
   onOpen: () => void
 }
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
-const CIRCLE = cn('ef-glass ef-glass-edge pointer-events-auto grid h-16 w-16 flex-none place-items-center rounded-full shadow-[var(--shadow-float)]', FOCUS)
+const CIRCLE = cn('ef-glass-clear ef-press pointer-events-auto grid h-16 w-16 flex-none place-items-center rounded-full', FOCUS)
 /** No callout or text selection on a long press; the menu is suppressed per element. */
 const PRESSABLE = 'touch-manipulation select-none [-webkit-touch-callout:none]'
 
 /**
  * Condensed while the content scrolls down, full near the top, scrolling up,
- * or once the content has been still for a second. Tabs never move sideways.
- * `tapAllowed` is false until the content has been still for 120 ms, so a tap
- * that only stops a scroll never lands on a tab. A new route starts full.
+ * or once the content has been still for a second (the shell's scroll owner).
+ * Tabs never move sideways. `tapAllowed` is false until the content has been
+ * still for 120 ms, so a tap that only stops a scroll never lands on a tab.
  */
-function useDockCondensed(enabled: boolean, route: string): { condensed: boolean; tapAllowed: () => boolean } {
-  const [state, setState] = useState({ route, condensed: false })
-  const lastScrollAt = useRef(Number.NEGATIVE_INFINITY)
-  useEffect(() => {
-    if (!enabled) return
-    const pane = document.getElementById('main-content')
-    if (!pane) return
-    let last = pane.scrollTop
-    let restore: number | undefined
-    const onScroll = () => {
-      lastScrollAt.current = performance.now()
-      const top = pane.scrollTop
-      const dy = top - last
-      last = top
-      setState((prev) => {
-        const was = prev.route === route && prev.condensed
-        const next = nextDockCondensed(was, top, dy)
-        return prev.route === route && prev.condensed === next ? prev : { route, condensed: next }
-      })
-      window.clearTimeout(restore)
-      restore = window.setTimeout(() => setState((prev) => (prev.condensed ? { route, condensed: false } : prev)), DOCK_RESTORE_MS)
-    }
-    pane.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      window.clearTimeout(restore)
-      pane.removeEventListener('scroll', onScroll)
-    }
-  }, [enabled, route])
-  const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), lastScrollAt.current), [])
-  return { condensed: enabled && state.route === route && state.condensed, tapAllowed }
+function useDockCondensed(enabled: boolean): { condensed: boolean; tapAllowed: () => boolean } {
+  const condensed = useShellScroll((s) => s.condensed)
+  const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])
+  return { condensed: enabled && condensed, tapAllowed }
 }
 
 /**
@@ -161,11 +137,12 @@ function DockTab({ tab, active, condensed, onPress }: {
       onFocus={() => preloadFor(tab.href)}
       onClick={onPress}
       className={cn(
-        'ef-dock-tab pointer-events-auto relative flex min-w-0 flex-1 basis-0 flex-col items-center justify-center rounded-[26px] no-underline active:bg-[rgb(var(--background-tertiary))]',
+        'ef-dock-tab pointer-events-auto relative flex min-w-0 flex-1 basis-0 flex-col items-center justify-center rounded-[26px] no-underline ef-press',
         PRESSABLE,
         FOCUS,
         condensed ? 'h-11.5' : 'h-14',
-        active ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-secondary))]',
+        // Words on glass are text-primary or tint-ink, never tint or a grey (DK-7); the picked place is an inset lens.
+        active ? 'ef-lens text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-primary))]',
       )}
     >
       <span className="relative flex flex-none">
@@ -213,7 +190,7 @@ function Capsule({ label, tabs, activeId, condensed, tapAllowed, children }: {
     <nav
       aria-label={label}
       data-condensed={condensed || undefined}
-      className="ef-dock-capsule ef-glass ef-glass-edge pointer-events-auto flex min-w-0 flex-1 items-center gap-0.5 rounded-[30px] p-1 shadow-[var(--shadow-float)]"
+      className="ef-dock-capsule ef-glass-clear pointer-events-auto flex min-w-0 flex-1 items-center gap-0.5 rounded-[30px] p-1"
     >
       {tabs.map((tab) => (
         <DockTab key={tab.id} tab={tab} active={tab.id === activeId} condensed={condensed} onPress={press} />
@@ -242,7 +219,7 @@ function AccountCircle({ condensed, account }: { condensed: boolean; account: Ac
           disabled={action.enabled === false}
           data-dock-context=""
           onClick={action.onPress}
-          className={cn(CIRCLE, 'h-16 w-16 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:opacity-50')}
+          className={cn('ef-press pointer-events-auto grid h-16 w-16 flex-none place-items-center rounded-full bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] shadow-[var(--shadow-float)] disabled:opacity-50', FOCUS)}
         >
           <ActionIcon action={action} className="h-6 w-6 stroke-[2.4]" />
         </button>
@@ -295,7 +272,7 @@ function Switcher({ places, onClose, label }: { places: DockPlace[]; onClose: ()
       role="menu"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="ef-glass ef-glass-edge absolute bottom-16 left-0 w-53 rounded-[22px] p-1.5 shadow-[var(--shadow-float)]"
+      className="ef-glass absolute bottom-16 left-0 w-53 rounded-[22px] p-1.5"
     >
       {places.map((place) => (
         <Link
@@ -403,7 +380,7 @@ function PushedDock({ parent }: { parent: string }) {
           onClick={primary.onPress}
           data-dock-primary=""
           className={cn(
-            'pointer-events-auto flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-[28px] bg-[rgb(var(--tint))] px-5 text-phone-body font-semibold text-[rgb(var(--on-tint))] shadow-[var(--shadow-float)] disabled:opacity-50',
+            'ef-press pointer-events-auto flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-[28px] bg-[rgb(var(--tint))] px-5 text-phone-body font-semibold text-[rgb(var(--on-tint))] shadow-[var(--shadow-float)] disabled:opacity-50',
             FOCUS,
           )}
         >
@@ -454,8 +431,8 @@ function PortalDock({ pathname, condensed, tapAllowed, account }: { pathname: st
             aria-current={active === 'more' ? 'page' : undefined}
             onClick={() => setMoreOpen(true)}
             className={cn(
-              'ef-dock-tab pointer-events-auto flex h-12.5 min-w-11.5 flex-none items-center justify-center rounded-[26px] px-2.75',
-              active === 'more' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-secondary))]',
+              'ef-dock-tab ef-press pointer-events-auto flex h-12.5 min-w-11.5 flex-none items-center justify-center rounded-[26px] px-2.75',
+              active === 'more' ? 'ef-lens text-[rgb(var(--tint-ink))]' : 'text-[rgb(var(--text-primary))]',
               FOCUS,
             )}
           >
@@ -509,7 +486,11 @@ export function PhoneDock() {
   )
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
   const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
-  const { condensed, tapAllowed } = useDockCondensed(keeps, pathname)
+  const { condensed, tapAllowed } = useDockCondensed(keeps)
+  const row = useRef<HTMLDivElement>(null)
+  useShellScrollPart('dock', row, model.level !== 'hidden')
+  const look = useShellScroll((s) => s.dockLook)
+  const frost = useShellScroll((s) => s.dockFrost)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
   // page's "‹ Account" open it through the account sheet channel where no circle shows (#760).
   const [accountOpen, setAccountOpen] = useState(false)
@@ -524,8 +505,13 @@ export function PhoneDock() {
 
   return (
     <div
+      ref={row}
       data-dock={model.level}
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-center gap-2.5 pb-[max(28px,var(--safe-bottom))] pl-[max(8px,var(--safe-left))] pr-[max(8px,var(--safe-right))]"
+      className={cn(
+        'pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-center gap-2.5 pb-[max(28px,var(--safe-bottom))] pl-[max(8px,var(--safe-left))] pr-[max(8px,var(--safe-right))]',
+        look && `ef-look-${look}`,
+        frost && 'ef-frost',
+      )}
     >
       {model.level === 'root' && (
         <>

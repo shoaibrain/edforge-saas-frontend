@@ -1,12 +1,12 @@
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { Link } from '@tanstack/react-router'
-import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Contrast as ContrastGlyph, Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Avatar, SegmentedControl } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
-import { useThemeStore, type Theme } from '../../stores/theme.store'
+import { useThemeStore, type Contrast, type Theme } from '../../stores/theme.store'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { useActiveSchool } from '../../lib/shell-context'
@@ -55,7 +55,7 @@ function ModuleIcon({ module }: { module: string }) {
 const Rule = () => <div className="my-1 border-t border-[rgb(var(--border-secondary))]" />
 
 /**
- * What the avatar opens (P-4, S7-06): identity, appearance and language, then
+ * What the avatar opens (P-4, S7-06): identity, appearance, contrast and language, then
  * You / This school / Organization and "Set up in their module", each filtered
  * by the sidebar's ABAC rules, then sign out.
  */
@@ -65,7 +65,7 @@ function AccountPanel({ close }: { close: () => void }) {
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const { activeSchool } = useActiveSchool()
   const { t, i18n } = useTranslation('nav')
-  const { theme, setTheme } = useThemeStore()
+  const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const avatarSrc = useCurrentUserAvatar()
   const saveLanguage = useSaveLanguage()
   const groups = useSecureNavGroups(ACCOUNT_MENU_GROUPS).filter((g) => g.items.length > 0)
@@ -107,6 +107,23 @@ function AccountPanel({ close }: { close: () => void }) {
           ]}
         />
       </div>
+      <div className="flex min-h-11 items-center justify-between gap-2.5 px-3.5 py-1.5 text-sm">
+        <span className="inline-flex items-center gap-2.5 text-[rgb(var(--text-primary))]">
+          <ContrastGlyph className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+          {t('contrast')}
+        </span>
+        <SegmentedControl
+          aria-label={t('contrast')}
+          value={contrast}
+          onChange={(next) => setContrast(next as Contrast)}
+          tabs={[
+            { id: 'standard', label: t('accountSheet.contrastValue.standard') },
+            { id: 'more', label: t('accountSheet.contrastValue.more') },
+            { id: 'system', label: <Monitor className="h-4 w-4" aria-hidden="true" />, ariaLabel: t('accountSheet.contrastValue.system') },
+          ]}
+        />
+      </div>
+      <p className="m-0 px-3.5 pb-1.5 text-xs leading-4 text-[rgb(var(--text-secondary))]">{t('accountSheet.savedOnDevice')}</p>
       <div className="flex min-h-11 items-center justify-between gap-2.5 px-3.5 py-1.5 text-sm">
         <span className="inline-flex items-center gap-2.5 text-[rgb(var(--text-primary))]">
           <Languages className="h-4.5 w-4.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
