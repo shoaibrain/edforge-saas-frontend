@@ -468,12 +468,12 @@ export default function DesignSystemDevPage() {
                   span={8}
                   footer={<Text variant="secondary">View Attendance →</Text>}
                 >
-                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-tertiary">
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-secondary">
                     <Text variant="secondary">line chart body</Text>
                   </div>
                 </WidgetCard>
                 <WidgetCard title="Financial overview" iconSignature="fees" subtitle="18.1% collected" span={4} metric="NPR 10.1L due">
-                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-tertiary">
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-secondary">
                     <Text variant="secondary">progress rows</Text>
                   </div>
                 </WidgetCard>
@@ -491,7 +491,7 @@ export default function DesignSystemDevPage() {
                   placeholder
                 </WidgetCard>
                 <WidgetCard title="Quick actions" iconSignature="create" span={4}>
-                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-tertiary">
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-background-tertiary text-text-secondary">
                     <Text variant="secondary">action grid</Text>
                   </div>
                 </WidgetCard>

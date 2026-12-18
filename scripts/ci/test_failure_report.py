@@ -70,6 +70,11 @@ class Report(unittest.TestCase):
         self.write("b", 3, "boom")
         self.assertEqual(self.run_main(), 1)
 
+    def test_a_gate_with_no_result_counts_as_failed(self):
+        self.write("a", 0, "ok")
+        self.assertEqual(self.run_main({"EXPECTED_GATES": "a,b"}), 1)
+        self.assertEqual(fr.collect(self.dir, ["a", "b"]), [("a", 0), ("b", 127)])
+
     def test_comment_is_redacted_and_bounded(self):
         self.write("b", 1, "\n".join(f"line {i} user@example.invalid" for i in range(500)))
         body = fr.build_comment([("b", 1, fr.tail(os.path.join(self.dir, "b.log")))], "a" * 40, "build-1234567")
@@ -107,6 +112,32 @@ class Report(unittest.TestCase):
             self.assertEqual(self.run_main({"PR_NUMBER": "5", "REPO": "o/r"}), 1)
             gh.assert_not_called()
 
+    def test_finds_the_pr_from_the_branch_when_no_number(self):
+        self.write("b", 1, "boom")
+        calls = []
+        def fake(method, path, token, payload=None):
+            calls.append((method, path))
+            return [{"number": 42}] if "/pulls?" in path else []
+        env = {"PR_NUMBER": "", "HEAD_BRANCH": "claude/x", "REPO": "o/r", "GH_TOKEN": "t", "GH_LOGIN": "bot"}
+        with mock.patch.object(fr, "github", side_effect=fake):
+            self.assertEqual(self.run_main(env), 1)
+        self.assertIn(("GET", "/repos/o/r/pulls?state=open&head=o:claude%2Fx"), calls)
+        self.assertIn(("POST", "/repos/o/r/issues/42/comments"), calls)
+
+    def test_find_pr_rejects_a_hostile_branch(self):
+        with mock.patch.object(fr, "github") as gh:
+            self.assertEqual(fr.find_pr("o/r", "../x", "t"), "")
+            gh.assert_not_called()
+
+    def test_write_token_only_mints_read_permissions(self):
+        with mock.patch.dict(os.environ, {"REPO": "o/r"}, clear=True), mock.patch.object(fr, "app_token") as at:
+            self.assertEqual(fr.write_token(os.path.join(self.dir, "t"), "o/r", "contents:write"), 2)
+            at.assert_not_called()
+
+    def test_secret_without_gcloud_or_project_reads_nothing(self):
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(fr.shutil, "which", return_value=None):
+            self.assertEqual(fr.secret("edforge-ci-app-id"), "")
+
     def test_rejects_a_hostile_repo_or_pr(self):
         self.write("b", 1, "boom")
         with mock.patch.object(fr, "github") as gh:
@@ -126,6 +157,13 @@ class Capture(unittest.TestCase):
             self.assertEqual(open(os.path.join(d, "okgate.rc")).read().strip(), "0")
             self.assertEqual(open(os.path.join(d, "badgate.rc")).read().strip(), "7")
             self.assertIn("oops", open(os.path.join(d, "badgate.log")).read())
+
+    def test_capture_cuts_off_a_hung_gate(self):
+        d = tempfile.mkdtemp()
+        env = dict(os.environ, CI_CAPTURE_DIR=d, GATE_TIMEOUT="1")
+        r = subprocess.run(["bash", os.path.join(os.path.dirname(__file__), "gate-capture.sh"), "slow", "--", "sleep", "30"], env=env, timeout=20)
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(open(os.path.join(d, "slow.rc")).read().strip(), "124")
 
     def test_capture_rejects_a_bad_gate_id(self):
         r = subprocess.run(["bash", os.path.join(HERE, "gate-capture.sh"), "../x", "--", "true"], capture_output=True, text=True)

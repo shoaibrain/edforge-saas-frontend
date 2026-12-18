@@ -29,7 +29,7 @@ function SchoolTitle() {
   const name = activeSchool?.name
   // The short name shows when the school set one (§11.5); the h1 always names it in full.
   const shown = (activeSchool as SchoolRecord | null | undefined)?.shortName?.trim() || name
-  const text = 'truncate text-[1.0625rem] font-semibold leading-tight'
+  const text = 'truncate font-sans text-[1.0625rem] font-semibold leading-tight'
 
   if (!name) {
     return <h1 className={`m-0 min-w-0 text-[rgb(var(--text-primary))] ${text}`}>{tNav('phoneTabs.today')}</h1>
@@ -49,7 +49,7 @@ function SchoolTitle() {
   const Chevron = action === 'switch' ? ChevronDown : ChevronRight
   return (
     <>
-      <h1 aria-label={label} className="m-0 min-w-0">
+      <h1 aria-label={label} className="m-0 min-w-0 font-sans">
         <button
           type="button"
           aria-haspopup={action === 'switch' ? 'dialog' : undefined}

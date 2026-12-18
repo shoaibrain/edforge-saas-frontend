@@ -147,7 +147,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
                     'rounded-full px-1.5 py-0.5 text-xs tabular-nums',
                     selected
                       ? 'bg-[rgb(var(--action-primary-bg)/0.12)] text-[rgb(var(--action-secondary-fg))]'
-                      : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]'
+                      : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
                   )}
                 >
                   {tab.badge}
@@ -158,7 +158,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
                     'rounded-full px-1.5 py-0.5 text-xs',
                     selected
                       ? 'bg-[rgb(var(--action-primary-bg)/0.12)] text-[rgb(var(--action-secondary-fg))]'
-                      : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]'
+                      : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
                   )}
                 >
                   {tab.count}
