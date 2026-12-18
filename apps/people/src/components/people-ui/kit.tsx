@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import { Check, X, AlertTriangle } from 'lucide-react'
-import { StackBar, cn, type StackPart } from '@edforge/ui'
+import { cn } from '@edforge/ui'
 import { SOFT, type Tone } from './tones'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1'
@@ -41,28 +41,6 @@ export function SeriesBar({ parts, label }: { parts: ReadonlyArray<{ value: numb
   return (
     <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
       {parts.filter((p) => p.value > 0).map((p, i) => <span key={i} className={cn('block h-full', p.fill)} style={{ flexGrow: p.value, flexBasis: 0 }} />)}
-    </span>
-  )
-}
-
-type LegendItem = { label: ReactNode; count?: ReactNode } & ({ tone: StackPart['tone']; fill?: never } | { fill: string; tone?: never })
-
-/**
- * The key under a bar: the dot (a StackBar tone, drawn by the bar itself so
- * the two match, or a SeriesBar fill), the words, the count in bold. Under
- * 1024 px it reads as one line, the dots dropped for " · " (live audit L-06).
- */
-export function Legend({ items }: { items: ReadonlyArray<LegendItem> }) {
-  return (
-    <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))] max-lg:gap-x-1.5">
-      {items.map((it, i) => (
-        <span key={i} className="inline-flex items-center gap-1.5">
-          {i > 0 && <span className="hidden max-lg:inline" aria-hidden="true">·</span>}
-          {it.tone ? <span className="block w-2 max-lg:hidden [&>span]:h-2" aria-hidden="true"><StackBar parts={[{ value: 1, tone: it.tone }]} label="" /></span> : <i className={cn('block h-2 w-2 rounded-full max-lg:hidden', it.fill)} aria-hidden="true" />}
-          {it.label}
-          {it.count !== undefined && <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{it.count}</b>}
-        </span>
-      ))}
     </span>
   )
 }
