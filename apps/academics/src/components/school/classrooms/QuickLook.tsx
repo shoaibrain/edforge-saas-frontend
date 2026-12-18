@@ -7,8 +7,7 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { MoreHorizontal, X } from 'lucide-react'
-import { cn } from '@edforge/ui'
-import { UserAvatar } from '../../common/UserAvatar'
+import { cn, Avatar } from '@edforge/ui'
 import { SeatMeter, TodayChip } from '../Chips'
 import { gradesLabel, type ClassroomRow } from '../../../lib/school/classrooms'
 import { hasMarks } from '../../../lib/school/marks'
@@ -122,7 +121,7 @@ export function QuickLook({
 
       <Block title={t('school.classrooms.ql.teachers')}>
         <div className="flex items-center gap-2.5 text-sm">
-          <UserAvatar userId={row.teacherId} role="staff" userName={row.teacherName} size="sm" />
+          <Avatar personKind="staff" personId={row.teacherId} name={row.teacherName} size="xs" />
           <b className="font-semibold text-[rgb(var(--text-primary))]">{row.teacherName}</b>
           {row.teacherLeft && (
             <span className="inline-flex shrink-0 items-center rounded bg-[rgb(var(--state-warning-bg))] px-1.5 py-0.5 text-2xs font-semibold text-[rgb(var(--state-warning-fg))]">
@@ -134,7 +133,7 @@ export function QuickLook({
         </div>
         {row.coTeacherIds.map((id) => (
           <div key={id} className="flex items-center gap-2.5 text-sm">
-            <UserAvatar userId={id} role="staff" userName={staffName(id)} size="sm" />
+            <Avatar personKind="staff" personId={id} name={staffName(id)} size="xs" />
             <span className="text-[rgb(var(--text-primary))]">{staffName(id)}</span>
             <span className="flex-1" />
             <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.classrooms.ql.co')}</span>

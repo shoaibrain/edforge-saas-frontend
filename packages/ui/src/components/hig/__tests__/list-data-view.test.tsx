@@ -251,9 +251,9 @@ describe('rows (F9, F10)', () => {
     expect(initials('?')).toBeInTheDocument()
     // A row's subtitle is 13 in tertiary ink upright, as on the boards.
     expect(screen.getByText('Roll 2')).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-tertiary))]')
-    const circle = initials('BT')
+    const circle = initials('BT').closest('[data-avatar]') as HTMLElement
     expect(circle).toHaveAttribute('aria-hidden', 'true')
-    expect(circle).toHaveClass('h-10', 'w-10', 'phone-portrait:h-9', 'phone-portrait:w-9', 'phone-portrait:text-phone-footnote', 'phone-portrait:font-bold')
+    expect(circle).toHaveClass('h-10', 'w-10', 'phone-portrait:h-9', 'phone-portrait:w-9', 'phone-portrait:text-phone-footnote')
     expect(circle).toHaveClass('rounded-full', 'bg-[rgb(var(--background-tertiary))]')
     expect(circle.querySelector('img')).toBeNull()
   })

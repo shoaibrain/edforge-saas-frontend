@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Download, Home, Phone, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, InlineAlert, Input, cn } from '@edforge/ui'
+import { Button, InlineAlert, Input, cn, Avatar } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import type { StudentResponseDto } from '@aibrains/shared-types'
@@ -27,7 +27,6 @@ import { noGuardianPhone, siblingSuggestions, statusGroup, type SiblingSuggestio
 import { familiesToCsv, familySearchViews, familyStats, familyViews, linkPlan, matchesSize, sharedGuardian, type FamilySize } from '../../../lib/school/families'
 import { useAddFamilyMember, useCreateFamily, useDismissSiblings, useFamilySearch, useSiblingDismissals } from '../../../hooks/useFamily'
 import { useDebounce } from '../../../hooks/useDebounce'
-import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { Flag, PulseBand, PulseSection } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
@@ -231,7 +230,7 @@ export function FamiliesTab() {
                       <span className="flex -space-x-2" aria-hidden="true">
                         {kids.slice(0, 3).map((k) => (
                           <span key={k.studentId} className="rounded-full ring-2 ring-[rgb(var(--background-secondary))]">
-                            <UserAvatar userId={k.studentId} userName={`${k.firstName} ${k.lastName}`} size="sm" />
+                            <Avatar personKind="student" personId={k.studentId} name={`${k.firstName} ${k.lastName}`} size="xs" />
                           </span>
                         ))}
                       </span>
@@ -344,7 +343,7 @@ export function FamiliesTab() {
                     <ul className="flex flex-col gap-1.5" aria-label={t('school.students.families.childrenOf', { family: f.name })}>
                       {f.children.map((c) => (
                         <li key={c.studentId} className="flex items-center gap-2.5 text-sm">
-                          <UserAvatar userId={c.studentId} userName={`${c.firstName} ${c.lastName}`} size="sm" />
+                          <Avatar personKind="student" personId={c.studentId} name={`${c.firstName} ${c.lastName}`} size="xs" />
                           <Link to="/students/$studentId" params={{ studentId: c.studentId }} search={{ tab: 'family' }} className="min-w-0 flex-1 truncate font-medium text-[rgb(var(--text-primary))] hover:underline">
                             {c.firstName} {c.lastName}
                           </Link>
@@ -377,7 +376,7 @@ export function FamiliesTab() {
           <ul className="flex flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-2xl bg-[rgb(var(--background-secondary))]">
             {toCheck.map((s) => (
               <li key={s.studentId} className="flex items-center gap-2.5 px-4 py-2.5 text-sm">
-                <UserAvatar userId={s.studentId} userName={`${s.firstName} ${s.lastName}`} size="sm" />
+                <Avatar personKind="student" personId={s.studentId} name={`${s.firstName} ${s.lastName}`} size="xs" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{s.firstName} {s.lastName}</b>
                   <span className="text-xs text-[rgb(var(--text-tertiary))]">{s.studentNumber}</span>

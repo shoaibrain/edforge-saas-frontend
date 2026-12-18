@@ -6,10 +6,10 @@
  * crayon icon chip when the row names its tone. Tablet and desktop keep the
  * shipped Settings values.
  */
-import { useId, useState, type ElementType, type MouseEvent, type ReactNode } from 'react'
+import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
-import { Monogram, initialsOf } from '../Monogram'
+import { Avatar } from '../Avatar'
 import { StatusBadge, type StatusTone } from '../StatusBadge'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
@@ -158,30 +158,13 @@ export function Pressable({ href, onPress, disabled, className, children, ...ari
  * §3.3, F9); elsewhere it keeps the 40px Avatar the rows had.
  */
 export function RowInitials({ name, src, className }: { name: string; src?: string; className?: string }) {
-  const [failedSrc, setFailedSrc] = useState<string>()
-  const sizeClass = 'h-10 w-10 flex-none rounded-full phone-portrait:h-9 phone-portrait:w-9'
-
-  if (src && failedSrc !== src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailedSrc(src)}
-        className={cn(sizeClass, 'bg-[rgb(var(--background-tertiary))] object-cover', className)}
-      />
-    )
-  }
-
   return (
-    <Monogram
-      text={initialsOf(name) || '?'}
+    <Avatar
+      decorative
+      name={name}
+      src={src}
       className={cn(
-        'grid place-items-center bg-[rgb(var(--background-tertiary))] text-base font-semibold text-[rgb(var(--text-secondary))]',
-        sizeClass,
-        'phone-portrait:text-phone-footnote phone-portrait:font-bold',
+        'h-10 w-10 text-base phone-portrait:h-9 phone-portrait:w-9 phone-portrait:text-phone-footnote',
         className,
       )}
     />
