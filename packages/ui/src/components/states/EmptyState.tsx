@@ -25,7 +25,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
       className={cn('flex flex-col items-center justify-center text-center', sizeClasses[size], className)}
       {...props}
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
         {icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}
       </div>
       <Heading level={size === 'page' ? 2 : 3} variant={size === 'page' ? 'section' : 'subsection'}>

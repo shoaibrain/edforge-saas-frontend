@@ -49,7 +49,7 @@ const STATUS_COLORS: Record<string, string> = {
   scheduled: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
   in_progress: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] ',
   completed: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] ',
-  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] ',
+  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] ',
 }
 
 const fadeInUp = {

@@ -149,7 +149,10 @@ body {
   --shell-scroll-thumb: rgba(29,53,51,0.14);
 }
 
-.dark {
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   /* Text, pills, the frame and the content pane read semantic tokens, which
      already carry their dark values (base.css), so only these differ. */
   --shell-cp-shadow: 0 2px 8px rgba(0,0,0,0.45), 0 0 0 0.5px rgba(228,237,232,0.07);
