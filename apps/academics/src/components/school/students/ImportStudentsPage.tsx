@@ -163,7 +163,7 @@ export function ImportStudentsPage() {
     stage === 'match'
       ? { label: t(k('match.check')), short: t(k('match.checkShort')), onPress: flow.goCheck, enabled: !!flow.matches && missingRequired(flow.matches).length === 0, icon: undefined }
       : stage === 'check'
-        ? { label: t(k('check.add'), { count: ready, n: formatNumber(ready) }), short: t(k('check.addShort'), { n: formatNumber(ready) }), onPress: () => void flow.add(), enabled: ready > 0 && online && !flow.starting && !flow.checking, icon: Upload }
+        ? { label: t(k('check.add'), { count: ready, n: formatNumber(ready) }), short: t(k('check.addShort'), { n: formatNumber(ready) }), onPress: () => void flow.add(), enabled: ready > 0 && online && !flow.starting && flow.checked, icon: Upload }
         : null
   const note =
     stage === 'check' ? (

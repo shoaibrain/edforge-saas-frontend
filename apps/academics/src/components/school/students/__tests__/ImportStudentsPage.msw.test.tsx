@@ -133,6 +133,8 @@ describe('Import students (AC-06) over the review school', () => {
     expect(screen.getByRole('button', { name: /Add 3 students/ })).toBeEnabled()
 
     await u.click(screen.getByRole('button', { name: '7 B' }))
+    // The answer changed what Add would send: it waits for that check, not the last one.
+    expect(screen.getByRole('button', { name: /Add \d students/ })).toBeDisabled()
     await waitFor(() => expect(screen.getByRole('button', { name: /Add 4 students/ })).toBeEnabled())
     expect(screen.getByText('1 row left out if you add now')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: /Add 4 students/ }))

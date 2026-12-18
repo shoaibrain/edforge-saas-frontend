@@ -71,11 +71,16 @@ interface Brought {
 interface DryRun {
   result: GenericImportResult
   sent: SentRow[]
+  /** The rows and answers this result checked: Add needs it to equal what would be sent now. */
+  key: string
 }
 
 interface Register {
   parsed: IemisParseResult
   preview: IemisImportResult | null
+  /** The rows the preview checked, and their key. */
+  checkedRows: IemisRow[]
+  previewKey: string | null
   error: string | null
 }
 
@@ -119,6 +124,7 @@ export function useImportFlow(ctx: FlowContext) {
   const rows = useMemo(() => (file && matches ? fileRows(file.sheet, matches) : []), [file, matches])
   const readCtx = useMemo(() => ({ grades: ctx.grades, classes: ctx.classes, today: ctx.today }), [ctx.grades, ctx.classes, ctx.today])
   const sent = useMemo(() => sentRows(rows, readCtx, { answers, edits, leftOut }), [rows, readCtx, answers, edits, leftOut])
+  const sentKey = useMemo(() => JSON.stringify(sent.map((s) => [s.row, s.body])), [sent])
 
   const clearCheck = () => {
     setAnswers({})
@@ -161,7 +167,7 @@ export function useImportFlow(ctx: FlowContext) {
     if (ctx.registerOn) {
       const parsed = iemisRows(brought.name, brought.sheet.headers, brought.sheet.cells)
       if (parsed.missingRequired.length === 0) {
-        setRegister({ parsed, preview: null, error: null })
+        setRegister({ parsed, preview: null, checkedRows: [], previewKey: null, error: null })
         setMatches(null)
         setStage(ctx.online ? 'check' : 'waiting')
         return
@@ -239,10 +245,10 @@ export function useImportFlow(ctx: FlowContext) {
     setCheckError(null)
     dryRunCall
       .mutateAsync({ students: sent.map((s) => s.body), schoolId, ...(yearId && { enrollInAcademicYearId: yearId }) })
-      .then((result) => n === ask.current && setDry({ result, sent }))
+      .then((result) => n === ask.current && setDry({ result, sent, key: sentKey }))
       .catch((err) => n === ask.current && setCheckError(readApiError(err).message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sent, schoolId, yearId])
+  }, [sent, sentKey, schoolId, yearId])
   useEffect(() => {
     if (stage !== 'check' || register) return
     const timer = setTimeout(runDry, dry ? DRY_DELAY : 0)
@@ -274,13 +280,17 @@ export function useImportFlow(ctx: FlowContext) {
 
   // The register's own dry run.
   const registerRows = useMemo(() => (register ? register.parsed.rows.map((r, i) => ({ row: i + 2, data: applyRegisterEdits(r, edits[i + 2]) })).filter((r) => !leftOut.has(r.row)) : []), [register, edits, leftOut])
+  const registerKey = useMemo(() => JSON.stringify(registerRows.map((r) => [r.row, r.data])), [registerRows])
+  const [registerAgain, setRegisterAgain] = useState(0)
   useEffect(() => {
     if (stage !== 'check' || !register) return
     let live = true
+    const students = registerRows.map((r) => r.data)
+    const key = registerKey
     const timer = setTimeout(() => {
       registerPreview
-        .mutateAsync({ students: registerRows.map((r) => r.data), schoolId })
-        .then((preview) => live && setRegister((x) => (x ? { ...x, preview, error: null } : x)))
+        .mutateAsync({ students, schoolId })
+        .then((preview) => live && setRegister((x) => (x ? { ...x, preview, checkedRows: students, previewKey: key, error: null } : x)))
         .catch((err) => live && setRegister((x) => (x ? { ...x, error: readApiError(err).message } : x)))
     }, register.preview ? DRY_DELAY : 0)
     return () => {
@@ -288,13 +298,19 @@ export function useImportFlow(ctx: FlowContext) {
       clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, registerRows, schoolId])
+  }, [stage, registerKey, schoolId, registerAgain])
+
+  // Add waits for a passed check of exactly the rows and answers it would send: a pending, failed or older check blocks it.
+  const checked = register
+    ? !!register.preview && register.previewKey === registerKey && !register.error && !registerPreview.isPending
+    : !!dry && dry.key === sentKey && !checkError && !dryRunCall.isPending
 
   const add = async (only?: readonly number[]) => {
     setStartError(null)
     if (register) {
+      if (!checked) return
       try {
-        const ack = await registerStart.mutateAsync({ students: registerRows.map((r) => r.data), schoolId, ...(yearId && { enrollInAcademicYearId: yearId }) })
+        const ack = await registerStart.mutateAsync({ students: register.checkedRows, schoolId, ...(yearId && { enrollInAcademicYearId: yearId }) })
         setRegisterJobId(ack.jobId)
         setStage('add')
       } catch (err) {
@@ -302,7 +318,8 @@ export function useImportFlow(ctx: FlowContext) {
       }
       return
     }
-    const source = only ? jobSent.filter((s) => only.includes(s.row)) : sent
+    if (!only && (!checked || !dry)) return
+    const source = only ? jobSent.filter((s) => only.includes(s.row)) : (dry?.sent ?? [])
     if (!source.length) return
     try {
       const ack = await start.mutateAsync({ students: source.map((s) => s.body), schoolId, ...(yearId && { enrollInAcademicYearId: yearId }) })
@@ -318,7 +335,7 @@ export function useImportFlow(ctx: FlowContext) {
   // Coming back while a job still runs: show it.
   const resumed = useRef(false)
   useEffect(() => {
-    const last = latest.data?.items[0]
+    const last = latest.data?.items?.[0]
     if (resumed.current || !last || stage !== 'bring' || jobId) return
     resumed.current = true
     if (last.status === 'queued' || last.status === 'running') {
@@ -356,9 +373,10 @@ export function useImportFlow(ctx: FlowContext) {
     sent,
     dry,
     byRow,
-    checking: dryRunCall.isPending || (stage === 'check' && !register && !dry && !checkError),
+    checked,
+    checking: stage === 'check' && !checked && !(register ? register.error : checkError),
     checkError,
-    retryCheck: runDry,
+    retryCheck: register ? () => setRegisterAgain((n) => n + 1) : runDry,
     asked,
     answers,
     openQuestions,

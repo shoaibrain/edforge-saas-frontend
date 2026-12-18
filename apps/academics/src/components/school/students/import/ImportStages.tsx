@@ -378,7 +378,11 @@ function RegisterCheck({ flow, w }: { flow: ImportFlow; w: ImportWords }) {
     <>
       {flow.file && <ImportFileFacts fileName={flow.file.name} rowCount={rows.length} />}
       <ImportNotice tone="neutral">{t(k('check.registerNote'))}</ImportNotice>
-      {flow.register?.error && <ImportNotice tone="warning">{t(k('check.failed'), { message: flow.register.error })}</ImportNotice>}
+      {flow.register?.error && (
+        <ImportNotice tone="warning" action={{ label: t(k('check.again')), onSelect: flow.retryCheck }}>
+          {t(k('check.failed'), { message: flow.register.error })}
+        </ImportNotice>
+      )}
       {!preview && !flow.register?.error && (
         <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
           {t(k('check.checking'), { n: w.n(rows.length) })}
