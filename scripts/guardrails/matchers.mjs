@@ -136,6 +136,11 @@ export function countCssMicroLabels(css) {
   return count
 }
 
+/** Status chips drawn with the old StatusBadge / StatusPill instead of StatusWord (SK-1). One hit per JSX tag. */
+export function findLegacyStatusChips(src) {
+  return [...src.matchAll(/<(StatusBadge|StatusPill)\b/g)].map((m) => m[1])
+}
+
 const COUNTRY_BRANCH =
   /[=!]==?\s*['"`]NPL['"`]|['"`]NPL['"`]\s*[=!]==?|\bcase\s+['"`]NPL['"`]\s*:/
 

@@ -5,7 +5,7 @@ import { searchStudents } from '@edforge/finance-services'
 import { useRuleWords } from './rule-words'
 
 const CHIP =
-  'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-[rgb(var(--crayon-teal-soft))] pl-3 pr-1.5 text-sm font-semibold text-[rgb(var(--crayon-teal-ink))]'
+  'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-[rgb(var(--tint-soft))] pl-3 pr-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))]'
 const RESULT =
   'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-3 py-2 text-left text-sm hover:border-[rgb(var(--border-primary)/0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-default disabled:opacity-60'
 
@@ -97,7 +97,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
                 type="button"
                 aria-label={k('remove', { name })}
                 onClick={() => remove(id)}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[rgb(var(--crayon-teal-ink))] hover:bg-[rgb(var(--crayon-teal)/0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint)/0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
               >
                 <span aria-hidden="true">×</span>
               </button>
@@ -127,7 +127,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
                 aria-selected={isSelected}
                 disabled={disabled}
                 onClick={() => add(r.studentId)}
-                className={cn(RESULT, isSelected && 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft)/0.4)]')}
+                className={cn(RESULT, isSelected && 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft)/0.4)]')}
               >
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{r.fullName}</span>
@@ -137,7 +137,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
                   </span>
                 </span>
                 {isSelected && (
-                  <span aria-hidden="true" className="text-sm font-bold text-[rgb(var(--crayon-teal-ink))]">
+                  <span aria-hidden="true" className="text-sm font-bold text-[rgb(var(--tint-ink))]">
                     ✓
                   </span>
                 )}

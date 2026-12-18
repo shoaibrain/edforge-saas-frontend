@@ -93,7 +93,7 @@ export default function DiscountRulesPage() {
             empty={
               <>
                 <p>{k('empty.none')}</p>
-                {onNew && <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={onNew}>{k('new')}</button>}
+                {onNew && <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={onNew}>{k('new')}</button>}
               </>
             }
           />

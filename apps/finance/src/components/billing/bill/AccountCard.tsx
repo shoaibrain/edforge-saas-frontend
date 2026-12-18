@@ -20,7 +20,7 @@ export function AccountCard({ studentId, name, sub, owes, late, lastPaid, money 
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.account.${key}`, o)
   const figure = 'text-base font-bold tabular-nums text-[rgb(var(--text-primary))]'
   return (
-    <section aria-label={k('label', { name })} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-[rgb(var(--crayon-teal-soft)/0.5)] px-5 py-4">
+    <section aria-label={k('label', { name })} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-[rgb(var(--tint-soft)/0.5)] px-5 py-4">
       <Avatar decorative name={name} src={personPicture('student', studentId)} size="lg" />
       <div className="min-w-0 flex-1">
         <Link

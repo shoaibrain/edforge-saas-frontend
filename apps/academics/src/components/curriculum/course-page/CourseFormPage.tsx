@@ -600,7 +600,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                         <button
                           type="button"
                           onClick={() => resetField('courseCode', { defaultValue: freeCode })}
-                          className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+                          className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--area-academics-ink))] hover:underline"
                         >
                           <RotateCw className="h-3 w-3" aria-hidden="true" />
                           {server.code === 'taken' ? tp('fields.useFreeCode', { code: freeCode }) : tp('fields.suggestAgain')}

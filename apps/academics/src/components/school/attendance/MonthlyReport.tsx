@@ -199,7 +199,7 @@ export function MonthlyReport({
               />
               <p className="flex flex-wrap gap-4 text-xs text-[rgb(var(--text-secondary))]">
                 <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--state-success-mark)/0.25)]" aria-hidden="true" />{t('school.report.legendSchool', { count: schoolDays })}</span>
-                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--crayon-gold-soft))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
+                <span className="inline-flex items-center gap-1.5"><i className="block h-3 w-3 rounded bg-[rgb(var(--state-warning-bg))]" aria-hidden="true" />{t('school.report.legendClosed', { count: days.length - schoolDays })}</span>
               </p>
             </section>
 
