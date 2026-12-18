@@ -116,18 +116,19 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+const head = () => screen.getByRole('heading', { level: 1, name: 'repeatsPage.title' }).closest('header') as HTMLElement
+
 describe('Review repeats page', () => {
   it('counts the students, the copies that can be cancelled and the ones that stay, and lays out each pair', () => {
     renderPage()
-    const band = screen.getByRole('region', { name: 'repeatsPage.title' })
-    expect(band.textContent).toMatch(/repeatsPage\.band\.students\.unit \{"count":3\}/)
-    expect(band.textContent).toMatch(/repeatsPage\.band\.cancel\.unit \{"count":3\}/)
-    expect(band.textContent).toMatch(/repeatsPage\.band\.held\.paid \{"count":1\}/)
-    expect(band.textContent).toMatch(/repeatsPage\.band\.held\.otherFees \{"count":1\}/)
+    const band = head()
+    expect(band.textContent).toMatch(/repeatsPage\.line\.students \{"count":3,"year":"2083"\}/)
+    expect(band.textContent).toMatch(/repeatsPage\.line\.cancel \{"count":3,/)
+    expect(band.textContent).toMatch(/repeatsPage\.line\.held \{"count":2\}/)
     expect(screen.getByText('repeatsPage.table.canCancel {"count":2}')).toBeInTheDocument()
     expect(screen.getByText('repeatsPage.table.holdOtherFees {"fees":"Tuition"}')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^repeatsPage\.table\.cancel\b/, pressed: false }).textContent).toContain('2')
-    expect(screen.getByRole('button', { name: /repeatsPage\.band\.held\.label/, pressed: false }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: /^repeatsPage\.table\.hold\b/, pressed: false }).textContent).toContain('1')
   })
 
   it("a pair's quick look lists every copy with its invoice and what happens to it", () => {
@@ -144,7 +145,7 @@ describe('Review repeats page', () => {
   it('Cancel all lists only the unpaid copies, cancels each with the reason, never the paid one, and reports a refusal by invoice', async () => {
     h.apiPatch.mockImplementation((url: string) => (url.endsWith('/a3') ? Promise.reject(envelope(409, 'INVOICE_HAS_PAYMENTS')) : Promise.resolve({})))
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'repeatsPage.band.cancelAll {"count":3}' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'repeatsPage.band.cancelAll {"count":3}' })[0]!)
 
     const dialog = screen.getByRole('dialog')
     const listed = within(within(dialog).getByRole('list', { name: 'repeatsPage.dialog.listLabel' })).getAllByRole('listitem').map((li) => li.textContent)
@@ -208,9 +209,9 @@ describe('Review repeats page', () => {
     h.carried = 'Bina Rai'
     renderPage()
     expect(screen.getByText('repeatsPage.student.only {"name":"Bina Rai"}')).toBeInTheDocument()
-    const band = screen.getByRole('region', { name: 'repeatsPage.title' })
-    expect(band.textContent).toMatch(/repeatsPage\.band\.students\.unit \{"count":1\}/)
-    expect(band.textContent).toMatch(/repeatsPage\.band\.cancel\.unit \{"count":2\}/)
+    const band = head()
+    expect(band.textContent).toMatch(/repeatsPage\.line\.students \{"count":1,/)
+    expect(band.textContent).toMatch(/repeatsPage\.line\.cancel \{"count":2,/)
     expect(screen.queryByText(/Aarav Shah|Chandra Gurung/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'repeatsPage.student.clear' }))
     expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices/repeats', search: { year: undefined }, replace: true })
@@ -227,8 +228,8 @@ describe('Review repeats page', () => {
     h.invoicesError = true
     renderPage()
     expect(screen.getByText('repeatsPage.error')).toBeInTheDocument()
-    const band = screen.getByRole('region', { name: 'repeatsPage.title' })
-    expect(within(band).getAllByText('—')).toHaveLength(3)
+    const band = head()
+    expect(band.textContent).not.toMatch(/repeatsPage\.line/)
     fireEvent.click(screen.getByRole('button', { name: 'repeatsPage.retry' }))
     expect(h.refetch).toHaveBeenCalled()
   })

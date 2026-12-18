@@ -76,7 +76,7 @@ export function agreementsSheet(c: AgreementsSheetContext): TableSheet<Agreement
   return {
     id: 'finance.agreements.accountant',
     job: { brings: 'Every special price a family agreed, by standing.', decides: 'Which agreement needs approving, billing or a call.', next: 'Open the agreement, take a payment or bill now.' },
-    label: k('band'),
+    label: k('title'),
     noun: k('noun'),
     rowId: (r) => r.agreement.id,
     lead: {

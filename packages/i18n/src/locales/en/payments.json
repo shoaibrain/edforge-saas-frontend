@@ -2445,38 +2445,28 @@
     }
   },
   "agreementsList": {
-    "band": "Agreements",
-    "noun": "agreements",
-    "head": "Special terms in force today",
-    "newAgreement": "New agreement",
-    "inForce": {
-      "label": "In force",
-      "unit_one": "agreement · {{children}} children",
-      "unit_other": "agreements · {{children}} children",
-      "families_one": "{{count}} family",
-      "families_other": "{{count}} families",
-      "singles_one": "{{count}} single child",
-      "singles_other": "{{count}} single children",
-      "bar": "{{families}} with brothers or sisters, {{singles}} single children"
-    },
-    "money": {
-      "label": "Agreed money, in force",
-      "unit": "{{billed}} billed so far, under agreements only",
-      "caption": "Collected {{collected}} · owed {{owed}} · not billed yet {{notBilled}}",
-      "bar": "Collected {{collected}}, owed {{owed}}, not billed yet {{notBilled}}"
+    "title": "Payment plans",
+    "noun": "payment plans",
+    "newAgreement": "New payment plan",
+    "line": {
+      "inForce_one": "{{count}} in force for {{children}} children",
+      "inForce_other": "{{count}} in force for {{children}} children",
+      "agreed": "{{amount}} agreed"
     },
     "todo": {
-      "label": "To do",
-      "caption": "Pick one to show those agreements",
-      "none": "Nothing to act on",
-      "draft": "drafts to approve",
-      "behind": "behind on payment",
-      "not_billed": "not billed yet",
-      "ending": "end within 30 days",
-      "test": "look like test records"
+      "draft_one": "{{count}} draft to approve",
+      "draft_other": "{{count}} drafts to approve",
+      "behind_one": "{{count}} behind on payment",
+      "behind_other": "{{count}} behind on payment",
+      "not_billed_one": "{{count}} not billed yet",
+      "not_billed_other": "{{count}} not billed yet",
+      "ending_one": "{{count}} ends within 30 days",
+      "ending_other": "{{count}} end within 30 days",
+      "test_one": "{{count}} looks like a test record",
+      "test_other": "{{count}} look like test records"
     },
     "toolbar": {
-      "search": "Agreement, child, payer or phone",
+      "search": "Plan, child or payer",
       "fee": "Replaces",
       "anyFee": "Any fee"
     },
@@ -3709,32 +3699,14 @@
     "title": "Credit notes",
     "noun": "credit notes",
     "new": "New credit note",
-    "approverOnly": "Only the school's Principal or a tenant admin can create a credit note.",
-    "band": {
-      "head": "Scholarships, grants and fee waivers",
-      "partial": "Counted from the credit notes read so far",
-      "soFar": "so far",
-      "active": {
-        "label": "In effect",
-        "unit_one": "credit note",
-        "unit_other": "credit notes",
-        "students_one": "for {{count}} student",
-        "students_other": "for {{count}} students",
-        "upcoming_one": "{{count}} not yet in effect",
-        "upcoming_other": "{{count}} not yet in effect"
-      },
-      "left": {
-        "label": "Left to apply",
-        "unit": "of {{granted}} granted",
-        "bar": "Applied {{applied}}, left {{left}}",
-        "nudge": "{{amount}} of credit not applied yet. Open a credit note to apply it to an open invoice."
-      },
-      "applied": {
-        "label": "Applied",
-        "unit_one": "to {{count}} invoice",
-        "unit_other": "to {{count}} invoices",
-        "caption": "{{applied}} fully used · {{ended}} cancelled or expired"
-      }
+    "approverOnly": "The accountant proposes a credit note and the Principal approves it. Send the details to the Principal to create this one.",
+    "line": {
+      "active_one": "{{count}} in effect for {{students}} students",
+      "active_other": "{{count}} in effect for {{students}} students",
+      "upcoming_one": "{{count}} not yet in effect",
+      "upcoming_other": "{{count}} not yet in effect",
+      "left": "{{left}} left to apply of {{granted}} granted",
+      "soFar": "so far"
     },
     "toolbar": {
       "type": "Kind",
@@ -3778,7 +3750,7 @@
       "loading": "Reading…"
     },
     "empty": {
-      "none": "No credit notes yet. The Principal or an admin can create one for a scholarship, a grant or a fee waiver.",
+      "none": "No credit notes yet. Scholarships, grants and fee waivers show here once the Principal approves them.",
       "filtered": "No credit notes match these filters.",
       "clear": "Clear filters",
       "loading": "Reading credit notes…",
@@ -4168,8 +4140,6 @@
     "empty": "No fee is billed twice in {{year}}.",
     "backToInvoices": "Back to Invoices",
     "band": {
-      "head": "Fees billed more than once in {{year}}",
-      "counted": "Found in the browser from the year's invoices",
       "cancelAll_one": "Cancel the unpaid copy",
       "cancelAll_other": "Cancel all {{count}} unpaid copies",
       "year": {
@@ -4177,34 +4147,6 @@
         "current": "Current",
         "closed": "Closed",
         "change": "Academic year {{year}}, {{state}}. Change year"
-      },
-      "students": {
-        "label": "Billed more than once",
-        "unit_one": "student",
-        "unit_other": "students",
-        "fees_one": "{{count}} fee repeated",
-        "fees_other": "{{count}} fees repeated",
-        "copies_one": "{{count}} extra copy",
-        "copies_other": "{{count}} extra copies"
-      },
-      "cancel": {
-        "label": "Can cancel",
-        "unit_one": "unpaid copy",
-        "unit_other": "unpaid copies",
-        "caption": "They bill {{amount}}; every fee on them is on the copy kept",
-        "none": "Nothing to cancel"
-      },
-      "held": {
-        "label": "Stay for now",
-        "unit_one": "copy",
-        "unit_other": "copies",
-        "paid_one": "{{count}} holds a payment",
-        "paid_other": "{{count}} hold a payment",
-        "otherFees_one": "{{count}} also bills another fee",
-        "otherFees_other": "{{count}} also bill other fees",
-        "approver_one": "{{count}} late, needs a principal",
-        "approver_other": "{{count}} late, need a principal",
-        "none": "None"
       }
     },
     "table": {
@@ -4241,7 +4183,8 @@
         "close": "Close quick look",
         "account": "Open account",
         "copies": "Every copy"
-      }
+      },
+      "hold": "Stay for now"
     },
     "selection": {
       "summary_one": "{{count}} copy selected",
@@ -4279,7 +4222,16 @@
       "unnamed": "this student"
     },
     "filtered": "No repeats match these filters.",
-    "clear": "Clear filters"
+    "clear": "Clear filters",
+    "line": {
+      "students_one": "{{count}} student billed a fee twice in {{year}}",
+      "students_other": "{{count}} students billed a fee twice in {{year}}",
+      "cancel_one": "{{count}} unpaid copy to cancel ({{amount}})",
+      "cancel_other": "{{count}} unpaid copies to cancel ({{amount}})",
+      "noneToCancel": "Nothing to cancel",
+      "held_one": "{{count}} copy stays for now",
+      "held_other": "{{count}} copies stay for now"
+    }
   },
   "yearAccess": {
     "refused": "Your role can't see the school year, so this page can't be shown. Ask an administrator for access.",

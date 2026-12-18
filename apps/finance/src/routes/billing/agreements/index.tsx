@@ -1,6 +1,7 @@
 /**
  * Agreements: the special terms families agreed with the school, read by
- * standing, not by month. One band (in force, agreed money, to do), then
+ * standing, not by month. One line under the title (in force, agreed money
+ * and what needs doing, each to-do narrowing the list), then
  * the shared table (standing presets, the fee it replaces, list or cards)
  * with the quick look beside it. Every figure comes from the school's
  * agreements through `lib/finance`; the URL holds the view.
@@ -24,10 +25,12 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel, type AgreementsSearch } from '../../../lib/finance'
 import { feeTypeLabel } from '../../../components/shared/fee-types'
-import { AgreementsBand } from '../../../components/billing/agreements-list/AgreementsBand'
+import { SummaryLine } from '../../../components/shared/SummaryLine'
 import { AgreementQuickLook } from '../../../components/billing/agreements-list/AgreementQuickLook'
 import { agreementsSheet } from '../../../components/billing/agreements-list/agreements-sheet'
 import { buildAgreementsView, type AgreementChip, type AgreementFlag, type AgreementRow } from '../../../components/billing/agreements-list/agreement-view'
+
+const TODO: readonly AgreementFlag[] = ['draft', 'behind', 'not_billed', 'ending', 'test']
 
 export default function AgreementsListPage() {
   const { t, i18n } = useTranslation('payments')
@@ -60,7 +63,7 @@ export default function AgreementsListPage() {
   const items = useMemo(() => query.data?.items ?? [], [query.data])
   const fees = useMemo(() => [...new Set(items.flatMap((a) => a.coveredFeeTypes))].sort().map((f) => ({ value: f, label: feeTypeLabel(t, f) })), [items, t])
   const sheet = agreementsSheet({ k, money, day, fees })
-  // A to-do in the band looks across every standing; a preset or a search puts it away.
+  // A to-do under the title looks across every standing; a preset or a search puts it away.
   const tableGo = useCallback((next: ListSearch) => go({ ...next, ...(search.flag && (next.q !== search.q || next.chip !== search.chip) ? { flag: undefined } : {}) }), [go, search.flag, search.q, search.chip])
   const url = useTableUrlState(search as Record<string, unknown>, tableGo, sheet)
   const q = url.query.q?.trim() || undefined
@@ -104,6 +107,17 @@ export default function AgreementsListPage() {
       />
     ) : undefined
 
+  const b = view.band
+  const summary = [
+    k('line.inForce', { count: b.agreements, children: b.children }),
+    k('line.agreed', { amount: money(b.agreed) }),
+    ...TODO.filter((f) => view.flags[f] > 0).map((f) => ({
+      label: k(`todo.${f}`, { count: view.flags[f] }),
+      pressed: search.flag === f,
+      onPress: () => go({ flag: search.flag === f ? undefined : f, chip: 'all', q: undefined, sel: undefined }),
+    })),
+  ]
+
   const viewMode: TableView = search.view === 'cards' ? 'cards' : 'list'
 
   return (
@@ -112,16 +126,11 @@ export default function AgreementsListPage() {
         variant="page"
         className="pb-0 md:pb-0"
         back={{ label: k('back'), href: '/finance', onClick: () => void navigate({ to: '/' }), everyWidth: true }}
-        title={k('band')}
+        title={k('title')}
+        description={ready ? <SummaryLine parts={summary} /> : undefined}
+        descriptionBelow
+        summary={ready ? <p className="m-0 text-sm text-[rgb(var(--text-secondary))]"><SummaryLine parts={summary} /></p> : undefined}
         primary={managesBilling ? { label: k('newAgreement'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/agreements/create' }) } : undefined}
-      />
-      <AgreementsBand
-        view={view}
-        search={search}
-        todayLabel={day(today)}
-        money={money}
-        loading={!ready}
-        onFlag={(flag: AgreementFlag) => go({ flag: search.flag === flag ? undefined : flag, chip: 'all', q: undefined, sel: undefined })}
       />
       <TableBeside
         kind="quick"

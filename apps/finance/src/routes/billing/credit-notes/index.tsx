@@ -1,17 +1,18 @@
 /**
  * Credit notes: scholarships, grants and fee waivers granted to students,
- * applied to their invoices. The band counts what is in effect, left and
- * applied over every note of the school; the shared table's state presets
+ * applied to their invoices. The line under the title counts what is in
+ * effect and left over every note of the school; the shared table's state presets
  * and kind filter go to the server; the list reads page by page as it
  * scrolls; a row opens the quick look, which applies or cancels the note. Create, apply and cancel refresh
- * the band and the list together. The URL holds the view.
+ * the line and the list together. The URL holds the view.
  * Route: /finance/credit-notes.
  */
 import { useCallback, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DataTable, EmptyState, InlineAlert, TableBeside, useTableUrlState, type ListSearch } from '@edforge/ui'
+import { Button, DataTable, EmptyState, InlineAlert, PageHero, TableBeside, useTableUrlState, type ListSearch } from '@edforge/ui'
 import { useIsConcessionApprover, usePermission } from '@edforge/abac'
 import {
   useApplyCreditNote,
@@ -30,8 +31,8 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
-import { calendarKind, dayLabel, type CreditNotesSearch } from '../../../lib/finance'
-import { CreditNotesBand } from '../../../components/billing/credit-notes/CreditNotesBand'
+import type { CreditNotesSearch } from '../../../lib/finance'
+import { SummaryLine } from '../../../components/shared/SummaryLine'
 import { creditNotesSheet } from '../../../components/billing/credit-notes/credit-notes-sheet'
 import { CreditNoteQuickLook } from '../../../components/billing/credit-notes/CreditNoteQuickLook'
 import { ApplyCreditNoteDialog } from '../../../components/billing/credit-notes/ApplyCreditNoteDialog'
@@ -43,7 +44,6 @@ export default function CreditNotesPage() {
   const { t, i18n } = useTranslation('payments')
   const { vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, vals(o))
-  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as CreditNotesSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
@@ -84,6 +84,12 @@ export default function CreditNotesPage() {
   const ready = settingsReady && !!school.data
   const money = (n: number) => (settingsReady ? formatWhole(n) : '—')
   const band = useMemo(() => bandOf(school.data?.items ?? [], today), [school.data, today])
+  const soFar = school.data && !school.data.complete ? ` ${k('line.soFar')}` : ''
+  const summary = [
+    `${k('line.active', { count: band.active, students: band.students })}${soFar}`,
+    band.upcoming > 0 ? k('line.upcoming', { count: band.upcoming }) : '',
+    band.granted > 0 ? `${k('line.left', { left: money(band.left), granted: money(band.granted) })}${soFar}` : '',
+  ]
   const counts = useMemo(() => {
     if (!school.data?.complete || type) return undefined
     const out: Record<string, number> = { '': school.data.items.length }
@@ -136,14 +142,14 @@ export default function CreditNotesPage() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
-      <CreditNotesBand
-        band={band}
-        todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
-        money={money}
-        loading={!ready}
-        partial={!!school.data && !school.data.complete}
-        onNew={approver ? () => void navigate({ to: '/credit-notes/new' }) : undefined}
+      <PageHero
+        variant="page"
+        className="pb-0 md:pb-0"
+        title={k('title')}
+        description={ready ? <SummaryLine parts={summary} /> : undefined}
+        descriptionBelow
+        summary={ready ? <p className="m-0 text-sm text-[rgb(var(--text-secondary))]"><SummaryLine parts={summary} /></p> : undefined}
+        primary={approver ? { label: k('new'), icon: <Plus className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes/new' }) } : undefined}
       />
       {list.error && list.items.length > 0 && failure(k('empty.moreError'), list.loadMore)}
       <TableBeside kind="quick" side={quickLook} pushed={quickLook}>

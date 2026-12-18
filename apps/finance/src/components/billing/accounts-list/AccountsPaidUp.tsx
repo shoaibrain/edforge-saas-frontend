@@ -18,10 +18,10 @@ export function AccountsPaidUp({ t, num, everyone, inCredit, wide, onSeeAll }: {
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsTable.paid.${key}`, o)
   return (
     <section className={cn('mb-6 mt-4 flex flex-col gap-3', !wide && 'items-center text-center')}>
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-state-success-bg text-state-success-fg">
-        <Check className="h-6 w-6" aria-hidden="true" />
-      </span>
-      <h2 className="m-0 text-2xl font-semibold leading-8 text-text-primary">{k('title')}</h2>
+      <h2 className="m-0 inline-flex items-center gap-2 text-2xl font-semibold leading-8 text-text-primary">
+        <Check className="h-6 w-6 shrink-0 text-state-success-fg" aria-hidden="true" />
+        {k('title')}
+      </h2>
       <p className="m-0 max-w-prose text-sm text-text-secondary">{k('body')}</p>
       <div className={cn('flex flex-wrap gap-2', !wide && 'justify-center')}>
         {everyone !== null && everyone > 0 && (

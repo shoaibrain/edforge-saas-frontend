@@ -56,7 +56,7 @@ beforeEach(() => {
 describe('Agreements page', () => {
   it('is a linked page: one title, "‹ Finance" back at every width, and New agreement in its head (S10-04)', () => {
     renderPage()
-    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.band' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.title' })).toBeTruthy()
     const back = screen.getByRole('link', { name: 'agreementsList.back' })
     expect(back.getAttribute('href')).toBe('/finance')
     expect(back.className).not.toMatch(/(^|\s)hidden(\s|$)/)
@@ -72,7 +72,7 @@ describe('Agreements page', () => {
   it('reads for anyone who views billing; only who manages billing starts a new agreement (Round 4, C-08)', () => {
     h.manages = false
     renderPage()
-    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.band' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'agreementsList.title' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'agreementsList.newAgreement' })).toBeNull()
   })
 

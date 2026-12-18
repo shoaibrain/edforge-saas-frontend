@@ -93,13 +93,15 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+const head = () => screen.getByRole('heading', { level: 1, name: 'creditNotes.title' }).closest('header') as HTMLElement
+
 describe('Credit notes page', () => {
   it('counts the band from every note of the school, not the first page of the list', async () => {
     renderPage()
     expect(await screen.findByText('Asha Rai')).toBeTruthy()
-    const band = screen.getByRole('region', { name: 'creditNotes.title' })
-    expect(await within(band).findByText('Rs 8000')).toBeTruthy()
-    expect(within(band).queryByText('creditNotes.band.partial')).toBeNull()
+    const band = head()
+    await waitFor(() => expect(band.textContent).toMatch(/Rs 8000/))
+    expect(band.textContent).not.toMatch(/creditNotes\.line\.soFar/)
     expect(screen.queryByText('Chandra Gurung')).toBeNull()
     expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 50 })
     expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 100 })
@@ -111,10 +113,9 @@ describe('Credit notes page', () => {
       url === LIST && params?.limit === 100 ? Promise.resolve({ items: NOTES, hasMore: true }) : routeGet(url, params),
     )
     renderPage()
-    const band = screen.getByRole('region', { name: 'creditNotes.title' })
-    expect(await within(band).findByText('creditNotes.band.partial')).toBeTruthy()
-    expect(within(band).getByText('Rs 3000')).toBeTruthy()
-    expect(within(band).getByText(/creditNotes\.band\.active\.unit .*creditNotes\.band\.soFar/)).toBeTruthy()
+    const band = head()
+    await waitFor(() => expect(band.textContent).toMatch(/creditNotes\.line\.active.*creditNotes\.line\.soFar/))
+    expect(band.textContent).toMatch(/Rs 3000/)
   })
 
   it('reads the next page from the cursor as the list nears its end', async () => {
@@ -161,7 +162,7 @@ describe('Credit notes page', () => {
     renderPage()
     await screen.findByText('Asha Rai')
     expect(screen.queryByRole('button', { name: /creditNotes.new/ })).toBeNull()
-    expect(screen.getByText('creditNotes.approverOnly')).toBeTruthy()
+    expect(screen.queryByText('creditNotes.approverOnly')).toBeNull()
   })
 
   it('applies the note to one of the student’s unpaid invoices, with the key in the body', async () => {
@@ -201,14 +202,14 @@ describe('Credit notes page', () => {
       return Promise.resolve(notes[0])
     })
     renderPage()
-    const band = screen.getByRole('region', { name: 'creditNotes.title' })
-    expect(await within(band).findByText('Rs 8000')).toBeTruthy()
+    const band = head()
+    await waitFor(() => expect(band.textContent).toMatch(/Rs 8000/))
     const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
     fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.apply' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(await within(dialog).findByRole('button', { name: 'creditNotes.apply.useFull {"amount":"Rs 2500"}' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'creditNotes.apply.submit' }))
-    expect(await within(band).findByText('Rs 5500')).toBeTruthy()
+    await waitFor(() => expect(band.textContent).toMatch(/Rs 5500/))
   })
 
   it('refreshes the band with the list after a cancel', async () => {
@@ -218,12 +219,12 @@ describe('Credit notes page', () => {
       return Promise.resolve(undefined)
     })
     renderPage()
-    const band = screen.getByRole('region', { name: 'creditNotes.title' })
-    expect(await within(band).findByText('Rs 8000')).toBeTruthy()
+    const band = head()
+    await waitFor(() => expect(band.textContent).toMatch(/Rs 8000/))
     const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
     fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.cancel' }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'creditNotes.cancel.confirm' }))
-    expect(await within(band).findByText('Rs 5000')).toBeTruthy()
+    await waitFor(() => expect(band.textContent).toMatch(/Rs 5000/))
   })
 
   it('cancels after a confirm', async () => {
@@ -253,8 +254,7 @@ describe('Credit notes page', () => {
     renderPage()
     expect(await screen.findByText('creditNotes.empty.error')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'creditNotes.empty.retry' })).toBeTruthy()
-    const band = screen.getByRole('region', { name: 'creditNotes.title' })
-    expect(within(band).getAllByText('—')).toHaveLength(3)
-    expect(within(band).getByRole('button', { name: 'creditNotes.new' })).toBeTruthy()
+    const band = head()
+    expect(within(band).getAllByRole('button', { name: 'creditNotes.new' }).length).toBeGreaterThan(0)
   })
 })

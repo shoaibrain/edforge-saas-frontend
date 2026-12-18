@@ -89,7 +89,7 @@ export function repeatsSheet(c: RepeatsSheetContext): TableSheet<RepeatPair> {
       all: k('table.all'),
       choices: [
         { value: 'cancel', label: k('table.cancel') },
-        { value: 'hold', label: k('band.held.label') },
+        { value: 'hold', label: k('table.hold') },
       ],
     },
     filters: [{ key: 'grade', label: k('table.class'), all: k('table.allClasses'), choices: c.grades.map((g) => ({ value: g, label: c.gradeLabel(g) })) }],

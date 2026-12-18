@@ -12,7 +12,7 @@ import { useCarriedName } from '@edforge/config/carried-name'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DataTable, EmptyState, InlineAlert, TableBeside, listQueryKey, useListSelection, useTableUrlState, type ListSearch, type SheetBulkAction } from '@edforge/ui'
+import { Button, DataTable, EmptyState, InlineAlert, PageHero, TableBeside, YearChip, listQueryKey, useListSelection, useTableUrlState, type ListSearch, type SheetBulkAction } from '@edforge/ui'
 import { useIsConcessionApprover, usePermission } from '@edforge/abac'
 import { useAcademicYears, useFeeStructures, useYearInvoices } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -22,7 +22,7 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import type { RepeatsSearch } from '../../../lib/finance'
-import { RepeatsBand } from '../../../components/billing/repeats/RepeatsBand'
+import { SummaryLine } from '../../../components/shared/SummaryLine'
 import { RepeatQuickLook } from '../../../components/billing/repeats/RepeatQuickLook'
 import { repeatShow, repeatsSheet } from '../../../components/billing/repeats/repeats-sheet'
 import { CancelCopiesDialog, type CopyToCancel } from '../../../components/billing/repeats/CancelCopiesDialog'
@@ -137,6 +137,14 @@ export default function RepeatsPage() {
     ) : state === 'filtered' ? (
       <EmptyState className="rounded-2xl bg-background-secondary" title={k('filtered')} action={<Button variant="outline" size="sm" onClick={url.clear}>{k('clear')}</Button>} />
     ) : undefined
+  const held = review.held.paid + review.held.otherFees + review.held.approver
+  const summary = [
+    k('line.students', { count: review.students, year: yearLabel }),
+    review.cancellable.length > 0
+      ? k('line.cancel', { count: review.cancellable.length, amount: money(review.cancellable.reduce((n, i) => n + i.grandTotal, 0)) })
+      : k('line.noneToCancel'),
+    held > 0 ? k('line.held', { count: held }) : '',
+  ]
   const quickLook = openPair ? (
     <RepeatQuickLook
       key={openPair.key}
@@ -164,16 +172,24 @@ export default function RepeatsPage() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <h1 className="sr-only">{k('title')}</h1>
-      <RepeatsBand
-        review={review}
-        years={yearOptions(years)}
-        yearId={year?.yearId ?? ''}
-        yearName={yearLabel}
-        onYear={setYear}
-        money={money}
-        loading={!ready}
-        onCancelAll={canCancel ? () => openCancel(review.cancellable) : undefined}
+      <PageHero
+        variant="page"
+        className="pb-0 md:pb-0"
+        title={k('title')}
+        description={ready ? <SummaryLine parts={summary} /> : undefined}
+        descriptionBelow
+        summary={ready ? <p className="m-0 text-sm text-[rgb(var(--text-secondary))]"><SummaryLine parts={summary} /></p> : undefined}
+        primary={canCancel && ready && review.cancellable.length > 0 ? { label: k('band.cancelAll', { count: review.cancellable.length }), onClick: () => openCancel(review.cancellable) } : undefined}
+        menu={
+          years.length > 0 ? (
+            <YearChip
+              years={yearOptions(years)}
+              value={year?.yearId ?? ''}
+              onChange={setYear}
+              labels={{ label: k('band.year.label'), current: k('band.year.current'), closed: k('band.year.closed'), change: (y, state) => k('band.year.change', { year: y, state }) }}
+            />
+          ) : undefined
+        }
       />
       {search.studentId && (
         <InlineAlert variant="info">
