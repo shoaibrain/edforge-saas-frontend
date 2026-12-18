@@ -94,6 +94,30 @@ installRateLimitBackoff(api)
 // Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
 const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
 
+/**
+ * The token and tenant go only to the API: a same-origin request whose path,
+ * as the browser will send it (`..` and `%2e%2e` resolved), stays under
+ * `/api/`. An absolute or protocol-relative URL, a per-request `baseURL`, or
+ * a backslash gets neither, so a URL from data can never carry the token off.
+ */
+export function isApiRequest(config: AxiosRequestConfig): boolean {
+  let full: string
+  try {
+    full = api.getUri(config)
+  } catch {
+    return false
+  }
+  if (full.includes('\\')) return false
+  const here = globalThis.location?.origin ?? 'http://localhost'
+  let target: URL
+  try {
+    target = new URL(full, here)
+  } catch {
+    return false
+  }
+  return target.origin === here && target.pathname.startsWith(`${API_BASE_URL}/`)
+}
+
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig & { meta?: ApiRequestMeta }) => {
     const correlationId = crypto.randomUUID()
@@ -102,6 +126,12 @@ api.interceptors.request.use(
     const roleContext = config.meta?.roleContext
     if (roleContext && ACADEMICS_URL.test(config.url ?? '')) {
       config.headers.set('X-Role-Context', roleContext)
+    }
+
+    if (!isApiRequest(config)) {
+      config.headers.delete('Authorization')
+      config.headers.delete('X-Tenant-Id')
+      return config
     }
 
     try {
@@ -210,13 +240,28 @@ export async function apiDelete<T>(
   return unwrapResponse<T>(response.data)
 }
 
+const API_IMAGE_PATH = /^\/(?:(?:users|staff)\/[A-Za-z0-9_-]+\/photo|schools\/[A-Za-z0-9_-]+\/logo)(?:\?[^#\\]*)?$/
+
+/**
+ * The paths the API serves images at, as its responses carry them:
+ * `/users/{id}/photo`, `/staff/{staffId}/photo`, `/schools/{schoolId}/logo`,
+ * with an optional query (`?v=…&size=96`). The id is one plain segment, so
+ * `..`, `%2e%2e`, an encoded slash or a backslash never matches.
+ */
+export function isApiImagePath(path: unknown): path is string {
+  return typeof path === 'string' && API_IMAGE_PATH.test(path)
+}
+
 // Re-export axios types consumers may need
 /**
  * An image the API serves behind sign-in (a school logo, a person's photo):
  * an <img src> cannot send the token, so it is read as a blob. `Accept` must
  * name an image type, or the gateway sends the body as base64 text (#1628).
+ * Only the API's own image paths are read; anything else is refused before a
+ * request is made, so the token is never sent with it.
  */
 export async function apiGetImage(path: string): Promise<Blob> {
+  if (!isApiImagePath(path)) throw new Error('Not an API image path')
   const response = await api.get<Blob>(path, { responseType: 'blob', headers: { Accept: 'image/*' } })
   return response.data
 }
