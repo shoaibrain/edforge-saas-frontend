@@ -118,14 +118,22 @@
       "note": "Opens the account menu (desktop popover, phone sheet) before the capture. The design rows Appearance, Contrast and Language as one-line settings are not built yet."
     },
     "shell-search-search": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/shell/search/search.html",
+      "route": "/home",
+      "persona": "principal",
+      "state": "before-typing",
+      "size": "one",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
-      "note": "There is no global search (the dock search circle, the desktop panel under the command key) in the React app yet."
+      "open": {
+        "role": "button",
+        "name": "^Search"
+      },
+      "note": "Opens search before the capture (the desktop bar's field, the dock's search circle on iPad and phone), in its before-typing state. Typed, picked and no-results are captured by typing; Today behind it is FS-18's."
     },
     "shell-schools-switcher": {
       "status": "partial",
