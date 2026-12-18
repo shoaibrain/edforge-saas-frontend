@@ -129,7 +129,7 @@ function flattenCoursePages(
   data: InfiniteData<CourseListResponseDto> | undefined
 ): CourseResponseDto[] {
   if (!data) return []
-  return data.pages.flatMap((page) => page.items)
+  return data.pages.flatMap((page) => page?.items ?? []).filter((c): c is CourseResponseDto => c != null)
 }
 
 /**
@@ -139,7 +139,7 @@ function getCourseTotalFromPages(
   data: InfiniteData<CourseListResponseDto> | undefined
 ): number | undefined {
   if (!data || data.pages.length === 0) return undefined
-  return data.pages[0].total
+  return data.pages[0]?.total
 }
 
 // ============================================================================
