@@ -116,6 +116,14 @@ describe('Classes (AC-07) over the review school', () => {
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
 
+  it('empty on a phone: the empty block alone, without the column shape', async () => {
+    setPhone()
+    scenario('empty')
+    renderPage()
+    expect(await screen.findByText('No classes yet')).toBeInTheDocument()
+    expect(screen.queryByText('Class teacher')).not.toBeInTheDocument()
+  })
+
   it('loading: shows the loading list and no table', async () => {
     scenario('loading')
     renderPage()

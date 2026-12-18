@@ -2724,26 +2724,6 @@
       "note": "Release slice: the list as the vice-principal sees it on the review school.",
       "school": "review"
     },
-    "academics-classes-list--as-teacher": {
-      "status": "mapped",
-      "design": "screens/academics/classes/list.html",
-      "route": "/academics/classrooms",
-      "persona": "teacher",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "state": "default",
-      "size": "few",
-      "note": "Release slice: the list as the teacher sees it on the review school.",
-      "school": "review"
-    },
     "academics-classes-list--as-counselor": {
       "status": "mapped",
       "design": "screens/academics/classes/list.html",
