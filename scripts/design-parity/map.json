@@ -513,7 +513,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P5",
+      "route": "/people/",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/' -> routes/overview.tsx Overview -> StaffRoomBand, WhoIsInPanel (not on phone), WeekLeavePanel, TeamsPanel, PeopleSetUp (components/overview/StaffRoom.tsx)",
+      "note": "Live page today; restyled in P5. Cover names wait on A5."
     },
     "people-staff-staff-directory": {
       "status": "not built yet",
@@ -522,7 +526,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P3",
+      "route": "/people/staff",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx: phone -> routes/phone/PhoneStaff.tsx; else DesktopStaff -> StaffBand, StaffList, StaffQuickLook, GiveLoginDialog",
+      "note": "Live page today; P3 moves it to the FS-13 table and deletes PhoneStaff and StaffBand. Last seen and on-now strip are P3b (needs presence, A3)."
     },
     "people-staff-staff-profile": {
       "status": "not built yet",
@@ -531,7 +539,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P4",
+      "route": "/people/staff/$staffId",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/$staffId' -> routes/staff/detail.tsx: phone -> tab overview PhonePerson, access PhoneSignIn, else PhonePersonRecord; desktop -> ProfileSummary + LeaveManagement + CredentialsSection by tab",
+      "note": "Live page today; P4 folds the phone forks into one component."
     },
     "people-staff-add-staff": {
       "status": "not built yet",
@@ -540,7 +552,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P9",
+      "route": "/people/staff/new",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/new' -> routes/staff/new.tsx -> components/add-staff/StaffFormPage.tsx (mode create); edit: '/staff/$staffId/edit' -> routes/staff/edit.tsx -> StaffFormPage (mode edit)",
+      "note": "Live page today; P9 adds the guided steps and the ID card (SchoolPaper)."
     },
     "people-staff-give-login": {
       "status": "not built yet",
@@ -549,7 +565,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P10",
+      "route": "/people/staff",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx GiveLoginDialog (components/staff) opened from routes/staff.tsx (row action), routes/staff/detail.tsx, StaffFormPage (edit), phone PhoneStaff, PhonePerson, PhoneSignIn",
+      "note": "A dialog today with five openers; P10 makes it one panel (sheet on phone). Needs the panel open before capture."
     },
     "people-leave-leave-board": {
       "status": "not built yet",
@@ -558,7 +578,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P6",
+      "route": "/people/leave",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx: phone -> PhoneLeave (or PhoneRecordLeave when ?rec); else DesktopLeave -> DayStrip, LeaveList, LeaveQuickLook / RecordLeave panel",
+      "note": "Live page today; P6 makes the month board with BS dates and closed days."
     },
     "people-leave-decide-leave": {
       "status": "not built yet",
@@ -567,7 +591,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P6",
+      "route": "/people/leave?sel=<leaveId>",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?sel -> desktop LeaveQuickLook actions; phone PhoneLeave -> routes/phone/LeaveDecisionSheet.tsx (also from PhonePersonRecord)",
+      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2."
     },
     "people-leave-record-leave": {
       "status": "not built yet",
@@ -576,7 +604,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P7",
+      "route": "/people/leave?rec=1",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?rec -> desktop RecordLeave (components/leave, admins only); phone PhoneRecordLeave; profile LeaveManagement -> CreateLeaveModal",
+      "note": "Three copies today; P7 keeps components/leave/RecordLeave.tsx and deletes the other two."
     },
     "people-leave-my-leave": {
       "status": "not built yet",
@@ -585,7 +617,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P8",
+      "trace": "No route. Planned under the account menu (R-28, FS-9), not a /people place.",
+      "note": "Missing; needs self-service leave (A2). Personas include staff without staff:view; check the gate when the route is placed."
     },
     "people-leave-ask-for-leave": {
       "status": "not built yet",
@@ -594,7 +629,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P8",
+      "trace": "No route. Planned as a task from My leave, Today and search (FS-8 task frame, FS-17).",
+      "note": "Missing; needs A2."
     },
     "people-attendance-staff-attendance-day": {
       "status": "not built yet",
@@ -603,7 +641,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P11",
+      "route": "/people/attendance?mode=mark",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop mode=mark -> DesktopAttendance; phone -> PhoneAttendance",
+      "note": "Live page today, only while the school has staff attendance on; P11 replaces the P/L/A letters with faces and a tray (FS-16)."
     },
     "people-attendance-attendance-month": {
       "status": "not built yet",
@@ -612,7 +654,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P12",
+      "route": "/people/attendance",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop (no mode) -> PortraitAttendance frame=desktop; phone portrait -> PortraitAttendance (lib/people/month.ts)",
+      "note": "Partly there today; P12 puts the month strips on the FS-13 grid."
     },
     "people-residence-residence-overview": {
       "status": "not built yet",
@@ -621,7 +667,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P13",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-rooms-and-beds": {
       "status": "not built yet",
@@ -630,7 +679,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P14",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-allocate-bed": {
       "status": "not built yet",
@@ -639,7 +691,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P15",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-warden-roll-call": {
       "status": "not built yet",
@@ -648,7 +703,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P16",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-out-passes": {
       "status": "not built yet",
@@ -657,7 +715,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED), live for the test school since batch 3."
     },
     "people-residence-parent-care": {
       "status": "not built yet",
@@ -666,7 +727,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17a",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Out of V1 (caretaker handover)."
     },
     "people-residence-caretaker-pickup": {
       "status": "not built yet",
@@ -675,7 +739,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17b",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-care-week": {
       "status": "not built yet",
@@ -684,7 +751,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17c",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-student-room": {
       "status": "not built yet",
@@ -693,7 +763,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17d",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route."
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -702,7 +775,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17e",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-incidents": {
       "status": "not built yet",
@@ -711,7 +787,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17f",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-residence-visitors": {
       "status": "not built yet",
@@ -720,7 +799,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P17f",
+      "trace": "No route; the People router has no care area yet.",
+      "note": "Missing; behind acadResidential (409 RESIDENTIAL_DISABLED). Residency only in V1; daycare, after-school, caretaker handover, sick bay, incidents and visitors have no V1 endpoint."
     },
     "people-transport-transport-overview": {
       "status": "not built yet",
@@ -729,7 +811,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P18",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-route-detail": {
       "status": "not built yet",
@@ -738,7 +823,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P19",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-add-route": {
       "status": "not built yet",
@@ -747,7 +835,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P19",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-helper-trip": {
       "status": "not built yet",
@@ -756,7 +847,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P20",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-driver-trip": {
       "status": "not built yet",
@@ -765,7 +859,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P20a",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-parent-bus": {
       "status": "not built yet",
@@ -774,7 +871,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P21",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -783,7 +883,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P21a",
+      "trace": "No route.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. No V1 endpoint."
     },
     "people-transport-gate-boarding": {
       "status": "not built yet",
@@ -792,7 +895,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22a",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-vehicles": {
       "status": "not built yet",
@@ -801,7 +907,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22b",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "people-transport-go-home": {
       "status": "not built yet",
@@ -810,7 +919,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22c",
+      "trace": "No route.",
+      "note": "Missing; teacher persona. No V1 endpoint for handovers."
     },
     "people-transport-transport-rules": {
       "status": "not built yet",
@@ -819,7 +931,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "task": "P22d",
+      "trace": "No route; the People router has no transport area yet.",
+      "note": "Missing; behind acadTransport (409 TRANSPORT_DISABLED) and acadBusTracking (404 BUS_TRACKING_DISABLED) for live trips."
     },
     "finance-overview-home": {
       "status": "not built yet",
