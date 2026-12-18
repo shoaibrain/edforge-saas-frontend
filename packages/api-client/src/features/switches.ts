@@ -9,12 +9,15 @@
  * predates the switches, and for any key it leaves out.
  */
 import type { QueryClient } from '@tanstack/react-query'
+import { storageOwner, type StorageOwner } from '@edforge/config/user-storage'
 import { apiGet } from '../index'
 import { isFeatureKey, type FeatureKey } from './keys'
 
 export type FeatureSwitches = Partial<Record<FeatureKey, boolean>>
 
-export const featureSwitchesKey = ['tenant', 'my', 'featureSwitches'] as const
+/** One answer per tenant and person, so a sign-in as someone else on this device never reads the last one's. */
+export const featureSwitchesKey = (who: StorageOwner | null = storageOwner()) =>
+  ['tenant', who?.tenantId ?? null, who?.userId ?? null, 'featureSwitches'] as const
 
 const NONE: FeatureSwitches = Object.freeze({})
 
@@ -36,7 +39,13 @@ interface BuildEnv {
   PUBLIC_FEATURE_SWITCHES?: unknown
 }
 
-export function buildTimeSwitches(env: BuildEnv = import.meta.env): FeatureSwitches | null {
+// Rsbuild replaces only a literal `import.meta.env.NAME` at build time, so each is read by name here.
+const BUILD_ENV = (): BuildEnv => ({
+  DEV: import.meta.env.DEV,
+  PUBLIC_FEATURE_SWITCHES: import.meta.env.DEV ? import.meta.env.PUBLIC_FEATURE_SWITCHES : undefined,
+})
+
+export function buildTimeSwitches(env: BuildEnv = BUILD_ENV()): FeatureSwitches | null {
   if (!env.DEV || typeof env.PUBLIC_FEATURE_SWITCHES !== 'string') return null
   const on: FeatureSwitches = {}
   for (const part of env.PUBLIC_FEATURE_SWITCHES.split(',')) {
@@ -57,8 +66,8 @@ export async function fetchFeatureSwitches(): Promise<FeatureSwitches> {
   return readSwitches(settings?.featureSwitches)
 }
 
-export const featureSwitchesQuery = () => ({
-  queryKey: featureSwitchesKey,
+export const featureSwitchesQuery = (who: StorageOwner | null = storageOwner()) => ({
+  queryKey: featureSwitchesKey(who),
   queryFn: fetchFeatureSwitches,
   staleTime: 5 * 60 * 1000,
   retry: false,

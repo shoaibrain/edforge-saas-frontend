@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { setStorageOwnerSource, type StorageOwner } from '@edforge/config/user-storage'
 
 vi.mock('../index', () => ({ apiGet: vi.fn() }))
 
@@ -17,18 +18,25 @@ import {
   withFeatures,
   type FeatureKey,
 } from '../features'
+import switchesSource from '../features/switches.ts?raw'
 
 const apiGetMock = apiGet as unknown as ReturnType<typeof vi.fn>
 
 let client: QueryClient
+let owner: StorageOwner | null
 const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children)
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.unstubAllEnvs()
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  owner = { tenantId: 'tenant-a', userId: 'user-1' }
+  setStorageOwnerSource(() => owner)
 })
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  setStorageOwnerSource(() => null)
+})
 
 const answer = (featureSwitches: unknown) => apiGetMock.mockResolvedValue({ regional: {}, featureSwitches })
 
@@ -39,7 +47,22 @@ describe('useFeature', () => {
     await waitFor(() => expect(result.current[0]).toBe(true))
     expect(apiGetMock).toHaveBeenCalledTimes(1)
     expect(apiGetMock).toHaveBeenCalledWith('/tenants/my/settings', { include: 'switches' }, { meta: { gracefulDegradation: true } })
-    expect(client.getQueryData(featureSwitchesKey)).toEqual({ acadLibrary: true })
+    expect(client.getQueryData(['tenant', 'tenant-a', 'user-1', 'featureSwitches'])).toEqual({ acadLibrary: true })
+  })
+
+  it('keeps one answer per tenant and person', async () => {
+    expect(featureSwitchesKey()).toEqual(['tenant', 'tenant-a', 'user-1', 'featureSwitches'])
+    answer({ acadLibrary: true })
+    const { result, rerender } = renderHook(() => useFeature('acadLibrary'), { wrapper })
+    await waitFor(() => expect(result.current).toBe(true))
+
+    owner = { tenantId: 'tenant-b', userId: 'user-2' }
+    answer({ acadLibrary: false })
+    rerender()
+    expect(result.current).toBe(false)
+    await waitFor(() => expect(client.getQueryData(featureSwitchesKey())).toEqual({ acadLibrary: false }))
+    expect(apiGetMock).toHaveBeenCalledTimes(2)
+    expect(client.getQueryData(['tenant', 'tenant-a', 'user-1', 'featureSwitches'])).toEqual({ acadLibrary: true })
   })
 
   it('is dark while the answer loads', () => {
@@ -75,7 +98,7 @@ describe('useFeature', () => {
   it('drops keys it does not know', async () => {
     answer({ acadLibrary: true, somethingElse: true })
     renderHook(() => useFeature('acadLibrary'), { wrapper })
-    await waitFor(() => expect(client.getQueryData(featureSwitchesKey)).toEqual({ acadLibrary: true }))
+    await waitFor(() => expect(client.getQueryData(featureSwitchesKey())).toEqual({ acadLibrary: true }))
   })
 })
 
@@ -112,6 +135,13 @@ describe('build-time switches', () => {
     expect(buildTimeSwitches({ DEV: false, PUBLIC_FEATURE_SWITCHES: 'acadLibrary' })).toBeNull()
     expect(buildTimeSwitches({ DEV: true })).toBeNull()
     expect(buildTimeSwitches({ DEV: true, PUBLIC_FEATURE_SWITCHES: 'acadLibrary' })).toEqual({ acadLibrary: true })
+  })
+
+  it('are read as literal import.meta.env properties, the only form Rsbuild replaces at build time', () => {
+    const source = switchesSource
+    expect(source).toContain('import.meta.env.PUBLIC_FEATURE_SWITCHES')
+    expect(source).toContain('import.meta.env.DEV')
+    expect(source).not.toMatch(/import\.meta\.env(?![.\w])/)
   })
 })
 
