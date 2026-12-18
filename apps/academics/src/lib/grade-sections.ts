@@ -52,8 +52,6 @@ export interface ClassroomRow {
   meetsToday: boolean
   /** Due to take attendance today: it meets, and the server's register policy expects it. */
   due: boolean
-  /** Meets on another day of the week. */
-  meetsLater: boolean
   /** Keeps the school's daily register. */
   register: boolean
   /** The person teaches it. */
@@ -93,7 +91,6 @@ export interface GradeSection {
   present?: number
   meetsToday: boolean
   due: boolean
-  meetsLater: boolean
   today: DayState
 }
 
@@ -212,7 +209,6 @@ export function gradeSections(
       ...(holder?.present !== undefined && { present: holder.present }),
       meetsToday: rows.some((r) => r.meetsToday),
       due,
-      meetsLater: rows.some((r) => r.meetsLater),
       today: sectionDay(rows, recorded, due, mode),
     })
   }
