@@ -165,7 +165,7 @@ export function LeaveMonth({ rows, weeks, today, decides, waiting, waitingTotal,
                                 onClick={() => onOpen(r)}
                                 aria-label={`${r.leave.staffName}, ${typeWord(r)}${asks ? `, ${t('leaveBoard.state.wait')}` : ''}`}
                                 className={cn(
-                                  'block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs',
+                                  'block min-h-6 w-full truncate rounded-md px-1.5 py-1 text-left text-xs',
                                   focusRing,
                                   selectedId === r.leave.leaveId
                                     ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
