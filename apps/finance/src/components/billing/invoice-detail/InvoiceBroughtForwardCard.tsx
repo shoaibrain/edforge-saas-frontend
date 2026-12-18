@@ -46,15 +46,15 @@ export function InvoiceBroughtForwardCard({ invoice, settings, format }: Invoice
       </div>
       <div className={row}>
         <span className="text-[rgb(var(--text-secondary))]">{t('invoiceDetail.broughtForward.thisInvoice')}</span>
-        <span className="font-mono text-xs tabular-nums">{format(invoice.grandTotal)}</span>
+        <span className="text-xs tabular-nums">{format(invoice.grandTotal)}</span>
       </div>
       <div className={row}>
         <span className="text-[rgb(var(--text-secondary))]">{t('invoiceDetail.broughtForward.balance')}</span>
-        <span className="font-mono text-xs tabular-nums">{format(broughtForward)}</span>
+        <span className="text-xs tabular-nums">{format(broughtForward)}</span>
       </div>
       <div className={`${row} border-t border-[rgb(var(--border-primary))] font-semibold text-[rgb(var(--text-primary))]`}>
         <span>{t('invoiceDetail.broughtForward.totalDue')}</span>
-        <span className="font-mono tabular-nums" data-testid="invoice-total-due-at-issue">
+        <span className="tabular-nums" data-testid="invoice-total-due-at-issue">
           {format(totalAtIssue)}
         </span>
       </div>

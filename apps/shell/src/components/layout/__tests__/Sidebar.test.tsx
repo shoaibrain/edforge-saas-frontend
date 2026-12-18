@@ -81,7 +81,7 @@ describe('the persona places', () => {
 
   it("accountant: Finance's own places, its other pages, then Calendar and Settings", () => {
     const side = sidebar('/finance/invoices/inv-1', at('Accountant'))
-    expect(places(side)).toEqual(['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings'])
+    expect(places(side)).toEqual(['Today', 'Payments', 'Invoices', 'Accounts', 'Payment plans', 'Fee setup', 'Calendar', 'Settings'])
     expect(lit(side)).toEqual(['Invoices'])
   })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import en from '../../../../../packages/i18n/src/locales/en/payments.json'
 import ne from '../../../../../packages/i18n/src/locales/ne/payments.json'
-import { daysPastDue, invoiceWord, lateWord, methodName, paymentWord } from '../finance-words'
+import { daysPastDue, invoiceWord, lateWord, methodName, paymentWord, planWord, receiptWord, refundWord } from '../finance-words'
 
 const lookup = (bundle: unknown, key: string): unknown =>
   key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], bundle)
@@ -50,6 +50,32 @@ describe('finance words', () => {
     expect(paymentWord({ status: 'cancelled', gateway: 'cheque', clearance: 'bounced' }, t)).toMatchObject({ label: 'Cheque bounced', tone: 'danger' })
     expect(paymentWord({ status: 'cancelled', gateway: 'cash' }, t)).toMatchObject({ label: 'Voided' })
     expect(paymentWord({ status: 'partially_refunded', gateway: 'esewa' }, t)).toMatchObject({ label: 'Part refunded' })
+  })
+
+  it('reads refunds as neutral, not a warning', () => {
+    expect(paymentWord({ status: 'refunded', gateway: 'cash' }, t)).toMatchObject({ tone: 'neutral', chip: true })
+    expect(paymentWord({ status: 'partially_refunded', gateway: 'cash' }, t)).toMatchObject({ tone: 'neutral', chip: true })
+  })
+
+  it('always gives a receipt record a word, Paid when nothing happened to it', () => {
+    expect(receiptWord({ status: 'completed', gateway: 'cash' }, t)).toEqual({ tone: 'success', label: 'Paid', chip: true })
+    expect(receiptWord({ status: 'cancelled', gateway: 'cash' }, t)).toMatchObject({ label: 'Voided', tone: 'neutral' })
+    expect(receiptWord({ status: 'completed', gateway: 'cheque', clearance: 'bounced' }, t)).toMatchObject({ label: 'Cheque bounced', tone: 'danger' })
+  })
+
+  it('makes a done refund a plain word and a waiting or failed one a chip', () => {
+    expect(refundWord('completed', t)).toEqual({ tone: 'neutral', label: 'Refunded', chip: false })
+    expect(refundWord('pending', t)).toEqual({ tone: 'warning', label: 'Waiting', chip: true })
+    expect(refundWord('failed', t)).toMatchObject({ tone: 'danger', chip: true })
+  })
+
+  it('keeps a payment plan plain unless it was cancelled', () => {
+    expect(planWord('active', t)).toEqual({ tone: 'neutral', label: 'Active', chip: false })
+    expect(planWord('expired', t)).toMatchObject({ label: 'Ended', chip: false })
+    expect(planWord('superseded', t)).toMatchObject({ label: 'Replaced', chip: false })
+    expect(planWord('draft', t)).toMatchObject({ label: 'Draft', chip: false })
+    expect(planWord('cancelled', t)).toEqual({ tone: 'neutral', label: 'Cancelled', chip: true })
+    expect(planWord('something_new', t)).toMatchObject({ label: 'something_new', chip: false })
   })
 
   it('has every word in Nepali too', () => {

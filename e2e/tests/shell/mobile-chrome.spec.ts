@@ -153,7 +153,19 @@ test.describe('Phone chrome — accountant', () => {
 test.describe('Phone chrome — parent', () => {
   test.use({ role: 'Parent' })
 
-  test('overflow goes behind More, so Fee Payments stays reachable @phone', async ({ page }) => {
+  // Kit `PLACES.parent`: a family's places fit the dock, so Fees is one tap and there is no More.
+  test('Fees is a place in the dock, with no More @phone', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'phone-landscape', 'held sideways the family keeps the top tab row')
+    await page.goto('/home')
+    const fees = tabBar(page).getByRole('link', { name: /^Fees/ })
+    await expect(fees).toBeVisible()
+    await expect(tabBar(page).getByRole('button', { name: 'More' })).toHaveCount(0)
+    await fees.click()
+    await expect(page).toHaveURL(/\/parent-portal\/fees/)
+  })
+
+  test('held sideways, overflow goes behind More, so Fee Payments stays reachable @phone', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone-landscape', 'upright the family has the dock')
     await page.goto('/home')
     await tabBar(page).getByRole('button', { name: 'More' }).click()
     const sheet = page.getByRole('dialog', { name: 'More' })
