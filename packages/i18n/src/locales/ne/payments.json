@@ -2085,6 +2085,17 @@
       "twice": "दुई पटक तिरेको?",
       "refunded": "आंशिक फिर्ता",
       "voided": "रद्द"
+    },
+    "counterOpen": {
+      "title": "काउन्टर खुला छ",
+      "today": "आज · {{date}}",
+      "noneYet": "आज अहिलेसम्म भुक्तानी छैन।",
+      "expectedCount_one": "एक परिवारले आउने भनेको छ।",
+      "expectedCount_other": "{{count}} परिवारले आउने भनेका छन्।",
+      "find": "विद्यार्थी वा परिवार खोज्नुहोस्",
+      "expected": "आज अपेक्षित",
+      "promised": "आज {{amount}} भनेका",
+      "take": "लिनुहोस् {{amount}}"
     }
   },
   "bill": {

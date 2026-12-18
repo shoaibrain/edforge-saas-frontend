@@ -2085,6 +2085,17 @@
       "twice": "Paid twice?",
       "refunded": "Part refunded",
       "voided": "Voided"
+    },
+    "counterOpen": {
+      "title": "The counter is open",
+      "today": "Today · {{date}}",
+      "noneYet": "No payments yet today.",
+      "expectedCount_one": "One family said they would come in.",
+      "expectedCount_other": "{{count}} families said they would come in.",
+      "find": "Find a student or a family",
+      "expected": "Expected today",
+      "promised": "Promised {{amount}} today",
+      "take": "Take {{amount}}"
     }
   },
   "bill": {

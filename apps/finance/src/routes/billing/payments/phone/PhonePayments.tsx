@@ -65,6 +65,7 @@ import { buildPaymentsView, paymentTwins } from '../../../../components/billing/
 import { paymentFlagWords, paymentsListSpec, timeOf } from '../../../../components/billing/payments-month/payments-list-spec'
 import { PaymentLine } from '../../../../components/billing/payments-month/PaymentLine'
 import { PhoneMonthPicker } from '../../../../components/shared/PhoneMonthPicker'
+import { CounterOpen } from '../../../../components/billing/payments-month/CounterOpen'
 import { TakePaymentLink } from '../../../../components/shared/TakePaymentLink'
 
 const PAGE = 25
@@ -217,6 +218,8 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
   )
 
   const listState = paymentsQuery.isError ? 'error' : paymentsQuery.isLoading || !settingsReady ? 'loading' : rows.length === 0 ? 'empty' : 'ready'
+  // No payment has come in yet: the counter's first look (payments.html `empty`).
+  const counterOpen = listState === 'empty' && all.length === 0
   const month = (
     <span className="flex flex-col items-start">
       {months.length > 0 && (
@@ -275,23 +278,27 @@ export function PhonePayments({ schoolId, search }: { schoolId: string; search: 
         title={t('paymentsList.title')}
         back={{ label: k('back'), href: '/finance', onPress: () => void navigate({ to: '/' }) }}
         trailing={<TakePaymentLink label={t('overviewPage.takePayment')} />}
-        subtitle={portrait ? undefined : month}
+        subtitle={counterOpen ? t('paymentsMonth.counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) }) : portrait ? undefined : month}
         accessory={
-          <ListToolbar
-            listName={listName}
-            search={search.q ?? ''}
-            onSearch={(q) => set({ q: q || undefined, sel: undefined })}
-            chips={filters.chips}
-            onRemoveChip={filters.remove}
-            onOpenFilters={filters.openSheet}
-          />
+          counterOpen ? undefined : (
+            <ListToolbar
+              listName={listName}
+              search={search.q ?? ''}
+              onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+              chips={filters.chips}
+              onRemoveChip={filters.remove}
+              onOpenFilters={filters.openSheet}
+            />
+          )
         }
         state={yearsQuery.isError ? 'error' : 'ready'}
         errorTitle={k('yearsFailed')}
         onRetry={() => void yearsQuery.refetch()}
       >
-        {portrait && counted}
-        {listState === 'empty' && narrowed ? (
+        {portrait && !counterOpen && counted}
+        {counterOpen ? (
+          <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
+        ) : listState === 'empty' && narrowed ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, method: undefined, flag: undefined, sel: undefined })} />
         ) : listState === 'ready' ? (
           <>

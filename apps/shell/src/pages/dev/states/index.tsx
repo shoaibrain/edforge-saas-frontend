@@ -7,7 +7,7 @@
  * `/dev/states?screen=students|payments&state=empty|filtered|loading|error|no-access`.
  */
 import { useEffect, useState } from 'react'
-import { RefreshCw, Upload, Users, Wallet } from 'lucide-react'
+import { RefreshCw, Upload, Users } from 'lucide-react'
 import {
   Button,
   EmptyLine,
@@ -154,14 +154,9 @@ export default function StatesDevPage() {
         />
       </EmptyListShape>
     ) : (
-      <div data-surface="" className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
-        <EmptyState
-          icon={<Wallet />}
-          title={L('No payments yet today', 'आज अहिलेसम्म भुक्तानी छैन')}
-          description={L('Three families said they would come in.', 'तीन परिवारले आउने भनेका छन्।')}
-          action={<Button>{L('Take a payment', 'भुक्तानी लिनुहोस्')}</Button>}
-        />
-      </div>
+      <p className="m-0 text-[rgb(var(--text-secondary))]">
+        Payments draws its empty state on the real route: open /finance/payments with no payments (CounterOpen).
+      </p>
     )
   })()
 
