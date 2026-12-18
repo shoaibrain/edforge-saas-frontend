@@ -1,5 +1,5 @@
 /**
- * Invoice-detail header: mono invoice number + status chip, student meta
+ * Invoice-detail header: invoice number + its state word, student meta
  * row, and STATE-AWARE actions —
  *   draft:                     [Issue PRIMARY] [Invoice PDF] ⋯(Cancel draft)
  *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Adjust charge, Apply a credit note, Cancel invoice)
@@ -16,7 +16,9 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
 import { personPicture } from '@edforge/ui/avatar'
-import { FinanceStatusChip, ActionsMenu, type ActionsMenuItem } from '../../shared'
+import { ActionsMenu, FinanceWordMark, type ActionsMenuItem } from '../../shared'
+import { invoiceWord } from '../../../lib/finance-words'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { isPayable } from './invoice-detail-utils'
 
 export interface InvoiceDetailHeaderProps {
@@ -47,6 +49,7 @@ export function InvoiceDetailHeader({
   const { t } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
   const payable = isPayable(invoice.status)
+  const today = useSchoolToday()
 
   const menuItems: ActionsMenuItem[] = []
   if (invoice.status === 'draft') {
@@ -83,14 +86,14 @@ export function InvoiceDetailHeader({
     <div className="flex flex-wrap items-start gap-4">
       <div className="min-w-64 flex-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
+          <h1 className="title-1 text-[rgb(var(--text-primary))]">
             {invoice.invoiceNumber || (
               <>
                 {t('invoiceDetail.invoice')} <UuidBadge value={invoice.id} />
               </>
             )}
           </h1>
-          <FinanceStatusChip status={invoice.status} />
+          <FinanceWordMark record word={invoiceWord(invoice, today, t)} />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {invoice.studentName && (

@@ -1,7 +1,7 @@
 /**
  * Payment-history card: one row per recorded payment with a receipt link
  * (carrying the invoice id so the receipt page can link back), gateway +
- * dual-date sub-line, optional note, and the mint amount. Empty state
+ * dual-date sub-line, optional note, and the amount. Empty state
  * offers recording the first payment when the invoice is payable.
  */
 
@@ -83,7 +83,7 @@ export function InvoicePaymentsCard({
                       to="/payments/$paymentId/receipt"
                       params={{ paymentId: payment.id }}
                       search={{ invoiceId: invoice.id }}
-                      className="font-mono text-sm font-semibold text-[rgb(var(--text-primary))] hover:text-[rgb(var(--state-success-fg))] hover:underline underline-offset-4"
+                      className="text-sm font-semibold text-[rgb(var(--text-primary))] hover:text-[rgb(var(--state-success-fg))] hover:underline underline-offset-4"
                     >
                       {payment.receiptNumber}
                     </Link>
@@ -106,7 +106,7 @@ export function InvoicePaymentsCard({
                   )}
                 </div>
                 <span className="text-right">
-                  <span className="block whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
+                  <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
                     + {format(applied)}
                   </span>
                   {partOfLarger && (

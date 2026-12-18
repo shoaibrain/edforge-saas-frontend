@@ -42,7 +42,12 @@ export interface SchoolShiftInfo {
   gradeLevels?: string[]
 }
 
-export function useExamsContext() {
+/**
+ * `list`: the Exams list, which shows exams and their grades only: it reads
+ * no exam pattern, terms, enrolment counts or grading policy (the forms and
+ * the exam page do).
+ */
+export function useExamsContext({ list = false }: { list?: boolean } = {}) {
   const schoolId = useActiveSchoolId() || ''
   const { i18n } = useTranslation()
   const lang: 'en' | 'ne' = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -51,15 +56,15 @@ export function useExamsContext() {
   const year = yearQuery.data
   const academicYearId = year?.yearId ?? ''
   const yearLabel = useYearLabel()(year)
-  const periods = useGradingPeriods(schoolId, academicYearId, !!academicYearId)
+  const periods = useGradingPeriods(schoolId, academicYearId, !list && !!academicYearId)
   const terms = useMemo(() => toTerms(periods.data), [periods.data])
   const perms = useExamPermissions(schoolId)
-  const pattern = useExamPattern(schoolId, !!schoolId && perms.view)
+  const pattern = useExamPattern(schoolId, !list && !!schoolId && perms.view)
   const profile = useSchoolProfile(schoolId || null)
-  const enrollmentSummary = useEnrollmentSummary({ schoolId, yearId: academicYearId, enabled: !!schoolId && !!academicYearId && perms.view })
+  const enrollmentSummary = useEnrollmentSummary({ schoolId, yearId: academicYearId, enabled: !list && !!schoolId && !!academicYearId && perms.view })
   const enabledGrades = profile.data?.enabledGradeLevels as string[] | undefined
   const gradeChoices = useMemo(() => examGradeChoices(enabledGrades), [enabledGrades])
-  const policy = useDefaultGradingPolicy(schoolId, !!schoolId && perms.view)
+  const policy = useDefaultGradingPolicy(schoolId, !list && !!schoolId && perms.view)
   const gradeLabel = useMemo(() => {
     const map = new Map(gradeChoices.map((g) => [g.value, g.label]))
     return (code: string) => map.get(code) ?? code

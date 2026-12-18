@@ -38,14 +38,15 @@ vi.mock('@edforge/abac', async () => {
     useAcadFlag: () => who.flags,
     ABACContext: createContext({
       get user() {
-        return { globalRole: 'User', assignments: { [SCHOOL]: who.role }, schoolRoles: { [SCHOOL]: [who.role] } }
+        return { id: 'user-1', globalRole: 'User', assignments: { [SCHOOL]: who.role }, schoolRoles: { [SCHOOL]: [who.role] } }
       },
       isFullAccess: false,
     }),
   }
 })
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/config/school-context-channel', () => ({
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
@@ -99,6 +100,13 @@ describe('Classes (AC-07) over the review school', () => {
     expect(screen.queryByRole('tab', { name: /Gradebook|Attendance/ })).not.toBeInTheDocument()
   })
 
+  it("default: the term's line under the title, as the approved screen", async () => {
+    scenario('default')
+    renderPage()
+    await screen.findByRole('grid', { name: 'Classes' })
+    expect(await screen.findByText('Second term')).toBeInTheDocument()
+  })
+
   it('empty: the columns stay and the page offers to add grades and sections', async () => {
     scenario('empty')
     renderPage()
@@ -140,9 +148,16 @@ describe('Classes (AC-07) over the review school', () => {
     Object.assign(who, { role: 'Accountant', lead: false, view: false })
     renderPage()
     expect(screen.getByText('Classes are for teaching staff')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     await new Promise((r) => setTimeout(r, 50))
     expect(asked).toEqual([])
+  })
+
+  it("a lead's table never reads the signed-in user's staff link (request budget)", async () => {
+    scenario('default')
+    renderPage()
+    await screen.findByRole('grid', { name: 'Classes' })
+    expect(asked.filter((p) => /^\/users\/[^/]+$/.test(p.replace(/^\/api/, '')))).toEqual([])
   })
 
   it('counselor: no attendance column and no Remind', async () => {

@@ -7,22 +7,25 @@ import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/role
 import { mockAcademicsApi } from '../../fixtures/academics'
 import { EXAM_IDS, mockExamsApi } from '../../fixtures/exams'
 
-test.describe('Exams wave 4 — TenantAdmin', () => {
-  test('list: band, term strip, flags and the quick look @smoke', async ({ page }) => {
+test.describe('Exams (AC-11) — TenantAdmin', () => {
+  test('list: the year by stage, the next exam, presets and the quick look @smoke', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/exams')
-    const band = page.getByRole('region', { name: 'Exams this year' })
-    await expect(band).toBeVisible()
-    await expect(page.getByRole('radiogroup', { name: 'Terms' })).toBeVisible()
-    await expect(band.getByRole('button', { name: /ends today/ })).toBeVisible()
-    await band.getByRole('button', { name: /results failed/ }).click()
-    await expect(page.getByText('Showing exams whose results failed to build')).toBeVisible()
-    await expect(page.getByRole('row', { name: /Second Terminal Exam/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Exams' })).toBeVisible()
+    // AC-11: one table whose presets are the stages, the next exam above it for a lead.
+    await expect(page.getByRole('button', { name: /^All\s*7$/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: /Send-up Exam starts in \d+ days?/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Plan an exam' }).first()).toBeVisible()
+    await page.getByRole('button', { name: /^Published\s*1$/ }).click()
+    await expect(page).toHaveURL(/stage=published/)
+    await expect(page.getByRole('row', { name: /First Terminal Exam/ })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Mid-term Exam/ })).toHaveCount(0)
+    await page.getByRole('button', { name: /^All\s*7$/ }).click()
     await page.getByRole('row', { name: /Second Terminal Exam/ }).click()
-    const ql = page.getByRole('complementary', { name: /quick look/i })
-    await expect(ql.getByRole('button', { name: 'Fix and try again' })).toBeVisible()
+    const ql = page.getByRole('complementary')
+    await expect(ql.getByRole('link', { name: /Open exam/ })).toBeVisible()
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
 
@@ -105,7 +108,7 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
   })
 })
 
-test.describe('Exams wave 4 — Principal before B1', () => {
+test.describe('Exams (AC-11) — Principal before B1', () => {
   test.use({ role: 'Principal' })
 
   test('is refused with plain words and no exam controls', async ({ page }) => {
@@ -113,7 +116,7 @@ test.describe('Exams wave 4 — Principal before B1', () => {
     // Before B1 the server refuses school roles on exams (403); the role's own grants do not.
     await mockExamsApi(page, { refuse: true })
     await page.goto('/academics/exams')
-    await expect(page.getByText('Exams are not turned on for your role yet')).toBeVisible()
-    await expect(page.getByText('Create exam')).toHaveCount(0)
+    await expect(page.getByText('Exams are run by teaching staff')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Plan an exam' })).toHaveCount(0)
   })
 })
