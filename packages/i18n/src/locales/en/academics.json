@@ -7181,7 +7181,6 @@
     "back": "Classes",
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
-    "backToToday": "Back to Today",
     "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "retry": "Try again"
   },
@@ -7381,7 +7380,7 @@
     },
     "classes": {
       "title": "Classes",
-      "room": "Room {{room}}",
+      "room": "{{room}}",
       "none": "Not in a class this year"
     },
     "also": {
@@ -7511,8 +7510,7 @@
     "deny": {
       "what": "Curriculum is for teaching staff",
       "who": "Your school admin can give you access."
-    },
-    "backToToday": "Back to Today"
+    }
   },
   "admit": {
     "title": "Admit a student",

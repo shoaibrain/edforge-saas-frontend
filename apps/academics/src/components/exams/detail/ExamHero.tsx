@@ -210,7 +210,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
         sub={sub ?? subtitle}
         back={{ label: k('back'), href: '/academics/exams', onPress: () => void navigate({ to: '/exams', search: {} as never }) }}
         action={
-          next && abilities.transition && !teacher && !hold
+          next && (next === 'published' ? abilities.publish : abilities.transition) && !teacher && !hold
             ? {
                 label: primaryLabel,
                 onPress: () => setSheet({ to: next }),

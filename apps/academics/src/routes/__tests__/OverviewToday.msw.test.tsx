@@ -231,4 +231,22 @@ describe('Academics overview (AC-15) over the review school', () => {
     expect(card.querySelectorAll('[data-day]')).toHaveLength(12)
     expect(card.querySelector('[data-band="closed"]')).toBeNull()
   })
+
+  it('on a phone, the road and the register land in one frame: nothing pops in above what is drawn (UAT F3)', async () => {
+    setPhone()
+    let release = () => undefined as void
+    const held = new Promise<void>((r) => (release = r))
+    // Falls through to the scenario's answer once released.
+    server.use(http.get('*/attendance/overview', async () => void (await held)), ...academicsScenario('academics-overview-overview:default'))
+    renderPage()
+    await waitFor(() => expect(asked.some((a) => a.endsWith('/attendance/overview'))).toBe(true))
+    await new Promise((r) => setTimeout(r, 100))
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(screen.queryByRole('region', { name: /Road to/ })).not.toBeInTheDocument()
+    expect(document.querySelector('[data-attendance-today]')).toBeNull()
+    release()
+    const road = await screen.findByRole('region', { name: /Road to/ })
+    expect(road).toBeInTheDocument()
+    expect(document.querySelector('[data-attendance-today]')).not.toBeNull()
+  })
 })

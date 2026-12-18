@@ -233,7 +233,7 @@ describe('Exams list (AC-11)', () => {
     scenario('no-access')
     renderAs('lead')
     expect(await screen.findByText('Exams are run by teaching staff')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Back to Today/ }))
+    fireEvent.click(screen.getByRole('link', { name: /Back to Today/ }))
     expect(toApp).toHaveBeenCalledWith('/home')
   })
 
@@ -253,6 +253,17 @@ describe('Exams list (AC-11)', () => {
     expect(await screen.findByText('Exams are run by teaching staff')).toBeInTheDocument()
     server.events.removeListener('request:start', log)
     expect(asked.filter((p) => p.endsWith('/academics/exams'))).toEqual([])
+  })
+
+  it('reads no exam pattern, terms, enrolment counts or grading policy: the list shows none of them (request budget)', async () => {
+    const asked: string[] = []
+    const log = ({ request }: { request: Request }) => void asked.push(new URL(request.url).pathname)
+    server.events.on('request:start', log)
+    scenario('default')
+    renderAs('lead')
+    await screen.findByText('Academic year 2083 · 6 exams')
+    server.events.removeListener('request:start', log)
+    expect(asked.filter((p) => /exam-pattern|grading-periods|grading-policies|enrollments\/summary/.test(p))).toEqual([])
   })
 
   it('lists the earlier years below the big year, each opening its own exams', async () => {
