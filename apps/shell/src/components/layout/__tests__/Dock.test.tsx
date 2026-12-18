@@ -55,6 +55,7 @@ vi.mock('../../../hooks/useSecureNavItems', () => ({
       .filter((g) => g.items.length > 0),
 }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+vi.mock('../../../hooks/useMessagesUnread', () => ({ useMessagesUnread: () => 0 }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../hooks/useSidebarModule', () => ({ usePathname: () => state.path }))
 vi.mock('../../../lib/app-modules', () => ({ preloadAppModule: router.preload }))

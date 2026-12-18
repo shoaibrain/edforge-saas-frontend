@@ -12,6 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { useSecureNavGroups } from './useSecureNavItems'
 import { useDockCounts } from './useDockCounts'
+import { useMessagesUnread } from './useMessagesUnread'
 import { dockNavGroups, wideBadges } from '../lib/persona-places'
 import { isSchoolsHub } from '../components/schools/hub'
 import type { ShellNav } from './useShellNav'
@@ -26,12 +27,14 @@ export function useNavBadges(nav: Pick<ShellNav, 'kind' | 'moduleId' | 'persona'
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
   const counts = useDockCounts(persona, allowed, { cacheOnly: true })
   const hub = isSchoolsHub(pathname)
+  const unread = useMessagesUnread()
   return useMemo(() => {
     if (hub) return new Map<string, number>()
     const badges = wideBadges({ kind, moduleId, persona }, counts, allowed)
+    if (kind === 'places' && unread > 0) badges.set('messages', unread)
     if (activeId) badges.delete(activeId)
     return badges
-  }, [hub, kind, moduleId, persona, counts, allowed, activeId])
+  }, [hub, kind, moduleId, persona, counts, allowed, activeId, unread])
 }
 
 /** A badge's figure ("99+" past 99) and its item's name with that figure, for the dock and the sidebar. */

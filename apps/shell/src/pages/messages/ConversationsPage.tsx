@@ -19,10 +19,10 @@ import { NewConversation } from './NewConversation'
 import { others, titleOf } from './conversation-model'
 import { useConversationList, useMe } from './use-conversations'
 import { isSwitchedOff } from './use-inbox'
-import { card, plain } from './styles'
+import { card, filled, plain } from './styles'
 
 export default function ConversationsPage() {
-  const { t } = useTranslation('messages')
+  const { t, i18n } = useTranslation('messages')
   const phone = useIsPhone()
   const navigate = useNavigate()
   const params = useParams({ strict: false }) as { conversationId?: string }
@@ -42,26 +42,35 @@ export default function ConversationsPage() {
 
   const go = (id: string) => void navigate({ to: '/messages/conversations/$conversationId', params: { conversationId: id } })
 
-  const list = (
+  const unreadLine = (
+    <p className={cn('m-0 text-sm text-[rgb(var(--text-secondary))]', phone ? 'px-1 pb-3' : 'px-4 pt-1 pb-3')}>
+      {unread.length > 0 && <>{t('conv.unread', { n: localDigits(unread.reduce((n, c) => n + c.unread, 0), i18n.language) })} · </>}
+      <FreshLine asOf={query.dataUpdatedAt} />
+    </p>
+  )
+  const rows = (
+    <ol className="m-0 list-none p-0">
+      {items.map((c) => (
+        <Row key={c.conversationId} c={c} me={me} timeZone={timeZone} current={c.conversationId === openId} onOpen={() => go(c.conversationId)} />
+      ))}
+    </ol>
+  )
+  const list = phone ? (
+    <div className="flex min-w-0 flex-col">
+      {unreadLine}
+      <div className={cn(card, 'overflow-hidden')}>{rows}</div>
+    </div>
+  ) : (
     <div className={cn(card, 'flex min-w-0 flex-col overflow-hidden')}>
       <div className="flex items-center justify-between gap-3 px-4 pt-4">
         <h2 className="ef-display m-0 text-lg leading-6 font-semibold text-[rgb(var(--text-primary))]">{t('conv.head')}</h2>
-        {!phone && (
-          <Link to="/messages/conversations/new" className={plain}>
-            <SquarePen aria-hidden="true" className="size-4" />
-            {t('conv.new')}
-          </Link>
-        )}
+        <Link to="/messages/conversations/new" className={plain}>
+          <SquarePen aria-hidden="true" className="size-4" />
+          {t('conv.new')}
+        </Link>
       </div>
-      <p className="m-0 px-4 pt-1 pb-3 text-sm text-[rgb(var(--text-secondary))]">
-        {unread.length > 0 && <>{t('conv.unread', { n: localDigits(unread.reduce((n, c) => n + c.unread, 0), 'en') })} · </>}
-        <FreshLine asOf={query.dataUpdatedAt} />
-      </p>
-      <ol className="m-0 list-none p-0">
-        {items.map((c) => (
-          <Row key={c.conversationId} c={c} me={me} timeZone={timeZone} current={c.conversationId === openId} onOpen={() => go(c.conversationId)} />
-        ))}
-      </ol>
+      {unreadLine}
+      {rows}
     </div>
   )
 
@@ -110,7 +119,7 @@ export default function ConversationsPage() {
         title={creating ? t('conv.start.head') : open ? titleOf(open, me, t('conv.someone')) : t('conv.title')}
         titleDisplay={pushed ? 'hidden' : 'large'}
         back={pushed ? { label: t('conv.title'), href: '/messages/conversations' } : { label: t('inbox.backToday'), href: '/home' }}
-        barActions={!pushed && !off ? [{ label: t('conv.new'), icon: SquarePen, kind: 'filled', onPress: () => void navigate({ to: '/messages/conversations/new' }) }] : undefined}
+        trailing={!pushed && !off ? <Link to="/messages/conversations/new" className={filled}><SquarePen aria-hidden="true" className="size-4" />{t('conv.new')}</Link> : undefined}
       >
         <OfflineBanner className="-mx-4 mb-3" />
         {body}

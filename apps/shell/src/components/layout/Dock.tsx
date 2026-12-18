@@ -33,6 +33,7 @@ import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
 import { useBadgeWords } from '../../hooks/useNavBadges'
+import { useMessagesUnread } from '../../hooks/useMessagesUnread'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
@@ -414,13 +415,14 @@ function PortalDock({ pathname, tapAllowed, account }: { pathname: string; tapAl
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = portalPersona(user, schoolId)
   const groups = useSecureNavGroups(persona ? portalNavGroups(persona) : NO_GROUPS)
+  const unread = useMessagesUnread()
   const tabs = useMemo<TabView[]>(() => {
     if (!persona) return []
     const allowed = new Set(groups.flatMap((g) => g.items.map((item) => item.id)))
     return PORTAL_PLACES[persona]
       .filter((p) => allowed.has(p.id))
-      .map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: 0 }))
-  }, [persona, groups, t])
+      .map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: p.id === 'messages' ? unread : 0 }))
+  }, [persona, groups, t, unread])
   const activeId = placeOwning(pathname, tabs)?.id ?? null
   return (
     <>
