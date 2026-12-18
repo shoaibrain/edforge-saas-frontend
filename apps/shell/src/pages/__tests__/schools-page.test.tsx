@@ -20,9 +20,9 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/ui', () => ({
   MobilePageFrame: ({ state: frame }: { state?: string }) => <p data-testid="frame">{frame}</p>,
+  useBreakpoint: () => state.layout,
 }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
-vi.mock('../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
 vi.mock('../../hooks/useSchoolChoices', () => ({
   useSchoolChoices: () => ({
     schools: state.schools,
@@ -58,21 +58,20 @@ afterEach(() => vi.clearAllMocks())
 describe('/schools (S12-01)', () => {
   it('routes every layout, role and school count', () => {
     const table = Object.fromEntries(
-      ['phone-portrait', 'phone-landscape', 'tablet', 'desktop'].map((layout) => [
+      ['phone', 'tablet', 'desktop'].map((layout) => [
         layout,
         { two: at(layout, TWO), one: at(layout, ONE), none: at(layout, []), staff: at(layout, TWO, false) },
       ]),
     )
     expect(table).toEqual({
-      'phone-portrait': { two: 'phone hub', one: 'your school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
-      'phone-landscape': { two: 'phone hub', one: 'your school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
+      phone: { two: 'phone hub', one: 'your school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
       tablet: { two: 'wide hub', one: '→ /settings/school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
       desktop: { two: 'wide hub', one: '→ /settings/school', none: '→ /settings/organization/schools/new', staff: '→ /home' },
     })
   })
 
   it('never sends anyone to Settings › Organization (the exit measurement)', () => {
-    for (const layout of ['phone-portrait', 'tablet', 'desktop']) {
+    for (const layout of ['phone', 'tablet', 'desktop']) {
       for (const schools of [TWO, ONE, []]) {
         expect(at(layout, schools)).not.toBe('→ /settings/organization')
       }

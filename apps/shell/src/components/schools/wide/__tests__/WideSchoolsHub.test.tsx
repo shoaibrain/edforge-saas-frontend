@@ -31,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,
 }))
-vi.mock('../../../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout }))
 vi.mock('../../../../hooks/useHomeGreeting', () => ({ useHomeGreeting: () => ({ greeting: '', date: 'Sunday 21 Mangsir' }) }))
 vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
