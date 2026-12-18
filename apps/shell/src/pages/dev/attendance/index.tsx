@@ -3,11 +3,16 @@
  * class (Grade 7 B, Scoggins Middle School) as an everyday roll, and the
  * girls' hostel as a safety roll. `?kind=everyday|safety`, `&photos=none`
  * shows the generated pictures instead of the photo stand-ins, `&size=40`
- * makes a 40-student class for the performance check. Like the task screen
- * it stands for, it hides the phone dock; Save shows the saved roll.
+ * makes a 40-student class for the performance check. The class roll is a
+ * task: a phone or a tablet in the hand shows the shell's task bar (Cancel
+ * and the short title, FS-8) and no large title, and Save (`&saved=1`) shows
+ * the saved roll, on a phone as a pushed screen (MobilePageFrame, ‹ Grade
+ * 7 B). The hostel roll is the warden's home: its large title stays and the
+ * dock hides.
  */
 import { useLayoutEffect, useMemo, useState } from 'react'
-import { RollCall, type AttendanceMarkChange, type AttendanceRollEntry } from '@edforge/ui'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { MobilePageFrame, RollCall, useIsPhone, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange, type AttendanceRollEntry } from '@edforge/ui'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { standInPhoto } from './stand-in-photo'
 
@@ -82,6 +87,19 @@ function girlsHostel(photos: boolean): { roll: AttendanceRollEntry[]; room: Map<
   return { roll, room }
 }
 
+function TaskChrome({ title }: { title: string }) {
+  useTaskFrame({ title, onCancel: () => window.history.back() })
+  return null
+}
+
+function PageChrome({ title }: { title: string }) {
+  useLayoutEffect(() => {
+    const chrome = publishPhoneChrome({ title, hideTabBar: true })
+    return () => chrome.release()
+  }, [title])
+  return null
+}
+
 export default function AttendanceDevPage() {
   const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
   const safety = params.get('kind') === 'safety'
@@ -91,15 +109,20 @@ export default function AttendanceDevPage() {
 
   const sample = useMemo(() => (safety ? girlsHostel(photos) : gradeSevenB(size, photos)), [safety, photos, size])
   const [roll, setRoll] = useState(sample.roll)
-  const [saved, setSaved] = useState(false)
+  // Saved lives in the URL: the shell counts the unsaved class roll as a task screen (isTaskScreen).
+  const saved = useRouterState({ select: (s) => (s.location.search as Record<string, unknown>).saved !== undefined })
+  const navigate = useNavigate()
+  const setSaved = (on: boolean) =>
+    void navigate({ to: '.', replace: true, search: (prev: Record<string, unknown>) => ({ ...prev, saved: on ? 1 : undefined }) })
 
-  useLayoutEffect(() => {
-    const chrome = publishPhoneChrome({ title: safety ? 'Tonight’s attendance' : 'Grade 7 B attendance', hideTabBar: true })
-    return () => chrome.release()
-  }, [safety])
+  const title = safety ? 'Tonight’s attendance' : 'Grade 7 B attendance'
+  const task = !safety && !saved
+  const taskBar = useShellTaskBarShown() && task
+  const phone = useIsPhone()
+  const pushed = !safety && saved && phone
 
   const mark = (change: AttendanceMarkChange) => {
-    setSaved(false)
+    if (saved) setSaved(false)
     setRoll((prev) =>
       prev.map((e) =>
         e.personId === change.personId
@@ -112,34 +135,49 @@ export default function AttendanceDevPage() {
   const room = 'room' in sample ? sample.room : undefined
   const groupOf = useMemo(() => (room ? (e: AttendanceRollEntry) => room.get(e.personId) : undefined), [room])
   const onLeave = useMemo(() => ('onLeave' in sample ? [{ name: sample.onLeave, until: 'Friday' }] : undefined), [sample])
+  const sub = (
+    <p className={taskBar ? 'mb-4 mt-2 text-phone-footnote text-[rgb(var(--text-secondary))]' : 'mb-4 mt-1 text-phone-subhead text-[rgb(var(--text-secondary))]'}>
+      {safety ? 'Girls’ hostel · Wednesday, 1 Poush 2083 · opened 8:00 PM' : 'Wednesday, 1 Poush 2083 · 36 students'}
+    </p>
+  )
+  const rollCall = (
+    <RollCall
+      kind={safety ? 'safety' : 'everyday'}
+      roll={roll}
+      onMark={mark}
+      label={safety ? 'Girls’ hostel' : 'Grade 7 B'}
+      saveLabel="Save attendance"
+      onSave={() => setSaved(true)}
+      pending={pending}
+      saved={saved}
+      savedNote="Saved at 10:41 AM. Guardians of absent students get a message at 11:00 AM. You can change attendance until the day closes."
+      onAddReason={() => undefined}
+      onCancel={() => window.history.back()}
+      viewerId="dev"
+      timeZone="Asia/Kathmandu"
+      hint={safety ? 'counted · 3 out on a pass' : undefined}
+      onLeave={onLeave}
+      groupOf={groupOf}
+      compact={safety}
+      viewSwitch={!safety}
+    />
+  )
+  if (pushed) {
+    return (
+      <MobilePageFrame chrome="pushed" title={title} hideTabBar back={{ label: 'Grade 7 B', onPress: () => window.history.back() }}>
+        <div>
+          {sub}
+          {rollCall}
+        </div>
+      </MobilePageFrame>
+    )
+  }
   return (
     <div className="mx-auto w-full max-w-190 px-4 pt-6 md:px-8 md:[--attendance-bleed:2rem] lg:max-w-none">
-      <h1 className="ef-display text-phone-title1 font-[650] leading-8.5 text-[rgb(var(--text-primary))]">
-        {safety ? 'Tonight’s attendance' : 'Grade 7 B attendance'}
-      </h1>
-      <p className="mb-4 mt-1 text-phone-subhead text-[rgb(var(--text-secondary))]">
-        {safety ? 'Girls’ hostel · Wednesday, 1 Poush 2083 · opened 8:00 PM' : 'Wednesday, 1 Poush 2083 · 36 students'}
-      </p>
-      <RollCall
-        kind={safety ? 'safety' : 'everyday'}
-        roll={roll}
-        onMark={mark}
-        label={safety ? 'Girls’ hostel' : 'Grade 7 B'}
-        saveLabel="Save attendance"
-        onSave={() => setSaved(true)}
-        pending={pending}
-        saved={saved}
-        savedNote="Saved at 10:41 AM. Guardians of absent students get a message at 11:00 AM. You can change attendance until the day closes."
-        onAddReason={() => undefined}
-        onCancel={() => window.history.back()}
-        viewerId="dev"
-        timeZone="Asia/Kathmandu"
-        hint={safety ? 'counted · 3 out on a pass' : undefined}
-        onLeave={onLeave}
-        groupOf={groupOf}
-        compact={safety}
-        viewSwitch={!safety}
-      />
+      {task ? <TaskChrome title="Attendance · 7 B" /> : <PageChrome title={title} />}
+      {!taskBar && <h1 className="ef-display text-phone-title1 font-[650] leading-8.5 text-[rgb(var(--text-primary))]">{title}</h1>}
+      {sub}
+      {rollCall}
     </div>
   )
 }
