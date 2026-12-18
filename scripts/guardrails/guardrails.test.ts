@@ -5,6 +5,7 @@ import {
   countCssDisplayInRows,
   countCssMicroLabels,
   findAiMentions,
+  findColourLiteralClasses,
   findFirstPerson,
   findGradientClasses,
   findLoopingSkeletonClasses,
@@ -13,7 +14,9 @@ import {
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
+  findWelcomeBanners,
   hasDisplayClass,
+  isColourValue,
   isCountryBranch,
   isReactSpringSpecifier,
   isRowOrControl,
@@ -21,6 +24,8 @@ import {
   lockfileVersions,
   // @ts-expect-error -- plain ESM script, no type declarations
 } from './matchers.mjs'
+// @ts-expect-error -- plain ESM script, no type declarations
+import { scanSource } from './scan.mjs'
 // @ts-expect-error -- plain ESM script, no type declarations
 import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, findDisplayInRows, parse } from './extract.mjs'
 
@@ -92,6 +97,8 @@ describe('copy matchers', () => {
     expect(findRollWording('Roll')).toEqual(['Roll'])
     expect(findRollWording('Take roll')).toEqual(['Take roll'])
     expect(findRollWording('Roll call for Grade 5')).toEqual(['Roll call'])
+    expect(findRollWording('{{count}} on the roll at some point')).toEqual(['on the roll'])
+    expect(findRollWording('रोलमा रहेका {{total}} मध्ये')).toEqual(['रोलमा'])
     expect(findRollWording('Roll {{roll}}')).toEqual([])
     expect(findRollWording('Search by name, roll or student ID')).toEqual([])
     expect(findRollWording('Roll numbers')).toEqual([])
@@ -262,5 +269,69 @@ describe('Anek only in titles (type/display-in-rows)', () => {
     expect(countCssDisplayInRows('button.big, .x { font: 650 15px/18px var(--font-display); }')).toBe(1)
     expect(countCssDisplayInRows("li .n { font-family: 'Anek Latin', sans-serif; }")).toBe(1)
     expect(countCssDisplayInRows('label { font-family: var(--font-sans); }')).toBe(0)
+  })
+})
+
+describe('design gate anti-slop rules (scan.mjs)', () => {
+  const ids = (src: string, path = 'apps/x/src/a.tsx') => scanSource(path, src).map((f: { id: string; line: number }) => `${f.id}@${f.line}`)
+
+  it('finds colour literals in classes and strings, but not token forms', () => {
+    expect(findColourLiteralClasses('text-gray-500 hover:bg-white border-[#ff0000] bg-[rgb(12_3_4)] text-[rgb(var(--text-primary))] bg-background-secondary')).toEqual([
+      'text-gray-500',
+      'bg-white',
+      'border-[#ff0000]',
+      'bg-[rgb(12_3_4)]',
+    ])
+    expect(isColourValue('#1a2b3c')).toBe(true)
+    expect(isColourValue('rgb(20, 184, 166)')).toBe(true)
+    expect(isColourValue('rgb(var(--x))')).toBe(false)
+    expect(isColourValue('#heading')).toBe(false)
+    expect(ids('const c = "#fff"', 'packages/theme/src/a.ts')).toEqual([])
+  })
+
+  it('finds greeting banners in both languages, not the word welcome in a sentence', () => {
+    expect(findWelcomeBanners('Good morning, {{name}}')).toEqual(['Good morning'])
+    expect(findWelcomeBanners('Welcome back')).toEqual(['Welcome back'])
+    expect(findWelcomeBanners('Welcome, {{name}}!')).toEqual(['Welcome'])
+    expect(findWelcomeBanners('Send a welcome email to new families')).toEqual([])
+    expect(findWelcomeBanners('शुभ प्रभात')).toEqual(['शुभ प्रभात'])
+    expect(findWelcomeBanners('EdForge मा स्वागत छ')).toEqual(['मा स्वागत'])
+    expect(findWelcomeBanners('सुझाव स्वागत छ')).toEqual([])
+  })
+
+  it('finds stat tiles: the old components and figure cards side by side', () => {
+    expect(ids('<StatBand metrics={m} />')).toEqual(['style/stat-tiles@1'])
+    const mapped = `<div>{xs.map((x) => (
+      <div key={x} className="rounded-xl border bg-background-secondary p-4"><span className="text-3xl">{x}</span></div>
+    ))}</div>`
+    expect(ids(mapped)).toEqual(['style/stat-tiles@2'])
+    expect(ids('<div className="rounded-xl border bg-background-secondary"><span className="text-3xl">4</span></div>')).toEqual([])
+  })
+
+  it('finds a card inside a card, not a divider inside one', () => {
+    expect(ids('<Card>\n<div className="rounded-lg border bg-background-primary p-3" />\n</Card>')).toEqual(['style/boxed-card@2'])
+    expect(ids('<Card>\n<div className="rounded-lg border-t p-3" />\n</Card>')).toEqual([])
+  })
+
+  it('finds a second filled button that renders with the first', () => {
+    expect(ids('<div>\n<Button>Save</Button>\n<Button variant="danger">Delete</Button>\n</div>')).toEqual(['style/second-filled-button@3'])
+    expect(ids('<div>\n<Button>Save</Button>\n<Button variant="ghost">Cancel</Button>\n</div>')).toEqual([])
+    expect(ids('<div>{a ? <Button>Save</Button> : <Button>Next</Button>}</div>')).toEqual([])
+    expect(ids("<div>{step === 'a' && <Button>Start</Button>}{step === 'b' && <Button>Done</Button>}</div>")).toEqual([])
+    expect(ids('<div><Button>Save</Button><Sheet footer={<Button>Done</Button>} /></div>')).toEqual([])
+  })
+
+  it('finds an icon alone in a filled tile beside a heading, not a row icon', () => {
+    const head = `import { Users } from 'lucide-react'
+<div>
+  <div className="grid size-10 rounded-xl bg-background-tertiary"><Users /></div>
+  <h2>Staff</h2>
+</div>`
+    expect(ids(head)).toEqual(['style/icon-in-tile-head@3'])
+    expect(ids(head.replace('<h2>Staff</h2>', '<span className="text-sm">Staff</span>'))).toEqual([])
+  })
+
+  it('honours guardrail-allow for the new rules', () => {
+    expect(ids('// guardrail-allow style/stat-tiles: legacy, removed in FS-21\n<StatBand metrics={m} />')).toEqual([])
   })
 })

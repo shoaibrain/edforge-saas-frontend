@@ -44,13 +44,14 @@ export function findHonorifics(raw) {
 
 /**
  * "Roll" used for attendance: a bare "Roll"/"Rolls" label, "roll call",
- * "take/mark/call (the) roll", "roll sheet/register/book". A student's roll
+ * "take/mark/call (the) roll", "on/off the roll", "roll sheet/register/book",
+ * and the Nepali "रोलमा"/"रोल कल". A student's roll
  * number ("Roll 12", "search by roll") is a real identifier and stays, and so
  * does the verb "roll back".
  */
 const ROLL_LABEL = /^\s*rolls?\s*[:.]?\s*$/i
 const ROLL_ATTENDANCE =
-  /\broll[ -]?call\b|\b(?:take|takes|taking|took|mark|marks|marking|marked|call|calls|calling|called)\s+(?:the\s+)?roll\b|\broll\s+(?:sheet|register|book|page|status)s?\b/gi
+  /\broll[ -]?call\b|\b(?:take|takes|taking|took|mark|marks|marking|marked|call|calls|calling|called)\s+(?:the\s+)?roll\b|\b(?:on|off)\s+the\s+roll\b|\broll\s+(?:sheet|register|book|page|status)s?\b|रोलमा|रोल\s*कल/gi
 
 export function findRollWording(raw) {
   const text = stripPlaceholders(raw)
@@ -206,4 +207,78 @@ export function countCssDisplayInRows(css) {
     if (selector.split(',').some((s) => CSS_ROW_OR_CONTROL.test(s.trim()))) count++
   }
   return count
+}
+
+const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
+const COLOUR_UTILITY = 'bg|text|border(?:-[xytrbl])?|ring|ring-offset|outline|fill|stroke|from|via|to|divide|decoration|accent|caret|placeholder|shadow'
+const PALETTE_CLASS = new RegExp(`^-?(?:${COLOUR_UTILITY})-(?:(?:${PALETTE})-\\d{2,3}|white|black)(?:\\/\\d+)?$`)
+const LITERAL_IN_BRACKETS = /\[[^\]]*(?:#[0-9a-f]{3,8}(?![0-9a-z])|(?:rgba?|hsla?|oklch|oklab|lab|lch)\(\s*[\d.])/i
+
+/** Colour literals in a class list: Tailwind palette colours, white/black, and `[#hex]` / `[rgb(1 2 3)]` values. Token forms (`rgb(var(--…))`) pass. */
+export function findColourLiteralClasses(classString) {
+  return classString
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => splitVariant(t.replace(/^!/, ''))[1])
+    .filter((u) => PALETTE_CLASS.test(u) || LITERAL_IN_BRACKETS.test(u))
+}
+
+/** A string that is nothing but a colour value: `#1a2b3c`, `rgb(12, 3, 4)`, `oklch(0.7 0.1 200)`. */
+export function isColourValue(text) {
+  return /^\s*(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch|oklab)\(\s*[\d.][^)]*\))\s*$/i.test(text)
+}
+
+/** Greeting banners: "Good morning", "Welcome back", a bare "Welcome, {{name}}", and their Nepali forms. */
+const WELCOME_LATIN = /\bgood\s+(?:morning|afternoon|evening|day)\b|\bwelcome\s+(?:back|to|aboard|home)\b|^\s*welcome\b(?=\s*(?:[,!.]|$))/gi
+const WELCOME_DEVANAGARI = /शुभ\s*(?:प्रभात|बिहान|दिन|साँझ|सन्ध्या|अपराह्न)|^\s*स्वागत|(?:फेरि|मा)\s+स्वागत/g
+
+export function findWelcomeBanners(raw) {
+  const text = stripPlaceholders(raw)
+  return [...text.matchAll(WELCOME_LATIN), ...text.matchAll(WELCOME_DEVANAGARI)].map((m) => m[0])
+}
+
+/** Resting (variant-free) utilities of a class list. */
+export function restingClasses(classString) {
+  return classString.split(/\s+/).filter(Boolean).map((t) => t.replace(/^!/, '')).filter((t) => !splitVariant(t)[0])
+}
+
+const BOX_TAGS = new Set(['div', 'section', 'article', 'aside', 'li', 'a', 'button', 'Link'])
+
+/** A boxed card: the Card component, or a block that is rounded and either bordered + filled or shadowed. */
+export function isCardElement(tag, classString) {
+  if (tag === 'Card') return true
+  if (!BOX_TAGS.has(tag)) return false
+  const c = restingClasses(classString)
+  const round = c.some((u) => /^rounded-(?:lg|xl|2xl|3xl|\[[^\]]+\])$/.test(u))
+  if (!round) return false
+  const border = c.some((u) => u === 'border' || /^border-(?!0$|none$|[xytrbls]-|[xytrbls]$|\d|dashed$|dotted$|solid$|transparent$)/.test(u))
+  const fill = c.some((u) => /^bg-(?!transparent$|none$|clip-|origin-|no-repeat|cover$|center$|fixed$)/.test(u))
+  const shadow = c.some((u) => /^shadow(?:-(?:sm|md|lg|xl|2xl))?$/.test(u))
+  return (border && fill) || shadow
+}
+
+/** A lead figure in a tile: large type or the figure/display utilities. */
+export function hasFigureClass(classString) {
+  return restingClasses(classString).some((u) => /^text-(?:2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl|phone-(?:title1|large-title))$|^ef-(?:figure|display)$|^title-1$|^display-/.test(u))
+}
+
+/** Stat-tile components from the old kits. */
+export function isStatTileTag(tag) {
+  return /^(?:StatCard|StatBand|StatStrip|KpiCard|KPICard|MetricCard|MetricTile|StatTile)$/.test(tag)
+}
+
+/** A small filled square or circle (the tile an icon sits in). */
+export function isIconTile(tag, classString) {
+  if (!['div', 'span'].includes(tag)) return false
+  const c = restingClasses(classString)
+  const sized = c.some((u) => /^size-/.test(u)) || (c.some((u) => /^w-\d/.test(u)) && c.some((u) => /^h-\d/.test(u)))
+  const round = c.some((u) => /^rounded(?:-|$)/.test(u))
+  const fill = c.some((u) => /^bg-(?!transparent$)/.test(u))
+  return sized && round && fill
+}
+
+/** A heading next to the tile: h1–h6 or title-sized text (a row label is not a heading). */
+export function isHeadingLike(tag, classString) {
+  if (/^h[1-6]$/.test(tag) || /^(?:Title|Heading|PageTitle|SectionTitle|CardTitle)$/.test(tag)) return true
+  return restingClasses(classString).some((u) => /^text-(?:lg|xl|2xl|3xl|phone-(?:title\d|large-title))$|^title-\d$/.test(u))
 }

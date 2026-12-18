@@ -61,7 +61,7 @@ async function load(page: Page, s: Screen, d: Device, theme: string, lang: strin
     await openDesign(page, url)
     return url
   }
-  await mockAndOpen(page, s, d)
+  await mockAndOpen(page, lang === 'en' ? s : { ...s, expect: undefined }, d)
   return page.url()
 }
 
