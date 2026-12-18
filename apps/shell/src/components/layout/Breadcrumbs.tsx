@@ -418,8 +418,7 @@ export function Breadcrumbs() {
                     crumb.isCurrentPage
                       ? 'font-medium text-[rgb(var(--text-primary))]'
                       : 'text-[rgb(var(--text-tertiary))]',
-                    'max-w-52 truncate',
-                    crumb.isDynamic && 'italic'
+                    'max-w-52 truncate'
                   )}
                   aria-current={crumb.isCurrentPage ? 'page' : undefined}
                   title={crumb.label}
@@ -435,8 +434,7 @@ export function Breadcrumbs() {
                     'transition-colors duration-150',
                     'max-w-36 truncate',
                     'hover:underline underline-offset-2',
-                    'focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.50)] focus:ring-offset-1 rounded-sm',
-                    crumb.isDynamic && 'italic'
+                    'focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.50)] focus:ring-offset-1 rounded-sm'
                   )}
                   title={crumb.label}
                 >

@@ -23,6 +23,9 @@ const SCANNED = [
 const ALLOWED = new Set([
   // Recharts takes literal colours; the hook mirrors the crayon tokens per theme.
   'packages/ui/src/hooks/useV2ChartColors.ts',
+  // School paper (SP-1, SP-3) is the school's own print: white paper and near-black ink in every theme,
+  // and these literals feed the contrast maths that keeps any brand colour legible on it.
+  'packages/ui/src/components/school-paper/brand.ts',
 ])
 
 const LITERAL = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?!-)|\brgba?\(\s*\d/

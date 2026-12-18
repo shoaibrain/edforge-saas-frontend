@@ -89,7 +89,7 @@ export default defineConfig({
     historyApiFallback: true, // Critical for SPA routing
     // Development-only proxy to bypass CORS
     // Only active in dev mode (rsbuild automatically checks NODE_ENV)
-    proxy: process.env.NODE_ENV === 'development' ? {
+    proxy: process.env.NODE_ENV === 'development' && API_URL ? {
       '/api': {
         target: API_URL,
         changeOrigin: true,
@@ -122,6 +122,10 @@ export default defineConfig({
   },
   dev: {
     hmr: true,
+    // Rsbuild 1.x compiles dynamic imports lazily in dev by default. A module two lazy
+    // chunks share (packages/config remote-router, used by every module's router) could
+    // then be required before its chunk arrived: "factory is undefined" on a first load.
+    lazyCompilation: false,
     // Serve /avatar/* with the Vercel function's own handler (api/_avatar.mjs),
     // so local dev and the e2e suite render the same pictures as a deploy.
     setupMiddlewares: [

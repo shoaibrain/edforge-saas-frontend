@@ -60,7 +60,7 @@ function pill(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--area-academics-mark))] bg-[rgb(var(--area-academics-soft))] font-semibold text-[rgb(var(--area-academics-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }
@@ -285,7 +285,7 @@ export function GradebookTab() {
           value={examLabel(schoolExams, firstExam, t, calendarSystem)}
           caption={t('school.gradebook.hero.examsCaption')}
           action={
-            <Link to="/exams" className="rounded text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+            <Link to="/exams" className="rounded text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline">
               {t('school.gradebook.hero.openExams')}
             </Link>
           }
@@ -388,7 +388,7 @@ function GradebookRow({ row, t, exams, calendar, open, onOpen }: { row: Classroo
   const exam = termExamFor(row.grades, exams)
   const sub = [gradesLabel(row.grades, t), row.teacherName].join(' · ')
   return (
-    <div role="row" className={cn(COLUMNS, 'min-w-max border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 text-sm hover:bg-[rgb(var(--background-primary))]', open && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+    <div role="row" className={cn(COLUMNS, 'min-w-max border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 text-sm hover:bg-[rgb(var(--background-primary))]', open && 'bg-[rgb(var(--area-academics-soft)/0.5)]')}>
       <span role="gridcell" className="flex min-w-0 flex-col">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{row.title}</span>
         <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{sub}</span>
@@ -406,7 +406,7 @@ function GradebookRow({ row, t, exams, calendar, open, onOpen }: { row: Classroo
       </span>
       <span role="gridcell" className="font-semibold tabular-nums">{m?.classAverage == null ? '—' : `${m.classAverage.toFixed(1)}%`}</span>
       <span role="gridcell" className="tabular-nums">
-        {!m || m.assessments === 0 ? '—' : m.belowPass === null ? <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.notJudged')}</span> : m.belowPass > 0 ? <b className="text-[rgb(var(--crayon-red-ink))]">{m.belowPass}</b> : '0'}
+        {!m || m.assessments === 0 ? '—' : m.belowPass === null ? <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.notJudged')}</span> : m.belowPass > 0 ? <b className="text-[rgb(var(--state-danger-fg))]">{m.belowPass}</b> : '0'}
       </span>
       <span role="gridcell" className="text-xs text-[rgb(var(--text-secondary))]">{examLabel(exam.state, exam.exam, t, calendar)}</span>
       <span role="gridcell">

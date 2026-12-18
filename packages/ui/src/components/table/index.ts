@@ -11,6 +11,8 @@ export {
   RecordActions,
   RecordSection,
   RecordLine,
+  RecordList,
+  RecordListItem,
   useBeside,
   type BesideKind,
   type TableBesideProps,
