@@ -12,6 +12,7 @@ import { useFeatureSwitches } from '@edforge/api-client/features'
 import { guardianFormKeys, listGuardianForms, type GuardianForm } from '@edforge/api-client/school-life'
 import { Button, EmptyState, ErrorState, GroupedList, GroupedListSkeleton, ListRow, MobilePageFrame, StatusWord } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
+import { useCanMakeForms } from './use-can-make-forms'
 
 export default function FormsListPage() {
   const { t, i18n } = useTranslation('academics')
@@ -21,9 +22,10 @@ export default function FormsListPage() {
   const list = useQuery({ queryKey: guardianFormKeys.list(schoolId, 'Staff'), queryFn: () => listGuardianForms(schoolId, 'Staff'), enabled: on && !!schoolId, staleTime: 30_000 })
   const items = list.data?.items ?? []
   const group = (s: GuardianForm['status']) => items.filter((f) => f.status === s).sort((a, b) => b.dueDate.localeCompare(a.dueDate))
+  const canMake = useCanMakeForms(schoolId)
   const navigate = useNavigate()
   const title = t('forms.list.pageTitle')
-  const make = (
+  const make = !canMake ? undefined : (
     <Button className="min-h-11 self-start" onClick={() => void navigate({ to: '/academics/forms/new' })}>
       <Plus className="h-4 w-4" aria-hidden="true" />
       {t('forms.list.make')}
@@ -43,7 +45,7 @@ export default function FormsListPage() {
   if (switches.status === 'loading' || (on && list.isLoading)) body = <GroupedListSkeleton rows={3} label={title} />
   else if (!on) body = <p className="m-0 max-w-prose text-base text-[rgb(var(--text-secondary))]">{t('forms.off')}</p>
   else if (list.isError) body = <ErrorState size="card" title={title} action={<Button variant="secondary" onClick={() => void list.refetch()}>{t('forms.tryAgain')}</Button>} />
-  else if (!items.length) body = <EmptyState icon={<ClipboardCheck aria-hidden="true" />} title={t('forms.list.emptyTitle')} description={t('forms.list.emptyBody')} action={make} />
+  else if (!items.length) body = <EmptyState icon={<ClipboardCheck aria-hidden="true" />} title={t('forms.list.emptyTitle')} description={t(canMake ? 'forms.list.emptyBody' : 'forms.list.emptyBodyRead')} action={make} />
   else
     body = (
       <div className="flex flex-col gap-6">

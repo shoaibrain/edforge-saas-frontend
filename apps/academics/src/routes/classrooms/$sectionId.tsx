@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -110,7 +110,6 @@ export function ClassroomDetailPage() {
   const schoolId = useActiveSchoolId() || ''
   const { t } = useAcademicsI18n()
   const isPhone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const queryClient = useQueryClient()
 
   // Tab state from URL; old Progress links are mapped in parseClassroomSearch
@@ -160,10 +159,10 @@ export function ClassroomDetailPage() {
     try { z.string().uuid().parse(sectionId); return true } catch { return false }
   }, [sectionId])
 
-  // Held upright, the classroom's own screen shows from the first frame (SH-5):
+  // On a phone, the classroom's own screen shows from the first frame (SH-5):
   // the row the class list already holds stands in until the classroom arrives.
   // A step or a section waits for the classroom itself.
-  const ownScreen = portrait && !search.mode && activeTab === 'overview'
+  const ownScreen = isPhone && !search.mode && activeTab === 'overview'
   const listed = useMemo(
     () => (ownScreen && sectionId ? findCached<SectionWave1>(queryClient.getQueriesData({ queryKey: sectionKeys.lists() }), (s) => s.sectionId === sectionId) : undefined),
     [ownScreen, queryClient, sectionId],
@@ -286,7 +285,7 @@ export function ClassroomDetailPage() {
     )
     return (
       <>
-        <PhoneClassroom section={section} subtitle={subtitle} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
+        <PhoneClassroom section={section} schoolId={schoolId} closed={closed} canReopen={schedPerms.delete} mode={stepMode} tab={pushed} content={content} trailing={actions} />
         {deleteSheet}
       </>
     )

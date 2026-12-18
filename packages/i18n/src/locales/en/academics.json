@@ -7398,6 +7398,7 @@
       "make": "Make a form",
       "emptyTitle": "No forms yet",
       "emptyBody": "Send families a permission slip or a short survey. They answer on their phones, and you see who has answered and who hasn’t.",
+      "emptyBodyRead": "Forms the school sends to families show here, with who has answered.",
       "out": "Out for answers",
       "drafts": "Drafts",
       "closed": "Closed",
