@@ -1018,13 +1018,26 @@
       "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
     },
     "finance-billing-bill-students": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "many",
+      "open": {
+        "role": "button",
+        "name": "All grades"
+      },
       "scenarios": {
         "default": "finance-billing-bill-students:default",
         "empty": "finance-billing-bill-students:empty",
@@ -1036,7 +1049,7 @@
         "big": "finance-billing-bill-students:big"
       },
       "task": "F-8",
-      "route": "/finance/invoices/generate"
+      "note": "F-8 built. The capture picks All grades (a run needs who to bill). `empty` needs a student whose class has no fees. The How it goes out step (message now, tomorrow, print) is not built: messages to families are not on."
     },
     "finance-payments-payments": {
       "status": "not built yet",

@@ -175,7 +175,7 @@ export interface BillableStudent {
 }
 
 /** The students the previews will bill, with the lines each will get; a student the server does not name is left out. */
-export function billableStudents(previews: readonly Pick<BulkPreviewResponse, 'students'>[]): BillableStudent[] {
+function billableStudents(previews: readonly Pick<BulkPreviewResponse, 'students'>[]): BillableStudent[] {
   return previews.flatMap((p) =>
     (p.students ?? []).flatMap((s) => {
       if (s.status !== 'billable' || !s.studentName || !s.lines?.length) return []

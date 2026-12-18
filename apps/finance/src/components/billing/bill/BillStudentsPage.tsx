@@ -37,9 +37,9 @@ function Step({ n, title, sub, done, children, aside }: { n: number; title: stri
       <div className="flex items-center gap-2.5">
         <span
           data-done={done ? 'true' : undefined}
-          className={cn('grid h-[26px] w-[26px] flex-none place-items-center rounded-full text-[13px] font-bold', done ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}
+          className={cn('grid h-7 w-7 flex-none place-items-center rounded-full text-sm font-bold', done ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}
         >
-          {done ? <Check className="h-[15px] w-[15px]" strokeWidth={2.6} aria-hidden="true" /> : n}
+          {done ? <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" /> : n}
         </span>
         <h2 id={`bill-step-${n}`} className="text-lg font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
         {aside}

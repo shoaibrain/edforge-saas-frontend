@@ -4774,7 +4774,7 @@
       "title": "Bill students (the benchmark)",
       "task": "F-8",
       "route": "/finance/invoices/generate",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {

@@ -16,7 +16,7 @@ export interface PaperLine {
   amount: number
 }
 
-export interface PaperProps {
+interface PaperProps {
   label: string
   number: string
   who: string
@@ -53,7 +53,7 @@ export interface StackProps {
 
 const PAPER = 'overflow-hidden rounded-2xl border border-[rgb(var(--separator))] bg-[rgb(var(--background-primary))] shadow-sm'
 
-export function Paper({ label, number, who, lines, total, earlier, duplicateWarning, due, dueOther, checking, money }: PaperProps) {
+function Paper({ label, number, who, lines, total, earlier, duplicateWarning, due, dueOther, checking, money }: PaperProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.preview.${key}`, o)
   return (
@@ -102,20 +102,20 @@ export function Paper({ label, number, who, lines, total, earlier, duplicateWarn
   )
 }
 
-export interface MessagePreviewProps {
+interface MessagePreviewProps {
   /** Who reads it: the guardian's name, when the family record names one. */
   guardian?: string
   text: string
 }
 
 /** The bill as the message a family reads in the app (no SMS, no character count). */
-export function MessagePreview({ guardian, text }: MessagePreviewProps) {
+function MessagePreview({ guardian, text }: MessagePreviewProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.message.${key}`, o)
   return (
     <div data-testid="bill-message" className="flex flex-col gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] p-5">
       <p className="text-sm text-[rgb(var(--text-secondary))]">{guardian ? k('inbox', { name: guardian }) : k('inboxGuardian')}</p>
-      <p className="max-w-xs rounded-[18px_18px_18px_6px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-[15px] leading-[22px] text-[rgb(var(--text-primary))]">{text}</p>
+      <p className="max-w-xs rounded-2xl rounded-bl-md bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-base leading-6 text-[rgb(var(--text-primary))]">{text}</p>
       <p className="text-xs text-[rgb(var(--text-secondary))]">{k('hint')}</p>
     </div>
   )
@@ -132,7 +132,7 @@ export interface BillSample {
   total: number
 }
 
-export interface BillFlipProps {
+interface BillFlipProps {
   samples: readonly BillSample[]
   label: string
   due: string

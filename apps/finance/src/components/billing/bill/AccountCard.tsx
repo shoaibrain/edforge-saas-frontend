@@ -35,11 +35,11 @@ export function AccountCard({ studentId, name, sub, owes, late, lastPaid, money 
       </div>
       <dl className="flex gap-6">
         <div>
-          <dt className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('owes')}</dt>
+          <dt className="text-xs text-[rgb(var(--text-secondary))]">{k('owes')}</dt>
           <dd className={figure}>{owes === null ? '—' : money(owes)}</dd>
         </div>
         <div>
-          <dt className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('late')}</dt>
+          <dt className="text-xs text-[rgb(var(--text-secondary))]">{k('late')}</dt>
           <dd>
             {late === null ? (
               '—'
@@ -59,7 +59,7 @@ export function AccountCard({ studentId, name, sub, owes, late, lastPaid, money 
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('lastPaid')}</dt>
+          <dt className="text-xs text-[rgb(var(--text-secondary))]">{k('lastPaid')}</dt>
           <dd className={figure}>{lastPaid ?? k('never')}</dd>
         </div>
       </dl>

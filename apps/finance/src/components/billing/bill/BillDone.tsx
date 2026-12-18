@@ -12,7 +12,7 @@ export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother }: { out
   const ok = !outcome.error && outcome.issueFailed.length === 0 && outcome.labels.every((l) => l.failed === 0)
   return (
     <section aria-live="polite" className="mx-auto my-6 flex max-w-xl flex-col items-center gap-4 text-center">
-      <span className={ok ? 'grid h-[72px] w-[72px] place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' : 'grid h-[72px] w-[72px] place-items-center rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}>
+      <span className={ok ? 'grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' : 'grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}>
         {ok ? <Check className="h-10 w-10" strokeWidth={2} aria-hidden="true" /> : <AlertTriangle className="h-9 w-9" aria-hidden="true" />}
       </span>
       <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{issue ? k('issuedTitle', { count: outcome.issued || created }) : k('draftsTitle', { count: created })}</h2>
