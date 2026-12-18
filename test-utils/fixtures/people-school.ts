@@ -343,6 +343,8 @@ export interface PeopleSchool {
   staff: StaffResponseDto[]
   departments: DepartmentResponseDto[]
   users: UserListItemDto[]
+  /** The presence read: who was last on EdForge when (the design's last-seen table, relative to now). */
+  presence: Array<{ userId: string; lastSeenAt: string }>
   /** Staff keys with no sign-in who do not need one (drivers, helpers, the office assistant): the contract cannot say so. */
   worksWithoutLogin: string[]
   sections: SectionLite[]
@@ -503,9 +505,12 @@ export function buildPeopleSchool(spec: PeopleSpec = {}): PeopleSchool {
       role: ROLE_MAP[p.role], employmentType: 'full_time', employmentStatus: 'active', hireDate: hire,
       departmentId: deptId(p.dept), departmentName: p.dept, title: p.job, status: 'active',
       accessStatus: hasLogin ? 'active' : 'none',
+      ...(p.key === 's03' && { emergencyContacts: [{ name: 'Krishna Adhikari', relationship: 'Husband', phone: '+9779841000330' }] }),
       createdAt: SEED_AT, updatedAt: SEED_AT,
     }
   })
+  const presenceFor = (key: string) => (seenOf(key)[0] === 'now' ? new Date(Date.parse(PEOPLE_NOW) - 60_000).toISOString() : lastSeenAt(seenOf(key)))
+  const presence = design.flatMap((p, i) => (staff[i].userId && presenceFor(p.key) ? [{ userId: staff[i].userId!, lastSeenAt: presenceFor(p.key)! }] : []))
   const worksWithoutLogin = design.filter((p) => seenOf(p.key)[0] === 'na').map((p) => p.key)
 
   // ---- sign-ins (GET /users) ----
@@ -656,7 +661,7 @@ export function buildPeopleSchool(spec: PeopleSpec = {}): PeopleSchool {
   }
 
   return {
-    ids: PEOPLE_IDS, today: PEOPLE_TODAY, now: PEOPLE_NOW, schoolName: SCHOOL_NAME, designPeople: design, staffIds, staff, departments, users, worksWithoutLogin,
+    ids: PEOPLE_IDS, today: PEOPLE_TODAY, now: PEOPLE_NOW, schoolName: SCHOOL_NAME, designPeople: design, staffIds, staff, departments, users, presence, worksWithoutLogin,
     sections, academicYear, closures, windowFrom, windowTo, attendanceToday, attendanceSaved, attendanceMonth, summary, leave, ownLeaveAsk, audit,
     hostels, residentialLeaves, rollCallAlerts, buses, assignments, studentIds, figures,
   }

@@ -235,13 +235,13 @@ describe('the profile’s states', () => {
     expect(screen.queryByRole('heading', { name: 'ID card' })).not.toBeInTheDocument()
   })
 
-  it('is one profile on a phone: the same tabs, and Record leave, Message and Call under the head', async () => {
+  it('is one profile on a phone: the same tabs, no button row under the head, and Call in Contact', async () => {
     size.phone = true
     staff = PRIVATE
     renderPage('user-admin')
     expect(await screen.findByRole('heading', { level: 1, name: 'Asha Rai' })).toBeInTheDocument()
     expect(await tabNames()).toEqual(['Overview', 'Work', 'Leave', 'Records', 'Sign-in'])
-    expect(screen.getByRole('button', { name: 'Record leave' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
     for (const call of screen.getAllByRole('link', { name: 'Call' })) expect(call).toHaveAttribute('href', 'tel:+9779851020470')
   })
 })
@@ -323,12 +323,12 @@ describe('staff profile lifecycle', () => {
     const view = renderPage()
     expect(await screen.findByRole('tab', { name: 'Leave', selected: true })).toBeInTheDocument()
     await waitFor(() => expect(calls()).toContain('/staff/staff-1/leave'))
-    expect(screen.queryByRole('button', { name: /Request Leave/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument()
     view.unmount()
 
     admin.value = true
     renderPage()
-    expect(await screen.findByRole('button', { name: /Request Leave/ })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Leave', selected: true })).toBeInTheDocument()
   })
 
   it('gives credentials and trainings their add buttons only to who edits staff', async () => {

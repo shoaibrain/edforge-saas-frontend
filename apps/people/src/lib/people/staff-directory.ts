@@ -81,6 +81,12 @@ export const inDepartment = (row: PersonRow, value: string): boolean => (row.sta
 /** "9 A": a class by its grade and section, else its course. */
 export const classOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
 
+/** The job in the school's words: the role, then the title unless the title already starts with it ("Teacher · Mathematics"). */
+export function jobWords(role: string, title: string | undefined): string {
+  const t = title?.trim()
+  return t?.toLowerCase().startsWith(role.toLowerCase()) ? t : [role, t].filter(Boolean).join(' · ')
+}
+
 /** "9 A, 10 B": each class once, in the order taught. */
 export function classesOf(row: Pick<PersonRow, 'teaching'>): string[] {
   return [...new Set(row.teaching.classrooms.map(classOf).filter(Boolean))]
@@ -111,6 +117,7 @@ export function maskMobile(phone: string | undefined): string | undefined {
  */
 export type LastSeen =
   | { kind: 'now' }
+  | { kind: 'wasOn'; at: string }
   | { kind: 'minutes'; n: number }
   | { kind: 'hour' }
   | { kind: 'morning'; at: string }
@@ -132,21 +139,25 @@ function hourIn(at: Date, timeZone: string | undefined): number {
   }
 }
 
+function seenFromTime(item: PresenceSummaryItem | undefined, now: number, timeZone: string | undefined): LastSeen | null {
+  const seen = item?.lastSeenAt && !item.coarse ? new Date(item.lastSeenAt) : null
+  if (!item || !seen || Number.isNaN(seen.getTime())) return null
+  if (isPresenceOnline(item.lastSeenAt, now)) return { kind: 'now' }
+  const minutes = Math.floor((now - seen.getTime()) / 60_000)
+  if (minutes < 60) return { kind: 'minutes', n: Math.max(1, minutes) }
+  if (minutes < 120) return { kind: 'hour' }
+  const at = item.lastSeenAt!
+  const day = schoolDayOf(seen, timeZone)
+  const today = schoolDayOf(new Date(now), timeZone)
+  if (day && today && day === today) return hourIn(seen, timeZone) < 12 ? { kind: 'morning', at } : { kind: 'today', at }
+  if (day && today && day === addIsoDays(today, -1)) return hourIn(seen, timeZone) >= 21 ? { kind: 'night', at } : { kind: 'yesterday', at }
+  return day ? { kind: 'since', day } : null
+}
+
 export function lastSeenOf(input: { item?: PresenceSummaryItem; row: Pick<PersonRow, 'login' | 'staff'>; now: number; timeZone?: string }): LastSeen {
   const { item, row, now, timeZone } = input
-  const seen = item?.lastSeenAt && !item.coarse ? new Date(item.lastSeenAt) : null
-  if (seen && !Number.isNaN(seen.getTime())) {
-    if (isPresenceOnline(item!.lastSeenAt, now)) return { kind: 'now' }
-    const minutes = Math.floor((now - seen.getTime()) / 60_000)
-    if (minutes < 60) return { kind: 'minutes', n: Math.max(1, minutes) }
-    if (minutes < 120) return { kind: 'hour' }
-    const at = item!.lastSeenAt!
-    const day = schoolDayOf(seen, timeZone)
-    const today = schoolDayOf(new Date(now), timeZone)
-    if (day && today && day === today) return hourIn(seen, timeZone) < 12 ? { kind: 'morning', at } : { kind: 'today', at }
-    if (day && today && day === addIsoDays(today, -1)) return hourIn(seen, timeZone) >= 21 ? { kind: 'night', at } : { kind: 'yesterday', at }
-    if (day) return { kind: 'since', day }
-  }
+  const timed = seenFromTime(item, now, timeZone)
+  if (timed) return timed
   if (item?.band && item.band !== 'never') return { kind: 'band', band: item.band }
   if (row.login === 'disabled') return { kind: 'off' }
   if (!row.staff.userId || row.login === 'none' || row.login === 'invited') return { kind: 'noLogin' }
@@ -167,6 +178,41 @@ interface LeaveTypeTaken {
   days: number
   /** The requests behind the days, earliest first. */
   spans: Array<{ start: string; end: string }>
+}
+
+/**
+ * Presence for a colleague (R-64): the same green ring and a plain word, never
+ * a clock time, a date, attendance or login state. Someone the server left out
+ * of the read (hidden themselves) has no word at all.
+ */
+export type ActiveWord = 'now' | 'earlier' | 'yesterday' | 'notRecently' | 'notOn'
+
+export function activeWordOf(item: PresenceSummaryItem | undefined, now: number, timeZone?: string): ActiveWord | undefined {
+  if (!item) return undefined
+  const seen = seenFromTime(item, now, timeZone)
+  switch (seen?.kind) {
+    case 'now':
+      return 'now'
+    case 'minutes':
+    case 'hour':
+    case 'morning':
+    case 'today':
+      return 'earlier'
+    case 'night':
+    case 'yesterday':
+      return 'yesterday'
+    case 'since':
+      return 'notRecently'
+  }
+  switch (item.band) {
+    case 'today':
+      return 'earlier'
+    case 'week':
+    case 'older':
+      return 'notRecently'
+    default:
+      return 'notOn'
+  }
 }
 
 /** The leave a person took this school year, by type, and what is approved ahead. Never an allowance: the school keeps no leave policy. */

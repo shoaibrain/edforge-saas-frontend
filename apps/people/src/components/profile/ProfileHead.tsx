@@ -9,7 +9,7 @@ import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { StatusWord, useIsPhone, useShellScrollPart } from '@edforge/ui'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
-import { hereSince, jobKey, knownHireDate, teaches, yearIn, type PersonRow } from '../../lib/people'
+import { hereSince, jobKey, jobWords, knownHireDate, teaches, yearIn, type PersonRow } from '../../lib/people'
 
 export function ProfileHead({ row, today, word, actions }: {
   row: PersonRow
@@ -25,7 +25,7 @@ export function ProfileHead({ row, today, word, actions }: {
   useShellScrollPart('title', title, phone)
   const n = (v: number) => localDigits(v, i18n.language)
   const s = row.staff
-  const job = [t(jobKey(s.role), { defaultValue: s.role }), teaches(s.role) ? s.title : undefined, s.departmentName].filter(Boolean).join(' · ')
+  const job = [jobWords(t(jobKey(s.role), { defaultValue: s.role }), teaches(s.role) ? s.title : undefined), s.departmentName].filter(Boolean).join(' · ')
   const left = row.today.kind === 'left'
   const hired = knownHireDate(s)
   const ended = row.today.kind === 'left' ? row.today.on?.slice(0, 10) : undefined

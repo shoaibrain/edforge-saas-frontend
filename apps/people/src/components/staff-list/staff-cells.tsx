@@ -1,13 +1,14 @@
 /**
  * The Staff directory's cells (P3): the face with its live ring, today in a
- * word, when someone was last seen and their classes. Today and last seen
- * are leaders' only (D-19); the page never draws them for a colleague.
+ * word, when someone was last seen and their classes. Today and the exact
+ * last seen are leaders' only (D-19); a colleague reads the same presence as
+ * a coarse word (R-64).
  */
 import { KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, periodClockLabel, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { StatusWord, cn, focusRing } from '@edforge/ui'
-import { classesOf, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { TodayChip } from '../people-ui/parts'
 
@@ -32,6 +33,8 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
   const clock = (at?: string) => (at ? periodClockLabel(at, i18n.language) : undefined)
   switch (word.kind) {
     case 'plain':
+      if (row.today.kind === 'working') return <StatusWord tone="success" label={t('staffDir.day.in')} />
+      if (row.today.kind === 'leave' || row.today.kind === 'long') return <StatusWord tone="neutral" glyph={<PlaneTakeoff />} label={t('staffDir.day.leave')} />
       return <TodayChip today={row.today} compact />
     case 'in':
       return <StatusWord tone="success" label={t('staffDir.day.in')} />
@@ -53,6 +56,7 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
 }
 
 const FAINT = 'text-[rgb(var(--text-tertiary))]'
+const WORDS = 'whitespace-nowrap'
 
 /** Last seen in plain words on the school's clock. `onGive`: TenantAdmin's "Give one" beside No login yet. */
 export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; name: string; onGive?: () => void; short?: boolean }) {
@@ -72,20 +76,22 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
           {t('staffDir.seen.now')}
         </span>
       )
+    case 'wasOn':
+      return <span className={WORDS}>{t('staffDir.seen.wasOn', { time: time(seen.at) })}</span>
     case 'minutes':
-      return <span>{t('staffDir.seen.minutes', { count: seen.n, n: localDigits(seen.n, lang) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.minutes', { count: seen.n, n: localDigits(seen.n, lang) })}</span>
     case 'hour':
-      return <span>{t('staffDir.seen.hour')}</span>
+      return <span className={WORDS}>{t('staffDir.seen.hour')}</span>
     case 'morning':
-      return <span>{t('staffDir.seen.morning', { time: time(seen.at, true) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.morning', { time: time(seen.at, true) })}</span>
     case 'today':
-      return <span>{t('staffDir.seen.today', { time: time(seen.at) })}</span>
+      return <span className={WORDS}>{t('staffDir.seen.today', { time: time(seen.at) })}</span>
     case 'night':
-      return <span className={FAINT}>{t('staffDir.seen.night', { time: time(seen.at) })}</span>
+      return <span className={cn(FAINT, WORDS)}>{t('staffDir.seen.night', { time: time(seen.at) })}</span>
     case 'yesterday':
-      return <span className={FAINT}>{t('staffDir.seen.yesterday', { time: time(seen.at) })}</span>
+      return <span className={cn(FAINT, WORDS)}>{t('staffDir.seen.yesterday', { time: time(seen.at) })}</span>
     case 'since':
-      return <span className={FAINT}>{t('staffDir.seen.since', { date: format(seen.day, 'monthDay') })}</span>
+      return <span className={cn(FAINT, WORDS)}>{t('staffDir.seen.since', { date: format(seen.day, 'monthDay') })}</span>
     case 'band':
       return <span className={FAINT}>{t(`presence.${seen.band}`)}</span>
     case 'off':
@@ -111,8 +117,23 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
   }
 }
 
-export function ClassesText({ row }: { row: PersonRow }) {
+/** A colleague's presence in a coarse word (R-64). No word when the server left the person out. */
+export function ActiveText({ word, short }: { word: ActiveWord | undefined; short?: boolean }) {
+  const { t } = useTranslation('people')
+  if (!word) return null
+  if (word === 'now') {
+    return (
+      <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
+        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+        {t('staffDir.active.now')}
+      </span>
+    )
+  }
+  return <span className={word === 'earlier' ? undefined : FAINT}>{t(`staffDir.active.${word}`)}</span>
+}
+
+export function ClassesText({ row, known = true }: { row: PersonRow; known?: boolean }) {
   const { t, i18n } = useTranslation('people')
   const list = classesOf(row)
-  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : t('staffDir.none')}</span>
+  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
 }
