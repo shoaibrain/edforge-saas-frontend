@@ -2,11 +2,12 @@
 /**
  * One-command PR verifier (W0-10).
  *
- *   pnpm verify:pr [--base origin/main] [--known-failing <file>] [--out <file>] [--skip a,b] [--no-base-check]
+ *   pnpm verify:pr [--base origin/main] [--known-failing <file>] [--out <file>] [--skip a,b] [--no-base-check] [--full]
  *   pnpm verify:pr path/to/summary.md          (a bare argument is the output file)
  *
  * Runs, in order: install, typecheck, lint, guardrails, tokens, icons,
- * shared-types pin, vitest (only tests affected by files changed vs the base),
+ * shared-types pin, vitest (scripts/vitest-affected.mjs: per package turbo's
+ * affected filter selects, 2 workers, 30 s test timeout; --full runs every package),
  * build, bundle budget, no-mocks-in-bundle, design coverage. Prints a markdown
  * summary table (paste it as a PR comment) to stdout and writes it to --out.
  *
@@ -30,7 +31,7 @@ import { fileURLToPath } from 'node:url'
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
 
 const argv = process.argv.slice(2)
-const opt = { base: 'origin/main', known: null, out: null, skip: new Set(), baseCheck: true }
+const opt = { base: 'origin/main', known: null, out: null, skip: new Set(), baseCheck: true, full: false }
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
   if (a === '--base') opt.base = argv[++i]
@@ -38,6 +39,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--out') opt.out = argv[++i]
   else if (a === '--skip') argv[++i].split(',').forEach((s) => opt.skip.add(s))
   else if (a === '--no-base-check') opt.baseCheck = false
+  else if (a === '--full') opt.full = true
   else if (!a.startsWith('--') && !opt.out) opt.out = a
   else {
     console.error(`verify-pr: unknown argument ${a}`)
@@ -73,7 +75,7 @@ const STEPS = [
   { id: 'tokens', cmd: 'pnpm check:tokens' },
   { id: 'icons', cmd: 'pnpm check:icons' },
   { id: 'shared-types-pin', cmd: 'pnpm lint:shared-types-pin' },
-  { id: 'vitest-affected', cmd: () => `pnpm vitest run --changed ${base} --passWithNoTests`, base: false },
+  { id: 'vitest-affected', cmd: () => `node scripts/vitest-affected.mjs ${opt.full ? '--full' : `--base ${base}`}`, base: false },
   { id: 'build', cmd: 'pnpm build', env: STUB },
   { id: 'bundle-budget', cmd: `node scripts/check-bundle-budget.mjs ${DIST}`, needsBuild: true },
   { id: 'no-mocks-in-bundle', cmd: `node scripts/check-no-mocks-in-bundle.mjs ${DIST}`, needsBuild: true },
@@ -128,7 +130,7 @@ for (const step of STEPS) {
   let r
   if (opt.skip.has(step.id)) r = { status: 'skipped', note: '--skip', secs: 0 }
   else if (step.needsBuild && buildFailed) r = { status: 'skipped', note: 'build failed', secs: 0 }
-  else if (step.id === 'vitest-affected' && !base) r = { status: 'skipped', note: 'no base ref', secs: 0 }
+  else if (step.id === 'vitest-affected' && !base && !opt.full) r = { status: 'skipped', note: 'no base ref', secs: 0 }
   else {
     process.stderr.write(`verify-pr: ${step.id} ...\n`)
     const x = run(cmd, REPO, step.env)
