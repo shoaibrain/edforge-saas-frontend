@@ -41,14 +41,14 @@ export function ItemTile({ layer, title, lines = [], status, exam, picked, bar, 
       : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]'
   const body = (
     <>
-      <span className={cn('relative block ps-[11px] text-xs font-semibold leading-[15px]', bar && 'truncate')}>
-        <LayerDot layer={layer} className="absolute start-0 top-[4px]" />
+      <span className={cn('relative block ps-[11px] text-xs font-semibold leading-3.75', bar && 'truncate')}>
+        <LayerDot layer={layer} className="absolute start-0 top-1" />
         {shown.title}
         {status && <em className="ms-1 font-semibold not-italic text-[rgb(var(--state-warning-fg))]">{status}</em>}
       </span>
       {!bar &&
         shown.lines.map((line) => (
-          <span key={line} className="block text-xs leading-[15px] text-[rgb(var(--text-secondary))]">
+          <span key={line} className="block text-xs leading-3.75 text-[rgb(var(--text-secondary))]">
             {line}
           </span>
         ))}

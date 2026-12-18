@@ -30,7 +30,7 @@ export function LayerDot({ layer, off, className }: LayerDotProps) {
       aria-hidden="true"
       data-layer-dot={layer}
       data-off={off ? '' : undefined}
-      className={cn('inline-block h-[7px] w-[7px] shrink-0 rounded-full', off ? RING : FILL[layer], className)}
+      className={cn('inline-block h-1.75 w-1.75 shrink-0 rounded-full', off ? RING : FILL[layer], className)}
     />
   )
 }

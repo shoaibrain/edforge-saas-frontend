@@ -22,7 +22,7 @@ describe('LayerDot (CL-7)', () => {
       </>,
     )
     const [terms, leave, off] = [...container.querySelectorAll('i')]
-    expect(terms).toHaveClass('h-[7px]', 'w-[7px]', 'bg-[rgb(var(--area-academics-mark))]')
+    expect(terms).toHaveClass('h-1.75', 'w-1.75', 'bg-[rgb(var(--area-academics-mark))]')
     expect(leave).toHaveClass('shadow-[inset_0_0_0_1.5px_rgb(var(--area-people-mark))]')
     expect(off).toHaveAttribute('data-off')
     expect(off).not.toHaveClass('bg-[rgb(var(--area-finance-mark))]')

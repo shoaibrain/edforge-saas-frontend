@@ -190,7 +190,7 @@ export default function WeekPane(props: WeekPaneProps) {
                 type="button"
                 onClick={() => box.more?.[0] && onSelectEvent(box.more[0])}
                 aria-label={t('week.more', { count: box.more?.length ?? 0, n: text.n(box.more?.length ?? 0), names: text.list((box.more ?? []).map((m) => m.title)) })}
-                className="absolute h-[22px] min-w-8 rounded-full bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold leading-[22px] text-[rgb(var(--text-primary))] shadow-popover"
+                className="absolute h-5.5 min-w-8 rounded-full bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold leading-5.5 text-[rgb(var(--text-primary))] shadow-popover"
                 style={place(box)}
               >
                 +{text.n(box.more?.length ?? 0)}
@@ -205,7 +205,7 @@ export default function WeekPane(props: WeekPaneProps) {
                 key={box.key}
                 data-own-period=""
                 aria-label={[o.course, o.section, text.weekday(day, 'long'), `${text.n(periodClockLabel(o.startTime, text.lang))} – ${text.n(periodClockLabel(o.endTime, text.lang))}`, room].filter(Boolean).join(', ')}
-                className="absolute box-border flex flex-col gap-px overflow-hidden rounded-[7px] bg-[rgb(var(--background-tertiary))] px-1.5 py-1 text-xs leading-[15px]"
+                className="absolute box-border flex flex-col gap-px overflow-hidden rounded-[7px] bg-[rgb(var(--background-tertiary))] px-1.5 py-1 text-xs leading-3.75"
                 style={place(box)}
               >
                 <span className="font-semibold text-[rgb(var(--text-primary))]">{text.n(o.section)}</span>
@@ -240,7 +240,7 @@ export default function WeekPane(props: WeekPaneProps) {
         )}
         {day === today && nowInGrid && nowTop != null && (
           <span aria-hidden="true" data-now-line="" className="pointer-events-none absolute inset-x-0 z-[4] h-0 border-t-2 border-[rgb(var(--state-danger-fg))]" style={{ top: nowTop }}>
-            <i className="absolute -start-[5px] -top-[6px] h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-danger-fg))]" />
+            <i className="absolute -start-[5px] -top-1.5 h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-danger-fg))]" />
           </span>
         )}
       </div>
@@ -250,7 +250,7 @@ export default function WeekPane(props: WeekPaneProps) {
   return (
     <section aria-label={t('week.title')} className="px-5 pb-6">
       <div className="overflow-x-auto rounded-2xl border border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))]">
-        <div role="grid" aria-label={t('week.title')} className="relative min-w-[720px]">
+        <div role="grid" aria-label={t('week.title')} className="relative min-w-180">
           <div role="row" className="grid border-b border-[rgb(var(--separator))]" style={{ gridTemplateColumns: columns }}>
             <span role="columnheader" aria-label={t('week.periods')} />
             {week.map((day) => {
@@ -285,7 +285,7 @@ export default function WeekPane(props: WeekPaneProps) {
             {lane?.segments.map((s) => {
               const e = s.item
               return (
-                <div key={e.id} className={cn('relative min-w-0 px-[3px]', e.id === pickedId ? 'z-30' : 'z-[1]')} style={{ gridColumn: `${s.column + 2} / span ${s.span}`, gridRow: s.lane + 1 }}>
+                <div key={e.id} className={cn('relative min-w-0 px-0.75', e.id === pickedId ? 'z-30' : 'z-[1]')} style={{ gridColumn: `${s.column + 2} / span ${s.span}`, gridRow: s.lane + 1 }}>
                   <ItemTile
                     bar
                     layer={e.layer}
@@ -314,16 +314,16 @@ export default function WeekPane(props: WeekPaneProps) {
                 <span key={b.key} className="absolute inset-x-0 flex flex-col items-end overflow-hidden pe-2 pt-1 text-end" style={{ top: b.top, height: b.height }}>
                   {b.kind === 'period' ? (
                     <>
-                      <b className="text-[11px] font-semibold leading-[14px] text-[rgb(var(--text-secondary))] tabular-nums">{text.n(periodClockLabel(b.startTime!, text.lang))}</b>
-                      <i className="text-[11px] not-italic leading-[14px] text-[rgb(var(--text-tertiary))]">{t('week.periodN', { n: text.n(b.number!) })}</i>
+                      <b className="text-2xs font-semibold leading-3.5 text-[rgb(var(--text-secondary))] tabular-nums">{text.n(periodClockLabel(b.startTime!, text.lang))}</b>
+                      <i className="text-2xs not-italic leading-3.5 text-[rgb(var(--text-tertiary))]">{t('week.periodN', { n: text.n(b.number!) })}</i>
                     </>
                   ) : (
-                    <i className="text-[11px] not-italic leading-[14px] text-[rgb(var(--text-tertiary))]">{t(b.kind === 'break' ? 'week.break' : b.kind === 'before' ? 'week.before' : 'week.after')}</i>
+                    <i className="text-2xs not-italic leading-3.5 text-[rgb(var(--text-tertiary))]">{t(b.kind === 'break' ? 'week.break' : b.kind === 'before' ? 'week.before' : 'week.after')}</i>
                   )}
                 </span>
               ))}
               {nowInGrid && nowTop != null && (
-                <span data-now-label="" className="absolute inset-x-0 -mt-[7px] pe-2 text-end text-[11px] font-semibold leading-[14px] text-[rgb(var(--state-danger-fg))] tabular-nums" style={{ top: nowTop }}>
+                <span data-now-label="" className="absolute inset-x-0 -mt-[7px] pe-2 text-end text-2xs font-semibold leading-3.5 text-[rgb(var(--state-danger-fg))] tabular-nums" style={{ top: nowTop }}>
                   {nowLabel}
                 </span>
               )}

@@ -20,7 +20,7 @@ export function DayNumber({ children, today, picked, off, className }: DayNumber
       data-today={today ? '' : undefined}
       data-picked={picked && !today ? '' : undefined}
       className={cn(
-        'inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-full px-1 text-xl font-semibold tabular-nums leading-6',
+        'inline-flex h-7.5 min-w-7.5 items-center justify-center rounded-full px-1 text-xl font-semibold tabular-nums leading-6',
         today
           ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]'
           : picked

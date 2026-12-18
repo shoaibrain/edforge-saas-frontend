@@ -17,10 +17,10 @@ export interface BellPeriod {
   sortOrder?: number
 }
 
-export const PERIOD_HEIGHT = 60
-export const BREAK_HEIGHT = 30
-export const BEFORE_HEIGHT = 44
-export const AFTER_HEIGHT = 76
+const PERIOD_HEIGHT = 60
+const BREAK_HEIGHT = 30
+const BEFORE_HEIGHT = 44
+const AFTER_HEIGHT = 76
 const BEFORE_MINUTES = 60
 const AFTER_MINUTES = 90
 const BREAKS = new Set(['lunch', 'recess', 'passing'])
@@ -100,7 +100,7 @@ export function yOf(minute: number, bands: readonly Band[]): number {
   return 0
 }
 
-export interface Placed<T> {
+interface Placed<T> {
   item: T
   start: number
   end: number
@@ -119,7 +119,7 @@ export interface Cascade<T> {
 }
 
 const SIDE_BY_SIDE_MINUTES = 30
-export const STEP_PX = 14
+const STEP_PX = 14
 const MAX_DEPTH = 3
 
 /**
@@ -180,7 +180,7 @@ export interface DayBox<T> {
 
 const GAP = 3
 const MIN_HEIGHT = 26
-export const OWN_WIDTH = 60
+const OWN_WIDTH = 60
 const overlaps = (a: DayEntry<unknown>, b: DayEntry<unknown>) => a.start < b.end - 1 && b.start < a.end - 1
 
 /**

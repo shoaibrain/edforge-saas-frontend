@@ -14,7 +14,7 @@ import type { CalendarLens, LensWord } from '../../lib/calendar/lens'
 import type { LayerId } from '../../lib/calendar/search'
 import { LayerDot } from './LayerDot'
 
-export interface CalendarBarLayer {
+interface CalendarBarLayer {
   id: LayerId
   on: boolean
 }
