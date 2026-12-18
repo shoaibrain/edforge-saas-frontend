@@ -198,11 +198,11 @@ function AddGradeTile({ onAdd }: { onAdd: () => void }) {
       aria-label={k('addGradeTileLabel')}
       className={cn(
         CARD,
-        'items-start justify-center border-[1.5px] border-dashed border-[rgb(var(--crayon-teal)/0.5)] bg-[rgb(var(--crayon-teal-soft)/0.45)] text-left',
+        'items-start justify-center border-[1.5px] border-dashed border-[rgb(var(--tint)/0.5)] bg-[rgb(var(--tint-soft)/0.45)] text-left',
         focusRing,
       )}
     >
-      <span className="inline-flex h-7.5 items-center gap-1.5 rounded-[9px] bg-[rgb(var(--crayon-teal-soft))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--crayon-teal-ink))]">
+      <span className="inline-flex h-7.5 items-center gap-1.5 rounded-[9px] bg-[rgb(var(--tint-soft))] px-2.5 text-phone-footnote font-semibold text-[rgb(var(--tint-ink))]">
         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         {k('addGrade')}
         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
