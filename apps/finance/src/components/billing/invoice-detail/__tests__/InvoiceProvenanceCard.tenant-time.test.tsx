@@ -11,7 +11,6 @@ vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 vi.mock('@edforge/archetype', () => ({ UuidBadge: () => null }))
-vi.mock('../../../shared', () => ({ BillingSourceChip: () => null }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({
     currency: 'NPR',

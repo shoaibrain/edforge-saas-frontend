@@ -121,12 +121,12 @@ describe('Breadcrumbs', () => {
       expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/home', '/academics/classrooms'])
     })
 
-    it('an accountant reads Today › Student accounts', () => {
+    it('an accountant reads Today › Accounts', () => {
       who.user = at('Accountant')
       pathname = '/finance/accounts'
       render(<Breadcrumbs />)
-      expect(words()).toEqual(['Today', 'Student accounts'])
-      expect(screen.getByText('Student accounts')).toHaveAttribute('aria-current', 'page')
+      expect(words()).toEqual(['Today', 'Accounts'])
+      expect(screen.getByText('Accounts')).toHaveAttribute('aria-current', 'page')
     })
 
     it('This school pages read Today › Settings › School profile (S7-11)', () => {

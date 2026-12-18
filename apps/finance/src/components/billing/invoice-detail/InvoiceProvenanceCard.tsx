@@ -23,7 +23,6 @@ import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, InvoiceProvenanceLine, ProvenanceLineSource } from '@edforge/types'
 import { useInvoiceProvenance } from '@edforge/finance-services'
-import { BillingSourceChip, type BillingSource } from '../../shared'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDateTime } from '../../../utils/format-date'
 
@@ -33,11 +32,10 @@ export interface InvoiceProvenanceCardProps {
   format: (amount: number) => string
 }
 
-/** Provenance line source → billing-source chip mapping. */
-const SOURCE_TO_BILLING: Record<ProvenanceLineSource, BillingSource | null> = {
-  fee_structure: 'standard',
-  agreement: 'agreement',
-  custom: null,
+const SOURCE_KEY: Record<ProvenanceLineSource, string> = {
+  fee_structure: 'billingSource.standard',
+  agreement: 'billingSource.agreement',
+  custom: 'invoiceDetail.provenance.source.custom',
 }
 
 export function InvoiceProvenanceCard({ schoolId, invoice, format }: InvoiceProvenanceCardProps) {
@@ -171,7 +169,6 @@ function ProvenanceLineRow({
   format: (amount: number) => string
 }) {
   const { t } = useTranslation('payments')
-  const chipSource = SOURCE_TO_BILLING[line.source]
   const suppressed = line.suppressedFeeStructures ?? []
 
   return (
@@ -180,13 +177,7 @@ function ProvenanceLineRow({
         <span className="min-w-0 text-sm font-medium text-[rgb(var(--text-primary))]">
           {line.description}
         </span>
-        {chipSource ? (
-          <BillingSourceChip source={chipSource} />
-        ) : (
-          <span className="whitespace-nowrap rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium text-[rgb(var(--text-secondary))]">
-            {t('invoiceDetail.provenance.source.custom')}
-          </span>
-        )}
+        <span className="whitespace-nowrap text-xs text-[rgb(var(--text-secondary))]">{t(SOURCE_KEY[line.source])}</span>
       </div>
 
       <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">
@@ -201,7 +192,7 @@ function ProvenanceLineRow({
       </p>
 
       {line.discount && line.discount.amount > 0 && (
-        <p className="mt-1 text-xs text-[rgb(var(--accent-strong))]">
+        <p className="mt-1 text-xs text-[rgb(var(--tint-ink))]">
           {t('invoiceDetail.provenance.discountFromRule', {
             amount: format(line.discount.amount),
             name: line.discount.ruleName ?? line.discount.reason ?? '—',

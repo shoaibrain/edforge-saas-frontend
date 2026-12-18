@@ -74,7 +74,7 @@ export function Paper({ label, number, who, lines, total, earlier, duplicateWarn
             <p className="text-[rgb(var(--text-secondary))]">{k('draft')}</p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{number}</p>
+            <p className="text-xs font-semibold text-[rgb(var(--text-primary))]">{number}</p>
             <p className="text-[rgb(var(--text-secondary))]">{label}</p>
           </div>
         </div>

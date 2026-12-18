@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 
 const SCHOOL = 'school-hill'
 const TODAY = '2026-11-27'
@@ -90,6 +91,23 @@ describe('People overview (S10-03)', () => {
     expect(within(band).getByRole('link', { name: /Decide/ })).toHaveAttribute('href', '/people/leave')
     expect(within(screen.getByRole('region', { name: 'Leave this week' })).getAllByText('anita Rai').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /Users, access and roles are set up in Settings/ })).toHaveAttribute('href', '/settings/organization/access')
+  })
+
+  it('gives the top bar Add staff for whoever may add staff (kit `.ih-act`, `.pact plainact`)', async () => {
+    const { unmount } = renderUi(<Overview />)
+    expect(getPageActions()?.actions).toEqual([expect.objectContaining({ label: 'Add staff' })])
+    unmount()
+    screenSize.phone = true
+    const phone = renderUi(<Overview />)
+    const [add] = getPageActions()?.actions ?? []
+    expect(add).toMatchObject({ label: 'Add staff', short: 'Add staff' })
+    expect(add.kind ?? 'plain').toBe('plain')
+    add.onPress?.()
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/staff/new' })
+    phone.unmount()
+    viewer.decides = false
+    renderUi(<Overview />)
+    expect(getPageActions()).toBeNull()
   })
 
   it("leaves Who's in today off a phone", async () => {
