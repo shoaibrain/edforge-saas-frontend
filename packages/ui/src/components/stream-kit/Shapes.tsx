@@ -207,6 +207,7 @@ export function ExamRoutineDays({ days, label }: { days: ExamRoutineDay[]; label
           )}
         >
           <small className={cn('text-xs leading-3.5', d.noPaper ? faint : muted)}>{d.weekday}</small>
+          {/* guardrail-allow type/display-in-rows: the day is the chip's lead figure, in Anek as the approved routine card draws it */}
           <b className="ef-display text-2xl leading-6 font-semibold tabular-nums">{n(d.day)}</b>
           <span className="text-xs leading-4 font-medium whitespace-nowrap">{d.title}</span>
         </li>
