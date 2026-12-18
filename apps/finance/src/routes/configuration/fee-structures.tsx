@@ -264,7 +264,7 @@ export default function FeeStructuresPage() {
       )}
       <SegmentedControl
         aria-label={k('tabs.label')}
-        className={cn(phone ? 'w-full' : 'self-start')}
+        className={cn('border-transparent', phone ? 'w-full' : 'self-start')}
         value={tab}
         onChange={(v) => set({ tab: v === 'fees' ? undefined : (v as FeesSearch['tab']), sel: undefined, rule: undefined })}
         tabs={[

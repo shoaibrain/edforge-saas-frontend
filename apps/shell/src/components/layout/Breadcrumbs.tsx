@@ -62,6 +62,7 @@ const ROUTE_LABELS: Record<string, string> = {
   attendance: 'My Attendance',
 
   // Finance sub-routes
+  configuration: 'Settings',
   accounting: 'Accounting',
   'general-ledger': 'General Ledger',
   'accounts-payable': 'Accounts Payable',

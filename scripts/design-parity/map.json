@@ -1715,17 +1715,16 @@
         "ipad",
         "desktop"
       ],
-      "scenarios": {
-        "default": "finance-setup-fees:default",
-        "discounts": "finance-setup-fees:discounts",
-        "methods": "finance-setup-fees:methods",
-        "empty": "finance-setup-fees:empty",
-        "loading": "finance-setup-fees:loading",
-        "error": "finance-setup-fees:error",
-        "offline": "finance-setup-fees:offline"
-      },
       "task": "F-9",
-      "route": "/finance/configuration/fee-structures"
+      "route": "/finance/configuration/fee-structures",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review"
     },
     "finance-reports-collections": {
       "status": "not built yet",
@@ -2423,6 +2422,167 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "finance-setup-fees--discounts": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures?tab=discounts",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "discounts",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
+    },
+    "finance-setup-fees--methods": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures?tab=methods",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "methods",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
+    },
+    "finance-setup-fees--empty": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
+    },
+    "finance-setup-fees--loading": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "school": "review",
+      "task": "F-9",
+      "score": false
+    },
+    "finance-setup-fees--error": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
+    },
+    "finance-setup-fees--offline": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
+    },
+    "finance-setup-fees--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
+    },
+    "finance-setup-fees--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/setup/fees.html",
+      "route": "/finance/configuration/fee-structures",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-9"
     }
   }
 }
