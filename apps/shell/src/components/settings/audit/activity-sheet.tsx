@@ -52,7 +52,7 @@ export function activitySheet({ t, label, areas, classes, schools, people }: Act
     ],
     phone: {
       title: (e) => e.title,
-      sub: (e) => e.detail,
+      sub: (e) => e.about,
       value: (e) => <span className="tabular-nums">{e.when}</span>,
     },
     search: false,
