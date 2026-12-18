@@ -43,7 +43,7 @@ function Face({ row, away, cantSignIn, label, link }: { row: PersonRow; away: bo
         title={row.name}
         className={cn(
           'relative grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-2xs font-bold text-[rgb(var(--tint-ink))] no-underline',
-          away && 'bg-transparent text-[rgb(var(--crayon-orange-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-orange))]',
+          away && 'bg-transparent text-[rgb(var(--state-warning-fg))] shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]',
           focusRing,
         )}
       >
@@ -62,8 +62,8 @@ function Key({ children, mark }: { children: ReactNode; mark: 'working' | 'away'
         className={cn(
           'block h-2.5 w-2.5 rounded-[3px]',
           mark === 'working' && 'bg-[rgb(var(--tint-soft))] shadow-[inset_0_0_0_1px_rgb(var(--tint))]',
-          mark === 'away' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-orange))]',
-          mark === 'cant' && 'rounded-full bg-[rgb(var(--crayon-red))]',
+          mark === 'away' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]',
+          mark === 'cant' && 'rounded-full bg-[rgb(var(--action-danger-bg))]',
         )}
       />
       {children}
@@ -148,7 +148,7 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
           go={data.cantSignIn > 0 ? { label: k('inviteThem'), ...goTo(push({ to: '/staff', search: {} })) } : undefined}
         />
       )}
-      {ready && isLead && leaveKnown && (
+      {ready && data.canDecideLeave && leaveKnown && (
         <PulseSection
           tone="blue"
           label={k('decide')}

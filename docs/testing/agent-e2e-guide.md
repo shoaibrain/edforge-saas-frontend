@@ -135,9 +135,28 @@ its React route — `scripts/design-parity/map.json` maps screen id → route,
 persona, devices, theme, language, state and size, and marks screens with no
 React route `not built yet` — at 390 / 820 / 1440 in light and dark
 (deviceScaleFactor 1), on the mocked session and parity school, and writes
-design, React, diff and side-by-side PNGs, a pixel-match score per capture and
-an `index.html` to `outDir` (default `/tmp/design-parity-out`; never commit
-the images). `pnpm design:sweep [outDir]` runs the design team's machine
+design, React, diff and side-by-side PNGs, a match score per capture and an
+`index.html` to `outDir` (default `/tmp/design-parity-out`; never commit the
+images). The React page is captured settled: the capture waits until no
+loading placeholder is on screen (the app start loader, `aria-busy`, pulsing
+or skeleton blocks, the route loader), no request is in flight and `<main>`
+holds text (plus the map entry's optional `expect` regex); a page that never
+gets there is reported as `FAILED (load)` and has no score. The match is 0.3 ×
+pixels within a strict colour threshold + 0.5 × a 48 px tile score (graded
+colour and Sobel-edge layout per tile, tolerant of a few pixels' shift) + 0.2 ×
+the worst tenth of the tiles, and the report lists the worst regions.
+`scripts/design-parity/calibration.json` holds the parameters and
+`pnpm design:calibrate [outDir]` holds them to account: an approved screen
+against itself ≥ 99, approved Today against screens with other layouts < 70,
+the React Today with its data held (skeleton) or a blank ground `FAILED (load)`
+and < 60 when scored anyway, the approved Today with one deliberate fault (a
+serif font, a grey ground, everything shifted 12 px; phone and desktop) < 80 so
+a parameter change cannot blunt the score, and the design sweep on the approved
+HTML with 0 findings; it exits 1 when any check fails. **Faithful** is the pass
+mark for a parity score: `faithful` in `calibration.json` (90). The parity
+report labels each capture faithful (>= 90) or not faithful (< 90), and a
+verifier judging a rebuilt screen uses that mark, not its own. Change a parameter only with a
+passing calibration run. `pnpm design:sweep [outDir]` runs the design team's machine
 checks against React with their rules unchanged (`probes.mjs`: the matrix
 sweep's per-page checks, `wide.js`, the glass probe and the voice lint), and
 `--target design` runs the same loading on the approved HTML as a baseline.

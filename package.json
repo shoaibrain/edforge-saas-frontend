@@ -9,6 +9,7 @@
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "typecheck:api": "tsc -p tsconfig.api.json",
+    "lint:scripts": "eslint scripts/",
     "lint:shared-types-pin": "node scripts/check-shared-types-published.mjs",
     "lint:test-collection": "node scripts/check-uncollected-tests.mjs",
     "clean": "rm -rf node_modules **/*/node_modules **/*/.turbo **/*/dist **/*/.cache .turbo dist .cache pnpm-lock.yaml **/*/tsconfig.tsbuildinfo",
@@ -32,6 +33,7 @@
     "design:parity": "node scripts/design-parity/run.mjs parity",
     "design:sweep": "node scripts/design-parity/run.mjs sweep",
     "design:coverage": "node scripts/design-parity/coverage.mjs",
+    "design:calibrate": "node scripts/design-parity/run.mjs calibrate",
     "test:e2e:ui": "playwright test --project=full --ui",
     "test:e2e:headed": "playwright test --project=full --headed",
     "test:e2e:report": "playwright show-report",
@@ -51,7 +53,7 @@
     "tokens:generate": "node packages/theme/scripts/generate-tokens.mjs"
   },
   "devDependencies": {
-    "@aibrains/shared-types": "^0.122.0",
+    "@aibrains/shared-types": "~0.126.0",
     "@mswjs/http-middleware": "0.10.3",
     "@playwright/mcp": "0.0.74",
     "@playwright/test": "^1.60.0",
@@ -81,9 +83,7 @@
     "@dicebear/adventurer": "9.4.2",
     "@dicebear/core": "9.4.2",
     "@dicebear/lorelei": "9.4.2",
-    "framer-motion": "^11.15.0",
     "i18next": "^25.8.13",
-    "i18next-browser-languagedetector": "^8.2.1",
     "react-i18next": "^16.5.4",
     "zod": "~3.24.4"
   },

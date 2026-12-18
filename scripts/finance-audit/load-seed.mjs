@@ -6,8 +6,8 @@
  * TEST tenant only (assertTestTenant). Records are tagged FIN83- and found again on re-run.
  */
 import { parseFlags } from '../test-personas/node.mjs'
-import { SCHOOL_CODE, TAG, client, hash, pageAll, pool, stableUuid } from './lib.mjs'
-import { BILL_MONTHS, BANDS, fakeEmail, fakePerson, fakePhone } from '../test-seed/spec.mjs'
+import { SCHOOL_CODE, TAG, client, hash, pageAll, pool } from './lib.mjs'
+import { fakeEmail, fakePerson, fakePhone } from '../test-seed/spec.mjs'
 
 const { flags } = parseFlags(process.argv.slice(2))
 const nFam = Number(flags.families ?? 200)

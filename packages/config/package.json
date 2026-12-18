@@ -22,7 +22,8 @@
     "./finance-flags": "./src/finance-flags.ts",
     "./attendance": "./src/attendance.ts",
     "./carried-name": "./src/carried-name.ts",
-    "./user-storage": "./src/user-storage.ts"
+    "./user-storage": "./src/user-storage.ts",
+    "./waiting-saves": "./src/waiting-saves.ts"
   },
   "peerDependencies": {
     "@tanstack/react-router": "^1.82.0",

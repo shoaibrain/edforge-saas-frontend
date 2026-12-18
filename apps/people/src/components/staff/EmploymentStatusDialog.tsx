@@ -193,7 +193,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
             type="button"
             disabled={!plan || busy || Boolean(dateError)}
             onClick={() => apply()}
-            className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')}
+            className={cn(BTN, danger ? 'bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-danger-fg))] hover:brightness-95' : 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')}
           >
             {label}
           </button>

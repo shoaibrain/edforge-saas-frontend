@@ -80,7 +80,7 @@ export function CalendarToolbar({
     <div role="toolbar" aria-label={typeof heading === 'string' ? heading : undefined} className={cn('flex flex-col gap-3', className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          {heading && <h1 className="m-0 text-2xl font-bold leading-tight text-[rgb(var(--text-primary))]">{heading}</h1>}
+          {heading && <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{heading}</h1>}
           {line && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{line}</p>}
         </div>
         {search}

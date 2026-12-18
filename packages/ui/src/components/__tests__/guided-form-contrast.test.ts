@@ -58,7 +58,7 @@ describe('guided-form contrast', () => {
       ['passed icon', t['state-success-fg'], t['state-success-bg']],
       ['warning icon', t['state-warning-fg'], t['state-warning-bg']],
       ['error icon', t['state-danger-fg'], t['state-danger-bg']],
-      ['pending icon', t['text-tertiary'], t['background-tertiary']],
+      ['pending icon', t['text-secondary'], t['background-tertiary']],
       ['done badge', t['state-success-fg'], t['state-success-bg']],
       ['focus ring on card', t['border-focus'], card],
       ...accents.map((a): [string, Rgb, Rgb] => [`${a} chosen border on card`, t[chosenBorderToken(a)], card]),
