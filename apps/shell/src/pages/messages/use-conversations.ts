@@ -19,6 +19,7 @@ import {
 } from '@edforge/api-client/school-life'
 import type { ConversationListDto } from '@aibrains/shared-types'
 import { useAppStore } from '../../stores/app.store'
+import { UNREAD_KEY } from '../../hooks/useMessagesUnread'
 import { useCurrentUserProfile } from '../../hooks/useCurrentUserAvatar'
 import { mergeMessages, partyKey, staffParty } from './conversation-model'
 import { isSwitchedOff } from './use-inbox'
@@ -79,6 +80,7 @@ export function useMarkRead(schoolId: string | null, conversationId: string | nu
         queryClient.setQueryData<InfiniteData<ConversationListDto, string | undefined>>(conversationKeys.list(schoolId), (data) =>
           data && { ...data, pages: data.pages.map((p) => ({ ...p, items: p.items.map((c) => (c.conversationId === conversationId ? { ...c, unread: 0 } : c)) })) },
         )
+        void queryClient.invalidateQueries({ queryKey: UNREAD_KEY })
         return queryClient.invalidateQueries({ queryKey: conversationKeys.messages(schoolId, conversationId) })
       })
       .catch(() => {

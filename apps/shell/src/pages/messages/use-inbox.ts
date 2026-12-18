@@ -10,6 +10,7 @@ import type { SystemInboxDto } from '@aibrains/shared-types'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { portalPersona } from '../../lib/phone-persona'
+import { UNREAD_KEY } from '../../hooks/useMessagesUnread'
 import { isUnread, noteKey } from './inbox-model'
 
 export type InboxAudience = 'parent' | 'student' | 'staff'
@@ -73,6 +74,7 @@ export function useInbox(schoolId: string | null, role: RoleContext, enabled: bo
     onError: (_error, _vars, keys) => {
       if (keys) setRead(keys, undefined)
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: UNREAD_KEY }),
   })
 
   // A note is sent once however often a screen asks (an effect runs twice in development).

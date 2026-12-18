@@ -21,6 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 // The badges' counts, as the cache would hold them (S7-09).
+vi.mock('../../../hooks/useMessagesUnread', () => ({ useMessagesUnread: () => 0 }))
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
