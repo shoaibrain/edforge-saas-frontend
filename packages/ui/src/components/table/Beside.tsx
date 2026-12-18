@@ -34,11 +34,6 @@ export function useBeside(): boolean {
   return useContext(BesideContext)
 }
 
-/** The breakpoint at which the card goes beside the grid: an iPad held sideways and up. */
-function useSideBySide(): boolean {
-  return useBreakpoint() === 'desktop'
-}
-
 export interface TableBesideProps {
   /** `quick`: the quick look; `pane`: the record pane (N-13). */
   kind: BesideKind
@@ -59,7 +54,8 @@ export function TableBeside({ kind, side, pushed, children, className }: TableBe
   if (open && pushes) return <>{pushed}</>
   // A phone never shows a card beside or above the list: a row pushes the record.
   const shows = open && breakpoint !== 'phone'
-  const beside = open && wide
+  // The quick look sits beside the grid on an iPad held either way (340px); the record pane only once it is wide.
+  const beside = open && (wide || (kind === 'quick' && breakpoint === 'tablet'))
   return (
     <BesideContext.Provider value={beside}>
       <div
@@ -128,7 +124,7 @@ export interface QuickLookCardProps {
 /** The quick-look card beside the grid (`.ql`, DT-3). */
 export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, onClose, children, record, actions, className }: QuickLookCardProps) {
   const labels = useTableLabels()
-  const sideBySide = useSideBySide()
+  const sideBySide = useBeside()
   // The card slides in on its first open; a new record only cross-fades.
   const firstId = useRef(recordId)
   // Esc closes it wherever focus is, unless a dialog sits on top or the grid already did.
