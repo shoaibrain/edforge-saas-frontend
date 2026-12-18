@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react'
 import { Download, MessageSquare, Users } from 'lucide-react'
 import { Avatar, Who, cn, type TableSheet } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 export type Persona = 'admin' | 'principal' | 'teacher' | 'accountant'
 type Status = 'in' | 'late' | 'absent' | 'unmarked'
@@ -67,18 +68,21 @@ function fees(r: StudentRow): ReactNode {
   if (r.fee.kind === 'paid') return <span className="text-text-secondary">Paid up</span>
   if (r.fee.kind === 'due')
     return (
-      <span className="whitespace-nowrap">
-        <b className="font-semibold tabular-nums">{npr(r.fee.amount)}</b> <span className="text-text-secondary">due 20 Poush</span>
+      <span>
+        <b className="whitespace-nowrap font-semibold tabular-nums">{npr(r.fee.amount)}</b> <span className="whitespace-nowrap text-text-secondary">due 20 Poush</span>
       </span>
     )
   return (
-    <span className="whitespace-nowrap text-state-warning-fg">
-      <b className="font-semibold tabular-nums">{npr(r.fee.amount)}</b> {r.fee.days} days late
+    <span className="text-state-warning-fg">
+      <b className="whitespace-nowrap font-semibold tabular-nums">{npr(r.fee.amount)}</b> <span className="whitespace-nowrap">{r.fee.days} days late</span>
     </span>
   )
 }
 
-const face = (r: StudentRow) => <Avatar name={r.name} size="md" aria-hidden className="flex-none" />
+/** The student's picture: a stable id per fixture row seeds today's avatar (R-63), as a real studentId would. */
+export const pictureOf = (i: number) => avatarUrl('student', `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`)
+
+const face = (r: StudentRow) => <Avatar name={r.name} src={pictureOf(r.i)} size="md" decorative className="flex-none" />
 
 const GRADES = ['3', '4', '5', '6', '7', '8', '9', '10'].map((g) => ({ value: g, label: `Grade ${g}` }))
 
@@ -127,7 +131,7 @@ export function studentSheet(persona: Persona): TableSheet<StudentRow> {
       { id: 'group', label: () => 'Add to a group', icon: <Users className="h-4 w-4" aria-hidden="true" />, run: () => undefined },
       {
         id: 'message',
-        label: (n: number) => (n <= 20 ? `Message ${n} guardians` : 'Message their guardians'),
+        label: (n: number) => (n === 1 || n > 20 ? 'Message their guardians' : `Message ${n} guardians`),
         icon: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
         primary: true,
         run: () => undefined,

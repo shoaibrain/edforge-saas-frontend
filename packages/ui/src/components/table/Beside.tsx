@@ -154,7 +154,7 @@ export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, o
         <div className="mb-4 flex items-center gap-3">
           {face}
           <div className="min-w-0 flex-1">
-            <h3 className="m-0 truncate text-lg font-semibold leading-6 text-text-primary">{title}</h3>
+            <h2 className="m-0 truncate text-lg font-semibold leading-6 text-text-primary">{title}</h2>
             {sub && <p className="m-0 truncate text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</p>}
           </div>
           <CloseButton label={closeLabel ?? labels.close} onPress={onClose} />

@@ -147,7 +147,28 @@ export function DataTable<Row>({
   // Inside TableBeside with the card open: the toolbar spans both columns, the rows take the first.
   const inFrame = besideFrame;
   const beside = besideProp ?? besideFrame;
-  const columns = columnsOf(sheet, beside || breakpoint === "tablet");
+  const fitting = columnsOf(sheet, beside || breakpoint === "tablet");
+  // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
+  // until it fits (the side shows what they said), and come back when the room grows.
+  const grid = useRef<HTMLTableElement>(null);
+  const [room, setRoom] = useState(0);
+  const [fold, setFold] = useState(0);
+  const columns = beside && fold ? fitting.slice(0, Math.max(1, fitting.length - fold)) : fitting;
+  useLayoutEffect(() => {
+    const box = grid.current?.parentElement;
+    if (!beside || !box || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      setRoom(box.clientWidth);
+      setFold(0);
+    });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [beside]);
+  useLayoutEffect(() => {
+    const t = grid.current;
+    if (!beside || !t?.parentElement || columns.length < 2) return;
+    if (t.scrollWidth > t.parentElement.clientWidth + 1) setFold((f) => f + 1);
+  }, [beside, room, fold, columns.length]);
   const sort = url.query.sort;
 
   const rows = useMemo(() => {
@@ -276,6 +297,23 @@ export function DataTable<Row>({
     if (sheet.rowId(next) !== openId) onOpen(next);
   };
 
+  // The column heads' controls (the page tick, the sorts) are in the grid's one tab stop too: ↑ from the first row.
+  const headRow = useRef<HTMLTableRowElement>(null);
+  const headControls = () =>
+    Array.from(headRow.current?.querySelectorAll<HTMLElement>(CONTROLS) ?? []);
+  const onHeadKey = (e: KeyboardEvent<HTMLTableRowElement>) => {
+    const controls = headControls();
+    const at = controls.indexOf(e.target as HTMLElement);
+    if (at < 0) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      controls[Math.max(0, Math.min(controls.length - 1, at + (e.key === "ArrowRight" ? 1 : -1)))]?.focus();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      focusRow(activeIndex);
+    }
+  };
+
   const onRowKey = (
     e: KeyboardEvent<HTMLTableRowElement>,
     row: Row,
@@ -299,6 +337,10 @@ export function DataTable<Row>({
         return;
       case "ArrowUp":
         e.preventDefault();
+        if (i === 0) {
+          headControls()[0]?.focus();
+          return;
+        }
         focusRow(i - 1);
         follow(i - 1);
         return;
@@ -381,6 +423,7 @@ export function DataTable<Row>({
       checked={pageState === "all"}
       mixed={pageState === "some"}
       label={labels.selectShown(rows.length)}
+      tabIndex={-1}
       onChange={(on) => selection!.togglePage(on)}
     />
   ) : null;
@@ -674,6 +717,7 @@ export function DataTable<Row>({
         {countLine}
         {live}
         <table
+          ref={grid}
           role="grid"
           aria-label={sheet.label}
           aria-multiselectable={selectable || undefined}
@@ -681,7 +725,7 @@ export function DataTable<Row>({
           className="w-full border-separate border-spacing-0 rounded-xl bg-background-secondary text-sm"
         >
           <thead>
-            <tr>
+            <tr ref={headRow} onKeyDown={onHeadKey}>
               {selectable && (
                 <th scope="col" className={cn(HEAD, "w-11 pe-0")}>
                   {headTick}
@@ -707,6 +751,7 @@ export function DataTable<Row>({
                     {c.sortKey ? (
                       <button
                         type="button"
+                        tabIndex={-1}
                         onClick={() => url.cycleSort(c.sortKey!)}
                         className={cn(
                           "inline-flex items-center gap-1 rounded",
@@ -940,7 +985,7 @@ function PhoneRows<Row>({
                   </>
                 );
                 const cls = cn(
-                  "flex min-h-15 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
+                  "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
                   on ? "bg-tint-soft" : openId === id && "bg-background-tertiary",
                 );
                 const pressable = canPick
