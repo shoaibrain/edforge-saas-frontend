@@ -228,7 +228,6 @@
     "keep": "Keep editing"
   },
   "twoPerson": {
-    "label": "Request",
     "decision": "Decision",
     "waiting": "Waiting for <b>{{name}}</b> to decide.",
     "goesTo": "Goes to <b>{{name}}</b>. Nothing changes until {{first}} approves.",
@@ -238,13 +237,39 @@
     "reasonLabel": "Why turn it down",
     "reasonHelp": "{{first}} sees this.",
     "reasonNeeded": "Add a reason to turn it down.",
-    "withdraw": "Withdraw request",
-    "askedBy": "Asked by <b>{{name}}</b> · {{when}}",
-    "approvedBy": "Approved by <b>{{name}}</b> · {{when}}",
-    "declinedBy": "Turned down by <b>{{name}}</b> · {{when}}",
-    "withdrawnBy": "Withdrawn by <b>{{name}}</b> · {{when}}",
+    "withdraw": "Withdraw",
     "when": "{{date}}, {{time}}",
     "quoted": "“{{text}}”",
+    "waitingRole": "Waiting for <b>{{name}}</b>, {{role}}, to decide.",
+    "role": {
+      "TenantAdmin": "the administrator",
+      "Principal": "the principal",
+      "VicePrincipal": "the vice principal",
+      "Accountant": "the accountant",
+      "Teacher": "the teacher"
+    },
+    "by": {
+      "approved": {
+        "nameWhen": "Approved by <b>{{name}}</b> · {{when}}",
+        "name": "Approved by <b>{{name}}</b>",
+        "when": "Approved {{when}}"
+      },
+      "declined": {
+        "nameWhen": "Turned down by <b>{{name}}</b> · {{when}}",
+        "name": "Turned down by <b>{{name}}</b>",
+        "when": "Turned down {{when}}"
+      },
+      "withdrawn": {
+        "nameWhen": "Withdrawn by <b>{{name}}</b> · {{when}}",
+        "name": "Withdrawn by <b>{{name}}</b>",
+        "when": "Withdrawn {{when}}"
+      },
+      "asked": {
+        "nameWhen": "Asked by <b>{{name}}</b> · {{when}}",
+        "name": "Asked by <b>{{name}}</b>",
+        "when": "Asked {{when}}"
+      }
+    },
     "badge": {
       "proposed": "Waiting",
       "approved": "Approved",

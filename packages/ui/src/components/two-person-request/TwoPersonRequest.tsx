@@ -2,30 +2,41 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { Trans, useTranslation } from 'react-i18next'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check, Hourglass, LoaderCircle, Undo2, X, type LucideIcon } from 'lucide-react'
+import type { GlobalRole, SchoolRole } from '@aibrains/shared-types'
 import { formatSchoolTime, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { cn, focusRing } from '../../utils'
 import { Textarea } from '../forms/Textarea'
+import { resolveViewerIsProposer } from './adapters'
 
 /**
  * Two-person request (owner's decision, 17 Dec): one person proposes, another
  * decides. Credit notes, refunds and voids (the accountant proposes, the
- * principal approves), payment plans, and leave (staff ask, the principal
- * decides) share this one shape.
+ * principal approves), payment plans, leave (staff ask, the principal decides)
+ * and a change to an approved mark share this one shape.
  *
  * Authorization lives on the server. The kit renders the state the server
- * returns, including what this viewer may do (`viewerActions`); it never works
- * out who may approve from roles or names.
+ * returns, including what this viewer may do (`viewerActions`, derived with the
+ * adapters from the API's own fields); it never works out who may approve from
+ * roles or names. Approve and decline also need the server's word that the
+ * viewer did not propose the request: without it they never show.
  */
 
 export type TwoPersonRequestStatus = 'proposed' | 'approved' | 'declined' | 'withdrawn'
 
 export type TwoPersonRequestAction = 'approve' | 'decline' | 'withdraw'
 
+/** The role the server names a person by (`SchoolRole`, or `TenantAdmin`). */
+export type RequestStaffRole = SchoolRole | GlobalRole
+
 /** An Ed-Fi Staff member as the request names them. */
 export interface RequestStaff {
+  /** The server's id for the person, in the same id space as the signed-in person's id. */
+  id?: string
   firstName: string
   /** The name as the school writes it: "Gita Adhikari". */
   fullName: string
+  /** Their role, when the server gives it: "Waiting for Bishnu Prasad Gautam, the principal, to decide." */
+  role?: RequestStaffRole
 }
 
 /** The request as the server returns it. */
@@ -40,9 +51,15 @@ export interface TwoPersonRequestState {
   decidedAt?: string
   /** Why it was turned down. */
   reason?: string
+  /** The server's own flag, when it sends one, that the signed-in person proposed this request. */
+  viewerIsProposer?: boolean
   /** What the server lets this viewer do now. Empty means read only. */
   viewerActions: readonly TwoPersonRequestAction[]
 }
+
+const ROLE_WORDS = ['TenantAdmin', 'Principal', 'VicePrincipal', 'Accountant', 'Teacher'] as const
+type RoleWord = (typeof ROLE_WORDS)[number]
+const hasRoleWord = (role: RequestStaffRole | undefined): role is RoleWord => (ROLE_WORDS as readonly string[]).includes(role ?? '')
 
 const BADGE: Record<TwoPersonRequestStatus, { icon: LucideIcon; tone: string }> = {
   proposed: { icon: Hourglass, tone: 'bg-state-warning-bg text-state-warning-fg' },
@@ -78,16 +95,26 @@ function useWhen() {
 
 const bold = { b: <b className="font-semibold text-text-primary" /> }
 
-type ButtonKind = 'filled' | 'gray' | 'danger-text'
+type ButtonKind = 'filled' | 'gray' | 'plain' | 'danger-text'
 
 const KIND: Record<ButtonKind, string> = {
   filled: 'bg-tint text-on-tint hover:bg-tint-pressed',
   gray: 'bg-background-tertiary text-text-primary hover:brightness-97',
+  plain: 'bg-transparent text-tint hover:bg-tint-soft hover:text-tint-ink',
   'danger-text': 'bg-transparent text-state-danger-fg hover:bg-state-danger-bg',
+}
+
+/** `panel`: a decision panel's foot (48px, full width). `inline`: buttons in a card or sheet (40px, their own width). */
+type ButtonSize = 'panel' | 'inline'
+
+const SIZE: Record<ButtonSize, string> = {
+  panel: 'min-h-12 px-4 text-base',
+  inline: 'min-h-10 px-4 text-sm',
 }
 
 interface KitButtonProps {
   kind: ButtonKind
+  size: ButtonSize
   icon?: LucideIcon
   busy?: boolean
   disabled?: boolean
@@ -99,7 +126,7 @@ interface KitButtonProps {
   describedBy?: string
 }
 
-function KitButton({ kind, icon: Icon, busy, disabled, blocked, onClick, children, className, buttonRef, describedBy }: KitButtonProps) {
+function KitButton({ kind, size, icon: Icon, busy, disabled, blocked, onClick, children, className, buttonRef, describedBy }: KitButtonProps) {
   const Shown = busy ? LoaderCircle : Icon
   return (
     <button
@@ -113,17 +140,18 @@ function KitButton({ kind, icon: Icon, busy, disabled, blocked, onClick, childre
       aria-disabled={blocked || undefined}
       aria-describedby={describedBy}
       className={cn(
-        'inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-base font-semibold',
-        'transition-[background-color,transform] duration-150 active:scale-96 motion-reduce:transition-none motion-reduce:active:scale-100',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold',
+        'transition-[background-color,color,transform] duration-150 active:scale-96 motion-reduce:transition-none motion-reduce:active:scale-100',
         'disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:scale-100',
         focusRing,
+        SIZE[size],
         KIND[kind],
         className,
       )}
     >
       {Shown ? (
         <span aria-hidden className={cn('inline-flex', busy && 'animate-spin motion-reduce:animate-none')}>
-          <Shown className="size-5" />
+          <Shown className={size === 'panel' ? 'size-5' : 'size-4'} />
         </span>
       ) : null}
       {children}
@@ -131,14 +159,55 @@ function KitButton({ kind, icon: Icon, busy, disabled, blocked, onClick, childre
   )
 }
 
+type DecidedKind = 'approved' | 'declined' | 'withdrawn' | 'asked'
+
+/** "Approved by Gita Adhikari · Dec 18, 11:25 AM", with only the parts the server sent: never a stray "·". */
+function ByLine({ kind, person, when }: { kind: DecidedKind; person?: RequestStaff; when: string }) {
+  const { t } = useTranslation('common')
+  const base = `twoPerson.by.${kind}`
+  if (person && when) return <Trans t={t} i18nKey={`${base}.nameWhen`} values={{ name: person.fullName, when }} components={bold} />
+  if (person) return <Trans t={t} i18nKey={`${base}.name`} values={{ name: person.fullName }} components={bold} />
+  if (when) return <>{t(`${base}.when`, { when })}</>
+  return null
+}
+
 export interface TwoPersonRequestProps {
   request: TwoPersonRequestState
+  /**
+   * The signed-in person's id from the session, in the same id space as
+   * `proposedBy.id`. With the server's `viewerIsProposer` flag, this is how the
+   * kit knows the viewer did not propose the request; without either, approve
+   * and decline never show.
+   */
+  viewerId?: string | null
   /** The proposal in its real shape: the credit note's lines, the leave's days and classes. */
   children?: ReactNode
-  /** The approve button names its result (P-9): "Approve 2 days", "Approve NPR 350 off". */
+  /**
+   * `panel` (default): the decision panel's foot, as People decide-leave draws it: a line above the
+   * line, turn down (gray) beside a wider approve. `inline`: inside a card or sheet, as Finance's
+   * statement and Academics' change-a-mark draw it: approve first, then a plain decline.
+   */
+  layout?: 'panel' | 'inline'
+  /** The approve button names its result (P-9): "Approve 2 days", "Approve NPR 350 off", "Approve 46". */
   approveLabel: string
+  /** The check symbol before the approve label. Off for "Approve 46" (change a mark). */
+  approveIcon?: boolean
+  /** The flow's own word: "Turn down" (leave, the default), "Decline" (credit note), "Decline with a note" (a mark). */
+  declineLabel?: string
+  /** Defaults to gray in a panel and plain inline, as the screens draw them. */
+  declineStyle?: 'gray' | 'plain'
+  /** The button that sends the decline once a reason is written. */
+  declineConfirmLabel?: string
+  /** The reason field's label. */
+  reasonLabel?: string
+  /** The flow's own word: "Withdraw" (default). */
+  withdrawLabel?: string
+  /** Plain (default, Finance statement) or red text. */
+  withdrawStyle?: 'plain' | 'danger-text'
   /** For the decider, what approving does: "Approving tells Anjali and the 2 cover teachers." */
   decisionSummary?: ReactNode
+  /** Replaces "Waiting for … to decide." for a viewer who does not decide: "You proposed it today at 10:12 AM." */
+  waitingSummary?: ReactNode
   onApprove?: () => void
   onDecline?: (reason: string) => void
   onWithdraw?: () => void
@@ -146,24 +215,37 @@ export interface TwoPersonRequestProps {
   pending?: TwoPersonRequestAction | null
   /** What went wrong, in the app's words: "Couldn’t approve just now. Nothing changed." */
   error?: string | null
+  /** The id of the heading that names this request ("A credit note waits for you"); makes it a named region. */
+  labelledBy?: string
   className?: string
 }
 
 /**
- * The decision panel of a two-person request: the proposal, then who it waits
- * for, the decider's approve and turn down (with a reason), the proposer's
+ * The decision part of a two-person request: the proposal, then who it waits
+ * for, the decider's approve and decline (with a reason), the proposer's
  * withdraw, and once decided, who asked and who decided, and when.
  */
 export function TwoPersonRequest({
   request,
+  viewerId,
   children,
+  layout = 'panel',
   approveLabel,
+  approveIcon = true,
+  declineLabel,
+  declineStyle,
+  declineConfirmLabel,
+  reasonLabel,
+  withdrawLabel,
+  withdrawStyle = 'plain',
   decisionSummary,
+  waitingSummary,
   onApprove,
   onDecline,
   onWithdraw,
   pending = null,
   error = null,
+  labelledBy,
   className,
 }: TwoPersonRequestProps) {
   const { t } = useTranslation('common')
@@ -183,10 +265,18 @@ export function TwoPersonRequest({
     }
   }, [])
 
-  const can = (action: TwoPersonRequestAction) => request.viewerActions.includes(action)
+  const Root = labelledBy ? 'section' : 'div'
+  const inline = layout === 'inline'
+  const size: ButtonSize = inline ? 'inline' : 'panel'
   const open = request.status === 'proposed'
-  const decides = open && (can('approve') || can('decline'))
+  const mayDecide = resolveViewerIsProposer(request, viewerId) === false
+  const can = (action: TwoPersonRequestAction) => request.viewerActions.includes(action)
+  const canApprove = open && mayDecide && can('approve')
+  const canDecline = open && mayDecide && can('decline')
+  const decides = canApprove || canDecline
   const busy = pending !== null
+  const summaryClass = cn('m-0 text-text-secondary [&_b]:font-semibold [&_b]:text-text-primary', inline ? 'text-phone-footnote leading-4.5' : 'text-sm leading-5')
+  const rowClass = inline ? 'flex flex-wrap items-center gap-2 pt-1' : 'flex gap-2'
 
   useEffect(() => {
     if (!open) setDeclining(false)
@@ -207,6 +297,32 @@ export function TwoPersonRequest({
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0 } } }
     : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.2, ease: [0.2, 0, 0, 1] } }
 
+  const approveButton = canApprove ? (
+    <KitButton
+      kind="filled"
+      size={size}
+      icon={approveIcon ? Check : undefined}
+      className={inline ? undefined : 'flex-2'}
+      busy={pending === 'approve'}
+      disabled={busy && pending !== 'approve'}
+      onClick={() => onApprove?.()}
+    >
+      {approveLabel}
+    </KitButton>
+  ) : null
+  const declineButton = canDecline ? (
+    <KitButton
+      kind={declineStyle ?? (inline ? 'plain' : 'gray')}
+      size={size}
+      className={inline ? undefined : 'flex-1'}
+      buttonRef={turnDownRef}
+      disabled={busy}
+      onClick={() => setDeclining(true)}
+    >
+      {declineLabel ?? t('twoPerson.turnDown')}
+    </KitButton>
+  ) : null
+
   let foot: ReactNode
   if (decides) {
     const trimmed = reason.trim()
@@ -215,7 +331,7 @@ export function TwoPersonRequest({
         {declining ? (
           <motion.div key="decline" className="flex flex-col gap-2.5" {...fade}>
             <label htmlFor={reasonId} className="text-sm font-medium text-text-primary">
-              {t('twoPerson.reasonLabel')}
+              {reasonLabel ?? t('twoPerson.reasonLabel')}
             </label>
             <Textarea
               id={reasonId}
@@ -242,11 +358,12 @@ export function TwoPersonRequest({
               </p>
             )}
             <div className="flex gap-2">
-              <KitButton kind="gray" className="flex-1" disabled={busy} onClick={goBack}>
+              <KitButton kind="gray" size={size} className="flex-1" disabled={busy} onClick={goBack}>
                 {t('twoPerson.goBack')}
               </KitButton>
               <KitButton
                 kind="gray"
+                size={size}
                 className="flex-2 text-state-danger-fg"
                 busy={pending === 'decline'}
                 disabled={busy && pending !== 'decline'}
@@ -254,77 +371,93 @@ export function TwoPersonRequest({
                 describedBy={trimmed ? undefined : blockedId}
                 onClick={() => onDecline?.(trimmed)}
               >
-                {t('twoPerson.turnDownConfirm')}
+                {declineConfirmLabel ?? t('twoPerson.turnDownConfirm')}
               </KitButton>
             </div>
           </motion.div>
         ) : (
-          <motion.div key="decide" className="flex flex-col gap-2.5" {...fade}>
-            {decisionSummary ? <p className="m-0 text-sm leading-5 text-text-secondary [&_b]:font-semibold [&_b]:text-text-primary">{decisionSummary}</p> : null}
+          <motion.div key="decide" className={cn('flex flex-col', inline ? 'gap-3' : 'gap-2.5')} {...fade}>
+            {decisionSummary ? <p className={summaryClass}>{decisionSummary}</p> : null}
             {errorNote}
-            <div className="flex gap-2">
-              {can('decline') ? (
-                <KitButton kind="gray" className="flex-1" buttonRef={turnDownRef} disabled={busy} onClick={() => setDeclining(true)}>
-                  {t('twoPerson.turnDown')}
-                </KitButton>
-              ) : null}
-              {can('approve') ? (
-                <KitButton
-                  kind="filled"
-                  icon={Check}
-                  className="flex-2"
-                  busy={pending === 'approve'}
-                  disabled={busy && pending !== 'approve'}
-                  onClick={() => onApprove?.()}
-                >
-                  {approveLabel}
-                </KitButton>
-              ) : null}
+            <div className={rowClass}>
+              {inline ? (
+                <>
+                  {approveButton}
+                  {declineButton}
+                </>
+              ) : (
+                <>
+                  {declineButton}
+                  {approveButton}
+                </>
+              )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
     )
   } else if (open) {
+    const { decider } = request
     foot = (
-      <>
-        <p className="m-0 text-sm leading-5 text-text-secondary">
-          <Trans t={t} i18nKey="twoPerson.waiting" values={{ name: request.decider.firstName }} components={bold} />
+      <div className={cn('flex flex-col', inline ? 'gap-3' : 'gap-2.5')}>
+        <p className={summaryClass}>
+          {waitingSummary ??
+            (hasRoleWord(decider.role) ? (
+              <Trans t={t} i18nKey="twoPerson.waitingRole" values={{ name: decider.fullName, role: t(`twoPerson.role.${decider.role}`) }} components={bold} />
+            ) : (
+              <Trans t={t} i18nKey="twoPerson.waiting" values={{ name: decider.fullName }} components={bold} />
+            ))}
         </p>
         {errorNote}
         {can('withdraw') ? (
-          <KitButton kind="danger-text" busy={pending === 'withdraw'} disabled={busy && pending !== 'withdraw'} onClick={() => onWithdraw?.()}>
-            {t('twoPerson.withdraw')}
-          </KitButton>
+          <div className={rowClass}>
+            <KitButton
+              kind={withdrawStyle}
+              size={size}
+              className={inline ? undefined : 'flex-1'}
+              busy={pending === 'withdraw'}
+              disabled={busy && pending !== 'withdraw'}
+              onClick={() => onWithdraw?.()}
+            >
+              {withdrawLabel ?? t('twoPerson.withdraw')}
+            </KitButton>
+          </div>
         ) : null}
-      </>
+      </div>
     )
   } else {
-    const decidedKey = request.status === 'approved' ? 'approvedBy' : request.status === 'declined' ? 'declinedBy' : 'withdrawnBy'
-    const decidedBy = request.decidedBy ?? (request.status === 'withdrawn' ? request.proposedBy : request.decider)
+    const decided: DecidedKind = request.status === 'approved' ? 'approved' : request.status === 'declined' ? 'declined' : 'withdrawn'
+    const decidedWhen = when(request.decidedAt)
     foot = (
       <div className="flex flex-col gap-1 text-sm leading-5 text-text-secondary">
         <div className="flex items-start justify-between gap-3">
-          <p className="m-0">
-            <Trans t={t} i18nKey={`twoPerson.${decidedKey}`} values={{ name: decidedBy.fullName, when: when(request.decidedAt) }} components={bold} />
-          </p>
-          <TwoPersonRequestBadge status={request.status} />
+          {request.decidedBy || decidedWhen ? (
+            <p className="m-0">
+              <ByLine kind={decided} person={request.decidedBy} when={decidedWhen} />
+            </p>
+          ) : null}
+          <TwoPersonRequestBadge status={request.status} className="ml-auto" />
         </div>
         {request.status === 'declined' && request.reason ? <p className="m-0 text-text-primary">{t('twoPerson.quoted', { text: request.reason })}</p> : null}
         <p className="m-0">
-          <Trans t={t} i18nKey="twoPerson.askedBy" values={{ name: request.proposedBy.fullName, when: when(request.proposedAt) }} components={bold} />
+          <ByLine kind="asked" person={request.proposedBy} when={when(request.proposedAt)} />
         </p>
       </div>
     )
   }
 
   return (
-    <section className={cn('flex flex-col', className)} aria-label={t('twoPerson.label')}>
-      {children ? <div className="pb-4">{children}</div> : null}
-      <div role="group" aria-label={t('twoPerson.decision')} className="flex flex-col gap-2.5 border-t border-separator pt-3" aria-live="polite">
+    <Root className={cn('flex flex-col', className)} aria-labelledby={labelledBy}>
+      {children ? <div className={inline ? 'pb-1' : 'pb-4'}>{children}</div> : null}
+      <div
+        role="group"
+        aria-label={t('twoPerson.decision')}
+        className={cn('flex flex-col gap-2.5', inline ? 'pt-0' : 'border-t border-separator pt-3')}
+        aria-live="polite"
+      >
         {foot}
       </div>
-    </section>
+    </Root>
   )
 }
 
@@ -333,6 +466,11 @@ export interface TwoPersonProposeBarProps {
   decider: RequestStaff
   /** The button names the ask (P-9): "Ask Gita to approve NPR 350 off…", "Ask for 1 day off". */
   label: string
+  /**
+   * The flow's button: gray for a credit note or a refund (Finance credit-note, refund), filled for a
+   * payment plan or a leave ask (Finance payment-plan, People ask-for-leave).
+   */
+  kind: 'filled' | 'gray'
   onPropose: () => void
   /** Overrides the default line ("Goes to Gita Adhikari. Nothing changes until Gita approves."). */
   summary?: ReactNode
@@ -344,7 +482,7 @@ export interface TwoPersonProposeBarProps {
 }
 
 /** The proposer's side: who the ask goes to, and the one button that sends it. */
-export function TwoPersonProposeBar({ decider, label, onPropose, summary, pending = false, blockedReason, error, className }: TwoPersonProposeBarProps) {
+export function TwoPersonProposeBar({ decider, label, kind, onPropose, summary, pending = false, blockedReason, error, className }: TwoPersonProposeBarProps) {
   const { t } = useTranslation('common')
   const blockedId = useId()
   return (
@@ -361,7 +499,7 @@ export function TwoPersonProposeBar({ decider, label, onPropose, summary, pendin
           {error}
         </p>
       ) : null}
-      <KitButton kind="filled" busy={pending} blocked={Boolean(blockedReason)} describedBy={blockedReason ? blockedId : undefined} onClick={onPropose}>
+      <KitButton kind={kind} size="panel" busy={pending} blocked={Boolean(blockedReason)} describedBy={blockedReason ? blockedId : undefined} onClick={onPropose}>
         {label}
       </KitButton>
     </div>
