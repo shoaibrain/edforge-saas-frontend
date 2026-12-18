@@ -1530,7 +1530,23 @@
         "offline": "finance-billing-invoice:offline"
       },
       "task": "F-6",
-      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "captures": {
+        "default": "finance-billing-invoice--default",
+        "paid": "finance-billing-invoice--paid",
+        "voided": "finance-billing-invoice--voided",
+        "loading": "finance-billing-invoice--loading",
+        "error": "finance-billing-invoice--error",
+        "offline": "finance-billing-invoice--offline"
+      },
+      "coverage": [
+        "default",
+        "paid",
+        "voided",
+        "loading",
+        "error",
+        "offline"
+      ]
     },
     "finance-billing-bill-students": {
       "status": "not built yet",
@@ -1599,13 +1615,19 @@
       "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "captures": {
         "default": "finance-payments-receipt--default",
+        "refunded": "finance-payments-receipt--refunded",
+        "voided": "finance-payments-receipt--voided",
+        "loading": "finance-payments-receipt--loading",
         "error": "finance-payments-receipt--error",
-        "loading": "finance-payments-receipt--loading"
+        "offline": "finance-payments-receipt--offline"
       },
       "coverage": [
         "default",
+        "refunded",
+        "voided",
+        "loading",
         "error",
-        "loading"
+        "offline"
       ]
     },
     "finance-payments-refund": {
@@ -2445,8 +2467,9 @@
     "finance-payments-receipt--default": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2460,15 +2483,15 @@
       "state": "default",
       "size": "few",
       "scenario": "finance-payments-receipt:default",
-      "expect": "Ask to refund",
-      "note": "F-6: the review world serves the payment and its receipt (e2e/fixtures/finance-records.ts).",
-      "school": "review"
+      "expect": "What it paid",
+      "note": "F-6: R-1189 on the review school (the Sharma family's 9:41 eSewa payment)."
     },
     "finance-payments-receipt--error": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2482,14 +2505,14 @@
       "state": "error",
       "size": "few",
       "scenario": "finance-payments-receipt:error",
-      "note": "F-6: the receipt and payment reads answer 500; the shared error state.",
-      "school": "review"
+      "note": "F-6: reads answer 500; the shared error state."
     },
     "finance-payments-receipt--loading": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2504,13 +2527,12 @@
       "size": "few",
       "scenario": "finance-payments-receipt:loading",
       "score": false,
-      "note": "F-6: the receipt read held; the page draws its loading shape.",
-      "school": "review"
+      "note": "F-6: reads never answer; the loading shape."
     },
     "finance-payments-refund--default": {
       "status": "mapped",
       "design": "screens/finance/payments/refund.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "principal",
       "devices": [
         "phone",
@@ -2532,6 +2554,333 @@
       "expect": "Void receipt",
       "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered.",
       "school": "review"
+    },
+    "finance-billing-invoice--default": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: Aarav Sharma's INV-2083-0533 on the review school: hero, student and guardian, What happened, the paper."
+    },
+    "finance-billing-invoice--paid": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "paid",
+      "size": "few",
+      "scenario": "finance-billing-invoice:paid",
+      "expect": "Paid in full",
+      "note": "F-6: the same invoice after the 9:41 eSewa payment: Print only, the paper stamped Paid."
+    },
+    "finance-billing-invoice--voided": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "voided",
+      "size": "few",
+      "scenario": "finance-billing-invoice:voided",
+      "expect": "Voided",
+      "note": "F-6: the same invoice voided: nothing to pay, the paper stamped Void."
+    },
+    "finance-billing-invoice--loading": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "finance-billing-invoice:loading",
+      "score": false,
+      "note": "F-6: reads never answer; the page draws its loading shape."
+    },
+    "finance-billing-invoice--error": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "finance-billing-invoice:error",
+      "note": "F-6: reads answer 500; the shared error state."
+    },
+    "finance-billing-invoice--offline": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "scenario": "finance-billing-invoice:offline",
+      "note": "F-6: the connection drops."
+    },
+    "finance-payments-receipt--refunded": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "refunded",
+      "size": "few",
+      "scenario": "finance-payments-receipt:refunded",
+      "expect": "What it paid",
+      "note": "F-6: R-1189 refunded: no Something wrong?, the paper stamped Refunded."
+    },
+    "finance-payments-receipt--voided": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "voided",
+      "size": "few",
+      "scenario": "finance-payments-receipt:voided",
+      "expect": "What it paid",
+      "note": "F-6: R-1189 voided: it no longer counts."
+    },
+    "finance-payments-receipt--offline": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "accountant",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "scenario": "finance-payments-receipt:offline",
+      "note": "F-6: the connection drops."
+    },
+    "finance-billing-invoice--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "admin",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: the invoice as the admin sees it."
+    },
+    "finance-payments-receipt--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "admin",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-receipt:default",
+      "expect": "What it paid",
+      "note": "F-6: the receipt as the admin sees it."
+    },
+    "finance-billing-invoice--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "principal",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: the invoice as the principal sees it."
+    },
+    "finance-payments-receipt--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "principal",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-receipt:default",
+      "expect": "What it paid",
+      "note": "F-6: the receipt as the principal sees it."
+    },
+    "finance-billing-invoice--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "vp",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: the invoice as the vp sees it."
+    },
+    "finance-payments-receipt--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "vp",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-receipt:default",
+      "expect": "What it paid",
+      "note": "F-6: the receipt as the vp sees it."
     },
     "finance-accounts-statement--default": {
       "status": "mapped",

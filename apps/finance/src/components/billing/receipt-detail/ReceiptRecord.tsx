@@ -23,7 +23,8 @@ import { useShareReceipt } from '../../../lib/share-receipt'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { timeOf } from '../payments-month/payments-list-spec'
 import { FinanceWordMark } from '../../shared'
-import { RecordHero, RecordPaper } from '../records'
+import { RecordHeading, RecordHero, RecordPaper } from '../records'
+import { PLAIN_HEAD_BUTTON } from '../invoice-detail/InvoiceDetailHeader'
 import type { ReceiptShape } from './receipt-shape'
 
 interface ReceiptReverse {
@@ -144,7 +145,8 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
         </p>
       ))}
 
-      <GroupedList header={k('from')} className="mt-6">
+      <RecordHeading>{k('from')}</RecordHeading>
+      <GroupedList aria-label={k('from')}>
         <ListRow
           leading={<Avatar name={receipt.studentName} src={avatarUrl('student', receipt.studentId)} size="sm" decorative />}
           title={<span data-clarity-mask="true">{receipt.studentName}</span>}
@@ -154,7 +156,8 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
         />
       </GroupedList>
 
-      <GroupedList header={k('whatItPaid')} className="mt-6">
+      <RecordHeading>{k('whatItPaid')}</RecordHeading>
+      <GroupedList aria-label={k('whatItPaid')}>
         {paidRows.map((r) => (
           <ListRow
             key={r.key}
@@ -169,7 +172,9 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
       </GroupedList>
 
       {canReverse && (
-        <GroupedList header={k('wrong')} className="mt-6">
+        <>
+        <RecordHeading>{k('wrong')}</RecordHeading>
+        <GroupedList aria-label={k('wrong')}>
           {reverse.onRefund && (
             <ListRow
               destructive
@@ -184,6 +189,7 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
             <ListRow destructive title={k('void')} subtitle={k('voidSub')} onPress={reverse.onVoid} disabled={!online} accessory="none" />
           )}
         </GroupedList>
+        </>
       )}
     </div>
   )
@@ -229,6 +235,7 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
     return (
       <MobilePageFrame
         title={k('title', { number: receipt.receiptNumber })}
+        titleDisplay="content"
         back={back}
         bottomBar={
           <StickySaveBar
@@ -238,7 +245,7 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
         }
       >
         {main}
-        <h2 className="m-0 mb-1.5 mt-6 px-4 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{k('theReceipt')}</h2>
+        <RecordHeading>{k('theReceipt')}</RecordHeading>
         {paper}
       </MobilePageFrame>
     )
@@ -246,9 +253,7 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-10 pt-4">
-      <button type="button" onClick={back.onPress} className="mb-1 inline-flex items-center text-sm text-[rgb(var(--tint-ink))] print:hidden">
-        {back.label}
-      </button>
+      {/* No back link above the title: the shell's breadcrumb carries it from 768 px (S7-07). */}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="m-0 title-1 text-[rgb(var(--text-primary))]">{k('title', { number: receipt.receiptNumber })}</h1>
@@ -256,11 +261,11 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
         </div>
         {!inBar && (
           <div className="flex items-center gap-2 print:hidden">
-            <Button variant="ghost" onClick={doShare} disabled={share.isPending}>
+            <Button variant="ghost" className={PLAIN_HEAD_BUTTON} onClick={doShare} disabled={share.isPending}>
               <Share className="h-4 w-4" aria-hidden="true" />
               {k('share')}
             </Button>
-            <Button variant="ghost" onClick={doPrint}>
+            <Button variant="ghost" className={PLAIN_HEAD_BUTTON} onClick={doPrint}>
               <Printer className="h-4 w-4" aria-hidden="true" />
               {k('print')}
             </Button>

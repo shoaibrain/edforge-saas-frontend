@@ -7,10 +7,10 @@
     "manifest.finance.json"
   ],
   "screens": 92,
-  "built": 0,
-  "partlyBuilt": 15,
+  "built": 2,
+  "partlyBuilt": 14,
   "states": 631,
-  "builtStates": 24,
+  "builtStates": 33,
   "rows": [
     {
       "id": "shell-today-today",
@@ -5272,55 +5272,55 @@
       "task": "F-6",
       "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-billing-invoice:default",
           "scenario": "finance-billing-invoice:default",
           "expectedCapture": "finance-billing-invoice--default",
-          "capture": null
+          "capture": "finance-billing-invoice--default"
         },
         {
           "state": "paid",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-billing-invoice:paid",
           "scenario": "finance-billing-invoice:paid",
           "expectedCapture": "finance-billing-invoice--paid",
-          "capture": null
+          "capture": "finance-billing-invoice--paid"
         },
         {
           "state": "voided",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-billing-invoice:voided",
           "scenario": "finance-billing-invoice:voided",
           "expectedCapture": "finance-billing-invoice--voided",
-          "capture": null
+          "capture": "finance-billing-invoice--voided"
         },
         {
           "state": "loading",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-billing-invoice:loading",
           "scenario": "finance-billing-invoice:loading",
           "expectedCapture": "finance-billing-invoice--loading",
-          "capture": null
+          "capture": "finance-billing-invoice--loading"
         },
         {
           "state": "error",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-billing-invoice:error",
           "scenario": "finance-billing-invoice:error",
           "expectedCapture": "finance-billing-invoice--error",
-          "capture": null
+          "capture": "finance-billing-invoice--error"
         },
         {
           "state": "offline",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-billing-invoice:offline",
           "scenario": "finance-billing-invoice:offline",
           "expectedCapture": "finance-billing-invoice--offline",
-          "capture": null
+          "capture": "finance-billing-invoice--offline"
         }
       ]
     },
@@ -5473,7 +5473,7 @@
       "task": "F-6",
       "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "mapStatus": "not built yet",
-      "status": "partly built",
+      "status": "built",
       "states": [
         {
           "state": "default",
@@ -5485,19 +5485,19 @@
         },
         {
           "state": "refunded",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-receipt:refunded",
           "scenario": "finance-payments-receipt:refunded",
           "expectedCapture": "finance-payments-receipt--refunded",
-          "capture": null
+          "capture": "finance-payments-receipt--refunded"
         },
         {
           "state": "voided",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-receipt:voided",
           "scenario": "finance-payments-receipt:voided",
           "expectedCapture": "finance-payments-receipt--voided",
-          "capture": null
+          "capture": "finance-payments-receipt--voided"
         },
         {
           "state": "loading",
@@ -5517,11 +5517,11 @@
         },
         {
           "state": "offline",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-receipt:offline",
           "scenario": "finance-payments-receipt:offline",
           "expectedCapture": "finance-payments-receipt--offline",
-          "capture": null
+          "capture": "finance-payments-receipt--offline"
         }
       ]
     },

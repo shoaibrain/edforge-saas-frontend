@@ -57,7 +57,11 @@
       "cancelDraft": "ड्राफ्ट रद्द गर्नुहोस्",
       "moreActions": "थप कार्यहरू",
       "adjustCharge": "शुल्क समायोजन",
-      "applyCreditNote": "क्रेडिट नोट लागू गर्नुहोस्"
+      "applyCreditNote": "क्रेडिट नोट लागू गर्नुहोस्",
+      "print": "प्रिन्ट",
+      "remind": "सम्झाउनुहोस्",
+      "take": "{{amount}} लिनुहोस्",
+      "voidInvoice": "बिल रद्द गर्नुहोस्"
     },
     "sections": {
       "lineItems": "लाइन आइटमहरू",
@@ -177,7 +181,38 @@
       "dueOn": "म्याद {{date}}",
       "howToPay": "बिल नम्बर {{number}} सहित विद्यालय कार्यालयमा तिर्नुहोस्।",
       "stampPaid": "भुक्तान",
-      "stampVoid": "रद्द"
+      "stampVoid": "रद्द",
+      "theInvoice": "बिल",
+      "forStudent": "{{name}}का लागि",
+      "grade": "कक्षा {{grade}}"
+    },
+    "people": {
+      "student": "विद्यार्थी",
+      "grade": "कक्षा {{grade}}",
+      "owes": "खाता: {{amount}} बाँकी",
+      "credit": "खाता: {{amount}} क्रेडिट",
+      "settled": "खाता: केही बाँकी छैन"
+    },
+    "happened": {
+      "title": "के भयो",
+      "by": "{{name}}द्वारा",
+      "created": "बनाइयो",
+      "issued": "जारी गरियो",
+      "late": "ढिलो भयो",
+      "automatic": "स्वचालित",
+      "partPaid": "आंशिक भुक्तानी, {{method}} बाट {{amount}}",
+      "partPaidNoMethod": "आंशिक भुक्तानी, {{amount}}",
+      "paidInFull": "पूरा भुक्तानी, {{method}} बाट {{amount}}",
+      "paidInFullNoMethod": "पूरा भुक्तानी, {{amount}}",
+      "settled": "पूरा भुक्तानी",
+      "voided": "रद्द गरियो",
+      "writtenOff": "मिनाहा गरियो"
+    },
+    "notice": {
+      "paymentsFailedLead": "यो बिलका भुक्तानी लोड भएनन्।",
+      "paymentsFailed": "लोड नभएसम्म बाँकी रकम पुरानो हुनसक्छ।",
+      "offlineLead": "अफलाइन।",
+      "offline": "तपाईं अन्तिम पटक अनलाइन हुँदाको बिल हो। अनलाइन भएपछि भुक्तानी लिनुहोस्।"
     }
   },
   "lineItems": {

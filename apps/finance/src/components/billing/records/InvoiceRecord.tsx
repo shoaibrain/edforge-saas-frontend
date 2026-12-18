@@ -15,7 +15,8 @@ import { RecordPaper } from './RecordPaper'
 
 const k = (t: (key: string, o?: Record<string, unknown>) => string) => (key: string, o?: Record<string, unknown>) => t(`invoiceDetail.record.${key}`, o)
 
-export function InvoiceHero({ invoice, money }: { invoice: Invoice; money: (n: number) => string }) {
+/** `code`: the invoice number beside its word, where no page head carries it (a phone, a tablet). */
+export function InvoiceHero({ invoice, money, code }: { invoice: Invoice; money: (n: number) => string; code?: string }) {
   const { t, i18n } = useTranslation('payments')
   const w = k(t)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -27,8 +28,11 @@ export function InvoiceHero({ invoice, money }: { invoice: Invoice; money: (n: n
   const line = voided ? w('voided') : left > 0 ? w('leftOf', { amount: money(invoice.grandTotal) }) : w('paidInFull', { amount: money(invoice.grandTotal) })
   return (
     <section aria-label={w('region')} className="flex flex-col">
-      <FinanceWordMark record className="self-start" word={invoiceWord(invoice, today, t)} />
-      <p className="m-0 mt-1.5 text-sm text-[rgb(var(--text-secondary))]">{line}</p>
+      <div className="mb-1.5 mt-0.5 flex items-center gap-2.5" data-title={code ? '' : undefined}>
+        <FinanceWordMark record word={invoiceWord(invoice, today, t)} />
+        {code && <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{code}</span>}
+      </div>
+      <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{line}</p>
       <RecordHero money={money(left || invoice.grandTotal)} className="my-0.5" />
       {left > 0 && invoice.dueDate && (
         <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
@@ -39,7 +43,17 @@ export function InvoiceHero({ invoice, money }: { invoice: Invoice; money: (n: n
   )
 }
 
-export function InvoicePaper({ invoice, payments, money }: { invoice: Invoice; payments: readonly Payment[]; money: (n: number) => string }) {
+interface InvoicePaperProps {
+  invoice: Invoice
+  payments: readonly Payment[]
+  money: (n: number) => string
+  /** Who the bill went to (the account's payer) and the student's grade, when the account says. */
+  billedTo?: { payer?: string | null; grade?: string | null }
+  /** A phone draws the paper under its own heading, without the caption. */
+  caption?: boolean
+}
+
+export function InvoicePaper({ invoice, payments, money, billedTo, caption = true }: InvoicePaperProps) {
   const { t, i18n } = useTranslation('payments')
   const w = k(t)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -57,7 +71,8 @@ export function InvoicePaper({ invoice, payments, money }: { invoice: Invoice; p
     }))
   return (
     <div>
-      <p className="m-0 mb-2 text-sm font-medium text-[rgb(var(--text-secondary))]">{w('asReceived')}</p>
+      {caption && <p className="m-0 mb-2 text-sm font-medium text-[rgb(var(--text-secondary))]">{w('asReceived')}</p>}
+      {/* No school address or PAN line: the invoice read carries neither (the receipt does). */}
       <RecordPaper
         label={w('paper')}
         className="md:aspect-[1/1.414] md:overflow-hidden"
@@ -69,7 +84,17 @@ export function InvoicePaper({ invoice, payments, money }: { invoice: Invoice; p
         date={dayLabel(invoice.issuedDate.slice(0, 10), kind, lang)}
         dateSub={kind === 'bs' ? dayLabel(invoice.issuedDate.slice(0, 10), 'ad', lang) : undefined}
         partyLabel={w('billedTo')}
-        party={<b data-clarity-mask="true">{invoice.studentName}</b>}
+        party={
+          billedTo?.payer ? (
+            <span data-clarity-mask="true">
+              <b>{billedTo.payer}</b>
+              <br />
+              {[w('forStudent', { name: invoice.studentName }), billedTo.grade ? w('grade', { grade: billedTo.grade }) : null].filter(Boolean).join(', ')}
+            </span>
+          ) : (
+            <b data-clarity-mask="true">{invoice.studentName}</b>
+          )
+        }
         lines={[...invoice.lineItems.map((l) => ({ key: l.id || l.description, label: l.description, amount: money(l.total) })), ...paidLines]}
         totalLabel={w('toPay')}
         total={money(voided ? 0 : Math.max(0, invoice.amountDue ?? 0))}

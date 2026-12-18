@@ -116,7 +116,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const wrong = () => screen.queryByRole('heading', { name: R.wrong })?.closest('section') ?? null
+const wrong = () => screen.queryByRole('region', { name: R.wrong })
 
 describe('the receipt record', () => {
   it('leads with the status word, the code and day, and the amount at hero size in the display face', () => {

@@ -21,9 +21,11 @@ export interface ActionsMenuProps {
   label: string
   /** Shown beside the ⋯ when the trigger should read as a named button ("Void or refund"). */
   text?: string
+  /** `gray`: the kit's filled gray button (`ef-btn gray`), as a record's head draws More. */
+  tone?: 'outline' | 'gray'
 }
 
-export function ActionsMenu({ items, label, text }: ActionsMenuProps) {
+export function ActionsMenu({ items, label, text, tone = 'outline' }: ActionsMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -55,9 +57,10 @@ export function ActionsMenu({ items, label, text }: ActionsMenuProps) {
         onClick={() => setOpen((o) => !o)}
         className={cn(
           text ? 'inline-flex h-9 items-center gap-2 px-3 text-sm font-medium' : 'grid h-9 w-9 place-items-center',
-          'rounded-lg border transition-colors',
-          'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
-          'hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
+          'rounded-lg transition-colors',
+          tone === 'gray'
+            ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] hover:opacity-80'
+            : 'border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
           open && 'bg-[rgb(var(--background-tertiary))]',
           focusRing
         )}
