@@ -120,22 +120,21 @@ describe('PhoneAccounts', () => {
     expect(document.querySelector('table')).toBeNull()
   })
 
-  it('upright, is the root screen Accounts and keeps a balance in primary ink; on its side, Student accounts', () => {
-    const { unmount } = render(<PhoneAccounts schoolId="s-1" search={{}} />)
-    expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Accounts' })
-    expect(screen.getByText('NPR 12,500').className).not.toMatch(/danger|error/)
-    unmount()
-    setLandscapePhone()
+  it.each([
+    ['upright', setPhone],
+    ['on its side', setLandscapePhone],
+  ])('%s, is the root screen Accounts and keeps a balance in primary ink', (_how, size) => {
+    size()
     try {
       render(<PhoneAccounts schoolId="s-1" search={{}} />)
-      expect(getPhoneChrome()).toBeNull()
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Student accounts')
+      expect(getPhoneChrome()).toMatchObject({ chrome: 'root', title: 'Accounts' })
+      expect(screen.getByText('NPR 12,500').className).not.toMatch(/danger|error/)
     } finally {
       setPhone()
     }
   })
 
-  it('upright, draws only the overdue part in danger ink and counts open invoices when the server sends them (edforge#1612)', () => {
+  it('draws only the overdue part in danger ink and counts open invoices when the server sends them (edforge#1612)', () => {
     const withAge = (a: ReturnType<typeof account>, overdueAmount: number, openInvoiceCount: number) => ({ ...a, overdueAmount, openInvoiceCount })
     h.items = [
       withAge(account('1', 'Student Alpha', 12500, '5'), 1800, 2),
@@ -160,18 +159,18 @@ describe('PhoneAccounts', () => {
     expect(row('Student Delta').textContent).not.toMatch(/invoice|late/)
     unmount()
 
-    // On its side a row is as before.
+    // On its side a row reads the same.
     setLandscapePhone()
     try {
       render(<PhoneAccounts schoolId="s-1" search={{}} />)
-      expect(within(row('Student Beta')).getByText('NPR 9,600').className).not.toMatch(/danger/)
-      expect(row('Student Alpha').textContent).not.toMatch(/invoice|late/)
+      expect(within(row('Student Beta')).getByText('NPR 9,600').className).toMatch(/danger/)
+      expect(within(row('Student Alpha')).getByText('Grade 5 · 2 invoices')).toBeTruthy()
     } finally {
       setPhone()
     }
   })
 
-  it('upright, keeps a row as before when the server sends no overdue part or invoice count', () => {
+  it('keeps a row as before when the server sends no overdue part or invoice count', () => {
     h.items = [account('1', 'Student Alpha', 12500, '5')]
     render(<PhoneAccounts schoolId="s-1" search={{}} />)
     const row = screen.getByText('Student Alpha').closest('a') as HTMLElement
@@ -253,13 +252,13 @@ describe('PhoneAccounts', () => {
     expect(screen.queryByText(/owed this year/)).toBeNull()
   })
 
-  it('on its side, says Apply while more accounts are left to load', () => {
+  it('on its side, counts the loaded accounts while more are left to load, as upright', () => {
     h.hasMore = true
     setLandscapePhone()
     try {
       render(<PhoneAccounts schoolId="s-1" search={{}} />)
       fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
-      expect(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: 'Apply' })).toBeTruthy()
+      expect(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: /^Show \d+ loaded$/ })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Show 50 more' })).toBeTruthy()
     } finally {
       setPhone()
