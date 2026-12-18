@@ -30,7 +30,6 @@ import {
   Button,
   FilterSheet,
   GroupedList,
-  ListRow,
   ListFilterEmpty,
   ListToolbar,
   MobileCardList,
@@ -49,6 +48,7 @@ import {
 import { personPicture } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
+import { useStaffRights } from '../../hooks/useStaffRights'
 import { useSendInvitation } from '../../hooks/useStaff'
 import { GiveLoginDialog } from '../../components/staff/GiveLoginDialog'
 import { resendFailed } from '../../components/staff/resendFailed'
@@ -89,6 +89,7 @@ export function PhoneStaff() {
   const schoolId = useActiveSchoolId()
   const portrait = useIsPhonePortrait()
   const isAdmin = useIsTenantAdmin()
+  const { canAddStaff } = useStaffRights(schoolId)
   const isLead = useIsSchoolLead(schoolId)
   const { rows: all, counts, ready, error, refetch } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const remind = useSendInvitation()
@@ -171,8 +172,10 @@ export function PhoneStaff() {
       chrome={portrait ? 'root' : 'pushed'}
       subtitle={portrait ? undefined : summary}
       back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
+      // Upright, Add sits at the top bar's end (kit `.pact`); on its side the screen is pushed and keeps the + here.
+      barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : undefined}
       trailing={
-        isAdmin ? (
+        canAddStaff ? (
           <Button variant="ghost" size="icon" aria-label={t('staffList.add')} onClick={() => void navigate({ to: '/staff/new' })}>
             <Plus className="h-5 w-5" aria-hidden="true" />
           </Button>
@@ -192,12 +195,6 @@ export function PhoneStaff() {
       onRetry={refetch}
       errorTitle={t('staffList.error')}
     >
-      {/* Upright, the frame drops `trailing` (#756 §5), so Add staff is a row above the list, as Add school on Schools. */}
-      {portrait && isAdmin && (
-        <GroupedList aria-label={t('staffList.add')}>
-          <ListRow icon={UserPlus} title={t('staffList.add')} {...push({ to: '/staff/new', search: {} })} />
-        </GroupedList>
-      )}
       {portrait && !bySignIn && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
 
       {listState === 'empty' && (filters.on || !!search.q) ? (

@@ -21,7 +21,7 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { personPicture } from '@edforge/ui/avatar'
 import { useIsSchoolLead } from '@edforge/abac'
-import { Avatar, Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn } from '@edforge/ui'
+import { Avatar, Flag, InlineAlert, ListToolbar, PageHero, PillSelect, PulseBand, PulseSection, cn, usePageActions } from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
@@ -118,6 +118,9 @@ function DesktopLeave() {
     )
     if (made) set({ rec: undefined, sel: made.leaveId, f: 'all' })
   }
+
+  // A tablet in the hand: once the title is under the head, the head carries Record (kit `.ih-act`).
+  usePageActions(isLead && canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : null)
 
   if (!schoolId) return null
   if (!isLead) {

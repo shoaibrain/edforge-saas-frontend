@@ -28,7 +28,6 @@ import {
   FilterSheet,
   GroupedList,
   ListFilterEmpty,
-  ListRow,
   ListToolbar,
   MobileCardList,
   MobileCardRow,
@@ -146,6 +145,8 @@ export function PhoneLeave() {
       title={t('leaveBoard.title')}
       subtitle={portrait ? undefined : monthButton}
       back={back}
+      // Upright, Record sits at the top bar's end (kit `.pact`); on its side the screen is pushed and keeps the + here.
+      barActions={canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : undefined}
       trailing={
         canDecideLeave ? (
           <Button variant="ghost" size="icon" aria-label={t('leaveBoard.record.open')} onClick={() => set({ rec: true, sel: undefined })}>
@@ -167,12 +168,6 @@ export function PhoneLeave() {
       }
     >
       {portrait && monthButton}
-      {/* Upright, the frame drops `trailing` (#756 §5), so Record leave is a row above the list, as Add school on Schools. */}
-      {portrait && canDecideLeave && (
-        <GroupedList aria-label={t('leaveBoard.record.open')}>
-          <ListRow icon={CalendarPlus} title={t('leaveBoard.record.open')} onPress={() => set({ rec: true, sel: undefined })} />
-        </GroupedList>
-      )}
       {state === 'empty' && (filters.on || !!q) ? (
         <ListFilterEmpty listName={listName} onClear={() => set({ ...LEAVE_LEGACY_CLEARED, q: undefined, filters: undefined, sel: undefined })} />
       ) : state !== 'ready' ? (
