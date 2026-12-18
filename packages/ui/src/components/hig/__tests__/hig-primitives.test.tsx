@@ -502,7 +502,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     const link = screen.getByRole('link', { name: 'Cancel' })
     expect(link).toHaveAttribute('href', '/people/leave')
     expect(link.querySelector('svg')).toBeNull()
-    expect(link).toHaveClass('h-9', 'min-w-9', 'after:-inset-1')
+    expect(link).toHaveClass('h-9', 'min-w-9', 'after:-inset-[5px]')
     rerender(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', onPress, chevron: false }}>
         <p>form</p>
@@ -633,6 +633,31 @@ describe('FilterSheet + PickerSheet', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Maths' }))
     expect(onSelect).toHaveBeenCalledWith('maths')
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('shows a disabled option, announces it, and does not pick it', () => {
+    const onSelect = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <PickerSheet
+        open
+        onClose={onClose}
+        title="Currency"
+        value="EUR"
+        onSelect={onSelect}
+        options={[
+          { value: 'NPR', label: 'Nepalese rupee' },
+          { value: 'EUR', label: 'EUR', description: 'No longer offered', disabled: true },
+        ]}
+      />,
+    )
+    const saved = screen.getByRole('radio', { name: /EUR/ })
+    expect(saved).toHaveAttribute('aria-disabled', 'true')
+    expect(saved).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Nepalese rupee' })).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(saved)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('adds a search field to long lists', () => {

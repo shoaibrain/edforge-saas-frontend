@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import StaffPage from '../../staff'
 import { leave, roster, staff } from './phone'
@@ -24,6 +25,7 @@ vi.mock('@edforge/api-client/photos', async (importOriginal) => ({
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => h.admin }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../hooks/useStaffRights', () => ({ useStaffRights: () => ({ canAddStaff: h.admin, canEditStaff: h.admin, canDecideLeave: h.lead, seesConfidential: h.lead }) }))
 vi.mock('../../../hooks/usePeopleData', () => ({ usePeopleRoster: () => h.roster() }))
 vi.mock('../../../hooks/useStaff', async () => ({ ...(await vi.importActual<object>('../../../hooks/useStaff')), useSendInvitation: () => h.remind }))
 vi.mock('../../../components/staff/GiveLoginDialog', () => ({
@@ -251,13 +253,17 @@ describe('Staff upright for a leader (board E2)', () => {
     expect(section('Teachers · 4')).toBeInTheDocument()
   })
 
-  it('gives an admin Add staff as a row above the list, since the upright frame has no trailing button (persona #6)', () => {
+  it('puts Add at the top bar\'s end for whoever may add staff, filled, and leaves it out of the list (kit `.pact`)', () => {
     const { unmount } = render(<StaffPage />)
-    expect(screen.getByRole('link', { name: 'Add staff' })).toHaveAttribute('href', '/people/staff/new')
+    const [add] = getPageActions()?.actions ?? []
+    expect(add).toMatchObject({ label: 'Add staff', short: 'Add', kind: 'filled' })
+    add.onPress?.()
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/staff/new' })
+    expect(screen.queryByRole('link', { name: 'Add staff' })).not.toBeInTheDocument()
     unmount()
     h.admin = false
     render(<StaffPage />)
-    expect(screen.queryByRole('link', { name: 'Add staff' })).not.toBeInTheDocument()
+    expect(getPageActions()).toBeNull()
   })
 
   it('narrows to one section with the Sign-in filter', () => {
@@ -273,8 +279,7 @@ describe('Staff upright for a leader (board E2)', () => {
     h.search = { flag: 'leftlogin' }
     const user = userEvent.setup()
     const { unmount } = render(<StaffPage />)
-    // The rows' links; the admin's Add staff row sits above them.
-    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href')).filter((href) => href !== '/people/staff/new')).toEqual(['/people/staff/s7'])
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/people/staff/s7'])
     expect(screen.getByRole('link', { name: /Staff 07/ })).toHaveTextContent('Left')
     await user.click(screen.getByRole('button', { name: 'Remove filter Left, but can still sign in' }))
     expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
