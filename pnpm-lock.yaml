@@ -49,6 +49,9 @@ importers:
         specifier: ~3.24.4
         version: 3.24.4
     devDependencies:
+      '@aibrains/shared-types':
+        specifier: ~0.126.0
+        version: 0.126.0(zod@3.24.4)
       '@mswjs/http-middleware':
         specifier: 0.10.3
         version: 0.10.3(msw@2.13.4(@types/node@22.19.17)(typescript@5.9.3))

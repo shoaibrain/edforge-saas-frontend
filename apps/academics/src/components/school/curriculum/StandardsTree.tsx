@@ -18,8 +18,8 @@ export type Coverage =
 const INDENT = ['pl-4', 'pl-10', 'pl-16', 'pl-20', 'pl-24'] as const
 
 const STATE = {
-  assessed: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  aligned: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  assessed: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  aligned: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
   notAligned: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 } as const
 

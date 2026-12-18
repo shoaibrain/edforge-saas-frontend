@@ -50,7 +50,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{p.emptyText}</p>
         {p.onClear && (
-          <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={p.onClear}>
+          <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={p.onClear}>
             {k('empty.clear')}
           </button>
         )}
@@ -97,7 +97,7 @@ export function CreditNotesList(p: CreditNotesListProps) {
                   aria-label={k('table.rowAria', { student: name ?? k('table.unnamed'), type: k(`types.${n.type}`), left: p.money(n.remainingAmount), state: k(`state.${state}`) })}
                   className={cn(
                     'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                    p.selectedId === n.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+                    p.selectedId === n.id && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
                   )}
                 >
                   <td className={TD}>
@@ -110,12 +110,12 @@ export function CreditNotesList(p: CreditNotesListProps) {
                     </span>
                   </td>
                   <td className={TD}>
-                    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-gold-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">{k(`types.${n.type}`)}</span>
+                    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{k(`types.${n.type}`)}</span>
                   </td>
                   <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{p.money(n.amount)}</td>
                   <td className={TD}>
                     <span className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-                      <span className="block h-full bg-[rgb(var(--crayon-gold))]" style={{ width: `${pct}%` }} />
+                      <span className="block h-full bg-[rgb(var(--state-warning-mark))]" style={{ width: `${pct}%` }} />
                     </span>
                     <span className="mt-1 block text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.leftOf', { left: p.money(n.remainingAmount) })}</span>
                   </td>
