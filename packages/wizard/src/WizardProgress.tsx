@@ -6,7 +6,6 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { useSpring, animated, config } from '@react-spring/web'
 import { Check, AlertCircle } from 'lucide-react'
 import { useWizard } from './WizardContext'
 import type { WizardStepStatus } from './types'
@@ -33,11 +32,7 @@ function StepIndicator({
 }: StepIndicatorProps) {
   const [hovered, setHovered] = React.useState(false)
 
-  const springProps = useSpring({
-    scale: hovered && isClickable ? 1.1 : 1,
-    y: hovered && isClickable ? -2 : 0,
-    config: config.wobbly,
-  })
+  const lifted = hovered && isClickable
 
   const getStatusColors = () => {
     switch (status) {
@@ -76,16 +71,14 @@ function StepIndicator({
 
   return (
     <div className="flex items-center">
-      <animated.button
+      <motion.button
         type="button"
         onClick={isClickable ? onClick : undefined}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        style={{
-          transform: springProps.scale.to(
-            (s) => `scale(${s}) translateY(${springProps.y.get()}px)`
-          ),
-        }}
+        animate={{ scale: lifted ? 1.1 : 1, y: lifted ? -2 : 0 }}
+        // react-spring's `wobbly` preset (tension 180, friction 12).
+        transition={{ type: 'spring', stiffness: 180, damping: 12 }}
         disabled={!isClickable}
         className={cn(
           'relative flex flex-col items-center group',
@@ -129,7 +122,7 @@ function StepIndicator({
         >
           {title}
         </motion.span>
-      </animated.button>
+      </motion.button>
 
       {!isLast && (
         <div className="flex-1 mx-2 sm:mx-4">

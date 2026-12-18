@@ -39,6 +39,7 @@ import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
 import { PortraitAttendance } from './phone/PortraitAttendance'
 import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
+import { useConfirm } from '../components/people-ui/confirm'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
 
@@ -72,6 +73,19 @@ function DesktopAttendance() {
   }, [base])
 
   const set = (patch: Partial<AttendanceSearch>) => void navigate({ to: '/attendance', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+  const { ask, sheet: confirmSheet } = useConfirm()
+  /** Another day; asks first when this day has marks not saved yet (they'd be dropped). */
+  const goTo = async (next: string | undefined) => {
+    if (dirty && !(await ask({ title: t('attendance.discardTitle', { date: format(date, 'monthDay') }), body: t('attendance.discardBody'), confirmLabel: t('common.phone.discard'), cancelLabel: t('common.phone.keepEditing'), tone: 'danger' }))) return
+    set({ date: next })
+  }
+  // The browser warns on reload or close while marks aren't saved (as Add and Edit staff do).
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   const change = (id: string, patch: Partial<RegisterLine>) => {
     setLines((prev) => prev.map((l) => (l.row.id === id ? { ...l, ...patch } : l)))
     setDirty(true)
@@ -122,14 +136,14 @@ function DesktopAttendance() {
         label={t('attendance.band')}
         head={
           <span className="flex items-center gap-1">
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('attendance.prevDay')} onClick={() => set({ date: addDays(date, -1) })}>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('attendance.prevDay')} onClick={() => void goTo(addDays(date, -1))}>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <b className="min-w-48 text-center text-base text-[rgb(var(--text-primary))]" aria-live="polite">{format(date, 'weekday')}</b>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40" aria-label={t('attendance.nextDay')} disabled={date >= today} onClick={() => set({ date: addDays(date, 1) })}>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40" aria-label={t('attendance.nextDay')} disabled={date >= today} onClick={() => void goTo(addDays(date, 1))}>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            {date !== today && <button type="button" className="ml-1 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => set({ date: undefined })}>{t('attendance.today')}</button>}
+            {date !== today && <button type="button" className="ml-1 text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => void goTo(undefined)}>{t('attendance.today')}</button>}
           </span>
         }
         lead={
@@ -147,7 +161,7 @@ function DesktopAttendance() {
                     disabled={off || future}
                     aria-pressed={d === date}
                     aria-label={label}
-                    onClick={() => set({ date: d === today ? undefined : d })}
+                    onClick={() => void (d !== date && goTo(d === today ? undefined : d))}
                     className={cn(
                       'flex flex-col items-center gap-1 rounded-lg py-1.5 text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-default',
                       off ? 'bg-[rgb(var(--background-tertiary)/0.7)] text-[rgb(var(--text-tertiary))]' : 'hover:bg-[rgb(var(--background-tertiary)/0.6)]',
@@ -177,7 +191,7 @@ function DesktopAttendance() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('leaveBoard.search')} />
+        <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('attendance.search')} />
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => { setLines((prev) => prev.map((l) => (l.leave ? l : { ...l, status: 'present' }))); setDirty(true) }}>
           {t('attendance.allPresent')}
         </Button>
@@ -185,7 +199,7 @@ function DesktopAttendance() {
 
       <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
         <ul className="divide-y divide-[rgb(var(--border-secondary))]" aria-label={t('attendance.register')}>
-          {shown.map((l) => (
+          {ready && shown.map((l) => (
             <li key={l.row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1 basis-56"><PersonCell row={l.row} /></span>
               <Segmented
@@ -202,7 +216,11 @@ function DesktopAttendance() {
               </span>
             </li>
           ))}
-          {shown.length === 0 && <li className="px-4 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">{t('leaveBoard.empty.filtered')}</li>}
+          {!ready ? (
+            <li role="status" className="px-4 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">{t('staffList.loading')}</li>
+          ) : shown.length === 0 && (
+            <li className="px-4 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">{text ? t('staffList.empty.searched', { q: search.q?.trim() }) : t('staffList.empty.none')}</li>
+          )}
         </ul>
       </div>
 
@@ -213,6 +231,7 @@ function DesktopAttendance() {
         statusTone="warning"
         primary={{ label: t('attendance.save', { date: format(date, 'monthDay') }), onPress: () => void save(), busy: saving, disabled: !ready || lines.length === 0 }}
       />
+      {confirmSheet}
     </div>
   )
 }

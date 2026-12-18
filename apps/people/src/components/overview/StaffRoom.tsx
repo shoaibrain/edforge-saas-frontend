@@ -148,7 +148,7 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
           go={data.cantSignIn > 0 ? { label: k('inviteThem'), ...goTo(push({ to: '/staff', search: {} })) } : undefined}
         />
       )}
-      {ready && isLead && leaveKnown && (
+      {ready && data.canDecideLeave && leaveKnown && (
         <PulseSection
           tone="blue"
           label={k('decide')}

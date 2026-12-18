@@ -14,15 +14,17 @@
  * - Caches are named by build; activate deletes every other build's.
  */
 
-/** The app shell files outside the hashed bundle (public/). */
+/**
+ * The app shell files outside the hashed bundle (public/). The 512 px icons
+ * are left out: the browser fetches them itself when the app is installed,
+ * and precaching them cost every first visit ~155 KB on a metered link.
+ */
 export const SHELL_FILES: readonly string[] = [
   '/index.html',
   '/offline.html',
   '/manifest.json',
   '/favicon.svg',
   '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
   '/apple-touch-icon.png',
 ]
 

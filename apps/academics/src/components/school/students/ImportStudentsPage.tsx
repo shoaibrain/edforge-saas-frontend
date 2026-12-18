@@ -13,7 +13,6 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import * as XLSX from 'xlsx'
 import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
@@ -108,6 +107,8 @@ const SOURCE_HUE: Record<Source, [string, string]> = {
 }
 
 async function readSheet(file: File): Promise<Sheet> {
+  // SheetJS is ~100 KB gzipped: fetched when a file is chosen, not with the page.
+  const XLSX = await import('xlsx')
   const book = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: false, cellDates: false })
   const sheet = book.Sheets[book.SheetNames[0] ?? '']
   if (!sheet) throw new Error('empty')
