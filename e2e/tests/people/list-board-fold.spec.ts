@@ -50,7 +50,7 @@ test.describe('List board: first row above the fold', () => {
     test(`Staff, Leave and Users & access at ${vp.width}×${vp.height}`, async ({ page }, info) => {
       await page.setViewportSize(vp)
       const lists = [
-        { route: '/people/staff', row: page.locator('[data-list="people.staff"] tbody tr').first() },
+        { route: '/people/staff', row: page.getByRole('grid', { name: 'Staff' }).getByRole('row').nth(1) },
         { route: '/people/leave?f=all', row: page.locator('[data-list="people.leave"] tbody tr').first() },
         { route: '/settings/organization/access', row: page.locator('[data-list="settings.access"] tbody tr').first() },
       ]
