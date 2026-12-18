@@ -100,7 +100,7 @@ function LeaveBoard() {
   const n = (v: number) => localDigits(v, i18n.language)
   const month = useMemo(() => schoolMonthOf(raw.month ?? today, kind), [raw.month, today, kind])
   const current = useMemo(() => schoolMonthOf(today, kind), [today, kind])
-  const view = phone ? 'list' : (raw.view ?? 'month')
+  const view = phone ? 'list' : raw.view === 'cards' ? 'list' : (raw.view ?? 'month')
   const schoolDays = useSchoolDays(schoolId)
   const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const leaveQuery = useBoardLeave(schoolId, month, today, isLead)
@@ -260,6 +260,8 @@ function LeaveBoard() {
       openId={open?.leave.leaveId}
       onOpen={(r) => (r ? (open?.leave.leaveId === r.leave.leaveId ? closeOpen() : openRow(r)) : closeOpen())}
       groups={groups}
+      view={raw.view === 'cards' ? 'cards' : 'list'}
+      onView={(v) => go({ view: v === 'cards' ? 'cards' : 'list' })}
       state={state === 'error' ? 'error' : state}
       onRetry={leaveQuery.refetch}
       stateView={state === 'empty' ? <p role="status" className="m-0 px-1 py-4 text-base text-[rgb(var(--text-secondary))]">{emptyLine}</p> : undefined}

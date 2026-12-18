@@ -84,7 +84,7 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
  * request (`sel`). Record leave opens with `rec`, for `who` on `day`.
  */
 export interface LeaveSearch {
-  view?: 'month' | 'list'
+  view?: 'month' | 'list' | 'cards'
   month?: string
   show?: string
   type?: string
@@ -99,7 +99,7 @@ export interface LeaveSearch {
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
   return {
-    view: oneOf(raw.view, ['month', 'list'] as const),
+    view: oneOf(raw.view, ['month', 'list', 'cards'] as const),
     month: isoDay(raw.month),
     show: str(raw.show),
     type: str(raw.type),

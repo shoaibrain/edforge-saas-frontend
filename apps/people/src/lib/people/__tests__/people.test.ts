@@ -279,6 +279,7 @@ describe('URL state', () => {
     expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: 'access' })
     expect(validateProfileSearch({ tab: 'bogus' })).toEqual({ tab: undefined })
     expect(validateLeaveSearch({ f: 'exam', view: 'grid', day: '2026-12-09', month: 'nope', rec: '1', who: 'st-1', show: 'wait' })).toEqual({ view: undefined, month: undefined, show: 'wait', type: undefined, dept: undefined, q: undefined, sort: undefined, sel: undefined, rec: true, who: 'st-1', day: '2026-12-09' })
+    expect(validateLeaveSearch({ view: 'cards' }).view).toBe('cards')
     // Marking staff attendance is its own mode (D6); anything else is the day list.
     expect(validateAttendanceSearch({ mode: 'mark', date: '2026-12-01', filters: 'status:in' })).toEqual({ mode: 'mark', date: '2026-12-01', q: undefined, filters: 'status:in' })
     expect(validateAttendanceSearch({ mode: 'edit', date: 'soon' })).toMatchObject({ mode: undefined, date: undefined })
