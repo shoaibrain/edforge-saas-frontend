@@ -81,6 +81,15 @@ export function leaveSheet(o: LeaveSheetOptions): TableSheet<LeaveRow> {
       sub: (r) => <LeaveDates row={r} />,
       value: decides ? (r) => <LeaveTypeWord row={r} /> : (r) => <LeaveStatus row={r} />,
     },
+    card: {
+      who: (r) => <Who face={face(r)} name={r.leave.staffName} sub={o.jobOf(r.leave.staffId)} />,
+      foot: (r) => (
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <LeaveDates row={r} />
+          {decides ? <LeaveTypeWord row={r} /> : <LeaveStatus row={r} />}
+        </span>
+      ),
+    },
     search: { placeholder: t('leaveBoard.sheet.search') },
     presets: {
       key: 'show',
