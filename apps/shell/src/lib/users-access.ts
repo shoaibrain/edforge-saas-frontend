@@ -17,7 +17,7 @@ export const GLOBAL_ROLES: readonly GlobalRole[] = ['TenantAdmin', 'StandardUser
 export const GLOBAL_ROLE_CHOICES: readonly GlobalRole[] = ['StandardUser', 'TenantAdmin']
 
 /** An invitation's temporary password stops working this many days after it was sent. */
-export const INVITE_VALID_DAYS = 7
+const INVITE_VALID_DAYS = 7
 export const LIST_PAGE_LIMIT = 100
 export const COUNT_PAGE_CAP = 5
 /** `GET /users` refuses a longer `search` (userListQuerySchema). */
@@ -28,7 +28,7 @@ export const USER_SEARCH_MAX_LENGTH = 100
 // ============================================================================
 
 export type AccessTab = 'people' | 'roles' | 'activity'
-export const ACCESS_TABS: readonly AccessTab[] = ['people', 'roles', 'activity']
+const ACCESS_TABS: readonly AccessTab[] = ['people', 'roles', 'activity']
 
 export interface AccessSearch {
   tab?: AccessTab
@@ -136,7 +136,7 @@ export interface RecentSignIns {
   latest: { name: string; at: string } | null
 }
 
-export const RECENT_DAYS = 30
+const RECENT_DAYS = 30
 
 export type AccountCensus =
   | { kind: 'loading' }
@@ -375,7 +375,7 @@ export function bulkEligible<T extends Pick<UserListItem, 'userId' | 'accountSta
 // INVITE A PERSON
 // ============================================================================
 
-export const INVITE_FIELDS = ['email', 'firstName', 'lastName'] as const
+const INVITE_FIELDS = ['email', 'firstName', 'lastName'] as const
 export type InviteField = (typeof INVITE_FIELDS)[number]
 
 export type InviteFailure = { kind: 'keyInvalid' | 'keyReused' } | { kind: 'invalid'; fields: InviteField[] }

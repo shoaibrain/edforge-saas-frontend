@@ -122,28 +122,3 @@ export function GreetingHeader({ greeting }: GreetingHeaderProps) {
     </h1>
   )
 }
-
-// ============================================================================
-// PAGE HEADER WITH MENU
-// ============================================================================
-
-interface PageHeaderWithMenuProps {
-  /** Custom header content */
-  header: ReactNode
-  /** Whether to show the visibility menu */
-  showVisibilityMenu?: boolean
-}
-
-export function PageHeaderWithMenu({ 
-  header, 
-  showVisibilityMenu = true 
-}: PageHeaderWithMenuProps) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex-1">
-        {header}
-      </div>
-      {showVisibilityMenu && <WidgetVisibilityMenu />}
-    </div>
-  )
-}

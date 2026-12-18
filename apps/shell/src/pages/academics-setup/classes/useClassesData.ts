@@ -20,7 +20,7 @@ import {
 } from './grades'
 import { shiftOptions } from './shift-move'
 
-export const classesKeys = {
+const classesKeys = {
   classrooms: (schoolId: string, yearId: string) => ['academics-setup', 'classes', 'classrooms', schoolId, yearId] as const,
   courses: (schoolId: string) => ['academics-setup', 'classes', 'courses', schoolId] as const,
 }

@@ -119,5 +119,3 @@ function CurriculumTabs() {
     </div>
   )
 }
-
-export default CurriculumModule

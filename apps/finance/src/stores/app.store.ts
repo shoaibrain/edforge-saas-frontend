@@ -63,9 +63,3 @@ export const useAppStore = create<AppStore>()(
     }
   )
 )
-
-// ============================================================================
-// SELECTOR HOOKS
-// ============================================================================
-
-export const useActiveSchoolId = () => useAppStore((s) => s.activeSchoolId)

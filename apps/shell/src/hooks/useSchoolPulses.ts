@@ -32,7 +32,7 @@ import {
 import { classroomsDueToday, homeKeys, readTodayAttendance, type TodayAttendance } from './useHomeData'
 
 /** The hub's one gate: at most four of its reads in flight. */
-export const schoolsHubGate = createRequestGate(4)
+const schoolsHubGate = createRequestGate(4)
 
 /** Above this many schools the hub needs an organization summary endpoint (TD-06). */
 export const HUB_FIGURES_MAX = 10

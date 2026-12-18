@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
-export const portalSectionKeys = {
+const portalSectionKeys = {
   all: ['portal-sections'] as const,
   lists: () => [...portalSectionKeys.all, 'list'] as const,
   list: (studentId: string) =>

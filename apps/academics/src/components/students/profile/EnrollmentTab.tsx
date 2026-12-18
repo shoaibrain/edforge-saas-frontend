@@ -154,24 +154,3 @@ export function EnrollmentTab({ student, onEnroll, onAddToSection }: EnrollmentT
     </div>
   )
 }
-
-// ============================================================================
-// SKELETON
-// ============================================================================
-
-export function EnrollmentTabSkeleton() {
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-4 h-4 rounded bg-surface-tertiary animate-pulse" />
-        <div className="h-4 w-32 bg-surface-tertiary rounded animate-pulse" />
-      </div>
-      <div className="h-28 w-full bg-surface-tertiary rounded-xl animate-pulse mb-8" />
-      <div className="space-y-3">
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-12 w-full bg-surface-tertiary rounded animate-pulse" />
-        ))}
-      </div>
-    </div>
-  )
-}

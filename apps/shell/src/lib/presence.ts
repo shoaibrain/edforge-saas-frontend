@@ -47,7 +47,7 @@ export interface PresenceInput {
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
-export const ONLINE_WINDOW_MS = 3 * MINUTE
+const ONLINE_WINDOW_MS = 3 * MINUTE
 
 function calendarDayKey(ms: number, timeZone?: string): string {
   try {

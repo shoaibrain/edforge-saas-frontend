@@ -8,7 +8,7 @@ import {
   type DayRoutineInput,
 } from '../services/day-routine.service'
 
-export const dayRoutineKeys = {
+const dayRoutineKeys = {
   all: ['day-routines'] as const,
   school: (schoolId: string) => [...dayRoutineKeys.all, schoolId] as const,
   on: (schoolId: string, date: string) => [...dayRoutineKeys.school(schoolId), 'on', date] as const,

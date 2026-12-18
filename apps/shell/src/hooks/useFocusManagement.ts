@@ -73,7 +73,7 @@ function createLiveRegion(): HTMLDivElement {
 /**
  * Hook to announce messages to screen readers
  */
-export function useScreenReaderAnnounce() {
+function useScreenReaderAnnounce() {
   const announce = useCallback((message: string, priority: 'polite' | 'assertive' = 'polite') => {
     const region = createLiveRegion()
     region.setAttribute('aria-live', priority)
@@ -146,80 +146,3 @@ function pageHeading(): string | null {
   const text = (h1?.getAttribute('aria-label') || h1?.textContent || '').replace(/\s+/g, ' ').trim()
   return text || null
 }
-
-// ============================================================================
-// FOCUS TRAP
-// ============================================================================
-
-/**
- * Hook to trap focus within a container (for modals, dialogs, etc.)
- * 
- * @param isActive - Whether the focus trap is active
- * @returns Ref to attach to the container element
- */
-export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
-  const containerRef = useRef<T>(null)
-
-  useEffect(() => {
-    if (!isActive || !containerRef.current) return
-
-    const container = containerRef.current
-    const focusableElements = container.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    )
-    
-    if (focusableElements.length === 0) return
-
-    const firstElement = focusableElements[0]
-    const lastElement = focusableElements[focusableElements.length - 1]
-
-    // Focus first element on activation
-    firstElement.focus()
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
-
-      if (e.shiftKey) {
-        // Shift + Tab: moving backwards
-        if (document.activeElement === firstElement) {
-          e.preventDefault()
-          lastElement.focus()
-        }
-      } else {
-        // Tab: moving forwards
-        if (document.activeElement === lastElement) {
-          e.preventDefault()
-          firstElement.focus()
-        }
-      }
-    }
-
-    container.addEventListener('keydown', handleKeyDown)
-    return () => container.removeEventListener('keydown', handleKeyDown)
-  }, [isActive])
-
-  return containerRef
-}
-
-// ============================================================================
-// RETURN FOCUS
-// ============================================================================
-
-/**
- * Hook to return focus to a triggering element when a modal/dialog closes
- */
-export function useReturnFocus(isOpen: boolean) {
-  const triggerRef = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    if (isOpen) {
-      // Store the currently focused element when opening
-      triggerRef.current = document.activeElement as HTMLElement
-    } else if (triggerRef.current) {
-      // Return focus when closing
-      triggerRef.current.focus()
-      triggerRef.current = null
-    }
-  }, [isOpen])
-}
-

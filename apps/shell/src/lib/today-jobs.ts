@@ -12,7 +12,7 @@ import type { SchoolRole, UserIdentity } from '@edforge/types'
 export type TodayJob = 'lead' | 'teach' | 'money' | 'staff'
 
 /** The order Today shows its sections in. */
-export const JOB_ORDER: readonly TodayJob[] = ['lead', 'teach', 'money', 'staff']
+const JOB_ORDER: readonly TodayJob[] = ['lead', 'teach', 'money', 'staff']
 
 type JobUser = Pick<UserIdentity, 'globalRole' | 'assignments' | 'schoolRoles'>
 

@@ -12,7 +12,7 @@ import {
   updatePromotionRule,
 } from '../services/academics.service'
 
-export const promotionRuleKeys = {
+const promotionRuleKeys = {
   list: (schoolId: string) => ['promotionRules', schoolId] as const,
 }
 

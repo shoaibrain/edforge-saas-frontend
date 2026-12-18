@@ -20,7 +20,6 @@ import {
   transferStudent,
   markNoShow,
   updateStudentEnrollment,
-  closeAcademicYearEnrollments,
   reEnrollStudent,
   getMovements,
   parseApiError,
@@ -247,34 +246,6 @@ export function useMarkNoShow() {
       queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
       queryClient.invalidateQueries({ queryKey: ['students'] })
-    },
-  })
-}
-
-// ============================================================================
-// CLOSE ACADEMIC YEAR ENROLLMENTS
-// ============================================================================
-
-export function useCloseAcademicYear() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    { closed: number; alreadyClosed: number; errors: number },
-    Error,
-    { schoolId: string; yearId: string; lastDayOfSchool: string }
-  >({
-    mutationFn: ({ schoolId, yearId, lastDayOfSchool }) =>
-      closeAcademicYearEnrollments(schoolId, yearId, lastDayOfSchool),
-    onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
-      })
-      toast.success(`Year-end closure complete: ${result.closed} enrollments closed`)
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
     },
   })
 }

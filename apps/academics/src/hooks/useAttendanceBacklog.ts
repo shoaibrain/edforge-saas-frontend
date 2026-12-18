@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getAttendanceBacklog } from '../services/academics.service'
 import { backlogOf } from '../lib/overview/attendance-backlog'
 
-export const attendanceBacklogKey = (schoolId: string) => ['academics', 'overview', 'attendance-backlog', schoolId] as const
+const attendanceBacklogKey = (schoolId: string) => ['academics', 'overview', 'attendance-backlog', schoolId] as const
 
 export function useAttendanceBacklog(schoolId: string, enabled: boolean) {
   const read = useQuery({

@@ -17,7 +17,7 @@ import { roundMoney } from '../../../utils/amount'
 export const FEE_TYPES: readonly FeeType[] = ['tuition', 'admission', 'exam', 'transport', 'library', 'lab', 'hostel', 'uniform', 'miscellaneous']
 export const FREQUENCIES: readonly FeeFrequency[] = ['monthly', 'quarterly', 'annual', 'one_time']
 const CHOSEN: ReadonlySet<FeeType> = new Set(['transport', 'hostel', 'uniform'])
-export const VAT_RATE = 13
+const VAT_RATE = 13
 
 export interface FeeDraft {
   name: string
@@ -95,12 +95,12 @@ export function draftOf(fee: FeeStructure): FeeDraft {
   }
 }
 
-export function amountOf(draft: Pick<FeeDraft, 'amountText'>): number {
+function amountOf(draft: Pick<FeeDraft, 'amountText'>): number {
   const n = Number(draft.amountText.replace(/,/g, ''))
   return Number.isFinite(n) ? n : NaN
 }
 
-export function taxRateOf(taxType: TaxType): number {
+function taxRateOf(taxType: TaxType): number {
   return taxType === 'VAT' ? VAT_RATE : 0
 }
 

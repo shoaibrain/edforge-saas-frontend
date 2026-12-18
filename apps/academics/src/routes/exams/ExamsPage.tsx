@@ -402,5 +402,3 @@ export function ExamsPage() {
     </div>
   )
 }
-
-export default ExamsPage

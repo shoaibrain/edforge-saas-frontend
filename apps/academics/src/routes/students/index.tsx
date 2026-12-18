@@ -163,5 +163,3 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
     </div>
   )
 }
-
-export default StudentsModule

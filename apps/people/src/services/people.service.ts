@@ -192,7 +192,7 @@ function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'pa
  * Get user by ID
  * GET /users/:id
  */
-export async function getUser(userId: string): Promise<UserResponseDto> {
+async function getUser(userId: string): Promise<UserResponseDto> {
   return apiGet<UserResponseDto>(`/users/${userId}`)
 }
 
@@ -200,7 +200,7 @@ export async function getUser(userId: string): Promise<UserResponseDto> {
  * List users with optional search and pagination
  * GET /users
  */
-export async function listUsers(
+async function listUsers(
   limit: number = 20,
   cursor?: string,
   search?: string
@@ -228,7 +228,7 @@ export async function createUser(
  * Update an existing user
  * PATCH /users/:id
  */
-export async function updateUser(
+async function updateUser(
   userId: string,
   data: UpdateUserDto
 ): Promise<UserResponseDto> {
@@ -239,7 +239,7 @@ export async function updateUser(
  * Delete a user
  * DELETE /users/:id
  */
-export async function deleteUser(userId: string): Promise<void> {
+async function deleteUser(userId: string): Promise<void> {
   return apiDelete(`/users/${userId}`)
 }
 
@@ -265,7 +265,7 @@ interface UserAssignmentsResponse {
  * Get user's school assignments
  * GET /users/:id/assignments
  */
-export async function getUserAssignments(userId: string): Promise<SchoolAssignment[]> {
+async function getUserAssignments(userId: string): Promise<SchoolAssignment[]> {
   const response = await apiGet<UserAssignmentsResponse>(`/users/${userId}/assignments`)
   return response.assignments
 }
@@ -274,7 +274,7 @@ export async function getUserAssignments(userId: string): Promise<SchoolAssignme
  * A user's roles, one row per school, with where each role comes from
  * GET /users/:id/roles
  */
-export async function getUserRoles(userId: string): Promise<UserRolesResponseDto> {
+async function getUserRoles(userId: string): Promise<UserRolesResponseDto> {
   return apiGet<UserRolesResponseDto>(`/users/${userId}/roles`)
 }
 
@@ -282,7 +282,7 @@ export async function getUserRoles(userId: string): Promise<UserRolesResponseDto
  * Assign role to user: added to the roles already held at the school
  * POST /users/:id/roles
  */
-export async function assignRole(userId: string, data: AssignRoleDto): Promise<void> {
+async function assignRole(userId: string, data: AssignRoleDto): Promise<void> {
   return apiPost(`/users/${userId}/roles`, data)
 }
 
@@ -330,7 +330,7 @@ export interface SessionsResponse {
  * Get user security overview
  * GET /users/:id/security
  */
-export async function getUserSecurity(userId: string): Promise<SecurityOverview> {
+async function getUserSecurity(userId: string): Promise<SecurityOverview> {
   return apiGet<SecurityOverview>(`/users/${userId}/security`)
 }
 

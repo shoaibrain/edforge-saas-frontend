@@ -113,12 +113,6 @@ export interface AccountantContent extends TodayContent {
 
 const NO_SETUP: DeckAbilities = { setUpYear: false, setUpClasses: false }
 
-/** A classroom's short code for its tile: the name from its first digit ("Grade 7 A" → "7 A"), else the name. */
-export function roomCode(name: string): string {
-  const m = /\d.*$/.exec(name)
-  return m ? m[0] : name
-}
-
 /**
  * The principal and the admin (T1, T2). `wide` adds what only the wide band
  * shows: the principal's fees today, read-only (board P-1 2).

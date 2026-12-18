@@ -8,7 +8,7 @@
  */
 
 /** Pages that fold the sidebar by default below 1280 px. Exact paths: a record under them is not a wide table. */
-export const AUTO_COLLAPSE_ROUTES: readonly string[] = [
+const AUTO_COLLAPSE_ROUTES: readonly string[] = [
   '/calendar',
   '/academics/students',
   '/finance/invoices',

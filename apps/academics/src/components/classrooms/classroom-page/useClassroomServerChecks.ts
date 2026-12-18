@@ -50,7 +50,7 @@ const filled = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined)
  * accepts: the check refuses a body with any invalid field, so a half-typed
  * identifier must not stop the clash checks.
  */
-export function checkDraft(values: ClassroomFormData, schoolDays: readonly string[]): UpdateSectionBody {
+function checkDraft(values: ClassroomFormData, schoolDays: readonly string[]): UpdateSectionBody {
   const capacity = Number(values.maxEnrollment)
   const identifier = filled(values.sectionNumber)
   const { classPeriodId, meetings, ...rest } = sectionWriteFields(

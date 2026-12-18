@@ -13,11 +13,8 @@
     "@lexical/rich-text": "^0.21.0",
     "@lexical/list": "^0.21.0",
     "@lexical/link": "^0.21.0",
-    "@lexical/markdown": "^0.21.0",
     "@lexical/utils": "^0.21.0",
-    "@lexical/html": "^0.21.0",
-    "@lexical/selection": "^0.21.0",
-    "@lexical/history": "^0.21.0"
+    "@lexical/selection": "^0.21.0"
   },
   "peerDependencies": {
     "react": ">=18.0.0",

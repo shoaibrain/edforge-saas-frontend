@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { confirmTotpSetup, disableTotp, getMfaPreference, startTotpSetup } from '@edforge/auth'
 
-export const mfaKeys = {
+const mfaKeys = {
   preference: ['mfa', 'preference'] as const,
   setup: (accountName: string) => ['mfa', 'totp-setup', accountName] as const,
 }

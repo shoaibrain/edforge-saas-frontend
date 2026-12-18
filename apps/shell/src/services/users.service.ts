@@ -623,7 +623,7 @@ export async function updatePreferences(
  * Get security overview
  * GET /users/:id/security
  */
-export async function getSecurityOverview(userId: string): Promise<SecurityOverview> {
+async function getSecurityOverview(userId: string): Promise<SecurityOverview> {
   return apiGet<SecurityOverview>(`/users/${userId}/security`)
 }
 
@@ -766,10 +766,6 @@ export async function getLoginHistory(
 }
 
 // ============================================================================
-// CONVENIENCE EXPORTS
-// ============================================================================
-
-// ============================================================================
 // PROFILE PHOTO (#1628 R4B-6)
 // ============================================================================
 
@@ -782,16 +778,16 @@ export interface PhotoUploadTicket {
 }
 
 /** Ask where to upload a photo: `{ contentType, size }` must already pass `photoProblem`. */
-export async function startPhotoUpload(userId: string, body: { contentType: string; size: number }): Promise<PhotoUploadTicket> {
+async function startPhotoUpload(userId: string, body: { contentType: string; size: number }): Promise<PhotoUploadTicket> {
   return apiPost<PhotoUploadTicket>(`/users/${encodeURIComponent(userId)}/photo`, body)
 }
 
 /** Use the uploaded photo. */
-export async function completePhotoUpload(userId: string, key: string): Promise<{ photoVersion: string; photoUrl: string }> {
+async function completePhotoUpload(userId: string, key: string): Promise<{ photoVersion: string; photoUrl: string }> {
   return apiPatch<{ photoVersion: string; photoUrl: string }>(`/users/${encodeURIComponent(userId)}/photo`, { key })
 }
 
-export async function removePhoto(userId: string): Promise<void> {
+async function removePhoto(userId: string): Promise<void> {
   return apiDelete<void>(`/users/${encodeURIComponent(userId)}/photo`)
 }
 

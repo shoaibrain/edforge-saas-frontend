@@ -75,7 +75,7 @@ export interface HeldCount {
   holders: Map<string, number> | null
 }
 
-export function HeldBy({ role, held }: { role: string; held: HeldCount | null }) {
+function HeldBy({ role, held }: { role: string; held: HeldCount | null }) {
   const { t } = useTranslation('settings')
   if (!held) return null
   if (held.kind === 'loading') return <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('rolesPage.heldCounting')}</span>

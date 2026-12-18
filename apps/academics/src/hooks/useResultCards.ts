@@ -16,7 +16,6 @@ import {
   getResultCards,
   updateResultCardConduct,
   updateResultCardRemark,
-  publishResultCard,
   parseApiError,
   type ResultCardListParams,
 } from '../services/academics.service'
@@ -29,7 +28,7 @@ export const resultCardKeys = {
 }
 
 /** Cards read for a full set; above it figures show "—" until B17. */
-export const CARDS_CAP = 500
+const CARDS_CAP = 500
 
 export interface AllResultCards {
   /** Null when the exam has more cards than the cap. */
@@ -44,7 +43,7 @@ export interface AllResultCards {
  * (status is filtered after the page limit, R3). Shared by the band, sort,
  * ledger and the publish loop.
  */
-export function fetchAllResultCards(examId: string, schoolId: string, cap = CARDS_CAP): Promise<AllResultCards> {
+function fetchAllResultCards(examId: string, schoolId: string, cap = CARDS_CAP): Promise<AllResultCards> {
   return readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), Math.ceil(cap / 100)).then((r) => ({
     items: r.complete ? r.items : null,
     partial: r.items,
@@ -109,24 +108,5 @@ export function useUpdateResultCardRemark(opts: { quiet?: boolean } = {}) {
       if (!opts.quiet) toast.success(t('examModule.toasts.remark'))
     },
     onError: (error) => showErrorToast(parseApiError(error).message, error),
-  })
-}
-
-interface PublishVars {
-  cardId: string
-  enrollmentId: string
-  notes?: string
-}
-
-export function usePublishResultCard() {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<ResultCardResponseDto, Error, PublishVars>({
-    mutationFn: ({ cardId, enrollmentId, notes }) => publishResultCard(cardId, enrollmentId, notes),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
-      toast.success(t('examModule.toasts.cardPublished'))
-    },
-    onError: (error) => toast.error(parseApiError(error).message),
   })
 }

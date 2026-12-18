@@ -9,8 +9,7 @@
  * Why: the absence of a current AY is operationally normal during initial
  * school setup, AND a recoverable drift state caused by a backend gap that
  * Sprint 4 closes. In both cases the UI should communicate the state plainly
- * rather than crashing or spinning. See
- * docs/academic-year-current-flag-bug/sprint-plan.md.
+ * rather than crashing or spinning.
  */
 
 import { GraduationCap } from 'lucide-react'

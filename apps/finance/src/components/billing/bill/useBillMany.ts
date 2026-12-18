@@ -17,7 +17,7 @@ import { useDebouncedValue } from '../generate-invoice/use-debounced'
 import { PartialRunError, waitForJob } from './bill-run'
 
 /** The server answers a run of up to 25 students at once; more go to a background job. */
-export const SYNC_GROUP = 25
+const SYNC_GROUP = 25
 import type { BillChoices, BillSide, SideRow } from './bill-side'
 
 export function useBillMany(args: {

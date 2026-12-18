@@ -48,7 +48,7 @@ function markLabel(row: PeopleRow, t: Translate): string {
 }
 
 /** Everything a screen reader needs, in one name: who, which one, today, attendance, marks. */
-export function studentAria(row: PeopleRow, t: Translate): string {
+function studentAria(row: PeopleRow, t: Translate): string {
   return [
     row.name,
     row.number,

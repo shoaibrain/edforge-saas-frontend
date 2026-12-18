@@ -13,7 +13,7 @@ import { useWhen } from './useWhen'
 
 const DEVICE_ICON = { desktop: Laptop, mobile: Smartphone, tablet: Tablet, unknown: Laptop } as const
 
-export const DEVICES_FIRST = 3
+const DEVICES_FIRST = 3
 
 function DeviceGroupRow({ group, onSignOut, busy }: { group: DeviceGroup; onSignOut: (group: DeviceGroup) => void; busy: boolean }) {
   const { t } = useTranslation('settings')

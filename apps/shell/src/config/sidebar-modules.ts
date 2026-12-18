@@ -49,7 +49,7 @@ import {
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { CrayonHue } from '@edforge/ui'
-import type { GlobalRole, RoleCategory, SchoolRole, UserIdentity } from '@edforge/types'
+import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 import type { PhonePersona } from '../lib/phone-persona'
 
@@ -168,7 +168,7 @@ const homeModule: ModuleConfig = {
           permission: { action: 'view', resource: 'calendar' },
         },
         // Analytics is PARKED (backend 403) — hidden from nav. The /analytics
-        // route renders a placeholder. See docs/deferred/parked-mfes.md.
+        // route renders a placeholder.
         {
           id: 'settings',
           label: 'Settings',
@@ -715,7 +715,6 @@ export const SIDEBAR_MODULES: Record<SidebarModule, ModuleConfig> = {
   calendar: calendarModule,
 }
 
-
 // ============================================================================
 // ACCOUNT SHEET - the phone's account sheet (#760, phone spec §6.6) shows the
 // setup and settings items above, regrouped by module. It adds no link of its
@@ -817,27 +816,6 @@ export const ACCOUNT_MENU_SETUP: NavItemGroup[] = (['academics', 'finance'] as c
  */
 export function getModuleConfig(moduleId: SidebarModule): ModuleConfig {
   return SIDEBAR_MODULES[moduleId]
-}
-
-/**
- * Get the appropriate home module based on user role category.
- * This enables role-based navigation where different user types
- * see different sidebar items on the home page.
- * 
- * @param roleCategory - The user's role category in their active school
- * @returns The module ID for the appropriate home experience
- */
-export function getHomeModuleForRole(roleCategory: RoleCategory | null): SidebarModule {
-  switch (roleCategory) {
-    case 'student':
-      return 'home-student'
-    case 'parent':
-      return 'home-parent'
-    case 'administrator':
-    case 'educator':
-    default:
-      return 'home'
-  }
 }
 
 /**

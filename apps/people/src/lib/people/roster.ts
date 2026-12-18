@@ -12,7 +12,7 @@ import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
 import { familyOf, teaches, type JobFamily } from './jobs'
 import type { SectionLite } from './types'
 
-export const ENDED: ReadonlySet<string> = new Set(['terminated', 'resigned', 'retired'])
+const ENDED: ReadonlySet<string> = new Set(['terminated', 'resigned', 'retired'])
 
 export type Today =
   | { kind: 'working' }
@@ -82,7 +82,7 @@ export interface AccountInfo {
   roles: string[]
 }
 
-export const fullName = (s: Pick<StaffResponseDto, 'firstName' | 'middleName' | 'lastSurname'>): string =>
+const fullName = (s: Pick<StaffResponseDto, 'firstName' | 'middleName' | 'lastSurname'>): string =>
   [s.firstName, s.middleName, s.lastSurname].filter(Boolean).join(' ').trim()
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -224,7 +224,7 @@ export function buildRoster(input: RosterInput): PersonRow[] {
   })
 }
 
-export function inChip(row: PersonRow, chip: StaffChip): boolean {
+function inChip(row: PersonRow, chip: StaffChip): boolean {
   switch (chip) {
     case 'staff':
       return row.onStaff
@@ -298,7 +298,6 @@ export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): Roster
 }
 
 export type StaffSort = 'look' | 'name' | 'ready' | 'joined'
-
 
 export function filterRoster(
   all: readonly PersonRow[],

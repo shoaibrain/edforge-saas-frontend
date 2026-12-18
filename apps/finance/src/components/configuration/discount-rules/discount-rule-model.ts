@@ -19,8 +19,8 @@ import { parseAmountInput } from '../../../utils/amount'
 export type RuleKind = 'sibling' | 'scholarship' | 'staff_child'
 export const MAX_NAMED_STUDENTS = 500
 export const SIBLING_CHOICES = [2, 3, 4, 5] as const
-export const PRIORITY_MAX = 999
-export const DEFAULT_MIN_SIBLINGS = 2
+const PRIORITY_MAX = 999
+const DEFAULT_MIN_SIBLINGS = 2
 
 /** The children a sibling rule needs, or null for a kind invoices never apply. */
 export function siblingsOf(rule: Pick<DiscountRule, 'condition'>): number | null {

@@ -21,7 +21,7 @@ import { PHONE_SURFACE, type BandColumns } from './overview-view'
  * The year's collection against what was billed (C-08 chart 1): one share
  * bar, the paid-so-far percent before it, collected and billed under it.
  */
-export function CollectedStrip({ owed, short }: { owed: OwedFigures; short: (n: number) => string }) {
+function CollectedStrip({ owed, short }: { owed: OwedFigures; short: (n: number) => string }) {
   const { t } = useTranslation('payments')
   const { num, vals } = useLocalNumbers()
   const c = (key: string, o?: Record<string, unknown>) => t(`overviewPage.charts.collected.${key}`, vals(o))

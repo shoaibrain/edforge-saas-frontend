@@ -14,7 +14,7 @@ export const NEW_CLASSROOM_HREF: string = '/academics/classrooms/create'
 /** The new-classroom form opened on a grade, so its courses come first (#1038). */
 export const newClassroomSearch = (grade: string | null | undefined) => (grade ? { grade } : {})
 export const classroomHref = (sectionId: string) => `/academics/classrooms/${sectionId}`
-export const bellSearch = (bellScheduleId: string) => ({ shift: bellScheduleId })
+const bellSearch = (bellScheduleId: string) => ({ shift: bellScheduleId })
 
 export function useClassesText() {
   const { t, i18n } = useTranslation('scheduling')

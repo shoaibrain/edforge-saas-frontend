@@ -5,27 +5,14 @@
  * 409s EXAM_LOCKED otherwise); the UI gates on `acceptsExamCourseMutations`.
  */
 
-import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { readDomainCode } from '@edforge/api-client/errors'
-import { useAcademicsI18n } from '../lib/i18n'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import type {
-  CreateExamCourseDto,
-  ExamCourseResponseDto,
   UpdateExamCourseDto,
 } from '@aibrains/shared-types'
 import {
   getExamCourses,
-  createExamCourse,
-  updateExamCourse,
-  deleteExamCourse,
-  parseApiError,
   type ExamCourseListResult,
 } from '../services/academics.service'
-
-function paperRefusalText(error: unknown, t: (key: string) => string): string {
-  return readDomainCode(error) === 'PAPER_SITTING_INVALID' ? t('examModule.errors.PAPER_SITTING_INVALID') : parseApiError(error).message
-}
 
 export const examCourseKeys = {
   all: ['exam-courses'] as const,
@@ -62,46 +49,7 @@ export function useExamCoursesFor(examIds: readonly string[], schoolId: string, 
   })
 }
 
-export function useCreateExamCourse(examId: string, opts: { quiet?: boolean } = {}) {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<ExamCourseResponseDto, Error, CreateExamCourseDto>({
-    mutationFn: (data) => createExamCourse(examId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
-      if (!opts.quiet) toast.success(t('examModule.toasts.paperAdded'))
-    },
-    onError: (error) => toast.error(paperRefusalText(error, t)),
-  })
-}
-
 export interface UpdateExamCourseVars {
   examCourseId: string
   data: UpdateExamCourseDto
-}
-
-export function useUpdateExamCourse(examId: string, opts: { quiet?: boolean } = {}) {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<ExamCourseResponseDto, Error, UpdateExamCourseVars>({
-    mutationFn: ({ examCourseId, data }) => updateExamCourse(examId, examCourseId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
-      if (!opts.quiet) toast.success(t('examModule.toasts.paperUpdated'))
-    },
-    onError: (error) => toast.error(paperRefusalText(error, t)),
-  })
-}
-
-export function useDeleteExamCourse(examId: string, opts: { quiet?: boolean } = {}) {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<void, Error, string>({
-    mutationFn: (examCourseId) => deleteExamCourse(examId, examCourseId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
-      if (!opts.quiet) toast.success(t('examModule.toasts.paperRemoved'))
-    },
-    onError: (error) => toast.error(paperRefusalText(error, t)),
-  })
 }

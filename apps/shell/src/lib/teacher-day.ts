@@ -104,7 +104,7 @@ function periodsToday(section: DaySection, weekday: number): string[] {
 }
 
 /** Whether the timetable can say anything: periods exist and some section names its period. */
-export function timetableKnown(periods: readonly DayPeriod[], sections: readonly DaySection[]): boolean {
+function timetableKnown(periods: readonly DayPeriod[], sections: readonly DaySection[]): boolean {
   return periods.length > 0 && sections.some((s) => (s.meetings?.length ?? 0) > 0 || !!s.classPeriodId)
 }
 

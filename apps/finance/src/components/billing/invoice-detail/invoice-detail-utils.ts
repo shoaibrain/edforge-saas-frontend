@@ -8,7 +8,7 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { bsOutOfRangeMarker, tenantIsoDay } from '../../../utils/format-date'
 
 /** Statuses on which a payment can be recorded / a reminder makes sense. */
-export const PAYABLE_STATUSES: ReadonlyArray<InvoiceStatus> = [
+const PAYABLE_STATUSES: ReadonlyArray<InvoiceStatus> = [
   'issued',
   'partially_paid',
   'overdue',
@@ -95,4 +95,3 @@ export function paymentsHeldOn(
     })
     .filter((p) => p.applied > 0)
 }
-

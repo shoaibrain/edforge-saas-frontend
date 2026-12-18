@@ -50,7 +50,7 @@ export function hoursProblem(values: SchoolHoursValues): 'order' | 'empty' | nul
 }
 
 /** The lesson length the live bells run today, or null when none lists a lesson: what the hours line states first. */
-export function useUsualPeriodMinutes(schoolId: string): number | null {
+function useUsualPeriodMinutes(schoolId: string): number | null {
   const bells = useBellSchedules(schoolId)
   const today = schoolToday(useSettings().timezone)
   return useMemo(() => usualPeriodMinutes(bells.data?.items ?? [], today), [bells.data, today])
@@ -61,7 +61,7 @@ function hoursLine(t: TFunction, at: (value: string) => string, values: SchoolHo
   return usual === null ? t('day.schoolHours.value', { ...range, minutes: values.periodDuration }) : t('day.schoolHours.valueBells', { ...range, minutes: usual })
 }
 
-export function useSchoolHours(schoolId: string) {
+function useSchoolHours(schoolId: string) {
   return useQuery({
     queryKey: schoolConfigurationKey(schoolId),
     queryFn: () => tenantService.getSchoolConfiguration(schoolId),
