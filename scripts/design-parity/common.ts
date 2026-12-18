@@ -101,11 +101,14 @@ export async function openReact(page: Page, s: Screen, d: Device): Promise<strin
   await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
   await freezeSchoolDay(page)
   await page.setViewportSize(viewport(d))
+  const apiIdle = trackApi(page)
   await page.goto(s.route)
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
   await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
   // 60 s: a fresh dev server compiles a route on its first request.
   await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
+  await settleModule(page)
+  await apiIdle()
   await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined)
   // Let entrance motion finish so the picture is the settled page (as e2e/screens does).
   await page.waitForTimeout(600)
@@ -116,6 +119,56 @@ export async function openReact(page: Page, s: Screen, d: Device): Promise<strin
     return undefined
   } catch {
     return `could not open: ${s.open.role} /${s.open.name}/`
+  }
+}
+
+/**
+ * Wait out the module loader (`role=status` quiet line) until the page is drawn.
+ * The dev server compiles Academics, People and Finance lazily on first use,
+ * and the chunk that compile hands the page can arrive with a disposed module
+ * ("factory is undefined"), so the page shows the module error. A reload loads
+ * the compiled module; a production bundle never takes this path.
+ */
+async function settleModule(page: Page): Promise<void> {
+  const loader = page.locator('.ef-quiet-load')
+  const failed = page.getByRole('button', { name: 'Reload Page' })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await expect(loader).toHaveCount(0, { timeout: 90_000 })
+    if (!(await failed.isVisible())) return
+    await page.reload()
+    await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
+  }
+  await expect(failed, 'the module failed to load twice').toHaveCount(0)
+}
+
+/**
+ * Resolves once no /api request has been in flight for a second and the page's
+ * main thread has gone idle without starting another (at most 30 s).
+ * `networkidle` cannot say this after a reload: it is reached before the app
+ * asks for its data, and a dev build evaluating the other modules' chunks
+ * holds back the reads that wait on the first ones.
+ */
+function trackApi(page: Page): () => Promise<void> {
+  const open = new Set<unknown>()
+  let started = 0
+  const isApi = (url: string) => new URL(url).pathname.startsWith('/api/')
+  page.on('request', (r) => { if (isApi(r.url())) { open.add(r); started++ } })
+  page.on('requestfinished', (r) => open.delete(r))
+  page.on('requestfailed', (r) => open.delete(r))
+  return async () => {
+    const until = Date.now() + 30_000
+    let quietSince = Date.now()
+    while (Date.now() < until) {
+      if (open.size) quietSince = Date.now()
+      else if (Date.now() - quietSince >= 1_000) {
+        const before = started
+        await page.evaluate(() => new Promise((r) => requestIdleCallback(() => r(undefined), { timeout: 5_000 })))
+        await page.waitForTimeout(300)
+        if (started === before && !open.size) return
+        quietSince = Date.now()
+      }
+      await page.waitForTimeout(100)
+    }
   }
 }
 
