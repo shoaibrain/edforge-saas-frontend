@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
+import { useIsPhone } from '@edforge/ui'
 import type { StudentListInclude, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { useDuplicateCandidates } from '../../../hooks/useStudents'
 import { useAllSchoolSections } from '../../../hooks/useSections'
@@ -50,6 +51,8 @@ export interface StudentsList {
   /** The list came from this device's cache while a read failed. */
   stale: boolean
   updatedAt: number
+  /** Read the year's exits now (a phone waits until "Left" is asked for). */
+  loadExits: () => void
 }
 
 function studentDisplayName(s: Pick<StudentResponseDto, 'firstName' | 'lastName' | 'preferredName' | 'fullName'>): string {
@@ -88,7 +91,11 @@ export function useStudentsList(schoolId: string): StudentsList {
   const yearEnd = year.data?.endDate?.slice(0, 10) ?? ''
   const movesTo = yearEnd && yearEnd < today ? yearEnd : today
   const canSeeMovements = !!useResourcePermissions('enrollment').view
-  const moves = useMovements(schoolId, yearStart, movesTo, canSeeMovements && !!yearStart && yearStart <= movesTo)
+  // A phone reads the year's exits only once "Left" is asked for (its request budget); until then "Left" has no count.
+  const phone = useIsPhone()
+  const [exitsAsked, setExitsAsked] = useState(false)
+  const loadExits = useCallback(() => setExitsAsked(true), [])
+  const moves = useMovements(schoolId, yearStart, movesTo, canSeeMovements && (!phone || exitsAsked) && !!yearStart && yearStart <= movesTo)
   const exits = useMemo(() => (moves.isLoading || moves.error ? null : new Set(moves.items.filter((m) => m.kind === 'exit').map((m) => m.studentId))), [moves.items, moves.isLoading, moves.error])
 
   const rows = useMemo<StudentRow[]>(() => {
@@ -129,5 +136,6 @@ export function useStudentsList(schoolId: string): StudentsList {
     },
     stale: roster.error != null && roster.students.length > 0,
     updatedAt: roster.updatedAt,
+    loadExits,
   }
 }
