@@ -360,7 +360,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-overview-overview--no-access"
+      }
     },
     "academics-students-list": {
       "status": "not built yet",
@@ -369,7 +372,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-students-list--no-access"
+      }
     },
     "academics-students-record": {
       "status": "not built yet",
@@ -378,7 +384,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "error": "academics-students-record--error"
+      }
     },
     "academics-students-admit": {
       "status": "not built yet",
@@ -450,7 +459,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-exams-list--no-access"
+      }
     },
     "academics-exams-exam": {
       "status": "not built yet",
@@ -459,7 +471,11 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "loading": "academics-exams-exam--loading"
+      },
+      "note": "FS-11: loading is a capture, never a parity score (the W0 harness records [aria-busy]/[data-loading] pages as FAILED (load)); route /academics/exams/<id> with the exam read held."
     },
     "academics-exams-new": {
       "status": "not built yet",
@@ -468,7 +484,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "no-access": "academics-exams-new--no-access"
+      }
     },
     "academics-exams-check-marks": {
       "status": "not built yet",
@@ -873,7 +892,10 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "captures": {
+        "empty": "finance-payments-payments--empty"
+      }
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -982,7 +1004,7 @@
       "lang": "en",
       "state": "empty",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-students-empty-ne": {
       "status": "partial",
@@ -1001,45 +1023,7 @@
       "lang": "ne",
       "state": "empty",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
-    },
-    "dev-states-students-loading-en": {
-      "status": "partial",
-      "design": "screens/academics/students/list.html",
-      "route": "/dev/states?screen=students&state=loading&bare&lang=en",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "state": "loading",
-      "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
-    },
-    "dev-states-students-loading-ne": {
-      "status": "partial",
-      "design": "screens/academics/students/list.html",
-      "route": "/dev/states?screen=students&state=loading&bare&lang=ne",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "ne",
-      "state": "loading",
-      "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-students-error-en": {
       "status": "partial",
@@ -1058,7 +1042,7 @@
       "lang": "en",
       "state": "error",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-students-error-ne": {
       "status": "partial",
@@ -1077,7 +1061,7 @@
       "lang": "ne",
       "state": "error",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-students-no-access-en": {
       "status": "partial",
@@ -1096,7 +1080,7 @@
       "lang": "en",
       "state": "no-access",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-students-no-access-ne": {
       "status": "partial",
@@ -1115,83 +1099,7 @@
       "lang": "ne",
       "state": "no-access",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
-    },
-    "dev-states-payments-empty-en": {
-      "status": "partial",
-      "design": "screens/finance/payments/payments.html",
-      "route": "/dev/states?screen=payments&state=empty&bare&lang=en",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "state": "empty",
-      "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
-    },
-    "dev-states-payments-empty-ne": {
-      "status": "partial",
-      "design": "screens/finance/payments/payments.html",
-      "route": "/dev/states?screen=payments&state=empty&bare&lang=ne",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "ne",
-      "state": "empty",
-      "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
-    },
-    "dev-states-payments-loading-en": {
-      "status": "partial",
-      "design": "screens/finance/payments/payments.html",
-      "route": "/dev/states?screen=payments&state=loading&bare&lang=en",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "state": "loading",
-      "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
-    },
-    "dev-states-payments-loading-ne": {
-      "status": "partial",
-      "design": "screens/finance/payments/payments.html",
-      "route": "/dev/states?screen=payments&state=loading&bare&lang=ne",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "ne",
-      "state": "loading",
-      "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-payments-error-en": {
       "status": "partial",
@@ -1210,7 +1118,7 @@
       "lang": "en",
       "state": "error",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
     },
     "dev-states-payments-error-ne": {
       "status": "partial",
@@ -1229,7 +1137,127 @@
       "lang": "ne",
       "state": "error",
       "size": "few",
-      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+      "note": "FS-11 states fixture (dev only, supplementary): the state block drawn alone, without the shell or the screen's page frame. The real routes are the <screen>--<state> entries."
+    },
+    "academics-students-list--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Students is for school staff",
+      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.students)."
+    },
+    "academics-exams-list--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/exams/list.html",
+      "route": "/academics/exams",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Exams are run by teaching staff",
+      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.exams)."
+    },
+    "academics-overview-overview--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/overview/overview.html",
+      "route": "/academics",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Academics isn't part of your work here",
+      "note": "FS-11: the review draws this refusal for a role outside Academics (the nurse); the mocked nurse session is let into Academics, so the parent, whom the app gate refuses, stands in. The review lets a parent see the overview: a product gap outside FS-11."
+    },
+    "academics-exams-new--no-access": {
+      "status": "mapped",
+      "design": "screens/academics/exams/new.html",
+      "route": "/academics/exams/new",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "expect": "Exams are planned by the principal's office",
+      "note": "FS-11: ExamCreatePage refuses a role without exams:create in the review's words."
+    },
+    "academics-students-record--error": {
+      "status": "partial",
+      "design": "screens/academics/students/record.html",
+      "route": "/academics/students/11111111-1111-4111-8111-111111111111",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "expect": "record couldn't open",
+      "note": "FS-11: reachable only with /api/academics/students/*/profile answered 500, which the map cannot ask of the harness yet (no per-entry mock layer); FS-11 captured it with page.route over mockSchoolAtScale. Run as is, the mocked session answers the profile, so this scores the wrong state. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\"."
+    },
+    "finance-payments-payments--empty": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "expect": "The counter is open",
+      "note": "FS-11: reachable only with /api/finance/schools/*/payments answered with no items (and three student accounts with a pending promise dated the school day for Expected today), which the map cannot ask of the harness yet; FS-11 captured it with page.route over mockSchoolAtScale. Run as is, the parity school has payments, so this scores the wrong state."
     }
   }
 }
