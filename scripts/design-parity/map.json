@@ -1,0 +1,969 @@
+{
+  "$comment": "Approved design screen id (design-review/manifest.<area>.json) -> the React route that should match it. status: mapped (route exists, compare it), partial (route exists, the design state is only partly reachable; see note), not built yet (no React route; skipped). persona is the design persona; personas maps it to the e2e role whose mocked session is seeded. Read by scripts/design-parity/run.mjs.",
+  "devices": {
+    "phone": [
+      390,
+      844
+    ],
+    "ipad": [
+      820,
+      1180
+    ],
+    "desktop": [
+      1440,
+      900
+    ]
+  },
+  "personas": {
+    "admin": "TenantAdmin",
+    "principal": "Principal",
+    "vice-principal": "VicePrincipal",
+    "teacher": "Teacher",
+    "accountant": "Accountant",
+    "staff": "Staff",
+    "counselor": "Counselor",
+    "nurse": "Nurse",
+    "student": "Student",
+    "parent": "Parent",
+    "vp": "VicePrincipal",
+    "caretaker": "Staff",
+    "warden": "Staff",
+    "driver": "Staff",
+    "helper": "Staff",
+    "librarian": "Staff"
+  },
+  "screens": {
+    "shell-today-today": {
+      "status": "mapped",
+      "design": "screens/shell/today/today.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "shell-today-new-school": {
+      "status": "not built yet",
+      "design": "screens/shell/today/new-school.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "note": "Today for a new school (countdown, first morning) needs onboarding state on the server (OB-9); /onboarding is the older setup wizard, not this screen."
+    },
+    "shell-navigation-sidebar": {
+      "status": "mapped",
+      "design": "screens/shell/navigation/sidebar.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "open",
+      "size": "few"
+    },
+    "shell-navigation-dock": {
+      "status": "mapped",
+      "design": "screens/shell/navigation/dock.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "level-1",
+      "size": "few"
+    },
+    "shell-navigation-account": {
+      "status": "partial",
+      "design": "screens/shell/navigation/account.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "open",
+      "size": "few",
+      "open": {
+        "role": "button",
+        "name": "^Your account"
+      },
+      "note": "Opens the account menu (desktop popover, phone sheet) before the capture. The design rows Appearance, Contrast and Language as one-line settings are not built yet."
+    },
+    "shell-search-search": {
+      "status": "not built yet",
+      "design": "screens/shell/search/search.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "note": "There is no global search (the dock search circle, the desktop panel under the command key) in the React app yet."
+    },
+    "shell-schools-switcher": {
+      "status": "partial",
+      "design": "screens/shell/schools/switcher.html",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "one-school",
+      "size": "one",
+      "note": "The mocked tenant has one school, so this compares the one-school state (no switcher). Two or more schools need a two-school mock layer (e2e/fixtures/two-schools.ts)."
+    },
+    "shell-schools-all-schools": {
+      "status": "mapped",
+      "design": "screens/shell/schools/all-schools.html",
+      "route": "/schools",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "shell-calendar-week": {
+      "status": "mapped",
+      "design": "screens/shell/calendar/week.html",
+      "route": "/calendar?view=week",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "shell-calendar-day": {
+      "status": "mapped",
+      "design": "screens/shell/calendar/day.html",
+      "route": "/calendar?view=day",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "shell-calendar-month": {
+      "status": "mapped",
+      "design": "screens/shell/calendar/month.html",
+      "route": "/calendar?view=month",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "shell-calendar-schedule": {
+      "status": "mapped",
+      "design": "screens/shell/calendar/schedule.html",
+      "route": "/calendar?view=schedule",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "shell-table-students": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
+    },
+    "onboarding-start-sign-up": {
+      "status": "not built yet",
+      "design": "screens/onboarding/start/sign-up.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-start-check-email": {
+      "status": "not built yet",
+      "design": "screens/onboarding/start/check-email.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-setup-bring": {
+      "status": "not built yet",
+      "design": "screens/onboarding/setup/bring.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-setup-draft": {
+      "status": "not built yet",
+      "design": "screens/onboarding/setup/draft.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-setup-first-day": {
+      "status": "not built yet",
+      "design": "screens/onboarding/setup/first-day.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-setup-invite": {
+      "status": "not built yet",
+      "design": "screens/onboarding/setup/invite.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-join-invited": {
+      "status": "not built yet",
+      "design": "screens/onboarding/join/invited.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-schools-add-school": {
+      "status": "not built yet",
+      "design": "screens/onboarding/schools/add-school.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-plan-plan": {
+      "status": "not built yet",
+      "design": "screens/onboarding/plan/plan.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-leaving-data-copy": {
+      "status": "not built yet",
+      "design": "screens/onboarding/leaving/data-copy.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "onboarding-leaving-close": {
+      "status": "not built yet",
+      "design": "screens/onboarding/leaving/close.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-overview-overview": {
+      "status": "not built yet",
+      "design": "screens/academics/overview/overview.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-students-list": {
+      "status": "not built yet",
+      "design": "screens/academics/students/list.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-students-record": {
+      "status": "not built yet",
+      "design": "screens/academics/students/record.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-students-admit": {
+      "status": "not built yet",
+      "design": "screens/academics/students/admit.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-students-import": {
+      "status": "not built yet",
+      "design": "screens/academics/students/import.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-classes-list": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/list.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-classes-classroom-stream": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-classes-rollcall": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/rollcall.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-classes-marks": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/marks.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-classes-marks-bring": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/marks-bring.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-exams-list": {
+      "status": "not built yet",
+      "design": "screens/academics/exams/list.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-exams-exam": {
+      "status": "not built yet",
+      "design": "screens/academics/exams/exam.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-exams-new": {
+      "status": "not built yet",
+      "design": "screens/academics/exams/new.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-exams-check-marks": {
+      "status": "not built yet",
+      "design": "screens/academics/exams/check-marks.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-exams-results": {
+      "status": "not built yet",
+      "design": "screens/academics/exams/results.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-curriculum-courses": {
+      "status": "not built yet",
+      "design": "screens/academics/curriculum/courses.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "academics-library-desk": {
+      "status": "not built yet",
+      "design": "screens/academics/library/desk.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-overview-people-overview": {
+      "status": "not built yet",
+      "design": "screens/people/overview/people-overview.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-staff-staff-directory": {
+      "status": "not built yet",
+      "design": "screens/people/staff/staff-directory.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-staff-staff-profile": {
+      "status": "not built yet",
+      "design": "screens/people/staff/staff-profile.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-staff-add-staff": {
+      "status": "not built yet",
+      "design": "screens/people/staff/add-staff.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-staff-give-login": {
+      "status": "not built yet",
+      "design": "screens/people/staff/give-login.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-leave-leave-board": {
+      "status": "not built yet",
+      "design": "screens/people/leave/leave-board.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-leave-decide-leave": {
+      "status": "not built yet",
+      "design": "screens/people/leave/decide-leave.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-leave-record-leave": {
+      "status": "not built yet",
+      "design": "screens/people/leave/record-leave.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-leave-my-leave": {
+      "status": "not built yet",
+      "design": "screens/people/leave/my-leave.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-leave-ask-for-leave": {
+      "status": "not built yet",
+      "design": "screens/people/leave/ask-for-leave.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-attendance-staff-attendance-day": {
+      "status": "not built yet",
+      "design": "screens/people/attendance/staff-attendance-day.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-attendance-attendance-month": {
+      "status": "not built yet",
+      "design": "screens/people/attendance/attendance-month.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-residence-overview": {
+      "status": "not built yet",
+      "design": "screens/people/residence/residence-overview.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-rooms-and-beds": {
+      "status": "not built yet",
+      "design": "screens/people/residence/rooms-and-beds.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-allocate-bed": {
+      "status": "not built yet",
+      "design": "screens/people/residence/allocate-bed.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-warden-roll-call": {
+      "status": "not built yet",
+      "design": "screens/people/residence/warden-roll-call.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-out-passes": {
+      "status": "not built yet",
+      "design": "screens/people/residence/out-passes.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-parent-care": {
+      "status": "not built yet",
+      "design": "screens/people/residence/parent-care.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-caretaker-pickup": {
+      "status": "not built yet",
+      "design": "screens/people/residence/caretaker-pickup.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-care-week": {
+      "status": "not built yet",
+      "design": "screens/people/residence/care-week.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-student-room": {
+      "status": "not built yet",
+      "design": "screens/people/residence/student-room.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-sick-bay": {
+      "status": "not built yet",
+      "design": "screens/people/residence/sick-bay.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-incidents": {
+      "status": "not built yet",
+      "design": "screens/people/residence/incidents.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-residence-visitors": {
+      "status": "not built yet",
+      "design": "screens/people/residence/visitors.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-transport-overview": {
+      "status": "not built yet",
+      "design": "screens/people/transport/transport-overview.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-route-detail": {
+      "status": "not built yet",
+      "design": "screens/people/transport/route-detail.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-add-route": {
+      "status": "not built yet",
+      "design": "screens/people/transport/add-route.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-helper-trip": {
+      "status": "not built yet",
+      "design": "screens/people/transport/helper-trip.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-driver-trip": {
+      "status": "not built yet",
+      "design": "screens/people/transport/driver-trip.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-parent-bus": {
+      "status": "not built yet",
+      "design": "screens/people/transport/parent-bus.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-someone-else": {
+      "status": "not built yet",
+      "design": "screens/people/transport/someone-else.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-gate-boarding": {
+      "status": "not built yet",
+      "design": "screens/people/transport/gate-boarding.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-vehicles": {
+      "status": "not built yet",
+      "design": "screens/people/transport/vehicles.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-go-home": {
+      "status": "not built yet",
+      "design": "screens/people/transport/go-home.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "people-transport-transport-rules": {
+      "status": "not built yet",
+      "design": "screens/people/transport/transport-rules.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-overview-home": {
+      "status": "not built yet",
+      "design": "screens/finance/overview/home.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-counter-take-payment": {
+      "status": "not built yet",
+      "design": "screens/finance/counter/take-payment.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-billing-invoices": {
+      "status": "not built yet",
+      "design": "screens/finance/billing/invoices.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-billing-invoice": {
+      "status": "not built yet",
+      "design": "screens/finance/billing/invoice.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-billing-bill-students": {
+      "status": "not built yet",
+      "design": "screens/finance/billing/bill-students.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-payments-payments": {
+      "status": "not built yet",
+      "design": "screens/finance/payments/payments.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-payments-receipt": {
+      "status": "not built yet",
+      "design": "screens/finance/payments/receipt.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-payments-refund": {
+      "status": "not built yet",
+      "design": "screens/finance/payments/refund.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-accounts-accounts": {
+      "status": "not built yet",
+      "design": "screens/finance/accounts/accounts.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-accounts-statement": {
+      "status": "not built yet",
+      "design": "screens/finance/accounts/statement.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-accounts-payment-plan": {
+      "status": "not built yet",
+      "design": "screens/finance/accounts/payment-plan.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-accounts-credit-note": {
+      "status": "not built yet",
+      "design": "screens/finance/accounts/credit-note.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-setup-fees": {
+      "status": "not built yet",
+      "design": "screens/finance/setup/fees.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-reports-collections": {
+      "status": "not built yet",
+      "design": "screens/finance/reports/collections.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-parent-fees": {
+      "status": "not built yet",
+      "design": "screens/finance/parent/fees.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    },
+    "finance-parent-pay": {
+      "status": "not built yet",
+      "design": "screens/finance/parent/pay.html",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ]
+    }
+  }
+}
