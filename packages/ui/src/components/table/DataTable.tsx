@@ -941,7 +941,7 @@ export function DataTable<Row>({
                         tabIndex={-1}
                         onClick={() => url.cycleSort(c.sortKey!)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded",
+                          "-my-1 inline-flex min-h-6 items-center gap-1 rounded",
                           focusRing,
                         )}
                       >
