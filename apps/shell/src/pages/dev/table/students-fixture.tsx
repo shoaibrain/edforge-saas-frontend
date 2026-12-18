@@ -48,6 +48,12 @@ export const STUDENTS: StudentRow[] = FN.map((fn, i) => ({
   phone: i < 2 ? '412' : String(400 + ((i * 53) % 600)).slice(-3),
 }))
 
+/** The review's `big` case: a school of 2,412, the review's twenty names over and over (FS-15). */
+export const MANY_STUDENTS: StudentRow[] = Array.from({ length: 2412 }, (_, k) => {
+  const r = STUDENTS[k % STUDENTS.length]!
+  return k < STUDENTS.length ? r : { ...r, i: k, sr: `2081-${String(412 + k * 37).padStart(4, '0')}` }
+})
+
 const npr = (n: number) => `NPR ${n.toLocaleString('en-IN')}`
 
 function Badge({ tone, children }: { tone: 'warning' | 'danger'; children: ReactNode }) {

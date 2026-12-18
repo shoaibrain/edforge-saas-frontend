@@ -24,7 +24,7 @@ import {
   type ListSearch,
   type ListStateKind,
 } from '@edforge/ui'
-import { STUDENTS, TEACH, studentCounts, studentSheet, type Persona, type StudentRow } from './students-fixture'
+import { MANY_STUDENTS, STUDENTS, TEACH, studentCounts, studentSheet, type Persona, type StudentRow } from './students-fixture'
 import { StudentQuickLook, StudentRecord } from './students-side'
 
 const PERSONAS: Persona[] = ['admin', 'principal', 'teacher', 'accountant']
@@ -63,7 +63,8 @@ export default function TableDevPage() {
     if (state === 'selection' && !acct) return STUDENTS.slice(2, 14).map((r) => ({ ...r, status: 'absent' }))
     const q = url.query.q?.toLowerCase()
     const grade = url.filter('grade')
-    return STUDENTS.filter((r) => !teacher || TEACH.includes(r.cls))
+    return (state === 'big' ? MANY_STUDENTS : STUDENTS)
+      .filter((r) => !teacher || TEACH.includes(r.cls))
       .filter((r) => !q || r.name.toLowerCase().startsWith(q) || r.sr.includes(q) || r.guardian.toLowerCase().includes(q))
       .filter((r) => !grade || (teacher ? r.cls === grade : r.cls.split(' ')[0] === grade))
       .filter((r) => (acct ? !url.filter('fees') || r.fee.kind === url.filter('fees') : !url.filter('status') || r.status === url.filter('status')))
@@ -95,7 +96,7 @@ export default function TableDevPage() {
   // A phone has no quick look: a row tap pushes the record (DT-5).
   const pane = state === 'record' || raw.side === 'pane' || (phone && typeof raw.open === 'string')
   const openId = typeof raw.open === 'string' ? raw.open : state === 'record' || (state === 'quicklook' && !phone) ? '0' : undefined
-  const openRow = openId !== undefined ? STUDENTS.find((r) => String(r.i) === openId) : undefined
+  const openRow = openId !== undefined ? MANY_STUDENTS.find((r) => String(r.i) === openId) : undefined
   const setOpen = (row: StudentRow | undefined) => go({ open: row && String(row.i) !== openId ? String(row.i) : undefined } as ListSearch)
   const closeOpen = () => {
     const id = openId
