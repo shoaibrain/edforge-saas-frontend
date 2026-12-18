@@ -21,7 +21,7 @@ import {
   type NavItemGroup,
   type SidebarModule,
 } from '../config/sidebar-modules'
-import { hasModuleLevel, moduleNavGroups, placeOwning, wideNavGroups } from '../lib/persona-places'
+import { familySidebarGroups, hasModuleLevel, moduleNavGroups, placeOwning, wideNavGroups } from '../lib/persona-places'
 import { phonePersona, type PhonePersona } from '../lib/phone-persona'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
@@ -53,6 +53,9 @@ export function shellNavModel(pathname: string, user: Pick<UserIdentity, 'global
     // Students, parents, no school: their role's home module, as before P-4.
     const role = user && schoolId ? user.assignments[schoolId] ?? null : null
     const moduleId = base === 'home' ? getHomeModuleForSchoolRole(role) : base
+    if (role === 'Parent' && (moduleId === 'home-parent' || moduleId === 'parent-portal' || moduleId === 'calendar')) {
+      return { kind: 'module', moduleId: 'home-parent', persona, back: false, groups: familySidebarGroups(), places: [] }
+    }
     return { kind: 'module', moduleId, persona, back: !isHomeModule(moduleId), groups: getModuleConfig(moduleId).groups, places: [] }
   }
   // Settings is Level 2 for everyone (P-4): You / This school / Organization, the activity log closing Organization.

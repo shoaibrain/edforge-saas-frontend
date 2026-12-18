@@ -12,15 +12,19 @@ import { act, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { GalleryVerticalEnd } from 'lucide-react'
 import { initI18n } from '@edforge/i18n'
-import { MobilePageFrame } from '@edforge/ui'
+import { MobilePageFrame, useTaskDone } from '@edforge/ui'
 
 const layout = vi.hoisted(() => ({ current: 'phone' as 'phone' | 'desktop' | 'tablet' }))
+const route = vi.hoisted(() => ({ path: '/finance' }))
 
 // Search has its own tests (search/__tests__); the layout only needs it out of the way.
 vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null }))
 vi.mock('@tanstack/react-router', () => ({
+  // As the router does: any link to the current URL comes back marked as the page.
+  useLinkProps: ({ to }: { to: string }) => ({ href: to, ...(to === route.path ? { 'aria-current': 'page', 'data-status': 'active', className: 'active' } : {}) }),
   useNavigate: () => () => undefined,
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/finance', search: {} } }),
+  useRouter: () => ({ history: { back: () => undefined } }),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: route.path, search: {} } }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
@@ -81,6 +85,7 @@ beforeAll(async () => {
 beforeEach(() => {
   setPhone()
   layout.current = 'phone'
+  route.path = '/finance'
 })
 
 afterEach(() => {
@@ -233,6 +238,38 @@ describe('AppShell phone chrome', () => {
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance')
     expect(tabBar()).toHaveAttribute('data-device', 'phone')
+  })
+})
+
+describe('AppShell task screens (FS-8)', () => {
+  function Admitted() {
+    useTaskDone('Admit a student', { label: 'Students', href: '/academics/students' })
+    return <p>admitted</p>
+  }
+
+  it('a task route draws the task bar and no dock', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <p>form</p>
+      </AppShell>,
+    )
+    expect(document.querySelector('[data-task-bar]')).not.toBeNull()
+    expect(tabBar()).not.toBeInTheDocument()
+  })
+
+  it('once its page says the last step is done, it is a pushed screen: the way back, the task’s name, no dock', () => {
+    route.path = '/academics/students/new'
+    render(
+      <AppShell>
+        <Admitted />
+      </AppShell>,
+    )
+    expect(screen.getByText('admitted')).toBeInTheDocument()
+    expect(document.querySelector('[data-task-bar]')).toBeNull()
+    expect(tabBar()).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/academics/students')
+    expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
   })
 })
 

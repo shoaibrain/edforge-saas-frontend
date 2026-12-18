@@ -56,6 +56,8 @@ export interface PageHeroProps {
   eyebrow?: ReactNode
   /** Page head, 768 px and up: the short line after the title. */
   description?: ReactNode
+  /** Page head, 768 px and up: the `description` sits under the title (a count: "48 people") instead of after it. */
+  descriptionBelow?: boolean
   /** Page head, phone: the summary line under the title (a `FactsLine variant="summary"`). */
   summary?: ReactNode
   /** Page head, 768–1023 px: a MoreMenu with the `secondary` actions. */
@@ -159,7 +161,7 @@ function DetailHero({ back, title, subtitle, state, steps, primary, secondary, m
   )
 }
 
-function PageHead({ variant, back, eyebrow, title, description, summary, primary, secondary, secondaryMenu, menu, className }: PageHeroProps) {
+function PageHead({ variant, back, eyebrow, title, description, descriptionBelow, summary, primary, secondary, secondaryMenu, menu, className }: PageHeroProps) {
   const overview = variant === 'overview'
   const reasonId = useId()
   const reason = primary?.disabled && primary.reason ? reasonId : undefined
@@ -200,7 +202,7 @@ function PageHead({ variant, back, eyebrow, title, description, summary, primary
           {eyebrow && <span className="mb-0.5 block font-sans text-phone-footnote font-semibold leading-4.5 tracking-normal text-[rgb(var(--text-secondary))]">{eyebrow}</span>}
           <span className={cn('block md:inline', eyebrow && 'max-md:text-phone-title2 max-md:leading-8')}>{title}</span>
         </h1>
-        {description && (
+        {description && !descriptionBelow && (
           <span className="hidden min-w-0 text-sm tabular-nums text-[rgb(var(--text-secondary))] md:inline">
             <span aria-hidden="true">· </span>
             {description}
@@ -216,6 +218,7 @@ function PageHead({ variant, back, eyebrow, title, description, summary, primary
           </div>
         )}
       </div>
+      {description && descriptionBelow && <p className="m-0 mt-0.5 hidden text-sm tabular-nums text-[rgb(var(--text-secondary))] md:block">{description}</p>}
       {reason && (
         <span id={reasonId} className="mt-1 self-end text-right text-xs text-[rgb(var(--text-secondary))]">
           {primary?.reason}
