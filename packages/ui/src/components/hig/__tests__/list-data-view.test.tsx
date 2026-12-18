@@ -183,7 +183,7 @@ describe('the sticky toolbar never moves the rows (F1, QA 8)', () => {
 })
 
 describe('rows (F9, F10)', () => {
-  it('draws a person as 36px initials upright, and keeps the 40px circle elsewhere', () => {
+  it('draws a person as a 40px circle with 14px initials on every device', () => {
     render(
       <GroupedList aria-label="Students">
         <ListRow title="Bibek T." subtitle="Roll 2" initials="Bibek T." />
@@ -197,9 +197,10 @@ describe('rows (F9, F10)', () => {
     expect(initials('?')).toBeInTheDocument()
     // A row's subtitle is 13 in tertiary ink upright, as on the boards.
     expect(screen.getByText('Roll 2')).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-tertiary))]')
-    const circle = initials('BT')
+    const circle = initials('BT').closest('[data-avatar]') as HTMLElement
     expect(circle).toHaveAttribute('aria-hidden', 'true')
-    expect(circle).toHaveClass('h-10', 'w-10', 'phone-portrait:h-9', 'phone-portrait:w-9', 'phone-portrait:text-phone-footnote', 'phone-portrait:font-bold')
+    expect(circle).toHaveClass('h-10', 'w-10', 'text-sm')
+    expect(circle.className).not.toMatch(/phone-portrait:(h|w)-9/)
     expect(circle).toHaveClass('rounded-full', 'bg-[rgb(var(--background-tertiary))]')
     expect(circle.querySelector('img')).toBeNull()
   })

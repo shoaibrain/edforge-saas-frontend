@@ -110,6 +110,14 @@ describe('initialsOf and <Monogram> (R1, R2)', () => {
     expect(initialsOf(undefined)).toBe('')
   })
 
+  it('a person goes by first and last name, in their own script', async () => {
+    const { personInitialsOf } = await import('../components/Monogram')
+    expect(personInitialsOf('  asha   kumari rai ')).toBe('AR')
+    expect(personInitialsOf('सीता कुमारी राई')).toBe('सर')
+    expect(personInitialsOf('Sita')).toBe('S')
+    expect(personInitialsOf(undefined)).toBe('')
+  })
+
   it('draws the letters as content: silent alone, an image with a label', async () => {
     const { Monogram } = await import('../components/Monogram')
     const { container, getByRole } = render(
@@ -154,5 +162,92 @@ describe('<Avatar> names (R1)', () => {
     rerender(<RowInitials name="Bikram Thapa" />)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('[data-initials="BT"]')).not.toBeNull()
+  })
+})
+
+describe('<Avatar> photo first (R-63)', () => {
+  const PHOTO = 'https://photos.test/own.jpg'
+  const SCHOOL = 'https://photos.test/school.jpg'
+
+  it('shows the generated picture until the photo loads, then fades the photo in', () => {
+    const { container } = render(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
+    const imgs = container.querySelectorAll('img')
+    expect(imgs).toHaveLength(2)
+    expect(imgs[0].getAttribute('src')).toBe(avatarUrl('student', STUDENT))
+    const photo = imgs[1]
+    expect(photo).toHaveAttribute('src', PHOTO)
+    expect(photo).toHaveAttribute('loading', 'lazy')
+    expect(photo).toHaveAttribute('data-clarity-mask', 'true')
+    expect(photo.className).toContain('opacity-0')
+    expect(photo.className).toContain('duration-[var(--duration-fast)]')
+    expect(photo.className).toContain('motion-reduce:transition-none')
+    fireEvent.load(photo)
+    // The generated picture stays beneath, so the fade never dips to an empty circle.
+    expect(container.querySelectorAll('img')).toHaveLength(2)
+    expect(container.querySelector('img[data-clarity-mask]')!.className).toContain('opacity-100')
+    expect(container.querySelector('img[data-clarity-mask]')!.className).toContain('absolute')
+  })
+
+  it('keeps the initials beneath a loading photo when there is no generated picture', () => {
+    const { container } = render(<Avatar name="सीता राई" photoUrl={PHOTO} />)
+    expect(container.querySelector('[data-initials="सर"]')).not.toBeNull()
+    fireEvent.load(container.querySelector('img[data-clarity-mask]')!)
+    expect(container.querySelector('[data-initials="सर"]')).not.toBeNull()
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'photo')
+  })
+
+  it('draws 14px initials in the 40px circle, as the review does', () => {
+    const { container } = render(<Avatar name="Nisha Bhandari" />)
+    expect(container.firstElementChild).toHaveClass('w-10', 'h-10', 'text-sm')
+  })
+
+  it('masks only real photos from session replay', () => {
+    const { container } = render(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
+    const masked = Array.from(container.querySelectorAll('[data-clarity-mask]'))
+    expect(masked.map((e) => e.getAttribute('src'))).toEqual([PHOTO])
+    const { container: noPhoto } = render(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} />)
+    expect(noPhoto.querySelector('[data-clarity-mask]')).toBeNull()
+  })
+
+  it('falls from the own photo to the school photo to the generated picture to initials', () => {
+    const { container } = render(
+      <Avatar name="Sita Rai" personKind="staff" personId={STAFF} photoUrl={PHOTO} schoolPhotoUrl={SCHOOL} />,
+    )
+    const photoImg = () => container.querySelector('img[data-clarity-mask]')
+    expect(photoImg()).toHaveAttribute('src', PHOTO)
+    fireEvent.error(photoImg()!)
+    expect(photoImg()).toHaveAttribute('src', SCHOOL)
+    fireEvent.error(photoImg()!)
+    expect(photoImg()).toBeNull()
+    const generated = container.querySelector('img')!
+    expect(generated.getAttribute('src')).toMatch(/^\/avatar\/v1\/lorelei\//)
+    expect(generated).not.toHaveAttribute('data-clarity-mask')
+    fireEvent.error(generated)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="SR"]')).not.toBeNull()
+  })
+
+  it('shows initials only when nothing else exists, in the script of the name', () => {
+    const { container } = render(<Avatar name="सीता राई" />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials="सर"]')).not.toBeNull()
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'initials')
+  })
+
+  it('treats a legacy src as a photo unless it is a generated picture', () => {
+    const { container, rerender } = render(<Avatar name="Sita Rai" src={PHOTO} />)
+    expect(container.querySelector('img')).toHaveAttribute('data-clarity-mask', 'true')
+    rerender(<Avatar name="Sita Rai" src={avatarUrl('student', STUDENT)} />)
+    expect(container.querySelector('img')).not.toHaveAttribute('data-clarity-mask')
+  })
+
+  it('on an official paper shows the real photo or an empty photo box, never a picture or initials', () => {
+    const { container, rerender } = render(<Avatar official name="Sita Rai" personKind="student" personId={STUDENT} />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-initials]')).toBeNull()
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'empty')
+    rerender(<Avatar official name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('img')).toHaveAttribute('src', PHOTO)
   })
 })

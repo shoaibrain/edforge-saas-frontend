@@ -27,6 +27,7 @@ import {
   Checkbox,
   ChipsShowing,
   FilterChips,
+  Figure,
   Flag,
   InlineAlert,
   ListKey,
@@ -354,7 +355,8 @@ export function ClassroomsTab() {
           <PulseSection
             tone="blue"
             label={t('school.classrooms.hero.attendance')}
-            value={formatNumber(todayTotals.taken)}
+            // Figure parity compares the classrooms taken of those expected today (S3-21).
+            value={<Figure name="classroomsTaken" value={`${todayTotals.taken}/${todayTotals.expected}`}>{formatNumber(todayTotals.taken)}</Figure>}
             unit={t('school.classrooms.hero.takenOf', { expected: formatNumber(todayTotals.expected), marked: formatNumber(students.marked), enrolled: formatNumber(students.enrolled) })}
             caption={[
               t('school.classrooms.hero.stillToMark', { count: stillToMark, value: formatNumber(stillToMark) }),
