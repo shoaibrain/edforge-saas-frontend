@@ -6,7 +6,7 @@
  * family.
  */
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
 import { useSearchStudents } from '@edforge/finance-services'
@@ -28,6 +28,8 @@ export interface WhoFieldProps {
   quick: readonly { token: WhoToken; label: string }[]
   /** The field's words when grades can't be picked (Take a payment). */
   placeholder?: string
+  /** `search`: the review's search field (`.ef-search`), for the counter's first look on Payments. */
+  look?: 'field' | 'search'
 }
 
 const TOKEN: Record<WhoToken['kind'], string> = {
@@ -36,7 +38,7 @@ const TOKEN: Record<WhoToken['kind'], string> = {
   grade: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
 }
 
-export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLabel, quick, placeholder }: WhoFieldProps) {
+export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLabel, quick, placeholder, look = 'field' }: WhoFieldProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.who.${key}`, o)
   const listId = useId()
@@ -109,9 +111,15 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     <div className="flex flex-col gap-2">
       <div className="relative">
         <div
-          className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]"
+          className={cn(
+            'flex flex-wrap items-center gap-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
+            look === 'search'
+              ? 'min-h-10 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-[rgb(var(--text-secondary))]'
+              : 'min-h-14 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2',
+          )}
           onClick={() => input.current?.focus()}
         >
+          {look === 'search' && <Search className="h-4 w-4 flex-none" aria-hidden="true" />}
           {tokens.map((token) => {
             const key = tokenKey(token)
             return (
@@ -141,7 +149,10 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             onFocus={() => setOpen(true)}
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={onKeyDown}
-            className="h-9 min-w-48 flex-1 appearance-none border-0 bg-transparent p-0 text-base text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0"
+            className={cn(
+              'h-9 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
+              look === 'search' ? 'min-w-0 text-phone-subhead' : 'min-w-48 text-base',
+            )}
           />
         </div>
         {showList && (

@@ -53,8 +53,8 @@ type PaymentFlag = (typeof PAYMENT_FLAGS)[number]
 
 /**
  * Method (Cash, Bank, Cheque; Online only when there is some) · Day (Today,
- * Yesterday, each when it falls in the month on screen) · Month (upright
- * only, when `months` is given: the months with payments, one at a time, as
+ * Yesterday, each when it falls in the month on screen) · Month (when
+ * `months` is given: the months with payments, one at a time, as
  * Invoices has it; #777 QA 11a) · To check (maybe recorded twice, part
  * refunded, voided: the desktop's flags, each offered when some payment on
  * screen has it, or the link asks for it).
@@ -122,16 +122,15 @@ export function paymentGroups(
 }
 
 /**
- * The phone's filters, or the desktop's `method` and `flag` when the link
- * carries no phone filters; upright (`withMonth`) a `month` link opens as the
- * Month chip too.
+ * The phone's filters, or the desktop's `method`, `flag` and `month` when the
+ * link carries no phone filters: each opens as its chip.
  */
-export function paymentFilters(search: PaymentsSearch, decoded: FilterValue, withMonth = false): FilterValue {
+export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): FilterValue {
   if (search.filters) return decoded
   return {
     ...(search.method ? { method: [search.method] } : {}),
     ...(search.flag ? { flag: [search.flag] } : {}),
-    ...(withMonth && search.month && search.month !== 'all' ? { month: search.month } : {}),
+    ...(search.month && search.month !== 'all' ? { month: search.month } : {}),
   }
 }
 

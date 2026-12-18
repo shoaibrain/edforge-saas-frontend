@@ -60,6 +60,7 @@ const courses = [
 
 let curriculum: Record<string, unknown>
 const retryUsage = vi.fn()
+const retryCourses = vi.fn()
 vi.mock('../useCurriculumData', () => ({ useCurriculumData: () => curriculum }))
 
 let totals: { active: number | undefined; inactive: number | undefined }
@@ -86,6 +87,8 @@ beforeEach(() => {
     usage: new Map([['opt910', { classrooms: 1, students: 29 }]]),
     usageFailed: false,
     retryUsage,
+    coursesFailed: false,
+    retryCourses,
     classroomsByCourse: new Map([['opt910', [{ sectionId: 's1', title: 'Opt. Math, Grade 9/10 Split', teacherName: 'John Smith', enrolled: 29, max: 30, period: 'Period 3' }]]]),
     schoolGrades: SCHOOL,
     gradeLabels: new Map(),
@@ -469,5 +472,28 @@ describe('CoursesTab archive (acadCourseArchive)', () => {
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/academics/courses/old1?schoolId=school-1', { archived: false }))
     expect(toastSuccess).toHaveBeenCalledWith('Old Geography is back in the course list.')
     expect(apiGet).not.toHaveBeenCalledWith('/academics/courses/old1/impact', expect.anything())
+  })
+})
+
+describe('CoursesTab with no course to show (FS-11, curriculum/courses.html)', () => {
+  it("with none yet, keeps the list's shape and offers Add a course, without the catalog's figures and filters", async () => {
+    curriculum = { ...curriculum, facts: [], total: 0 }
+    renderTab()
+    const region = screen.getByRole('region', { name: 'Nothing here yet' })
+    for (const words of ['Course', 'Periods a week', 'English', 'Mathematics']) expect(region).toHaveTextContent(words)
+    expect(screen.getByRole('heading', { name: 'No courses for 2083 yet' })).toBeInTheDocument()
+    expect(screen.getByText("Add this year's courses one by one, then a teacher for each.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add a course' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/curriculum/create' })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('when the courses could not load, says so with Try again, never that there are none', async () => {
+    curriculum = { ...curriculum, facts: [], total: undefined, coursesFailed: true }
+    renderTab()
+    expect(screen.getByRole('alert')).toHaveTextContent("Courses couldn't load")
+    expect(screen.queryByText(/No courses/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retryCourses).toHaveBeenCalledTimes(1)
   })
 })

@@ -72,6 +72,16 @@ describe('Curriculum module', () => {
     perms.create = true
   })
 
+  it('leaves the head plain before the first course: no zero count and no Add course, which the empty state carries (FS-11)', async () => {
+    apiGet.mockResolvedValue({ items: [], hasMore: false, total: 0 })
+    perms.create = true
+    renderModule()
+    await vi.waitFor(() => expect(apiGet).toHaveBeenCalled())
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument())
+    expect(screen.getByRole('tab', { name: /Courses/ })).not.toHaveTextContent(/\d/)
+    expect(screen.queryByText(/0 courses/)).not.toBeInTheDocument()
+  })
+
   it.each(['standards', 'grade-levels'])('keeps Add course off the %s tab', async (tab) => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 2 })
     search.tab = tab
@@ -81,17 +91,15 @@ describe('Curriculum module', () => {
     search.tab = undefined
   })
 
-  it('is a plain list on an upright phone (CU-1), and keeps its tabs on its side', async () => {
+  it.each([
+    ['upright', setPhone],
+    ['on its side', setLandscapePhone],
+  ])('is a plain list on a phone %s (CU-1), with no tabs', (_how, size) => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 2 })
-    setPhone()
-    const view = renderModule()
+    size()
+    renderModule()
     expect(screen.getByText('phone list')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Courses/ })).not.toBeInTheDocument()
-    view.unmount()
-    setLandscapePhone()
-    renderModule()
-    expect(await screen.findByRole('tab', { name: /Courses/ })).toBeInTheDocument()
-    expect(screen.queryByText('phone list')).not.toBeInTheDocument()
     resetViewport()
   })
 })
