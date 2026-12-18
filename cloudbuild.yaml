@@ -7,7 +7,8 @@
 #
 # Substitutions:
 #   _RUN_E2E: 'false' for fast full-Vitest PR/main verification; 'true' for nightly E2E.
-#   _PR_NUMBER: set by the Cloud Build pull request trigger; empty on other builds.
+#   _PR_NUMBER: built in, set by the pull request trigger. Never declare a default for it here:
+#   a declared default replaced the trigger's value (edforge build e6869f57).
 #
 # Failure logs for agents: the two gate steps run through scripts/ci/gate-capture.sh and the
 # last step (scripts/ci/failure_report.py) posts the redacted tail of any failing gate as one
@@ -17,7 +18,6 @@
 
 substitutions:
   _RUN_E2E: 'false'
-  _PR_NUMBER: ''
 
 steps:
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
@@ -74,13 +74,16 @@ steps:
         bash scripts/ci/gate-capture.sh playwright-e2e -- bash scripts/ci/e2e-full.sh
 
   # Always last. Fails the build when a gate above failed and posts its redacted tail on the PR.
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+  # python:3.12, not cloud-sdk:slim, which has no python3 (edforge build e6869f57).
+  - name: 'python:3.12'
     id: 'report'
     waitFor: ['full-typecheck-lint-vitest', 'playwright-e2e']
     entrypoint: 'bash'
     env:
       - 'REPO=shoaibrain/edforge-saas-frontend'
       - 'PR_NUMBER=$_PR_NUMBER'
+      - 'HEAD_BRANCH=$_HEAD_BRANCH'
+      - 'PROJECT_ID=$PROJECT_ID'
       - 'COMMIT_SHA=$COMMIT_SHA'
       - 'BUILD_ID=$BUILD_ID'
     args:
@@ -90,5 +93,6 @@ steps:
 
 options:
   logging: CLOUD_LOGGING_ONLY
+  substitutionOption: 'ALLOW_LOOSE'
 # Gates are cut off at GATE_TIMEOUT inside gate-capture.sh, so the report step still runs.
 timeout: '3600s'

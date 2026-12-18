@@ -69,3 +69,12 @@ export { useChartColors } from '../../hooks/useChartColors'
 export { lateSeverity, lateLabel, type LateSeverity, type LateLabelT } from '../../lib/severity'
 export { PlaceGlyph, hasPlaceGlyph, type PlaceGlyphId, type PlaceGlyphProps } from './PlaceGlyph'
 export { TaskBar, type TaskBarProps, type TaskBarDone } from './TaskBar'
+export {
+  BarActionButtons,
+  MAX_BAR_ACTIONS,
+  barActionsToDraw,
+  usePageActions,
+  usePublishedPageActions,
+  type BarAction,
+  type BarActionButtonsProps,
+} from './BarActions'

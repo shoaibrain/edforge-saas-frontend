@@ -58,6 +58,11 @@ describe('initialWizardState', () => {
 })
 
 describe('buildCreateDto — per_student', () => {
+  it("sends the school's currency when known and leaves it out otherwise", () => {
+    expect(buildCreateDto(perStudentState(), 'NPR').currency).toBe('NPR')
+    expect(buildCreateDto(perStudentState(), undefined)).not.toHaveProperty('currency')
+  })
+
   it('emits the FULL member × coveredFeeType matrix as lines', () => {
     const dto = buildCreateDto(perStudentState(), 'NPR')
     expect(dto.agreementType).toBe('per_student')

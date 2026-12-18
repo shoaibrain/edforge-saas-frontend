@@ -6,7 +6,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
@@ -16,7 +16,6 @@ const staffService = vi.hoisted(() => ({ createStaff: vi.fn(), createStaffWithUs
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('../../services/staff.service', () => ({ staffService }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill' }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
 const rosterRows = vi.hoisted(() => [
   { id: 'old-sabina', name: 'Sabina Thapa', staff: { staffId: 'old-sabina', firstName: 'Sabina', lastSurname: 'Thapa', role: 'teacher', staffUniqueId: 'ST3092', gender: 'female' }, today: { kind: 'left', status: 'resigned', on: '2026-03-20' } },
   { id: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', name: 'Bibhuti Mukhiya', staff: { staffId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', firstName: 'Bibhuti', lastSurname: 'Mukhiya', role: 'principal', staffUniqueId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10' }, today: { kind: 'left', status: 'resigned' } },
@@ -32,15 +31,20 @@ vi.mock('../../hooks/useDepartments', () => ({ useDepartments: () => ({ data: de
 
 import { toast } from 'sonner'
 import StaffNewPage from '../staff/new'
+import { AsPersona, type Persona } from '../../__tests__/as-persona'
+
+let persona: Persona = 'TenantAdmin'
 
 const LOGIN = { userId: 'user-9', email: 'sunita.rai@school.np', firstName: 'Sunita', lastName: 'Rai', globalRole: 'TenantAdmin', status: 'active', accountStatus: 'active' }
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <StaffNewPage />
-    </QueryClientProvider>,
+    <AsPersona persona={persona}>
+      <QueryClientProvider client={client}>
+        <StaffNewPage />
+      </QueryClientProvider>
+    </AsPersona>,
   )
 }
 
@@ -50,6 +54,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  persona = 'TenantAdmin'
   tenant.archetype = null
   departments.value = []
   staffService.getStaffByEmail.mockRejectedValue(new Error('404'))
@@ -64,6 +69,22 @@ async function fillBasics(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('radio', { name: 'Teacher' }))
   await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.np')
 }
+
+describe('who may add staff: the ABAC matrix, create:staff (16 Dec)', () => {
+  it('opens the form for the Principal', async () => {
+    persona = 'Principal'
+    renderPage()
+    expect(screen.getByLabelText(/First name/)).toBeInTheDocument()
+    expect(screen.queryByText(/can add staff/)).not.toBeInTheDocument()
+  })
+
+  it.each(['VicePrincipal', 'Teacher', 'Accountant'] as const)('refuses a %s, naming who can', (who) => {
+    persona = who
+    renderPage()
+    expect(screen.getByText('Only the principal or an organization admin can add staff.')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
+  })
+})
 
 describe('Add staff', () => {
   it('sends nothing until name, job and email are there, and says how many things to fix', async () => {
@@ -181,6 +202,54 @@ describe('Add staff', () => {
     await user.tab()
     expect(await screen.findByRole('radio', { name: 'Send now' })).toBeInTheDocument()
     expect(screen.queryByText(/already has a login with this email/)).not.toBeInTheDocument()
+  })
+
+  it('leaves an empty form at once, and asks before Cancel throws away one that has been typed in (F-26)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/staff' })
+    navigate.mockClear()
+    await user.type(screen.getByLabelText(/First name/), 'Sunita')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(/First name/)).toHaveValue('Sunita')
+  })
+
+  it('after Add another, clears the form and puts the cursor back in First name (F-25)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('switch', { name: /Add another/ }))
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    await waitFor(() => expect(screen.getByLabelText(/First name/)).toHaveFocus())
+    expect(screen.getByLabelText(/First name/)).toHaveValue('')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows a refusal as an alert and brings it into view (F-27)', async () => {
+    const user = userEvent.setup()
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    staffService.createStaff.mockRejectedValue({ response: { status: 500, data: { message: 'The server is down' } } })
+    renderPage()
+    await fillBasics(user)
+    await user.click(screen.getByRole('button', { name: 'Add staff' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.closest('#add-error')).not.toBeNull()
+    expect(scrolled).toHaveBeenCalled()
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  it('never opens the dock line on a lone "·" before a job is picked', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    // The dock's start date waits for a job, so nothing hangs off an empty name.
+    expect(screen.queryByText(/^· starts /)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    expect(screen.getByText(/^· starts /)).toBeInTheDocument()
   })
 
   it('says so and drops the offer when the login was linked elsewhere in the meantime', async () => {

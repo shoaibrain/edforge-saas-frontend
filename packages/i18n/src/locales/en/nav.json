@@ -20,6 +20,7 @@
   "profile": "Profile",
   "preferences": "Preferences",
   "appearance": "Appearance",
+  "contrast": "Contrast",
   "language": "Language",
   "languageEnglish": "English",
   "languageNepali": "Nepali",
@@ -46,8 +47,13 @@
   "getHelp": "Get help with EdForge",
   "signOut": "Sign out",
   "unsentOnSignOut": {
-    "title_one": "Attendance for {{n}} class is not sent yet. Sign out anyway?",
-    "title_other": "Attendance for {{n}} classes is not sent yet. Sign out anyway?",
+    "attendanceNamed": "Attendance for {{name}} is waiting to send. Sign out anyway?",
+    "attendance_one": "Attendance for {{n}} class is waiting to send. Sign out anyway?",
+    "attendance_other": "Attendance for {{n}} classes is waiting to send. Sign out anyway?",
+    "saves_one": "{{n}} save is waiting to send. Sign out anyway?",
+    "saves_other": "{{n}} saves are waiting to send. Sign out anyway?",
+    "classes": "{{names}}.",
+    "attendanceFor": "Attendance for {{names}}.",
     "body": "Signing out removes them from this device.",
     "confirm": "Sign out anyway",
     "cancel": "Stay signed in"
@@ -76,7 +82,7 @@
     "security": "Sign-in & security",
     "workspace-settings": "Workspace",
     "organization": "Organization",
-    "users-access": "Users & access",
+    "users-access": "People & access",
     "audit-trail": "Activity log",
     "branding": "Branding",
     "rbac-security": "Roles & permissions",
@@ -268,8 +274,8 @@
     "feeSetup": "Fee setup"
   },
   "dock": {
-    "needYou_one": "{{label}}, {{n}} needs you",
-    "needYou_other": "{{label}}, {{n}} need you",
+    "needYou_one": "{{label}} {{n}}, needs you",
+    "needYou_other": "{{label}} {{n}}, need you",
     "back": "Back",
     "switcher": "Go to",
     "sections": "{{module}} sections",
@@ -306,8 +312,104 @@
     "show": "Show sidebar"
   },
   "search": {
-    "label": "Search for a student, parent, teacher, class or invoice",
-    "hint": "Search for a name"
+    "label": "Search for a name",
+    "hint": "Search for a name",
+    "title": "Search",
+    "try": "Try {{example}}",
+    "examples": {
+      "name": "a name",
+      "number": "a student number",
+      "teacher": "a teacher",
+      "invoice": "an invoice number",
+      "job": "something to do",
+      "setting": "a setting"
+    },
+    "cancel": "Cancel",
+    "clearScope": "Search everything",
+    "scope": {
+      "student": "In students",
+      "staff": "In staff",
+      "invoice": "In invoices"
+    },
+    "jobs": "Your usual jobs",
+    "results": "Results",
+    "none": "Nothing called “{{query}}”.",
+    "noneHelp": "Check the spelling, or try a student number or an invoice number.",
+    "noneHelpPortal": "Check the spelling, or try the name of a page or a setting.",
+    "searching": "Searching {{sources}}…",
+    "failed": "Couldn’t search people just now.",
+    "failedHelp": "Things to do and pages still work.",
+    "retry": "Try again",
+    "offline": "No internet, so this searches only what is on this device.",
+    "offlineHelp": "Recently opened and pages. People come back when you are online.",
+    "count_one": "{{n}} result",
+    "count_other": "{{n}} results",
+    "open": "Open",
+    "number": "No. {{number}}",
+    "invoice": "Invoice",
+    "due": "{{amount}} due",
+    "late": "late",
+    "showAll": "Show all {{what}}",
+    "showAllCount": "Show all {{n}} {{what}}",
+    "source": {
+      "student": "students",
+      "contact": "parents",
+      "staff": "staff",
+      "invoice": "invoices"
+    },
+    "next": {
+      "takePayment": "Take payment"
+    },
+    "say": {
+      "payForm": "Opens the payment form with {{name}} filled in."
+    },
+    "group": {
+      "recent": "Recently opened",
+      "needs": "Needs you",
+      "student": "Students",
+      "contact": "Parents",
+      "staff": "Staff",
+      "section": "Classes",
+      "invoice": "Invoices",
+      "action": "Things to do",
+      "page": "Go to",
+      "setting": "Settings",
+      "pay": "Take a payment from…",
+      "invoiceNumber": "Invoice {{number}}"
+    },
+    "needs": {
+      "classesNotMarked_one": "{{n}} class hasn’t taken attendance",
+      "classesNotMarked_other": "{{n}} classes haven’t taken attendance",
+      "staffCantSignIn_one": "{{n}} staff member can’t sign in",
+      "staffCantSignIn_other": "{{n}} staff can’t sign in",
+      "examsToPublish_one": "Results for {{n}} exam are ready to publish",
+      "examsToPublish_other": "Results for {{n}} exams are ready to publish",
+      "accountsOverdue30_one": "{{n}} account is more than 30 days late",
+      "accountsOverdue30_other": "{{n}} accounts are more than 30 days late",
+      "invoicesToIssue_one": "{{n}} invoice is waiting to be sent",
+      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent"
+    },
+    "action": {
+      "leave": "Approve leave",
+      "attendance": "Take attendance",
+      "admit": "Admit a student",
+      "import": "Import students",
+      "classroom": "New classroom",
+      "exam": "Create an exam",
+      "payment": "Take a payment",
+      "invoices": "Bill students",
+      "event": "Add to the calendar"
+    },
+    "module": {
+      "home": "Today",
+      "academics": "Academics",
+      "people": "People",
+      "finance": "Finance",
+      "calendar": "Calendar",
+      "settings": "Settings",
+      "home-student": "Portal",
+      "home-parent": "Portal"
+    }
   },
   "account": {
     "title": "Your account",

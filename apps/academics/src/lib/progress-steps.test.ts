@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { initI18n } from '@edforge/i18n'
 import type { MarkRow } from './progress'
 import {
   applyBulk,
@@ -12,6 +13,7 @@ import {
   byRoll,
   filterRoll,
   rollMatches,
+  rollRefusalText,
   finalizeSummary,
   marksStats,
   needsReason,
@@ -146,5 +148,41 @@ describe('finalizeSummary', () => {
     expect(s.alreadyFinal.map((r) => r.studentId)).toEqual(['d'])
     expect(s.withBlanks.map((r) => r.studentId)).toEqual(['b'])
     expect(s.below).toBe(1)
+  })
+})
+
+describe('rollRefusalText: our words for a refused roll call, never the server message', () => {
+  const i18n = initI18n()
+  const t = (key: string, options?: Record<string, unknown>) => String(i18n.t(`academics:${key}`, options))
+  const refused = (status: number, code?: string, message = 'Same mutationId, different marks') => ({ response: { status, data: { statusCode: status, code, message } } })
+
+  beforeAll(async () => {
+    await i18n.changeLanguage('en')
+  })
+  afterAll(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it.each([
+    [refused(409, 'IDEMPOTENCY_CONFLICT'), 'Not saved: these marks changed after they were first sent. Save again.'],
+    [refused(409, 'ATTENDANCE_VERSION_CONFLICT'), 'Not saved: someone changed this attendance after you opened it. Check it and save again.'],
+    [refused(409, 'SECTION_CLOSED'), 'Not saved: this classroom is closed. Reopen it to make changes.'],
+    [refused(409, 'SECTION_DELETED'), 'Not saved: this classroom is no longer there.'],
+    [refused(409, 'ATTENDANCE_CONTENDED'), 'Not saved: other saves for these students landed at the same time. Save again.'],
+    [refused(503, 'ATTENDANCE_POLICY_UNAVAILABLE'), "Not saved: the school's attendance rules couldn't be read. Try again in a moment."],
+    [refused(403), "Not saved: you can't take attendance for this classroom."],
+    [refused(404), 'Not saved: this classroom is no longer there.'],
+    [refused(400, 'VALIDATION_ERROR'), "Not saved: some marks weren't accepted. Check them and save again."],
+    [refused(409, 'SOMETHING_NEW'), 'Not saved. Try again.'],
+    [refused(400, 'DATE_NOT_INSTRUCTIONAL'), "No attendance that day: it isn't a school day."],
+  ])('%#', (error, text) => {
+    expect(rollRefusalText(error, t)).toBe(text)
+    expect(rollRefusalText(error, t)).not.toContain('mutationId')
+  })
+
+  it('says it in Nepali', async () => {
+    await i18n.changeLanguage('ne')
+    expect(rollRefusalText(refused(409, 'IDEMPOTENCY_CONFLICT'), t)).toBe('सुरक्षित भएन: यी हाजिरी पहिलो पटक पठाएपछि बदलिए। फेरि सुरक्षित गर्नुहोस्।')
+    expect(rollRefusalText(refused(500), t)).toBe('सुरक्षित भएन। फेरि प्रयास गर्नुहोस्।')
   })
 })

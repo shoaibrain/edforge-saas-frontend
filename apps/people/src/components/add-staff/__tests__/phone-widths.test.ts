@@ -13,7 +13,7 @@ const read = (f: string) => readFileSync(resolve(repo, f), 'utf8')
 // Each file, and the control in it that once had a fixed width.
 const CONTROLS: [file: string, marker: string, width: string][] = [
   ['apps/people/src/components/add-staff/StaffFormPage.tsx', "aria-label={t('addStaff.job.another')}", 'w-48'],
-  ['apps/people/src/routes/attendance.tsx', "placeholder={t('leaveBoard.search')}", 'w-72'],
+  ['apps/people/src/routes/attendance.tsx', "placeholder={t('attendance.search')}", 'w-72'],
   ['apps/finance/src/components/billing/bill/FeeList.tsx', "placeholder={k('find')}", 'w-56'],
   ['apps/finance/src/routes/configuration/fee-structures.tsx', "placeholder={k('toolbar.search')}", 'w-72'],
   ['apps/finance/src/routes/billing/agreements/index.tsx', "placeholder={k('toolbar.search')}", 'w-80'],

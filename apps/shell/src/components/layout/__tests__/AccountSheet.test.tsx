@@ -145,11 +145,6 @@ describe('AccountSheet: the rows', () => {
     expect(within(sheet).queryByRole('button', { name: /^School/ })).not.toBeInTheDocument()
   })
 
-  it('Contrast stays hidden while the theme has no contrast setting', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    expect(within(sheet).queryByRole('button', { name: /^Contrast/ })).not.toBeInTheDocument()
-  })
-
   it('with several schools the School row opens the list, switches and closes', async () => {
     const sheet = await openSheet(PERSONAS.principalOfTwo)
     fireEvent.click(await within(sheet).findByRole('button', { name: /^School/ }))
@@ -199,12 +194,13 @@ describe('AccountMenu: the desktop menu', () => {
 })
 
 describe('AccountSheet: Contrast pop-up', () => {
-  it('once the theme keeps contrast (FS-4), Contrast is the same pop-up with a check, not a switch', async () => {
-    const setContrast = vi.fn()
-    useThemeStore.setState({ contrast: 'system', setContrast } as unknown as Partial<ReturnType<typeof useThemeStore.getState>>)
+  it('Contrast sits under Appearance as the same pop-up with a check, saved on this device (FS-4)', async () => {
+    useThemeStore.getState().setContrast('system')
     try {
       const sheet = await openSheet(PERSONAS.teacher)
+      const appearance = within(sheet).getByRole('button', { name: /^Appearance/ })
       const row = within(sheet).getByRole('button', { name: /^Contrast/ })
+      expect(appearance.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(row).toHaveAttribute('aria-haspopup', 'menu')
       expect(row).toHaveTextContent('Automatic')
       fireEvent.click(row)
@@ -217,10 +213,52 @@ describe('AccountSheet: Contrast pop-up', () => {
       expect(within(menu).getByRole('menuitemradio', { name: /^Automatic/ })).toHaveAttribute('aria-checked', 'true')
       expect(within(menu).getByText('Saved on this device.')).toBeInTheDocument()
       fireEvent.click(within(menu).getByRole('menuitemradio', { name: /^More/ }))
-      expect(setContrast).toHaveBeenCalledWith('more')
+      expect(useThemeStore.getState().contrast).toBe('more')
+      expect(document.documentElement.dataset.theme).toMatch(/-more-contrast$/)
+      expect(JSON.parse(localStorage.getItem('edforge-theme')!).state.contrast).toBe('more')
+      expect(row).toHaveTextContent('More')
     } finally {
-      useThemeStore.setState({ contrast: undefined, setContrast: undefined } as unknown as Partial<ReturnType<typeof useThemeStore.getState>>)
+      useThemeStore.getState().setContrast('standard')
     }
+  })
+})
+
+describe('AccountSheet: a pop-up stays inside the sheet (A-3)', () => {
+  const rowAt = (top: number, bottom: number) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (this.classList.contains('am-pw') ? { top, bottom, left: 0, right: 0, width: 0, height: bottom - top } : { top: 0, bottom: 800, left: 0, right: 0, width: 0, height: 800 }) as DOMRect
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('am-pop') ? 190 : 0
+    })
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  it('opens above its row when there is room', async () => {
+    rowAt(500, 548)
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Contrast/ }))
+    const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
+    expect(menu.parentElement).toHaveClass('up')
+    expect(menu.style.top).toBe('')
+  })
+
+  it('opens below its row when the sheet is too short above it, so the checked choice is never cut off', async () => {
+    rowAt(120, 168)
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Contrast/ }))
+    const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
+    expect(menu.parentElement).not.toHaveClass('up')
+    expect(within(menu).getByRole('menuitemradio', { name: /^Standard/ })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('pins to the sheet’s top edge when it fits neither above nor below', async () => {
+    rowAt(150, 700)
+    const sheet = await openSheet(PERSONAS.teacher)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Contrast/ }))
+    const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
+    expect(menu.style.top).toBe('-142px')
+    expect(menu.style.bottom).toBe('auto')
   })
 })
 

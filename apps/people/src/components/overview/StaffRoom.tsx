@@ -20,8 +20,8 @@ import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, OverviewLinks, OverviewPanel, PulseBand, PulseSection, StackBar, cn, focusRing } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { OverviewLinks, OverviewPanel, PulseBand, PulseSection, StackBar, cn, focusRing } from '@edforge/ui'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { JOB_FAMILIES, isWaiting, leaveTypeKey, type PersonRow, type WeekLeaveDay, type WeekLeaveItem } from '../../lib/people'
 import { FAMILY_FILL } from '../people-ui/tones'
@@ -43,11 +43,11 @@ function Face({ row, away, cantSignIn, label, link }: { row: PersonRow; away: bo
         title={row.name}
         className={cn(
           'relative grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-2xs font-bold text-[rgb(var(--tint-ink))] no-underline',
-          away && 'bg-transparent text-[rgb(var(--crayon-orange-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-orange))]',
+          away && 'bg-transparent text-[rgb(var(--state-warning-fg))] shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]',
           focusRing,
         )}
       >
-        <Avatar decorative name={row.name} size="sm" src={personPicture('staff', row.id)} />
+        <StaffAvatar decorative name={row.name} size="sm" staffId={row.id} photoUrl={row.staff.photoUrl} />
         {cantSignIn && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-warning-mark))] ring-2 ring-[rgb(var(--background-primary))] max-md:ring-[rgb(var(--background-secondary))]" />}
       </a>
     </li>
@@ -62,8 +62,8 @@ function Key({ children, mark }: { children: ReactNode; mark: 'working' | 'away'
         className={cn(
           'block h-2.5 w-2.5 rounded-[3px]',
           mark === 'working' && 'bg-[rgb(var(--tint-soft))] shadow-[inset_0_0_0_1px_rgb(var(--tint))]',
-          mark === 'away' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-orange))]',
-          mark === 'cant' && 'rounded-full bg-[rgb(var(--crayon-red))]',
+          mark === 'away' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]',
+          mark === 'cant' && 'rounded-full bg-[rgb(var(--action-danger-bg))]',
         )}
       />
       {children}
@@ -148,7 +148,7 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
           go={data.cantSignIn > 0 ? { label: k('inviteThem'), ...goTo(push({ to: '/staff', search: {} })) } : undefined}
         />
       )}
-      {ready && isLead && leaveKnown && (
+      {ready && data.canDecideLeave && leaveKnown && (
         <PulseSection
           tone="blue"
           label={k('decide')}

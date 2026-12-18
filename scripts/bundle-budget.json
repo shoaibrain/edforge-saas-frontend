@@ -1,10 +1,10 @@
 {
-  "totalGzipKB": 2218.5,
-  "largestGzipKB": 370.3,
-  "over150": 5,
+  "totalGzipKB": 2205.9,
+  "largestGzipKB": 263.2,
+  "over150": 2,
   "notes": [
-    "Measured 2026-12-08 on feat/790-v1-closeout-s6-s10 (mocked e2e build, scripts/build-deploy.sh). origin/main 55b37180: total 2302.7 KB, largest 369.4 KB, 4 chunks over 150 KB.",
-    "The five chunks over 150 KB gzipped: the shell vendor chunk with Amplify and i18n (370 KB; main 369), the academics module (326; main 355), shell app code (226; main 230), recharts with SheetJS (209; main had recharts alone at 98) and the finance module (203; main 209).",
-    "The fifth is not new code: SheetJS, which main copied into the academics, shell and a third chunk, now ships once in the chart vendor chunk. Total JS is 84 KB gzipped smaller than main."
+    "Measured 2026-12-17 on claude/project-thread-wti1uq (mocked e2e build, scripts/build-deploy.sh). origin/main 3bf93a6 was over budget: total 2395.6 KB, largest 382.7 KB, 5 chunks over 150 KB.",
+    "Trimmed for slow mobile networks: @aibrains/shared-types through a generated ESM facade so it tree-shakes, one copy of zod, module pages split into one chunk per area, the student attendance chart drawn in SVG instead of recharts, SheetJS fetched when a file is picked, the Nepali core text fetched only for Nepali users, @react-spring/web replaced by framer-motion (already shipped), and the large PWA icons out of the service-worker precache.",
+    "The two chunks over 150 KB gzipped: the shell vendor chunk with Amplify and i18n (263 KB) and shell app code (200 KB). Login first load fell from 707 KB to 556 KB gzipped (English)."
   ]
 }

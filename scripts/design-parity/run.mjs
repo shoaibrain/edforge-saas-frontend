@@ -5,17 +5,21 @@
  *
  *   pnpm design:parity [outDir] [--screens <regex>] [--devices phone,desktop] [--themes light,dark]
  *   pnpm design:sweep  [outDir] [--screens <regex>] [--devices ...] [--themes ...] [--langs en,ne] [--target design]
+ *   pnpm design:calibrate [outDir]
  *
- * outDir defaults to /tmp/design-parity-out (sweep: /tmp/design-parity-sweep; never inside the repo: output
- * images are not committed). The harness
+ * outDir defaults to /tmp/design-parity-out (sweep: /tmp/design-parity-sweep, calibrate:
+ * /tmp/design-parity-calibrate; never inside the repo: output images are not committed). The harness
  *   1. copies screens/ and ds/ from DESIGN_REVIEW_DIR (default the project's
  *      /mnt/project-files/design-review/) to /tmp/design-parity-review/ once
  *      (DESIGN_PARITY_REFRESH=1 copies again) and serves it on a free port;
  *   2. uses the app at PLAYWRIGHT_BASE_URL when set, otherwise builds the
  *      workspace packages and starts the shell dev server on a free port (the API is mocked in the browser by the e2e
- *      fixtures, so no backend is contacted);
+ *      fixtures, so no backend is contacted); `sweep --target design` needs no app;
  *   3. runs the design-parity or design-sweep Playwright project
- *      (scripts/design-parity/*.spec.ts) and writes index.html.
+ *      (scripts/design-parity/*.spec.ts) and writes index.html;
+ *   calibrate runs the design-calibrate project and the design sweep on the
+ *   approved HTML (calibration.json's `expect`), prints one table and exits 1
+ *   when any expectation fails.
  *
  * Sandboxes: PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium.
  */
@@ -33,8 +37,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (mode !== 'parity' && mode !== 'sweep') {
-  console.error('usage: run.mjs parity|sweep [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (mode !== 'parity' && mode !== 'sweep' && mode !== 'calibrate') {
+  console.error('usage: run.mjs parity|sweep|calibrate [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -44,16 +48,18 @@ for (let i = 0; i < argv.length; i++) {
   if (a.startsWith('--')) opts[a.slice(2)] = argv[++i]
   else positional.push(a)
 }
-const OUT = resolve(positional[0] ?? (mode === 'parity' ? '/tmp/design-parity-out' : '/tmp/design-parity-sweep'))
+const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate' }[mode])
 if (OUT === REPO || OUT.startsWith(REPO + '/')) {
   console.error(`[design-parity] ${OUT} is inside the repo; pick a directory outside it (output images are never committed).`)
   process.exit(2)
 }
 mkdirSync(OUT, { recursive: true })
-const OWN = mode === 'parity'
-  ? /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/
-  : /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/
-for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f))
+const OWN = {
+  parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
+  sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
+  calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
+}[mode]
+for (const f of readdirSync(OUT)) if (OWN.test(f)) rmSync(join(OUT, f), { recursive: true })
 
 // ── The approved designs, served ────────────────────────────────────────────
 const SOURCE = process.env.DESIGN_REVIEW_DIR ?? '/mnt/project-files/design-review/'
@@ -95,7 +101,9 @@ let BASE = process.env.PLAYWRIGHT_BASE_URL
 async function up(url) {
   try { return (await fetch(url)).ok } catch { return false }
 }
-if (!BASE) {
+const needsApp = !(mode === 'sweep' && opts.target === 'design')
+if (!BASE && !needsApp) BASE = DESIGN
+else if (!BASE) {
   // The shell resolves the workspace packages from their dist/ (dev:mvp builds them in watch mode).
   console.log('[design-parity] building the workspace packages (turbo-cached)')
   const built = await new Promise((res) => spawn('pnpm', ['build:packages'], { cwd: REPO, stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', res))
@@ -134,11 +142,21 @@ const env = {
   ...(opts.langs ? { DESIGN_SWEEP_LANGS: opts.langs } : {}),
   ...(opts.target ? { DESIGN_SWEEP_TARGET: opts.target } : {}),
 }
-const project = mode === 'parity' ? 'design-parity' : 'design-sweep'
-const code = await new Promise((res) => {
-  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list'], { cwd: REPO, stdio: 'inherit', env })
+const playwright = (project, extra = {}) => new Promise((res) => {
+  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list'], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
   p.on('exit', (c) => res(c ?? 1))
 })
+let code
+if (mode === 'calibrate') {
+  const sw = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).expect.sweep
+  const a = await playwright('design-calibrate')
+  mkdirSync(join(OUT, 'sweep'), { recursive: true })
+  const b = await playwright('design-sweep', {
+    DESIGN_PARITY_OUT: join(OUT, 'sweep'), DESIGN_SWEEP_TARGET: 'design', DESIGN_PARITY_SCREENS: sw.screens,
+    DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
+  })
+  code = a || b
+} else code = await playwright(mode === 'parity' ? 'design-parity' : 'design-sweep')
 stop()
 
 // ── Report ──────────────────────────────────────────────────────────────────
@@ -150,22 +168,55 @@ th{background:#f6f6f6}.s{font-weight:600}.lo{color:#b42318}.mid{color:#b54708}.h
 const notBuilt = Object.entries(MAP.screens).filter(([, e]) => e.status === 'not built yet')
 const notBuiltHtml = `<h2>Not built yet (${notBuilt.length})</h2><table><tr><th>Screen</th><th>Design</th><th>Note</th></tr>${notBuilt.map(([id, e]) => `<tr><td>${esc(id)}</td><td><code>${esc(e.design)}</code></td><td>${esc(e.note)}</td></tr>`).join('')}</table>`
 
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
+const strip = (t) => String(t ?? '').replace(ANSI, '')
 if (mode === 'parity') {
   // A retried capture appends again: keep the last attempt of each.
   const last = new Map(rows('results.jsonl').map((x) => [`${x.id}|${x.device}|${x.theme}`, x]))
   const r = [...last.values()].sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme))
-  const cls = (s) => (s >= 90 ? 'hi' : s >= 75 ? 'mid' : 'lo')
+  const faithful = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).faithful
+  const isFaithful = (s) => s >= faithful
+  const cls = (s) => (s >= faithful ? 'hi' : s >= 75 ? 'mid' : 'lo')
   const failed = r.filter((x) => x.error)
-  const strip = (t) => String(t ?? '').replace(/\u001b\[[0-9;]*m/g, '')
-  const failedHtml = failed.length ? `<h2>Could not capture (${failed.length})</h2><table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Route</th><th>Error</th></tr>${failed.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.device)}</td><td>${esc(x.theme)}</td><td><code>${esc(x.route)}</code></td><td>${esc(strip(x.error))}</td></tr>`).join('')}</table>` : ''
-  const table = `<table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Match</th><th>React route</th><th>Side by side (design | React | diff)</th><th>Note</th></tr>${r.filter((x) => !x.error).map((x) =>
+  const areas = (x) => (x.areas ?? []).slice(0, 3).map((a) => `${a.name} ${a.score}%`).join(', ')
+  const failedHtml = failed.length ? `<h2>FAILED, not scored (${failed.length})</h2><p>FAILED (load): the React page still showed loading placeholders (or no content) when the settle limit ran out; the picture would be a skeleton, so it has no match.</p><table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Route</th><th>Error</th></tr>${failed.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.device)}</td><td>${esc(x.theme)}</td><td><code>${esc(x.route)}</code></td><td>${esc(strip(x.error))}</td></tr>`).join('')}</table>` : ''
+  const table = `<table><tr><th>Screen</th><th>Device</th><th>Theme</th><th>Match</th><th>Parts</th><th>Worst regions</th><th>React route</th><th>Side by side (design | React | diff)</th><th>Note</th></tr>${r.filter((x) => !x.error).map((x) =>
     `<tr><td>${esc(x.id)}<br><small>${esc(x.status)} · ${esc(x.persona)} → ${esc(x.role)} · ${esc(x.state)} · ${esc(x.size)} · ${esc(x.lang)}</small></td><td>${esc(x.device)}<br><small>${x.width}×${x.height}</small></td><td>${esc(x.theme)}</td>
-    <td class="s ${cls(x.score)}">${x.score}%</td><td><code>${esc(x.route)}</code></td>
+    <td class="s ${cls(x.score)}">${x.score}%<br><small>${isFaithful(x.score) ? `faithful (>= ${faithful})` : `not faithful (< ${faithful})`}</small></td><td><small>pixels ${x.pixels}%<br>regions ${x.regions}%<br>worst tiles ${x.worst}%<br>detail ${x.detail}×</small></td><td><small>${esc(areas(x))}</small></td><td><code>${esc(x.route)}</code></td>
     <td><a href="${esc(x.files.side)}"><img loading="lazy" src="${esc(x.files.side)}" alt="${esc(x.id)} ${esc(x.device)} ${esc(x.theme)}"></a><br>
     <a href="${esc(x.files.design)}">design</a> · <a href="${esc(x.files.react)}">React</a> · <a href="${esc(x.files.diff)}">diff</a> · <a href="${esc(x.design)}">design URL</a></td><td>${esc(x.note)}</td></tr>`).join('')}</table>`
-  writeFileSync(join(OUT, 'index.html'), page('Design parity', `<h1>Design parity</h1><p>${r.length - failed.length} captures. Match = share of pixels within pixelmatch's YIQ threshold ${r.find((x) => !x.error)?.threshold ?? ''}, first screen (viewport) only. The harness reports; a low match is expected until a screen is rebuilt.</p>${table}${failedHtml}${notBuiltHtml}`))
-  console.log(`\n[design-parity] ${r.length - failed.length} captures, ${failed.length} failed → ${join(OUT, 'index.html')}`)
-  for (const x of r) console.log(`  ${x.id.padEnd(28)} ${x.device.padEnd(8)} ${x.theme.padEnd(6)} ${x.error ? 'FAILED ' + strip(x.error) : String(x.score).padStart(6) + '%'}`)
+  const how = `Match = 0.3 × pixels (share within YIQ ${r.find((x) => !x.error)?.threshold ?? ''}) + 0.5 × regions (48 px tiles, each scoring its graded colour and its edge layout) + 0.2 × the worst tenth of the tiles; parameters and the checks that calibrate them are in scripts/design-parity/calibration.json (<code>pnpm design:calibrate</code>). A capture is labelled faithful at ${faithful} or more (calibration.json). First screen (viewport) only. Detail = the React side's edges over the design's (near 0: an empty page). The harness reports; a low match is expected until a screen is rebuilt.`
+  writeFileSync(join(OUT, 'index.html'), page('Design parity', `<h1>Design parity</h1><p>${r.length - failed.length} scored, ${failed.length} FAILED. ${how}</p>${table}${failedHtml}${notBuiltHtml}`))
+  console.log(`\n[design-parity] ${r.length - failed.length} scored, ${failed.length} FAILED → ${join(OUT, 'index.html')}`)
+  for (const x of r) console.log(`  ${x.id.padEnd(28)} ${x.device.padEnd(8)} ${x.theme.padEnd(6)} ${x.error ? strip(x.error) : `${String(x.score).padStart(6)}% ${isFaithful(x.score) ? 'faithful' : 'not faithful'} (pixels ${x.pixels}, regions ${x.regions}, worst ${x.worst}; worst regions: ${areas(x)})`}`)
+} else if (mode === 'calibrate') {
+  const cal = rows('calibration.jsonl')
+  const sweepDir = join(OUT, 'sweep')
+  const srows = (f) => existsSync(join(sweepDir, f)) ? readFileSync(join(sweepDir, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+  const findings = [
+    ...srows('sweep.jsonl').flatMap((x) => x.f.map(([k, d]) => `${x.id} ${x.d}/${x.th}/${x.lg}: ${k} ${d}`)),
+    ...srows('wide.jsonl').filter((x) => x.runs && x.runs.length).map((x) => `${x.id} ${x.d}: wide ${JSON.stringify(x.runs)}`),
+    ...srows('glass.jsonl').flatMap((x) => x.shots.flatMap((s) => s.below.map((b) => `${x.id} ${x.d}/${x.th}: glass ${b.p10} < ${b.need} "${b.t}"`))),
+    ...srows('voice.jsonl').filter((x) => x.hits.length).map((x) => `${x.id} ${x.d}/${x.th}/${x.lg}: voice ${x.hits.join(', ')}`),
+  ]
+  const sw = JSON.parse(readFileSync(new URL('./calibration.json', import.meta.url), 'utf8')).expect
+  const swCombos = srows('sweep.jsonl').length
+  const sweepOk = swCombos > 0 && findings.length <= sw.sweep.maxFindings
+  const want = sw.self.screens.length && cal.some((x) => x.check === 'self') && cal.some((x) => x.check === 'cross') && cal.some((x) => x.check === 'broken') && cal.some((x) => x.check === 'nearMiss')
+  const bad = cal.filter((x) => !x.ok)
+  const lines = [
+    '| Check | A | B | Device | Theme | Score | Parts (pixels / regions / worst) | Expect | Result |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...cal.sort((a, b) => a.check.localeCompare(b.check) || a.b.localeCompare(b.b) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme)).map((x) =>
+      `| ${x.check} | ${x.a} | ${x.b} | ${x.device} | ${x.theme} | ${x.score}% | ${x.pixels} / ${x.regions} / ${x.worst} | ${x.expect}${x.gate ? ` (gate: ${x.gate.slice(0, 90)})` : ''} | ${x.ok ? 'pass' : 'FAIL'} |`),
+    `| sweep | approved HTML | ${sw.sweep.screens} | (their devices) | ${sw.sweep.themes.join(', ')} | ${findings.length} findings in ${swCombos} combinations | | <= ${sw.sweep.maxFindings} | ${sweepOk ? 'pass' : 'FAIL'} |`,
+  ]
+  const ok = want && !bad.length && sweepOk && code === 0
+  const md = [`# Design parity calibration: ${ok ? 'passed' : 'FAILED'}`, '', ...lines, '', ...(findings.length ? ['Sweep findings:', ...findings.slice(0, 40).map((f) => `- ${f}`)] : []), ...(!want ? ['A check recorded no rows (see the Playwright output above).'] : [])]
+  writeFileSync(join(OUT, 'calibration.md'), md.join('\n') + '\n')
+  console.log('\n' + md.join('\n'))
+  console.log(`\n[design-parity] → ${join(OUT, 'calibration.md')}`)
+  process.exit(ok ? 0 : 1)
 } else {
   // summarize.py's grouping, plus the wide, glass and voice results.
   const sw = rows('sweep.jsonl')

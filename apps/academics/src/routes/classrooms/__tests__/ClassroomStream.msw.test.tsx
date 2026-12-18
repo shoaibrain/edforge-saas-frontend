@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse, type HttpHandler } from 'msw'
@@ -13,7 +13,7 @@ const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as 
 const { academicsScenario } = (await import(/* @vite-ignore */ `${ROOT}/mocks/academics-scenarios`)) as { academicsScenario: (name: string) => HttpHandler[] }
 const { REVIEW_SCHOOL, REVIEW_IDS } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school`)) as {
   REVIEW_SCHOOL: {
-    sections: { sectionId: string; section: string; grade: { key: string }; students: number; teacher?: { en: string } }[]
+    sections: { sectionId: string; section: string; grade: { key: string }; students: number; teacher?: { id: string; en: string } }[]
     students: { id: string; gradeKey: string; section: string; roll: number; firstName: string; lastName?: string }[]
   }
   REVIEW_IDS: { schoolId: string }
@@ -35,6 +35,11 @@ vi.mock('@edforge/config/school-context-channel', async () => ({
   getSchoolContext: () => context,
   onSchoolChange: () => () => undefined,
 }))
+const flags = vi.hoisted(() => ({ staffWrite: false }))
+vi.mock('@edforge/abac', async () => {
+  const actual = await vi.importActual<{ useAcadFlag: (flag: string) => boolean }>('@edforge/abac')
+  return { ...actual, useAcadFlag: (flag: string) => (flag === 'acadSectionStaffWrite' ? flags.staffWrite : actual.useAcadFlag(flag)) }
+})
 vi.mock('../../../stores/app.store', async () => ({
   ...(await vi.importActual<object>('../../../stores/app.store')),
   useActiveSchoolId: () => '00000001-0000-4000-8000-000000000001',
@@ -109,6 +114,7 @@ describe('Classroom stream (AC-08) over the review school', () => {
     nav.sectionId = B7.sectionId
     nav.set({})
     nav.calls.length = 0
+    flags.staffWrite = false
     setDesktop()
   })
   afterEach(() => {
@@ -170,6 +176,32 @@ describe('Classroom stream (AC-08) over the review school', () => {
     expect(screen.getByText(/^As of .+ · \d+ school days$/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Who needs a look' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Present, day by day' })).toBeInTheDocument()
+  })
+
+  const reads: string[] = []
+  const ownStaff = (staffId: string) =>
+    http.get('/api/users/:userId', ({ params }) => {
+      reads.push(String(params.userId))
+      return HttpResponse.json({ userId: params.userId, staffId })
+    })
+
+  it('teacher on the class: the composer and New post without the scheduling edit permission', async () => {
+    flags.staffWrite = true
+    use('default', [ownStaff(B7.teacher!.id)])
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: 'Give homework' }))
+    expect(nav.calls).toContainEqual({ search: { tab: 'classwork', mode: 'new', type: 'assignment' } })
+  })
+
+  it('teacher not on the class: no composer', async () => {
+    flags.staffWrite = true
+    const other = REVIEW_SCHOOL.sections.find((s) => s.teacher && s.teacher.id !== B7.teacher!.id)!
+    reads.length = 0
+    use('default', [ownStaff(other.teacher!.id)])
+    show()
+    expect(await screen.findByRole('heading', { name: 'Coming up in December' })).toBeInTheDocument()
+    await waitFor(() => expect(reads).toEqual(['u-Teacher']))
+    expect(screen.queryByRole('button', { name: 'Give homework' })).toBeNull()
   })
 
   it('counselor: reads the stream, cannot post', async () => {

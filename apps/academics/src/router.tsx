@@ -19,42 +19,48 @@
 
 import {
     createRoute,
+    lazyRouteComponent,
     createRootRoute,
     Outlet,
     redirect,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
+import { AcademicsRouteError } from './components/common/AcademicsRouteError'
 import { z } from 'zod'
 import { AcademicsLayout } from './layouts/AcademicsLayout'
 import { Overview } from './routes/overview'
-import { StudentsModule } from './routes/students'
 import { parseStudentsSearch } from './lib/school/students-search'
-import { RECORD_TABS, StudentProfilePage, type RecordTab } from './routes/students/$studentId'
-import { AddStudentPage } from './components/school/students/AddStudentPage'
-import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
-import { StudentReportsPage } from './components/school/students/StudentReportsPage'
-import { EnrollmentModule } from './routes/enrollment'
-import { CurriculumModule } from './routes/curriculum'
+import { RECORD_TABS, type RecordTab } from './lib/school/student-record-search'
 import { parseCurriculumSearch } from './lib/school/curriculum-search'
-import { ExamsModule } from './routes/exams'
-import { ExamDetailModule } from './routes/exams/$examId'
-import { ExamCreatePage } from './routes/exams/new'
-import { ExamEditPage } from './routes/exams/$examId.edit'
-import { ExamResultsModule } from './routes/exams/$examId.results'
-import { CourseDetailPage } from './routes/curriculum/$courseId'
-import { CourseCreatePage } from './routes/curriculum/create'
-import { CourseEditPage } from './routes/curriculum/$courseId.edit'
 import { validateExamsSearch, validateExamDetailSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
-import { ClassroomsModule } from './routes/classrooms'
 import { parseClassroomsSearch } from './lib/school/classrooms-search'
-import { ClassroomDetailPage } from './routes/classrooms/$sectionId'
 import { parseClassroomSearch } from './lib/classroom-search'
-import { SectionCreatePage } from './routes/classrooms/create'
-import { SectionEditPage } from './routes/classrooms/$sectionId.edit'
 import { parseClassroomGuide } from './lib/school/classroom-guide'
+
+// One chunk per area (named below), not one for the whole module: a phone on a slow
+// link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
+const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
+const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
+const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
+const StudentsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students'), 'StudentsModule')
+const StudentProfilePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students/$studentId'), 'StudentProfilePage')
+const EnrollmentModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/enrollment'), 'EnrollmentModule')
+const CurriculumModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum'), 'CurriculumModule')
+const ExamsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams'), 'ExamsModule')
+const ExamDetailModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId'), 'ExamDetailModule')
+const ExamCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/new'), 'ExamCreatePage')
+const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.edit'), 'ExamEditPage')
+const ExamResultsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.results'), 'ExamResultsModule')
+const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
+const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
+const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
+const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
+const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
+const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
+const SectionEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.edit'), 'SectionEditPage')
 
 // ============================================================================
 // ROOT ROUTE
@@ -302,6 +308,7 @@ export const router = createRemoteRouter({
     routeTree,
     basepath: '/academics', // IMPORTANT: Matches Shell mount point
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="academics" />, // M0.5 — was () => null which hid cross-MFE nav bugs
+    defaultErrorComponent: AcademicsRouteError,
 })
 
 declare module '@tanstack/react-router' {

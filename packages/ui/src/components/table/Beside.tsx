@@ -23,6 +23,7 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from 're
 import { ChevronRight, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
+import { useShellScrollPart } from '../../hooks/useShellScroll'
 import { useTableLabels } from './labels'
 
 export type BesideKind = 'quick' | 'pane'
@@ -282,14 +283,22 @@ export function RecordPane({ label, children, className }: RecordPaneProps) {
   )
 }
 
-/** The record's head: the face at 72px, the name in the display face, one quiet line. */
+/**
+ * The record's head: the face at 72px, the name in the display face, one quiet
+ * line. On a phone the record is its own pushed screen (DT-5, a frame with
+ * `titleDisplay="content"`): the name is its h1, and the bar takes the name
+ * once it scrolls under.
+ */
 export function RecordHead({ face, name, sub }: { face?: ReactNode; name: ReactNode; sub?: ReactNode }) {
   const phone = useBreakpoint() === 'phone'
+  const title = useRef<HTMLHeadingElement>(null)
+  useShellScrollPart('title', title, phone)
+  const Name = phone ? 'h1' : 'h2'
   return (
     <div className="flex items-center gap-3.5">
       {face}
       <div className="min-w-0">
-        <h2 className={cn('m-0 font-display font-bold tracking-[-0.005em] text-text-primary', phone ? 'text-phone-title2 leading-8' : 'text-phone-title3 leading-7')}>{name}</h2>
+        <Name ref={title} className={cn('m-0 font-display font-bold tracking-[-0.005em] text-text-primary', phone ? 'text-phone-title2 leading-8' : 'text-phone-title3 leading-7')}>{name}</Name>
         {sub && <p className="m-0 mt-0.5 text-sm leading-5 tabular-nums text-text-secondary">{sub}</p>}
       </div>
     </div>
@@ -311,16 +320,56 @@ export function RecordActions({ children, record }: { children?: ReactNode; reco
   )
 }
 
-/** One part of the record under a hairline: a 13px head with a quiet aside ("24 of 25 days · 2 late"). */
+/** One part of the record under a hairline: a 13px head with a quiet aside ("24 of 25 days · 2 late"), one level under the record's name. */
 export function RecordSection({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
+  const Title = useBreakpoint() === 'phone' ? 'h2' : 'h3'
   return (
     <section className="mt-4 border-t-[0.5px] border-separator pt-4.5">
-      <h3 className="m-0 mb-2.5 flex items-baseline justify-between gap-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">
+      <Title className="m-0 mb-2.5 flex items-baseline justify-between gap-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">
         {title}
         {aside && <span className="font-normal tabular-nums">{aside}</span>}
-      </h3>
+      </Title>
       {children}
     </section>
+  )
+}
+
+/**
+ * People or things the record links to (family, siblings): 56px rows with a
+ * face, two lines and a chevron. On a phone the rows sit in an inset card on
+ * the warm ground, as the review's pushed record draws them; in the pane they
+ * sit on the pane itself.
+ */
+export function RecordList({ children }: { children: ReactNode }) {
+  const phone = useBreakpoint() === 'phone'
+  return <ul className={cn('-mx-2 my-0 list-none p-0', phone && 'overflow-hidden rounded-xl bg-background-secondary')}>{children}</ul>
+}
+
+export function RecordListItem({ face, title, sub, href, onPress }: { face?: ReactNode; title: ReactNode; sub?: ReactNode; href?: string; onPress?: () => void }) {
+  const phone = useBreakpoint() === 'phone'
+  const cls = cn('flex min-h-14 w-full items-center gap-3 py-1.5 text-start no-underline transition-colors duration-150 hover:bg-background-tertiary', phone ? 'px-4' : 'rounded-xl px-2', focusRing)
+  const inner = (
+    <>
+      {face}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base leading-5.5 text-text-primary">{title}</span>
+        {sub && <span className="block truncate text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{sub}</span>}
+      </span>
+      <ChevronRight className="h-4 w-4 flex-none text-text-tertiary" aria-hidden="true" />
+    </>
+  )
+  return (
+    <li>
+      {href ? (
+        <a href={href} className={cls}>
+          {inner}
+        </a>
+      ) : (
+        <button type="button" onClick={onPress} className={cls}>
+          {inner}
+        </button>
+      )}
+    </li>
   )
 }
 

@@ -13,12 +13,10 @@ import { test, expect } from '../../fixtures/test'
 
 const MODULES = ['/academics', '/finance', '/people'] as const
 
-// An organization admin's sheet sets the school up (School setup, Finance, Organization);
-// their own Profile and Security are under All settings.
+// The sheet (FS-9) leads to your profile from your own row, and to everything else through Settings.
 const ROWS = [
-  { row: 'Users & access', path: '/settings/organization/access', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Users & access' }) },
-  { row: 'Roles', path: '/settings/organization/roles', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Roles' }) },
-  { row: 'All settings', path: '/settings', link: (sheet: Locator) => sheet.getByRole('link', { name: 'All settings' }) },
+  { row: 'your profile', path: '/settings/account', link: (sheet: Locator) => sheet.locator('a.am-me') },
+  { row: 'Settings', path: '/settings', link: (sheet: Locator) => sheet.getByRole('link', { name: 'Settings', exact: true }) },
 ] as const
 
 test.describe('Account sheet from a module — organization admin', () => {
