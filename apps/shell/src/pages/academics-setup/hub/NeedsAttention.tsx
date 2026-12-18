@@ -60,16 +60,16 @@ function ProblemCard({ row, text, onLeave }: { row: AttentionRow; text: Text; on
   const blocker = row.severity === 'blocker'
   const many = row.children.length > 1
   return (
-    <li className="flex gap-3 px-4 py-3.5 phone-portrait:px-3.5" data-testid={`attention-${row.kind}`}>
+    <li className="flex gap-3 px-4 py-3.5 phone:px-3.5" data-testid={`attention-${row.kind}`}>
       <IconChip icon={ICON[row.kind]} tone={blocker ? 'red' : 'gold'} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-2">
-          <h3 className="m-0 min-w-0 flex-1 text-base font-semibold leading-snug text-[rgb(var(--text-primary))] phone-portrait:text-phone-subhead">{row.title}</h3>
+          <h3 className="m-0 min-w-0 flex-1 text-base font-semibold leading-snug text-[rgb(var(--text-primary))] phone:text-phone-subhead">{row.title}</h3>
           {!blocker && (
             <StatusWord tone="warning" label={t('setup.attention.schoolDecides')} />
           )}
         </div>
-        <p className="m-0 text-sm leading-snug text-[rgb(var(--text-secondary))] phone-portrait:text-phone-footnote">{row.detail}</p>
+        <p className="m-0 text-sm leading-snug text-[rgb(var(--text-secondary))] phone:text-phone-footnote">{row.detail}</p>
         <div className="flex flex-wrap items-center gap-2 pt-1.5">
           <ActionLink action={row.action} primary />
           {many && (

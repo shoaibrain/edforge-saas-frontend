@@ -60,7 +60,6 @@ vi.mock('../AccountSheet', () => ({
 }))
 vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<object>()), returnToAccount: trip.returnToAccount }))
 
-import { InlineTabs } from '../TabBar'
 import { Dock, type DockDevice } from '../Dock'
 import { shellScroll } from '@edforge/ui'
 
@@ -573,14 +572,5 @@ describe('Students and parents', () => {
     at('/parent-portal', PARENT, { hidden: ['fees'] })
     renderDock()
     expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Calendar'])
-  })
-})
-
-describe('Landscape', () => {
-  it('the inline tabs have no account circle', () => {
-    at('/home')
-    render(<InlineTabs />)
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Your account/ })).not.toBeInTheDocument()
   })
 })

@@ -21,7 +21,7 @@ import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, Circle, 
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { localDigits } from '@edforge/date-utils'
-import { Button, StatusWord } from '@edforge/ui'
+import { Button, StatusWord, useBreakpoint } from '@edforge/ui'
 import type { SchoolStatus } from '@edforge/types'
 import { SettingsCard } from '@/components/settings/SettingsShared'
 import { SchoolStatusActions, StatusDialog, useSchoolStatusMove } from '@/components/settings/school/SchoolStatusActions'
@@ -29,7 +29,6 @@ import { inSetupOrder } from '@/lib/settings/activation-order'
 import { monogramOf } from '@/lib/shell-people'
 import { SCHOOL_STATUS_TONE } from '@/lib/settings/school-status'
 import { cn } from '@/lib/utils'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { PhoneSchoolOverview } from '../phone/PhoneSchoolOverview'
 import { tenantService, type SchoolRecord } from '@/services/tenant.service'
 import { yearSetupLink } from '@/pages/academics-setup/year/search'
@@ -243,8 +242,8 @@ function SetUpInAcademics({ school, schoolId, language }: { school: SchoolRecord
 }
 
 export default function SchoolOverviewPage() {
-  const layout = useShellLayout()
-  return layout === 'phone-portrait' || layout === 'phone-landscape' ? <PhoneSchoolOverview /> : <DesktopSchoolOverview />
+  const layout = useBreakpoint()
+  return layout === 'phone' ? <PhoneSchoolOverview /> : <DesktopSchoolOverview />
 }
 
 function DesktopSchoolOverview() {
