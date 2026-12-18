@@ -51,6 +51,27 @@
       "state": "default",
       "size": "few"
     },
+    "shell-today-today--as-parent": {
+      "status": "mapped",
+      "design": "screens/shell/today/today.html",
+      "route": "/parent-portal",
+      "persona": "parent",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "one",
+      "school": "review",
+      "scenario": "shell-today-parent:default",
+      "note": "Family Today. Gaps: the class section (6 B), the child's own exam line, event times and places (calendar blocks carry neither)."
+    },
     "shell-today-new-school": {
       "status": "not built yet",
       "design": "screens/shell/today/new-school.html",
