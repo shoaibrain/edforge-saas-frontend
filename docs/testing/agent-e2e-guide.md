@@ -149,8 +149,13 @@ the worst tenth of the tiles, and the report lists the worst regions.
 `pnpm design:calibrate [outDir]` holds them to account: an approved screen
 against itself ≥ 99, approved Today against screens with other layouts < 70,
 the React Today with its data held (skeleton) or a blank ground `FAILED (load)`
-and < 60 when scored anyway, and the design sweep on the approved HTML with 0
-findings; it exits 1 when any check fails. Change a parameter only with a
+and < 60 when scored anyway, the approved Today with one deliberate fault (a
+serif font, a grey ground, everything shifted 12 px; phone and desktop) < 80 so
+a parameter change cannot blunt the score, and the design sweep on the approved
+HTML with 0 findings; it exits 1 when any check fails. **Faithful** is the pass
+mark for a parity score: `faithful` in `calibration.json` (90). The parity
+report labels each capture faithful (>= 90) or not faithful (< 90), and a
+verifier judging a rebuilt screen uses that mark, not its own. Change a parameter only with a
 passing calibration run. `pnpm design:sweep [outDir]` runs the design team's machine
 checks against React with their rules unchanged (`probes.mjs`: the matrix
 sweep's per-page checks, `wide.js`, the glass probe and the voice lint), and

@@ -1,5 +1,5 @@
 {
-  "$comment": "The parity score's parameters and the expectations `pnpm design:calibrate` holds it to (scripts/design-parity/calibrate.spec.ts). score: read by composeDiff in probes.mjs for every parity capture. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load) and never scored. Change a number here only with a calibration run that passes.",
+  "$comment": "faithful: the pass mark of a parity score (a capture scoring >= faithful is labelled faithful, anything lower is not); later verifiers judge against it. The parity score's parameters and the expectations `pnpm design:calibrate` holds it to (scripts/design-parity/calibrate.spec.ts). score: read by composeDiff in probes.mjs for every parity capture. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load) and never scored. Change a number here only with a calibration run that passes.",
   "score": {
     "threshold": 0.025,
     "dmax": 0.06,
@@ -11,6 +11,7 @@
     "worstShare": 0.1,
     "weights": { "pixels": 0.3, "regions": 0.5, "worst": 0.2 }
   },
+  "faithful": 90,
   "settle": { "timeoutMs": 30000, "stableMs": 800, "minText": 40 },
   "expect": {
     "self": {
@@ -34,6 +35,15 @@
       "devices": ["phone", "desktop"],
       "themes": ["light"],
       "max": 60
+    },
+    "nearMiss": {
+      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey, everything shifted by `shift` px. Each must score under max, so a parameter change cannot blunt the score's sensitivity.",
+      "screen": "shell-today-today",
+      "devices": ["phone", "desktop"],
+      "themes": ["light"],
+      "faults": ["serif-font", "grey-ground", "shifted"],
+      "shift": 12,
+      "max": 80
     },
     "sweep": {
       "$comment": "(d) The design sweep on the approved HTML: the rules hold on the screens they were written against.",

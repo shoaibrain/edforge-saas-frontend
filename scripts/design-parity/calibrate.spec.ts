@@ -8,6 +8,9 @@
  *           blank ground: the capture is FAILED (load), and its picture, scored
  *           anyway, stays < max
  *
+ *   nearMiss the approved Today with one deliberate fault (a serif font, a grey
+ *           ground, everything shifted) scores < max, so the score stays sensitive
+ *
  * One JSON line per check in DESIGN_PARITY_OUT/calibration.jsonl, with `ok`.
  * Run it through `pnpm design:calibrate`, which also runs the design sweep on
  * the approved HTML (the `sweep` expectation), prints the table and exits 1
@@ -23,8 +26,8 @@ import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
 import { composeDiff } from './probes.mjs'
 import { CALIBRATION, MAP, OUT, designUrl, openDesign, openReact, settle, slug, viewport, type Device, type Screen } from './common'
 
-interface Expect { screens?: string[]; screen?: string; base?: string; others?: string[]; devices: Device[]; themes: string[]; min?: number; max?: number }
-const X = CALIBRATION.expect as unknown as Record<'self' | 'cross' | 'broken', Expect>
+interface Expect { screens?: string[]; screen?: string; base?: string; others?: string[]; devices: Device[]; themes: string[]; min?: number; max?: number; faults?: string[]; shift?: number }
+const X = CALIBRATION.expect as unknown as Record<'self' | 'cross' | 'broken' | 'nearMiss', Expect>
 
 mkdirSync(OUT, { recursive: true })
 const record = (row: Record<string, unknown>) => appendFileSync(join(OUT, 'calibration.jsonl'), JSON.stringify(row) + '\n')
@@ -74,6 +77,45 @@ test('cross', async ({ context }) => {
         if (!s.devices.includes(d)) continue
         const r = await score(helper, a, await shootDesign(two, s, d, theme), [base.id, other, 'Diff'], slug('cal-cross', other, d, theme))
         record({ check: 'cross', a: base.id, b: other, device: d, theme, ...r, expect: `< ${X.cross.max}`, ok: r.score < X.cross.max! })
+      }
+    }
+  }
+})
+
+/** Applies one deliberate fault to the open approved page. */
+async function applyFault(page: Page, fault: string, shift: number): Promise<void> {
+  if (fault === 'serif-font') {
+    await page.addStyleTag({ content: `*, *::before, *::after { font-family: Georgia, 'Times New Roman', serif !important; }` })
+  } else if (fault === 'grey-ground') {
+    await page.evaluate(() => {
+      const ground = getComputedStyle(document.body).backgroundColor
+      const root = getComputedStyle(document.documentElement).backgroundColor
+      for (const el of [document.documentElement, ...document.querySelectorAll<HTMLElement>('body, body *')]) {
+        const bg = getComputedStyle(el).backgroundColor
+        if (bg === ground || bg === root) el.style.setProperty('background-color', 'rgb(128, 128, 128)', 'important')
+      }
+    })
+  } else if (fault === 'shifted') {
+    await page.addStyleTag({ content: `body { transform: translate(${shift}px, ${shift}px) !important; }` })
+  } else {
+    throw new Error(`calibration.json names the fault ${fault}, which calibrate.spec.ts does not know`)
+  }
+  await page.waitForTimeout(150)
+}
+
+test('nearMiss', async ({ context }) => {
+  test.setTimeout(240_000)
+  const s = screen(X.nearMiss.screen!)
+  const [one, two, helper] = [await context.newPage(), await context.newPage(), await context.newPage()]
+  for (const d of X.nearMiss.devices) {
+    for (const theme of X.nearMiss.themes) {
+      const a = await shootDesign(one, s, d, theme)
+      for (const fault of X.nearMiss.faults ?? []) {
+        await shootDesign(two, s, d, theme)
+        await applyFault(two, fault, X.nearMiss.shift ?? 12)
+        const b = await two.screenshot({ animations: 'disabled' })
+        const r = await score(helper, a, b, [s.id, `${s.id} (${fault})`, 'Diff'], slug('cal-near', fault, d, theme))
+        record({ check: 'nearMiss', a: s.id, b: fault, device: d, theme, ...r, expect: `< ${X.nearMiss.max}`, ok: r.score < X.nearMiss.max! })
       }
     }
   }
