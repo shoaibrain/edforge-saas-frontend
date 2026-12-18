@@ -313,6 +313,56 @@
     "discard": "हटाउनुहोस्",
     "keep": "सम्पादन जारी राख्नुहोस्"
   },
+  "twoPerson": {
+    "decision": "निर्णय",
+    "waiting": "<b>{{name}}</b>को निर्णय कुर्दै।",
+    "goesTo": "<b>{{name}}</b>कहाँ जान्छ। {{first}}ले स्वीकृत नगरेसम्म केही बदलिँदैन।",
+    "turnDown": "अस्वीकार गर्नुहोस्",
+    "turnDownConfirm": "अनुरोध अस्वीकार गर्नुहोस्",
+    "goBack": "फर्कनुहोस्",
+    "reasonLabel": "किन अस्वीकार गर्ने",
+    "reasonHelp": "{{first}}ले यो देख्नुहुन्छ।",
+    "reasonNeeded": "अस्वीकार गर्न कारण लेख्नुहोस्।",
+    "withdraw": "फिर्ता लिनुहोस्",
+    "when": "{{date}}, {{time}}",
+    "quoted": "“{{text}}”",
+    "waitingRole": "<b>{{name}}</b>, {{role}}को निर्णय कुर्दै।",
+    "role": {
+      "TenantAdmin": "प्रशासक",
+      "Principal": "प्रधानाध्यापक",
+      "VicePrincipal": "उपप्रधानाध्यापक",
+      "Accountant": "लेखापाल",
+      "Teacher": "शिक्षक"
+    },
+    "by": {
+      "approved": {
+        "nameWhen": "<b>{{name}}</b>ले स्वीकृत गरेको · {{when}}",
+        "name": "<b>{{name}}</b>ले स्वीकृत गरेको",
+        "when": "{{when}} मा स्वीकृत"
+      },
+      "declined": {
+        "nameWhen": "<b>{{name}}</b>ले अस्वीकार गरेको · {{when}}",
+        "name": "<b>{{name}}</b>ले अस्वीकार गरेको",
+        "when": "{{when}} मा अस्वीकृत"
+      },
+      "withdrawn": {
+        "nameWhen": "<b>{{name}}</b>ले फिर्ता लिएको · {{when}}",
+        "name": "<b>{{name}}</b>ले फिर्ता लिएको",
+        "when": "{{when}} मा फिर्ता लिइएको"
+      },
+      "asked": {
+        "nameWhen": "<b>{{name}}</b>ले माग गरेको · {{when}}",
+        "name": "<b>{{name}}</b>ले माग गरेको",
+        "when": "{{when}} मा माग गरिएको"
+      }
+    },
+    "badge": {
+      "proposed": "कुर्दै",
+      "approved": "स्वीकृत",
+      "declined": "अस्वीकृत",
+      "withdrawn": "फिर्ता लिइएको"
+    }
+  },
   "table": {
     "search": "{{list}} खोज्नुहोस्",
     "show": "देखाउनुहोस्",

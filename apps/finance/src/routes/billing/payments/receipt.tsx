@@ -275,6 +275,7 @@ export default function FinanceReceiptPage() {
       <ReceiptDetailHeader
         receipt={receipt}
         status={status}
+        clearance={payment?.clearance}
         schoolId={activeSchoolId ?? ''}
         when={paidWhen}
         amount={formatWhole(receipt.amount)}

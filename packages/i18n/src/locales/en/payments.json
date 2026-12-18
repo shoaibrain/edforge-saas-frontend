@@ -856,7 +856,7 @@
     },
     "voidPayments": {
       "title": "Void receipts",
-      "warning": "Voiding reverses the ledger entry on each payment and restores the amount due on the linked invoice. Each row is a separate request and partial failures do not roll back.",
+      "warning": "Voiding reverses the ledger entry on each payment and restores the amount due on the linked invoice. Each row is a separate request and a failure on one row does not undo the others.",
       "reason": "Reason for voiding",
       "reasonPlaceholder": "e.g. Duplicate payment, data entry error",
       "reasonHelp": "The same reason is recorded against every voided payment.",
@@ -4667,6 +4667,15 @@
       "checking": "Being checked",
       "chequeNotCleared": "Cheque not cleared",
       "bounced": "Cheque bounced"
+    },
+    "refund": {
+      "waiting": "Waiting"
+    },
+    "plan": {
+      "active": "Active",
+      "ended": "Ended",
+      "replaced": "Replaced",
+      "cancelled": "Cancelled"
     },
     "days_one": "{{count}} day",
     "days_other": "{{count}} days"

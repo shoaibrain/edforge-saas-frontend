@@ -33,7 +33,8 @@ test.describe('Calendar on a phone — principal', () => {
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
     if ((page.viewportSize()?.height ?? 0) <= 500) await expect(tabBar(page)).toBeVisible()
-    else await expect(page.locator('[data-dock="pushed"]').getByRole('button', { name: 'Back', exact: true })).toBeVisible()
+    // Kit `dock()`: a pushed screen's way back is its bar's "‹ Today"; the dock keeps no Back circle.
+    else await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     await expect(page.getByRole('searchbox')).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })

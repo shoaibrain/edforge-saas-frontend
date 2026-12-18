@@ -14,7 +14,8 @@ import type { AgreementStatus } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { schoolDateParts } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { planWord } from '../../../lib/finance-words'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 const STATUSES: readonly AgreementStatus[] = ['active', 'draft', 'expired', 'cancelled', 'superseded']
@@ -85,7 +86,7 @@ export function AccountAgreementHistory({ schoolId, studentId, settings }: {
                       <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.termsVersion', vals({ version: a.termsVersion }))}</span>
                     )}
                   </span>
-                  <FinanceStatusChip status={a.status} />
+                  <FinanceWordMark word={planWord(a.status, t)} />
                 </Link>
               </li>
             )
