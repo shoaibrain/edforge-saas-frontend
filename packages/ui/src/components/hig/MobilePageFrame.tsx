@@ -30,6 +30,7 @@ import {
   type PhoneChromeAction,
   type PhoneChromeHandle,
   type PhoneChromeKind,
+  type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
 import { cn, focusRingInset } from '../../utils'
 import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
@@ -107,6 +108,11 @@ export interface MobilePageFrameProps {
    */
   primaryAction?: PhoneChromeAction
   secondaryAction?: PhoneChromeAction
+  /**
+   * A task screen (FS-8): the short title, Cancel and (phone, no save bar) the
+   * one filled button for the shell's task bar. Published; the frame draws none.
+   */
+  task?: PhoneChromeTask
   /** Tablet/desktop only: the existing header (PageHeader, PageHero, …). */
   desktopHeader?: ReactNode
   className?: string
@@ -174,6 +180,7 @@ export function MobilePageFrame({
   errorTitle,
   primaryAction,
   secondaryAction,
+  task,
   desktopHeader,
   className,
   children,
@@ -189,7 +196,7 @@ export function MobilePageFrame({
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
   usePublishedChrome(
-    isPhone && (chrome !== undefined || hideTabBar !== undefined)
+    isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)
       ? {
           chrome,
           title,
@@ -197,6 +204,7 @@ export function MobilePageFrame({
           accessory: accessory !== undefined || undefined,
           primaryAction: pushed ? primaryAction : undefined,
           secondaryAction: pushed ? secondaryAction : undefined,
+          task,
         }
       : null,
   )

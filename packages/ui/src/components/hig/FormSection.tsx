@@ -9,7 +9,7 @@
  * `fixed`, so it sits above the shell's tab bar), clearing the home indicator
  * through `--content-safe-bottom`. Inside a Sheet use the sheet's `footer`.
  */
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { cn } from '../../utils'
 import { Button } from '../Button'
 
@@ -83,9 +83,9 @@ export interface StickySaveBarProps {
   show?: 'always' | 'dirty'
   dirty?: boolean
   /**
-   * `stacked`: the summary line above the buttons, at every width (task
-   * screens on a phone). `inline`: from 768 px the summary takes the row and
-   * the buttons sit at its end (a desktop form's footer). @default 'stacked'
+   * The summary sits beside the button and wraps above it when the row is
+   * too narrow (`stacked`). `inline`: from 768 px the summary never wraps
+   * above the buttons (a desktop form's footer). @default 'stacked'
    */
   layout?: 'stacked' | 'inline'
   className?: string
@@ -98,6 +98,49 @@ const STATUS_TONE = {
   danger: 'text-[rgb(var(--state-danger-fg))]',
 } as const
 
+/** The page's room for the save bar: its height, on the document as `--ef-savebar-h`, while it shows. */
+function useSaveBarHeight(bar: RefObject<HTMLElement | null>, shown: boolean): void {
+  useEffect(() => {
+    const el = bar.current
+    if (!shown || !el || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const set = () => root.style.setProperty('--ef-savebar-h', `${Math.round(el.getBoundingClientRect().height)}px`)
+    set()
+    const observer = new ResizeObserver(set)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--ef-savebar-h')
+    }
+  }, [bar, shown])
+}
+
+/** How far the soft keyboard covers the bottom of the layout viewport, so the bar can ride above it. */
+function useKeyboardLift(): number {
+  const [lift, setLift] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const read = () => setLift(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)))
+    read()
+    vv.addEventListener('resize', read)
+    vv.addEventListener('scroll', read)
+    return () => {
+      vv.removeEventListener('resize', read)
+      vv.removeEventListener('scroll', read)
+    }
+  }, [])
+  return lift
+}
+
+/**
+ * The save bar of a task screen or an edit form (FS-8): frosted glass pinned
+ * to the bottom of the content, the summary line beside one filled button
+ * that names the result (P-2, P-4). It sits in the page's flow, so it never
+ * covers the last row, and publishes its height as `--ef-savebar-h` for
+ * anything else that floats over the page. With the soft keyboard up, it
+ * rides above the keyboard.
+ */
 export function StickySaveBar({
   primary,
   secondary,
@@ -112,21 +155,32 @@ export function StickySaveBar({
 }: StickySaveBarProps) {
   const inline = layout === 'inline'
   const statusId = useId()
-  if (show === 'dirty' && !dirty) return null
+  const bar = useRef<HTMLDivElement>(null)
+  const shown = show !== 'dirty' || dirty
+  useSaveBarHeight(bar, shown)
+  const lift = useKeyboardLift()
+  if (!shown) return null
 
   return (
     <div
+      ref={bar}
+      data-save-bar=""
+      style={lift > 0 ? { transform: `translateY(-${lift}px)` } : undefined}
       className={cn(
-        'sticky bottom-0 z-20 flex flex-col gap-2 border-t border-[rgb(var(--border-primary)/0.15)]',
-        'bg-[rgb(var(--background-secondary)/0.95)] px-4 pt-3 backdrop-blur',
-        'pb-[calc(0.75rem+var(--content-safe-bottom))]',
-        inline && 'md:flex-row md:items-center md:justify-between md:gap-4',
+        'ef-glass sticky bottom-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-none border-x-0 border-b-0',
+        'px-4 pt-3 md:px-8 md:pt-3.5',
+        lift > 0 ? 'pb-3' : 'pb-[calc(0.75rem+var(--content-safe-bottom))] md:pb-[calc(0.875rem+var(--content-safe-bottom))]',
         className,
       )}
     >
       {(summary || status) && (
-        <div className={cn('flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm', inline && 'md:flex-1')}>
-          {summary && <span className="font-semibold text-[rgb(var(--text-primary))]">{summary}</span>}
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm',
+            inline && 'md:basis-0',
+          )}
+        >
+          {summary && <span aria-live="polite" className="font-semibold text-[rgb(var(--text-primary))]">{summary}</span>}
           {status && (
             <span id={statusId} role="status" className={STATUS_TONE[statusTone]}>
               {status}
@@ -134,7 +188,7 @@ export function StickySaveBar({
           )}
         </div>
       )}
-      <div className={cn('flex items-center gap-2', inline && 'md:flex-none')}>
+      <div className={cn('flex min-w-0 items-center gap-2', summary || status ? 'flex-none' : 'flex-1')}>
         {leading}
         {secondary && (
           <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
@@ -150,7 +204,7 @@ export function StickySaveBar({
           disabled={primary.disabled}
           isLoading={primary.busy}
           aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 md:min-w-44"
         >
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}
         </Button>

@@ -46,6 +46,21 @@ export interface PhoneChrome {
   primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
+  /**
+   * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
+   * on a phone with no save bar, its one filled button. Absent: the bar shows
+   * `title` and Cancel goes back.
+   */
+  task?: PhoneChromeTask
+}
+
+export interface PhoneChromeTask {
+  /** The task's short name for the bar; defaults to `title`. */
+  title?: string
+  /** Leaves the task (the page asks first when work is unsaved). */
+  onCancel?: () => void
+  /** Phone only: the filled button at the bar's end, when the task has no save bar. */
+  done?: PhoneChromeAction
 }
 
 export interface PhoneChromeHandle {
@@ -80,6 +95,11 @@ function sameAction(a: PhoneChromeAction | undefined, b: PhoneChromeAction | und
   return a.label === b.label && a.icon === b.icon && (a.enabled ?? true) === (b.enabled ?? true)
 }
 
+function sameTask(a: PhoneChromeTask | undefined, b: PhoneChromeTask | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.title === b.title && !a.onCancel === !b.onCancel && sameAction(a.done, b.done)
+}
+
 function same(a: PhoneChrome, b: PhoneChrome): boolean {
   return (
     a.chrome === b.chrome &&
@@ -88,7 +108,8 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     (a.accessory ?? false) === (b.accessory ?? false) &&
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
-    sameAction(a.secondaryAction, b.secondaryAction)
+    sameAction(a.secondaryAction, b.secondaryAction) &&
+    sameTask(a.task, b.task)
   )
 }
 
