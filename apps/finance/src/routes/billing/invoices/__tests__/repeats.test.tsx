@@ -127,8 +127,8 @@ describe('Review repeats page', () => {
     expect(band.textContent).toMatch(/repeatsPage\.line\.held \{"count":2\}/)
     expect(screen.getByText('repeatsPage.table.canCancel {"count":2}')).toBeInTheDocument()
     expect(screen.getByText('repeatsPage.table.holdOtherFees {"fees":"Tuition"}')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^repeatsPage\.table\.cancel\b/, pressed: false }).textContent).toContain('2')
-    expect(screen.getByRole('button', { name: /^repeatsPage\.table\.hold\b/, pressed: false }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: /^repeatsPage\.table\.cancel\s*\d/, pressed: false }).textContent).toContain('2')
+    expect(screen.getByRole('button', { name: /^repeatsPage\.table\.hold\s*\d/, pressed: false }).textContent).toContain('1')
   })
 
   it("a pair's quick look lists every copy with its invoice and what happens to it", () => {

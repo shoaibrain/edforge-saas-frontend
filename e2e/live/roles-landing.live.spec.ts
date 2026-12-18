@@ -8,7 +8,7 @@ const SIDEBARS: SidebarCase[] = [
   { persona: 'teacher', entries: ['Today', 'Classrooms', 'Students', 'Calendar', 'Settings'] },
   {
     persona: 'accountant',
-    entries: ['Today', 'Payments', 'Student accounts', 'Invoices', 'Agreements', 'Fee structures', 'Settings'],
+    entries: ['Today', 'Payments', 'Student accounts', 'Invoices', 'Payment plans', 'Fee structures', 'Settings'],
   },
   {
     persona: 'parent',

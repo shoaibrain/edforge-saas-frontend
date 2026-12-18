@@ -336,7 +336,7 @@
       "draftsSub": "for a tenant admin to activate"
     },
     "detail": {
-      "back": "Back to agreements",
+      "back": "Back to payment plans",
       "terms": "Terms",
       "totalAmount": "Total amount",
       "allocation": "Allocation",
@@ -2540,7 +2540,7 @@
     "back": "Finance"
   },
   "agreementPage": {
-    "back": "Agreements",
+    "back": "Payment plans",
     "version": "Version {{version}}",
     "paidBy": "Paid by {{name}}",
     "children_one": "{{count}} child",
@@ -2827,7 +2827,7 @@
   "agreementChange": {
     "title": "Change terms",
     "crumbs": "Breadcrumb",
-    "back": "Back to the agreement",
+    "back": "Back to the payment plan",
     "aChild": "A child",
     "ended": "This agreement has ended, so its terms can't change. Start a new agreement for these children instead.",
     "versions": "Version {{from}} → Version {{to}}",

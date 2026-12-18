@@ -154,7 +154,7 @@ const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accou
   ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Settings']],
   // The teacher's Classes become Classrooms (S7-10).
   ['Teacher', ['Today', /^Class(es|rooms)$/, 'Students', 'Calendar', 'Settings']],
-  ['Accountant', ['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings']],
+  ['Accountant', ['Today', 'Payments', 'Invoices', 'Student accounts', 'Payment plans', 'Fee structures', 'Calendar', 'Settings']],
 ]
 
 const rail = (page: Page) => page.locator('aside[data-shell-sidebar][data-folded]')

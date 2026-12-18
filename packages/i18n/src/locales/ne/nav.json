@@ -104,7 +104,7 @@
     "school-overview": "विद्यालय प्रोफाइल",
     "academics-setup": "विद्यालय सेटअप",
     "school-attendance": "हाजिरी नीति",
-    "agreements": "सम्झौताहरू"
+    "agreements": "भुक्तानी योजना"
   },
   "group": {
     "main": "मुख्य",
@@ -139,7 +139,7 @@
   "breadcrumb": {
     "setup": "सेटअप",
     "details": "विवरण",
-    "agreements": "सम्झौताहरू",
+    "agreements": "भुक्तानी योजना",
     "credit-notes": "क्रेडिट नोटहरू",
     "discount-rules": "छुट नियमहरू",
     "change": "सर्त बदल्नुहोस्",
@@ -254,7 +254,7 @@
     "staff": "कर्मचारी",
     "leave": "बिदा",
     "attendance": "हाजिरी",
-    "agreements": "सम्झौताहरू",
+    "agreements": "भुक्तानी योजना",
     "fees": "शुल्क",
     "grades": "नतिजा",
     "schedule": "तालिका",

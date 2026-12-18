@@ -104,7 +104,7 @@
     "school-overview": "School profile",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
-    "agreements": "Agreements"
+    "agreements": "Payment plans"
   },
   "group": {
     "main": "MAIN",
@@ -139,7 +139,7 @@
   "breadcrumb": {
     "setup": "Setup",
     "details": "Details",
-    "agreements": "Agreements",
+    "agreements": "Payment plans",
     "credit-notes": "Credit notes",
     "discount-rules": "Discount rules",
     "change": "Change terms",
@@ -254,7 +254,7 @@
     "staff": "Staff",
     "leave": "Leave",
     "attendance": "Attendance",
-    "agreements": "Agreements",
+    "agreements": "Payment plans",
     "fees": "Fees",
     "grades": "Grades",
     "schedule": "Schedule",

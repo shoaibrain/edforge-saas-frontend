@@ -137,6 +137,14 @@ export default function RepeatsPage() {
     ) : state === 'filtered' ? (
       <EmptyState className="rounded-2xl bg-background-secondary" title={k('filtered')} action={<Button variant="outline" size="sm" onClick={url.clear}>{k('clear')}</Button>} />
     ) : undefined
+  const yearChip = (
+    <YearChip
+      years={yearOptions(years)}
+      value={year?.yearId ?? ''}
+      onChange={setYear}
+      labels={{ label: k('band.year.label'), current: k('band.year.current'), closed: k('band.year.closed'), change: (y, state) => k('band.year.change', { year: y, state }) }}
+    />
+  )
   const held = review.held.paid + review.held.otherFees + review.held.approver
   const summary = [
     k('line.students', { count: review.students, year: yearLabel }),
@@ -178,18 +186,14 @@ export default function RepeatsPage() {
         title={k('title')}
         description={ready ? <SummaryLine parts={summary} /> : undefined}
         descriptionBelow
-        summary={ready ? <p className="m-0 text-sm text-[rgb(var(--text-secondary))]"><SummaryLine parts={summary} /></p> : undefined}
-        primary={canCancel && ready && review.cancellable.length > 0 ? { label: k('band.cancelAll', { count: review.cancellable.length }), onClick: () => openCancel(review.cancellable) } : undefined}
-        menu={
-          years.length > 0 ? (
-            <YearChip
-              years={yearOptions(years)}
-              value={year?.yearId ?? ''}
-              onChange={setYear}
-              labels={{ label: k('band.year.label'), current: k('band.year.current'), closed: k('band.year.closed'), change: (y, state) => k('band.year.change', { year: y, state }) }}
-            />
-          ) : undefined
+        summary={
+          <div className="flex flex-col items-start gap-2">
+            {years.length > 0 && yearChip}
+            {ready && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]"><SummaryLine parts={summary} /></p>}
+          </div>
         }
+        primary={canCancel && ready && review.cancellable.length > 0 ? { label: k('band.cancelAll', { count: review.cancellable.length }), onClick: () => openCancel(review.cancellable) } : undefined}
+        menu={years.length > 0 ? <div className="hidden md:block">{yearChip}</div> : undefined}
       />
       {search.studentId && (
         <InlineAlert variant="info">

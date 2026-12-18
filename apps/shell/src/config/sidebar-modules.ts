@@ -516,7 +516,7 @@ const financeModule: ModuleConfig = {
         { id: 'invoices', label: 'Invoices', icon: CreditCard, href: '/finance/invoices', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'student-accounts', label: 'Student accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'payments', label: 'Payments', icon: Wallet, href: '/finance/payments', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
-        { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'agreements', label: 'Payment plans', icon: FileSignature, href: '/finance/agreements', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
     {
