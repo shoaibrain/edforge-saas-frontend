@@ -60,7 +60,7 @@ vi.mock('@edforge/finance-services', async () => ({
   paymentKeys: { all: ['payments'] },
   useExportFinanceAudit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
-vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof UiModule>()), useIsPhone: () => h.phone, useIsPhonePortrait: () => h.phone }))
+vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof UiModule>()), useIsPhone: () => h.phone }))
 vi.mock('@edforge/abac', async (original) => ({
   ...(await original<object>()),
   usePermission: (action: string) => action !== 'manage' || h.manages,
@@ -246,9 +246,10 @@ describe('Finance overview (F-3)', () => {
 
   const pay = (id: string, paidBy: string, amount: number, gateway = 'cash', extra: Partial<Payment> = {}) =>
     ({ id, paidBy, amount, gateway, status: 'completed', paidAt: '2026-11-22', createdAt: '2026-11-22T04:00:00Z', refunds: [], ...extra }) as unknown as Payment
-  const asAccountant = () => {
+  // The Cognito sub and the services' user id differ for anyone who moved user pool; paidBy carries the services' id.
+  const asAccountant = (who: { id: string; serviceUserId?: string } = { id: 'sub-new-pool', serviceUserId: 'me' }) => {
     h.accountant = true
-    const user = { id: 'me', schoolRoles: [] } as unknown as NonNullable<React.ContextType<typeof ABACContext>>['user']
+    const user = { ...who, schoolRoles: [] } as unknown as NonNullable<React.ContextType<typeof ABACContext>>['user']
     return render(
       <ABACContext.Provider value={{ user, activeSchoolId: 's' } as React.ContextType<typeof ABACContext>}>
         <Overview />
@@ -270,6 +271,15 @@ describe('Finance overview (F-3)', () => {
     expect(within(drawer).getByRole('link', { name: 'overviewPage.home.drawer.see' })).toHaveAttribute('href', '/finance/payments?view=today')
     expect(text(drawer)).not.toContain('drawer.short')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('overviewPage.home.titleAccountant')
+  })
+
+  it("matches the payments the accountant took by the services' user id, never by the Cognito sub", () => {
+    h.own = ok({ rows: [pay('a', 'me', 1000), pay('b', 'sub-new-pool', 4000)], short: false })
+    asAccountant()
+    const drawer = region('overviewPage.home.drawer.mine')
+    expect(text(drawer)).toMatch(/NPR\s?1,000/)
+    expect(text(drawer)).not.toMatch(/4,000|5,000/)
+    expect(text(drawer)).toContain('drawer.count:{"count":1}')
   })
 
   it("says the accountant's drawer was counted from their latest payments when the day is longer than it read", () => {

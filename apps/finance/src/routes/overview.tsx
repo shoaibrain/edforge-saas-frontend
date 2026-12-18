@@ -12,7 +12,7 @@
  * right. A phone stacks them in the order the accountant works: the lead,
  * the sentence, the jobs, the drawer, then the calls. An accountant upright
  * on a phone never lands here: their Today is their overview
- * (`uprightPhoneRedirect`). The reads are `useFinanceOverview`'s. The
+ * (`phoneRedirect`). The reads are `useFinanceOverview`'s. The
  * finance audit export spans every page, so it stays in this page's head
  * until Reports takes it.
  */
