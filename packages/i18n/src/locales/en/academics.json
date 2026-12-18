@@ -45,8 +45,7 @@
   "error": {
     "failedToLoad": "Failed to Load Profile",
     "failedToLoadDescription": "We couldn't load this student's profile. Please try again.",
-    "retry": "Try again",
-    "noPermission": "You don't have permission to view this student's profile. This student may not be in your assigned sections."
+    "retry": "Try again"
   },
   "status": {
     "active": "Active",
@@ -7331,5 +7330,12 @@
     "week": "This week",
     "older": "Earlier",
     "never": "Hasn't opened EdForge yet"
+  },
+  "noAccess": {
+    "editExam": "You can't edit this exam",
+    "planExams": "You can't plan exams",
+    "addExam": "You can't add exams",
+    "studentProfile": "You can't open this student's profile",
+    "studentProfileWho": "This student may not be in your classes. Your school admin can give you access."
   }
 }

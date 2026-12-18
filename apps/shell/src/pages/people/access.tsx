@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, LayoutGrid, List, Search, ShieldX, UserCog, UserPlus, UserX } from 'lucide-react'
+import { Download, LayoutGrid, List, Search, UserCog, UserPlus, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
@@ -26,6 +26,7 @@ import {
   IconButton,
   InlineAlert,
   MobilePageFrame,
+  NoAccess,
   PageHeader,
   PageShell,
   ListToolbar,
@@ -244,7 +245,7 @@ export default function PeopleSettingsPage() {
   if (!isTenantAdmin) {
     return (
       <PageShell as="div" variant="settings">
-        <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('usersAccess.denied.title')} description={t('usersAccess.denied.body')} />
+        <NoAccess title={t('usersAccess.denied.title')} who={t('usersAccess.denied.body')} />
       </PageShell>
     )
   }

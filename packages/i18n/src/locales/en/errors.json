@@ -7,10 +7,12 @@
     "description": "The page you're looking for doesn't exist or has been moved."
   },
   "accessDenied": {
-    "title": "Access Denied",
-    "description": "You don't have permission to view this page. If you believe this is an error, please contact your school administrator.",
-    "goMyPortal": "Go to My Portal",
-    "goFamilyPortal": "Go to Family Portal"
+    "academics": "You can't open Academics",
+    "finance": "You can't open Finance",
+    "people": "You can't open People",
+    "who": "Your school admin can give you access.",
+    "backMyPortal": "Back to my portal",
+    "backFamilyPortal": "Back to the family portal"
   },
   "network": "Network error. Please check your connection.",
   "timeout": "Request timed out. Please try again.",
@@ -34,7 +36,7 @@
   },
   "profileLoad": {
     "title": "Couldn't load your account",
-    "description": "We couldn't load your school roles, so we can't tell yet whether this page is yours to see. Check your connection and try again.",
+    "description": "Your school roles didn't load, so it isn't clear yet whether this page is yours to see. Check the connection and try again.",
     "retry": "Try again"
   }
 }

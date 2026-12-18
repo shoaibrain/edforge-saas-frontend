@@ -1,0 +1,53 @@
+/**
+ * An empty list keeps its real shape across the width (P-9, L-6): its column
+ * heads and three faint rows, with the empty block inside. On a phone only
+ * the block shows.
+ */
+import type { ReactNode } from 'react'
+import { cn } from '../../utils'
+
+export interface EmptyListShapeProps {
+  /** The list's column heads, already translated; the first is the wide one. */
+  columns: string[]
+  /** Accessible name of the region ("Nothing here yet"). */
+  label: string
+  /** The EmptyState (size="inline"). */
+  children: ReactNode
+  className?: string
+}
+
+const FAINT = ['62%', '48%', '55%']
+
+export function EmptyListShape({ columns, label, children, className }: EmptyListShapeProps) {
+  const template = { gridTemplateColumns: `minmax(0,2fr) ${columns.slice(1).map(() => 'minmax(0,1fr)').join(' ')}` }
+  return (
+    <section
+      aria-label={label}
+      data-surface=""
+      className={cn(
+        'overflow-hidden rounded-[var(--radius-lg)] pb-2 sm:bg-[rgb(var(--background-secondary))] sm:shadow-[var(--shadow-raised)]',
+        className,
+      )}
+    >
+      <div
+        className="hidden min-h-11 items-center gap-4 border-b-[0.5px] border-[rgb(var(--separator))] px-5 text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))] sm:grid"
+        style={template}
+      >
+        {columns.map((c) => (
+          <span key={c}>{c}</span>
+        ))}
+      </div>
+      <div aria-hidden="true" className="hidden sm:block">
+        {FAINT.map((w) => (
+          <div key={w} className="grid min-h-13 items-center gap-4 border-b-[0.5px] border-[rgb(var(--separator))] px-5" style={template}>
+            <i className="block h-2.5 rounded-[5px] bg-[rgb(var(--background-tertiary))]" style={{ width: w }} />
+            {columns.slice(1).map((c) => (
+              <i key={c} className="block h-2.5 w-[56%] rounded-[5px] bg-[rgb(var(--background-tertiary))]" />
+            ))}
+          </div>
+        ))}
+      </div>
+      {children}
+    </section>
+  )
+}

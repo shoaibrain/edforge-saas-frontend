@@ -26,12 +26,12 @@ import {
   IdCard,
   FolderOpen,
 } from 'lucide-react'
-import { Button, MobilePageFrame, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
+import { Button, MobilePageFrame, NoAccess, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useCurrentAcademicYear, useDeleteStudent, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { canReEnroll, statusGroup } from '../../lib/school/students'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { NotFound, PermissionDenied } from '../../components/common'
+import { NotFound } from '../../components/common'
 import {
   ProfileHeader,
   ProfileHeaderSkeleton,
@@ -238,12 +238,7 @@ export function StudentProfilePage() {
     }
     if (status === 403) {
       return (
-        <PermissionDenied
-          resource="student profile"
-          action="view"
-          message={t('error.noPermission')}
-          showBackButton
-        />
+        <NoAccess title={t('noAccess.studentProfile')} who={t('noAccess.studentProfileWho')} />
       )
     }
     return <ProfileErrorState onRetry={() => refetch()} />

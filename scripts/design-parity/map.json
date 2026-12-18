@@ -964,6 +964,272 @@
         "ipad",
         "desktop"
       ]
+    },
+    "dev-states-students-empty-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=empty&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-empty-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=empty&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "empty",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-loading-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=loading&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-loading-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=loading&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "loading",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-error-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=error&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-error-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=error&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-no-access-en": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=no-access&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "no-access",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-students-no-access-ne": {
+      "status": "partial",
+      "design": "screens/academics/students/list.html",
+      "route": "/dev/states?screen=students&state=no-access&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "no-access",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-payments-empty-en": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=empty&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-payments-empty-ne": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=empty&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "empty",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-payments-loading-en": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=loading&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-payments-loading-ne": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=loading&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "loading",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-payments-error-en": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=error&bare&lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
+    },
+    "dev-states-payments-error-ne": {
+      "status": "partial",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/dev/states?screen=payments&state=error&bare&lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "error",
+      "size": "few",
+      "note": "FS-11 states fixture (dev only): the state block drawn alone, without the screen's toolbar data"
     }
   }
 }

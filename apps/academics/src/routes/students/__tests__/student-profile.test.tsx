@@ -54,7 +54,7 @@ vi.mock('../../../components/students/EditStudentModal', () => ({ EditStudentMod
 vi.mock('../../../components/students/profile/AddToSectionModal', () => ({ AddToSectionModal: () => null }))
 vi.mock('../../../components/students/profile/AddGuardianModal', () => ({ AddGuardianModal: () => null }))
 vi.mock('../../../components/students/profile/EditGuardianModal', () => ({ EditGuardianModal: () => null }))
-vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div>, PermissionDenied: () => <div>denied</div> }))
+vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div> }))
 vi.mock('../../../components/school/students/ReEnrollDialog', () => ({
   ReEnrollStudentDialog: ({ student: s, schoolId }: { student: { studentId: string }; schoolId: string }) => <div role="dialog" aria-label="Re-enroll">{`${s.studentId} ${schoolId}`}</div>,
 }))

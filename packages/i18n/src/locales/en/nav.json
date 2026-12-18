@@ -324,11 +324,7 @@
   "routeError": {
     "updating": "EdForge was updated. Loading the new version…",
     "newVersion": "A new version of EdForge is ready",
-    "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost.",
-    "reload": "Reload",
-    "failed": "This page didn't open",
-    "failedBody": "Reload to try again, or go to Today.",
-    "today": "Go to Today"
+    "newVersionBody": "This tab was opened before the update. Reload to continue; nothing you saved is lost."
   },
   "requestRef": {
     "label": "Ref: {{id}}",
