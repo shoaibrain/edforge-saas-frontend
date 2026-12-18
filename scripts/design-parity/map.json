@@ -6,8 +6,8 @@
       844
     ],
     "ipad": [
-      820,
-      1180
+      1180,
+      820
     ],
     "desktop": [
       1440,
@@ -1029,7 +1029,8 @@
       "task": "P5",
       "route": "/people/",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/' -> routes/overview.tsx Overview -> StaffRoomBand, WhoIsInPanel (not on phone), WeekLeavePanel, TeamsPanel, PeopleSetUp (components/overview/StaffRoom.tsx)",
-      "note": "Live page today; restyled in P5. Cover names wait on A5."
+      "note": "Live page today; restyled in P5. Cover names wait on A5.",
+      "school": "review"
     },
     "people-staff-staff-directory": {
       "status": "not built yet",
@@ -1041,8 +1042,33 @@
       ],
       "task": "P3",
       "route": "/people/staff",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx: phone -> routes/phone/PhoneStaff.tsx; else DesktopStaff -> StaffBand, StaffList, StaffQuickLook, GiveLoginDialog",
-      "note": "Live page today; P3 moves it to the FS-13 table and deletes PhoneStaff and StaffBand. Last seen and on-now strip are P3b (needs presence, A3)."
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx Staff -> DataTable(staffSheet) beside StaffQuickLook, WhoIsOn strip above (components/staff-list/)",
+      "note": "P3 built (#1378): shared DataTable, quick look beside, presence for everyone (R-64). Left out for want of data: hour bars and Busiest at (no hourly presence history), Import (no staff import endpoint), Works without a login, class teacher of. Offline and big wait on a harness way to go offline and a 160-person school.",
+      "captures": {
+        "default": "people-staff-staff-directory--default",
+        "empty": "people-staff-staff-directory--empty",
+        "loading": "people-staff-staff-directory--loading",
+        "error": "people-staff-staff-directory--error",
+        "offline": "people-staff-staff-directory--offline",
+        "big": "people-staff-staff-directory--big"
+      },
+      "scenarios": {
+        "default": "people-staff-staff-directory:default",
+        "empty": "people-staff-staff-directory:empty",
+        "loading": "people-staff-staff-directory:loading",
+        "error": "people-staff-staff-directory:error",
+        "offline": "people-staff-staff-directory:offline",
+        "big": "people-staff-staff-directory:big"
+      },
+      "coverage": [
+        "default",
+        "empty",
+        "loading",
+        "error",
+        "offline",
+        "big"
+      ],
+      "school": "review"
     },
     "people-staff-staff-profile": {
       "status": "not built yet",
@@ -1055,7 +1081,8 @@
       "task": "P4",
       "route": "/people/staff/$staffId",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/$staffId' -> routes/staff/detail.tsx: phone -> tab overview PhonePerson, access PhoneSignIn, else PhonePersonRecord; desktop -> ProfileSummary + LeaveManagement + CredentialsSection by tab",
-      "note": "Live page today; P4 folds the phone forks into one component."
+      "note": "Live page today; P4 folds the phone forks into one component.",
+      "school": "review"
     },
     "people-staff-add-staff": {
       "status": "not built yet",
@@ -1068,7 +1095,8 @@
       "task": "P9",
       "route": "/people/staff/new",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/new' -> routes/staff/new.tsx -> components/add-staff/StaffFormPage.tsx (mode create); edit: '/staff/$staffId/edit' -> routes/staff/edit.tsx -> StaffFormPage (mode edit)",
-      "note": "Live page today; P9 adds the guided steps and the ID card (SchoolPaper)."
+      "note": "Live page today; P9 adds the guided steps and the ID card (SchoolPaper).",
+      "school": "review"
     },
     "people-staff-give-login": {
       "status": "not built yet",
@@ -1081,7 +1109,8 @@
       "task": "P10",
       "route": "/people/staff",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx GiveLoginDialog (components/staff) opened from routes/staff.tsx (row action), routes/staff/detail.tsx, StaffFormPage (edit), phone PhoneStaff, PhonePerson, PhoneSignIn",
-      "note": "A dialog today with five openers; P10 makes it one panel (sheet on phone). Needs the panel open before capture."
+      "note": "A dialog today with five openers; P10 makes it one panel (sheet on phone). Needs the panel open before capture.",
+      "school": "review"
     },
     "people-leave-leave-board": {
       "status": "not built yet",
@@ -1094,7 +1123,8 @@
       "task": "P6",
       "route": "/people/leave",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx: phone -> PhoneLeave (or PhoneRecordLeave when ?rec); else DesktopLeave -> DayStrip, LeaveList, LeaveQuickLook / RecordLeave panel",
-      "note": "Live page today; P6 makes the month board with BS dates and closed days."
+      "note": "Live page today; P6 makes the month board with BS dates and closed days.",
+      "school": "review"
     },
     "people-leave-decide-leave": {
       "status": "not built yet",
@@ -1107,7 +1137,8 @@
       "task": "P6",
       "route": "/people/leave?sel=<leaveId>",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?sel -> desktop LeaveQuickLook actions; phone PhoneLeave -> routes/phone/LeaveDecisionSheet.tsx (also from PhonePersonRecord)",
-      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2."
+      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2.",
+      "school": "review"
     },
     "people-leave-record-leave": {
       "status": "not built yet",
@@ -1120,7 +1151,8 @@
       "task": "P7",
       "route": "/people/leave?rec=1",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?rec -> desktop RecordLeave (components/leave, admins only); phone PhoneRecordLeave; profile LeaveManagement -> CreateLeaveModal",
-      "note": "Three copies today; P7 keeps components/leave/RecordLeave.tsx and deletes the other two."
+      "note": "Three copies today; P7 keeps components/leave/RecordLeave.tsx and deletes the other two.",
+      "school": "review"
     },
     "people-leave-my-leave": {
       "status": "not built yet",
@@ -1157,7 +1189,8 @@
       "task": "P11",
       "route": "/people/attendance?mode=mark",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop mode=mark -> DesktopAttendance; phone -> PhoneAttendance",
-      "note": "Live page today, only while the school has staff attendance on; P11 replaces the P/L/A letters with faces and a tray (FS-16)."
+      "note": "Live page today, only while the school has staff attendance on; P11 replaces the P/L/A letters with faces and a tray (FS-16).",
+      "school": "review"
     },
     "people-attendance-attendance-month": {
       "status": "not built yet",
@@ -1170,7 +1203,8 @@
       "task": "P12",
       "route": "/people/attendance",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/attendance' -> routes/attendance.tsx: desktop (no mode) -> PortraitAttendance frame=desktop; phone portrait -> PortraitAttendance (lib/people/month.ts)",
-      "note": "Partly there today; P12 puts the month strips on the FS-13 grid."
+      "note": "Partly there today; P12 puts the month strips on the FS-13 grid.",
+      "school": "review"
     },
     "people-residence-residence-overview": {
       "status": "not built yet",
@@ -1280,7 +1314,8 @@
       "task": "P17d",
       "trace": "No route yet. P1 names it /student-portal/room: a child of the /student-portal route in apps/shell/src/router.tsx, in the student portal (this student), rendering a component the People package exports.",
       "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route.",
-      "route": "/student-portal/room"
+      "route": "/student-portal/room",
+      "school": "review"
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -1389,7 +1424,8 @@
       "task": "P21",
       "trace": "No route yet. P1 names it /parent-portal/bus: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
       "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking).",
-      "route": "/parent-portal/bus"
+      "route": "/parent-portal/bus",
+      "school": "review"
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -2068,7 +2104,8 @@
       "state": "empty",
       "size": "few",
       "note": "The review school on 1 Poush: no payment taken today; earlier payments this month exist, as in the design.",
-      "school": "review"
+      "school": "review",
+      "expect": "The counter is open"
     },
     "academics-classes-list--no-access": {
       "status": "mapped",
@@ -2410,6 +2447,320 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "people-staff-staff-directory--default": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the leader view (admin). Run with --personas for the other manifest personas.",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
+    },
+    "people-staff-staff-directory--empty": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "expect": "No staff added yet",
+      "school": "review"
+    },
+    "people-staff-staff-directory--loading": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "expect": "People|Staff|Person",
+      "score": false,
+      "school": "review"
+    },
+    "people-staff-staff-directory--error": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "expect": "load the staff list",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the principal view (D-19, R-64).",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
+    },
+    "people-staff-staff-directory--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the vp view (D-19, R-64).",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
+    },
+    "people-staff-staff-directory--as-teacher": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the teacher view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-accountant": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the accountant view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-counselor": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "counselor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the counselor view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-nurse": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "nurse",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the nurse view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-staff": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "staff",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the staff view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-warden": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the warden view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--as-driver": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "driver",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "note": "P3: the driver view (D-19, R-64).",
+      "school": "review"
+    },
+    "people-staff-staff-directory--offline": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "note": "P3: offline.",
+      "school": "review"
+    },
+    "people-staff-staff-directory--big": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "note": "P3: big.",
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
     }
   }
 }

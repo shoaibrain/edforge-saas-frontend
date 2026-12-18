@@ -13,14 +13,15 @@
 import type { Page } from '@playwright/test'
 import { getResponse, type RequestHandler } from 'msw'
 
-export async function serveHandlers(page: Page, handlers: readonly RequestHandler[], opts: { skip?: (url: URL) => boolean } = {}): Promise<void> {
+export async function serveHandlers(page: Page, handlers: readonly RequestHandler[], opts: { skip?: (url: URL) => boolean; rewrite?: (url: URL) => URL } = {}): Promise<void> {
   const list = [...handlers]
   await page.route('**/api/**', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
     if (opts.skip?.(url)) return route.fallback()
+    const asked = opts.rewrite ? opts.rewrite(url) : url
     const body = req.method() === 'GET' || req.method() === 'HEAD' ? undefined : (req.postDataBuffer() ?? undefined)
-    const request = new Request(url, { method: req.method(), headers: await req.allHeaders(), body })
+    const request = new Request(asked, { method: req.method(), headers: await req.allHeaders(), body })
     const res = await getResponse(list, request, { baseUrl: url.origin })
     if (!res) return route.fallback()
     const headers: Record<string, string> = {}

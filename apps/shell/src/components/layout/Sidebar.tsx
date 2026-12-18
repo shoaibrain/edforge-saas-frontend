@@ -14,8 +14,8 @@
  * 48px targets with their names as tooltips; the counts stay. Students and
  * parents keep their portal's places under Home.
  */
-import { Fragment, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Fragment, type ComponentProps, type ReactNode } from 'react'
+import { useLinkProps } from '@tanstack/react-router'
 import { Home } from 'lucide-react'
 import { Avatar, PlaceGlyph, Tooltip, hasPlaceGlyph } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -47,23 +47,31 @@ function Named({ folded, label, children }: { folded: boolean; label: string; ch
   )
 }
 
+/**
+ * A sidebar link whose selection is the sidebar's own (useShellNav). The router's Link marks any link to the
+ * current URL aria-current="page", so a module's place and its Overview (both /academics) were both drawn
+ * selected; here only `on` says which row is the page.
+ */
+function SideLink({ to, on, ...rest }: Omit<ComponentProps<'a'>, 'href'> & { to: string; on: boolean }) {
+  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps({ to }) as ComponentProps<'a'> & { 'data-status'?: string }
+  return <a {...link} {...rest} aria-current={on ? 'page' : undefined} />
+}
+
 function Place({ item, on, open, badge, folded }: { item: NavItem; on: boolean; open?: boolean; badge?: number; folded: boolean }) {
   const labelOf = useNavItemLabel()
   const words = useBadgeWords()
   const label = labelOf(item)
   return (
     <Named folded={folded} label={label}>
-      <Link
+      <SideLink
         to={item.href ?? '#'}
+        on={on}
         className="sb"
         aria-label={badge ? words.label(label, badge) : folded ? label : undefined}
-        aria-current={on ? 'page' : undefined}
-        // The sidebar picks its lit place itself (useShellNav); exact keeps the router from marking a parent too.
-        activeOptions={{ exact: true }}
         data-expanded={open || undefined}
         data-sidebar-item={item.id}
       >
-        <PlaceIcon item={item} on={on || !!open} />
+        <PlaceIcon item={item} on={on} />
         <span className="sb-l">{label}</span>
         {badge ? ' ' : null}
         {badge ? (
@@ -71,7 +79,7 @@ function Place({ item, on, open, badge, folded }: { item: NavItem; on: boolean; 
             {words.figure(badge)}
           </span>
         ) : null}
-      </Link>
+      </SideLink>
     </Named>
   )
 }
@@ -86,13 +94,12 @@ function Pages({ groups, activeId, badges }: { groups: NavItemGroup[]; activeId:
         const label = labelOf(item)
         const badge = badges.get(item.id)
         return (
-          <Link
+          <SideLink
             key={item.id}
             to={item.href ?? '#'}
+            on={item.id === activeId}
             className="sb sub2"
             aria-label={badge ? words.label(label, badge) : undefined}
-            aria-current={item.id === activeId ? 'page' : undefined}
-            activeOptions={{ exact: true }}
             data-sidebar-item={item.id}
           >
             <span className="sb-l">{label}</span>
@@ -102,7 +109,7 @@ function Pages({ groups, activeId, badges }: { groups: NavItemGroup[]; activeId:
                 {words.figure(badge)}
               </span>
             ) : null}
-          </Link>
+          </SideLink>
         )
       })}
     </div>

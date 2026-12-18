@@ -118,9 +118,9 @@ export function PresenceLabelCell({
 
   const text = res.key ? t(`usersAccess.presence.${res.key}`, res.values) : (res.text ?? t('usersAccess.presence.never'))
   return (
-    <span title={tooltip} className={cn('inline-flex items-center gap-1.5 text-sm', res.isOnline ? 'font-medium text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
+    <span title={tooltip} className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 text-sm', res.isOnline ? 'font-medium text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
       {res.isOnline && <i className="block h-2 w-2 shrink-0 rounded-full bg-[rgb(var(--state-success-border))]" aria-hidden="true" />}
-      <span>{text}</span>
+      <span className="min-w-0 truncate">{text}</span>
     </span>
   )
 }

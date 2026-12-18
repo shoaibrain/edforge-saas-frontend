@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { reviewScenario } from '../../e2e/fixtures/review-school'
 
 const MAP = JSON.parse(readFileSync(fileURLToPath(new URL('./map.json', import.meta.url)), 'utf8')) as {
-  screens: Record<string, { status: string; school?: string; scenario?: string; scenarios?: Record<string, string>; state?: string }>
+  screens: Record<string, { status: string; school?: string; scenario?: string; scenarios?: Record<string, string>; state?: string; score?: boolean }>
 }
 
 describe('design-parity scenarios', () => {
@@ -28,5 +28,9 @@ describe('design-parity scenarios', () => {
         expect(name).toBe(`${id}:${state}`)
       }
     }
+  })
+
+  it('leaves only loading states unscored', () => {
+    for (const [id, e] of Object.entries(MAP.screens)) if (e.score === false) expect(e.state, `${id} is unscored`).toBe('loading')
   })
 })
