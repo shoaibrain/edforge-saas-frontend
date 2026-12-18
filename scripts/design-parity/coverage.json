@@ -7,10 +7,10 @@
     "manifest.finance.json"
   ],
   "screens": 92,
-  "built": 0,
+  "built": 1,
   "partlyBuilt": 12,
   "states": 631,
-  "builtStates": 22,
+  "builtStates": 27,
   "rows": [
     {
       "id": "shell-today-today",
@@ -2940,47 +2940,47 @@
       "task": "P4",
       "route": "/people/staff/$staffId",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-profile:default",
-          "scenario": null,
+          "scenario": "people-staff-staff-profile:default",
           "expectedCapture": "people-staff-staff-profile--default",
-          "capture": null
+          "capture": "people-staff-staff-profile--default"
         },
         {
           "state": "left",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-profile:left",
-          "scenario": null,
+          "scenario": "people-staff-staff-profile:left",
           "expectedCapture": "people-staff-staff-profile--left",
-          "capture": null
+          "capture": "people-staff-staff-profile--left"
         },
         {
           "state": "loading",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-profile:loading",
-          "scenario": null,
+          "scenario": "people-staff-staff-profile:loading",
           "expectedCapture": "people-staff-staff-profile--loading",
-          "capture": null
+          "capture": "people-staff-staff-profile--loading"
         },
         {
           "state": "error",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-profile:error",
-          "scenario": null,
+          "scenario": "people-staff-staff-profile:error",
           "expectedCapture": "people-staff-staff-profile--error",
-          "capture": null
+          "capture": "people-staff-staff-profile--error"
         },
         {
           "state": "offline",
-          "built": false,
+          "built": true,
           "expectedScenario": "people-staff-staff-profile:offline",
-          "scenario": null,
+          "scenario": "people-staff-staff-profile:offline",
           "expectedCapture": "people-staff-staff-profile--offline",
-          "capture": null
+          "capture": "people-staff-staff-profile--offline"
         }
       ]
     },

@@ -1079,9 +1079,30 @@
       ],
       "task": "P4",
       "route": "/people/staff/$staffId",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/$staffId' -> routes/staff/detail.tsx: phone -> tab overview PhonePerson, access PhoneSignIn, else PhonePersonRecord; desktop -> ProfileSummary + LeaveManagement + CredentialsSection by tab",
-      "note": "Live page today; P4 folds the phone forks into one component.",
-      "school": "review"
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff/$staffId' -> routes/staff/detail.tsx StaffProfile -> ProfileHead + ProfileOverview / ProfileWork / leave (LeaveManagement) / ProfileRecords / ProfileSignIn (components/profile/)",
+      "note": "P4 built (#1389): one responsive profile, tabs by rights (D-19). Left out for want of data: blood group, Nepali name on the ID card, Print (P9), class teacher of, check-in time.",
+      "school": "review",
+      "captures": {
+        "default": "people-staff-staff-profile--default",
+        "left": "people-staff-staff-profile--left",
+        "loading": "people-staff-staff-profile--loading",
+        "error": "people-staff-staff-profile--error",
+        "offline": "people-staff-staff-profile--offline"
+      },
+      "scenarios": {
+        "default": "people-staff-staff-profile:default",
+        "left": "people-staff-staff-profile:left",
+        "loading": "people-staff-staff-profile:loading",
+        "error": "people-staff-staff-profile:error",
+        "offline": "people-staff-staff-profile:offline"
+      },
+      "coverage": [
+        "default",
+        "left",
+        "loading",
+        "error",
+        "offline"
+      ]
     },
     "people-staff-add-staff": {
       "status": "not built yet",
@@ -2732,6 +2753,216 @@
       "state": "big",
       "note": "P3: big.",
       "school": "review"
+    },
+    "people-staff-staff-profile--default": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: admin default."
+    },
+    "people-staff-staff-profile--left": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "left",
+      "school": "review",
+      "note": "P4: admin left."
+    },
+    "people-staff-staff-profile--loading": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "school": "review",
+      "note": "P4: admin loading.",
+      "score": false
+    },
+    "people-staff-staff-profile--error": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "school": "review",
+      "note": "P4: admin error."
+    },
+    "people-staff-staff-profile--offline": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "school": "review",
+      "note": "P4: admin offline."
+    },
+    "people-staff-staff-profile--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: principal default."
+    },
+    "people-staff-staff-profile--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: vp default."
+    },
+    "people-staff-staff-profile--as-teacher": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: teacher default."
+    },
+    "people-staff-staff-profile--as-accountant": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: accountant default."
+    },
+    "people-staff-staff-profile--as-counselor": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "counselor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: counselor default."
+    },
+    "people-staff-staff-profile--as-warden": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-profile.html",
+      "route": "/people/staff/00000001-0000-4000-8000-000000000003",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review",
+      "note": "P4: warden default."
     }
   }
 }
