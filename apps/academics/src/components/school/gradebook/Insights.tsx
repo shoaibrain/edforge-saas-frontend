@@ -10,7 +10,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Info } from 'lucide-react'
-import { cn } from '@edforge/ui'
+import { cn, Avatar } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { gradesLabel, type ClassroomRow } from '../../../lib/school/classrooms'
@@ -18,7 +18,6 @@ import { buildInsights, type InsightsBook, type InsightsPolicy } from '../../../
 import { letterFor } from '../../../lib/school/policy'
 import { PulseBand, PulseSection } from '@edforge/ui'
 import { LetterColumns, PercentBars, ScatterPlot } from '../Charts'
-import { UserAvatar } from '../../common/UserAvatar'
 import { useStudentRates } from './useStudentRates'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -261,7 +260,7 @@ function StudentList({ t, items }: { t: Translate; items: { id: string; name: st
     <ul className="flex flex-col gap-2.5">
       {items.map((s) => (
         <li key={s.id} className="flex items-center gap-3 text-sm">
-          <UserAvatar userId={s.id.split(':').pop() ?? s.id} userName={s.name} size="sm" />
+          <Avatar personKind="student" personId={s.id.split(':').pop() ?? s.id} name={s.name} size="xs" />
           <span className="min-w-0 flex-1">
             <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</b>
             <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{s.line}</span>

@@ -209,6 +209,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
   // 60 s: a fresh dev server compiles a route on its first request.
   await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
+  await settleModule(page)
   await settle(page, s.expect)
   await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined)
   // Let entrance motion finish so the picture is the settled page (as e2e/screens does),
@@ -225,6 +226,25 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await settle(page)
   await page.waitForTimeout(300)
   return undefined
+}
+
+/**
+ * Wait out the module loader (`role=status` quiet line) until the page is drawn.
+ * The dev server compiles Academics, People and Finance lazily on first use,
+ * and the chunk that compile hands the page can arrive with a disposed module
+ * ("factory is undefined"), so the page shows the module error. A reload loads
+ * the compiled module; a production bundle never takes this path.
+ */
+async function settleModule(page: Page): Promise<void> {
+  const loader = page.locator('.ef-quiet-load')
+  const failed = page.getByRole('button', { name: 'Reload Page' })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await expect(loader).toHaveCount(0, { timeout: 90_000 })
+    if (!(await failed.isVisible())) return
+    await page.reload()
+    await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 })
+  }
+  await expect(failed, 'the module failed to load twice').toHaveCount(0)
 }
 
 export function slug(...parts: string[]): string {

@@ -2,7 +2,9 @@
  * Your profile's photo (#1628 R4B-6): the uploaded photo, read with the
  * token, or the person's initials; Change photo picks a JPEG, PNG or WebP up
  * to 2 MB, and Remove photo takes it away. Everyone who sees the person's
- * avatar sees the new photo once it is saved.
+ * avatar sees the new photo once it is saved. A student sees Add or Change
+ * photo only where their school allows it at their age (A-1); otherwise the
+ * control is not there at all, while Remove photo stays for a photo they have.
  */
 import { useRef } from 'react'
 import { toast } from 'sonner'
@@ -13,6 +15,7 @@ import { Avatar, Button } from '@edforge/ui'
 import { usersService, type UserResponseDto } from '@/services/users.service'
 import { useApiImage } from '@/hooks/useApiImage'
 import { userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
+import { useOwnPhotoUploadAllowed } from '@/hooks/useOwnPhotoUpload'
 import { PHOTO_TYPES, photoProblem, uploadPhoto } from '@/lib/settings/photo'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
 
@@ -20,6 +23,7 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
+  const canUpload = useOwnPhotoUploadAllowed()
   const photo = useApiImage(profile.photoUrl)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['user', profile.userId] })
 
@@ -56,28 +60,34 @@ export function ProfilePhoto({ profile, name }: { profile: UserResponseDto; name
   return (
     <div className="flex flex-col items-start gap-2">
       <Avatar decorative size="xl" shape="circle" src={photo ?? userAvatarSrc(profile)} name={name} alt="" />
-      <span className="flex flex-wrap gap-1">
-        <Button variant="ghost" size="sm" onClick={() => input.current?.click()} isLoading={upload.isPending} disabled={busy}>
-          {has ? t('account.page.photo.change') : t('account.page.photo.add')}
-        </Button>
-        {has && (
-          <Button variant="ghost" size="sm" className="text-[rgb(var(--state-danger-fg))]" onClick={() => remove.mutate()} isLoading={remove.isPending} disabled={busy}>
-            {t('account.page.photo.remove')}
-          </Button>
-        )}
-      </span>
-      <input
-        ref={input}
-        type="file"
-        accept={PHOTO_TYPES.join(',')}
-        className="sr-only"
-        tabIndex={-1}
-        aria-label={has ? t('account.page.photo.change') : t('account.page.photo.add')}
-        onChange={(e) => {
-          pick(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
+      {(canUpload || has) && (
+        <span className="flex flex-wrap gap-1">
+          {canUpload && (
+            <Button variant="ghost" size="sm" onClick={() => input.current?.click()} isLoading={upload.isPending} disabled={busy}>
+              {has ? t('account.page.photo.change') : t('account.page.photo.add')}
+            </Button>
+          )}
+          {has && (
+            <Button variant="ghost" size="sm" className="text-[rgb(var(--state-danger-fg))]" onClick={() => remove.mutate()} isLoading={remove.isPending} disabled={busy}>
+              {t('account.page.photo.remove')}
+            </Button>
+          )}
+        </span>
+      )}
+      {canUpload && (
+        <input
+          ref={input}
+          type="file"
+          accept={PHOTO_TYPES.join(',')}
+          className="sr-only"
+          tabIndex={-1}
+          aria-label={has ? t('account.page.photo.change') : t('account.page.photo.add')}
+          onChange={(e) => {
+            pick(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+      )}
     </div>
   )
 }

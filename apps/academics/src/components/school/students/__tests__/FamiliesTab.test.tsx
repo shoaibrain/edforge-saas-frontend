@@ -23,7 +23,6 @@ vi.mock('@edforge/abac', async () => {
   return { useResourcePermissions: () => ({ edit: true }), ABACContext: createContext({ user: { globalRole: 'TenantAdmin' } }) }
 })
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('../../../../hooks/useFamily', async () => ({
