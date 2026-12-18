@@ -15,8 +15,8 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Search, ShieldX } from 'lucide-react'
-import { Button, EmptyState, Flag, InlineAlert, PulseBand, PulseSection, SearchPill, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Search } from 'lucide-react'
+import { Button, EmptyState, NoAccess, Flag, InlineAlert, PulseBand, PulseSection, SearchPill, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { readApiError } from '@edforge/api-client/errors'
 import type { ContactResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -71,7 +71,7 @@ export function GuardiansTab() {
   const { code, status } = readApiError(list.error)
 
   if (list.isError && (STAFF_ONLY.has(code ?? '') || status === 403)) {
-    return <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('school.students.guardians.staffOnly')} description={t('school.students.guardians.staffOnlyBody')} />
+    return <NoAccess title={t('school.students.guardians.staffOnly')} who={t('school.students.guardians.staffOnlyBody')} />
   }
 
   const flags = [

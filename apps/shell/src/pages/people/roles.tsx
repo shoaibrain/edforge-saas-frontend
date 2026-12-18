@@ -14,7 +14,7 @@ import { Link, Navigate } from '@tanstack/react-router'
 import { usePermissionCheck } from '@edforge/abac'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { isRefusal } from '@edforge/api-client'
-import { Button, ErrorState, InlineAlert, LoadingState } from '@edforge/ui'
+import { Button, ErrorState, InlineAlert, LoadingState, NoAccess } from '@edforge/ui'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
 import { useAccountCensus, useRoleMatrix, useUsers } from '@/hooks/useUsers'
@@ -108,9 +108,7 @@ export function RolesContent() {
   const allowed = checkPermission({ action: 'manage', resource: 'settings', schoolId: activeSchoolId ?? undefined })
   if (!allowed) {
     return (
-      <InlineAlert variant="info" title={t('rolesPage.denied.title')}>
-        {t('rolesPage.denied.body')}
-      </InlineAlert>
+      <NoAccess title={t('rolesPage.denied.title')} who={t('rolesPage.denied.body')} />
     )
   }
   const isAdmin = user.globalRole === 'TenantAdmin'
