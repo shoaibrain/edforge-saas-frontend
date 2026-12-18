@@ -1,7 +1,8 @@
 /**
  * The desktop sidebar folds to the icon rail and back (Round 4 C-10): from the
- * header's toggle or ⌘\ / Ctrl+\, remembered across visits, folded by default
- * on the calendar below 1280 px. A tablet always has the rail and no toggle.
+ * top bar's toggle or ⌘\ / Ctrl+\, remembered across visits, folded by default
+ * on the calendar below 1280 px. A tablet with a pointer always has the rail
+ * and no toggle.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
@@ -22,8 +23,12 @@ vi.mock('../SchoolTransitionOverlay', () => ({ SchoolTransitionOverlay: () => nu
 vi.mock('../SignOutGuard', () => ({ SignOutGuard: () => null }))
 vi.mock('../Sidebar', () => ({ Sidebar: () => <aside data-testid="sidebar" /> }))
 vi.mock('../IconRail', () => ({ IconRail: () => <aside data-testid="rail" /> }))
-vi.mock('../Header', () => ({
-  Header: ({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => void } }) =>
+vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => false }))
+vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => null, AccountSheet: () => null }))
+vi.mock('../Dock', () => ({ Dock: () => null }))
+vi.mock('../TopBar', () => ({
+  TopBar: ({ sidebar }: { sidebar?: { collapsed: boolean; onToggle: () => void } }) =>
     sidebar ? (
       <button type="button" onClick={sidebar.onToggle}>
         {sidebar.collapsed ? 'Show sidebar' : 'Hide sidebar'}

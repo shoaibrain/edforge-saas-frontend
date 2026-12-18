@@ -101,6 +101,8 @@ export async function openReact(page: Page, s: Screen, d: Device): Promise<strin
   await mockSchoolAtScale(page, s.role, { today: SCHOOL_DAY, size: s.size === 'many' ? 'large' : 'parity' })
   await freezeSchoolDay(page)
   await page.setViewportSize(viewport(d))
+  // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
+  if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   await page.goto(s.route)
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
   await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)

@@ -32,7 +32,6 @@ import {
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import { cn, focusRing, focusRingInset } from "../../utils";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
-import { useScrolledPast } from "../../hooks/useScrolledPast";
 import type { ListSelection } from "../data-table/list-selection";
 import { ListState } from "../data-table/states";
 import type { ListStateKind } from "../data-table/states-model";
@@ -220,15 +219,12 @@ export function DataTable<Row>({
     action.run(picked, selection.scope);
   };
 
-  // Sticky: the toolbar under the bar, glass once stuck; the heads under the toolbar.
+  // Sticky: the toolbar under the bar (the shell's scroll owner joins it to the bar's glass); the heads under the toolbar.
   const root = useRef<HTMLDivElement>(null);
-  const sentinel = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const [stickTop, setStickTop] = useState(0);
   useLayoutEffect(() => {
     const el = bar.current;
     if (!el) return;
-    setStickTop(parseFloat(getComputedStyle(el).top) || 0);
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
       const h = `${el.offsetHeight}px`;
@@ -241,7 +237,6 @@ export function DataTable<Row>({
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
-  const stuck = useScrolledPast(sentinel, -stickTop - 1, "element");
 
   // The grid is one tab stop: the row in focus, and the rows' own controls are reached with →.
   const body = useRef<HTMLTableSectionElement>(null);
@@ -446,19 +441,14 @@ export function DataTable<Row>({
 
   const toolbar = (
     <>
-      <div ref={sentinel} aria-hidden="true" className="col-span-full h-0" />
       <div
         ref={bar}
-        data-stuck={stuck ? "true" : "false"}
         data-table-toolbar=""
         className={cn(
           "sticky top-[var(--ef-table-top,0px)] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
-          "transition-[background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
           phone
             ? "-mx-4 flex-wrap px-4 py-2 [--ef-table-top:calc(var(--safe-top,0px)+44px)]"
             : "flex-nowrap",
-          stuck && "ef-glass ef-glass-hairline",
-          stuck && !phone && "-mx-3 px-3",
           inFrame && "col-span-full",
         )}
       >

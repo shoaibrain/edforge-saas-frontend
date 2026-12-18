@@ -5,7 +5,7 @@
  * shows its large title; on its side, one trailing action) or a pushed screen
  * (the page draws its own bar and the shell header hides), and whether the tab
  * bar hides. `MobilePageFrame` publishes while it is mounted; the shell's
- * `AppShell` and `PhoneHeader` read the top of the stack. A stack, so a frame
+ * `AppShell` and `TopBar` read the top of the stack. A stack, so a frame
  * nested in another, or the next page's frame mounting before the last one
  * unmounts, hands back the value under it when it goes.
  *
@@ -46,8 +46,23 @@ export interface PhoneChrome {
   primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
-  /** Pushed screens: the lead circle does this instead of going back, in words (a list's selection mode: "Done"). */
+  /** Pushed screens: the dock's lead does this instead of going back, in words (a list's selection mode: "Done"). */
   back?: PhoneChromeAction
+  /**
+   * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
+   * on a phone with no save bar, its one filled button. Absent: the bar shows
+   * `title` and Cancel goes back.
+   */
+  task?: PhoneChromeTask
+}
+
+export interface PhoneChromeTask {
+  /** The task's short name for the bar; defaults to `title`. */
+  title?: string
+  /** Leaves the task (the page asks first when work is unsaved). */
+  onCancel?: () => void
+  /** Phone only: the filled button at the bar's end, when the task has no save bar. */
+  done?: PhoneChromeAction
 }
 
 export interface PhoneChromeHandle {
@@ -82,6 +97,11 @@ function sameAction(a: PhoneChromeAction | undefined, b: PhoneChromeAction | und
   return a.label === b.label && a.icon === b.icon && (a.enabled ?? true) === (b.enabled ?? true)
 }
 
+function sameTask(a: PhoneChromeTask | undefined, b: PhoneChromeTask | undefined): boolean {
+  if (!a || !b) return a === b
+  return a.title === b.title && !a.onCancel === !b.onCancel && sameAction(a.done, b.done)
+}
+
 function same(a: PhoneChrome, b: PhoneChrome): boolean {
   return (
     a.chrome === b.chrome &&
@@ -91,7 +111,8 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
     sameAction(a.secondaryAction, b.secondaryAction) &&
-    sameAction(a.back, b.back)
+    sameAction(a.back, b.back) &&
+    sameTask(a.task, b.task)
   )
 }
 

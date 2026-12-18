@@ -20,9 +20,9 @@ export {
 } from './StatusChoice'
 export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from './AvatarStack'
 export { TodayCard, TodayCardRow, PageDots, type TodayCardProps, type TodayCardAction, type TodayCardRowProps, type PageDotsProps } from './TodayCard'
-export { MobilePageFrame, COMPACT_BAR_THRESHOLD, type MobilePageFrameProps, type MobilePageBack } from './MobilePageFrame'
+export { MobilePageFrame, type MobilePageFrameProps, type MobilePageBack } from './MobilePageFrame'
 export { useAccountBack } from './useAccountBack'
-export { CompactBar, COMPACT_BAR_HEIGHT, type CompactBarProps, type CompactBarBack } from './CompactBar'
+export { TopBar, TOP_BAR_HEIGHT, type TopBarProps, type TopBarBack } from './TopBar'
 export { SearchBar, type SearchBarProps } from './SearchBar'
 export { ListToolbar, ListFilterEmpty, type ListToolbarProps, type ListFilterEmptyProps } from './ListToolbar'
 export {
@@ -67,3 +67,5 @@ export { AreaTile, OverviewTile, StatTile, type AreaTileProps, type OverviewTile
 export { SetupRow, type SetupRowProps } from './SetupRow'
 export { useChartColors } from '../../hooks/useChartColors'
 export { lateSeverity, lateLabel, type LateSeverity, type LateLabelT } from '../../lib/severity'
+export { PlaceGlyph, hasPlaceGlyph, type PlaceGlyphId, type PlaceGlyphProps } from './PlaceGlyph'
+export { TaskBar, type TaskBarProps, type TaskBarDone } from './TaskBar'
