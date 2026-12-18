@@ -24,7 +24,6 @@ import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-ro
 import { ChevronLeft, Search, type LucideIcon } from 'lucide-react'
 import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits } from '@edforge/date-utils'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { returnToAccount } from '@edforge/config/account-sheet'
 import { isSearchAvailable, openSearch, subscribeSearch } from '@edforge/config/search-channel'
@@ -33,6 +32,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
+import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
@@ -140,19 +140,13 @@ interface TabView {
   badge: number
 }
 
-function useBadgeText() {
-  const { i18n } = useTranslation('nav')
-  return useCallback((n: number) => (n > 99 ? `${localDigits(99, i18n.language)}+` : localDigits(n, i18n.language)), [i18n.language])
-}
-
 function PlaceMark({ glyph, icon: Icon, on }: { glyph?: PlaceGlyphId; icon: LucideIcon; on: boolean }) {
   return glyph ? <PlaceGlyph id={glyph} on={on} /> : <Icon aria-hidden="true" strokeWidth={on ? 2.1 : 1.8} />
 }
 
 function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPress: (e: MouseEvent<HTMLAnchorElement>) => void }) {
-  const { t, i18n } = useTranslation('nav')
-  const badgeText = useBadgeText()
-  const label = tab.badge > 0 ? t('dock.needYou', { label: tab.label, n: localDigits(tab.badge, i18n.language), count: tab.badge }) : undefined
+  const words = useBadgeWords()
+  const label = tab.badge > 0 ? words.label(tab.label, tab.badge) : undefined
   return (
     <Link
       to={tab.href}
@@ -174,7 +168,7 @@ function DockTab({ tab, active, onPress }: { tab: TabView; active: boolean; onPr
       </span>
       {tab.badge > 0 && (
         <span aria-hidden="true" data-dock-badge="" className="ef-dock-badge">
-          {badgeText(tab.badge)}
+          {words.figure(tab.badge)}
         </span>
       )}
     </Link>
