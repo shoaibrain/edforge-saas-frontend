@@ -7,6 +7,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { SetupServerApi } from 'msw/node'
 import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 
 const ROOT = '../../../../../../../../test-utils'
 const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as { server: SetupServerApi }
@@ -294,5 +295,23 @@ describe('Admit a student (AC-05) over the review school', () => {
     show()
     expect(await screen.findByLabelText("Guardian's mobile")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Admit/ })).toBeDisabled()
+  })
+
+  it('phone, done: the task is over, so the shell draws "‹ Students" and the task name, with no dock (#1402)', async () => {
+    setPhone()
+    use('done', http.post('/api/academics/schools/:schoolId/years/:yearId/admissions', () =>
+      HttpResponse.json({ studentId: '00000063-0000-4000-8000-000000000001', studentNumber: 'SMS-2083-0439', enrollmentId: 'e1', outcome: 'admitted' }, { status: 201 }),
+    ))
+    show()
+    await toSection()
+    fireEvent.click(await screen.findByRole('button', { name: /Nabin Rai/ }))
+    cont('Class and section')
+    fireEvent.click(await screen.findByRole('radio', { name: 'Day scholar' }))
+    cont('Services and money')
+    await waitFor(() => expect(admitButton()).toBeEnabled())
+    fireEvent.click(admitButton())
+    expect(await screen.findByRole('heading', { name: 'Anish Thapa is in Grade 4 B' })).toBeInTheDocument()
+    expect(getPhoneChrome()).toMatchObject({ title: 'Admit a student', taskDone: true, hideTabBar: true, pageBack: expect.objectContaining({ label: 'Students', href: '/academics/students' }) })
+    expect(screen.queryByRole('heading', { level: 1, name: 'Admit a student' })).not.toBeInTheDocument()
   })
 })

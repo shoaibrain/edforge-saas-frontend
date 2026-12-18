@@ -8,7 +8,7 @@
 import { useEffect, useId } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { UserPlus } from 'lucide-react'
-import { InlineAlert, NoAccess, StickySaveBar, cn, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
+import { InlineAlert, NoAccess, StickySaveBar, cn, useIsPhone, useMediaQuery, useTaskDone, useTaskFrame } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { AcademicsPage } from '../../../common/AcademicsPage'
@@ -58,18 +58,26 @@ function AdmitForm({ schoolId, w }: { schoolId: string; w: AdmitWords }) {
 }
 
 /**
- * The outcome. The shell keeps its task bar on a /new address, so on a phone
- * Cancel there must lead to Students rather than back into the spent form.
+ * The outcome. The task is over (#1402): the shell leaves task mode and, on a
+ * phone or a tablet in the hand, draws a pushed screen with "‹ Students", the
+ * task's name and no dock. On a phone the shell draws the title, so the page
+ * draws no frame of its own.
  */
 function DonePage({ a, w, device, schoolId }: { a: Admission; w: AdmitWords; device: Device; schoolId: string }) {
   const navigate = useNavigate()
+  const phone = useIsPhone()
+  const title = w.t('admit.title')
+  const back = { label: w.t('admit.back'), href: '/academics/students', onPress: () => void navigate({ to: '/students' }) }
+  useTaskDone(title, back)
+  if (phone) {
+    return (
+      <div className="mx-auto flex w-full flex-col px-4 pb-6">
+        <AdmitDone a={a} w={w} device={device} schoolId={schoolId} />
+      </div>
+    )
+  }
   return (
-    <AcademicsPage
-      kind="pushed"
-      wide
-      title={w.t('admit.title')}
-      back={{ label: w.t('admit.back'), href: '/academics/students', onPress: () => void navigate({ to: '/students' }) }}
-    >
+    <AcademicsPage kind="pushed" wide title={title} back={back}>
       <AdmitDone a={a} w={w} device={device} schoolId={schoolId} />
     </AcademicsPage>
   )

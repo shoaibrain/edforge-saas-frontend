@@ -91,7 +91,7 @@ export function ReviewStep({ data }: WizardStepProps) {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-      <div className="flex items-center gap-3 p-4 rounded-xl bg-[rgb(var(--action-primary-bg))]/5 border border-[rgb(var(--border-focus)/0.35)]">
+      <div className="flex items-center gap-3 p-4 rounded-xl bg-[rgb(var(--tint))]/5 border border-[rgb(var(--border-focus)/0.35)]">
         <CheckCircle2 className="w-5 h-5 text-[rgb(var(--action-secondary-fg))] flex-shrink-0" />
         <div>
           <h3 className="text-sm font-medium text-[rgb(var(--text-primary))]">{t('wizard.review.heading')}</h3>

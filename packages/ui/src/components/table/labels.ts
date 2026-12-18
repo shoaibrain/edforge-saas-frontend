@@ -26,7 +26,7 @@ export interface TableLabels {
   deselectAll: string
 }
 
-/** The kit's words, `common.table` in en and ne. */
+/** The kit's words, `common.table` in en and ne (no inline English: the namespace is always loaded). */
 export function useTableLabels(): TableLabels {
   const { t, i18n } = useTranslation('common')
   const lang = i18n.language === 'ne' ? 'ne-NP' : 'en-IN'
@@ -34,30 +34,30 @@ export function useTableLabels(): TableLabels {
     const fmt = new Intl.NumberFormat(lang)
     const n = (v: number) => fmt.format(v)
     return {
-      search: (list) => t('table.search', { list, defaultValue: `Search ${list}` }),
-      show: t('table.show', { defaultValue: 'Show' }),
-      view: t('table.view', { defaultValue: 'View' }),
-      list: t('table.list', { defaultValue: 'List' }),
-      cards: t('table.cards', { defaultValue: 'Cards' }),
-      more: t('table.more', { defaultValue: 'More' }),
-      selectRow: (name) => t('selection.row', { name, defaultValue: `Select ${name}` }),
-      selectShown: (count) => t('table.selectShown', { n: n(count), count, defaultValue: `Select all ${n(count)} shown` }),
-      selected: (count) => t('table.selected', { n: n(count), count, defaultValue: `${n(count)} selected` }),
+      search: (list) => t('table.search', { list }),
+      show: t('table.show'),
+      view: t('table.view'),
+      list: t('table.list'),
+      cards: t('table.cards'),
+      more: t('table.more'),
+      selectRow: (name) => t('selection.row', { name }),
+      selectShown: (count) => t('table.selectShown', { n: n(count), count }),
+      selected: (count) => t('table.selected', { n: n(count), count }),
       selectedAllExcept: (count, except) =>
-        t('table.selectedAllExcept', { n: n(count), except: n(except), defaultValue: `All ${n(count)} selected, except ${n(except)}` }),
-      selectAll: (count) => t('table.selectAll', { n: n(count), count, defaultValue: `Select all ${n(count)}` }),
-      cleared: t('table.cleared', { defaultValue: 'Selection cleared' }),
-      clear: t('selection.clearSelection', { defaultValue: 'Clear selection' }),
-      clearSearch: t('hig.clearSearch', { defaultValue: 'Clear search' }),
+        t('table.selectedAllExcept', { n: n(count), except: n(except) }),
+      selectAll: (count) => t('table.selectAll', { n: n(count), count }),
+      cleared: t('table.cleared'),
+      clear: t('selection.clearSelection'),
+      clearSearch: t('hig.clearSearch'),
       countLine: (shown, total, noun) =>
-        t('table.countLine', { shown: n(shown), total: n(total), noun, defaultValue: `${n(shown)} of ${n(total)} ${noun}` }),
-      showAll: t('listState.showAll', { defaultValue: 'Show all' }),
+        t('table.countLine', { shown: n(shown), total: n(total), noun }),
+      showAll: t('listState.showAll'),
       formatNumber: n,
-      quickLook: t('table.quickLook', { defaultValue: 'Quick look' }),
-      close: t('table.close', { defaultValue: 'Close' }),
-      select: t('table.select', { defaultValue: 'Select' }),
-      done: t('table.done', { defaultValue: 'Done' }),
-      deselectAll: t('table.deselectAll', { defaultValue: 'Deselect all' }),
+      quickLook: t('table.quickLook'),
+      close: t('table.close'),
+      select: t('table.select'),
+      done: t('table.done'),
+      deselectAll: t('table.deselectAll'),
     }
   }, [t, lang])
 }
