@@ -7592,7 +7592,7 @@
     },
     "classes": {
       "title": "Classes",
-      "room": "Room {{room}}",
+      "room": "{{room}}",
       "none": "Not in a class this year"
     },
     "also": {

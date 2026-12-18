@@ -533,13 +533,22 @@
       ]
     },
     "academics-students-record": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/record.html",
+      "route": "/academics/students/stu-101",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
       "captures": {
         "error": "academics-students-record--error"
       },

@@ -1687,8 +1687,8 @@
       "area": "academics",
       "title": "Student record",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/students/stu-101",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
