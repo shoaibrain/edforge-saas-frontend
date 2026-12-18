@@ -10,9 +10,9 @@ import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { useTenantContext } from '@edforge/forms'
-import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
+import { QuickLookPanel, cn } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { covers, isHalfDay, isTaken, jobKey, leaveTypeKey, staffCode, workingDaysOff, type LeaveRow, type PersonRow } from '../../lib/people'
@@ -78,7 +78,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
       returnFocus={returnFocus}
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar decorative name={l.staffName || '?'} size="xl" src={personPicture('staff', l.staffId)} />
+          <StaffAvatar decorative name={l.staffName || '?'} size="xl" staffId={l.staffId} photoUrl={person?.staff.photoUrl} />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{l.staffName}</b>
             {person && (

@@ -35,6 +35,8 @@ export interface Teacher {
   staffId: string
   name: string
   role: 'lead' | 'co'
+  /** The staff record's photo (`/staff/{id}/photo?v=…`), when they have one. */
+  photoUrl?: string
 }
 
 export interface PeopleData {
@@ -112,11 +114,15 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string, { e
   )
 
   const teachers = useMemo<Teacher[]>(() => {
-    const names = new Map(flattenStaffData(staff.data).map((s) => [s.staffId, getStaffDisplayName(s)]))
+    const byId = new Map(flattenStaffData(staff.data).map((s) => [s.staffId, s]))
+    const name = (id: string) => {
+      const s = byId.get(id)
+      return s ? getStaffDisplayName(s) : undefined
+    }
     const lead: Teacher[] = section.primaryTeacherId
-      ? [{ staffId: section.primaryTeacherId, name: section.primaryTeacherName || names.get(section.primaryTeacherId) || '', role: 'lead' }]
+      ? [{ staffId: section.primaryTeacherId, name: section.primaryTeacherName || name(section.primaryTeacherId) || '', role: 'lead', photoUrl: byId.get(section.primaryTeacherId)?.photoUrl }]
       : []
-    const co = (section.coTeacherIds ?? []).map((id): Teacher => ({ staffId: id, name: names.get(id) ?? '', role: 'co' }))
+    const co = (section.coTeacherIds ?? []).map((id): Teacher => ({ staffId: id, name: name(id) ?? '', role: 'co', photoUrl: byId.get(id)?.photoUrl }))
     return [...lead, ...co]
   }, [section.primaryTeacherId, section.primaryTeacherName, section.coTeacherIds, staff.data])
 

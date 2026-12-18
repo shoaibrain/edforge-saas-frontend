@@ -1,5 +1,5 @@
 // Core component
-export { DataTable } from './DataTable'
+export { LegacyDataTable } from './DataTable'
 
 // Sub-components
 export { DataTableColumnHeader } from './DataTableColumnHeader'

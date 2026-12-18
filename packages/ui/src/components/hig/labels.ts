@@ -18,6 +18,8 @@ export interface HigLabels {
   /** The back of a setup page opened from the account sheet: "‹ Account". */
   account: string
   close: string
+  /** A task screen's way out, at the leading end of its bar. */
+  cancel: string
   filters: string
   clear: string
   reset: string
@@ -73,6 +75,7 @@ export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
       offline: t('hig.offline', { defaultValue: 'No internet. Your work is kept on this phone.' }),
       loading: t('hig.loading', { defaultValue: 'Loading' }),
       done: t('hig.done', { defaultValue: 'Done' }),
+      cancel: t('hig.cancel', { defaultValue: 'Cancel' }),
       filtersOn: (count: number) => t('hig.filtersOn', { count, n: localDigits(count, lang), defaultValue: 'Filters, {{n}} on' }),
       removeFilter: (name: string) => t('hig.removeFilter', { name, defaultValue: 'Remove filter {{name}}' }),
       searchList: (list: string) => t('hig.searchList', { list, defaultValue: 'Search {{list}}' }),

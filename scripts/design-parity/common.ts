@@ -214,6 +214,8 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (s.scenario) await applyScenario(page, s.scenario, { today: SCHOOL_DAY })
   }
   await page.setViewportSize(viewport(d))
+  // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
+  if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   trackRequests(page)
   await page.goto(s.route)
   if (s.score === false) {

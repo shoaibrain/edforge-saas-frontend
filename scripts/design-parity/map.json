@@ -118,14 +118,22 @@
       "note": "Opens the account menu (desktop popover, phone sheet) before the capture. The design rows Appearance, Contrast and Language as one-line settings are not built yet."
     },
     "shell-search-search": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/shell/search/search.html",
+      "route": "/home",
+      "persona": "principal",
+      "state": "before-typing",
+      "size": "one",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
-      "note": "There is no global search (the dock search circle, the desktop panel under the command key) in the React app yet."
+      "open": {
+        "role": "button",
+        "name": "^Search"
+      },
+      "note": "Opens search before the capture (the desktop bar's field, the dock's search circle on iPad and phone), in its before-typing state. Typed, picked and no-results are captured by typing; Today behind it is FS-18's."
     },
     "shell-schools-switcher": {
       "status": "partial",
@@ -271,6 +279,120 @@
       "lang": "en",
       "state": "default",
       "size": "few"
+    },
+    "shell-table-students-kit": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-13 table kit on the review fixture rows (DEV-only route)."
+    },
+    "shell-table-students-kit-selection": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=selection",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "selection",
+      "size": "few",
+      "note": "FS-13 table kit, three rows ticked (DEV-only route)."
+    },
+    "shell-table-students-kit-accountant": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=accountant",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-13 table kit, the accountant sheet (DEV-only route)."
+    },
+    "shell-table-students-kit-quicklook": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=quicklook",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "quicklook",
+      "size": "few",
+      "note": "FS-14 quick look beside the grid, Aarav open (DEV-only route)."
+    },
+    "shell-table-students-kit-record": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=record",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "record",
+      "size": "few",
+      "note": "FS-14 record pane beside the list; a pushed page on phones (DEV-only route)."
+    },
+    "shell-table-students-kit-cards": {
+      "status": "mapped",
+      "design": "screens/shell/table/students.html",
+      "route": "/dev/table?persona=admin&state=cards",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "cards",
+      "size": "few",
+      "note": "FS-14 Cards view (DEV-only route)."
     },
     "onboarding-start-sign-up": {
       "status": "not built yet",
@@ -1116,8 +1238,9 @@
         "desktop"
       ],
       "task": "P17a",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Out of V1 (caretaker handover)."
+      "trace": "No route yet. P1 names it /parent-portal/care: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Out of V1 (caretaker handover).",
+      "route": "/parent-portal/care"
     },
     "people-residence-caretaker-pickup": {
       "status": "not built yet",
@@ -1152,8 +1275,9 @@
         "desktop"
       ],
       "task": "P17d",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route."
+      "trace": "No route yet. P1 names it /student-portal/room: a child of the /student-portal route in apps/shell/src/router.tsx, in the student portal (this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route.",
+      "route": "/student-portal/room"
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -1260,8 +1384,9 @@
         "desktop"
       ],
       "task": "P21",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
+      "trace": "No route yet. P1 names it /parent-portal/bus: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking).",
+      "route": "/parent-portal/bus"
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -1272,8 +1397,9 @@
         "desktop"
       ],
       "task": "P21a",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. No V1 endpoint."
+      "trace": "No route yet. P1 names it /parent-portal/bus/someone-else: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. No V1 endpoint.",
+      "route": "/parent-portal/bus/someone-else"
     },
     "people-transport-gate-boarding": {
       "status": "not built yet",

@@ -5970,6 +5970,7 @@
       "importStudents": "विद्यार्थी आयात",
       "reports": "रिपोर्ट",
       "addStudent": "विद्यार्थी भर्ना गर्नुहोस्",
+      "admitShort": "भर्ना",
       "heroLabel": "विद्यार्थीहरूको अवस्था",
       "year": "वर्ष {{year}}",
       "gradeCount": "{{count}} कक्षा",

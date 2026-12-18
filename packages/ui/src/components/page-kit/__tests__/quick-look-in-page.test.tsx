@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
-import { DataTable } from '../../data-table/DataTable'
+import { LegacyDataTable } from '../../data-table/DataTable'
 import { fieldColumns, type FieldSpec } from '../../data-table/list-spec'
 import { useListUrlState, type ListSearch } from '../../data-table/list-url'
 import { QuickLookFrame, QuickLookPanel } from '../QuickLookPanel'
@@ -62,7 +62,7 @@ function StudentsList({ initial = {} as Record<string, unknown>, width }: { init
         )
       }
     >
-      <DataTable
+      <LegacyDataTable
         columns={fieldColumns(fields, { layout: 'desktop', quickLook: look.open })}
         data={rows}
         getRowId={(r) => r.id}

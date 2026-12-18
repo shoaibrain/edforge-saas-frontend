@@ -360,8 +360,8 @@
       "area": "shell",
       "title": "Search",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/home",
+      "mapStatus": "partial",
       "status": "not built",
       "states": [
         {
@@ -3815,7 +3815,7 @@
       "area": "people",
       "title": "Where is my child (parent)",
       "task": "P17a",
-      "route": null,
+      "route": "/parent-portal/care",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -4032,7 +4032,7 @@
       "area": "people",
       "title": "My room (student)",
       "task": "P17d",
-      "route": null,
+      "route": "/student-portal/room",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -4651,7 +4651,7 @@
       "area": "people",
       "title": "My child's bus (parent)",
       "task": "P21",
-      "route": null,
+      "route": "/parent-portal/bus",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
@@ -4742,7 +4742,7 @@
       "area": "people",
       "title": "Someone else collects (parent)",
       "task": "P21a",
-      "route": null,
+      "route": "/parent-portal/bus/someone-else",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [

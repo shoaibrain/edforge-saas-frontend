@@ -166,6 +166,7 @@
     "saturday": "शनिबार"
   },
   "hig": {
+    "cancel": "रद्द",
     "back": "पछाडि",
     "account": "खाता",
     "close": "बन्द गर्नुहोस्",
@@ -327,6 +328,25 @@
       "back": "आजमा फर्कनुहोस्"
     },
     "emptyRegion": "अहिले केही छैन"
+  },
+  "table": {
+    "search": "{{list}} खोज्नुहोस्",
+    "show": "देखाउनुहोस्",
+    "view": "दृश्य",
+    "list": "सूची",
+    "cards": "कार्ड",
+    "more": "थप",
+    "selectShown": "देखिएका सबै {{n}} छान्नुहोस्",
+    "selected": "{{n}} छानिएको",
+    "selectedAllExcept": "सबै {{n}} छानियो, {{except}} बाहेक",
+    "selectAll": "सबै {{n}} छान्नुहोस्",
+    "cleared": "छनोट हटाइयो",
+    "countLine": "{{total}} मध्ये {{shown}} {{noun}}",
+    "quickLook": "छिटो हेराइ",
+    "close": "बन्द",
+    "select": "छान्नुहोस्",
+    "done": "सकियो",
+    "deselectAll": "सबै हटाउनुहोस्"
   },
   "fresh": {
     "justNow": "भर्खरै",

@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import type { ColumnDef } from '@tanstack/react-table'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import { createActionsColumn, createSelectColumn } from '../column-helpers'
 import { RowLink, ROW_LINK_CONTROL, ROW_LINK_ROW } from '../RowLink'
 import { searchHref } from '../row-href'
@@ -29,7 +29,7 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 
 describe('DataTable rowHref (S6-05)', () => {
   it('makes each row an anchor with the record href, not a button row', () => {
-    render(<DataTable columns={columns} data={data} getRowId={(r) => r.id} rowHref={(r) => `/finance/invoices/${r.id}`} onRowClick={vi.fn()} enableRowSelection />)
+    render(<LegacyDataTable columns={columns} data={data} getRowId={(r) => r.id} rowHref={(r) => `/finance/invoices/${r.id}`} onRowClick={vi.fn()} enableRowSelection />)
     const links = screen.getAllByRole('link')
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/finance/invoices/inv-1', '/finance/invoices/inv-2'])
     expect(links[0]!.textContent).toBe('INV-0001')
@@ -49,7 +49,7 @@ describe('DataTable rowHref (S6-05)', () => {
 
   it('a plain click stays in the app; a new-tab click is left to the browser', () => {
     const open = vi.fn()
-    render(<DataTable columns={columns} data={data} rowHref={(r) => `/finance/invoices/${r.id}`} onRowClick={open} />)
+    render(<LegacyDataTable columns={columns} data={data} rowHref={(r) => `/finance/invoices/${r.id}`} onRowClick={open} />)
     const link = screen.getAllByRole('link')[1]!
     const plain = fireEvent.click(link)
     expect(plain).toBe(false) // default prevented
@@ -63,7 +63,7 @@ describe('DataTable rowHref (S6-05)', () => {
 
   it('checking a row does not follow its link', () => {
     const open = vi.fn()
-    render(<DataTable columns={columns} data={data} getRowId={(r) => r.id} rowHref={(r) => `/finance/invoices/${r.id}`} onRowClick={open} enableRowSelection />)
+    render(<LegacyDataTable columns={columns} data={data} getRowId={(r) => r.id} rowHref={(r) => `/finance/invoices/${r.id}`} onRowClick={open} enableRowSelection />)
     const boxes = screen.getAllByRole('checkbox')
     fireEvent.click(boxes[1]!)
     expect(open).not.toHaveBeenCalled()
@@ -71,7 +71,7 @@ describe('DataTable rowHref (S6-05)', () => {
 
   it('without rowHref the row keeps its button behaviour', () => {
     const open = vi.fn()
-    render(<DataTable columns={columns.slice(1, 3)} data={data} onRowClick={open} />)
+    render(<LegacyDataTable columns={columns.slice(1, 3)} data={data} onRowClick={open} />)
     expect(screen.queryByRole('link')).toBeNull()
     const rows = screen.getAllByRole('button')
     fireEvent.keyDown(rows[0]!, { key: 'Enter' })

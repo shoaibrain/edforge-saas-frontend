@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useCallback, useState } from 'react'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import { DataTable } from '../DataTable'
+import { LegacyDataTable } from '../DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface Row {
@@ -31,7 +31,7 @@ function Harness({ pages, partial }: { pages: Row[][]; partial?: boolean }) {
   return (
     <>
       <span data-testid="calls">{calls}</span>
-      <DataTable<Row>
+      <LegacyDataTable<Row>
         columns={columns}
         data={loaded.rows}
         getRowId={(r) => r.id}
@@ -53,7 +53,7 @@ const rows = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => 
 const calls = () => Number(screen.getByTestId('calls').textContent)
 const settle = () => act(() => new Promise((r) => setTimeout(r, 120)))
 
-describe('DataTable: empty server pages with hasMore', () => {
+describe('LegacyDataTable: empty server pages with hasMore', () => {
   beforeEach(() => localStorage.clear())
 
   it('skips up to 3 empty pages automatically and shows the rows behind them', async () => {
@@ -86,7 +86,7 @@ describe('DataTable: empty server pages with hasMore', () => {
   })
 })
 
-describe('DataTable: a partial server search', () => {
+describe('LegacyDataTable: a partial server search', () => {
   beforeEach(() => localStorage.clear())
 
   it('does not skip empty partial pages; Continue searching reads the next one', async () => {

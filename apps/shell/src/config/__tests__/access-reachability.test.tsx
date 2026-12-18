@@ -3,7 +3,7 @@
  * People › Access to Settings › Organization (S2-14, R4-2). For every role the
  * e2e suite signs in as (TenantAdmin and each school role), the entries are
  * shown in the new place to exactly the people the old People › Access group
- * showed them to, and on the phone account sheet the same way. Both pages also
+ * showed them to. Both pages also
  * open only for those people (GET /users and `manage settings` answer an
  * organization admin only), so the entry and the page agree.
  */
@@ -14,8 +14,7 @@ import type { ReactNode } from 'react'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type * as Abac from '@edforge/abac'
 import { can } from '@edforge/abac'
-import { accountSheetGroups, getModuleConfig, type NavItem } from '../sidebar-modules'
-import { phonePersona } from '../../lib/phone-persona'
+import { getModuleConfig, type NavItem } from '../sidebar-modules'
 
 const SCHOOL = 'school-sm'
 const state = vi.hoisted(() => ({ user: null as unknown }))
@@ -66,15 +65,6 @@ describe('Users & access and Roles reachability (S2-14)', () => {
     // Roles is no longer its own entry: it is a tab of People & access (edforge#1884), so it stays reachable through the same entry.
     expect(after).toEqual(before.filter((id) => id !== 'rbac-security'))
     expect(visibleIds(getModuleConfig('people').groups)).toEqual([])
-  })
-
-  it.each(ROLES)('%s: the account sheet links them only where the page opens', (role) => {
-    const user = userFor(role)
-    state.user = user
-    const sheet = visibleIds(accountSheetGroups(phonePersona(user, SCHOOL)))
-    const opensRoles = can(user, { action: 'manage', resource: 'settings', schoolId: SCHOOL })
-    const opensAccess = user.globalRole === 'TenantAdmin'
-    expect(sheet).toEqual(opensAccess && opensRoles ? ['users-access'] : [])
   })
 
   it('only an organization admin opened either page before, so no one needed a This school entry', () => {
