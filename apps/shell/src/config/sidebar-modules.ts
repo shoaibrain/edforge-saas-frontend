@@ -15,6 +15,7 @@
 
 import {
   GraduationCap,
+  MessageSquareText,
   GalleryVerticalEnd,
   Users,
   Settings,
@@ -46,6 +47,7 @@ import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
 import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
+import type { FeatureKey } from '@edforge/api-client/features'
 
 // ============================================================================
 // TYPE DEFINITIONS
@@ -83,6 +85,9 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+
+  /** Shown only while the tenant's feature switch is on (`featureSwitches`, dark while it loads). */
+  feature?: FeatureKey
 
   // Badge for notifications/counts
   badge?: number | string
@@ -216,6 +221,20 @@ const studentHomeModule: ModuleConfig = {
       ],
     },
     {
+      id: 'messages',
+      items: [
+        {
+          id: 'messages',
+          label: 'Messages',
+          labelKey: 'phoneTabs.messages',
+          icon: MessageSquareText,
+          glyph: 'messages',
+          href: '/messages',
+          feature: 'acadSystemMessages',
+        },
+      ],
+    },
+    {
       id: 'account',
       items: [
         {
@@ -283,6 +302,20 @@ const parentHomeModule: ModuleConfig = {
           icon: CreditCard,
           href: '/parent-portal/fees',
           permission: { action: 'view', resource: 'parent-portal:fees' },
+        },
+      ],
+    },
+    {
+      id: 'messages',
+      items: [
+        {
+          id: 'messages',
+          label: 'Messages',
+          labelKey: 'phoneTabs.messages',
+          icon: MessageSquareText,
+          glyph: 'messages',
+          href: '/messages',
+          feature: 'acadSystemMessages',
         },
       ],
     },

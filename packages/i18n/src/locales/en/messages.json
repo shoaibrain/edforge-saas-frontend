@@ -1,0 +1,44 @@
+{
+  "inbox": {
+    "title": "Messages",
+    "titleStaff": "From the school",
+    "backToday": "Back to Today",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "newCount": "{{n}} new",
+    "markRead": "Mark as read",
+    "showBefore": "Show notes before {{date}}",
+    "openConversation": "Open the conversation",
+    "read": "Read",
+    "justRead": "Marked read as you opened it",
+    "failed": "Messages didn’t load",
+    "empty": {
+      "title": "Nothing from the school yet",
+      "parent": "When your child gets on the bus, when a notice goes out and when the school has news, the note lands here, on its time.",
+      "student": "Reminders, notices and your school’s news land here, on their time.",
+      "staff": "Reminders and notices from the school land here, on their time."
+    },
+    "off": {
+      "title": "The school shares its news another way",
+      "body": "Notes from the school don’t come through EdForge. The office can tell you how they reach families."
+    }
+  },
+  "category": {
+    "attendance": "Attendance",
+    "transport": "Bus",
+    "reminder": "Reminder",
+    "notice": "Notice",
+    "billing": "Fees",
+    "general": "From the school"
+  },
+  "bus": {
+    "headMorning": "{{route}} this morning",
+    "headAfternoon": "{{route}} this afternoon",
+    "theirStop": "{{stop}} · {{name}}’s stop",
+    "gotOnHere": "{{stop}} · {{name}} got on here at {{time}}",
+    "gotOffHere": "{{stop}} · {{name}} got off here at {{time}}",
+    "yourChild": "your child",
+    "noTrip": "{{route}} isn’t running right now.",
+    "unavailable": "The bus’s stops didn’t load. The note has what happened."
+  }
+}

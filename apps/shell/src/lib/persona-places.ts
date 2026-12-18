@@ -19,7 +19,7 @@
  */
 import type { LucideIcon } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
-import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
+import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, MessageSquareText, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { basePersona, type PhonePersona, type PortalPersona } from './phone-persona'
 
@@ -56,6 +56,8 @@ export interface PlaceDef {
   permission?: NavItem['permission']
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
+  /** The tenant feature switch the place waits on. */
+  feature?: NavItem['feature']
   /** A place counted on its own (the teacher's Classrooms, the accountant's Accounts). */
   count?: CountKey
   /** A Level 1 module place: its badge is the module's lead count (§4.5). */
@@ -104,8 +106,8 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
 
 /**
  * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
- * Calendar). Messages is left out: the family inbox is not in V1 (errata
- * E-6), and a place with nowhere to go is not drawn. A family's Today is
+ * Calendar). Messages shows while the school's messages are switched on
+ * (acadSystemMessages); a place with nowhere to go is not drawn. A family's Today is
  * the family overview; its other pages (grades, attendance, schedule) open
  * from there and keep Today lit. A student's places are their own pages.
  */
@@ -113,6 +115,7 @@ export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   parent: [
     { id: 'home', labelKey: 'today', href: '/parent-portal', icon: Home, glyph: 'today', permission: { action: 'view', resource: 'parent-portal' } },
     { id: 'fees', labelKey: 'fees', href: '/parent-portal/fees', icon: Wallet, glyph: 'fees', permission: { action: 'view', resource: 'parent-portal:fees' } },
+    { id: 'messages', labelKey: 'messages', href: '/messages', icon: MessageSquareText, glyph: 'messages', feature: 'acadSystemMessages' },
     CALENDAR,
   ],
   student: [
@@ -232,6 +235,7 @@ function toNavItem(def: PlaceDef, wide: boolean): NavItem {
     permission: def.permission,
     requiresActiveSchool: def.requiresActiveSchool,
     requiresSchoolFeature: def.requiresSchoolFeature,
+    feature: def.feature,
   }
 }
 

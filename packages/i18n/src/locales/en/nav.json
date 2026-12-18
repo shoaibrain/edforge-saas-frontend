@@ -115,7 +115,8 @@
     "school-overview": "School profile",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "messages": "Messages"
   },
   "group": {
     "main": "MAIN",
@@ -131,7 +132,8 @@
     "organization": "ORGANIZATION",
     "activity": "ACTIVITY",
     "setup": "SETUP",
-    "also-finance": "Also in Finance"
+    "also-finance": "Also in Finance",
+    "messages": "Messages"
   },
   "module": {
     "home": "Today",
@@ -271,7 +273,8 @@
     "grades": "Grades",
     "schedule": "Schedule",
     "paymentPlans": "Payment plans",
-    "feeSetup": "Fee setup"
+    "feeSetup": "Fee setup",
+    "messages": "Messages"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",

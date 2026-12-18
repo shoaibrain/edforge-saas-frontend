@@ -24,7 +24,10 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('../../../hooks/useDockCounts', () => ({ useDockCounts: () => state.counts }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
-vi.mock('../../../hooks/useSecureNavItems', () => ({ useSecureNavGroups: (groups: unknown) => groups }))
+vi.mock('../../../hooks/useSecureNavItems', () => ({
+  useSecureNavGroups: (groups: Array<{ items: Array<{ feature?: string }> }>) =>
+    groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature) })).filter((g) => g.items.length > 0),
+}))
 
 vi.mock('../SchoolSwitcher', () => ({ SidebarSchoolHead: () => <div data-school-head="" /> }))
 vi.mock('../AccountMenu', () => ({ AccountMenu: ({ label }: { label: string }) => <button type="button" aria-label={label} /> }))
