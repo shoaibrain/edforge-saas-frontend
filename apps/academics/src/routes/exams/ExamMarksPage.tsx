@@ -25,6 +25,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolTime, localDigits } from '@edforge/date-utils'
 import { Button, CursorPager, EmptyState, ErrorState, InlineAlert, useBreakpoint, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { AcademicsPage } from '../../components/common/AcademicsPage'
+import { BringMarks } from '../../components/exams/marks/BringMarks'
 import { MarkBook } from '../../components/exams/marks/MarkBook'
 import { MarkLedger } from '../../components/exams/marks/MarkLedger'
 import { MarkMenu } from '../../components/exams/marks/MarkMenu'
@@ -123,11 +124,14 @@ function MarksScreen({ ctx, exam, data, abilities, paper, search }: ScreenProps)
 
   useEffect(() => {
     crumb(exam.examId, exam.examName)
-    crumb('marks', title)
-  }, [exam.examId, exam.examName, title])
+    crumb('marks', search.bring ? k('bring') : title)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- k follows the language
+  }, [exam.examId, exam.examName, title, search.bring])
 
   const leave = () => void navigate({ to: '/exams/$examId', params: { examId: exam.examId } })
-  const shellBar = useTaskFrame({ title, onCancel: leave })
+  const backToLedger = () =>
+    void navigate({ to: '/exams/$examId/marks', params: { examId: exam.examId }, search: { paper: search.paper, grade: search.grade, section: search.section } as never })
+  const shellBar = useTaskFrame({ title: search.bring ? k('bring') : title, onCancel: search.bring ? backToLedger : leave })
 
   const parts = useMemo(() => (sheet.mp ? ledgerParts(sheet.mp, t('examModule.ledger.wholeLabel')) : []), [sheet.mp, t])
   const lead = leadPart(paper)
@@ -177,6 +181,18 @@ function MarksScreen({ ctx, exam, data, abilities, paper, search }: ScreenProps)
     toast.success(k('download'))
   }
 
+  const setBring = (to: 'sheet' | undefined) =>
+    void navigate({ to: '/exams/$examId/marks', params: { examId: exam.examId }, search: { paper: search.paper, grade: search.grade, section: search.section, ...(to ? { bring: to } : {}) } as never })
+  const bringing = search.bring === 'sheet' && canType && rows.length > 0
+  const applySheet = (marks: ReadonlyArray<{ id: string; values: Record<string, string> }>) => {
+    for (const m of marks)
+      sheet.setEdit(m.id, (cur) => {
+        let edit = cur?.notTaking ? undefined : cur
+        for (const p of parts) if (m.values[p.code]) edit = withText(edit, p.code, m.values[p.code] as string)
+        return edit ?? cur ?? {}
+      })
+  }
+
   const savedState = !canType ? null : !sheet.online && sheet.pending > 0 ? (
     <span aria-live="polite" className="inline-flex items-center gap-1 text-sm text-text-secondary">
       <CloudOff aria-hidden="true" className="h-4 w-4" />
@@ -206,7 +222,10 @@ function MarksScreen({ ctx, exam, data, abilities, paper, search }: ScreenProps)
       {canType && rows.length > 0 && (
         <MarkMenu
           label={k('bring')}
-          items={[{ id: 'download', label: k('download'), hint: k('downloadHint'), onSelect: download }]}
+          items={[
+            { id: 'sheet', label: k('bringSheet'), hint: k('bringSheetHint'), onSelect: () => setBring('sheet') },
+            { id: 'download', label: k('download'), hint: k('downloadHint'), onSelect: download },
+          ]}
           trigger={({ toggle, props }) => (
             <Button variant="ghost" size="sm" {...props} onClick={toggle} className="text-tint-ink hover:text-tint-ink">
               <Download aria-hidden="true" className="h-4 w-4" />
@@ -285,7 +304,17 @@ function MarksScreen({ ctx, exam, data, abilities, paper, search }: ScreenProps)
     />
   ) : null
 
-  const content = (
+  const content = bringing ? (
+    <BringMarks
+      rows={rows}
+      parts={parts}
+      className={klass}
+      w={{ t: (key, o) => t(`examModule.bring.${key}`, o), num }}
+      onDownload={download}
+      onApply={applySheet}
+      onClose={() => setBring(undefined)}
+    />
+  ) : (
     <>
       {strip}
       {notes}
@@ -297,14 +326,14 @@ function MarksScreen({ ctx, exam, data, abilities, paper, search }: ScreenProps)
   if (shellBar) {
     return (
       <div data-academics-page="" className={phone ? 'flex flex-col px-4 pb-10 pt-2' : 'mx-auto flex w-full max-w-225 flex-col px-6 pb-12 pt-2'}>
-        <h1 className="sr-only">{title}</h1>
+        <h1 className="sr-only">{bringing ? k('bring') : title}</h1>
         <p className="m-0 mb-4 text-sm text-text-secondary">{phone ? `${title} · ${sub}` : sub}</p>
         {content}
       </div>
     )
   }
   return (
-    <AcademicsPage title={title} sub={sub} kind="pushed" back={{ label: exam.examName, onPress: leave }} wide>
+    <AcademicsPage title={bringing ? k('bring') : title} sub={bringing ? `${title} · ${sub}` : sub} kind="pushed" back={{ label: exam.examName, onPress: leave }} wide>
       {content}
     </AcademicsPage>
   )

@@ -48,10 +48,12 @@ export interface ExamMarksSearch {
   paper?: string
   grade?: string
   section?: string
+  /** Bring marks in from a spreadsheet, over the ledger. */
+  bring?: 'sheet'
 }
 
 export function validateExamMarksSearch(s: Record<string, unknown>): ExamMarksSearch {
-  return { paper: str(s.paper), grade: str(s.grade, 12), section: str(s.section) }
+  return { paper: str(s.paper), grade: str(s.grade, 12), section: str(s.section), ...(s.bring === 'sheet' ? { bring: 'sheet' as const } : {}) }
 }
 
 export interface ExamFormSearch {

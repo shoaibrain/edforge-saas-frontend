@@ -225,4 +225,41 @@ describe('Enter marks (AC-10)', () => {
     expect(await screen.findByText('Answer books')).toBeInTheDocument()
     expect(await screen.findByText('23 of 36 answer books in')).toBeInTheDocument()
   })
+  it('Bring marks in offers a spreadsheet, which opens the bring steps on the same address', async () => {
+    scenario('default')
+    renderAs('lead')
+    fireEvent.click(await screen.findByRole('button', { name: 'Bring marks in' }, { timeout: 5000 }))
+    fireEvent.click(await screen.findByText('From a spreadsheet'))
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ search: expect.objectContaining({ paper: MARKS_PAPER.id, grade: '8', bring: 'sheet' }) }))
+  })
+
+  it('brings marks in from a spreadsheet: match, check what differs and what to fix, then add them to the ledger and send', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    scenario('default', [
+      http.post('*/academics/exams/:examId/scores/bulk', async ({ request }) => {
+        bodies.push((await request.clone().json()) as Record<string, unknown>)
+        return undefined
+      }),
+    ])
+    search.current = { paper: MARKS_PAPER.id, grade: '8', bring: 'sheet' }
+    renderAs('lead')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bring marks in' }, { timeout: 5000 })).toBeInTheDocument()
+    await screen.findByText('Choose a spreadsheet', undefined, { timeout: 5000 })
+    const csv = ['Student,Theory /75,Practical /25', `${name(30)},50,20`, `${name(0)},40,10`, 'Nobody Here,10,10'].join('\n')
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File([csv], 'science-8.csv', { type: 'text/csv' })] } })
+    expect(await screen.findByText('Each column of science-8.csv and the part it fills.', undefined, { timeout: 5000 })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('1 mark on the sheet differs from the ledger')).toBeInTheDocument()
+    expect(screen.getByText(`No student by this name or number in ${'Grade 8'}`, { exact: false })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: "Use the sheet's" }))
+    fireEvent.click(screen.getByRole('button', { name: /Leave row 4 out|importKit.check.leaveRowOut/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add 2 marks' }))
+    expect(await screen.findByText('2 marks are in the ledger')).toBeInTheDocument()
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0), { timeout: 4000 })
+    expect(bodies[0]!.correlationId).toEqual(expect.any(String))
+    expect(JSON.stringify(bodies[0])).toContain('"theory":50')
+    fireEvent.click(screen.getByRole('button', { name: 'Open the ledger' }))
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ search: expect.not.objectContaining({ bring: 'sheet' }) }))
+  })
 })

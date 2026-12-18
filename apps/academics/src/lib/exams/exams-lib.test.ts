@@ -344,6 +344,8 @@ describe('search', () => {
     expect(validateExamsSearch({ flag: 'ready' }).stage).toBe('closed')
     expect(validateExamDetailSearch({ tab: 'cards', paper: 7 })).toMatchObject({ tab: undefined, paper: undefined })
     expect(validateExamMarksSearch({ paper: 'p1', grade: '8', section: 9 })).toEqual({ paper: 'p1', grade: '8', section: undefined })
+    expect(validateExamMarksSearch({ paper: 'p1', bring: 'sheet' })).toMatchObject({ paper: 'p1', bring: 'sheet' })
+    expect(validateExamMarksSearch({ paper: 'p1', bring: 'photo' }).bring).toBeUndefined()
   })
 })
 
