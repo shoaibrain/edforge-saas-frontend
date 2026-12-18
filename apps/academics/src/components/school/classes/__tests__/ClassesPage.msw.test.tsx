@@ -38,7 +38,7 @@ vi.mock('@edforge/abac', async () => {
     useAcadFlag: () => who.flags,
     ABACContext: createContext({
       get user() {
-        return { globalRole: 'User', assignments: { [SCHOOL]: who.role }, schoolRoles: { [SCHOOL]: [who.role] } }
+        return { id: 'user-1', globalRole: 'User', assignments: { [SCHOOL]: who.role }, schoolRoles: { [SCHOOL]: [who.role] } }
       },
       isFullAccess: false,
     }),
@@ -151,6 +151,13 @@ describe('Classes (AC-07) over the review school', () => {
     expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/home')
     await new Promise((r) => setTimeout(r, 50))
     expect(asked).toEqual([])
+  })
+
+  it("a lead's table never reads the signed-in user's staff link (request budget)", async () => {
+    scenario('default')
+    renderPage()
+    await screen.findByRole('grid', { name: 'Classes' })
+    expect(asked.filter((p) => /^\/users\/[^/]+$/.test(p.replace(/^\/api/, '')))).toEqual([])
   })
 
   it('counselor: no attendance column and no Remind', async () => {

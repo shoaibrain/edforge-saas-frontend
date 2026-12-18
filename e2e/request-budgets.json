@@ -16,13 +16,13 @@
   },
   "/academics/classrooms": {
     "phone": 17,
-    "tablet": 19,
-    "desktop": 19
+    "tablet": 16,
+    "desktop": 16
   },
   "/academics/exams": {
-    "phone": 18,
-    "tablet": 18,
-    "desktop": 18
+    "phone": 15,
+    "tablet": 14,
+    "desktop": 14
   },
   "/finance": {
     "phone": 15,

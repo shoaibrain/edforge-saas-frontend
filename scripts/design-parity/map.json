@@ -933,13 +933,22 @@
       "note": "SK-4 kit dev fixture: BringSourceList only; the blank mark slip beside it is the marks screen's."
     },
     "academics-exams-list": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/list.html",
+      "route": "/academics/exams",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
       "captures": {
         "no-access": "academics-exams-list--no-access"
       },

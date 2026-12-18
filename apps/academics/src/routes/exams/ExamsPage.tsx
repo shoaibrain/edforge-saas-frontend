@@ -57,7 +57,7 @@ export function ExamsPage() {
   const k = useCallback((key: string, o?: Record<string, unknown>) => t(`examModule.list.${key}`, o), [t])
   const navigate = useNavigate()
   const raw = useSearch({ strict: false }) as Record<string, unknown>
-  const ctx = useExamsContext()
+  const ctx = useExamsContext({ list: true })
   const phone = useIsPhone()
   const yearLabel = useYearLabel()
   const persona: ExamsPersona = ctx.perms.create || ctx.perms.transition ? 'lead' : ctx.perms.enterMarks ? 'teacher' : 'reader'

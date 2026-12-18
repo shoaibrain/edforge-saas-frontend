@@ -255,6 +255,17 @@ describe('Exams list (AC-11)', () => {
     expect(asked.filter((p) => p.endsWith('/academics/exams'))).toEqual([])
   })
 
+  it('reads no exam pattern, terms, enrolment counts or grading policy: the list shows none of them (request budget)', async () => {
+    const asked: string[] = []
+    const log = ({ request }: { request: Request }) => void asked.push(new URL(request.url).pathname)
+    server.events.on('request:start', log)
+    scenario('default')
+    renderAs('lead')
+    await screen.findByText('Academic year 2083 · 6 exams')
+    server.events.removeListener('request:start', log)
+    expect(asked.filter((p) => /exam-pattern|grading-periods|grading-policies|enrollments\/summary/.test(p))).toEqual([])
+  })
+
   it('lists the earlier years below the big year, each opening its own exams', async () => {
     scenario('big', [YEAR, ...EARLIER])
     server.use(

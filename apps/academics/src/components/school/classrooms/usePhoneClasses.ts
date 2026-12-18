@@ -84,7 +84,8 @@ export interface PhoneClasses {
   hasYear: boolean
 }
 
-export function usePhoneClasses(): PhoneClasses {
+/** `ownStaff`: read the signed-in user's staff link, which only a teacher's own classes need. */
+export function usePhoneClasses({ ownStaff = true }: { ownStaff?: boolean } = {}): PhoneClasses {
   const { t, i18n } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const timeZone = getSchoolContext().resolvedSettings?.timezone
@@ -98,7 +99,7 @@ export function usePhoneClasses(): PhoneClasses {
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
   const courses = useAllSchoolCourses(schoolId)
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
-  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: !!userId, staleTime: Infinity, retry: false })
+  const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownStaff && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
 
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
@@ -180,7 +181,7 @@ export function usePhoneClasses(): PhoneClasses {
     dayReadAt: day ? overview.dataUpdatedAt || null : null,
     byGrade: day?.todaySummary?.byGradeLevel,
     staffId,
-    staffLoading: own.isLoading,
+    staffLoading: ownStaff && own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
     error: years.isError || classrooms.isError || courses.isError,
     retry: () => {

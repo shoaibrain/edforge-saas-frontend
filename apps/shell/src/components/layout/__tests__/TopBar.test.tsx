@@ -402,6 +402,23 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(names.slice(-3)).toEqual(['Select students', 'Admit a student', 'Your account'])
   })
 
+  it('Exams on a phone: the top bar carries Plan an exam upright and on its side (AC-11)', () => {
+    state.pathname = '/academics/exams'
+    const plan = vi.fn()
+    published.push(publishPageActions({ actions: [{ label: 'Plan an exam', short: 'Plan exam', kind: 'filled', onPress: plan }] }))
+    const upright = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Exams', hideTabBar: false }} />)
+    const button = within(upright.container.querySelector('[data-top-bar]') as HTMLElement).getByRole('button', { name: 'Plan an exam' })
+    expect(button).toHaveTextContent(/^Plan exam$/)
+    expect(button).toHaveAttribute('data-bar-action', 'filled')
+    fireEvent.click(button)
+    expect(plan).toHaveBeenCalledTimes(1)
+    upright.unmount()
+    setLandscapePhone()
+    render(<TopBar kind="phone-landscape" showTabs chrome={{ chrome: 'root', title: 'Exams', hideTabBar: false }} />)
+    fireEvent.click(within(banner()).getByRole('button', { name: 'Plan an exam' }))
+    expect(plan).toHaveBeenCalledTimes(2)
+  })
+
   it('iPad: inert and hidden at rest, the head takes no room; once titled they are live, in full words', () => {
     publishActions()
     const { container, rerender } = render(<TopBar kind="ipad" chrome={null} />)

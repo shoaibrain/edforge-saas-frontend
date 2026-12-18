@@ -2399,8 +2399,8 @@
       "area": "academics",
       "title": "Exams",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/academics/exams",
+      "mapStatus": "mapped",
       "status": "partly built",
       "states": [
         {
