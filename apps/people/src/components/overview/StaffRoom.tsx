@@ -20,7 +20,7 @@ import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { OverviewLinks, OverviewPanel, PulseBand, PulseSection, StackBar, cn, focusRing } from '@edforge/ui'
+import { LoadingState, OverviewLinks, OverviewPanel, PulseBand, PulseSection, SkeletonAvatar, StackBar, cn, focusRing } from '@edforge/ui'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { JOB_FAMILIES, isWaiting, leaveTypeKey, type PersonRow, type WeekLeaveDay, type WeekLeaveItem } from '../../lib/people'
@@ -73,9 +73,11 @@ function Key({ children, mark }: { children: ReactNode; mark: 'working' | 'away'
 
 function BandSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className="flex animate-pulse flex-wrap gap-2">
-      {Array.from({ length: 12 }, (_, i) => <span key={i} className="block h-8 w-8 rounded-full bg-[rgb(var(--background-tertiary))]" />)}
-    </div>
+    <LoadingState label={label} size="inline">
+      <span className="flex flex-wrap gap-2">
+        {Array.from({ length: 12 }, (_, i) => <SkeletonAvatar key={i} size="sm" />)}
+      </span>
+    </LoadingState>
   )
 }
 
