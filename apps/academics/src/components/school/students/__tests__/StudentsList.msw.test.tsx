@@ -207,6 +207,25 @@ describe('Students list (AC-03) over the review school', () => {
     expect(nav.pushed).toEqual([expect.objectContaining({ to: '/students/new' })])
   })
 
+  it("on a phone, the year's exits are read only once Left this year is asked for (request budget)", { timeout: 20000 }, async () => {
+    setPhone()
+    use('default')
+    const asked: string[] = []
+    const log = ({ request }: { request: Request }) => void asked.push(new URL(request.url).pathname)
+    server.events.on('request:start', log)
+    try {
+      show()
+      expect(await screen.findByText('435 students · Second term')).toBeInTheDocument()
+      await new Promise((r) => setTimeout(r, 100))
+      expect(asked.filter((p) => p.endsWith('/movements'))).toEqual([])
+      fireEvent.click(await preset(/^Left this year/))
+      await waitFor(() => expect(asked.filter((p) => p.endsWith('/movements'))).toHaveLength(1))
+      expect(await preset(/^Left this year\s*3$/)).toBeInTheDocument()
+    } finally {
+      server.events.removeListener('request:start', log)
+    }
+  })
+
   it('on a phone, a row pushes the record instead of a quick look', async () => {
     setPhone()
     use('default')
