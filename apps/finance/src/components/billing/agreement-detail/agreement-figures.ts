@@ -64,7 +64,7 @@ export function collectedPercent(totals: AgreementTotals): number | null {
 }
 
 /** How many days an invoice is past due; 0 when it is not overdue. */
-export function invoiceDaysLate(invoice: AgreementRelatedInvoice, now: Date = new Date()): number {
+function invoiceDaysLate(invoice: AgreementRelatedInvoice, now: Date = new Date()): number {
   return invoice.isOverdue ? daysPastDue(invoice.dueDate, now) : 0
 }
 

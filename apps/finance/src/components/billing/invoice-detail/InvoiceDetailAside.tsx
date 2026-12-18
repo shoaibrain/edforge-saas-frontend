@@ -12,7 +12,9 @@ import { Avatar, Tooltip } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { invoiceWord } from '../../../lib/finance-words'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDate, formatDateMedium } from '../../../utils/format-date'
 import { InvoiceActivityTimeline } from './InvoiceActivityTimeline'
 import { personPicture } from '@edforge/ui/avatar'
@@ -37,7 +39,7 @@ function KvRow({ label, value, sub }: { label: string; value: ReactNode; sub?: s
       <span className="min-w-0 text-right font-medium text-[rgb(var(--text-primary))]">
         {value}
         {sub && (
-          <span className="block font-mono text-2xs font-normal text-[rgb(var(--text-tertiary))]">
+          <span className="block text-2xs font-normal text-[rgb(var(--text-tertiary))]">
             {sub}
           </span>
         )}
@@ -54,6 +56,7 @@ export function InvoiceDetailAside({
   format,
 }: InvoiceDetailAsideProps) {
   const { t } = useTranslation('payments')
+  const today = useSchoolToday()
   const issued = formatDateMedium(invoice.issuedDate, settings)
   const due = formatDateMedium(invoice.dueDate, settings)
   // `agreementApprovedBy` may be a bare user id; a person's name is the only thing worth showing.
@@ -81,7 +84,7 @@ export function InvoiceDetailAside({
             {t('invoiceDetail.aside.details')}
           </h2>
         </div>
-        <KvRow label={t('invoiceDetail.aside.status')} value={<FinanceStatusChip status={invoice.status} />} />
+        <KvRow label={t('invoiceDetail.aside.status')} value={<FinanceWordMark word={invoiceWord(invoice, today, t)} />} />
         <KvRow
           label={t('invoiceDetail.aside.issued')}
           value={

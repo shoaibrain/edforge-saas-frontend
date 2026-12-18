@@ -10,7 +10,9 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { PAYABLE_INVOICE_STATUSES } from '@edforge/finance-services'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { invoiceWord } from '../../../lib/finance-words'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDate } from '../../../utils/format-date'
 import { invoiceLabel } from './account-figures'
 
@@ -42,6 +44,7 @@ export function AccountInvoices({
   format: (amount: number) => string
 }) {
   const { t } = useTranslation('payments')
+  const today = useSchoolToday()
   const [filter, setFilter] = useState<InvoiceFilter>('all')
   const [shown, setShown] = useState(STEP)
 
@@ -125,7 +128,7 @@ export function AccountInvoices({
                   <Link
                     to="/invoices/$invoiceId"
                     params={{ invoiceId: invoice.id }}
-                    className="font-mono text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+                    className="text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
                   >
                     {invoice.invoiceNumber}
                   </Link>
@@ -134,7 +137,7 @@ export function AccountInvoices({
                   </p>
                 </td>
                 <td className="px-4 py-3">
-                  <FinanceStatusChip status={invoice.status} size="xs" />
+                  <FinanceWordMark word={invoiceWord(invoice, today, t)} />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
                   {invoice.dueDate ? formatDate(invoice.dueDate, settings) : '—'}

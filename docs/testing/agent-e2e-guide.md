@@ -141,7 +141,15 @@ images). The React page is captured settled: the capture waits until no
 loading placeholder is on screen (the app start loader, `aria-busy`, pulsing
 or skeleton blocks, the route loader), no request is in flight and `<main>`
 holds text (plus the map entry's optional `expect` regex); a page that never
-gets there is reported as `FAILED (load)` and has no score. The match is 0.3 ×
+gets there is reported as `FAILED (load)` and has no score. A loading state is
+mapped as its own entry with `score: false`: its scenario holds the read, the
+capture waits for the page's own `aria-busy` or skeleton block instead of the
+settled page, and the report shows it beside the design, unscored.
+`pnpm design:coverage` marks a screen's states built through the screen's
+`coverage` field (`"built"` for every state, or a list of states); `--check`
+holds each built state to a capturable `<screen>--<state>` entry (with its
+scenario, unless the persona reaches it), and `--captures <outDir>` also to
+the images a parity run wrote. The match is 0.3 ×
 pixels within a strict colour threshold + 0.5 × a 48 px tile score (graded
 colour and Sobel-edge layout per tile, tolerant of a few pixels' shift) + 0.2 ×
 the worst tenth of the tiles, and the report lists the worst regions.

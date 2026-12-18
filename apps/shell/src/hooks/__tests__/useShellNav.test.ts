@@ -66,11 +66,13 @@ describe('shellNavActiveId: the lit item', () => {
     expect(lit('/schools', ADMIN as never)).toBeNull()
   })
 
-  it('Level 2 lights the module place; a page linked from the Overview lights the Overview', () => {
+  it('Level 2 lights the module place; a page linked from the Overview lights the Overview, an account record Accounts', () => {
     expect(lit('/academics/classrooms/sec-1', ADMIN as never)).toBe('classrooms')
     expect(lit('/academics/curriculum', ADMIN as never)).toBe('academics-home')
-    expect(lit('/finance/credit-notes/cn-1', ADMIN as never)).toBe('finance-home')
+    expect(lit('/finance/credit-notes/cn-1', ADMIN as never)).toBe('student-accounts')
+    expect(lit('/finance/invoices/repeats', ADMIN as never)).toBe('invoices')
     expect(lit('/finance/agreements/agr-1', ADMIN as never)).toBe('agreements')
+    expect(lit('/finance/configuration/discount-rules', ADMIN as never)).toBe('fee-structures')
     expect(lit('/finance/accounts/stu-1', at('Principal'))).toBe('student-accounts')
     expect(lit('/settings/school', ADMIN as never)).toBe('school-overview')
   })

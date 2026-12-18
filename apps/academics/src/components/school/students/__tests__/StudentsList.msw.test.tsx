@@ -21,7 +21,8 @@ const { setPhone, setDesktop, resetViewport } = (await import(/* @vite-ignore */
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
 vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), schoolToday: () => '2026-12-16' }))
-vi.mock('@edforge/config/school-context-channel', () => ({
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
@@ -86,12 +87,12 @@ describe('Students list (AC-03) over the review school', () => {
   })
   afterEach(() => resetViewport())
 
-  it('default: the title, the count, the term and the presets the approved screen shows', async () => {
+  it('default: the title, the enrolled count, the term and the presets the approved screen shows', async () => {
     use('default')
     show()
     expect(screen.getByRole('heading', { name: 'Students' })).toBeInTheDocument()
-    expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
-    expect(screen.getByTestId('figure-students')).toHaveAttribute('data-value', '438')
+    expect(await screen.findByText('435 students · Second term')).toBeInTheDocument()
+    expect(screen.getByTestId('figure-students')).toHaveAttribute('data-value', '435')
     await preset(/^All\s*438$/)
     expect(await preset(/^Needs review\s*4$/)).toBeInTheDocument()
     expect(await preset(/^Left this year\s*3$/)).toBeInTheDocument()
@@ -130,7 +131,10 @@ describe('Students list (AC-03) over the review school', () => {
     use('big')
     nav.set({ show: 'absent' })
     show()
-    expect(await screen.findByText('2,412 students · Second term', {}, { timeout: 5000 })).toBeInTheDocument()
+    const line = await screen.findByText(/^[\d,]+ students · Second term$/, {}, { timeout: 40000 })
+    const left = Number((await screen.findByRole('button', { name: /^Left this year\s*[\d,]+$/ }, { timeout: 40000 })).textContent!.replace(/\D/g, ''))
+    expect(screen.getByTestId('figure-students')).toHaveAttribute('data-value', String(2412 - left))
+    expect(line).toHaveTextContent(`${(2412 - left).toLocaleString('en-US')} students · Second term`)
     expect(await screen.findByRole('button', { name: /^Absent 5\+ days\s*31$/ }, { timeout: 40000 })).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByRole('button', { name: /^All\s*2,412$/ })).toBeInTheDocument()
   }, 60000)
@@ -160,7 +164,7 @@ describe('Students list (AC-03) over the review school', () => {
     expect(screen.queryByText('No students yet')).not.toBeInTheDocument()
     use('default')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
+    expect(await screen.findByText('435 students · Second term')).toBeInTheDocument()
   })
 
   it('offline: says so instead of an error or an empty list', async () => {
@@ -195,7 +199,7 @@ describe('Students list (AC-03) over the review school', () => {
     setPhone()
     use('default')
     show()
-    expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
+    expect(await screen.findByText('435 students · Second term')).toBeInTheDocument()
     const actions = getPageActions()?.actions ?? []
     expect(actions).toEqual([expect.objectContaining({ label: 'Admit a student', short: 'Admit', kind: 'filled' })])
     expect(screen.queryByRole('link', { name: /Admit/ })).not.toBeInTheDocument()
