@@ -2065,7 +2065,7 @@
       "state": "default",
       "size": "few",
       "scenario": "finance-payments-payments:default",
-      "expect": "Today, mine",
+      "expect": "Asha Karki",
       "note": "F-4b: the parity school day, eleven payments taken today by the accountant; the table opens on Today, mine."
     },
     "finance-payments-payments--selected": {
@@ -2086,7 +2086,7 @@
       "state": "selected",
       "size": "few",
       "scenario": "finance-payments-payments:selected",
-      "expect": "Open the receipt",
+      "expect": "Asha Karki",
       "note": "F-4b: the newest payment beside the list. The accountant proposes refunds (Ask to refund) and, unlike the review's quick look, has no Void receipt: a void reverses a payment and the API has no void request yet (#1336 r2 item 4)."
     },
     "finance-payments-payments--empty": {

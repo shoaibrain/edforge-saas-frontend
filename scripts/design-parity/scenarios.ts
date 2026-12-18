@@ -11,7 +11,7 @@
  */
 
 import type { Page, Route } from '@playwright/test'
-import { PARITY_ACCOUNTS } from '../../test-utils/fixtures/parity-school'
+import { PARITY_ACCOUNTS, PARITY_PAYMENTS, PARITY_TODAY } from '../../test-utils/fixtures/parity-school'
 
 export interface ScenarioContext {
   /** The school day the capture's clock is frozen on, YYYY-MM-DD. */
@@ -38,6 +38,14 @@ const none = reads((r) => r.fulfill(json({ items: [], hasMore: false })))
 const noCourses = reads((r) => r.fulfill(json({ items: [], hasMore: false, total: 0 })))
 /** The read never answers: the page stays on its loading state. */
 const held = reads(() => undefined)
+
+/** The parity school's payments moved onto the capture's school day, so its counter day is today's. */
+async function counterDay(page: Page, today: string): Promise<void> {
+  const shift = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${PARITY_TODAY}T00:00:00Z`)
+  const moved = (iso: string) => new Date(Date.parse(iso) + shift).toISOString()
+  const items = PARITY_PAYMENTS.map((p) => ({ ...p, paidAt: moved(p.paidAt), createdAt: moved(p.createdAt), updatedAt: moved(p.updatedAt) }))
+  await page.route(api('/finance/schools/*/payments'), reads((r) => r.fulfill(json({ items, hasMore: false }))))
+}
 
 export const SCENARIOS: Record<string, Scenario> = {
   'academics-students-record:error': async (page) => {
@@ -74,8 +82,8 @@ export const SCENARIOS: Record<string, Scenario> = {
 
   // The counter's day as the parity school has it: eleven payments taken today by the accountant
   // (Today, mine); `selected` opens the first beside the list through its address (`sel`).
-  'finance-payments-payments:default': async () => {},
-  'finance-payments-payments:selected': async () => {},
+  'finance-payments-payments:default': async (page, { today }) => counterDay(page, today),
+  'finance-payments-payments:selected': async (page, { today }) => counterDay(page, today),
 
   // Before the first payment: no payments, and three families who said they would come in today
   // (the review's three: part of what they owe, the whole of it, part again).
