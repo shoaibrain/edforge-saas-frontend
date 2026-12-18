@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { Lock, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { localDigits } from '@edforge/date-utils'
-import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 
 export interface SelectionAction {
   id: string
@@ -91,8 +91,8 @@ export function SelectionContextBar({
   'aria-label': ariaLabel,
 }: SelectionContextBarProps) {
   const { t, i18n } = useTranslation('common')
-  // Nepali digits on a phone held upright, as the HIG labels show them.
-  const digits = useIsPhonePortrait() ? i18n.language : 'en'
+  // Nepali digits on a phone, as the HIG labels show them.
+  const digits = useIsPhone() ? i18n.language : 'en'
   const isPhone = useIsPhone()
   const float = variant === 'float'
   const labels = useMemo<SelectionContextBarLabels>(

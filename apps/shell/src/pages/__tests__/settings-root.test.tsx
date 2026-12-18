@@ -16,7 +16,7 @@ import type { NavItemGroup } from '../../config/sidebar-modules'
 const state = vi.hoisted(() => ({
   user: null as UserIdentity | null,
   granted: new Set<string>(),
-  layout: 'phone-portrait' as string,
+  layout: 'phone' as string,
   navigate: vi.fn(),
 }))
 
@@ -32,7 +32,7 @@ vi.mock('../../stores/auth.store', () => ({
 vi.mock('../../lib/shell-context', () => ({
   useShell: () => ({ activeSchool: { ...schoolRow('scoggins'), status: 'active' } }),
 }))
-vi.mock('../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout }))
 vi.mock('../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('../../hooks/useSettingsPreviews', () => ({
   useSettingsPreviews: () => ({
@@ -77,7 +77,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
-  state.layout = 'phone-portrait'
+  state.layout = 'phone'
   state.navigate.mockReset()
   setPhone()
 })
@@ -112,7 +112,6 @@ describe('Settings root — phone', () => {
   })
 
   it('held sideways, the school year is not a Settings row either: it is set up in Academics (S2-12)', () => {
-    state.layout = 'phone-landscape'
     setLandscapePhone()
     renderAs(PERSONAS.orgAdmin, SCHOOL_STAFF)
     expect(rowLinks().map((a) => a.getAttribute('href'))).not.toContain('/settings/school/year')

@@ -428,7 +428,7 @@
       ]
     },
     "academics-students-record": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/record.html",
       "devices": [
         "phone",
@@ -443,7 +443,16 @@
       },
       "coverage": [
         "error"
-      ]
+      ],
+      "route": "/academics/students/stu-101",
+      "persona": "admin",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
     },
     "academics-students-admit": {
       "status": "not built yet",
@@ -828,7 +837,7 @@
       "note": "SK-4 kit dev fixture: BringSourceList only; the blank mark slip beside it is the marks screen's."
     },
     "academics-exams-list": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/list.html",
       "devices": [
         "phone",
@@ -840,7 +849,16 @@
       },
       "coverage": [
         "no-access"
-      ]
+      ],
+      "route": "/academics/exams",
+      "persona": "admin",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
     },
     "academics-exams-exam": {
       "status": "not built yet",
@@ -2392,6 +2410,44 @@
       "size": "few",
       "expect": "Only the office imports students",
       "note": "FS-11: the teacher (no students:create) is refused in the review's words under the page title."
+    },
+    "dev-attendance-everyday": {
+      "status": "mapped",
+      "design": "screens/academics/classes/rollcall.html",
+      "route": "/dev/attendance?kind=everyday",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control; Academics' Take attendance is AC-09."
+    },
+    "dev-attendance-safety": {
+      "status": "mapped",
+      "design": "screens/people/residence/warden-roll-call.html",
+      "route": "/dev/attendance?kind=safety",
+      "persona": "warden",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "FS-16 dev fixture of the attendance control (safety kind)."
     }
   }
 }
