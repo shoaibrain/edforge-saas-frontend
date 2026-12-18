@@ -1,23 +1,17 @@
 /**
  * Public page a printed paper's QR code opens (/verify/<token>): no sign-in,
- * no navigation, no school chrome. It answers one question about one paper
- * and shows nothing about a person. A 404 reads the same whatever failed.
+ * no navigation, no school chrome. One idea: who issued this paper. It names
+ * the school first, as the paper does, then says whether the paper is genuine.
+ * It shows nothing about a person, and a 404 reads the same whatever failed.
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck, CircleHelp, WifiOff, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { Button } from '@edforge/ui'
 import { BrandMark } from '../../auth/BrandMark'
 import { checkPaper, documentTypeLabel, type PaperCheck } from './paper-check'
 
 type Phase = { kind: 'loading' } | PaperCheck
-
-const TONES = {
-  success: { icon: CircleCheck, wrap: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]' },
-  danger: { icon: CircleAlert, wrap: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]' },
-  neutral: { icon: CircleHelp, wrap: 'bg-muted text-muted-foreground' },
-  offline: { icon: WifiOff, wrap: 'bg-muted text-muted-foreground' },
-} satisfies Record<string, { icon: LucideIcon; wrap: string }>
 
 function useNoIndex() {
   useEffect(() => {
@@ -52,18 +46,11 @@ export function VerifyPaperPage({ token }: { token: string }) {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
 
-  let tone: keyof typeof TONES = 'neutral'
+  const found = phase.kind === 'valid' || phase.kind === 'revoked' ? phase : null
   let title = ''
   let note: string | null = null
   let retryable = false
-  if (phase.kind === 'valid') {
-    tone = 'success'
-    title = t('verify.validTitle', 'This paper is genuine')
-  } else if (phase.kind === 'revoked') {
-    tone = 'danger'
-    title = t('verify.revokedTitle', 'This paper is no longer valid')
-    note = t('verify.revokedNote', 'The school has withdrawn it. Do not accept it. Ask the school office.')
-  } else if (phase.kind === 'unverified') {
+  if (phase.kind === 'unverified') {
     title = t('verify.unverifiedTitle', 'Could not verify this paper')
     note = t('verify.unverifiedNote', 'It may be changed, damaged or not issued through EdForge. Ask the school office.')
   } else if (phase.kind === 'unavailable') {
@@ -71,72 +58,50 @@ export function VerifyPaperPage({ token }: { token: string }) {
     note = t('verify.unavailableNote', 'The check could not run right now. This does not mean the paper is false.')
     retryable = true
   } else if (phase.kind === 'offline') {
-    tone = 'offline'
     title = t('verify.offlineTitle', 'No connection')
     note = t('verify.offlineNote', 'Connect to the internet to check this paper.')
     retryable = true
   }
 
-  const { icon: Icon, wrap } = TONES[tone]
-  const found = phase.kind === 'valid' || phase.kind === 'revoked' ? phase : null
-
   return (
     <main
       id="main-content"
-      className="min-h-dvh bg-background text-foreground flex flex-col items-center justify-center px-6 py-10"
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[rgb(var(--background-primary))] px-6 pb-10 pt-16 text-[rgb(var(--text-primary))]"
       lang={language}
+      aria-live="polite"
+      aria-busy={phase.kind === 'loading'}
     >
-      <section
-        className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center"
-        aria-live="polite"
-        aria-busy={phase.kind === 'loading'}
-      >
-        {phase.kind === 'loading' ? (
-          <p className="py-10 text-sm text-muted-foreground">{t('verify.checking', 'Checking this paper')}</p>
-        ) : (
-          <>
-            <div className={`mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl ${wrap}`}>
-              <Icon className="size-7" aria-hidden="true" />
-            </div>
-            <h1 className="text-xl font-semibold">{title}</h1>
-            {found ? (
-              <dl className="mt-5 space-y-3 text-left">
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t('verify.school', 'School')}</dt>
-                  <dd className="text-base font-medium">{found.schoolName}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t('verify.paper', 'Paper')}</dt>
-                  <dd className="text-base font-medium">
-                    {documentTypeLabel(found.documentType)}
-                    {found.duplicateNumber ? (
-                      <span className="font-normal text-muted-foreground">
-                        {' · '}
-                        {t('verify.duplicate', 'Duplicate copy {{n}}', { n: found.duplicateNumber })}
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t('verify.issued', 'Issued')}</dt>
-                  <dd className="text-base font-medium">{formatIssued(found.issuedOn, language)}</dd>
-                </div>
-              </dl>
-            ) : null}
-            {note ? <p className="mt-3 text-sm text-muted-foreground">{note}</p> : null}
-            {retryable ? (
-              <button
-                type="button"
-                onClick={retry}
-                className="mt-5 inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground"
-              >
-                {t('verify.retry', 'Try again')}
-              </button>
-            ) : null}
-          </>
-        )}
-      </section>
-      <footer className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
+      {phase.kind === 'loading' ? (
+        <p className="text-base text-[rgb(var(--text-secondary))]">{t('verify.checking', 'Checking this paper')}</p>
+      ) : found ? (
+        <>
+          <p className={`text-base font-semibold ${found.kind === 'valid' ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--state-danger-fg))]'}`}>
+            {found.kind === 'valid' ? t('verify.statusValid', 'Genuine paper') : t('verify.statusRevoked', 'No longer valid')}
+          </p>
+          <h1 className="large-title mt-3">{found.schoolName}</h1>
+          <p className="mt-6 text-lg">
+            {documentTypeLabel(found.documentType)}
+            {found.duplicateNumber ? ` · ${t('verify.duplicate', 'Duplicate copy {{n}}', { n: found.duplicateNumber })}` : ''}
+          </p>
+          <p className="mt-1 text-base text-[rgb(var(--text-secondary))]">
+            {t('verify.issued', 'Issued')} {formatIssued(found.issuedOn, language)}
+          </p>
+          {found.kind === 'revoked' ? (
+            <p className="mt-6 text-base">{t('verify.revokedNote', 'The school has withdrawn it. Do not accept it. Ask the school office.')}</p>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <h1 className="large-title">{title}</h1>
+          {note ? <p className="mt-3 text-base text-[rgb(var(--text-secondary))]">{note}</p> : null}
+          {retryable ? (
+            <Button size="lg" className="mt-8 w-full" onClick={retry}>
+              {t('verify.retry', 'Try again')}
+            </Button>
+          ) : null}
+        </>
+      )}
+      <footer className="mt-auto flex items-center gap-2 pt-16 text-sm text-[rgb(var(--text-secondary))]">
         <span className="size-5 [&>svg]:size-full">
           <BrandMark />
         </span>

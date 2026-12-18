@@ -15,10 +15,10 @@ describe('VerifyPaperPage', () => {
     const fetchMock = reply(200, { status: 'valid', schoolName: 'Scoggins Academy', documentType: 'transfer_certificate', issuedOn: '2026-12-01' })
     vi.stubGlobal('fetch', fetchMock)
     render(<VerifyPaperPage token="abc/def" />)
-    expect(await screen.findByRole('heading', { name: 'This paper is genuine' })).toBeInTheDocument()
-    expect(screen.getByText('Scoggins Academy')).toBeInTheDocument()
-    expect(screen.getByText('Transfer certificate')).toBeInTheDocument()
-    expect(screen.getByText('December 1, 2026')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Scoggins Academy' })).toBeInTheDocument()
+    expect(screen.getByText('Genuine paper')).toBeInTheDocument()
+    expect(screen.getByText(/Transfer certificate/)).toBeInTheDocument()
+    expect(screen.getByText(/December 1, 2026/)).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/tenants/verify/abc%2Fdef')
     expect(init.credentials).toBe('omit')
@@ -34,7 +34,8 @@ describe('VerifyPaperPage', () => {
   it('says a revoked paper is no longer valid', async () => {
     vi.stubGlobal('fetch', reply(200, { status: 'revoked', schoolName: 'S', documentType: 'certificate', issuedOn: '2026-12-01' }))
     render(<VerifyPaperPage token="t" />)
-    expect(await screen.findByRole('heading', { name: 'This paper is no longer valid' })).toBeInTheDocument()
+    expect(await screen.findByText('No longer valid')).toBeInTheDocument()
+    expect(screen.getByText(/Do not accept it/)).toBeInTheDocument()
   })
 
   it('answers 404 with one neutral state', async () => {
@@ -54,7 +55,7 @@ describe('VerifyPaperPage', () => {
     expect(await screen.findByRole('heading', { name: 'Try again later' })).toBeInTheDocument()
     expect(screen.getByText(/does not mean the paper is false/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('heading', { name: 'This paper is genuine' })).toBeInTheDocument()
+    expect(await screen.findByText('Genuine paper')).toBeInTheDocument()
   })
 
   it('shows an offline state when the request cannot be made', async () => {
