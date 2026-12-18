@@ -235,13 +235,13 @@ describe('the profile’s states', () => {
     expect(screen.queryByRole('heading', { name: 'ID card' })).not.toBeInTheDocument()
   })
 
-  it('is one profile on a phone: the same tabs, and Record leave, Message and Call under the head', async () => {
+  it('is one profile on a phone: the same tabs, no button row under the head, and Call in Contact', async () => {
     size.phone = true
     staff = PRIVATE
     renderPage('user-admin')
     expect(await screen.findByRole('heading', { level: 1, name: 'Asha Rai' })).toBeInTheDocument()
     expect(await tabNames()).toEqual(['Overview', 'Work', 'Leave', 'Records', 'Sign-in'])
-    expect(screen.getByRole('button', { name: 'Record leave' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
     for (const call of screen.getAllByRole('link', { name: 'Call' })) expect(call).toHaveAttribute('href', 'tel:+9779851020470')
   })
 })
