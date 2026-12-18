@@ -34,7 +34,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         // allow-presentation-style: decorative one-off radial-gradient backdrop (no token equivalent)
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: 'radial-gradient(circle at 50% 20%, rgb(var(--crayon-teal) / 0.08) 0%, transparent 60%)',
+          background: 'radial-gradient(circle at 50% 20%, rgb(var(--tint) / 0.08) 0%, transparent 60%)',
         }}
       />
 
@@ -43,9 +43,9 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.1 }}
-        className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[rgb(var(--action-primary-bg))] to-[rgb(var(--action-primary-bg-hover))] flex items-center justify-center mb-8 shadow-lg shadow-teal-500/20 relative z-10"
+        className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[rgb(var(--tint))] to-[rgb(var(--tint-hover))] flex items-center justify-center mb-8 shadow-lg shadow-teal-500/20 relative z-10"
       >
-        <span className="text-[rgb(var(--action-primary-fg))] font-bold text-2xl">E</span>
+        <span className="text-[rgb(var(--on-tint))] font-bold text-2xl">E</span>
       </motion.div>
 
       <motion.h1
@@ -99,7 +99,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={onNext}
-        className="px-8 py-3 rounded-full bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))]  dark: text-[rgb(var(--action-primary-fg))] font-semibold text-base transition-colors hover:shadow-lg hover:shadow-teal-500/25 relative z-10"
+        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-colors hover:shadow-lg hover:shadow-teal-500/25 relative z-10"
       >
         Get Started
       </motion.button>

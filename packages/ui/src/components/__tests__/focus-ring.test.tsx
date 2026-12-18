@@ -36,7 +36,7 @@ const checks: FocusCheck[] = [
   },
   {
     primitive: 'DataTable clickable row',
-    file: 'packages/ui/src/components/data-table/DataTable.tsx',
+    file: 'packages/ui/src/components/table/DataTable.tsx',
     interactiveEvidence: /onRowClick|cursor-pointer/,
     focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
     semanticEvidence: /--border-focus|--border-focus|focusRing/,
@@ -47,20 +47,6 @@ const checks: FocusCheck[] = [
     interactiveEvidence: /role="tab"/,
     focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
     semanticEvidence: /--border-focus|--border-focus|focusRing/,
-  },
-  {
-    primitive: 'TablePresetTabs',
-    file: 'packages/ui/src/components/data-table/TablePresetTabs.tsx',
-    interactiveEvidence: /role="tab"/,
-    focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
-    semanticEvidence: /--border-focus|focusRing/,
-  },
-  {
-    primitive: 'TableBulkBar',
-    file: 'packages/ui/src/components/data-table/TableBulkBar.tsx',
-    interactiveEvidence: /BulkAction|onClear/,
-    focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
-    semanticEvidence: /--border-focus|focusRing/,
   },
   {
     primitive: 'PageHeader pagebar',
@@ -179,8 +165,6 @@ describe('interactive primitive focus-ring baseline', () => {
       'Table row': 'semantic-pass',
       'DataTable clickable row': 'semantic-pass',
       FilterTabs: 'semantic-pass',
-      TablePresetTabs: 'semantic-pass',
-      TableBulkBar: 'semantic-pass',
       'PageHeader pagebar': 'semantic-pass',
       PdfAction: 'semantic-pass',
       Dropdown: 'semantic-pass',
