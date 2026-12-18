@@ -73,15 +73,22 @@ export interface AddResultProps {
   body: ReactNode
   /** Next steps, the first one filled: "See the students", then "Download rows left out". */
   actions?: readonly { label: string; onSelect: () => void }[]
-  /** Only where the server keeps an undo for this import: 7 days, records nobody has used yet. */
-  undo?: { onSelect: () => void }
+  /**
+   * The server can undo this import: today only a students import job
+   * (POST /academics/students/import/jobs/{jobId}/undo, which removes the students the job created
+   * while nothing hangs off them). IEMIS and staff imports have no undo, so their callers leave it false.
+   */
+  canUndo?: boolean
+  /** Runs the undo; "Undo this import" shows only with canUndo and this. */
+  onUndo?: () => void
   className?: string
 }
 
 /** What happened, said once, with what to do next. */
-export function AddResult({ kind = 'done', title, body, actions, undo, className }: AddResultProps) {
+export function AddResult({ kind = 'done', title, body, actions, canUndo = false, onUndo, className }: AddResultProps) {
   const { t } = useTranslation('common')
   const Icon = RESULT_ICONS[kind]
+  const undo = canUndo && onUndo ? onUndo : undefined
   return (
     <div role="status" className={cn('flex flex-col items-center gap-2.5 px-6 pt-7 pb-6 text-center', className)}>
       <span aria-hidden="true" className="grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
@@ -97,7 +104,7 @@ export function AddResult({ kind = 'done', title, body, actions, undo, className
             </button>
           ))}
           {undo && (
-            <button type="button" className={buttons.plain} onClick={undo.onSelect}>
+            <button type="button" className={buttons.plain} onClick={undo}>
               {t('importKit.add.undo')}
             </button>
           )}
@@ -163,7 +170,10 @@ export function AddOutcome({ title, groups, className }: { title: string; groups
   )
 }
 
-/** Under the commit: "4 rows left out if you add now · Undo for 7 days". The undo part only when the server keeps one. */
+/**
+ * Under the commit: "4 rows left out if you add now · Undo for 7 days". The undo part only when the caller has
+ * a window from the server; the students import undo API states none today, so callers leave undoDays out.
+ */
 export function ImportCommitNote({ leftOut, undoDays, className }: { leftOut: number; undoDays?: number; className?: string }) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
