@@ -269,8 +269,8 @@
     "feeSetup": "Fee setup"
   },
   "dock": {
-    "needYou_one": "{{label}}, {{n}} needs you",
-    "needYou_other": "{{label}}, {{n}} need you",
+    "needYou_one": "{{label}} {{n}}, needs you",
+    "needYou_other": "{{label}} {{n}}, need you",
     "back": "Back",
     "switcher": "Go to",
     "sections": "{{module}} sections",
