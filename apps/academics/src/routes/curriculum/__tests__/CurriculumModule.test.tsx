@@ -91,17 +91,15 @@ describe('Curriculum module', () => {
     search.tab = undefined
   })
 
-  it('is a plain list on an upright phone (CU-1), and keeps its tabs on its side', async () => {
+  it.each([
+    ['upright', setPhone],
+    ['on its side', setLandscapePhone],
+  ])('is a plain list on a phone %s (CU-1), with no tabs', (_how, size) => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 2 })
-    setPhone()
-    const view = renderModule()
+    size()
+    renderModule()
     expect(screen.getByText('phone list')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Courses/ })).not.toBeInTheDocument()
-    view.unmount()
-    setLandscapePhone()
-    renderModule()
-    expect(await screen.findByRole('tab', { name: /Courses/ })).toBeInTheDocument()
-    expect(screen.queryByText('phone list')).not.toBeInTheDocument()
     resetViewport()
   })
 })
