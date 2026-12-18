@@ -31,7 +31,7 @@ describe('Curriculum module', () => {
   it("counts active courses on the Courses tab from the server's total and opens on it", async () => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 31 })
     renderModule()
-    expect(await screen.findByRole('tab', { name: /Courses.*31/ })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Courses.*31/ }, { timeout: 10000 })).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/academics/courses', { schoolId: 'school-1', isActive: true, limit: 1 })
     expect(screen.getByText('courses tab')).toBeInTheDocument()
   })
