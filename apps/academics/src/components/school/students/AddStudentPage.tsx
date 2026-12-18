@@ -805,7 +805,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
               <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.students.add.checks')}</span>
               {checks.map((c) => (
                 <span key={c.key} role="listitem" className={cn('flex items-start gap-2.5 text-sm', c.state === 'ok' || c.state === 'warn' ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
-                  <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : c.state === 'warn' ? 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
+                  <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : c.state === 'warn' ? 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
                     {c.state === 'ok' ? '✓' : c.state === 'warn' ? '!' : c.state === 'info' ? 'i' : '·'}
                   </i>
                   {t(`school.students.add.check.${c.key}.${c.label ?? c.state}`, { age: String(c.values?.age ?? ''), grade: draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '' })}
@@ -967,7 +967,7 @@ function DocTile({ icon, title, sub, act, off, accept, pickLabel, onPick }: { ic
   const input = useRef<HTMLInputElement>(null)
   const body = (
     <>
-      <span className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg', off ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]' : TILE_ICON)} aria-hidden="true">{icon}</span>
+      <span className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg', off ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' : TILE_ICON)} aria-hidden="true">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col leading-tight"><b className="text-sm">{title}</b><small className="truncate text-xs opacity-85">{sub}</small></span>
       <em className="whitespace-nowrap text-xs font-bold not-italic">{act}</em>
     </>

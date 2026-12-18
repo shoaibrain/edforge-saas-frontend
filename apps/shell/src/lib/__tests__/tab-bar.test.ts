@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Home } from 'lucide-react'
 import { getModuleConfig, type NavItemGroup } from '../../config/sidebar-modules'
-import { DOCK_SCROLL_STEP, DOCK_TOP_ZONE, deriveTabs, matchActiveTab, MAX_TABS, nextDockCondensed, remoteForPath, type TabItem } from '../tab-bar'
+import { deriveTabs, matchActiveTab, MAX_TABS, remoteForPath, type TabItem } from '../tab-bar'
 
 const HOME: TabItem = { id: 'home', label: 'Home', href: '/home', icon: Home }
 
@@ -85,25 +85,5 @@ describe('remoteForPath', () => {
     expect(remoteForPath('/finance?tab=x')).toBe('finance')
     expect(remoteForPath('/settings')).toBeNull()
     expect(remoteForPath('/home')).toBeNull()
-  })
-})
-
-describe('nextDockCondensed (spec §4.3, board D2)', () => {
-  it('scrolling down past the top condenses; scrolling up brings the dock back', () => {
-    expect(nextDockCondensed(false, 200, 12)).toBe(true)
-    expect(nextDockCondensed(true, 180, -12)).toBe(false)
-  })
-
-  it('near the top the dock is always full', () => {
-    expect(nextDockCondensed(true, DOCK_TOP_ZONE - 1, 40)).toBe(false)
-    expect(nextDockCondensed(true, 0, 0)).toBe(false)
-  })
-
-  it('a step of a few pixels, or none, keeps the state it had', () => {
-    for (const condensed of [true, false]) {
-      expect(nextDockCondensed(condensed, 300, DOCK_SCROLL_STEP)).toBe(condensed)
-      expect(nextDockCondensed(condensed, 300, -DOCK_SCROLL_STEP)).toBe(condensed)
-      expect(nextDockCondensed(condensed, 300, 0)).toBe(condensed)
-    }
   })
 })

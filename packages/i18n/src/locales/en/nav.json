@@ -20,6 +20,7 @@
   "profile": "Profile",
   "preferences": "Preferences",
   "appearance": "Appearance",
+  "contrast": "Contrast",
   "language": "Language",
   "languageEnglish": "English",
   "languageNepali": "Nepali",
@@ -304,6 +305,12 @@
       "dark": "Dark",
       "system": "Automatic"
     },
+    "contrastValue": {
+      "standard": "Standard",
+      "more": "More",
+      "system": "Automatic"
+    },
+    "savedOnDevice": "Appearance and contrast are saved on this device.",
     "back": "Account",
     "install": {
       "row": "Install EdForge",

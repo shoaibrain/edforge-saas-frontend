@@ -1,0 +1,56 @@
+{
+  "$comment": "faithful: the pass mark of a parity score (a capture scoring >= faithful is labelled faithful, anything lower is not); later verifiers judge against it. The parity score's parameters and the expectations `pnpm design:calibrate` holds it to (scripts/design-parity/calibrate.spec.ts). score: read by composeDiff in probes.mjs for every parity capture. settle: how long a React capture may take to lose its loading placeholders before it is recorded as FAILED (load) and never scored. Change a number here only with a calibration run that passes.",
+  "score": {
+    "threshold": 0.025,
+    "dmax": 0.06,
+    "tile": 48,
+    "edge": 40,
+    "dilate": 2,
+    "shift": 3,
+    "blankWeight": 0.25,
+    "worstShare": 0.1,
+    "weights": { "pixels": 0.3, "regions": 0.5, "worst": 0.2 }
+  },
+  "faithful": 90,
+  "settle": { "timeoutMs": 30000, "stableMs": 800, "minText": 40 },
+  "expect": {
+    "self": {
+      "$comment": "(a) An approved screen against a second load of itself.",
+      "screens": ["shell-today-today", "shell-calendar-week", "shell-calendar-month", "shell-table-students", "shell-schools-all-schools"],
+      "devices": ["phone", "ipad", "desktop"],
+      "themes": ["light", "dark"],
+      "min": 99
+    },
+    "cross": {
+      "$comment": "(b) Approved Today against approved screens with a different layout (the sidebar and dock screens draw Today underneath, so they are not in this list).",
+      "base": "shell-today-today",
+      "others": ["shell-calendar-week", "shell-calendar-day", "shell-calendar-month", "shell-calendar-schedule", "shell-table-students", "shell-schools-all-schools"],
+      "devices": ["phone", "desktop"],
+      "themes": ["light", "dark"],
+      "max": 70
+    },
+    "broken": {
+      "$comment": "(c) The React route with its data held forever (loading skeleton) and with nothing rendered (blank ground): the capture must be FAILED (load), and the picture, scored anyway, must stay under max.",
+      "screen": "shell-today-today",
+      "devices": ["phone", "desktop"],
+      "themes": ["light"],
+      "max": 60
+    },
+    "nearMiss": {
+      "$comment": "(e) The approved Today against itself with one deliberate fault: the font swapped to a serif, the ground colour changed to grey, everything shifted by `shift` px. Each must score under max, so a parameter change cannot blunt the score's sensitivity.",
+      "screen": "shell-today-today",
+      "devices": ["phone", "desktop"],
+      "themes": ["light"],
+      "faults": ["serif-font", "grey-ground", "shifted"],
+      "shift": 12,
+      "max": 80
+    },
+    "sweep": {
+      "$comment": "(d) The design sweep on the approved HTML: the rules hold on the screens they were written against.",
+      "screens": "^(shell-today-today|shell-calendar-week|shell-table-students)$",
+      "themes": ["light", "dark", "light-more-contrast", "dark-more-contrast"],
+      "langs": ["en", "ne"],
+      "maxFindings": 0
+    }
+  }
+}

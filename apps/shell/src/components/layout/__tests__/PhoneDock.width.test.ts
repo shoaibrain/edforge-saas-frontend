@@ -25,7 +25,7 @@ const GEOMETRY = {
   insets: { px: 8 + 8, cls: 'pl-[max(8px,var(--safe-left))] pr-[max(8px,var(--safe-right))]' },
   rowGap: { px: 10, cls: 'items-center gap-2.5 pb-' },
   circle: { px: 64, cls: 'h-16 w-16' },
-  capsuleEdge: { px: 0.5 + 0.5, cls: 'ef-glass-edge pointer-events-auto flex min-w-0 flex-1' },
+  capsuleEdge: { px: 0.5 + 0.5, cls: 'ef-glass-clear pointer-events-auto flex min-w-0 flex-1' },
   capsulePadding: { px: 4 + 4, cls: 'rounded-[30px] p-1' },
   tabGap: { px: 2, cls: 'items-center gap-0.5 rounded-[30px]' },
   equalTabs: { px: 0, cls: 'flex min-w-0 flex-1 basis-0 flex-col' },

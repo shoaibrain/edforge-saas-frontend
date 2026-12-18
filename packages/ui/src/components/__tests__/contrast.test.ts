@@ -48,7 +48,6 @@ function collectSupportedMatrixFailures(): ContrastFailure[] {
       ['text-primary', 'background-primary'],
       ['text-secondary', 'background-primary'],
       ['text-tertiary', 'background-primary'],
-      // text-tertiary is for background-secondary and -primary only (tokens.json note).
     ] as const
 
     for (const [fg, bg] of textPairs) {

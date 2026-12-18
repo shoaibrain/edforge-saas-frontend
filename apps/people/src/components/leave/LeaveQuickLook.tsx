@@ -23,7 +23,7 @@ import { Chip } from '../people-ui/parts'
 
 const H3 = 'text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const OUTLINE = 'inline-flex h-10 items-center rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
-const SOLID = 'inline-flex h-10 items-center gap-1.5 rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:opacity-50'
+const SOLID = 'inline-flex h-10 items-center gap-1.5 rounded-xl bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] disabled:opacity-50'
 const DANGER = 'inline-flex h-10 items-center rounded-xl bg-[rgb(var(--action-danger-bg))] px-4 text-sm font-semibold text-[rgb(var(--action-danger-fg))] hover:brightness-95 disabled:opacity-50'
 
 export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFocus, onApprove, onTurnDown, onCancel, onOpenPerson, person, today, schoolDays, yearStart, startTurningDown = false }: {

@@ -57,8 +57,8 @@ function StepIndicator({
         return {
           bg: 'bg-[rgb(var(--background-tertiary))]',
           border: 'border-[rgb(var(--border-primary))]',
-          text: 'text-[rgb(var(--text-tertiary))]',
-          title: 'text-[rgb(var(--text-tertiary))]',
+          text: 'text-[rgb(var(--text-secondary))]',
+          title: 'text-[rgb(var(--text-secondary))]',
         }
     }
   }

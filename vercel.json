@@ -3,6 +3,9 @@
   "outputDirectory": "output",
   "installCommand": "npm i -g pnpm@10.33.0 && pnpm install --frozen-lockfile",
   "framework": null,
+  "git": {
+    "deploymentEnabled": { "**": false, "uat": true, "release": true }
+  },
   "routes": [
     {
       "src": "^/static/.+",
