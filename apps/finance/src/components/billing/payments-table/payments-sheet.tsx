@@ -39,8 +39,16 @@ export interface PaymentsSheetDeps {
 
 const k = (t: T, key: string, o?: Record<string, unknown>) => t(`paymentsTable.${key}`, o)
 
+/** The student a payment is for: its own id, or the one student its targets name. */
+export function studentIdOf(p: Payment): string | undefined {
+  if (p.studentId) return p.studentId
+  const ids = new Set((p.targets ?? []).map((x) => x.studentId).filter(Boolean))
+  return ids.size === 1 ? [...ids][0] : undefined
+}
+
 function face(p: Payment, name: string, size: 'sm' | 'md') {
-  return <Avatar name={name} src={p.studentId ? personPicture('student', p.studentId) : undefined} size={size} decorative className="flex-none" />
+  const id = studentIdOf(p)
+  return <Avatar name={name} src={id ? personPicture('student', id) : undefined} size={size} decorative className="flex-none" />
 }
 
 function Word({ word }: { word: FinanceWord | null }) {

@@ -1571,9 +1571,13 @@
       "task": "F-4b",
       "route": "/finance/payments",
       "captures": {
+        "default": "finance-payments-payments--default",
+        "selected": "finance-payments-payments--selected",
         "empty": "finance-payments-payments--empty"
       },
       "coverage": [
+        "default",
+        "selected",
         "empty"
       ]
     },
@@ -2042,6 +2046,48 @@
       "scenario": "academics-students-record:error",
       "expect": "record couldn't open",
       "note": "FS-11: the scenario answers /api/academics/students/*/profile with 500 over the parity school. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\"."
+    },
+    "finance-payments-payments--default": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-payments:default",
+      "expect": "Today, mine",
+      "note": "F-4b: the parity school day, eleven payments taken today by the accountant; the table opens on Today, mine."
+    },
+    "finance-payments-payments--selected": {
+      "status": "mapped",
+      "design": "screens/finance/payments/payments.html",
+      "route": "/finance/payments?sel=pay-001",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "selected",
+      "size": "few",
+      "scenario": "finance-payments-payments:selected",
+      "expect": "Open the receipt",
+      "note": "F-4b: the newest payment beside the list. The accountant proposes refunds (Ask to refund) and, unlike the review's quick look, has no Void receipt: a void reverses a payment and the API has no void request yet (#1336 r2 item 4)."
     },
     "finance-payments-payments--empty": {
       "status": "mapped",

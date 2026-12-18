@@ -13,7 +13,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Banknote, Download } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
-import { Button, DataTable, InlineAlert, MobilePageFrame, OfflineBanner, PageHeader, PageShell, TableBeside, cn, focusRing, useBreakpoint, usePageActions, useTableUrlState, type ListSearch } from '@edforge/ui'
+import { Button, DataTable, InlineAlert, ListState, MobilePageFrame, OfflineBanner, PageHeader, PageShell, TableBeside, cn, focusRing, useBreakpoint, usePageActions, useTableUrlState, type ListSearch } from '@edforge/ui'
 import { useCloseDrawer, useDownloadReceiptPdf, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -224,19 +224,33 @@ function Payments({ schoolId }: { schoolId: string }) {
         onOpenInvoice={(invoiceId) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })}
         onRefund={canReverse ? () => actions.refund(open) : undefined}
         proposesRefund={actions.proposesRefund}
-        onVoid={canReverse ? () => actions.void(open) : undefined}
+        // A void reverses a payment, so it follows the refund rule: the accountant proposes, the principal or
+        // an admin decides. The API has no void request yet (0.126.0 approvals: refund and agreement only), so
+        // whoever only proposes gets no Void here until it does.
+        onVoid={canReverse && !actions.proposesRefund ? () => actions.void(open) : undefined}
       />
     ) : (
       <LeaderQuickLook
         payment={open}
         deps={deps}
         onClose={closeOpen}
+        schoolId={schoolId}
+        proposesRefund={actions.proposesRefund}
         onOpenReceipt={() => toReceipt(open)}
         onOpenStatement={open.studentId ? () => void navigate({ to: '/accounts/$studentId', params: { studentId: open.studentId! } }) : undefined}
       />
     )
   ) : undefined
 
+  // Each view says what it holds when it holds nothing, so it never contradicts the day's line above it.
+  const emptyView = (
+    <ListState
+      state="empty"
+      list={k('noun')}
+      layout={breakpoint}
+      empty={{ title: view === 'month' ? k('empty.month', { month: deps.monthLabel }) : k(`empty.${view}`) }}
+    />
+  )
   const failed = (
     <InlineAlert variant="danger" title={k('error.title')}>
       {k('error.body')}{' '}
@@ -265,7 +279,7 @@ function Payments({ schoolId }: { schoolId: string }) {
             onOpen={(p) => (phone ? p && toReceipt(p) : p ? setOpen(p) : closeOpen())}
             state={loading ? 'loading' : paymentsQuery.isError ? 'error' : shown.length === 0 ? (narrowedBeyondView ? 'filtered' : 'empty') : null}
             onRetry={() => void paymentsQuery.refetch()}
-            stateView={paymentsQuery.isError ? failed : undefined}
+            stateView={paymentsQuery.isError ? failed : !loading && shown.length === 0 && !narrowedBeyondView ? emptyView : undefined}
             sortOnDevice
           />
         </TableBeside>

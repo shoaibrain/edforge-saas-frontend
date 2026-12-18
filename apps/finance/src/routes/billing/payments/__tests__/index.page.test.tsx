@@ -26,6 +26,9 @@ const state = vi.hoisted(() => ({
   request: vi.fn(),
   refund: vi.fn(),
   waiting: [] as unknown[],
+  approvals: [] as unknown[],
+  decide: vi.fn(),
+  voids: vi.fn(),
   toast: vi.fn(),
 }))
 
@@ -46,7 +49,9 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     useSchoolPaymentHistory: () => ({ data: state.rows, isLoading: false, isError: false, refetch: vi.fn() }),
     useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useVoidPayment: () => ({ mutateAsync: state.voids, isPending: false }),
+    useFinanceApprovals: (schoolId: string | null, enabled: boolean) => ({ data: schoolId && enabled ? { schoolId, items: state.approvals, counts: {}, kinds: ['refund'], truncated: false } : undefined }),
+    useDecideRefund: () => ({ mutateAsync: state.decide, isPending: false }),
     useCreateRefund: () => ({ mutateAsync: state.refund, isPending: false }),
     useCreateRefundRequest: () => ({ mutateAsync: state.request, isPending: false }),
     useWaitingRefundRequests: (schoolId: string | null) => ({ data: schoolId ? state.waiting : undefined }),
@@ -81,7 +86,7 @@ vi.mock('@edforge/i18n', () => {
 })
 
 import PaymentsPage from '../index'
-import { paymentsSheet, type PaymentsSheetDeps } from '../../../../components/billing/payments-table/payments-sheet'
+import { paymentsSheet, studentIdOf, type PaymentsSheetDeps } from '../../../../components/billing/payments-table/payments-sheet'
 
 const base = { schoolId: 's-1', currency: 'NPR', status: 'completed', refunds: [], metadata: {}, familyId: 'fam-1', updatedAt: '2026-06-02' }
 // 10:42 AM in Kathmandu (UTC+5:45).
@@ -138,11 +143,22 @@ beforeEach(() => {
   state.request.mockReset().mockResolvedValue({})
   state.refund.mockReset().mockResolvedValue({})
   state.waiting = []
+  state.approvals = []
+  state.decide.mockReset().mockResolvedValue({})
+  state.voids.mockReset().mockResolvedValue({})
   state.toast.mockReset()
 })
 afterAll(() => resetViewport())
 
 describe('the sheets', () => {
+  it('pictures the student its targets name when the payment carries no student id, and nobody when they name two', () => {
+    const t = (studentId: string) => ({ kind: 'invoice', invoiceId: `inv-${studentId}`, invoiceNumber: 'INV', studentId, studentName: studentId, amount: 1 })
+    expect(studentIdOf({ studentId: 'st-1' } as never)).toBe('st-1')
+    expect(studentIdOf({ targets: [t('st-2'), t('st-2')] } as never)).toBe('st-2')
+    expect(studentIdOf({ targets: [t('st-2'), t('st-3')] } as never)).toBeUndefined()
+    expect(studentIdOf({} as never)).toBeUndefined()
+  })
+
   it('are sound for both viewers: no bulk actions, one row action at most', () => {
     const d = { t: (k: string) => k, money: String, figure: String, time: () => '', day: String, timeZone: undefined, method: String, word: () => null, name: () => '', cls: () => '', monthLabel: 'Jestha', methods: [], takers: [], onPrint: () => {} } as PaymentsSheetDeps
     for (const persona of ['accountant', 'leader'] as const) {
@@ -241,6 +257,34 @@ describe('the accountant', () => {
     expect(card.queryByRole('button', { name: en.paymentsTable.quick.askRefund })).toBeNull()
   })
 
+  it('gives an accountant who only proposes no Void: a void reverses a payment, and the API has no void request yet', () => {
+    state.approver = false
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('button', { name: en.paymentsTable.quick.askRefund })).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Void receipt' })).toBeNull()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(state.voids).not.toHaveBeenCalled()
+  })
+
+  it('refunds over no waiting ask, even for an accountant who may approve', () => {
+    state.waiting = [{ id: 'rr-1', paymentId: 'p-1', invoiceId: 'inv-1', amount: 2000, reason: 'Paid twice', status: 'pending_approval' }]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.getByText('A refund of NPR 2,000 waits for approval')).toBeTruthy()
+  })
+
+  it('says it took nothing today when only someone else did, never that there are no payments', () => {
+    state.rows = [THEIRS]
+    renderPage()
+    expect(screen.getByText('Today · 1 payment, NPR 4,500')).toBeTruthy()
+    expect(screen.getByText(en.paymentsTable.empty.mine)).toBeTruthy()
+    expect(screen.queryByText(/No payments yet/)).toBeNull()
+  })
+
   it('reads on a phone as the student, the method and time, and the amount', () => {
     setPhone()
     renderPage()
@@ -291,6 +335,80 @@ describe('the principal', () => {
     expect(card.getByText('To the guardian by eSewa, same day')).toBeTruthy()
     expect(card.getByRole('button', { name: 'Open statement' })).toBeTruthy()
     expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+  })
+
+  it('says there are no refunds or voids this month when a payment came in today, never that there are no payments', () => {
+    state.rows = [MINE_ESEWA]
+    renderPage()
+    expect(screen.getByText('Today · 1 payment, NPR 6,300')).toBeTruthy()
+    expect(pressed()).toEqual(['Refunds and voids0'])
+    expect(screen.getByText('No refunds or voids this month')).toBeTruthy()
+    expect(screen.queryByText(/No payments yet/)).toBeNull()
+  })
+
+  const ASK = { id: 'rr-1', paymentId: 'p-1', invoiceId: 'inv-1', amount: 2000, reason: 'Paid twice', status: 'pending_approval', requestedBy: 'u-acct' }
+  const item = (canApprove: boolean, canDecline: boolean) => ({
+    kind: 'refund',
+    id: 'rr-1',
+    summary: 'Paid twice',
+    studentIds: ['st-1'],
+    amount: 2000,
+    requestedBy: 'u-acct',
+    requestedAt: '2026-06-02T05:00:00Z',
+    canApprove,
+    canDecline,
+    approve: { method: 'POST', path: '/finance/schools/s-1/refunds/rr-1/approve' },
+    decline: { method: 'POST', path: '/finance/schools/s-1/refunds/rr-1/reject' },
+  })
+
+  it('sees the accountant\'s waiting ask on the payment and approves it as the one filled step; there is no Refund to go around it', async () => {
+    state.waiting = [ASK]
+    state.approvals = [item(true, true)]
+    state.search = { sel: 'p-1', view: 'today' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByText('A refund of NPR 2,000 waits for your approval')).toBeTruthy()
+    expect(card.getByText('Reason: Paid twice')).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.queryByRole('button', { name: 'Void receipt' })).toBeNull()
+    fireEvent.click(card.getByRole('button', { name: 'Approve refund' }))
+    await waitFor(() => expect(state.decide).toHaveBeenCalledWith({ item: state.approvals[0], action: 'approve' }))
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith('Refund of NPR 2,000 approved'))
+  })
+
+  it('declines a waiting ask only with a reason', async () => {
+    state.waiting = [ASK]
+    state.approvals = [item(true, true)]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    fireEvent.click(card.getByRole('button', { name: 'Decline' }))
+    const confirm = card.getByRole('button', { name: 'Decline refund' })
+    expect((confirm as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(card.getByLabelText('Why decline it?'), { target: { value: 'Not paid twice' } })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(state.decide).toHaveBeenCalledWith({ item: state.approvals[0], action: 'decline', reason: 'Not paid twice' }))
+  })
+
+  it('shows a waiting ask read-only when the server says the viewer may not decide it', () => {
+    state.waiting = [ASK]
+    state.approvals = [item(false, false)]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByText('A refund of NPR 2,000 waits for approval')).toBeTruthy()
+    expect(card.queryByRole('button', { name: 'Approve refund' })).toBeNull()
+    expect(card.queryByRole('button', { name: 'Decline' })).toBeNull()
+  })
+
+  it('shows a vice principal, who only proposes, that the ask waits for the principal', () => {
+    state.approver = false
+    state.waiting = [ASK]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('status').textContent).toBe('A refund of NPR 2,000 waits for the principal. Hand nothing back until it is approved.')
+    expect(state.decide).not.toHaveBeenCalled()
   })
 
   it('reads a reversal on a phone as what happened and the day', () => {

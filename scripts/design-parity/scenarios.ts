@@ -72,6 +72,11 @@ export const SCENARIOS: Record<string, Scenario> = {
     await page.route(api('/academics/courses'), held)
   },
 
+  // The counter's day as the parity school has it: eleven payments taken today by the accountant
+  // (Today, mine); `selected` opens the first beside the list through its address (`sel`).
+  'finance-payments-payments:default': async () => {},
+  'finance-payments-payments:selected': async () => {},
+
   // Before the first payment: no payments, and three families who said they would come in today
   // (the review's three: part of what they owe, the whole of it, part again).
   'finance-payments-payments:empty': async (page, { today }) => {

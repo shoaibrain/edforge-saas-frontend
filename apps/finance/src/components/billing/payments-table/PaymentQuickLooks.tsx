@@ -4,7 +4,8 @@
  * again and Share, and Refund and Void as plain danger words for a role that
  * may reverse money. A role that may only ask (Shoaib, 17 Dec) sees "Ask to
  * refund" and, once asked, the receipt waiting for the principal. The leader's card explains a reversal: the original
- * receipt, who took it, and how the money went back.
+ * receipt, who took it, and how the money went back; a refund asked for on the
+ * payment shows on both cards, and the principal or an admin decides it there.
  */
 import { FileText, Printer, Share } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -14,7 +15,8 @@ import { useFamilySummary, useWaitingRefundRequests } from '@edforge/finance-ser
 import { readPaymentTargets, type Payment } from '@edforge/types'
 import { hasViewableReceipt } from '../../../lib/receipt-availability'
 import { reversalOf } from './payment-rows'
-import { happened, type PaymentsSheetDeps } from './payments-sheet'
+import { happened, studentIdOf, type PaymentsSheetDeps } from './payments-sheet'
+import { WaitingRefund } from './WaitingRefund'
 import { canRefund, canVoid } from '../payments-month/usePaymentActions'
 
 const HERO =
@@ -35,7 +37,7 @@ function HeroAmount({ text }: { text: string }) {
 }
 
 function Face({ p, name }: { p: Payment; name: string }) {
-  return <Avatar name={name} src={p.studentId ? personPicture('student', p.studentId) : undefined} decorative className="h-14 w-14 flex-none text-lg" />
+  return <Avatar name={name} src={studentIdOf(p) ? personPicture('student', studentIdOf(p)!) : undefined} decorative className="h-14 w-14 flex-none text-lg" />
 }
 
 const DANGER_WORDS = cn('inline-flex min-h-10 touch:min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-state-danger-fg hover:bg-state-danger-bg', focusRing)
@@ -82,8 +84,8 @@ export function AccountantQuickLook({
   const targets = (readPaymentTargets(p) ?? []).flatMap((x) => (x.kind === 'invoice' ? [{ invoiceId: x.invoiceId, invoiceNumber: x.invoiceNumber }] : []))
   const invoices = targets.length > 0 ? targets : p.invoiceId ? [{ invoiceId: p.invoiceId, invoiceNumber: p.invoiceNumber ?? '' }] : []
   const owes = family.data?.totals.openAmountDue
-  const waiting = useWaitingRefundRequests(proposesRefund && onRefund ? schoolId : null, p.id).data ?? []
-  const waitingAmount = waiting.reduce((sum, r) => sum + r.amount, 0)
+  // Nobody refunds over a waiting ask, whoever is looking.
+  const waiting = useWaitingRefundRequests(onRefund ? schoolId : null, p.id).data ?? []
   const refund = onRefund && canRefund(p) && waiting.length === 0
   const voidable = onVoid && canVoid(p)
   const sub = [d.cls(p), p.receiptNumber ? k('quick.receiptNo', { receipt: p.receiptNumber }) : null].filter(Boolean).join(' · ')
@@ -116,11 +118,7 @@ export function AccountantQuickLook({
           ...(p.createdByName || p.paidBy ? [{ term: k('quick.receivedBy'), value: me && p.paidBy === me ? k('quick.you') : (p.createdByName ?? '') }] : []),
         ]}
       />
-      {waiting.length > 0 && (
-        <p role="status" className="m-0 mt-4 rounded-xl bg-state-warning-bg px-3 py-2 text-sm text-text-primary">
-          {k('quick.refundWaiting', { amount: d.money(waitingAmount) })}
-        </p>
-      )}
+      <WaitingRefund schoolId={schoolId} waiting={waiting} money={d.money} proposes={!!proposesRefund} />
       <div className="mt-5 flex flex-wrap gap-2">
         {hasViewableReceipt(p) && (
           <button type="button" onClick={onPrint} className={GRAY}>
@@ -164,7 +162,21 @@ export function AccountantQuickLook({
   )
 }
 
-export function LeaderQuickLook({ payment: p, deps: d, onClose, onOpenReceipt, onOpenStatement }: Common & { onOpenReceipt: () => void; onOpenStatement?: () => void }) {
+export function LeaderQuickLook({
+  payment: p,
+  deps: d,
+  onClose,
+  schoolId,
+  proposesRefund,
+  onOpenReceipt,
+  onOpenStatement,
+}: Common & {
+  schoolId: string
+  /** The viewer asks for refunds rather than approving them (a vice principal). */
+  proposesRefund: boolean
+  onOpenReceipt: () => void
+  onOpenStatement?: () => void
+}) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsTable.${key}`, o)
   const name = d.name(p)
@@ -172,6 +184,7 @@ export function LeaderQuickLook({ payment: p, deps: d, onClose, onOpenReceipt, o
   const h = happened(p, d)
   const method = d.method(p.gateway)
   const sameDay = r && d.day(r.on) === d.day(p.paidAt ?? p.createdAt)
+  const waiting = useWaitingRefundRequests(schoolId, p.id).data ?? []
   const back = !r ? null : r.kind === 'void' ? (p.gateway === 'cash' ? k('quick.drawerUntouched') : k('quick.nothingBack')) : sameDay ? k('quick.backBySameDay', { method }) : k('quick.backBy', { method })
   return (
     <QuickLookCard
@@ -213,6 +226,7 @@ export function LeaderQuickLook({ payment: p, deps: d, onClose, onOpenReceipt, o
           ...(back ? [{ term: k('quick.moneyBack'), value: back }] : []),
         ]}
       />
+      <WaitingRefund schoolId={schoolId} waiting={waiting} money={d.money} proposes={proposesRefund} />
     </QuickLookCard>
   )
 }

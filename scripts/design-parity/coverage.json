@@ -10,7 +10,7 @@
   "built": 0,
   "partlyBuilt": 11,
   "states": 631,
-  "builtStates": 16,
+  "builtStates": 18,
   "rows": [
     {
       "id": "shell-today-today",
@@ -5410,19 +5410,19 @@
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:default",
           "scenario": "finance-payments-payments:default",
           "expectedCapture": "finance-payments-payments--default",
-          "capture": null
+          "capture": "finance-payments-payments--default"
         },
         {
           "state": "selected",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-payments:selected",
           "scenario": "finance-payments-payments:selected",
           "expectedCapture": "finance-payments-payments--selected",
-          "capture": null
+          "capture": "finance-payments-payments--selected"
         },
         {
           "state": "empty",

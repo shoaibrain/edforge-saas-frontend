@@ -4784,7 +4784,18 @@
       "receiptNo": "Receipt {{receipt}}",
       "askRefund": "Ask to refund",
       "askRefundLine": "The principal approves before any money goes back.",
-      "refundWaiting": "A refund of {{amount}} waits for the principal. Hand nothing back until it is approved."
+      "refundWaiting": "A refund of {{amount}} waits for the principal. Hand nothing back until it is approved.",
+      "refundAsk": "A refund of {{amount}} waits for your approval",
+      "refundAskOther": "A refund of {{amount}} waits for approval",
+      "refundWhy": "Reason: {{reason}}",
+      "approveRefund": "Approve refund",
+      "declineRefund": "Decline",
+      "declineWhy": "Why decline it?",
+      "declineConfirm": "Decline refund",
+      "keepWaiting": "Keep it waiting",
+      "refundApproved": "Refund of {{amount}} approved",
+      "refundDeclined": "Refund of {{amount}} declined",
+      "decideFailed": "That did not go through. Try again."
     },
     "error": {
       "title": "Payments didn’t load",
@@ -4800,6 +4811,12 @@
       "amount": "Amount",
       "takenBy": "Taken by",
       "state": "State"
+    },
+    "empty": {
+      "mine": "You have taken no payments today",
+      "today": "No payments yet today",
+      "month": "No payments in {{month}}",
+      "reversed": "No refunds or voids this month"
     }
   },
   "refundSheet": {
