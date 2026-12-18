@@ -20,6 +20,8 @@ const route = vi.hoisted(() => ({ path: '/finance' }))
 // Search has its own tests (search/__tests__); the layout only needs it out of the way.
 vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null }))
 vi.mock('@tanstack/react-router', () => ({
+  // As the router does: any link to the current URL comes back marked as the page.
+  useLinkProps: ({ to }: { to: string }) => ({ href: to, ...(to === route.path ? { 'aria-current': 'page', 'data-status': 'active', className: 'active' } : {}) }),
   useNavigate: () => () => undefined,
   useRouter: () => ({ history: { back: () => undefined } }),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: route.path, search: {} } }),

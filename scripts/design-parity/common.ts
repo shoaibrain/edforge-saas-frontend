@@ -7,6 +7,8 @@
  *   DESIGN_PARITY_SCREENS   regex on the screen id (default: every mapped screen)
  *   DESIGN_PARITY_DEVICES   phone,ipad,desktop (default: the screen's own devices)
  *   DESIGN_PARITY_THEMES    light,dark
+ *   DESIGN_PARITY_PERSONAS  admin,teacher,...: each selected screen once per persona (id suffixed `@<persona>`),
+ *                           instead of the map's own persona; the design is opened with the same persona
  */
 
 import { readFileSync } from 'node:fs'
@@ -121,7 +123,10 @@ export function screens(): Screen[] {
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
-    out.push({ ...e, id, devices, route: e.route, persona: e.persona, role: MAP.personas[e.persona] ?? 'TenantAdmin' })
+    const personas = list(process.env.DESIGN_PARITY_PERSONAS)
+    for (const persona of personas.length ? personas : [e.persona]) {
+      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route, persona, role: MAP.personas[persona] ?? 'TenantAdmin' })
+    }
   }
   return out
 }
