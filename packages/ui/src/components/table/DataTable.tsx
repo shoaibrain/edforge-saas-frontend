@@ -504,7 +504,7 @@ export function DataTable<Row>({
           "sticky top-[var(--ef-table-top,0px)] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
           phone
             ? "-mx-4 flex-wrap px-4 py-2 [--ef-table-top:calc(var(--safe-top,0px)+44px)]"
-            : "flex-nowrap",
+            : "flex-wrap",
           inFrame && "col-span-full",
         )}
       >

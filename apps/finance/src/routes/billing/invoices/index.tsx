@@ -249,6 +249,7 @@ export default function InvoicesPage() {
         ? k('foot.more', { shown: num(rows.length), total: shownTotal !== undefined ? num(shownTotal) : '…' })
         : k('foot.all', { count: rows.length, n: num(rows.length) })
 
+  const bill = () => void navigate({ to: '/invoices/generate', search: { mode: 'batch' } })
   const header = (
     <>
       {!phone && (
@@ -258,7 +259,7 @@ export default function InvoicesPage() {
         </Button>
       )}
       {billAction && (
-        <Button onClick={() => void navigate({ to: '/invoices/generate', search: { mode: 'batch' } })}>
+        <Button onClick={bill}>
           <ReceiptText className="h-4 w-4" aria-hidden="true" />
           {k('bill')}
         </Button>
@@ -280,7 +281,7 @@ export default function InvoicesPage() {
         canCreate={canCreate}
         money={money}
         num={num}
-        onBill={() => void navigate({ to: '/invoices/generate', search: { mode: 'batch' } })}
+        onBill={bill}
       />
     )
   else
@@ -377,11 +378,12 @@ export default function InvoicesPage() {
     return (
       <>
         <OfflineBanner message={k('offline')} />
-        <MobilePageFrame chrome="root" title={t('invoices.title')}>
-          <div className="flex items-center justify-between gap-3">
-            <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>
-            {header}
-          </div>
+        <MobilePageFrame
+          chrome="root"
+          title={t('invoices.title')}
+          barActions={billAction ? [{ label: k('bill'), kind: 'filled', icon: ReceiptText, onPress: bill }] : undefined}
+        >
+          <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>
           {body}
         </MobilePageFrame>
         {overlays}
@@ -389,7 +391,7 @@ export default function InvoicesPage() {
     )
 
   return (
-    <PageShell as="div" className="flex flex-col gap-4">
+    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
       <PageHeader title={t('invoices.title')} description={sub} actions={header} />
       <OfflineBanner message={k('offline')} className="rounded-xl" />
       {body}

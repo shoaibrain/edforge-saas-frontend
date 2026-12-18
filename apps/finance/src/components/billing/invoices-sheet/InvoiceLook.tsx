@@ -12,7 +12,7 @@ import { personPicture } from '@edforge/ui/avatar'
 import { useFamilyOpenInvoices, useInvoice, usePayerPayments, useStudentAccountsInfinite, useUserDisplayNames } from '@edforge/finance-services'
 import type { StudentAccount, Invoice } from '@edforge/types'
 import { lateWord, methodName } from '../../../lib/finance-words'
-import { billCode, billFor, invoiceDaysLate, lastReminder, type InvoicesPersona } from './invoices-sheet'
+import { billFor, invoiceDaysLate, lastReminder, type InvoicesPersona } from './invoices-sheet'
 
 export interface InvoiceLookProps {
   invoice: Invoice
@@ -109,7 +109,7 @@ export function InvoiceLook(p: InvoiceLookProps) {
       record={{ label: k('open'), href: `/finance/invoices/${inv.id}`, onOpen: p.onOpen }}
       actions={actions}
     >
-      <p className="m-0 truncate text-phone-footnote leading-4.5 text-text-secondary">{`${billCode(inv)} · ${billFor(inv)}`}</p>
+      <p className="m-0 truncate text-phone-footnote leading-4.5 text-text-secondary">{`${inv.invoiceNumber} · ${billFor(inv)}`}</p>
       <p className="m-0 mt-1 font-display text-phone-title2 font-bold leading-8 tabular-nums text-text-primary">{p.money(inv.status === 'draft' ? inv.grandTotal : inv.amountDue)}</p>
       <p className="m-0 text-sm leading-5">
         <StatusWord form="word" tone={word.tone} label={word.label} glyph={null} className={days > 0 ? undefined : 'font-normal'} />

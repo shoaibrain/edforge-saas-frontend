@@ -5196,7 +5196,7 @@
       "title": "Invoices",
       "task": "F-4a",
       "route": "/finance/invoices",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {
