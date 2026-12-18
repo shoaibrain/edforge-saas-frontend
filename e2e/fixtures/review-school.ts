@@ -106,6 +106,13 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
         })
       : route.fallback(),
   )
+  // The frame's school brand (design-review ds/bundle.js SCHOOLS), for ID cards and papers.
+  const brand = school === PEOPLE_SCHOOL ? '#1f6b45' : '#1d3a6e'
+  await page.route('**/api/schools/*/branding', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ branding: { formalName: school, colorPalette: { primary: brand } }, urls: {} }) })
+      : route.fallback(),
+  )
   await page.route('**/api/schools?**', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({

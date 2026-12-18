@@ -14,7 +14,9 @@
  *   3. parity          every manifest state and persona of each screen is mapped in
  *                      scripts/design-parity/map.json; each capture runs against the approved HTML
  *                      on the review school (Scoggins) for every device and theme it lists, and
- *                      fails below calibration.json `faithful` or when it never settles
+ *                      fails when its structure (scripts/design-parity/structure.mjs) passes under
+ *                      calibration.json `structure.pass` or fails a critical check, when its pixel
+ *                      score is under `floor` (a broken page), or when it never settles
  *   4. sweep           the design sweep on the same captures: any finding fails
  *
  * "Touched" = changed since the merge-base with --base, committed or not, plus untracked files.
@@ -166,6 +168,8 @@ if (!STATIC) {
 
   const lines = []
   const maskLines = []
+  const noteLines = []
+  const pixelLines = []
   const captures = []
   for (const id of ids) {
     const screen = manifests[id]
@@ -229,13 +233,23 @@ if (!STATIC) {
           else if (r.error) lines.push(`${k} ${d} ${t}: ${String(r.error).replace(ANSI, '').slice(0, 160)}`)
           else if (r.scored === false) {
             if (e.state !== 'loading') lines.push(`${k} ${d} ${t}: not scored, and only a loading state may skip the score`)
-          } else if (r.score < calibration.faithful) lines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} < ${calibration.faithful}`)
+          } else {
+            const st = r.structure
+            const why = (st?.failed ?? []).map((c) => `${c.critical ? 'critical: ' : ''}${c.name} (design ${c.design}, React ${c.react})`).join('; ')
+            if (!st) lines.push(`${k} ${d} ${t}: no structure recorded`)
+            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}`)
+            else if (st.failed.length) noteLines.push(`${k} ${d} ${t}: structure ${st.score}, passes; still differs: ${why}`)
+            if (r.score < calibration.floor) lines.push(`${k} ${d} ${t}: pixel score ${r.score.toFixed(2)} < ${calibration.floor}: a broken capture (blank, a skeleton or the wrong page)`)
+            pixelLines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} (pixels ${r.pixels}, regions ${r.regions}, worst ${r.worst})`)
+          }
         }
       }
     }
   }
   if (lines.length) failures.push(`parity: ${lines.length}`)
-  section(`3. Parity against the approved HTML (pass mark ${calibration.faithful})`, lines)
+  section(`3. Parity against the approved HTML (structure pass mark ${calibration.structure.pass}, no critical check failing; pixel floor ${calibration.floor})`, lines)
+  if (noteLines.length) section('3a. Structure differences under the pass mark (the verifier looks at each)', noteLines)
+  if (pixelLines.length) section('3c. Pixel scores (registration, for the eye pass; gates only through the floor)', pixelLines)
   if (maskLines.length) section('3b. Gap masks (painted out on both sides; the verifier checks each reason)', maskLines)
 
   const sweepLines = []
