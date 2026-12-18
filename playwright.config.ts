@@ -112,6 +112,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
     },
     {
+      name: 'design-calibrate',
+      testDir: './scripts/design-parity',
+      testMatch: /calibrate\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 0,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1 },
+    },
+    {
       name: 'design-sweep',
       testDir: './scripts/design-parity',
       testMatch: /sweep\.spec\.ts$/,

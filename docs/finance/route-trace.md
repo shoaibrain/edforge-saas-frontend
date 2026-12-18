@@ -10,7 +10,7 @@ in `FinanceLayout`. Parent pages live in the shell under `parentPortalRoute`.
 Paths below are under `apps/finance/src/` unless they start with `apps/`.
 
 Contract: backend `server/lib/tenant-api-prod.json` at `a1474ca` (#2200);
-schemas from `@aibrains/shared-types` (the repo pins 0.122.0; #1305 moves it to 0.125.0, which has every Finance type batch 2 and 3 added). Every client URL in
+schemas from `@aibrains/shared-types` (uat pins ~0.126.0, which has every Finance type through batch 4, the school-currency change and cheque clearance). Every client URL in
 `packages/finance-services` is in that contract.
 
 | Review screen | Task | Design route | Router → page | Renders (desktop / phone) | Main reads (finance-services hooks) |
@@ -53,7 +53,7 @@ schemas from `@aibrains/shared-types` (the repo pins 0.122.0; #1305 moves it to 
 A bulk reminder, B expected at the counter today, C plan approval and the
 two-person request dates, D per-class collection, E online fee payment. The
 scenarios derive B from promises and plan parts due today, and serve nothing
-for A; C's `proposedDate`/`approvedDate` are not in the 0.125.0 schemas yet.
+for A; C's `proposedDate`/`approvedDate` are not in the 0.126.0 schemas yet.
 
 Routes with an id in `scripts/design-parity/map.json` use the review world's
 first invoice, payment and student from `finance-review.ts`. Reports

@@ -14,7 +14,7 @@ import { Chip } from '../people-ui/parts'
 import { daysAgo } from '../staff-list/quick-action'
 import { tonal } from '../people-ui/tones'
 
-const OUTLINE = 'inline-flex h-8 items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
+const OUTLINE = 'inline-flex h-8 touch:h-11 items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-50'
 
 export function LeavePerson({ row }: { row: LeaveRow }) {
   const l = row.leave

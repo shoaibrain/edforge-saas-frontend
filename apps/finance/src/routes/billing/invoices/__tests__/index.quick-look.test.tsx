@@ -143,4 +143,15 @@ describe('Invoices selection', () => {
     fireEvent.click(await screen.findByRole('button', { name: /invoices.issueCountInvoices/ }))
     await waitFor(() => expect(bulkIssueMock).toHaveBeenCalledWith({ invoiceIds: ['d1'] }))
   })
+
+  it('shows the failure toast and keeps the selection when nothing was issued', async () => {
+    state.invoices = [invoice({ id: 'd1', invoiceNumber: 'INV-D1', status: 'draft' })]
+    renderPage()
+    fireEvent.click(screen.getByRole('checkbox', { name: /INV-D1/ }))
+    fireEvent.click(screen.getByRole('button', { name: /invoices.issue/ }))
+    bulkIssueMock.mockResolvedValue({ issued: 0, failed: 1 })
+    fireEvent.click(await screen.findByRole('button', { name: /invoices.issueCountInvoices/ }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('invoices.bulkIssueFailed'))
+    expect(screen.getByRole('toolbar', { name: 'invoicesMonth.selection.region' })).toBeTruthy()
+  })
 })

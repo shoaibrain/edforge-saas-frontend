@@ -20,6 +20,7 @@
   "profile": "प्रोफाइल",
   "preferences": "प्राथमिकताहरू",
   "appearance": "रूप",
+  "contrast": "कन्ट्रास्ट",
   "language": "भाषा",
   "languageEnglish": "अंग्रेजी",
   "languageNepali": "नेपाली",
@@ -304,6 +305,12 @@
       "dark": "अँध्यारो",
       "system": "स्वचालित"
     },
+    "contrastValue": {
+      "standard": "सामान्य",
+      "more": "बढी",
+      "system": "स्वचालित"
+    },
+    "savedOnDevice": "रूप र कन्ट्रास्ट यही उपकरणमा सुरक्षित हुन्छन्।",
     "back": "खाता",
     "install": {
       "row": "EdForge इन्स्टल गर्नुहोस्",

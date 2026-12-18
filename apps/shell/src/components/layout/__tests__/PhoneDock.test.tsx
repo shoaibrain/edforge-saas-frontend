@@ -58,6 +58,7 @@ vi.mock('@edforge/config/account-sheet', async (actual) => ({ ...(await actual<o
 
 import { TabBar } from '../TabBar'
 import { PhoneDock } from '../PhoneDock'
+import { shellScroll } from '@edforge/ui'
 
 const ADMIN = { userId: 'u-1', name: 'Asha Admin', displayName: 'Asha Admin', globalRole: 'TenantAdmin', assignments: {} }
 const TEACHER = { userId: 'u-2', name: 'Tara Teacher', displayName: 'Tara Teacher', globalRole: 'StandardUser', assignments: { 'school-1': 'Teacher' } }
@@ -83,6 +84,7 @@ function scrollPane(top: number) {
   Object.defineProperty(pane, 'scrollTop', { value: top, configurable: true })
   act(() => {
     fireEvent.scroll(pane)
+    shellScroll.flush()
   })
 }
 

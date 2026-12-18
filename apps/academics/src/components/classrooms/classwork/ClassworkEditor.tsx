@@ -313,7 +313,7 @@ export function ClassworkEditor({
             </section>
           )}
           <section aria-label={t('classrooms.cw.editor.preview')} className="flex flex-col gap-3 rounded-2xl bg-[rgb(var(--background-tertiary))] p-5">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.editor.preview')}</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-secondary))]">{t('classrooms.cw.editor.preview')}</span>
             <div className="flex items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-4 py-3">
               <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl', TILE[form.type])}><TypeIcon type={form.type} className="h-5 w-5" /></span>
               <span className="flex min-w-0 flex-col gap-1">
