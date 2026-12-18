@@ -64,6 +64,7 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
+const DrivePage = lazyRouteComponent(() => import('./pages/drive/DrivePage'), 'DrivePage')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
@@ -714,6 +715,14 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// The bus driver's phone page (#1370): consent, start a trip, send the position, end it.
+const driveRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/drive',
+  component: DrivePage,
+  errorComponent: RouteErrorBoundary,
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On an upright phone an accountant's Finance overview is their Today (#765).
@@ -931,6 +940,7 @@ const routeTree = rootRoute.addChildren([
     academicsYearRoute,
     academicsRoute,
     calendarRoute,
+    driveRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

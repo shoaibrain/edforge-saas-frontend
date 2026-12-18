@@ -54,6 +54,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /analytics/$  → /home
 /auth/callback
 /calendar
+/drive
 /finance
 /finance/$
 /finance/accounts
