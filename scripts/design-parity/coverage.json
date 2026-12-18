@@ -4533,42 +4533,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-overview-home:default",
-          "scenario": null,
+          "scenario": "finance-overview-home:default",
           "expectedCapture": "finance-overview-home--default",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-overview-home:empty",
-          "scenario": null,
+          "scenario": "finance-overview-home:empty",
           "expectedCapture": "finance-overview-home--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-overview-home:loading",
-          "scenario": null,
+          "scenario": "finance-overview-home:loading",
           "expectedCapture": "finance-overview-home--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-overview-home:error",
-          "scenario": null,
+          "scenario": "finance-overview-home:error",
           "expectedCapture": "finance-overview-home--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-overview-home:offline",
-          "scenario": null,
+          "scenario": "finance-overview-home:offline",
           "expectedCapture": "finance-overview-home--offline",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-overview-home:big",
-          "scenario": null,
+          "scenario": "finance-overview-home:big",
           "expectedCapture": "finance-overview-home--big",
           "capture": null
         }
@@ -4586,63 +4586,63 @@
         {
           "state": "default",
           "expectedScenario": "finance-counter-take-payment:default",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:default",
           "expectedCapture": "finance-counter-take-payment--default",
           "capture": null
         },
         {
           "state": "student",
           "expectedScenario": "finance-counter-take-payment:student",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:student",
           "expectedCapture": "finance-counter-take-payment--student",
           "capture": null
         },
         {
           "state": "paid",
           "expectedScenario": "finance-counter-take-payment:paid",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:paid",
           "expectedCapture": "finance-counter-take-payment--paid",
           "capture": null
         },
         {
           "state": "duplicate",
           "expectedScenario": "finance-counter-take-payment:duplicate",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:duplicate",
           "expectedCapture": "finance-counter-take-payment--duplicate",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-counter-take-payment:error",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:error",
           "expectedCapture": "finance-counter-take-payment--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-counter-take-payment:offline",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:offline",
           "expectedCapture": "finance-counter-take-payment--offline",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-counter-take-payment:empty",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:empty",
           "expectedCapture": "finance-counter-take-payment--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-counter-take-payment:loading",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:loading",
           "expectedCapture": "finance-counter-take-payment--loading",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-counter-take-payment:big",
-          "scenario": null,
+          "scenario": "finance-counter-take-payment:big",
           "expectedCapture": "finance-counter-take-payment--big",
           "capture": null
         }
@@ -4660,56 +4660,56 @@
         {
           "state": "default",
           "expectedScenario": "finance-billing-invoices:default",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:default",
           "expectedCapture": "finance-billing-invoices--default",
           "capture": null
         },
         {
           "state": "selected",
           "expectedScenario": "finance-billing-invoices:selected",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:selected",
           "expectedCapture": "finance-billing-invoices--selected",
           "capture": null
         },
         {
           "state": "bulk",
           "expectedScenario": "finance-billing-invoices:bulk",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:bulk",
           "expectedCapture": "finance-billing-invoices--bulk",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-billing-invoices:empty",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:empty",
           "expectedCapture": "finance-billing-invoices--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-billing-invoices:loading",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:loading",
           "expectedCapture": "finance-billing-invoices--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-billing-invoices:error",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:error",
           "expectedCapture": "finance-billing-invoices--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-billing-invoices:offline",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:offline",
           "expectedCapture": "finance-billing-invoices--offline",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-billing-invoices:big",
-          "scenario": null,
+          "scenario": "finance-billing-invoices:big",
           "expectedCapture": "finance-billing-invoices--big",
           "capture": null
         }
@@ -4727,42 +4727,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-billing-invoice:default",
-          "scenario": null,
+          "scenario": "finance-billing-invoice:default",
           "expectedCapture": "finance-billing-invoice--default",
           "capture": null
         },
         {
           "state": "paid",
           "expectedScenario": "finance-billing-invoice:paid",
-          "scenario": null,
+          "scenario": "finance-billing-invoice:paid",
           "expectedCapture": "finance-billing-invoice--paid",
           "capture": null
         },
         {
           "state": "voided",
           "expectedScenario": "finance-billing-invoice:voided",
-          "scenario": null,
+          "scenario": "finance-billing-invoice:voided",
           "expectedCapture": "finance-billing-invoice--voided",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-billing-invoice:loading",
-          "scenario": null,
+          "scenario": "finance-billing-invoice:loading",
           "expectedCapture": "finance-billing-invoice--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-billing-invoice:error",
-          "scenario": null,
+          "scenario": "finance-billing-invoice:error",
           "expectedCapture": "finance-billing-invoice--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-billing-invoice:offline",
-          "scenario": null,
+          "scenario": "finance-billing-invoice:offline",
           "expectedCapture": "finance-billing-invoice--offline",
           "capture": null
         }
@@ -4780,56 +4780,56 @@
         {
           "state": "default",
           "expectedScenario": "finance-billing-bill-students:default",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:default",
           "expectedCapture": "finance-billing-bill-students--default",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-billing-bill-students:empty",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:empty",
           "expectedCapture": "finance-billing-bill-students--empty",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-billing-bill-students:error",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:error",
           "expectedCapture": "finance-billing-bill-students--error",
           "capture": null
         },
         {
           "state": "issuing",
           "expectedScenario": "finance-billing-bill-students:issuing",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:issuing",
           "expectedCapture": "finance-billing-bill-students--issuing",
           "capture": null
         },
         {
           "state": "issued",
           "expectedScenario": "finance-billing-bill-students:issued",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:issued",
           "expectedCapture": "finance-billing-bill-students--issued",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-billing-bill-students:loading",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:loading",
           "expectedCapture": "finance-billing-bill-students--loading",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-billing-bill-students:offline",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:offline",
           "expectedCapture": "finance-billing-bill-students--offline",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-billing-bill-students:big",
-          "scenario": null,
+          "scenario": "finance-billing-bill-students:big",
           "expectedCapture": "finance-billing-bill-students--big",
           "capture": null
         }
@@ -4847,49 +4847,49 @@
         {
           "state": "default",
           "expectedScenario": "finance-payments-payments:default",
-          "scenario": null,
+          "scenario": "finance-payments-payments:default",
           "expectedCapture": "finance-payments-payments--default",
           "capture": null
         },
         {
           "state": "selected",
           "expectedScenario": "finance-payments-payments:selected",
-          "scenario": null,
+          "scenario": "finance-payments-payments:selected",
           "expectedCapture": "finance-payments-payments--selected",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-payments-payments:empty",
-          "scenario": null,
+          "scenario": "finance-payments-payments:empty",
           "expectedCapture": "finance-payments-payments--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-payments-payments:loading",
-          "scenario": null,
+          "scenario": "finance-payments-payments:loading",
           "expectedCapture": "finance-payments-payments--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-payments-payments:error",
-          "scenario": null,
+          "scenario": "finance-payments-payments:error",
           "expectedCapture": "finance-payments-payments--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-payments-payments:offline",
-          "scenario": null,
+          "scenario": "finance-payments-payments:offline",
           "expectedCapture": "finance-payments-payments--offline",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-payments-payments:big",
-          "scenario": null,
+          "scenario": "finance-payments-payments:big",
           "expectedCapture": "finance-payments-payments--big",
           "capture": null
         }
@@ -4907,42 +4907,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-payments-receipt:default",
-          "scenario": null,
+          "scenario": "finance-payments-receipt:default",
           "expectedCapture": "finance-payments-receipt--default",
           "capture": null
         },
         {
           "state": "refunded",
           "expectedScenario": "finance-payments-receipt:refunded",
-          "scenario": null,
+          "scenario": "finance-payments-receipt:refunded",
           "expectedCapture": "finance-payments-receipt--refunded",
           "capture": null
         },
         {
           "state": "voided",
           "expectedScenario": "finance-payments-receipt:voided",
-          "scenario": null,
+          "scenario": "finance-payments-receipt:voided",
           "expectedCapture": "finance-payments-receipt--voided",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-payments-receipt:loading",
-          "scenario": null,
+          "scenario": "finance-payments-receipt:loading",
           "expectedCapture": "finance-payments-receipt--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-payments-receipt:error",
-          "scenario": null,
+          "scenario": "finance-payments-receipt:error",
           "expectedCapture": "finance-payments-receipt--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-payments-receipt:offline",
-          "scenario": null,
+          "scenario": "finance-payments-receipt:offline",
           "expectedCapture": "finance-payments-receipt--offline",
           "capture": null
         }
@@ -4960,35 +4960,35 @@
         {
           "state": "default",
           "expectedScenario": "finance-payments-refund:default",
-          "scenario": null,
+          "scenario": "finance-payments-refund:default",
           "expectedCapture": "finance-payments-refund--default",
           "capture": null
         },
         {
           "state": "confirm",
           "expectedScenario": "finance-payments-refund:confirm",
-          "scenario": null,
+          "scenario": "finance-payments-refund:confirm",
           "expectedCapture": "finance-payments-refund--confirm",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-payments-refund:error",
-          "scenario": null,
+          "scenario": "finance-payments-refund:error",
           "expectedCapture": "finance-payments-refund--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-payments-refund:offline",
-          "scenario": null,
+          "scenario": "finance-payments-refund:offline",
           "expectedCapture": "finance-payments-refund--offline",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-payments-refund:loading",
-          "scenario": null,
+          "scenario": "finance-payments-refund:loading",
           "expectedCapture": "finance-payments-refund--loading",
           "capture": null
         }
@@ -5006,56 +5006,56 @@
         {
           "state": "default",
           "expectedScenario": "finance-accounts-accounts:default",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:default",
           "expectedCapture": "finance-accounts-accounts--default",
           "capture": null
         },
         {
           "state": "selected",
           "expectedScenario": "finance-accounts-accounts:selected",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:selected",
           "expectedCapture": "finance-accounts-accounts--selected",
           "capture": null
         },
         {
           "state": "bulk",
           "expectedScenario": "finance-accounts-accounts:bulk",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:bulk",
           "expectedCapture": "finance-accounts-accounts--bulk",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-accounts-accounts:empty",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:empty",
           "expectedCapture": "finance-accounts-accounts--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-accounts-accounts:loading",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:loading",
           "expectedCapture": "finance-accounts-accounts--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-accounts-accounts:error",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:error",
           "expectedCapture": "finance-accounts-accounts--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-accounts-accounts:offline",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:offline",
           "expectedCapture": "finance-accounts-accounts--offline",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-accounts-accounts:big",
-          "scenario": null,
+          "scenario": "finance-accounts-accounts:big",
           "expectedCapture": "finance-accounts-accounts--big",
           "capture": null
         }
@@ -5073,56 +5073,56 @@
         {
           "state": "default",
           "expectedScenario": "finance-accounts-statement:default",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:default",
           "expectedCapture": "finance-accounts-statement--default",
           "capture": null
         },
         {
           "state": "waiting",
           "expectedScenario": "finance-accounts-statement:waiting",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:waiting",
           "expectedCapture": "finance-accounts-statement--waiting",
           "capture": null
         },
         {
           "state": "plan",
           "expectedScenario": "finance-accounts-statement:plan",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:plan",
           "expectedCapture": "finance-accounts-statement--plan",
           "capture": null
         },
         {
           "state": "credit",
           "expectedScenario": "finance-accounts-statement:credit",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:credit",
           "expectedCapture": "finance-accounts-statement--credit",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-accounts-statement:empty",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:empty",
           "expectedCapture": "finance-accounts-statement--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-accounts-statement:loading",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:loading",
           "expectedCapture": "finance-accounts-statement--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-accounts-statement:error",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:error",
           "expectedCapture": "finance-accounts-statement--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-accounts-statement:offline",
-          "scenario": null,
+          "scenario": "finance-accounts-statement:offline",
           "expectedCapture": "finance-accounts-statement--offline",
           "capture": null
         }
@@ -5140,42 +5140,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-accounts-payment-plan:default",
-          "scenario": null,
+          "scenario": "finance-accounts-payment-plan:default",
           "expectedCapture": "finance-accounts-payment-plan--default",
           "capture": null
         },
         {
           "state": "approval",
           "expectedScenario": "finance-accounts-payment-plan:approval",
-          "scenario": null,
+          "scenario": "finance-accounts-payment-plan:approval",
           "expectedCapture": "finance-accounts-payment-plan--approval",
           "capture": null
         },
         {
           "state": "agreed",
           "expectedScenario": "finance-accounts-payment-plan:agreed",
-          "scenario": null,
+          "scenario": "finance-accounts-payment-plan:agreed",
           "expectedCapture": "finance-accounts-payment-plan--agreed",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-accounts-payment-plan:error",
-          "scenario": null,
+          "scenario": "finance-accounts-payment-plan:error",
           "expectedCapture": "finance-accounts-payment-plan--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-accounts-payment-plan:offline",
-          "scenario": null,
+          "scenario": "finance-accounts-payment-plan:offline",
           "expectedCapture": "finance-accounts-payment-plan--offline",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-accounts-payment-plan:loading",
-          "scenario": null,
+          "scenario": "finance-accounts-payment-plan:loading",
           "expectedCapture": "finance-accounts-payment-plan--loading",
           "capture": null
         }
@@ -5193,28 +5193,28 @@
         {
           "state": "default",
           "expectedScenario": "finance-accounts-credit-note:default",
-          "scenario": null,
+          "scenario": "finance-accounts-credit-note:default",
           "expectedCapture": "finance-accounts-credit-note--default",
           "capture": null
         },
         {
           "state": "confirm",
           "expectedScenario": "finance-accounts-credit-note:confirm",
-          "scenario": null,
+          "scenario": "finance-accounts-credit-note:confirm",
           "expectedCapture": "finance-accounts-credit-note--confirm",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-accounts-credit-note:error",
-          "scenario": null,
+          "scenario": "finance-accounts-credit-note:error",
           "expectedCapture": "finance-accounts-credit-note--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-accounts-credit-note:offline",
-          "scenario": null,
+          "scenario": "finance-accounts-credit-note:offline",
           "expectedCapture": "finance-accounts-credit-note--offline",
           "capture": null
         }
@@ -5232,49 +5232,49 @@
         {
           "state": "default",
           "expectedScenario": "finance-setup-fees:default",
-          "scenario": null,
+          "scenario": "finance-setup-fees:default",
           "expectedCapture": "finance-setup-fees--default",
           "capture": null
         },
         {
           "state": "discounts",
           "expectedScenario": "finance-setup-fees:discounts",
-          "scenario": null,
+          "scenario": "finance-setup-fees:discounts",
           "expectedCapture": "finance-setup-fees--discounts",
           "capture": null
         },
         {
           "state": "methods",
           "expectedScenario": "finance-setup-fees:methods",
-          "scenario": null,
+          "scenario": "finance-setup-fees:methods",
           "expectedCapture": "finance-setup-fees--methods",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-setup-fees:empty",
-          "scenario": null,
+          "scenario": "finance-setup-fees:empty",
           "expectedCapture": "finance-setup-fees--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-setup-fees:loading",
-          "scenario": null,
+          "scenario": "finance-setup-fees:loading",
           "expectedCapture": "finance-setup-fees--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-setup-fees:error",
-          "scenario": null,
+          "scenario": "finance-setup-fees:error",
           "expectedCapture": "finance-setup-fees--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-setup-fees:offline",
-          "scenario": null,
+          "scenario": "finance-setup-fees:offline",
           "expectedCapture": "finance-setup-fees--offline",
           "capture": null
         }
@@ -5292,42 +5292,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-reports-collections:default",
-          "scenario": null,
+          "scenario": "finance-reports-collections:default",
           "expectedCapture": "finance-reports-collections--default",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-reports-collections:loading",
-          "scenario": null,
+          "scenario": "finance-reports-collections:loading",
           "expectedCapture": "finance-reports-collections--loading",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-reports-collections:empty",
-          "scenario": null,
+          "scenario": "finance-reports-collections:empty",
           "expectedCapture": "finance-reports-collections--empty",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-reports-collections:error",
-          "scenario": null,
+          "scenario": "finance-reports-collections:error",
           "expectedCapture": "finance-reports-collections--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-reports-collections:offline",
-          "scenario": null,
+          "scenario": "finance-reports-collections:offline",
           "expectedCapture": "finance-reports-collections--offline",
           "capture": null
         },
         {
           "state": "big",
           "expectedScenario": "finance-reports-collections:big",
-          "scenario": null,
+          "scenario": "finance-reports-collections:big",
           "expectedCapture": "finance-reports-collections--big",
           "capture": null
         }
@@ -5345,42 +5345,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-parent-fees:default",
-          "scenario": null,
+          "scenario": "finance-parent-fees:default",
           "expectedCapture": "finance-parent-fees--default",
           "capture": null
         },
         {
           "state": "paid",
           "expectedScenario": "finance-parent-fees:paid",
-          "scenario": null,
+          "scenario": "finance-parent-fees:paid",
           "expectedCapture": "finance-parent-fees--paid",
           "capture": null
         },
         {
           "state": "empty",
           "expectedScenario": "finance-parent-fees:empty",
-          "scenario": null,
+          "scenario": "finance-parent-fees:empty",
           "expectedCapture": "finance-parent-fees--empty",
           "capture": null
         },
         {
           "state": "loading",
           "expectedScenario": "finance-parent-fees:loading",
-          "scenario": null,
+          "scenario": "finance-parent-fees:loading",
           "expectedCapture": "finance-parent-fees--loading",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-parent-fees:error",
-          "scenario": null,
+          "scenario": "finance-parent-fees:error",
           "expectedCapture": "finance-parent-fees--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-parent-fees:offline",
-          "scenario": null,
+          "scenario": "finance-parent-fees:offline",
           "expectedCapture": "finance-parent-fees--offline",
           "capture": null
         }
@@ -5398,42 +5398,42 @@
         {
           "state": "default",
           "expectedScenario": "finance-parent-pay:default",
-          "scenario": null,
+          "scenario": "finance-parent-pay:default",
           "expectedCapture": "finance-parent-pay--default",
           "capture": null
         },
         {
           "state": "paying",
           "expectedScenario": "finance-parent-pay:paying",
-          "scenario": null,
+          "scenario": "finance-parent-pay:paying",
           "expectedCapture": "finance-parent-pay--paying",
           "capture": null
         },
         {
           "state": "checking",
           "expectedScenario": "finance-parent-pay:checking",
-          "scenario": null,
+          "scenario": "finance-parent-pay:checking",
           "expectedCapture": "finance-parent-pay--checking",
           "capture": null
         },
         {
           "state": "paid",
           "expectedScenario": "finance-parent-pay:paid",
-          "scenario": null,
+          "scenario": "finance-parent-pay:paid",
           "expectedCapture": "finance-parent-pay--paid",
           "capture": null
         },
         {
           "state": "error",
           "expectedScenario": "finance-parent-pay:error",
-          "scenario": null,
+          "scenario": "finance-parent-pay:error",
           "expectedCapture": "finance-parent-pay--error",
           "capture": null
         },
         {
           "state": "offline",
           "expectedScenario": "finance-parent-pay:offline",
-          "scenario": null,
+          "scenario": "finance-parent-pay:offline",
           "expectedCapture": "finance-parent-pay--offline",
           "capture": null
         }
