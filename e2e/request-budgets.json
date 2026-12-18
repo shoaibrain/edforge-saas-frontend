@@ -1,61 +1,56 @@
 {
   "/home": {
-    "phone": 18,
-    "tablet": 19,
-    "desktop": 19
-  },
-  "/home#principal-teacher": {
-    "phone": 16,
-    "tablet": 18,
-    "desktop": 18
-  },
-  "/academics": {
     "phone": 19,
     "tablet": 19,
     "desktop": 19
   },
+  "/academics": {
+    "phone": 20,
+    "tablet": 19,
+    "desktop": 19
+  },
   "/academics/students": {
-    "phone": 15,
+    "phone": 16,
     "tablet": 20,
     "desktop": 20
   },
   "/academics/classrooms": {
-    "phone": 16,
+    "phone": 17,
     "tablet": 19,
     "desktop": 19
   },
   "/academics/classrooms?tab=gradebook": {
-    "phone": 17,
+    "phone": 18,
     "tablet": 17,
     "desktop": 17
   },
   "/academics/exams": {
-    "phone": 17,
+    "phone": 18,
     "tablet": 18,
     "desktop": 18
   },
   "/finance": {
-    "phone": 14,
+    "phone": 15,
     "tablet": 14,
     "desktop": 14
   },
   "/finance/payments": {
-    "phone": 14,
+    "phone": 15,
     "tablet": 15,
     "desktop": 15
   },
   "/finance/invoices": {
-    "phone": 13,
+    "phone": 14,
     "tablet": 17,
     "desktop": 17
   },
   "/finance/accounts": {
-    "phone": 13,
+    "phone": 14,
     "tablet": 15,
     "desktop": 15
   },
   "/finance/configuration/fee-structures": {
-    "phone": 14,
+    "phone": 15,
     "tablet": 14,
     "desktop": 14
   },
@@ -70,12 +65,12 @@
     "desktop": 14
   },
   "/people": {
-    "phone": 14,
+    "phone": 15,
     "tablet": 15,
     "desktop": 15
   },
   "/people/staff": {
-    "phone": 14,
+    "phone": 15,
     "tablet": 16,
     "desktop": 16
   },
@@ -85,7 +80,7 @@
     "desktop": 12
   },
   "/academics/setup/year": {
-    "phone": 16,
+    "phone": 17,
     "tablet": 16,
     "desktop": 16
   },
