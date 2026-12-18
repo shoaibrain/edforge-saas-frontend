@@ -35,14 +35,13 @@ import {
   MobilePageFrame,
   Pager,
   PickerSheet,
-  RowInitials,
   StatusBadge,
   decodeFilters,
   encodeFilters,
   useIsPhonePortrait,
   useListFilters,
 } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useBoardLeave } from '../../hooks/useBoardLeave'
@@ -193,7 +192,7 @@ export function PhoneLeave() {
             return (
               <MobileCardRow
                 key={l.leaveId}
-                leading={<RowInitials name={l.staffName} src={personPicture('staff', l.staffId)} />}
+                leading={<StaffAvatar decorative name={l.staffName} size="md" staffId={l.staffId} photoUrl={personOf(l.staffId)?.staff.photoUrl} />}
                 title={l.staffName}
                 meta={
                   <>

@@ -34,7 +34,7 @@ export function methodName(gateway: PaymentGateway | string, t: T): string {
 }
 
 /** More than this many days late is the danger tone (the review's `f-late`). */
-export const LATE_DANGER_DAYS = 30
+const LATE_DANGER_DAYS = 30
 
 /** "12 days late" in warning ink, past 30 days in danger ink; "Not late" when it isn't. */
 export function lateWord(days: number | null | undefined, t: T): FinanceWord {
