@@ -21,8 +21,8 @@ import {
   type NavItemGroup,
   type SidebarModule,
 } from '../config/sidebar-modules'
-import { hasModuleLevel, moduleNavGroups, placeOwning, wideNavGroups } from '../lib/persona-places'
-import { phonePersona, type PhonePersona } from '../lib/phone-persona'
+import { hasModuleLevel, moduleNavGroups, placeOwning, portalNavGroups, wideNavGroups } from '../lib/persona-places'
+import { phonePersona, portalPersona, type PhonePersona } from '../lib/phone-persona'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
 import { useSecureNavGroups } from './useSecureNavItems'
@@ -49,8 +49,11 @@ export interface ShellNavModel {
 export function shellNavModel(pathname: string, user: Pick<UserIdentity, 'globalRole' | 'assignments'> | null, schoolId: string | null): ShellNavModel {
   const persona = phonePersona(user, schoolId)
   const base = detectModuleFromPath(pathname)
+  const family = persona ? null : portalPersona(user, schoolId)
+  // Students and parents: their own places (ds ROOT.parent), Settings under the line.
+  if (family) return { kind: 'places', moduleId: 'home', persona, back: false, groups: portalNavGroups(family), places: [] }
   if (!persona) {
-    // Students, parents, no school: their role's home module, as before P-4.
+    // No school: the role's home module, as before P-4.
     const role = user && schoolId ? user.assignments[schoolId] ?? null : null
     const moduleId = base === 'home' ? getHomeModuleForSchoolRole(role) : base
     return { kind: 'module', moduleId, persona, back: !isHomeModule(moduleId), groups: getModuleConfig(moduleId).groups, places: [] }

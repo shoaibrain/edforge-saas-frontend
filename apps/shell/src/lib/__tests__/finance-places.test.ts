@@ -109,6 +109,6 @@ describe('parent: Fees is their Finance', () => {
   it('lights Fees on the dock and sees none of the school’s Finance places', () => {
     expect(placeOwning('/parent-portal/fees', PORTAL_PLACES.parent)?.id).toBe('fees')
     expect(phone('/parent-portal/fees', user)).toBe('portal')
-    expect(wide('/finance/invoices', user).items).toEqual([])
+    expect(wide('/finance/invoices', user)).toMatchObject({ items: ['home', 'fees', 'calendar', 'settings'], lit: null })
   })
 })

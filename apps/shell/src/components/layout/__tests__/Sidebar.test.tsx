@@ -140,10 +140,14 @@ describe('folded to the rail (N-12)', () => {
   })
 })
 
-it('a student keeps the portal places under Home', () => {
-  const side = sidebar('/home', at('Student'))
-  expect(places(side)).toEqual(['Home', 'My Grades', 'My Attendance', 'My Schedule', 'Settings'])
-  expect(lit(side)).toEqual(['Home'])
+it("a family's sidebar is the frame's: Today, Fees, Calendar, then Settings; grades, attendance and schedule open from Today", () => {
+  const student = sidebar('/student-portal/grades', at('Student'))
+  expect(places(student)).toEqual(['Today', 'Calendar', 'Settings'])
+  expect(lit(student)).toEqual(['Today'])
+  const parent = sidebar('/parent-portal/attendance', at('Parent'))
+  expect(places(parent)).toEqual(['Today', 'Fees', 'Calendar', 'Settings'])
+  expect(lit(parent)).toEqual(['Today'])
+  expect(lit(sidebar('/parent-portal/fees', at('Parent')))).toEqual(['Fees'])
 })
 
 describe('Needs you badges (S7-09)', () => {

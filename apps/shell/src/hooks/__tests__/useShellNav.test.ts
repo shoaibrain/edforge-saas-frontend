@@ -48,10 +48,14 @@ describe('shellNavModel', () => {
     }
   })
 
-  it('students, parents and no school keep their role home module', () => {
-    expect(model('/home', at('Student'))).toMatchObject({ kind: 'module', moduleId: 'home-student', back: false, persona: null })
-    expect(model('/home', at('Parent'))).toMatchObject({ kind: 'module', moduleId: 'home-parent', back: false })
-    expect(model('/student-portal/grades', at('Student'))).toMatchObject({ kind: 'module', moduleId: 'student-portal', back: true })
+  it('students and parents get their own places with Settings under the line', () => {
+    const ids = (m: { groups: { separated?: boolean; items: { id: string }[] }[] }) => m.groups.map((g) => [g.separated ?? false, g.items.map((i) => i.id)])
+    expect(model('/home', at('Student'))).toMatchObject({ kind: 'places', moduleId: 'home', back: false, persona: null })
+    expect(ids(model('/home', at('Student')))).toEqual([[false, ['home', 'calendar']], [true, ['settings']]])
+    expect(ids(model('/parent-portal/grades', at('Parent')))).toEqual([[false, ['home', 'fees', 'calendar']], [true, ['settings']]])
+    expect(lit('/student-portal/grades', at('Student'))).toBe('home')
+    expect(lit('/parent-portal/schedule', at('Parent'))).toBe('home')
+    expect(lit('/parent-portal/fees', at('Parent'))).toBe('fees')
   })
 })
 

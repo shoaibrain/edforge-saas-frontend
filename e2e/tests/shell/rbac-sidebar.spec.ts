@@ -206,12 +206,10 @@ test.describe('Persona sidebar — a teacher stays on their places inside Academ
 test.describe('Portal home — Student', () => {
   test.use({ role: 'Student' })
 
-  test('Student home is the student portal', async ({ page }) => {
+  test("a student's places are the frame's: Today, Calendar, then Settings", async ({ page }) => {
     await page.goto('/home')
     const nav = sidebar(page)
-    for (const label of ['My Grades', 'My Attendance', 'My Schedule']) {
-      await expect(nav.getByRole('link', { name: label })).toBeVisible()
-    }
+    await expect(nav.locator('.sbnav').getByRole('link')).toHaveText(['Today', 'Calendar', 'Settings'])
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }
@@ -221,12 +219,11 @@ test.describe('Portal home — Student', () => {
 test.describe('Portal home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  test('Parent home is the family portal', async ({ page }) => {
-    await page.goto('/home')
+  test("a parent's places are the frame's: Today, Fees, Calendar, then Settings", async ({ page }) => {
+    await page.goto('/parent-portal/grades')
     const nav = sidebar(page)
-    for (const label of ['Overview', 'Grades', 'Attendance', 'Schedule', 'Fee Payments']) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
-    }
+    await expect(nav.locator('.sbnav').getByRole('link')).toHaveText(['Today', 'Fees', 'Calendar', 'Settings'])
+    await expect(nav.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page')
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }

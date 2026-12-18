@@ -104,10 +104,11 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
 
 /**
  * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
- * Calendar). Messages is left out: the family inbox is not in V1 (errata
- * E-6), and a place with nowhere to go is not drawn. A family's Today is
- * the family overview; its other pages (grades, attendance, schedule) open
- * from there and keep Today lit. A student's places are their own pages.
+ * Calendar; Settings under the line in the sidebar). A place with nowhere to
+ * go is not drawn: Messages waits for the family inbox (edforge #1798), a
+ * student's Fees for a student fees page. Grades, attendance and schedule
+ * are not places: they open from Today (and become the child record and the
+ * stream), so Today stays lit there.
  */
 export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   parent: [
@@ -115,12 +116,7 @@ export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
     { id: 'fees', labelKey: 'fees', href: '/parent-portal/fees', icon: Wallet, glyph: 'fees', permission: { action: 'view', resource: 'parent-portal:fees' } },
     CALENDAR,
   ],
-  student: [
-    TODAY,
-    { id: 'grades', labelKey: 'grades', href: '/student-portal/grades', icon: GraduationCap, glyph: 'exams', permission: { action: 'view', resource: 'student-portal:grades' } },
-    { id: 'attendance', labelKey: 'attendance', href: '/student-portal/attendance', icon: ClipboardCheck, glyph: 'attendance', permission: { action: 'view', resource: 'student-portal:attendance' } },
-    { id: 'schedule', labelKey: 'schedule', href: '/student-portal/schedule', icon: CalendarDays, glyph: 'calendar', permission: { action: 'view', resource: 'student-portal:schedule' } },
-  ],
+  student: [{ ...TODAY, owns: ['/student-portal'] }, CALENDAR],
 }
 
 const PORTAL_GROUPS = new Map<PortalPersona, NavItemGroup[]>()
@@ -129,7 +125,10 @@ const PORTAL_GROUPS = new Map<PortalPersona, NavItemGroup[]>()
 export function portalNavGroups(persona: PortalPersona): NavItemGroup[] {
   let groups = PORTAL_GROUPS.get(persona)
   if (!groups) {
-    groups = [{ id: `portal-${persona}`, items: PORTAL_PLACES[persona].map((d) => toNavItem(d, false)) }]
+    groups = [
+      { id: `portal-${persona}`, items: PORTAL_PLACES[persona].map((d) => toNavItem(d, true)) },
+      { id: `portal-${persona}-below`, separated: true, items: [toNavItem(SETTINGS, true)] },
+    ]
     PORTAL_GROUPS.set(persona, groups)
   }
   return groups

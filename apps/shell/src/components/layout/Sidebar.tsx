@@ -139,21 +139,25 @@ function You({ folded }: { folded: boolean }) {
   )
 }
 
-/** Students, parents and no school: Home above their portal's places. */
+/** Students and parents: their places, Settings under the line. No school: Home above the role's home module. */
 function Portal({ groups, activeId, folded }: { groups: NavItemGroup[]; activeId: string | null; folded: boolean }) {
   const { t } = useTranslation('nav')
-  const home: NavItem = { id: 'home', label: t('home'), labelKey: 'home', href: '/home', icon: Home, glyph: 'today' }
+  const items = groups.filter((g) => !g.separated).flatMap((g) => g.items)
+  const below = groups.filter((g) => g.separated).flatMap((g) => g.items)
+  const home: NavItem | null = items.some((i) => i.id === 'home') ? null : { id: 'home', label: t('home'), labelKey: 'home', href: '/home', icon: Home, glyph: 'today' }
+  const place = (item: NavItem) => <Place key={item.id} item={item} on={activeId === item.id} folded={folded} />
   return (
     <>
-      <Place item={home} on={activeId === null} folded={folded} />
-      {groups.map((group) => (
-        <Fragment key={group.id}>
-          {group.separated && <div className="sep" aria-hidden="true" />}
-          {group.items.map((item) => (
-            <Place key={item.id} item={item} on={activeId === item.id} folded={folded} />
-          ))}
-        </Fragment>
-      ))}
+      <nav className="sbnav" aria-label="Main">
+        {home && <Place item={home} on={activeId === null} folded={folded} />}
+        {items.map(place)}
+      </nav>
+      {below.length > 0 && (
+        <>
+          <div className="sep" aria-hidden="true" />
+          <div className="sbnav">{below.map(place)}</div>
+        </>
+      )}
     </>
   )
 }
@@ -185,9 +189,13 @@ export function Sidebar({ folded = false }: SidebarProps) {
   return (
     <aside className="ef-side" data-folded={folded || undefined} data-shell-sidebar="" aria-label="Navigation">
       <SidebarSchoolHead />
-      <nav className="sbnav" aria-label="Main">
-        {portal ? <Portal groups={nav.groups} activeId={nav.activeId} folded={folded} /> : above.flatMap((g) => g.items).map(row)}
-      </nav>
+      {portal ? (
+        <Portal groups={nav.groups} activeId={nav.activeId} folded={folded} />
+      ) : (
+        <nav className="sbnav" aria-label="Main">
+          {above.flatMap((g) => g.items).map(row)}
+        </nav>
+      )}
       {!portal && below.length > 0 && (
         <>
           <div className="sep" aria-hidden="true" />
