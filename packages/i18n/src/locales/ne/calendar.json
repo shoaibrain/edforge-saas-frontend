@@ -698,6 +698,7 @@
     "more_one": "{{n}} वटा थप: {{names}}",
     "more_other": "{{n}} वटा थप: {{names}}",
     "range": "{{from}} देखि {{to}} {{year}}",
+    "rangeSameMonth": "{{from}} देखि {{to}} {{month}} {{year}}",
     "rangeYears": "{{from}} देखि {{to}}",
     "adRange": "{{from}} देखि {{to}} {{month}} {{year}}",
     "adRangeMonths": "{{from}} {{fromMonth}} देखि {{to}} {{toMonth}} {{year}}",

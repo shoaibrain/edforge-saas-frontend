@@ -360,7 +360,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
   it('shows Week on the bell: the title, the range, the all-day lane, the periods down the left and the day headers', async () => {
     show({ view: 'week', date: '2083-08-15' })
     expect(screen.getByRole('heading', { level: 1, name: 'Calendar' })).toBeInTheDocument()
-    expect(screen.getByText('13 Mangsir to 19 Mangsir 2083 · 29 November to 5 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('13 to 19 Mangsir 2083 · 29 November to 5 December 2026')).toBeInTheDocument()
     const grid = await screen.findByRole('grid', { name: 'Week' })
     const lane = within(grid).getByRole('row', { name: 'All day' })
     await waitFor(() => expect(within(lane).getByRole('button', { name: /Marks due · Term 3/ })).toBeInTheDocument())

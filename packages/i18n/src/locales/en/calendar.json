@@ -698,6 +698,7 @@
     "more_one": "{{n}} more: {{names}}",
     "more_other": "{{n}} more: {{names}}",
     "range": "{{from}} to {{to}} {{year}}",
+    "rangeSameMonth": "{{from}} to {{to}} {{month}} {{year}}",
     "rangeYears": "{{from}} to {{to}}",
     "adRange": "{{from}} to {{to}} {{month}} {{year}}",
     "adRangeMonths": "{{from}} {{fromMonth}} to {{to}} {{toMonth}} {{year}}",

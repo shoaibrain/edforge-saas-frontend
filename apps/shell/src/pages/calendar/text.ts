@@ -53,12 +53,13 @@ export function usePageText() {
       if (a.month !== b.month) return t('weekTitle.twoMonths', { from: bsDay(start, false), to: bsDay(end, false), year: n(b.year) })
       return t('weekTitle.sameMonth', { from: n(a.day), to: n(b.day), month: bsMonthName(a.month, lang), year: n(a.year) })
     }
-    /** "27 Mangsir to 4 Poush 2083", with each year when the week crosses the BS new year. */
+    /** "27 Mangsir to 4 Poush 2083" ("20 to 26 Mangsir 2083" inside one month), with each year when the week crosses the BS new year. */
     const weekRange = (start: string, end: string) => {
       const a = bsOf(start)
       const b = bsOf(end)
       if (!a || !b) return ''
       if (a.year !== b.year) return t('week.rangeYears', { from: bsDay(start), to: bsDay(end) })
+      if (a.month === b.month) return t('week.rangeSameMonth', { from: n(a.day), to: n(b.day), month: bsMonthName(a.month, lang), year: n(b.year) })
       return t('week.range', { from: bsDay(start, false), to: bsDay(end, false), year: n(b.year) })
     }
     const adMonthLong = (iso: string) =>
