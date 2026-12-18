@@ -114,6 +114,50 @@
   --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
 }
 
+/* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
+   fills with ink and its details are cut from the fill. The two forms
+   crossfade as the lens arrives. */
+.ef-dg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ef-dg .ef-dg-l {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ef-dg .ef-dg-f {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ef-dg .ef-dg-rest,
+.ef-dg .ef-dg-on {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.ef-dg .ef-dg-on,
+.ef-dg[data-on] .ef-dg-rest {
+  opacity: 0;
+}
+.ef-dg[data-on] .ef-dg-on {
+  opacity: 1;
+}
+
+/* The phone's large title (T-1, R-44; kit .ltitle): Anek 30 / 36, which
+   scrolls under the clear top bar and moves into it. */
+.ef-ltitle {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 88;
+  font-feature-settings: normal;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  color: rgb(var(--text-primary));
+  overflow-wrap: break-word;
+}
+
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
 .ef-press {
   transition: scale 280ms var(--ease-spring);
@@ -184,44 +228,353 @@
   }
 }
 
-/* The phone dock (landing v3.1): condense and return. Tabs keep their width
-   and position; a tab's height eases 56 to 46 px and the names fade; the
-   capsule drops 4 px; the account circle fades and shrinks. Nothing moves on
-   load, and reduced motion switches the states at once. */
-.ef-dock-tab {
-  transition:
-    background-color 200ms ease,
-    height 300ms ease,
-    scale 280ms var(--ease-spring);
-}
-.ef-dock-label {
-  transition:
-    max-height 300ms ease,
-    opacity 300ms ease;
-}
-.ef-dock-capsule {
-  transition: transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.ef-dock-capsule[data-condensed] {
-  transform: translateY(4px);
-}
-.ef-dock-account {
-  transition:
-    opacity 250ms ease,
-    transform 300ms ease,
-    scale 280ms var(--ease-spring);
-}
-.ef-dock-account[data-condensed] {
-  opacity: 0;
-  transform: scale(0.6);
+/* The dock (D-15, DK-4, DK-13, DK-14): one clear glass row on every device
+   with a dock: the capsule of places, the search circle, then you. Phone: 54px
+   at rest and 44px once scrolled, the words folding away; iPad: 64 and 54,
+   each place as wide as its glyph and word. Every place keeps the full row as
+   its target; where you are is a glass lens inset in it. A narrow phone first
+   tightens the row (dk-tight), then folds the words (dk-fold); a word is never
+   cut. The shell's scroll owner condenses the dock; the measuring is on load
+   and resize only (ef-dock-measure turns transitions off while it reads). */
+.ef-dock {
+  position: absolute;
+  z-index: 40;
+  left: max(10px, var(--safe-left, 0px));
+  right: max(10px, var(--safe-right, 0px));
+  bottom: max(24px, var(--safe-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
   pointer-events: none;
+  transition: transform var(--duration-slow) var(--ease-sheet);
+}
+.ef-dock > * {
+  pointer-events: auto;
+}
+.ef-dock[data-device='ipad'] {
+  left: 50%;
+  right: auto;
+  bottom: max(28px, var(--safe-bottom, 0px));
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.ef-dock[data-condensed] {
+  transform: translateY(6px);
+}
+.ef-dock[data-device='ipad'][data-condensed] {
+  transform: translate(-50%, 4px);
+}
+.ef-dock-cap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  padding: 0 4px;
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+.ef-dock[data-device='ipad'] .ef-dock-cap {
+  flex: none;
+  height: 64px;
+}
+.ef-dock-tab {
+  position: relative;
+  flex: 1 0 auto;
+  min-width: 46px;
+  height: 100%;
+  padding: 0 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(var(--text-primary));
+  font: 600 12px/14px var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+html[lang='ne'] .ef-dock-tab {
+  font-family: var(--font-devanagari);
+  font-size: 13px;
+  line-height: 16px;
+}
+.ef-dock[data-device='ipad'] .ef-dock-tab {
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.ef-dock-tab[aria-current='page'] {
+  color: rgb(var(--tint-ink));
+}
+/* The lens: a glass pill inset in the tab, so it can shrink without shrinking the target. */
+.ef-dock-tab::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 999px;
+  background: var(--glass-clear-on);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  transform: scale(0.86);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform 280ms var(--ease-spring),
+    inset var(--duration-slow) var(--ease-sheet);
+}
+[data-theme^='dark'] .ef-dock-tab::before,
+.dark .ef-dock-tab::before,
+.ef-dock.ef-look-dark .ef-dock-tab::before {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ef-dock.ef-look-light .ef-dock-tab::before {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+}
+.ef-dock-tab[aria-current='page']::before {
+  opacity: 1;
+  transform: none;
+}
+.ef-dock-tab > .ef-dg,
+.ef-dock-tab > svg,
+.ef-dock-name {
+  position: relative;
+  z-index: 1;
+}
+.ef-dock-tab > svg,
+.ef-dock-circ > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.ef-dock[data-device='ipad'] .ef-dock-tab > svg,
+.ef-dock[data-device='ipad'] .ef-dock-circ > svg {
+  width: 24px;
+  height: 24px;
+}
+.ef-dock-name {
+  white-space: nowrap;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.ef-dock-badge {
+  position: absolute;
+  z-index: 2;
+  top: 3px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: rgb(var(--badge-bg));
+  color: rgb(var(--on-badge));
+  font: 700 12px/18px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--glass-fallback);
+}
+.ef-dock[data-device='ipad'] .ef-dock-badge {
+  top: 2px;
+  left: 30px;
+}
+.ef-dock-circ {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 999px;
+  color: rgb(var(--text-primary));
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.ef-dock[data-device='ipad'] .ef-dock-circ {
+  width: 64px;
+  height: 64px;
+}
+.ef-dock-av {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+.ef-dock[data-device='ipad'] .ef-dock-av {
+  width: 52px;
+  height: 52px;
+  font-size: 15px;
+}
+.ef-dock-cap,
+.ef-dock-circ,
+.ef-dock-av {
+  transition:
+    height var(--duration-slow) var(--ease-sheet),
+    width var(--duration-slow) var(--ease-sheet),
+    scale 280ms var(--ease-spring),
+    background-color var(--duration-base),
+    box-shadow var(--duration-base);
+}
+.ef-dock-tab,
+.ef-dock-circ {
+  transition:
+    scale 280ms var(--ease-spring),
+    background-color var(--duration-base),
+    color var(--duration-base),
+    width var(--duration-slow) var(--ease-sheet),
+    height var(--duration-slow) var(--ease-sheet);
+}
+.ef-dock-tab:active,
+.ef-dock-circ:active {
+  scale: 0.92;
+}
+/* Condensed: the row slims and the words fold away. */
+.ef-dock[data-condensed] .ef-dock-cap {
+  height: 44px;
+}
+.ef-dock[data-condensed] .ef-dock-circ {
+  width: 44px;
+  height: 44px;
+}
+.ef-dock[data-condensed] .ef-dock-av {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.ef-dock[data-condensed] .ef-dock-tab::before {
+  inset: 3px 0;
+}
+.ef-dock[data-condensed] .ef-dock-badge {
+  top: 0;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-cap {
+  height: 54px;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-circ {
+  width: 54px;
+  height: 54px;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-av {
+  width: 44px;
+  height: 44px;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-tab::before {
+  inset: 4px 0;
+}
+.ef-dock[data-condensed] .ef-dock-name,
+.ef-dock.dk-fold .ef-dock-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ef-dock[data-device='ipad'][data-condensed] .ef-dock-name {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+/* Narrow phones: tighten (48px circles, 4px gaps, 11px words), then fold. */
+.ef-dock.dk-measure,
+.ef-dock.dk-measure * {
+  transition: none !important;
+}
+.ef-dock.dk-tight {
+  gap: 4px;
+}
+.ef-dock.dk-tight .ef-dock-circ {
+  width: 48px;
+  height: 48px;
+}
+.ef-dock.dk-tight .ef-dock-tab {
+  min-width: 44px;
+  padding: 0 3px;
+}
+.ef-dock.dk-tight .ef-dock-name {
+  font-size: 11px;
+  line-height: 13px;
+}
+html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
+  font-size: 12px;
+  line-height: 15px;
+}
+/* A pushed screen's own actions, in the same glass row. */
+.ef-dock-act {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+  padding: 4px;
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+.ef-dock[data-device='ipad'] .ef-dock-act {
+  height: 64px;
+}
+.ef-dock-btn {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-primary));
+  font: 600 16px/20px var(--font-sans);
+  cursor: pointer;
+  transition: scale 280ms var(--ease-spring);
+}
+.ef-dock[data-device='ipad'] .ef-dock-btn {
+  height: 56px;
+}
+.ef-dock-btn[data-filled] {
+  background: rgb(var(--tint));
+  color: rgb(var(--on-tint));
+}
+.ef-dock-btn:disabled {
+  opacity: 0.5;
+}
+.ef-dock-btn:active {
+  scale: 0.92;
+}
+.ef-dock-btn > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ef-dock-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ef-dock-tab,
-  .ef-dock-label,
-  .ef-dock-capsule,
-  .ef-dock-account {
-    transition: none;
+  .ef-dock,
+  .ef-dock *,
+  .ef-dock-tab::before {
+    transition: none !important;
+  }
+  .ef-dock-tab:active,
+  .ef-dock-circ:active,
+  .ef-dock-btn:active {
+    scale: none;
   }
 }
 

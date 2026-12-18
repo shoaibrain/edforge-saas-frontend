@@ -14,7 +14,7 @@ test.describe('Academics students', () => {
   test('students list renders the seeded roster @smoke', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/students')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
     // Seeded student surfaces somewhere in the page (table row).
     await expect(page.getByText('Aarav Sharma').first()).toBeVisible()
@@ -75,7 +75,7 @@ test.describe('Academics students — empty state', () => {
 
   test('renders cleanly with no students', async ({ page }) => {
     await page.goto('/academics/students')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     // No roster names present.
     await expect(page.getByText('Aarav Sharma')).toHaveCount(0)

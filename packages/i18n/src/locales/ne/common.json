@@ -57,6 +57,63 @@
   "upload": "अपलोड",
   "export": "निर्यात",
   "import": "आयात",
+  "importKit": {
+    "stage": "चरण",
+    "stepOf": "चरण {{n}} / {{total}}",
+    "stepDone": "सकियो",
+    "steps": {
+      "bring": "ल्याउनुहोस्",
+      "match": "मिलाउनुहोस्",
+      "check": "जाँच",
+      "add": "थप्नुहोस्"
+    },
+    "rows_one": "{{n}} पङ्क्ति",
+    "rows_other": "{{n}} पङ्क्ति",
+    "rowsWord_one": "पङ्क्ति",
+    "rowsWord_other": "पङ्क्ति",
+    "tabsWord_one": "ट्याब",
+    "tabsWord_other": "ट्याब",
+    "bring": {
+      "chooseFile": "फाइल छान्नुहोस्",
+      "pasteCells": "सेल टाँस्नुहोस्"
+    },
+    "match": {
+      "label": "स्तम्भ",
+      "change": "बदल्नुहोस्",
+      "changeFor": "{{column}} बदल्नुहोस्",
+      "notUsed": "प्रयोग हुँदैन"
+    },
+    "check": {
+      "ofReady": "/ {{total}} तयार",
+      "questionsThenRows_one": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "questionsThenRows_other": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "alreadyHere_one": "{{n}} पहिल्यै छन्, छोडिन्छ",
+      "alreadyHere_other": "{{n}} पहिल्यै छन्, छोडिन्छ",
+      "answerOnce": "सबै पङ्क्तिका लागि एकपटक उत्तर",
+      "questions": "प्रश्न",
+      "questionOf": "प्रश्न {{n}} / {{total}}",
+      "rowsToFix": "सच्याउनुपर्ने पङ्क्ति",
+      "leaveAllOut_one": "{{n}} छोड्नुहोस्",
+      "leaveAllOut_other": "सबै {{n}} छोड्नुहोस्",
+      "row": "पङ्क्ति",
+      "rowN": "पङ्क्ति {{n}}",
+      "rowAsSent": "पङ्क्ति {{n}} जस्ताको तस्तै",
+      "leaveOut": "छोड्नुहोस्",
+      "leaveRowOut": "पङ्क्ति {{n}} छोड्नुहोस्",
+      "cellLabel": "{{column}}, पङ्क्ति {{n}}",
+      "saveFix": "सच्याइ राख्नुहोस्",
+      "leaveThisRowOut": "यो पङ्क्ति छोड्नुहोस्",
+      "notBroughtIn": "ल्याइएन: {{columns}}"
+    },
+    "add": {
+      "progress": "अहिलेसम्म थपिएका",
+      "undo": "यो आयात फिर्ता",
+      "leftOutIfAdd_one": "अहिले थपे {{n}} पङ्क्ति छुट्छ",
+      "leftOutIfAdd_other": "अहिले थपे {{n}} पङ्क्ति छुट्छन्",
+      "undoFor_one": "{{n}} दिनसम्म फिर्ता",
+      "undoFor_other": "{{n}} दिनसम्म फिर्ता"
+    }
+  },
   "refresh": "ताजा गर्नुहोस्",
   "saveChanges": "परिवर्तनहरू सुरक्षित गर्नुहोस्",
   "discardChanges": "परिवर्तनहरू खारेज गर्नुहोस्",
@@ -109,6 +166,7 @@
     "saturday": "शनिबार"
   },
   "hig": {
+    "cancel": "रद्द",
     "back": "पछाडि",
     "account": "खाता",
     "close": "बन्द गर्नुहोस्",

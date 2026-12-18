@@ -57,6 +57,63 @@
   "upload": "Upload",
   "export": "Export",
   "import": "Import",
+  "importKit": {
+    "stage": "Stage",
+    "stepOf": "step {{n}} of {{total}}",
+    "stepDone": "done",
+    "steps": {
+      "bring": "Bring",
+      "match": "Match",
+      "check": "Check",
+      "add": "Add"
+    },
+    "rows_one": "{{n}} row",
+    "rows_other": "{{n}} rows",
+    "rowsWord_one": "row",
+    "rowsWord_other": "rows",
+    "tabsWord_one": "tab",
+    "tabsWord_other": "tabs",
+    "bring": {
+      "chooseFile": "Choose a file",
+      "pasteCells": "Paste cells"
+    },
+    "match": {
+      "label": "Columns",
+      "change": "Change",
+      "changeFor": "Change {{column}}",
+      "notUsed": "Not used"
+    },
+    "check": {
+      "ofReady": "of {{total}} ready",
+      "questionsThenRows_one": "{{questions}} questions, then {{rows}} row",
+      "questionsThenRows_other": "{{questions}} questions, then {{rows}} rows",
+      "alreadyHere_one": "{{n}} already here, skipped",
+      "alreadyHere_other": "{{n}} already here, skipped",
+      "answerOnce": "Answer once for every row",
+      "questions": "Questions",
+      "questionOf": "Question {{n}} of {{total}}",
+      "rowsToFix": "Rows to fix",
+      "leaveAllOut_one": "Leave {{n}} out",
+      "leaveAllOut_other": "Leave all {{n}} out",
+      "row": "Row",
+      "rowN": "Row {{n}}",
+      "rowAsSent": "Row {{n}} as sent",
+      "leaveOut": "Leave out",
+      "leaveRowOut": "Leave row {{n}} out",
+      "cellLabel": "{{column}}, row {{n}}",
+      "saveFix": "Save the fix",
+      "leaveThisRowOut": "Leave this row out",
+      "notBroughtIn": "Not brought in: {{columns}}"
+    },
+    "add": {
+      "progress": "Added so far",
+      "undo": "Undo this import",
+      "leftOutIfAdd_one": "{{n}} row left out if you add now",
+      "leftOutIfAdd_other": "{{n}} rows left out if you add now",
+      "undoFor_one": "Undo for {{n}} day",
+      "undoFor_other": "Undo for {{n}} days"
+    }
+  },
   "refresh": "Refresh",
   "saveChanges": "Save Changes",
   "discardChanges": "Discard Changes",
@@ -109,6 +166,7 @@
     "saturday": "Saturday"
   },
   "hig": {
+    "cancel": "Cancel",
     "back": "Back",
     "account": "Account",
     "close": "Close",

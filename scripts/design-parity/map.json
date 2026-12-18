@@ -118,14 +118,22 @@
       "note": "Opens the account menu (desktop popover, phone sheet) before the capture. The design rows Appearance, Contrast and Language as one-line settings are not built yet."
     },
     "shell-search-search": {
-      "status": "not built yet",
+      "status": "partial",
       "design": "screens/shell/search/search.html",
+      "route": "/home",
+      "persona": "principal",
+      "state": "before-typing",
+      "size": "one",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
-      "note": "There is no global search (the dock search circle, the desktop panel under the command key) in the React app yet."
+      "open": {
+        "role": "button",
+        "name": "^Search"
+      },
+      "note": "Opens search before the capture (the desktop bar's field, the dock's search circle on iPad and phone), in its before-typing state. Typed, picked and no-results are captured by typing; Today behind it is FS-18's."
     },
     "shell-schools-switcher": {
       "status": "partial",
@@ -416,6 +424,101 @@
         "desktop"
       ]
     },
+    "kit-import-default": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=default",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-upload": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=upload",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "upload",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-matched": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=matched",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "matched",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-running": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=running",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "running",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
+    "kit-import-done": {
+      "status": "partial",
+      "design": "screens/academics/students/import.html",
+      "route": "/dev/import?state=done",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "done",
+      "size": "few",
+      "note": "SK-4 kit dev fixture (/dev/import): the kit inside the shell; the page chrome (phone top bar, iPad task bar, header action) belongs to AC-06."
+    },
     "academics-classes-list": {
       "status": "not built yet",
       "design": "screens/academics/classes/list.html",
@@ -626,6 +729,25 @@
         "ipad",
         "desktop"
       ]
+    },
+    "kit-import-sources": {
+      "status": "partial",
+      "design": "screens/academics/classes/marks-bring.html",
+      "route": "/dev/import?state=sources",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "bring",
+      "size": "few",
+      "note": "SK-4 kit dev fixture: BringSourceList only; the blank mark slip beside it is the marks screen's."
     },
     "academics-exams-list": {
       "status": "not built yet",

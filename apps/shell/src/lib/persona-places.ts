@@ -18,9 +18,10 @@
  * place everywhere.
  */
 import type { LucideIcon } from 'lucide-react'
+import type { PlaceGlyphId } from '@edforge/ui'
 import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
-import { basePersona, type PhonePersona } from './phone-persona'
+import { basePersona, type PhonePersona, type PortalPersona } from './phone-persona'
 
 export type DockModule = 'academics' | 'finance' | 'people'
 
@@ -48,6 +49,8 @@ export interface PlaceDef {
   wideLabelKey?: string
   href: string
   icon: LucideIcon
+  /** EdForge's own glyph for the place (DK-14), the same in the dock, the rail and the sidebar. */
+  glyph?: PlaceGlyphId
   permission?: NavItem['permission']
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
@@ -64,13 +67,13 @@ const BILLING_VIEW = { action: 'view', resource: 'billing' } as const
 const BILLING_MANAGE = { action: 'manage', resource: 'billing' } as const
 const STAFF_VIEW = { action: 'view', resource: 'staff' } as const
 
-export const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home }
+const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home, glyph: 'today' }
 
-const ACADEMICS: PlaceDef = { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, permission: STUDENTS_VIEW, lead: 'academics' }
-const PEOPLE: PlaceDef = { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, permission: STAFF_VIEW, lead: 'people' }
-const FINANCE: PlaceDef = { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, permission: BILLING_VIEW, lead: 'finance' }
+const ACADEMICS: PlaceDef = { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, glyph: 'academics', permission: STUDENTS_VIEW, lead: 'academics' }
+const PEOPLE: PlaceDef = { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, glyph: 'people', permission: STAFF_VIEW, lead: 'people' }
+const FINANCE: PlaceDef = { id: 'finance', labelKey: 'finance', href: '/finance', icon: Wallet, glyph: 'finance', permission: BILLING_VIEW, lead: 'finance' }
 
-const CALENDAR: PlaceDef = { id: 'calendar', labelKey: 'calendar', wideLabelKey: 'sidebar.calendar', href: '/calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } }
+const CALENDAR: PlaceDef = { id: 'calendar', labelKey: 'calendar', wideLabelKey: 'sidebar.calendar', href: '/calendar', icon: CalendarDays, glyph: 'calendar', permission: { action: 'view', resource: 'calendar' } }
 
 /** Each persona's Level 1, in order. A principal has no Finance place (P-4); Finance stays reachable by its URL. */
 export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
@@ -78,16 +81,53 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
   principal: [TODAY, ACADEMICS, PEOPLE],
   teacher: [
     TODAY,
-    { id: 'classes', labelKey: 'classrooms', href: '/academics/classrooms', icon: Presentation, permission: STUDENTS_VIEW, count: 'classesNotMarked' },
-    { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW },
+    { id: 'classes', labelKey: 'classes', wideLabelKey: 'phoneTabs.classrooms', href: '/academics/classrooms', icon: Presentation, glyph: 'classes', permission: STUDENTS_VIEW, count: 'classesNotMarked' },
+    { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, glyph: 'students', permission: STUDENTS_VIEW },
+    CALENDAR,
   ],
   vp: [TODAY, ACADEMICS, PEOPLE, CALENDAR],
   staff: [TODAY, CALENDAR, PEOPLE],
+  // The accountant's places are Finance's own (DK-14 board): Invoices is a place with the drafts to issue on it; a
+  // standing count such as accounts overdue carries no badge.
   accountant: [
     TODAY,
-    { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, permission: BILLING_VIEW },
-    { id: 'accounts', labelKey: 'accounts', wideLabelKey: 'sidebar.student-accounts', href: '/finance/accounts', icon: Coins, permission: BILLING_VIEW, count: 'accountsOverdue30' },
+    { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, glyph: 'payments', permission: BILLING_VIEW },
+    { id: 'invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, glyph: 'invoices', permission: BILLING_VIEW, requiresActiveSchool: true, count: 'invoicesToIssue' },
+    { id: 'accounts', labelKey: 'accounts', wideLabelKey: 'sidebar.student-accounts', href: '/finance/accounts', icon: Coins, glyph: 'accounts', permission: BILLING_VIEW },
   ],
+}
+
+/**
+ * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
+ * Calendar). Messages is left out: the family inbox is not in V1 (errata
+ * E-6), and a place with nowhere to go is not drawn. A family's Today is
+ * the family overview; its other pages (grades, attendance, schedule) open
+ * from there and keep Today lit. A student's places are their own pages.
+ */
+export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
+  parent: [
+    { id: 'home', labelKey: 'today', href: '/parent-portal', icon: Home, glyph: 'today', permission: { action: 'view', resource: 'parent-portal' } },
+    { id: 'fees', labelKey: 'fees', href: '/parent-portal/fees', icon: Wallet, glyph: 'fees', permission: { action: 'view', resource: 'parent-portal:fees' } },
+    CALENDAR,
+  ],
+  student: [
+    TODAY,
+    { id: 'grades', labelKey: 'grades', href: '/student-portal/grades', icon: GraduationCap, glyph: 'exams', permission: { action: 'view', resource: 'student-portal:grades' } },
+    { id: 'attendance', labelKey: 'attendance', href: '/student-portal/attendance', icon: ClipboardCheck, glyph: 'attendance', permission: { action: 'view', resource: 'student-portal:attendance' } },
+    { id: 'schedule', labelKey: 'schedule', href: '/student-portal/schedule', icon: CalendarDays, glyph: 'calendar', permission: { action: 'view', resource: 'student-portal:schedule' } },
+  ],
+}
+
+const PORTAL_GROUPS = new Map<PortalPersona, NavItemGroup[]>()
+
+/** A family's or a student's places as nav groups for the sidebar's ABAC filter. One stable array each. */
+export function portalNavGroups(persona: PortalPersona): NavItemGroup[] {
+  let groups = PORTAL_GROUPS.get(persona)
+  if (!groups) {
+    groups = [{ id: `portal-${persona}`, items: PORTAL_PLACES[persona].map((d) => toNavItem(d, false)) }]
+    PORTAL_GROUPS.set(persona, groups)
+  }
+  return groups
 }
 
 /** The admin and the principal go down into a module (Level 2); a teacher and an accountant stay on Level 1. */
@@ -98,22 +138,22 @@ export function hasModuleLevel(persona: PhonePersona | null): persona is 'admin'
 /** Each module's four dock places (D3: Curriculum is an Overview tile), gated like the sidebar's items. */
 export const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
   academics: [
-    { id: 'academics:overview', labelKey: 'overview', href: '/academics', icon: LayoutGrid, permission: STUDENTS_VIEW, sidebarId: 'academics-home' },
-    { id: 'academics:students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true, sidebarId: 'students' },
-    { id: 'academics:classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true, sidebarId: 'classrooms' },
-    { id: 'academics:exams', labelKey: 'exams', href: '/academics/exams', icon: ClipboardCheck, permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true, sidebarId: 'exams' },
+    { id: 'academics:overview', labelKey: 'overview', href: '/academics', icon: LayoutGrid, glyph: 'overview', permission: STUDENTS_VIEW, sidebarId: 'academics-home' },
+    { id: 'academics:students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, glyph: 'students', permission: STUDENTS_VIEW, requiresActiveSchool: true, sidebarId: 'students' },
+    { id: 'academics:classes', labelKey: 'classes', href: '/academics/classrooms', icon: Presentation, glyph: 'classes', permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true, sidebarId: 'classrooms' },
+    { id: 'academics:exams', labelKey: 'exams', href: '/academics/exams', icon: ClipboardCheck, glyph: 'exams', permission: { action: 'view', resource: 'assessments' }, requiresActiveSchool: true, sidebarId: 'exams' },
   ],
   finance: [
-    { id: 'finance:overview', labelKey: 'overview', href: '/finance', icon: LayoutGrid, permission: BILLING_VIEW, sidebarId: 'finance-home' },
-    { id: 'finance:payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'payments' },
-    { id: 'finance:invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'invoices' },
-    { id: 'finance:accounts', labelKey: 'accounts', href: '/finance/accounts', icon: Coins, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'student-accounts' },
+    { id: 'finance:overview', labelKey: 'overview', href: '/finance', icon: LayoutGrid, glyph: 'overview', permission: BILLING_VIEW, sidebarId: 'finance-home' },
+    { id: 'finance:payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, glyph: 'payments', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'payments' },
+    { id: 'finance:invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, glyph: 'invoices', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'invoices' },
+    { id: 'finance:accounts', labelKey: 'accounts', href: '/finance/accounts', icon: Coins, glyph: 'accounts', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'student-accounts' },
   ],
   people: [
-    { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, permission: STAFF_VIEW, sidebarId: 'people-home' },
-    { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UserCheck, permission: STAFF_VIEW, requiresActiveSchool: true, sidebarId: 'staff-directory' },
-    { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, permission: STAFF_VIEW, requiresActiveSchool: true, sidebarId: 'people-leave' },
-    { id: 'people:attendance', labelKey: 'attendance', href: '/people/attendance', icon: Clock, permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
+    { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, glyph: 'overview', permission: STAFF_VIEW, sidebarId: 'people-home' },
+    { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UserCheck, glyph: 'staff', permission: STAFF_VIEW, requiresActiveSchool: true, sidebarId: 'staff-directory' },
+    { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, glyph: 'leave', permission: STAFF_VIEW, requiresActiveSchool: true, sidebarId: 'people-leave' },
+    { id: 'people:attendance', labelKey: 'attendance', href: '/people/attendance', icon: Clock, glyph: 'attendance', permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
   ],
 }
 
@@ -157,7 +197,7 @@ export function moduleOfPath(pathname: string): DockModule | null {
 // THE RAIL AND THE SIDEBAR (tablet and desktop)
 // ============================================================================
 
-const SETTINGS: PlaceDef = { id: 'settings', labelKey: 'settings', wideLabelKey: 'sidebar.settings', href: '/settings', icon: Settings, permission: { action: 'view', resource: 'settings' } }
+const SETTINGS: PlaceDef = { id: 'settings', labelKey: 'settings', wideLabelKey: 'sidebar.settings', href: '/settings', icon: Settings, glyph: 'settings', permission: { action: 'view', resource: 'settings' } }
 
 /** What the rail and the sidebar add under Level 1 (the dock has the account circle instead). */
 const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
@@ -165,14 +205,13 @@ const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
   principal: [CALENDAR, SETTINGS],
   vp: [SETTINGS],
   staff: [SETTINGS],
-  teacher: [CALENDAR, SETTINGS],
-  // The accountant's board has no Calendar place.
-  accountant: [SETTINGS],
+  // The teacher's Calendar is one of their places.
+  teacher: [SETTINGS],
+  accountant: [CALENDAR, SETTINGS],
 }
 
 /** The accountant's "Also in Finance": pages that are not their places but that they open often. */
 const ALSO_IN_FINANCE: PlaceDef[] = [
-  { id: 'invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, permission: BILLING_VIEW, requiresActiveSchool: true },
   { id: 'agreements', labelKey: 'agreements', wideLabelKey: 'sidebar.agreements', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true },
   { id: 'fee-structures', labelKey: 'feeStructures', wideLabelKey: 'sidebar.fee-structures', href: '/finance/configuration/fee-structures', icon: CreditCard, permission: BILLING_MANAGE, requiresActiveSchool: true },
 ]
@@ -184,6 +223,7 @@ function toNavItem(def: PlaceDef, wide: boolean): NavItem {
     labelKey: wide ? def.wideLabelKey ?? `phoneTabs.${def.labelKey}` : undefined,
     href: def.href,
     icon: def.icon,
+    glyph: def.glyph,
     permission: def.permission,
     requiresActiveSchool: def.requiresActiveSchool,
     requiresSchoolFeature: def.requiresSchoolFeature,
@@ -205,6 +245,34 @@ export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
     if (persona === 'accountant') groups.push({ id: 'also-finance', label: 'Also in Finance', items: ALSO_IN_FINANCE.map((d) => toNavItem(d, true)) })
     groups.push({ id: 'more', separated: true, items: WIDE_EXTRAS[persona].map((d) => toNavItem(d, true)) })
     WIDE_GROUPS.set(persona, groups)
+  }
+  return groups
+}
+
+/** Finance's pages the sidebar adds under its four places (the kit's `more`): Fee setup, for those who set fees. */
+const MODULE_MORE: Record<DockModule, PlaceDef[]> = {
+  academics: [],
+  people: [],
+  finance: [
+    { id: 'finance:payment-plans', labelKey: 'paymentPlans', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'agreements' },
+    { id: 'finance:fee-setup', labelKey: 'feeSetup', href: '/finance/configuration/fee-structures', icon: CreditCard, glyph: 'fees', permission: BILLING_MANAGE, requiresActiveSchool: true, sidebarId: 'fee-structures' },
+  ],
+}
+
+const MODULE_GROUPS = new Map<DockModule, NavItemGroup[]>()
+
+/**
+ * A module's pages in the sidebar, opened in place under its place: the same
+ * four as the dock (Overview, then three), plus the kit's extra pages, so the
+ * dock and the sidebar never disagree. Each item keeps the module sidebar's id
+ * (`sidebarId`), so a Needs you count lands on the same page everywhere.
+ */
+export function moduleNavGroups(module: DockModule): NavItemGroup[] {
+  let groups = MODULE_GROUPS.get(module)
+  if (!groups) {
+    const defs = [...MODULE_PLACES[module], ...MODULE_MORE[module]]
+    groups = [{ id: `pages-${module}`, items: defs.map((d) => ({ ...toNavItem(d, true), id: d.sidebarId ?? d.id })) }]
+    MODULE_GROUPS.set(module, groups)
   }
   return groups
 }
