@@ -1735,16 +1735,16 @@
         "ipad",
         "desktop"
       ],
-      "scenarios": {
-        "default": "finance-reports-collections:default",
-        "loading": "finance-reports-collections:loading",
-        "empty": "finance-reports-collections:empty",
-        "error": "finance-reports-collections:error",
-        "offline": "finance-reports-collections:offline",
-        "big": "finance-reports-collections:big"
-      },
       "task": "F-10",
-      "route": "/finance/reports"
+      "route": "/finance/reports",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review"
     },
     "finance-parent-fees": {
       "status": "not built yet",
@@ -2423,6 +2423,167 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "finance-reports-collections--loading": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "school": "review",
+      "task": "F-10",
+      "score": false
+    },
+    "finance-reports-collections--empty": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "school": "review",
+      "task": "F-10"
+    },
+    "finance-reports-collections--error": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "school": "review",
+      "task": "F-10"
+    },
+    "finance-reports-collections--offline": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "school": "review",
+      "task": "F-10"
+    },
+    "finance-reports-collections--big": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "many",
+      "school": "review",
+      "task": "F-10"
+    },
+    "finance-reports-collections--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-10"
+    },
+    "finance-reports-collections--as-accountant": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-10"
+    },
+    "finance-reports-collections--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/reports/collections.html",
+      "route": "/finance/reports",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-10"
     }
   }
 }

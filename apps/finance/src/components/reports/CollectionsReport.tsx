@@ -61,8 +61,9 @@ export function CollectionsReport() {
   const sub = span ? k('sub', { period: data.term ? data.term.name : data.yearName, from: monthYear(span.startDate, data.kind, locale, num), to: monthYear(span.endDate, data.kind, locale, num) }) : period
 
   const termFilter: SheetFilter = { key: 'term', label: k('term'), all: k('wholeYear'), choices: data.terms.map((p) => ({ value: p.termId, label: p.name })) }
-  const termPill = data.terms.length > 0 ? <FilterPill filter={termFilter} value={data.term?.termId} onChange={(v) => data.setTerm(v ?? WHOLE_YEAR)} /> : null
+  const termPill = !data.noYear ? <FilterPill filter={termFilter} value={data.term?.termId} onChange={(v) => data.setTerm(v ?? WHOLE_YEAR)} /> : null
 
+  const fresh = data.asOf ? <FreshLine asOf={data.asOf} /> : null
   const exportCsv = () => downloadCsv(reportCsv(data, k, t, locale), `collections-${(data.term?.name ?? data.yearName ?? 'year').replace(/[^\w-]+/g, '-').toLowerCase()}.csv`)
   const empty = !data.loading && !data.summary.isError && !!data.server && !data.totals
 
@@ -89,8 +90,12 @@ export function CollectionsReport() {
     return (
       <>
         <OfflineBanner />
-        <MobilePageFrame chrome="pushed" title={k('title')} subtitle={sub} back={back}>
+        <MobilePageFrame chrome="pushed" title={k('title')} back={back}>
           <div data-page="finance-reports" className="flex flex-col gap-4">
+            <div className="flex flex-col gap-0.5">
+              <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+              {fresh}
+            </div>
             {termPill}
             {body}
           </div>
@@ -106,6 +111,7 @@ export function CollectionsReport() {
         <div className="min-w-0">
           <h1 className="m-0 text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{k('title')}</h1>
           <p className="m-0 mt-1 text-sm text-[rgb(var(--text-secondary))]">{sub}</p>
+          {fresh && <div className="mt-0.5 text-sm">{fresh}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {termPill}
@@ -186,7 +192,6 @@ function ReportBody({ data, k, t, locale, phone }: { data: Report; k: T; t: T; l
 
   return (
     <>
-      {data.asOf && <FreshLine asOf={data.asOf} className="mx-1" />}
       {phone ? (
         <>
           {chart}
