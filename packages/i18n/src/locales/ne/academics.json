@@ -639,7 +639,7 @@
         "back": "शैक्षिक",
         "listLabel": "कक्षाकोठाहरू",
         "summary": "{{enrolled}} मध्ये {{marked}} को हाजिरी · {{total}} मध्ये {{taken}} कक्षाकोठा लिइयो",
-        "marked": "रोलमा रहेका {{total}} मध्ये {{recorded}}",
+        "marked": "दर्ता भएका {{total}} मध्ये {{recorded}}",
         "notTaken": "हाजिरी बाँकी",
         "noSchool": "विद्यालय पात्रोले यो दिन बिदा देखाउँछ।",
         "noGrade": "कक्षा नभएका",
