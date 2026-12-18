@@ -197,7 +197,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{k('period.label')}</span>
                   {p.labels.map((l) => (
-                    <code key={l} className="rounded-md bg-[rgb(var(--tint-soft))] px-2 py-0.5 font-mono font-semibold text-[rgb(var(--text-primary))]">{l}</code>
+                    <code key={l} className="rounded-md bg-[rgb(var(--tint-soft))] px-2 py-0.5 font-semibold text-[rgb(var(--text-primary))]">{l}</code>
                   ))}
                 </p>
                 <p>{k(`period.note.${p.labels.length > 1 ? 'months' : p.periodKind}`, { count: p.labels.length })}</p>
