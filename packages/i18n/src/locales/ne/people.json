@@ -562,103 +562,31 @@
     }
   },
   "leave": {
-    "title": "बिदा व्यवस्थापन",
-    "description": "बिदा अनुरोधहरू हेर्नुहोस् र व्यवस्थापन गर्नुहोस्",
-    "searchPlaceholder": "कारण खोज्नुहोस्…",
-    "list": {
-      "label": "बिदा अनुरोधहरू",
-      "noun": "बिदा अनुरोधहरू"
-    },
-    "actions": {
-      "request": "बिदा अनुरोध",
-      "submitRequest": "अनुरोध पेश गर्नुहोस्",
-      "approve": "स्वीकृत गर्नुहोस्",
-      "reject": "अस्वीकृत गर्नुहोस्"
-    },
-    "summary": {
-      "totalRequests": "कुल अनुरोध",
-      "daysUsed": "प्रयोग भएका दिन",
-      "pendingRequests": "पेन्डिङ अनुरोध",
-      "daysPending": "पेन्डिङ दिन"
-    },
-    "table": {
-      "dates": "मितिहरू",
-      "duration": "अवधि",
-      "reason": "कारण"
-    },
-    "fields": {
-      "leaveType": "बिदा प्रकार",
-      "durationType": "अवधि प्रकार",
-      "hours": "घण्टा"
-    },
-    "modal": {
-      "description": "{{name}} का लागि बिदा अनुरोध सिर्जना गर्नुहोस्",
-      "emergencyContact": "बिदाको समयमा आपतकालीन सम्पर्क"
-    },
-    "placeholders": {
-      "selectLeaveType": "बिदा प्रकार छान्नुहोस्...",
-      "reason": "बिदाको छोटो कारण...",
-      "contactName": "सम्पर्क नाम",
-      "phoneNumber": "फोन नम्बर"
-    },
-    "toasts": {
-      "created": "बिदा अनुरोध सफलतापूर्वक सिर्जना भयो",
-      "approved": "बिदा अनुरोध स्वीकृत भयो",
-      "approveFailed": "बिदा अनुरोध स्वीकृत गर्न असफल भयो",
-      "rejected": "बिदा अनुरोध अस्वीकृत भयो",
-      "rejectFailed": "बिदा अनुरोध अस्वीकृत गर्न असफल भयो",
-      "cancelled": "बिदा अनुरोध रद्द भयो",
-      "cancelFailed": "बिदा अनुरोध रद्द गर्न असफल भयो"
-    },
-    "duration": {
-      "days": "{{count, number}} दिन",
-      "days_other": "{{count, number}} दिन",
-      "hours": "{{count, number}} घण्टा",
-      "hours_other": "{{count, number}} घण्टा"
-    },
-    "status": {
-      "approved": "स्वीकृत",
-      "completed": "पूरा",
-      "rejected": "अस्वीकृत",
-      "pending": "पेन्डिङ",
-      "in_progress": "चालू",
-      "cancelled": "रद्द"
-    },
-    "types": {
-      "annual": "वार्षिक",
-      "sick": "बिरामी",
-      "personal": "व्यक्तिगत",
-      "bereavement": "शोक",
-      "maternity": "प्रसूति",
-      "paternity": "पितृत्व",
-      "family_medical": "FMLA",
-      "jury_duty": "Jury Duty",
-      "military": "सैनिक",
-      "professional_development": "व्यावसायिक विकास",
-      "sabbatical": "सबाटिकल",
-      "unpaid": "बेतलबी",
-      "other": "अन्य"
-    },
-    "typesFull": {
-      "annual": "वार्षिक / PTO",
-      "sick": "बिरामी बिदा",
-      "personal": "व्यक्तिगत दिन",
-      "bereavement": "शोक",
-      "maternity": "प्रसूति",
-      "paternity": "पितृत्व",
-      "family_medical": "परिवार/चिकित्सा (FMLA)",
-      "jury_duty": "Jury Duty",
-      "military": "सैनिक",
-      "professional_development": "व्यावसायिक विकास",
-      "sabbatical": "सबाटिकल",
-      "unpaid": "बेतलबी बिदा",
-      "other": "अन्य"
-    },
-    "durationTypes": {
-      "full_day": "पूरा दिन",
-      "half_day_am": "आधा दिन (बिहान)",
-      "half_day_pm": "आधा दिन (दिउँसो)",
-      "hours": "घण्टा"
+    "person": {
+      "label": "बिदा",
+      "year": "वर्ष {{year}}",
+      "away_one": "{{name}} यो वर्ष {{n}} विद्यालय दिन बिदामा हुनुभयो।",
+      "away_other": "{{name}} यो वर्ष {{n}} विद्यालय दिन बिदामा हुनुभयो।",
+      "noneAway": "{{name}} यो वर्ष बिदामा हुनुभएको छैन।",
+      "moreApproved_one": "थप {{n}} दिन स्वीकृत छ",
+      "moreApproved_other": "थप {{n}} दिन स्वीकृत छन्",
+      "waiting_one": "{{n}} अनुरोध जवाफको प्रतीक्षामा छ",
+      "waiting_other": "{{n}} अनुरोध जवाफको प्रतीक्षामा छन्",
+      "and": "{{a}}, र {{b}}।",
+      "one": "{{a}}।",
+      "strip": "{{year}} मा बिदाका दिनहरू",
+      "key": {
+        "taken": "लिइसकेको",
+        "coming": "स्वीकृत, आउँदै",
+        "asked": "मागेको, प्रतीक्षामा"
+      },
+      "earlier": "यो वर्ष पहिले",
+      "before": "यो वर्षभन्दा अघि",
+      "asked": "{{when}} मागियो",
+      "schoolDays_one": "{{n}} विद्यालय दिन",
+      "schoolDays_other": "{{n}} विद्यालय दिन",
+      "days_one": "{{n}} दिन",
+      "days_other": "{{n}} दिन"
     }
   },
   "employmentHistory": {

@@ -562,103 +562,31 @@
     }
   },
   "leave": {
-    "title": "Leave Management",
-    "description": "View and manage leave requests",
-    "searchPlaceholder": "Search reason…",
-    "list": {
-      "label": "Leave requests",
-      "noun": "leave requests"
-    },
-    "actions": {
-      "request": "Request Leave",
-      "submitRequest": "Submit Request",
-      "approve": "Approve",
-      "reject": "Reject"
-    },
-    "summary": {
-      "totalRequests": "Total Requests",
-      "daysUsed": "Days Used",
-      "pendingRequests": "Pending Requests",
-      "daysPending": "Days Pending"
-    },
-    "table": {
-      "dates": "Dates",
-      "duration": "Duration",
-      "reason": "Reason"
-    },
-    "fields": {
-      "leaveType": "Leave Type",
-      "durationType": "Duration Type",
-      "hours": "Hours"
-    },
-    "modal": {
-      "description": "Create a leave request for {{name}}",
-      "emergencyContact": "Emergency Contact During Leave"
-    },
-    "placeholders": {
-      "selectLeaveType": "Select leave type...",
-      "reason": "Brief reason for leave...",
-      "contactName": "Contact name",
-      "phoneNumber": "Phone number"
-    },
-    "toasts": {
-      "created": "Leave request created successfully",
-      "approved": "Leave request approved",
-      "approveFailed": "Failed to approve leave request",
-      "rejected": "Leave request rejected",
-      "rejectFailed": "Failed to reject leave request",
-      "cancelled": "Leave request cancelled",
-      "cancelFailed": "Failed to cancel leave request"
-    },
-    "duration": {
-      "days": "{{count, number}} day",
-      "days_other": "{{count, number}} days",
-      "hours": "{{count, number}} hour",
-      "hours_other": "{{count, number}} hours"
-    },
-    "status": {
-      "approved": "Approved",
-      "completed": "Completed",
-      "rejected": "Rejected",
-      "pending": "Pending",
-      "in_progress": "In Progress",
-      "cancelled": "Cancelled"
-    },
-    "types": {
-      "annual": "Annual",
-      "sick": "Sick",
-      "personal": "Personal",
-      "bereavement": "Bereavement",
-      "maternity": "Maternity",
-      "paternity": "Paternity",
-      "family_medical": "FMLA",
-      "jury_duty": "Jury Duty",
-      "military": "Military",
-      "professional_development": "Prof. Dev.",
-      "sabbatical": "Sabbatical",
-      "unpaid": "Unpaid",
-      "other": "Other"
-    },
-    "typesFull": {
-      "annual": "Annual / PTO",
-      "sick": "Sick Leave",
-      "personal": "Personal Day",
-      "bereavement": "Bereavement",
-      "maternity": "Maternity",
-      "paternity": "Paternity",
-      "family_medical": "Family Medical (FMLA)",
-      "jury_duty": "Jury Duty",
-      "military": "Military",
-      "professional_development": "Professional Development",
-      "sabbatical": "Sabbatical",
-      "unpaid": "Unpaid Leave",
-      "other": "Other"
-    },
-    "durationTypes": {
-      "full_day": "Full Day",
-      "half_day_am": "Half Day (AM)",
-      "half_day_pm": "Half Day (PM)",
-      "hours": "Hours"
+    "person": {
+      "label": "Leave",
+      "year": "Year {{year}}",
+      "away_one": "{{name}} has been away {{n}} school day this year.",
+      "away_other": "{{name}} has been away {{n}} school days this year.",
+      "noneAway": "{{name}} hasn’t been away this year.",
+      "moreApproved_one": "{{n}} more is approved",
+      "moreApproved_other": "{{n}} more are approved",
+      "waiting_one": "{{n}} is waiting for an answer",
+      "waiting_other": "{{n}} are waiting for an answer",
+      "and": "{{a}}, and {{b}}.",
+      "one": "{{a}}.",
+      "strip": "Days away in {{year}}",
+      "key": {
+        "taken": "Taken",
+        "coming": "Approved, coming up",
+        "asked": "Asked, waiting"
+      },
+      "earlier": "Earlier this year",
+      "before": "Before this year",
+      "asked": "Asked {{when}}",
+      "schoolDays_one": "{{n}} school day",
+      "schoolDays_other": "{{n}} school days",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days"
     }
   },
   "employmentHistory": {
