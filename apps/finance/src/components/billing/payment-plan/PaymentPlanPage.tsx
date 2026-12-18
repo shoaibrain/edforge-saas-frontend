@@ -187,7 +187,7 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
             aria-checked={p === count}
             onClick={() => setCount(p)}
             className={cn(
-              'flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+              'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
               p === count ? 'bg-[rgb(var(--background-secondary))] shadow-sm' : 'hover:bg-[rgb(var(--background-secondary)/0.5)]',
             )}
           >
@@ -207,7 +207,7 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
       <ol className={cn(CARD, 'm-0 list-none divide-y divide-[rgb(var(--separator))] overflow-hidden p-0')}>
         {dates.map((d, i) => (
           <li key={d} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-            <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[13px] font-bold text-[rgb(var(--text-secondary))]">{num(i + 1)}</span>
+            <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-sm font-bold text-[rgb(var(--text-secondary))]">{num(i + 1)}</span>
             <span className="flex-1">
               <span className="block text-[rgb(var(--text-primary))]">{day(d)}</span>
               {kind === 'bs' && <small className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(d, lang)}</small>}
@@ -342,8 +342,8 @@ function FamilyRhythm({ rhythm, kind, lang, money, k, figure, ordinal }: { rhyth
           : k('rhythm.usual', { amount: money(rhythm.usual) })
   return (
     <section aria-labelledby="plan-rhythm" className={cn(CARD, 'px-4 py-3.5')}>
-      <h2 id="plan-rhythm" className={cn('m-0 text-[13px] font-semibold leading-[18px]', SOFT)}>{k('rhythm.title')}</h2>
-      <p className="m-0 mb-3 mt-1 text-[15px] leading-[22px] text-[rgb(var(--text-primary))]">
+      <h2 id="plan-rhythm" className={cn('m-0 text-sm font-semibold', SOFT)}>{k('rhythm.title')}</h2>
+      <p className="m-0 mb-3 mt-1 text-base leading-6 text-[rgb(var(--text-primary))]">
         {lead}
         {rhythm.usual !== null && missed.length > 0 && ` ${k('rhythm.missed', { months: missed.join(', ') })}`}
       </p>
@@ -354,10 +354,10 @@ function FamilyRhythm({ rhythm, kind, lang, money, k, figure, ordinal }: { rhyth
           return (
             <li
               key={`${m.month.year}-${m.month.month}`}
-              className={cn('flex min-w-0 flex-col gap-px rounded-[10px] px-1.5 py-2 sm:px-2.5', paid ? 'bg-[rgb(var(--background-tertiary))]' : 'shadow-[inset_0_0_0_1px_rgb(var(--separator))]')}
+              className={cn('flex min-w-0 flex-col gap-px rounded-lg px-1.5 py-2 sm:px-2.5', paid ? 'bg-[rgb(var(--background-tertiary))]' : 'ring-1 ring-inset ring-[rgb(var(--separator))]')}
             >
               <span className={cn('truncate text-xs', SOFT)}>{monthName(m.month, kind, lang)}</span>
-              <b className="truncate text-[15px] font-semibold tabular-nums text-[rgb(var(--text-primary))]">{paid ? figure(m.amount) : '—'}</b>
+              <b className="truncate text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">{paid ? figure(m.amount) : '—'}</b>
               <small className={cn('truncate text-xs', SOFT)}>{paid ? k('rhythm.on', { day: ordinal(days[0]!) }) : k('rhythm.nothing')}</small>
             </li>
           )
@@ -400,20 +400,20 @@ function Timeline({ owed, parts, dates, term, kind, lang, money, day, k, figure 
       <h2 id="plan-when" className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{k('timeline.title')}</h2>
       <p className={cn('m-0 mt-0.5 text-sm', SOFT)}>{k('timeline.sub', { amount: money(owed), count: parts.length })}</p>
       <ol aria-label={k('timeline.aria')} className="relative m-0 mt-5 grid list-none p-0 pt-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-        <span aria-hidden="true" className="absolute top-[9px] h-0.5 rounded bg-[rgb(var(--separator))]" style={{ left: `calc(100% / ${n} / 2)`, right: `calc(100% / ${n} / 2)` }} />
+        <span aria-hidden="true" className="absolute top-2 h-0.5 rounded bg-[rgb(var(--separator))]" style={{ left: `calc(100% / ${n} / 2)`, right: `calc(100% / ${n} / 2)` }} />
         <li className="relative min-w-0 text-center text-xs leading-4 tabular-nums text-[rgb(var(--text-secondary))]">
           <i className="mx-auto mb-2.5 block h-3 w-3 rounded-full border-2 border-[rgb(var(--text-secondary))] bg-[rgb(var(--text-secondary))]" />
-          <b className="block text-[13px] font-semibold text-[rgb(var(--text-primary))]">{k('timeline.today')}</b>
+          <b className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{k('timeline.today')}</b>
         </li>
         {parts.map((v, i) => (
           <li key={dates[i] ?? i} className="relative min-w-0 text-center text-xs leading-4 tabular-nums text-[rgb(var(--text-secondary))]">
             <i className="mx-auto mb-2.5 block h-3 w-3 rounded-full border-2 border-[rgb(var(--text-secondary))] bg-[rgb(var(--background-secondary))]" />
-            <b className="block truncate text-[13px] font-semibold text-[rgb(var(--text-primary))]">{figure(v)}</b>
+            <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{figure(v)}</b>
             <span className="block truncate">{dates[i] ? short(dates[i]!) : ''}</span>
           </li>
         ))}
       </ol>
-      <p className={cn('m-0 mt-3.5 flex items-start gap-2 border-t border-[rgb(var(--separator))] pt-3 text-[13px] leading-[18px]', late ? 'text-[rgb(var(--state-warning-fg))]' : SOFT)}>
+      <p className={cn('m-0 mt-3.5 flex items-start gap-2 border-t border-[rgb(var(--separator))] pt-3 text-sm', late ? 'text-[rgb(var(--state-warning-fg))]' : SOFT)}>
         <Receipt className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
         <span>
           {!term
@@ -432,7 +432,7 @@ function PlanInEffect({ plan, fresh, studentId, money, day, k, num }: { plan: In
   const total = plan.instalments.reduce((s, p) => s + p.amount, 0)
   return (
     <div className="flex flex-col items-center gap-4 py-6 text-center">
-      <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
+      <span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
         <Check className="h-8 w-8" aria-hidden="true" />
       </span>
       <div>
@@ -446,7 +446,7 @@ function PlanInEffect({ plan, fresh, studentId, money, day, k, num }: { plan: In
       <ol className={cn(CARD, 'm-0 w-full max-w-md list-none divide-y divide-[rgb(var(--separator))] overflow-hidden p-0 text-left')}>
         {plan.instalments.map((p) => (
           <li key={p.seq} className="flex min-h-12 items-center gap-3 px-4 py-2">
-            <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[13px] font-bold text-[rgb(var(--text-secondary))]">{num(p.seq)}</span>
+            <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-sm font-bold text-[rgb(var(--text-secondary))]">{num(p.seq)}</span>
             <span className="flex-1 text-[rgb(var(--text-primary))]">{day(p.dueDate)}</span>
             {p.state && p.state !== 'upcoming' && (
               <span className={cn('text-sm', p.state === 'late' ? 'text-[rgb(var(--state-danger-fg))]' : SOFT)}>{k(`state.${p.state}`)}</span>

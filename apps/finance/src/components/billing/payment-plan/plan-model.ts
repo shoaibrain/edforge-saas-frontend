@@ -13,7 +13,7 @@ import { monthFirstDay, monthOf, monthKey, nextMonth, type CalendarKind, type Ca
 /** The choices of parts the screen offers. */
 export const PART_CHOICES = [2, 3, 4, 5] as const
 /** Parts fall on this day of each month: the day most families are paid. */
-export const PART_DAY = 5
+const PART_DAY = 5
 /** The server keeps a plan within 180 days of today. */
 const MAX_PLAN_DAYS = 180
 
@@ -59,7 +59,7 @@ export function datesInRange(today: string, dates: readonly string[]): boolean {
   return dates[dates.length - 1]! <= addIsoDays(today, MAX_PLAN_DAYS) && dates.every((d, i) => i === 0 || d > dates[i - 1]!)
 }
 
-export interface PaidMonth {
+interface PaidMonth {
   month: CalendarMonth
   amount: number
   /** The days of the month payments came in, in the school's calendar. */
