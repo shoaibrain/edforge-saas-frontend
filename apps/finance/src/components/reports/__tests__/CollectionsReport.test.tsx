@@ -93,7 +93,7 @@ describe('Collections report', () => {
 
   it('says there is nothing to report yet when nothing was billed', async () => {
     renderPage('empty')
-    expect(await screen.findByText(R.emptyTitle.replace('{{period}}', R.wholeYear))).toBeTruthy()
+    expect(await screen.findByText(R.emptyYearTitle)).toBeTruthy()
     expect(screen.getByText(R.emptyBody)).toBeTruthy()
   })
 

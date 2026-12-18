@@ -4707,6 +4707,7 @@
     "openGrade": "Open {{grade}}'s student accounts",
     "gradesFoot": "Tap a grade to open its student accounts. Least paid first.",
     "emptyTitle": "Nothing to report for {{period}} yet",
+    "emptyYearTitle": "Nothing to report for this year yet",
     "emptyBody": "Reports fill in once students are billed and payments come in.",
     "seeYear": "See the whole year",
     "errorTitle": "The report couldn't load",

@@ -77,7 +77,7 @@ export function CollectionsReport() {
   ) : empty ? (
     <EmptyState
       size="card"
-      title={k('emptyTitle', { period })}
+      title={data.term ? k('emptyTitle', { period }) : k('emptyYearTitle')}
       description={k('emptyBody')}
       action={data.term ? <Button variant="secondary" onClick={() => data.setTerm(WHOLE_YEAR)}>{k('seeYear')}</Button> : undefined}
     />
@@ -221,7 +221,7 @@ function MonthBars({ months, kind, locale, k, short, whole }: { months: readonly
             </div>
             <span className="text-xs text-[rgb(var(--text-secondary))]">{monthShort(m.month, kind, locale)}</span>
             <span className="min-h-3.5 max-w-full truncate text-xs leading-3.5 text-[rgb(var(--text-tertiary))]">{m.event ?? ''}</span>
-            <span className="text-xs tabular-nums text-[rgb(var(--text-secondary))]">{short(m.cameIn)}</span>
+            <span className="hidden whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))] sm:block">{short(m.cameIn)}</span>
           </div>
         )
       })}
