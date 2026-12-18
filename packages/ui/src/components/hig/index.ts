@@ -22,7 +22,7 @@ export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from './Av
 export { TodayCard, TodayCardRow, PageDots, type TodayCardProps, type TodayCardAction, type TodayCardRowProps, type PageDotsProps } from './TodayCard'
 export { MobilePageFrame, useTaskFrame, useShellTaskBarShown, type MobilePageFrameProps, type MobilePageBack, type TaskFrame } from './MobilePageFrame'
 export { useAccountBack } from './useAccountBack'
-export { TopBar, TOP_BAR_HEIGHT, type TopBarProps, type TopBarBack } from './TopBar'
+export { BackPill, TopBar, TOP_BAR_HEIGHT, type TopBarProps, type TopBarBack } from './TopBar'
 export { SearchBar, type SearchBarProps } from './SearchBar'
 export { ListToolbar, ListFilterEmpty, type ListToolbarProps, type ListFilterEmptyProps } from './ListToolbar'
 export {

@@ -97,6 +97,21 @@ export function pushedParent(pathname: string): string | null {
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null
 }
 
+/** Where a pushed screen goes back to for this persona; null when the route is one of its places or not pushed. */
+export function pushedFor(pathname: string, persona: PhonePersona | null): string | null {
+  const path = normalise(pathname)
+  const parent = pushedParent(path)
+  // Calendar is pushed from Today, except for a persona whose places include it (the teacher's, DK-14 board).
+  const calendarPlace = !!persona && owns(path, '/calendar') && LEVEL_1[persona].some((d) => d.id === 'calendar')
+  return parent && !calendarPlace ? parent : null
+}
+
+/** The words of a pushed screen's way back: the name of the place it returns to, when the parent is a place. */
+export function placeAt(href: string, persona: PhonePersona | null): PlaceDef | null {
+  const defs = [...(persona ? LEVEL_1[persona] : []), ...Object.values(MODULE_PLACES).flat()]
+  return defs.find((d) => d.href === href) ?? null
+}
+
 function allowedBy(env: DockEnv) {
   return (def: PlaceDef) => !env.allowed || env.allowed.has(def.id)
 }
@@ -120,10 +135,8 @@ export function deriveDock(
   const path = normalise(pathname)
   if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
 
-  const parent = pushedParent(path)
-  // Calendar is pushed from Today, except for a persona whose places include it (the teacher's, DK-14 board).
-  const calendarPlace = !!persona && owns(path, '/calendar') && LEVEL_1[persona].some((d) => d.id === 'calendar')
-  if (parent && !calendarPlace) return { level: 'pushed', parent }
+  const parent = pushedFor(path, persona)
+  if (parent) return { level: 'pushed', parent }
   if (!persona) return { level: 'portal' }
 
   const allowed = allowedBy(env)
