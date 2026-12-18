@@ -52,7 +52,7 @@ export interface PhoneChrome {
   secondaryAction?: PhoneChromeAction
   /** Pushed screens: the dock's lead does this instead of going back, in words (a list's selection mode: "Done"). */
   back?: PhoneChromeAction
-  /** A pushed screen on a tablet in the hand: the head's glass back pill, "‹ Students" (kit `ipadHead()` `.pback`). */
+  /** A pushed screen on a tablet in the hand, or a task's done step: the glass back pill, "‹ Students" (kit `ipadHead()` `.pback`). */
   pageBack?: PhoneChromePageBack
   /**
    * A task screen (FS-8): the shell's task bar reads its short title, Cancel and,
@@ -60,6 +60,12 @@ export interface PhoneChrome {
    * `title` and Cancel goes back.
    */
   task?: PhoneChromeTask
+  /**
+   * A task route's last step (Admit's "admitted" view): the task is over, so
+   * the shell draws a pushed screen instead of the task bar: `pageBack` as the
+   * way back, the task's name as the large title, and no dock.
+   */
+  taskDone?: boolean
 }
 
 export interface PhoneChromePageBack {
@@ -178,7 +184,8 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     sameAction(a.secondaryAction, b.secondaryAction) &&
     sameAction(a.back, b.back) &&
     samePageBack(a.pageBack, b.pageBack) &&
-    sameTask(a.task, b.task)
+    sameTask(a.task, b.task) &&
+    (a.taskDone ?? false) === (b.taskDone ?? false)
   )
 }
 

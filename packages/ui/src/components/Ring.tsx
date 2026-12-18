@@ -1,9 +1,9 @@
 /**
  * Ring — shared SVG donut-ring progress core.
  *
- * Extracts the circle/dash-offset math shared by `GpaRing` and
- * `AttendanceDonutRing` into one reusable primitive so surfaces like the
- * StatBand readiness donut compose it instead of re-implementing the geometry.
+ * The circle/dash-offset math of `AttendanceDonutRing`, as one reusable
+ * primitive, so surfaces like the StatBand readiness donut compose it instead
+ * of re-implementing the geometry.
  * Renders a track + a progress arc that sweeps clockwise from 12 o'clock.
  *
  * Respects `prefers-reduced-motion`: the arc animates to its value on mount,
