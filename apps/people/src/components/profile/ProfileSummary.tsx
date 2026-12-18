@@ -271,7 +271,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
             </dl>
             {onLoginAction && (row.login === 'invited' || row.login === 'none') && (
               <span className="flex flex-wrap gap-2">
-                <button type="button" onClick={onLoginAction} className="inline-flex h-9 items-center rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]">
+                <button type="button" onClick={onLoginAction} className="inline-flex h-9 items-center rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]">
                   {row.login === 'invited' ? t('profile.loginCard.sendNew') : t('profile.card.give')}
                 </button>
                 {/* Edit keeps the email read-only once there is a login, so this is offered before one only. */}

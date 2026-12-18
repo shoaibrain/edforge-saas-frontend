@@ -669,7 +669,7 @@ function AssignmentsTab({
                     </div>
                     <div className="w-full bg-[rgb(var(--background-tertiary))] rounded-full h-1.5">
                         <div
-                            className={`h-1.5 rounded-full transition-all ${totalFTE > 1 ? 'bg-[rgb(var(--state-danger-fg))]' : totalFTE > 0.8 ? 'bg-[rgb(var(--state-warning-border))]' : 'bg-[rgb(var(--action-primary-bg))]'}`}
+                            className={`h-1.5 rounded-full transition-all ${totalFTE > 1 ? 'bg-[rgb(var(--state-danger-fg))]' : totalFTE > 0.8 ? 'bg-[rgb(var(--state-warning-border))]' : 'bg-[rgb(var(--tint))]'}`}
                             style={{ width: `${Math.min(totalFTE * 100, 100)}%` }}
                         />
                     </div>

@@ -160,7 +160,7 @@ export function TrainingsSection({ staffId, canManage = false }: {
         <button
           type="button"
           onClick={handleAdd}
-          className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors text-sm font-medium"
+          className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] rounded-lg hover:bg-[rgb(var(--tint-pressed))] transition-colors text-sm font-medium"
         >
           <Plus className="w-4 h-4" />
           Add Training
