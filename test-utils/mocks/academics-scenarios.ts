@@ -48,14 +48,17 @@ import {
   locationDto,
   movements,
   resultCardDtos,
+  reviewBell,
   rosterDto,
   schoolCalendar,
   sectionAttendanceDto,
+  sectionAttendanceRange,
   sectionDto,
   sectionsSummary,
   studentDto,
   studentListItem,
   subjectSectionDtos,
+  timetabledSections,
 } from '../fixtures/review-school-api'
 import { recordCards, studentAssociations, studentAttendance, studentProfileDto } from '../fixtures/review-student-record'
 
@@ -270,11 +273,39 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
               topics: [{ topicId: '00000096-0000-4000-8000-000000000001', sectionId: school.sections[14]?.sectionId, schoolId: REVIEW_IDS.schoolId, name: 'Light and shadows', sortOrder: 1, createdAt: '2026-12-01T04:00:00.000Z', updatedAt: '2026-12-01T04:00:00.000Z' }],
               items: [
                 { itemId: '00000097-0000-4000-8000-000000000001', sectionId: school.sections[14]?.sectionId, schoolId: REVIEW_IDS.schoolId, type: 'assignment', title: 'Science worksheet: light and shadows', topicId: '00000096-0000-4000-8000-000000000001', topicName: 'Light and shadows', sortOrder: 1, possiblePoints: 10, dueDate: '2026-12-17', status: 'published', publishedAt: '2026-12-14T04:00:00.000Z', createdAt: '2026-12-14T04:00:00.000Z', updatedAt: '2026-12-14T04:00:00.000Z', createdBy: 'staff' },
+                { itemId: '00000097-0000-4000-8000-000000000002', sectionId: school.sections[14]?.sectionId, schoolId: REVIEW_IDS.schoolId, type: 'assignment', title: 'Draw the water cycle', description: 'Draw the water cycle and name its four stages: evaporation, condensation, precipitation and collection. Use the worksheet if it helps.', sortOrder: 2, dueDate: '2026-12-18', status: 'published', publishedAt: '2026-12-16T04:46:00.000Z', attachments: [{ attachmentId: '00000098-0000-4000-8000-000000000001', kind: 'file', fileName: 'Water cycle worksheet.pdf', fileType: 'application/pdf', fileSize: 86016 }], createdAt: '2026-12-16T04:46:00.000Z', updatedAt: '2026-12-16T04:46:00.000Z', createdBy: 'staff' },
               ],
             }
           : { sectionId: school.sections[14]?.sectionId ?? REVIEW_IDS.schoolId, topics: [], items: [] },
       ),
     ),
+  ]
+}
+
+/** The classroom stream's own reads: the bell, the timetabled subject Sections, and the register over a range of days. */
+function streamHandlers(school: ReviewSchool, recorded: boolean): HttpHandler[] {
+  const rows = [...school.sections.map(sectionDto), ...school.sections.flatMap((s) => {
+    const timed = timetabledSections(school, s)
+    return timed.length ? timed : subjectSectionDtos(school).filter((x) => x.gradeLevel === s.grade.key && x.sectionNumber === s.section)
+  })]
+  return [
+    http.get('/api/schools/:schoolId/class-periods', () => HttpResponse.json(reviewBell())),
+    http.get(`${A}/sections`, ({ request }) => HttpResponse.json(page(rows, new URL(request.url), 200))),
+    http.get(`${A}/section-attendance`, ({ request }) => {
+      const url = new URL(request.url)
+      const from = url.searchParams.get('from')
+      const to = url.searchParams.get('to')
+      const s = school.sections.find((x) => x.sectionId === url.searchParams.get('sectionId'))
+      if (!from || !to) return undefined
+      if (!s || !recorded) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: REVIEW_IDS.schoolId, from, to, dates: [] })
+      return HttpResponse.json(sectionAttendanceRange(school, s, from, to))
+    }),
+    http.get(`${A}/exams`, ({ request }) => {
+      const url = new URL(request.url)
+      const status = url.searchParams.get('status')
+      const rows = school.exams.map((e) => ({ ...examDto(e), ...(e.id === SECOND_TERMINAL.id && { updatedAt: '2026-12-15T05:17:00.000Z' }) })).filter((e) => !status || e.status === status)
+      return HttpResponse.json(page(rows, url, 100))
+    }),
   ]
 }
 
@@ -439,8 +470,8 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
   'academics-classes-list': { states: GENERIC },
   'academics-classes-classroom-stream': {
     states: ['default', 'empty', 'loading', 'error', 'offline', 'no-access'],
-    custom: { default: () => readHandlers(REVIEW_SCHOOL, { classwork: true }) },
-    note: 'Only classwork is served; posts, comments and announcements in the stream have no endpoint yet.',
+    custom: { default: () => [...streamHandlers(REVIEW_SCHOOL, true), ...readHandlers(REVIEW_SCHOOL, { classwork: true, allSections: true })], empty: () => [...streamHandlers(REVIEW_SCHOOL, false), ...readHandlers(REVIEW_SCHOOL, { allSections: true })] },
+    note: 'Grade 7 B over the day shift\'s bell, its subject Sections\' meetings, its register by day (section-attendance from/to) and its classwork; empty is the same class with nothing recorded. Notices, receipts, comments, marks posted, meeting slots, cover teachers and per-student flags have no endpoint yet (G-14 to G-19).',
   },
   'academics-classes-rollcall': {
     states: ['default', 'saved', 'empty', 'offline', 'loading', 'error', 'no-access'],

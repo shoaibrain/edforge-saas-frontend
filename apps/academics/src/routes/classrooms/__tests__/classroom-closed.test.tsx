@@ -2,7 +2,8 @@
 /**
  * The classroom page and a closed classroom, behind acadSectionClosedLock:
  * the banner, Reopen after a confirm (mocked at apiPost, refusals from a real
- * envelope), the menu, and the tabs told to read only.
+ * envelope), the menu, and the workspaces told to read only. The stream
+ * itself is covered by its own tests; here it stands in as its head.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -55,7 +56,15 @@ vi.mock('../../../hooks/useSections', async () => ({
   useDeleteSection: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('../../../hooks/useCourses', () => ({ useCourse: () => ({ data: undefined }), courseKeys: { lists: () => ['courses', 'list'] } }))
-vi.mock('../../../components/classrooms/overview/OverviewTab', () => ({ OverviewTab: () => <p>Overview tab</p> }))
+vi.mock('../../../components/classrooms/stream/ClassroomStreamPage', () => ({
+  ClassroomStreamPage: ({ title, menu, view, canTake, canPost }: { title: string; menu?: unknown; view: string; canTake: boolean; canPost: boolean }) => (
+    <div>
+      <h1>{title}</h1>
+      {menu as never}
+      <p>{`Stream page: ${view}${canTake ? ', can take' : ''}${canPost ? ', can post' : ''}`}</p>
+    </div>
+  ),
+}))
 vi.mock('../../../components/classrooms/classwork/ClassworkTab', () => ({ ClassworkTab: () => <p>Classwork tab</p> }))
 vi.mock('../../../components/classrooms/people/PeopleTab', () => ({
   PeopleTab: ({ closed }: { closed?: boolean }) => <p>People tab {closed ? 'read-only' : 'editable'}</p>,
@@ -127,7 +136,7 @@ describe('a closed classroom on the classroom page', () => {
     const banner = screen.getByRole('status')
     expect(banner).toHaveTextContent('Closed on day 2026-11-20')
     expect(banner).toHaveTextContent('End of the year · Attendance, marks and the roster are read-only. Everything recorded stays.')
-    expect(screen.getByText('Science 7 · No teacher assigned · Closed')).toBeInTheDocument()
+    expect(screen.getByText('Science 7A · Science 7 · No teacher assigned · Closed')).toBeInTheDocument()
     expect(screen.getByText('People tab read-only')).toBeInTheDocument()
     expect(await menuItems()).toEqual(['Roster PDF', 'Delete'])
   })
@@ -188,15 +197,14 @@ describe('the classroom page on a desktop: one title rule (L-16, S3-20)', () => 
     section = { ...open, primaryTeacherName: 'Sita Rai' } as SectionWave1
   })
 
-  it('titles the classroom by its name, the subject and class teacher on the line under it while the grade is unknown, and names the breadcrumb the same', () => {
+  it('names a workspace pushed from the class, the class and its subject and teacher on the line under it, and names the breadcrumb by the class', () => {
     const crumbs: unknown[] = []
     const onCrumb = (e: Event) => crumbs.push((e as CustomEvent).detail)
     window.addEventListener('edforge:crumb', onCrumb)
     try {
       renderPage()
-      const h1 = screen.getByRole('heading', { level: 1 })
-      expect(h1).toHaveTextContent(/^Science 7A$/)
-      expect(screen.getByText('Science 7 · Sita Rai')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^People$/)
+      expect(screen.getByText('Science 7A · Science 7 · Sita Rai')).toBeInTheDocument()
       expect(crumbs).toContainEqual({ segment: SECTION, label: 'Science 7A' })
     } finally {
       window.removeEventListener('edforge:crumb', onCrumb)
@@ -204,7 +212,7 @@ describe('the classroom page on a desktop: one title rule (L-16, S3-20)', () => 
   })
 })
 
-describe('the classroom page on a desktop: the band, not a dark hero (P-5, S11-01)', () => {
+describe('the classroom page opens on the stream (AC-08)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     search = {}
@@ -213,29 +221,40 @@ describe('the classroom page on a desktop: the band, not a dark hero (P-5, S11-0
     section = { ...open, primaryTeacherName: 'Sita Rai' } as SectionWave1
   })
 
-  it('has no cover picture, and the head carries Take attendance and Enter marks over the tabs', async () => {
+  it('with no tab and no step: the stream, titled by the class, with Enter marks in its head and no tab strip', async () => {
     renderPage()
-    expect(screen.queryByRole('img')).not.toBeInTheDocument()
-    expect(screen.getByText('Overview tab')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Take attendance' }).length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
-    expect(screen.getByRole('tablist', { name: 'Classroom tabs' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Science 7A$/)
+    expect(screen.getByText('Stream page: stream, can take, can post')).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Enter marks' }))
     expect(navigate).toHaveBeenCalledWith({ search: { tab: 'progress', mode: 'marks' } })
   })
 
-  it('offers neither action on a closed classroom', () => {
+  it('?view=progress opens Progress', () => {
+    search = { view: 'progress' }
+    renderPage()
+    expect(screen.getByText('Stream page: progress, can take, can post')).toBeInTheDocument()
+  })
+
+  it('offers neither taking attendance, posting nor marks on a closed classroom', () => {
     flags = { acadSectionClosedLock: true }
     section = { ...closed, primaryTeacherName: 'Sita Rai' } as SectionWave1
     renderPage()
-    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
+    expect(screen.getByText('Stream page: stream')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Enter marks' })).not.toBeInTheDocument()
   })
-  it('taking the roll is its own task screen: no classroom head, no tabs (S11-03)', () => {
+
+  it('a reader with no Classes gets no access, and the class is not read', () => {
+    perms = { view: false, create: false, edit: false, delete: false }
+    renderPage()
+    expect(screen.getByText('Classes are for teaching staff')).toBeInTheDocument()
+    expect(screen.queryByText(/Stream page/)).not.toBeInTheDocument()
+  })
+
+  it('taking attendance is its own task screen: no class head (S11-03)', () => {
     search = { tab: 'progress', mode: 'attendance' }
     renderPage()
     expect(screen.getByText('Progress tab editable')).toBeInTheDocument()
-    expect(screen.queryByRole('tablist', { name: 'Classroom tabs' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
   })

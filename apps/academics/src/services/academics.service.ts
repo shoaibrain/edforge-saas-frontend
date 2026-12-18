@@ -18,6 +18,7 @@ import type {
   ExamSummaryResponseDto,
   MonthlyAttendanceAnomaliesDto,
   MonthlyAttendanceReportRowDto,
+  SectionAttendanceRangeResponseDto,
 } from '@aibrains/shared-types'
 import type {
   ExamResponseDto,
@@ -1480,6 +1481,15 @@ export async function getSectionAttendanceByDate(
     '/academics/section-attendance',
     { sectionId, schoolId, date },
   )
+}
+
+/**
+ * A classroom's marks grouped by date, oldest first: one read for at most
+ * SECTION_ATTENDANCE_RANGE_MAX_DAYS calendar days.
+ * GET /academics/section-attendance?sectionId=&schoolId=&from=&to=
+ */
+export async function getSectionAttendanceRange(sectionId: string, schoolId: string, from: string, to: string, signal?: AbortSignal): Promise<SectionAttendanceRangeResponseDto> {
+  return apiGet<SectionAttendanceRangeResponseDto>('/academics/section-attendance', { sectionId, schoolId, from, to }, { signal })
 }
 
 /**

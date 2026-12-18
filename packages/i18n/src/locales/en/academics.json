@@ -2913,31 +2913,13 @@
       "attendancePartly": "Attendance saved, but {{errors}} could not be saved: {{present}} present, {{late}} late, {{absent}} absent, {{excused}} excused"
     },
     "phone": {
-      "back": "Classrooms",
-      "todayGroup": "Today",
-      "classGroup": "Class",
-      "progressGroup": "Progress",
-      "progressSub": "Attendance this month and marks this term",
-      "notTaken": "Not marked yet today",
-      "taken": "Taken · {{present}} of {{total}} present",
       "search": "Search by name or student number",
       "studentsCount": "{{value}} students",
       "number": "No. {{number}}",
       "rosterActions": "Roster",
       "attendanceRate": "{{rate}}% attendance",
       "belowPass": "Below pass",
-      "marksMissing": "{{value}} marks missing",
-      "yours": "Your classrooms",
-      "noGrade": "No grade",
-      "listTitle": "Classrooms",
-      "listSearch": "Search by class or teacher",
-      "noMatch": "No classroom matches. Clear the search or the filter.",
-      "ofMarked": "{{recorded}} of {{total}}",
-      "notTakenShort": "Not marked",
-      "gradeFilter": "Grade",
-      "allGrades": "All grades",
-      "daySummary_one": "{{total}} classroom · {{marked}} marked today · {{notYet}} not yet",
-      "daySummary_other": "{{total}} classrooms · {{marked}} marked today · {{notYet}} not yet"
+      "marksMissing": "{{value}} marks missing"
     },
     "roster": {
       "notEnrolledForYear": "Enroll this student at the school for this year first.",
@@ -4247,37 +4229,128 @@
       }
     },
     "pushed": {
-      "back": "Classrooms",
-      "studentCount_one": "{{value}} student",
-      "studentCount_other": "{{value}} students",
-      "today": "Today",
-      "class": "Class",
-      "progress": "Progress",
-      "attendance": "Attendance",
-      "notTaken": "Not marked",
-      "present": "{{present}} of {{total}} present",
-      "period": "{{subject}} period",
-      "periodPlain": "Period",
-      "at": "{{time}} · Room {{room}}",
-      "notToday": "Not today",
-      "notSet": "Not set",
-      "topic": "Topic",
-      "noneYet": "None yet",
-      "students": "Students",
-      "classTeacher": "Class teacher",
-      "you": "You",
-      "noTeacher": "Not assigned",
-      "timetable": "Timetable",
-      "daysRange": "{{from}} to {{to}}",
-      "marks": "{{what}} marks",
-      "marksOf": "{{entered}} of {{total}}",
-      "monthAttendance": "Attendance this month",
-      "absent3": "Absent 3+ days",
-      "absentStudents_one": "{{value}} student",
-      "absentStudents_other": "{{value}} students",
-      "absentNone": "None",
-      "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
+    },
+    "stream": {
+      "back": "Classes",
+      "backToClasses": "Back to Classes",
+      "error": "This class couldn't load",
+      "offline": "You're offline. Showing what was saved last.",
+      "views": "Class views",
+      "viewStream": "Stream",
+      "viewProgress": "Progress",
+      "newPost": "New post",
+      "today": "Today",
+      "and": "and",
+      "dayMonth": "{{day}} {{month}}",
+      "due": "Due {{day}}",
+      "earlier": "Earlier in {{month}}",
+      "head": {
+        "classTeacher": "Class teacher {{name}}",
+        "classTeacherLower": "class teacher {{name}}",
+        "childClass": "{{name}}'s class",
+        "room": "Room {{room}}",
+        "students_one": "{{n}} student",
+        "students_other": "{{n}} students"
+      },
+      "schedule": {
+        "label": "Today's periods",
+        "now": "Now {{period}}, {{subject}} with {{teacher}} · bell in {{minutes}} min",
+        "next": "Next {{subject}}, {{time}}",
+        "before": "Classes haven't started yet.",
+        "over": "Classes are over for today.",
+        "noClasses": "No classes today.",
+        "week": "Week",
+        "weekTitle": "The week",
+        "perWeek_one": "{{n}} period a week",
+        "perWeek_other": "{{n}} periods a week"
+      },
+      "composer": {
+        "field": "Tell {{name}} and their families something…",
+        "homework": "Give homework"
+      },
+      "comingUp": {
+        "title": "Coming up in {{month}}",
+        "due": "Homework due",
+        "exam": "Exam starts",
+        "holiday": "No school",
+        "noSchool": "No school",
+        "also": "Also: {{name}} on {{day}}"
+      },
+      "kind": {
+        "assignment": "Homework",
+        "quiz": "Quiz",
+        "material": "Material",
+        "question": "Question"
+      },
+      "attendance": {
+        "title": "Attendance",
+        "here": "{{present}} of {{total}} here",
+        "by": "Taken by {{name}}",
+        "noReason": "no reason given",
+        "notTaken": "Today's attendance isn't taken yet.",
+        "take": "Take attendance"
+      },
+      "family": {
+        "here": "{{name}} was here today.",
+        "away": "{{name}} was marked absent today.",
+        "late": "{{name}} came in late today."
+      },
+      "routine": {
+        "title": "{{exam}} routine",
+        "sub_one": "{{n}} paper, from {{day}}",
+        "sub_other": "{{n}} papers, from {{day}}"
+      },
+      "firstRun": {
+        "staff": "Nothing in this class yet. Homework you give and the attendance you take show here.",
+        "read": "Nothing in this class yet."
+      },
+      "rail": {
+        "students_one": "{{n}} student",
+        "students_other": "{{n}} students",
+        "here_one": "{{n}} here today.",
+        "here_other": "{{n}} here today.",
+        "away_one": "{{names}} is away.",
+        "away_other": "{{names}} are away.",
+        "awayMore_one": "{{names}} and {{n}} more are away.",
+        "awayMore_other": "{{names}} and {{n}} more are away.",
+        "hereShort": "{{n}} here",
+        "classList": "Open the class list",
+        "teachers": "Teachers",
+        "perWeek": "periods a week",
+        "isClassTeacher": "{{name}} · class teacher",
+        "noTeacher": "No teacher yet"
+      },
+      "child": {
+        "today": "Here today",
+        "here": "Yes",
+        "away": "Absent",
+        "notTaken": "Not taken yet",
+        "due": "Homework due",
+        "progress": "See how {{name}} is doing"
+      },
+      "progress": {
+        "lead": "{{name}} is at {{pct}}% this term.",
+        "slips": "{{day}}s are where it slips.",
+        "asOf_one": "As of {{time}} · {{n}} school day",
+        "asOf_other": "As of {{time}} · {{n}} school days",
+        "look": "Who needs a look",
+        "allSteady": "Everyone is steady this term.",
+        "away_one": "Away {{n}} day this term.",
+        "away_other": "Away {{n}} days this term.",
+        "awayOn_one": "Away {{n}} day this term, on a {{day}}.",
+        "awayOn_other": "Away {{n}} days this term, {{on}} of them {{day}}s.",
+        "late_one": "Late {{n}} time this term.",
+        "late_other": "Late {{n}} times this term.",
+        "openRecord": "Open record",
+        "lookOf": "{{k}} of {{of}}. The other {{rest}} are steady.",
+        "days": "Present, day by day",
+        "daysAria": "{{pct}}% present over {{n}} school days",
+        "weekdays": "By weekday",
+        "weekdaySay": "{{day}} is the lowest day, at {{pct}}%.",
+        "none": "No attendance taken this term yet.",
+        "denied": "Attendance for this class isn't shared with your role."
+      }
     }
   },
   "gradesModule": {
@@ -7073,54 +7146,14 @@
   },
   "p5": {
     "classroom": {
-      "band": "{{name}} today",
-      "head": {
-        "today": "Today",
-        "at": "{{subject}} {{time}}",
-        "notToday": "No period today",
-        "noSchool": "No school today"
-      },
       "students_one": "{{value}} student",
       "students_other": "{{value}} students",
-      "room": "Room {{room}}",
-      "attendance": {
-        "label": "Attendance today",
-        "notMarked": "Not marked",
-        "take": "Take attendance",
-        "of": "of {{total}} present",
-        "register": "See the register",
-        "noSchool": "No school"
-      },
-      "month": {
-        "label": "This month",
-        "unit": "present",
-        "go": "See them",
-        "notMarked": "Not marked yet",
-        "marked": "{{recorded}} of {{expected}} days marked"
-      },
-      "marks": {
-        "label": "Term marks",
-        "labelTerm": "{{term}} marks",
-        "of": "of {{total}} entered",
-        "enter": "Enter marks",
-        "noPaper": "The term exam has no paper for this class yet",
-        "see": "See marks"
-      },
-      "absent3": {
-        "label": "Absent 3+ days",
-        "unit_one": "student",
-        "unit_other": "students",
-        "go": "See who"
-      },
       "students": {
         "title": "Students",
         "note_one": "first {{value}} by roll",
         "note_other": "first {{value}} by roll",
         "all": "All {{value}}",
         "roll": "Roll {{roll}}"
-      },
-      "week": {
-        "title": "This week"
       }
     },
     "roll": {

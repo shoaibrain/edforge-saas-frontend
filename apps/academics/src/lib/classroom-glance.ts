@@ -178,9 +178,6 @@ export interface TrendLike {
   recordedDays?: number
 }
 
-/** Below this share of the window's school days marked, the class's rate says too little to show on its own. */
-export const MIN_MARKED_SHARE = 0.5
-
 /**
  * The classroom's attendance over the window, counted as Progress counts it:
  * each student's present days over their recorded days, averaged over the

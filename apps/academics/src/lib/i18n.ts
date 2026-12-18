@@ -219,7 +219,7 @@ export function useAcademicsI18n() {
  * Devanagari in Nepali (#756 §2, P9), whatever digits the browser's number
  * data gives for the locale ("कक्षा 6" → "कक्षा ६"). Elsewhere unchanged.
  */
-export function usePhoneDigits(): (text: string) => string {
+function usePhoneDigits(): (text: string) => string {
   const { i18n } = useAcademicsI18n()
   const portrait = useIsPhonePortrait()
   const language = i18n.language
