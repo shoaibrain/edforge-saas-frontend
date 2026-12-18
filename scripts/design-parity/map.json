@@ -2485,7 +2485,14 @@
       "lang": "en",
       "state": "default",
       "note": "P3: the leader view (admin). Run with --personas for the other manifest personas.",
-      "school": "review"
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
     },
     "people-staff-staff-directory--empty": {
       "status": "mapped",
@@ -2562,7 +2569,14 @@
       "lang": "en",
       "state": "default",
       "note": "P3: the principal view (D-19, R-64).",
-      "school": "review"
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
     },
     "people-staff-staff-directory--as-vp": {
       "status": "mapped",
@@ -2581,7 +2595,14 @@
       "lang": "en",
       "state": "default",
       "note": "P3: the vp view (D-19, R-64).",
-      "school": "review"
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
     },
     "people-staff-staff-directory--as-teacher": {
       "status": "mapped",
@@ -2752,7 +2773,14 @@
       "lang": "en",
       "state": "big",
       "note": "P3: big.",
-      "school": "review"
+      "school": "review",
+      "gaps": [
+        {
+          "design": ".pres-day",
+          "react": "",
+          "reason": "#2200: no hourly presence history for the hour bars"
+        }
+      ]
     },
     "people-staff-staff-profile--default": {
       "status": "mapped",
@@ -2790,7 +2818,14 @@
       "lang": "en",
       "state": "left",
       "school": "review",
-      "note": "P4: admin left."
+      "note": "P4: admin left.",
+      "gaps": [
+        {
+          "design": "p.oneline",
+          "react": "",
+          "reason": "#2200: no past-classes or hand-over record for a left staff member"
+        }
+      ]
     },
     "people-staff-staff-profile--loading": {
       "status": "mapped",

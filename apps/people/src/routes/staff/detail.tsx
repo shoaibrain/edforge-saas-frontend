@@ -11,7 +11,7 @@ import { shownEmail } from '@edforge/types'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, MessageSquare, Pencil } from 'lucide-react'
+import { CalendarPlus, MessageSquare, Pencil, Phone } from 'lucide-react'
 import { academicYearLabel, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -130,6 +130,7 @@ function StaffProfile({ staffId, requested }: { staffId: string; requested: Prof
   const left = row.today.kind === 'left'
   const self = full && !isLead
   const email = shownEmail(staff.email)
+  const tel = full ? staff.phone?.replace(/[^\d+]/g, '') : undefined
   const edit = rights.canEditStaff
   const canRecord = rights.canDecideLeave && row.onStaff && !left
   const recordLeave = () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } })
@@ -143,7 +144,6 @@ function StaffProfile({ staffId, requested }: { staffId: string; requested: Prof
   const wordShown = word && !(word.kind === 'plain' && row.today.kind === 'working') ? <DayWordCell row={row} word={word} /> : undefined
 
   const menu: MoreMenuItem[] = [
-    ...(phone && canRecord ? [{ label: t('profile.record'), onSelect: recordLeave }] : []),
     ...(edit && left ? [{ label: t('profile.edit'), onSelect: openEdit }] : []),
     ...(isAdmin
       ? [
@@ -179,11 +179,36 @@ function StaffProfile({ staffId, requested }: { staffId: string; requested: Prof
       )}
     </>
   )
+  const gray = cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'no-underline')
+  const phoneRow = !self && (canRecord || email || tel) && (
+    <div className="flex flex-wrap gap-2">
+      {canRecord && (
+        <button type="button" className={gray} onClick={recordLeave}>
+          <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+          {t('profile.record')}
+        </button>
+      )}
+      {email && (
+        <a className={gray} href={`mailto:${email}`}>
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          {t('profile.message')}
+        </a>
+      )}
+      {tel && (
+        <a className={gray} href={`tel:${tel}`}>
+          <Phone className="h-4 w-4" aria-hidden="true" />
+          {t('profile.phone.call')}
+        </a>
+      )}
+    </div>
+  )
+
   const tabs = SHOWN_TABS.filter((id) => full || !PRIVATE_TABS.includes(id)).map((id) => ({ id, label: t(`profile.tabs.${id}`) }))
   const body = (
     <div className={cn('flex flex-col gap-5', !phone && 'p-6')}>
       <OfflineFresh asOf={detail.dataUpdatedAt || null} />
       <ProfileHead row={row} today={today} word={wordShown} actions={phone ? undefined : wideActions} />
+      {phone && phoneRow}
       <ScheduledChangeBanner staff={staff} enabled={isAdmin} />
       {repair && <MissingPrimaryBanner staff={staff} repair={repair} schoolName={schoolMap.get(staff.primarySchoolId) ?? staff.primarySchoolName} />}
       <Tabs tabs={tabs} value={shown} onChange={setTab} aria-label={t('profile.tabs.label')} className="overflow-x-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap phone:[&>*]:px-3" />
