@@ -13,20 +13,21 @@
 import type { Page } from '@playwright/test'
 import { getResponse, type RequestHandler } from 'msw'
 
-export async function serveHandlers(page: Page, handlers: readonly RequestHandler[], opts: { skip?: (url: URL) => boolean; rewrite?: (body: string) => string } = {}): Promise<void> {
+export async function serveHandlers(page: Page, handlers: readonly RequestHandler[], opts: { skip?: (url: URL) => boolean; rewrite?: (url: URL) => URL; rewriteBody?: (body: string) => string } = {}): Promise<void> {
   const list = [...handlers]
   await page.route('**/api/**', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
     if (opts.skip?.(url)) return route.fallback()
+    const asked = opts.rewrite ? opts.rewrite(url) : url
     const body = req.method() === 'GET' || req.method() === 'HEAD' ? undefined : (req.postDataBuffer() ?? undefined)
-    const request = new Request(url, { method: req.method(), headers: await req.allHeaders(), body })
+    const request = new Request(asked, { method: req.method(), headers: await req.allHeaders(), body })
     const res = await getResponse(list, request, { baseUrl: url.origin })
     if (!res) return route.fallback()
     const headers: Record<string, string> = {}
     res.headers.forEach((v, k) => (headers[k] = v))
     const raw = Buffer.from(await res.arrayBuffer())
-    const body2 = opts.rewrite && /json/.test(headers['content-type'] ?? '') ? Buffer.from(opts.rewrite(raw.toString('utf8'))) : raw
+    const body2 = opts.rewriteBody && /json/.test(headers['content-type'] ?? '') ? Buffer.from(opts.rewriteBody(raw.toString('utf8'))) : raw
     if (body2 !== raw) delete headers['content-length']
     await route.fulfill({ status: res.status, headers, body: body2 }).catch(() => undefined)
   })
