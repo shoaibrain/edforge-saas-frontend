@@ -171,6 +171,16 @@ describe('ClassworkTab', () => {
     expect(screen.queryByRole('button', { name: /Move .* up/ })).not.toBeInTheDocument()
   })
 
+  it('opens a new assignment for staff on this classroom without the scheduling permission, and for no one else', () => {
+    perms = { view: true, create: false, edit: false, delete: false }
+    search = { mode: 'new', type: 'assignment' }
+    const view = renderTab()
+    expect(screen.queryByRole('heading', { name: 'New assignment' })).not.toBeInTheDocument()
+    staffOf = 'staff-1'
+    view.again()
+    expect(screen.getByRole('heading', { name: 'New assignment' })).toBeInTheDocument()
+  })
+
   it('with no classwork, invites creating it only to someone who may (TB-1)', () => {
     empty = true
     const view = renderTab()

@@ -212,13 +212,22 @@ const REFUSED_DAY: Record<string, string> = {
   ATTENDANCE_YEAR_MISMATCH: 'outsideYear',
   DATE_NOT_INSTRUCTIONAL: 'notSchoolDay',
   ATTENDANCE_STUDENT_NOT_ON_ROSTER: 'notOnRoster',
+  IDEMPOTENCY_CONFLICT: 'changedSinceSent',
+  ATTENDANCE_VERSION_CONFLICT: 'markChanged',
+  SECTION_CLOSED: 'closed',
+  SECTION_DELETED: 'gone',
+  SECTION_NOT_FOUND: 'gone',
+  ATTENDANCE_CONTENDED: 'busy',
+  ATTENDANCE_POLICY_UNAVAILABLE: 'rulesUnavailable',
 }
 
-/** What to say when the server refuses a roll call: the day can't take one, or the server's own reason. */
+const REFUSED_STATUS: Record<number, string> = { 400: 'invalid', 403: 'notAllowed', 404: 'gone', 422: 'invalid' }
+
+/** What to say when the server refuses a roll call, in our words by the kind of refusal: never the server's own message. */
 export function rollRefusalText(error: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
-  const { code, message } = readApiError(error)
-  const kind = code ? REFUSED_DAY[code] : undefined
-  return kind ? t(`classrooms.progress.roll.refused.${kind}`) : t('classrooms.progress.roll.refused.other', { reason: message })
+  const { code, status } = readApiError(error)
+  const kind = (code ? REFUSED_DAY[code] : undefined) ?? (status ? REFUSED_STATUS[status] : undefined) ?? 'other'
+  return t(`classrooms.progress.roll.refused.${kind}`)
 }
 
 export function rollConflicts(

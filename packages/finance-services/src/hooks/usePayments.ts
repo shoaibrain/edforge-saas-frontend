@@ -17,6 +17,7 @@ import type {
   InitiatePaymentRequest,
   RecordManualPaymentDto,
   VoidPaymentDto,
+  SetChequeClearanceDto,
   CreateChargeAdjustmentDto,
   CreateRefundDto,
   Invoice,
@@ -68,6 +69,7 @@ import {
   getFamilyOpenInvoices,
   getFamilySummary,
   voidPayment,
+  setChequeClearance,
   createRefund,
   getDashboardSummary,
   getPaymentsSummary,
@@ -696,6 +698,22 @@ export function useVoidPayment(schoolId: string) {
   return useMutation({
     mutationFn: ({ paymentId, data }: { paymentId: string; data: VoidPaymentDto }) =>
       voidPayment(schoolId, paymentId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+    },
+  })
+}
+
+/** Settle a pending cheque. A bounce reverses the payment, so it refreshes what a void does. */
+export function useSetChequeClearance(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ paymentId, data }: { paymentId: string; data: SetChequeClearanceDto }) =>
+      setChequeClearance(schoolId, paymentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })

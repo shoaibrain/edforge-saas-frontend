@@ -231,6 +231,34 @@
     "monthYear": "{{month}} {{year}}",
     "dayLabel": "{{weekday}}, {{day}} {{month}} {{year}} · {{ad}}"
   },
+  "streamKit": {
+    "schedule": {
+      "region": "आज, घण्टी अनुसार",
+      "now": "अहिले",
+      "current": "{{period}}, <b>{{course}}</b> {{staff}}सँग · {{minutes}} मिनेटमा घण्टी",
+      "next": "त्यसपछि <b>{{course}}</b>, {{staff}}",
+      "week": "हप्ता",
+      "cover": " · सट्टा"
+    },
+    "week": {
+      "eachCourse": "हरेक विषय, दिनको घण्टी",
+      "gridLabel": "हरेक विषयको दिनको घण्टी",
+      "course": "विषय",
+      "perWeek": "हप्तामा घण्टी",
+      "periods_one": "{{n}} घण्टी",
+      "periods_other": "{{n}} घण्टी",
+      "covering": "{{staff}}, {{absent}}को सट्टा",
+      "nowSuffix": " · अहिले"
+    },
+    "stream": {
+      "waiting": "यही फोनमा सुरक्षित · इन्टरनेट आएपछि जान्छ"
+    },
+    "states": {
+      "loading": "स्ट्रिम खुल्दैछ",
+      "errorBody": "विद्यालयको सर्भरले जवाफ दिएन। तपाईंले हालेको केही हराएको छैन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
+    }
+  },
   "bsDatePicker": {
     "typedLabel": "मिति टाइप गर्नुहोस् (वि.सं.)",
     "typedHint": "YYYY/MM/DD, जस्तै {{example}}",
@@ -303,5 +331,43 @@
     "select": "छान्नुहोस्",
     "done": "सकियो",
     "deselectAll": "सबै हटाउनुहोस्"
+  },
+  "fresh": {
+    "justNow": "भर्खरै",
+    "asOf": "{{time}} सम्म",
+    "offline": "अफलाइन",
+    "waiting_one": "{{n}} पठाउन बाँकी",
+    "waiting_other": "{{n}} पठाउन बाँकी",
+    "keptOffline": "यही फोनमा सुरक्षित · इन्टरनेट आएपछि जान्छ",
+    "keptSending": "यही फोनमा सुरक्षित · पठाउँदै",
+    "sent": "{{time}} मा पठाइयो",
+    "parked": "पठाइएन: {{why}}",
+    "why": {
+      "changed": "पहिलो पटक पठाएपछि यो बदलियो",
+      "closed": "कक्षा बन्द छ",
+      "notAllowed": "अब तपाईं यो सुरक्षित गर्न सक्नुहुन्न",
+      "rows_one": "{{n}} पङ्क्ति स्वीकार भएन",
+      "rows_other": "{{n}} पङ्क्ति स्वीकार भएनन्",
+      "refused": "विद्यालयको सर्भरले स्वीकार गरेन",
+      "versionChanged": "तपाईंले खोलेपछि कसैले यो बदल्नुभयो",
+      "notOnRoster": "एक विद्यार्थी त्यो दिन यो कक्षामा थिएनन्",
+      "gone": "यो अब छैन"
+    },
+    "sendAgain": "फेरि पठाउनुहोस्",
+    "discard": "हटाउनुहोस्"
+  },
+  "schoolPaper": {
+    "studentCard": "विद्यार्थी परिचयपत्र",
+    "staffCard": "कर्मचारी परिचयपत्र",
+    "back": "{{card}}, पछाडि",
+    "returnTo": "भेटिएमा कृपया विद्यालयमा फर्काउनुहोस्:",
+    "principal": "प्रधानाध्यापक",
+    "logo": "{{school}}को लोगो",
+    "photo": "फोटो",
+    "photoOf": "{{name}}को फोटो",
+    "noPhoto": "फोटो छैन",
+    "name": "नाम",
+    "addLogo": "सेटिङमा आफ्नो लोगो थप्नुहोस्",
+    "whatThisCreates": "यसले के बनाउँछ"
   }
 }
