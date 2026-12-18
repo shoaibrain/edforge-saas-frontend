@@ -50,7 +50,7 @@ export function SecuritySection({
                         <div className="bg-[rgb(var(--background-secondary))] rounded-xl border border-[rgb(var(--border-primary))] p-6">
                             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-4">Security Status</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-2">
                                     <div className={`p-2 rounded-lg ${security?.mfaEnabled ? 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}`}>
                                         <Shield className="w-5 h-5" />
                                     </div>
@@ -63,7 +63,7 @@ export function SecuritySection({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-2">
                                     <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]">
                                         <Monitor className="w-5 h-5" />
                                     </div>
@@ -76,7 +76,7 @@ export function SecuritySection({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-2">
                                     <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]">
                                         <Key className="w-5 h-5" />
                                     </div>
@@ -91,7 +91,7 @@ export function SecuritySection({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-2">
                                     <div className={`p-2 rounded-lg ${(security?.failedLoginAttempts ?? 0) > 0 ? 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]'}`}>
                                         <AlertTriangle className="w-5 h-5" />
                                     </div>
@@ -144,10 +144,7 @@ export function SecuritySection({
                                 {sessions.map((session) => (
                                     <div
                                         key={session.sessionId}
-                                        className={`flex items-center justify-between p-4 rounded-lg border ${session.isCurrent
-                                            ? 'border-[rgb(var(--border-focus)/0.35)] bg-[rgb(var(--state-info-bg)/0.12)]'
-                                            : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]'
-                                            }`}
+                                        className={`flex items-center justify-between py-3 ${session.isCurrent ? 'font-semibold' : ''}`}
                                     >
                                         <div className="flex items-center gap-3">
                                             <div className="p-2 rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">

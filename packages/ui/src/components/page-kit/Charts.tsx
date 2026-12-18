@@ -81,7 +81,7 @@ export function ChartFigure({ title, takeaway, more, table, foot, children, clas
           <a
             href={more.href ?? '#'}
             onClick={more.onClick ? (e) => { e.preventDefault(); more.onClick?.() } : undefined}
-            className={cn('ml-auto inline-flex min-h-11 items-center gap-1 rounded-md font-semibold text-[rgb(var(--tint))] no-underline lg:min-h-0', focusRing)}
+            className={cn('ml-auto inline-flex min-h-11 items-center gap-1 rounded-md font-semibold text-[rgb(var(--tint))] no-underline [@media(pointer:fine)]:min-h-0', focusRing)}
           >
             {more.label}
             <span aria-hidden="true">→</span>

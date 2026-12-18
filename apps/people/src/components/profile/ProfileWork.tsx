@@ -157,7 +157,7 @@ function Assignments({
         >
             {/* Section Label */}
             <div>
-                <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('sections.schoolAssignments')}</h3>
+                <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))]">{t('sections.schoolAssignments')}</h3>
             </div>
 
             {/* FTE Indicator */}
@@ -295,7 +295,7 @@ function Assignments({
             {rooms.length > 0 ? (
                 <div className="mt-6 space-y-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('assignments.teachingSections')}</h3>
+                        <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))]">{t('assignments.teachingSections')}</h3>
                         <div className="flex items-center gap-3 text-xs text-[rgb(var(--text-tertiary))]">
                             <span>{yearName ? t('profile.rooms.caption', { year: yearName, n: localDigits(rooms.length, i18n.language), students: localDigits(teaching.students, i18n.language) }) : t('profile.rooms.captionNoYear', { n: localDigits(rooms.length, i18n.language), students: localDigits(teaching.students, i18n.language) })}</span>
                         </div>

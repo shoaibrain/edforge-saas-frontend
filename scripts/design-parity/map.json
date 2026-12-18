@@ -1018,7 +1018,7 @@
       ]
     },
     "people-overview-people-overview": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/people/overview/people-overview.html",
       "devices": [
         "phone",
@@ -1053,7 +1053,13 @@
         "error",
         "offline",
         "big"
-      ]
+      ],
+      "persona": "admin",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en"
     },
     "people-staff-staff-directory": {
       "status": "not built yet",
