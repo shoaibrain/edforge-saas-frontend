@@ -64,46 +64,6 @@
       "dataQuality": "Data quality"
     }
   },
-  "dataTable": {
-    "errorTitle": "Failed to load data",
-    "errorDescription": "An unexpected error occurred.",
-    "retry": "Try again",
-    "clearSearch": "Clear search",
-    "clearFilters": "Clear filters",
-    "clearActiveFilters": "Clear ({{count, number}})",
-    "clearSelection": "Clear selection",
-    "selectedRows": "{{count, number}} selected",
-    "selectedRows_other": "{{count, number}} selected",
-    "paginationShowing": "Showing {{start}}-{{end}} of {{total}} results",
-    "rowsPerPage": "{{size}} / page",
-    "previousPage": "Prev",
-    "nextPage": "Next",
-    "loadingPage": "Loading...",
-    "rowDensity": "Row density",
-    "comfortableDensity": "Comfortable",
-    "comfortableDensityTitle": "Comfortable rows",
-    "compactDensity": "Compact",
-    "compactDensityTitle": "Compact rows",
-    "viewOptions": "View",
-    "toggleColumns": "Toggle columns",
-    "export": "Export",
-    "exportFormats": {
-      "csv": "Export as CSV",
-      "xlsx": "Export as XLSX"
-    },
-    "xlsxUnavailable": "XLSX export ships in a follow-up",
-    "filterAriaLabel": "{{title}} filter",
-    "clearFilter": "Clear filter",
-    "partialSearch": "Showing matches from the records searched so far; more may exist.",
-    "continueSearching": "Continue searching",
-    "moreFilters": "More filters",
-    "selection": {
-      "aria": "Selection actions",
-      "selected": "{{count, number}} selected",
-      "selectAll": "Select all {{count, number}}",
-      "clear": "Clear selection"
-    }
-  },
   "bulkDelete": {
     "title": "Archive {{count, number}} staff member?",
     "title_other": "Archive {{count, number}} staff members?",
@@ -605,8 +565,10 @@
     "title": "Leave Management",
     "description": "View and manage leave requests",
     "searchPlaceholder": "Search reason…",
-    "emptyTitle": "No leave requests",
-    "emptyDescription": "No leave requests have been submitted yet. Click \"Request Leave\" to create one.",
+    "list": {
+      "label": "Leave requests",
+      "noun": "leave requests"
+    },
     "actions": {
       "request": "Request Leave",
       "submitRequest": "Submit Request",

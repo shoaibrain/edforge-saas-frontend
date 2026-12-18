@@ -629,46 +629,6 @@
   },
   "gradeLabel": "Grade {{level}}",
   "ageLabel": "{{age}} yrs",
-  "dataTable": {
-    "errorTitle": "Failed to load data",
-    "errorDescription": "An unexpected error occurred.",
-    "retry": "Try again",
-    "clearSearch": "Clear search",
-    "clearFilters": "Clear filters",
-    "clearActiveFilters": "Clear ({{count}})",
-    "clearSelection": "Clear selection",
-    "selectedRows": "{{count}} selected",
-    "selectedRows_other": "{{count}} selected",
-    "paginationShowing": "Showing {{start}}-{{end}} of {{total}} results",
-    "rowsPerPage": "{{size}} / page",
-    "previousPage": "Prev",
-    "nextPage": "Next",
-    "loadingPage": "Loading...",
-    "rowDensity": "Row density",
-    "comfortableDensity": "Comfortable",
-    "comfortableDensityTitle": "Comfortable rows",
-    "compactDensity": "Compact",
-    "compactDensityTitle": "Compact rows",
-    "viewOptions": "View",
-    "toggleColumns": "Toggle columns",
-    "export": "Export",
-    "exportFormats": {
-      "csv": "Export as CSV",
-      "xlsx": "Export as XLSX"
-    },
-    "xlsxUnavailable": "XLSX export ships in a follow-up",
-    "filterAriaLabel": "{{title}} filter",
-    "clearFilter": "Clear filter",
-    "moreFilters": "More filters",
-    "selection": {
-      "aria": "Selection actions",
-      "selected": "{{count}} selected",
-      "selectAll": "Select all {{count}}",
-      "clear": "Clear selection"
-    },
-    "partialSearch": "Showing matches from the records searched so far; more may exist.",
-    "continueSearching": "Continue searching"
-  },
   "attendance": {
     "phone": {
       "roll": "Roll {{roll}}",

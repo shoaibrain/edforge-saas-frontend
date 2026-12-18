@@ -8,6 +8,7 @@
  */
 
 import { useState, useMemo } from 'react'
+import type { ListSearch } from '@edforge/ui'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
@@ -22,15 +23,18 @@ import {
   CalendarCheck2,
   CalendarX2,
   Hourglass,
+  Download,
 } from 'lucide-react'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import {
-  StatusBadge,
-  TanstackDataTable,
-  type ColumnDef,
-  type FacetedFilterConfig,
-  type StatusTone,
+  DataTable,
+  StatusWord,
+  listStateOf,
+  useTableUrlState,
+  type StatusWordTone,
+  type TableSheet,
 } from '@edforge/ui'
+import { csvCell } from '@edforge/ui/csv'
 import { useStaffLeaveRequests, useApproveLeave, useRejectLeave, useCancelLeave } from '../../hooks'
 import { CreateLeaveModal } from './CreateLeaveModal'
 import { formatDate } from '../../lib/utils'
@@ -39,13 +43,7 @@ import { formatDate } from '../../lib/utils'
 // CONSTANTS
 // ============================================================================
 
-/**
- * Domain status → semantic StatusBadge tone. Keeps the leave-specific
- * vocabulary in one place; visual styling is delegated to the shared
- * `<StatusBadge>` (state-token-backed), so dark mode + future token
- * shifts come for free.
- */
-function leaveStatusTone(status: string): StatusTone {
+function leaveStatusTone(status: string): StatusWordTone {
   switch (status) {
     case 'approved':
     case 'completed':
@@ -76,24 +74,6 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
   sabbatical: 'Sabbatical',
   unpaid: 'Unpaid',
   other: 'Other',
-}
-
-/**
- * Leave type → tone. Most types are neutral; the medical/family bucket
- * is `info` so it scans distinctly without leaning on danger red for
- * benign categories.
- */
-function leaveTypeTone(type: string): StatusTone {
-  switch (type) {
-    case 'sick':
-    case 'maternity':
-    case 'paternity':
-      return 'info'
-    case 'family_medical':
-      return 'warning'
-    default:
-      return 'neutral'
-  }
 }
 
 const fadeInUp = {
@@ -146,7 +126,7 @@ export function LeaveManagement({
 }) {
   const { t } = useTranslation('people')
   const { askReason, sheet: reasonSheet } = useConfirm()
-  const { data: requests, isLoading } = useStaffLeaveRequests(staffId)
+  const { data: requests, isLoading, isError, refetch } = useStaffLeaveRequests(staffId)
   const approveLeave = useApproveLeave()
   const rejectLeave = useRejectLeave()
   const cancelLeave = useCancelLeave()
@@ -207,164 +187,113 @@ export function LeaveManagement({
     }
   }
 
-  const statusOptions = useMemo(() => {
-    const seen = new Set<string>()
-    for (const r of rows) seen.add(r.status)
-    return Array.from(seen)
-      .sort()
-      .map((s) => ({ value: s, label: t(`leave.status.${s}`, { defaultValue: formatStatusLabel(s) }) }))
-  }, [rows, t])
+  const typeLabel = (type: string) => t(`leave.types.${type}`, { defaultValue: LEAVE_TYPE_LABELS[type] ?? type })
+  const statusLabel = (status: string) => t(`leave.status.${status}`, { defaultValue: formatStatusLabel(status) })
+  const datesOf = (r: LeaveRequestResponseDto) => (r.startDate === r.endDate ? formatDate(r.startDate) : `${formatDate(r.startDate)} — ${formatDate(r.endDate)}`)
+  const all = t('quickFilters.all')
 
-  const typeOptions = useMemo(() => {
-    const seen = new Set<string>()
-    for (const r of rows) seen.add(r.leaveType)
-    return Array.from(seen)
-      .sort()
-      .map((type) => ({ value: type, label: t(`leave.types.${type}`, { defaultValue: LEAVE_TYPE_LABELS[type] ?? type }) }))
-  }, [rows, t])
+  const statuses = useMemo(() => Array.from(new Set(rows.map((r) => r.status))).sort(), [rows])
+  const types = useMemo(() => Array.from(new Set(rows.map((r) => r.leaveType))).sort(), [rows])
 
-  const facets = useMemo<FacetedFilterConfig[]>(
-    () => [
-      ...(statusOptions.length > 0
-        ? [{ columnId: 'status', title: t('tableHeaders.status'), options: statusOptions }]
-        : []),
-      ...(typeOptions.length > 0
-        ? [{ columnId: 'leaveType', title: t('drawer.type'), options: typeOptions }]
-        : []),
-    ],
-    [statusOptions, typeOptions, t],
-  )
+  const actions = (r: LeaveRequestResponseDto) => {
+    if (actionLoading === r.leaveId) {
+      return (
+        <span className="inline-flex w-full justify-end">
+          <Loader2 className="h-4 w-4 animate-spin text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+        </span>
+      )
+    }
+    return (
+      <span className="flex items-center justify-end gap-1">
+        {r.status === 'pending' && (
+          <>
+            <button
+              type="button"
+              onClick={() => void handleApprove(r.leaveId)}
+              className="rounded-md p-1.5 touch:p-3 text-[rgb(var(--text-tertiary))] transition-colors hover:bg-[rgb(var(--state-success-bg)/0.18)] hover:text-[rgb(var(--state-success-fg))]"
+              title={t('leave.actions.approve')}
+              aria-label={t('leave.actions.approve')}
+            >
+              <Check className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleReject(r.leaveId)}
+              className="rounded-md p-1.5 touch:p-3 text-[rgb(var(--text-tertiary))] transition-colors hover:bg-[rgb(var(--state-danger-bg)/0.18)] hover:text-[rgb(var(--state-danger-fg))]"
+              title={t('leave.actions.reject')}
+              aria-label={t('leave.actions.reject')}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </>
+        )}
+        {(r.status === 'pending' || r.status === 'approved') && (
+          <button
+            type="button"
+            onClick={() => void handleCancel(r.leaveId)}
+            className="rounded-md p-1.5 touch:p-3 text-[rgb(var(--text-tertiary))] transition-colors hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]"
+            title={t('actions.cancel')}
+            aria-label={t('actions.cancel')}
+          >
+            <Ban className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </span>
+    )
+  }
 
-  const columns: ColumnDef<LeaveRequestResponseDto, unknown>[] = useMemo(
-    () => {
-      const cols: ColumnDef<LeaveRequestResponseDto, unknown>[] = [
-      {
-        id: 'leaveType',
-        accessorKey: 'leaveType',
-        header: t('drawer.type'),
-        cell: ({ row }) => {
-          const leaveType = row.original.leaveType
-          return (
-            <StatusBadge tone={leaveTypeTone(leaveType)} size="sm">
-              {t(`leave.types.${row.original.leaveType}`, { defaultValue: LEAVE_TYPE_LABELS[row.original.leaveType] ?? row.original.leaveType })}
-            </StatusBadge>
-          )
-        },
-        filterFn: (row, _id, value) => {
-          if (!Array.isArray(value) || value.length === 0) return true
-          return value.includes(row.original.leaveType)
-        },
-      },
-      {
-        id: 'dates',
-        accessorFn: (r) => r.startDate,
-        header: t('leave.table.dates'),
-        cell: ({ row }) => {
-          const r = row.original
-          return (
-            <span className="text-xs text-[rgb(var(--text-secondary))] tabular-nums">
-              {formatDate(r.startDate)}
-              {r.startDate !== r.endDate && <> — {formatDate(r.endDate)}</>}
-            </span>
-          )
-        },
-        sortingFn: (a, b) => new Date(a.original.startDate).getTime() - new Date(b.original.startDate).getTime(),
-      },
-      {
-        id: 'duration',
-        accessorFn: (r) => r.totalDays ?? r.totalHours ?? 0,
-        header: t('leave.table.duration'),
-        cell: ({ row }) => (
-          <span className="text-xs text-[rgb(var(--text-secondary))] tabular-nums">
-            {formatDuration(row.original, t)}
-          </span>
-        ),
-      },
-      {
-        id: 'status',
-        accessorKey: 'status',
-        header: t('tableHeaders.status'),
-        cell: ({ row }) => {
-          const s = row.original.status
-          return (
-            <StatusBadge tone={leaveStatusTone(s)} size="sm" dot>
-              {t(`leave.status.${s}`, { defaultValue: formatStatusLabel(s) })}
-            </StatusBadge>
-          )
-        },
-        filterFn: (row, _id, value) => {
-          if (!Array.isArray(value) || value.length === 0) return true
-          return value.includes(row.original.status)
-        },
-      },
-      {
-        id: 'reason',
-        accessorKey: 'reason',
-        header: t('leave.table.reason'),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <span className="text-xs text-[rgb(var(--text-tertiary))] truncate inline-block max-w-[28ch]">
-            {row.original.reason || '—'}
-          </span>
-        ),
-      },
-      {
-        id: 'actions',
-        header: () => <span className="sr-only">{t('actions.actions')}</span>,
-        enableSorting: false,
-        cell: ({ row }) => {
-          const r = row.original
-          if (actionLoading === r.leaveId) {
-            return (
-              <span className="inline-flex justify-end w-full">
-                <Loader2 className="w-4 h-4 animate-spin text-[rgb(var(--text-tertiary))]" />
-              </span>
-            )
-          }
-          return (
-            <div className="flex items-center justify-end gap-1">
-              {r.status === 'pending' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); void handleApprove(r.leaveId) }}
-                    className="p-1.5 rounded-md hover:bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] transition-colors"
-                    title={t('leave.actions.approve')}
-                    aria-label={t('leave.actions.approve')}
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); void handleReject(r.leaveId) }}
-                    className="p-1.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
-                    title={t('leave.actions.reject')}
-                    aria-label={t('leave.actions.reject')}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-              {(r.status === 'pending' || r.status === 'approved') && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); void handleCancel(r.leaveId) }}
-                  className="p-1.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))] transition-colors"
-                  title={t('actions.cancel')}
-                  aria-label={t('actions.cancel')}
-                >
-                  <Ban className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          )
-        },
-      },
-      ]
-      return canDecide ? cols : cols.filter((c) => c.id !== 'actions')
+  const status = (r: LeaveRequestResponseDto) => <StatusWord tone={leaveStatusTone(r.status)} label={statusLabel(r.status)} />
+  const sheet: TableSheet<LeaveRequestResponseDto> = {
+    id: 'people.staff.leave',
+    job: {
+      brings: "One person's leave requests, newest first.",
+      decides: 'Which waiting request to approve or turn down, which to cancel.',
+      next: 'Answer from the row, or request leave for them.',
     },
-    [actionLoading, canDecide, t],
-  )
+    label: t('leave.list.label'),
+    noun: t('leave.list.noun'),
+    rowId: (r) => r.leaveId,
+    lead: {
+      id: 'dates',
+      label: t('leave.table.dates'),
+      name: datesOf,
+      cell: (r) => <span className="tabular-nums text-[rgb(var(--text-primary))]">{datesOf(r)}</span>,
+      sortKey: 'start',
+      sortValue: (r) => r.startDate,
+    },
+    columns: [
+      { id: 'type', label: t('drawer.type'), cell: (r) => typeLabel(r.leaveType) },
+      { id: 'duration', label: t('leave.table.duration'), cell: (r) => <span className="tabular-nums">{formatDuration(r, t)}</span>, align: 'end', sortKey: 'days', sortValue: (r) => r.totalDays ?? r.totalHours ?? 0 },
+      { id: 'status', label: t('tableHeaders.status'), cell: status },
+      { id: 'reason', label: t('leave.table.reason'), cell: (r) => <span className="block max-w-[28ch] truncate">{r.reason || '—'}</span>, quiet: true, besideHidden: true },
+    ],
+    phone: { title: datesOf, sub: (r) => typeLabel(r.leaveType), value: status },
+    search: { placeholder: t('leave.searchPlaceholder') },
+    presets: statuses.length > 1 ? { key: 'status', all, choices: statuses.map((v) => ({ value: v, label: statusLabel(v) })) } : undefined,
+    filters: types.length > 1 ? [{ key: 'type', label: t('drawer.type'), all, choices: types.map((v) => ({ value: v, label: typeLabel(v) })) }] : undefined,
+    action: canDecide ? { id: 'answer', label: t('actions.actions'), cell: actions } : undefined,
+    rowTap: 'none',
+  }
+
+  const [search, setSearch] = useState<ListSearch>({})
+  const url = useTableUrlState(search, setSearch, sheet, { defaultSort: { key: 'start', dir: 'desc' } })
+  const q = url.query.q?.trim().toLowerCase()
+  const type = url.filter('type')
+  const beforeStatus = rows.filter((r) => (!type || r.leaveType === type) && (!q || `${r.reason ?? ''} ${typeLabel(r.leaveType)}`.toLowerCase().includes(q)))
+  const shown = url.preset ? beforeStatus.filter((r) => r.status === url.preset) : beforeStatus
+  const counts = { '': beforeStatus.length, ...Object.fromEntries(statuses.map((v) => [v, beforeStatus.filter((r) => r.status === v).length])) }
+
+  const exportCsv = () => {
+    const head = [t('leave.table.dates'), t('drawer.type'), t('leave.table.duration'), t('tableHeaders.status'), t('leave.table.reason')]
+    const body = shown.map((r) => [datesOf(r), typeLabel(r.leaveType), formatDuration(r, t), statusLabel(r.status), r.reason ?? ''])
+    const csv = [head, ...body].map((line) => line.map(csvCell).join(',')).join('\n')
+    const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = href
+    link.download = `leave-${staffId}.csv`
+    link.click()
+    URL.revokeObjectURL(href)
+  }
 
   return (
     <motion.div
@@ -445,25 +374,15 @@ export function LeaveManagement({
 
       {/* Leave Requests Table */}
       <motion.div variants={fadeInUp}>
-        <TanstackDataTable<LeaveRequestResponseDto>
-          columns={columns}
-          data={rows}
-          getRowId={(row) => row.leaveId}
-          isLoading={isLoading}
-          tableId="people.staff.leave"
-          enableSorting
-          enableColumnVisibility
-          pagination={{ pageSize: 10 }}
-          pageSizes={[10, 20, 50]}
-          defaultSort={[{ id: 'dates', desc: true }]}
-          searchPlaceholder={t('leave.searchPlaceholder')}
-          facets={facets}
-          exportOptions={canDecide ? { filename: `leave-${staffId}`, formats: ['csv'] } : undefined}
-          emptyState={{
-            icon: <CalendarDays className="w-10 h-10" />,
-            title: t('leave.emptyTitle'),
-            description: t('leave.emptyDescription'),
-          }}
+        <DataTable
+          sheet={sheet}
+          rows={shown}
+          url={url}
+          counts={sheet.presets ? counts : undefined}
+          total={rows.length}
+          state={listStateOf({ loading: isLoading, error: isError, count: shown.length, filtered: url.narrowed })}
+          onRetry={() => void refetch()}
+          more={canDecide ? [{ label: t('filters.exportCsv'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: exportCsv, disabled: shown.length === 0 }] : undefined}
         />
       </motion.div>
 
