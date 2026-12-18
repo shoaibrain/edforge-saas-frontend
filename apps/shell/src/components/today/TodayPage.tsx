@@ -17,7 +17,7 @@
  */
 import type { ReactNode } from 'react'
 import { isSchoolLead, useAcadFlag, usePermissionCheck } from '@edforge/abac'
-import { GroupedList, ListRow, MobilePageFrame, OfflineBanner, OverviewPanel, useMediaQuery } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, OfflineBanner, OverviewPanel, useBreakpoint, useMediaQuery } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { UserIdentity } from '@edforge/types'
 import { useAuthStore } from '../../stores/auth.store'
@@ -27,7 +27,6 @@ import { attendanceByGrade, mergeToday, type GradeToday, type JobContent, type M
 import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useHomeAcademicYear, useStaffOnStaff, useTodayAttendanceDetail, useTodayByGrade } from '../../hooks/useHomeData'
 import { useMySections } from '../../hooks/useMySections'
-import { useShellLayout } from '../../hooks/useShellLayout'
 import type { DeckId } from '../../lib/today-cards'
 import { DayList, NeedsYou, type DayItem } from '../home/phone/TodayLists'
 import { TodayDeck } from '../home/phone/TodayDeck'
@@ -243,8 +242,8 @@ const PERSONA_JOB: Record<NonNullable<ReturnType<typeof phonePersona>>, TodayJob
 /** Today for a staff member at the active school. */
 export function TodayPage({ schoolId }: { schoolId: string }) {
   const user = useAuthStore((s) => s.user)
-  const layout = useShellLayout()
-  const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  const phone = layout === 'phone'
   const check = usePermissionCheck()
   const lead = !!user && isSchoolLead(user as UserIdentity, schoolId)
   // A leader who also holds Teacher: which classrooms are theirs. A plain teacher's timetable is theirs.

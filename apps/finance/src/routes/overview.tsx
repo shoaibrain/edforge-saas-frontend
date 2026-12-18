@@ -13,13 +13,13 @@
  * for screen readers only) beside Export audit (the finance activity log spans
  * every page, so it sits here) and Bill students. An accountant upright on
  * a phone never lands here: their Today is their overview
- * (`uprightPhoneRedirect`). The reads are `useFinanceOverview`'s.
+ * (`phoneRedirect`). The reads are `useFinanceOverview`'s.
  */
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { BandAction, Button, GroupedList, InlineAlert, ListRow, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { BandAction, Button, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone } from '@edforge/ui'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { OverviewBand } from '../components/overview/OverviewBand'
 import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
@@ -32,7 +32,6 @@ import { YearUnavailable } from '../components/shared/YearUnavailable'
 export function Overview() {
   const { t } = useTranslation('payments')
   const isPhone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const navigate = useNavigate()
   const data = useFinanceOverview()
   const [auditOpen, setAuditOpen] = useState(false)
@@ -44,7 +43,6 @@ export function Overview() {
   const body = <OverviewBody data={data} />
 
   if (isPhone) {
-    const go = (to: string) => () => void navigate({ to })
     return (
       <>
         <OfflineBanner />
@@ -57,14 +55,6 @@ export function Overview() {
           onRetry={() => void data.yearsQuery.refetch()}
         >
           {body}
-          {/* On its side a phone has no dock: the Finance places as rows. */}
-          {!portrait && (
-            <GroupedList aria-label={p('pages')} className="mt-4">
-              <ListRow title={t('paymentsList.title')} href="/finance/payments" onPress={go('/payments')} />
-              <ListRow title={t('invoices.title')} href="/finance/invoices" onPress={go('/invoices')} />
-              <ListRow title={t('accountsList.title')} href="/finance/accounts" onPress={go('/accounts')} />
-            </GroupedList>
-          )}
         </MobilePageFrame>
       </>
     )

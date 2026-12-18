@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
   schools: [] as School[],
   isTenantAdmin: true,
   isLoading: false,
-  layout: 'phone-portrait' as string,
+  layout: 'phone' as string,
   canSeeMoney: true,
   /** School ids whose classes are all marked. */
   done: new Set<string>(),
@@ -30,7 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,
 }))
-vi.mock('../../../../hooks/useShellLayout', () => ({ useShellLayout: () => state.layout }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => state.layout }))
 vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', currency: 'NPR', locale: 'en-US' }),
 }))
@@ -134,7 +134,7 @@ beforeEach(() => {
   state.schools = [school(1), school(2), school(3)]
   state.isTenantAdmin = true
   state.isLoading = false
-  state.layout = 'phone-portrait'
+  state.layout = 'phone'
   state.canSeeMoney = true
   state.done = new Set()
   state.moneyYears = []

@@ -1,8 +1,8 @@
 // spec: #717 CA-01–CA-06 (calendar execution plan §3.1, §4.1, §4.2, §10.2; boards N6, N7, N10)
 // seed: e2e/tests/seed.spec.ts
 //
-// Phones: /calendar is a pushed screen, opening in Schedule (upright, the
-// dock's lead circle goes back, #759; on its side the inline tabs stay);
+// Phones: /calendar is a pushed screen, opening in Term; its bar's "‹ Today"
+// goes back and the dock keeps no Back circle, upright and on its side;
 // Month fits without sideways scroll; the Calendars sheet lists only the
 // layers the role can read; view, date and layers live in the URL and survive
 // Back; parents go to their portal's calendar. /academics/calendar redirects
@@ -16,7 +16,6 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { expectNoHorizontalOverflow, expectTapTargets } from '../../fixtures/hig'
 
-const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true })
 
 async function openCalendar(page: Page, query = '') {
   await page.goto(`/calendar${query}`)
@@ -32,9 +31,8 @@ test.describe('Calendar on a phone — principal', () => {
     await openCalendar(page)
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
-    if ((page.viewportSize()?.height ?? 0) <= 500) await expect(tabBar(page)).toBeVisible()
     // Kit `dock()`: a pushed screen's way back is its bar's "‹ Today"; the dock keeps no Back circle.
-    else await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
+    await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     await expect(page.getByRole('searchbox')).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
