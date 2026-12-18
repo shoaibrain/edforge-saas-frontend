@@ -481,8 +481,14 @@ export function DataTable<Row>({
           title: labels.selected(count),
           bar:
             count < shownForAll
-              ? { label: labels.selectAll(shownForAll), onPress: () => selection!.selectAll() }
-              : { label: labels.deselectAll, onPress: () => selection!.clear() },
+              ? {
+                  label: labels.selectAll(shownForAll),
+                  onPress: () => selection!.selectAll(),
+                }
+              : {
+                  label: labels.deselectAll,
+                  onPress: () => selection!.clear(),
+                },
           done: { label: labels.done, onPress: leave },
           action: primaryBulk
             ? {
@@ -502,9 +508,7 @@ export function DataTable<Row>({
         data-table-toolbar=""
         className={cn(
           "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
-          phone
-            ? "-mx-4 flex-wrap px-4 py-2"
-            : "@container/tb flex-wrap",
+          phone ? "-mx-4 flex-wrap px-4 py-2" : "@container/tb flex-wrap",
           inFrame && "col-span-full",
         )}
       >
@@ -1346,26 +1350,28 @@ function PhoneRows<Row>({
           </span>
         )}
         {p.face?.(row)}
-        <span className="min-w-0 flex-1" data-clarity-mask="true">
-          <span
-            className={cn(
-              "block truncate text-base font-medium leading-5.5",
-              on ? "text-tint-ink" : "text-text-primary",
+        <span className="grid min-w-0 flex-1 grid-cols-[minmax(20%,auto)_minmax(0,auto)] items-center justify-between gap-x-3">
+          <span className="min-w-0" data-clarity-mask="true">
+            <span
+              className={cn(
+                "block truncate text-base font-medium leading-5.5",
+                on ? "text-tint-ink" : "text-text-primary",
+              )}
+            >
+              {p.title(row)}
+            </span>
+            {p.sub && (
+              <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
+                {p.sub(row)}
+              </span>
             )}
-          >
-            {p.title(row)}
           </span>
-          {p.sub && (
-            <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
-              {p.sub(row)}
+          {p.value && (
+            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
+              {p.value(row)}
             </span>
           )}
         </span>
-        {p.value && (
-          <span className="flex min-w-0 max-w-[40%] justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
-            {p.value(row)}
-          </span>
-        )}
       </>
     );
     const cls = cn(
