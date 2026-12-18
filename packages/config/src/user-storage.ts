@@ -1,7 +1,8 @@
 /**
  * Every key the app persists in the browser on behalf of the signed-in user
  * (H5, S1-09): unsent roll calls and mark sheets, the onboarding run, the
- * payment-callback cache, wizard drafts and the school someone last worked in.
+ * payment-callback cache, wizard drafts, the school someone last worked in and
+ * the records they last opened from search.
  * The modules build their keys here, so a sign-out or a switch to another
  * user or tenant can remove all of them with `purgeUserScopedStorage()` and
  * the next person on a shared phone sees none of it.
@@ -62,6 +63,12 @@ export function activeSchoolKey(userId: string): string {
   return `${ACTIVE_SCHOOL_PREFIX}${userId}`
 }
 
+/** The records someone last opened from global search, per school: names, grades and links (localStorage). */
+export const SEARCH_RECENT_PREFIX = 'edforge-search-recent:'
+export function searchRecentKey(schoolId: string): string {
+  return `${SEARCH_RECENT_PREFIX}${schoolId}`
+}
+
 /** Whose school context this tab resolved (sessionStorage). */
 export const SCHOOL_SESSION_KEY = 'edforge-school-session'
 
@@ -75,6 +82,7 @@ export const USER_SCOPED_KEY_PREFIXES: readonly string[] = [
   PAYMENT_CALLBACK_PREFIX,
   WIZARD_DRAFT_PREFIX,
   ACTIVE_SCHOOL_PREFIX,
+  SEARCH_RECENT_PREFIX,
   SCHOOL_SESSION_KEY,
 ]
 
