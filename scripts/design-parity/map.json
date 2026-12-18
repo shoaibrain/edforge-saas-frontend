@@ -1192,7 +1192,7 @@
       "school": "review"
     },
     "people-attendance-attendance-month": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/people/attendance/attendance-month.html",
       "devices": [
         "phone",
@@ -1227,7 +1227,13 @@
         "empty",
         "offline",
         "big"
-      ]
+      ],
+      "persona": "admin",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en"
     },
     "people-residence-residence-overview": {
       "status": "not built yet",
