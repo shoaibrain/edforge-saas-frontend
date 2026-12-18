@@ -90,18 +90,18 @@ test.describe('Calendar keyboard — principal', () => {
 test.describe('Calendar by width (§10.4) — teacher', () => {
   test.use({ role: 'Teacher' })
 
-  test('opens in Day; at 900 px Week is the agenda and the calendars are behind a button; a resize keeps the view', async ({ page }) => {
+  test('Week is the bell grid at every width; at 900 px the calendars are behind a button on Day; a resize keeps the view', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openCalendar(page, '?date=2083-08-16')
     await pressed(page, 'Day')
     await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Week' }).click()
     await pressed(page, 'Week')
-    await expect(page.getByRole('group', { name: 'All day' })).toBeVisible()
+    await expect(page.getByRole('grid', { name: 'Week' })).toBeVisible()
     await page.setViewportSize({ width: 900, height: 900 })
-    await expect(page.getByRole('dialog', { name: 'Month and calendars' })).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'All day' })).toHaveCount(0)
+    await expect(page.getByRole('grid', { name: 'Week' })).toBeVisible()
+    await pressed(page, 'Week')
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Day' }).click()
     await page.getByRole('button', { name: 'Calendars', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'Month and calendars' })).toBeVisible()
-    await pressed(page, 'Week')
   })
 })
