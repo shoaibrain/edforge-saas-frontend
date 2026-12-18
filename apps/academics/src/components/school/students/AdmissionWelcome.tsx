@@ -42,8 +42,8 @@ export function AdmissionWelcome({
 }) {
   const first = student.name.split(' ')[0]
   const title = t('school.students.welcome.title', { name: first })
-  // Admitted: Add student is over, so a phone gets the dock back, not Cancel.
-  useTaskDone(title)
+  // Admitted: the task is over, so a phone's bar keeps the task's name with the way back to Students, not Cancel.
+  useTaskDone(t('school.students.add.title'))
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-5" role="status" aria-live="polite">
