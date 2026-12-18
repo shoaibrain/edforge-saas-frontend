@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { Plus } from 'lucide-react'
-import { EmptyState, GroupedList, ListFilterEmpty, ListRow, SearchBar } from '@edforge/ui'
+import { GroupedList, ListFilterEmpty, ListRow, SearchBar } from '@edforge/ui'
 import { AcademicsPage } from '../../common'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
@@ -24,6 +24,9 @@ import { gradeListLabel } from '../../../lib/exams/grades'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import type { CourseWave1 } from '../../../types/wave1'
 import { gradeName } from './labels'
+import { CoursesFirstRun } from './CoursesFirstRun'
+import { useCurrentAcademicYear } from '../../../hooks/useSchool'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 
 const byName = (a: CourseFacts<CourseWave1>, b: CourseFacts<CourseWave1>) => a.course.courseName.localeCompare(b.course.courseName, undefined, { numeric: true })
 
@@ -35,6 +38,7 @@ export function PhoneCurriculum() {
   const perms = useResourcePermissions('courses')
   const courses = useAllSchoolCourses(schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId || null)
+  const year = useYearLabel()(useCurrentAcademicYear(schoolId).data)
   const [query, setQuery] = useState('')
 
   const schoolGrades = useMemo(() => grades.options.map((o) => o.value), [grades.options])
@@ -67,11 +71,17 @@ export function PhoneCurriculum() {
       back={{ label: t('curriculumModule.back'), href: router.buildLocation(home as never).publicHref, onPress: () => void navigate(home as never) }}
       state={state}
       onRetry={courses.retry}
-      action={perms.create ? { label: t('curriculumModule.actions.addCourse'), icon: Plus, onPress: () => void navigate({ to: '/curriculum/create' }) } : undefined}
+      errorTitle={t('school.curriculum.firstRun.error')}
+      action={
+        // With no course yet the first-run card carries Add a course itself.
+        perms.create && (state !== 'ready' || facts.length > 0)
+          ? { label: t('curriculumModule.actions.addCourse'), icon: Plus, onPress: () => void navigate({ to: '/curriculum/create' }) }
+          : undefined
+      }
       accessory={facts.length > 0 ? <SearchBar value={query} onChange={setQuery} placeholder={t('phoneLists.curriculum.search')} debounceMs={0} minChars={1} /> : undefined}
     >
       {facts.length === 0 ? (
-        <EmptyState size="card" title={t('school.curriculum.emptyTitle')} />
+        <CoursesFirstRun year={year} onAdd={perms.create ? () => void navigate({ to: '/curriculum/create' }) : undefined} />
       ) : sections.length === 0 ? (
         <ListFilterEmpty listName={listName} onClear={() => setQuery('')} />
       ) : (

@@ -10,6 +10,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setPhone } from '../../../../../../../test-utils/phone'
+import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { PhoneCurriculum } from '../PhoneCurriculum'
 
 const navigate = vi.fn()
@@ -20,6 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
 const perms = vi.hoisted(() => ({ current: { view: true, create: false, edit: true, delete: false } }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useResourcePermissions: () => perms.current }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y', name: '2083' } }) }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()),
   useSchoolEnabledGradeOptions: () => ({ isLoading: false, options: ['NUR', '6', '7', '8'].map((value) => ({ value, label: value })) }),
 }))
@@ -31,18 +33,21 @@ const course = (courseId: string, courseName: string, academicSubject: string | 
   gradeLevels,
   isActive,
 })
+const list = vi.hoisted(() => ({ empty: false }))
 vi.mock('../../../../hooks/useCourses', () => ({
   useAllSchoolCourses: () => ({
     isLoading: false,
     isError: false,
     retry: vi.fn(),
-    courses: [
-      course('s7', 'Science 7', 'science', ['7']),
-      course('m68', 'Mathematics', 'mathematics', ['8', '6', '7']),
-      // No subject: one to check.
-      course('club', 'Club', undefined, ['7']),
-      course('old', 'Old science', 'science', ['7'], false),
-    ],
+    courses: list.empty
+      ? []
+      : [
+          course('s7', 'Science 7', 'science', ['7']),
+          course('m68', 'Mathematics', 'mathematics', ['8', '6', '7']),
+          // No subject: one to check.
+          course('club', 'Club', undefined, ['7']),
+          course('old', 'Old science', 'science', ['7'], false),
+        ],
   }),
 }))
 
@@ -54,6 +59,7 @@ describe('Curriculum on an upright phone (CU-1)', () => {
     vi.clearAllMocks()
     setPhone()
     perms.current = { view: true, create: false, edit: true, delete: false }
+    list.empty = false
   })
   afterEach(() => resetViewport())
 
@@ -87,5 +93,17 @@ describe('Curriculum on an upright phone (CU-1)', () => {
     await user.clear(screen.getByPlaceholderText('Search courses'))
     await user.type(screen.getByPlaceholderText('Search courses'), 'zzz')
     expect(screen.getByText('No courses match these filters')).toBeInTheDocument()
+  })
+
+  it('adds a course from the dock, and only from the empty state before the first one (FS-11)', () => {
+    perms.current = { view: true, create: true, edit: true, delete: false }
+    const { unmount } = render(<PhoneCurriculum />)
+    expect(getPhoneChrome()?.primaryAction?.label).toBe('Add course')
+    unmount()
+    list.empty = true
+    render(<PhoneCurriculum />)
+    expect(screen.getByRole('heading', { name: 'No courses for 2083 yet' })).toBeInTheDocument()
+    expect(getPhoneChrome()?.primaryAction).toBeUndefined()
+    expect(screen.getAllByRole('button', { name: /Add (a )?course/ }).map((b) => b.textContent)).toEqual(['Add a course'])
   })
 })

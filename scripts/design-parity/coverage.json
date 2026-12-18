@@ -8,7 +8,9 @@
   ],
   "screens": 92,
   "built": 0,
+  "partlyBuilt": 11,
   "states": 631,
+  "builtStates": 16,
   "rows": [
     {
       "id": "shell-today-today",
@@ -21,6 +23,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-today-today:default",
           "scenario": null,
           "expectedCapture": "shell-today-today--default",
@@ -28,6 +31,7 @@
         },
         {
           "state": "panel",
+          "built": false,
           "expectedScenario": "shell-today-today:panel",
           "scenario": null,
           "expectedCapture": "shell-today-today--panel",
@@ -35,6 +39,7 @@
         },
         {
           "state": "returned",
+          "built": false,
           "expectedScenario": "shell-today-today:returned",
           "scenario": null,
           "expectedCapture": "shell-today-today--returned",
@@ -42,6 +47,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "shell-today-today:empty",
           "scenario": null,
           "expectedCapture": "shell-today-today--empty",
@@ -49,6 +55,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-today-today:loading",
           "scenario": null,
           "expectedCapture": "shell-today-today--loading",
@@ -56,6 +63,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-today-today:error",
           "scenario": null,
           "expectedCapture": "shell-today-today--error",
@@ -63,6 +71,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-today-today:offline",
           "scenario": null,
           "expectedCapture": "shell-today-today--offline",
@@ -70,6 +79,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "shell-today-today:big",
           "scenario": null,
           "expectedCapture": "shell-today-today--big",
@@ -88,6 +98,7 @@
       "states": [
         {
           "state": "reading",
+          "built": false,
           "expectedScenario": "shell-today-new-school:reading",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--reading",
@@ -95,6 +106,7 @@
         },
         {
           "state": "questions",
+          "built": false,
           "expectedScenario": "shell-today-new-school:questions",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--questions",
@@ -102,6 +114,7 @@
         },
         {
           "state": "countdown",
+          "built": false,
           "expectedScenario": "shell-today-new-school:countdown",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--countdown",
@@ -109,6 +122,7 @@
         },
         {
           "state": "first-morning",
+          "built": false,
           "expectedScenario": "shell-today-new-school:first-morning",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--first-morning",
@@ -116,6 +130,7 @@
         },
         {
           "state": "first-week",
+          "built": false,
           "expectedScenario": "shell-today-new-school:first-week",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--first-week",
@@ -123,6 +138,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-today-new-school:loading",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--loading",
@@ -130,6 +146,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-today-new-school:error",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--error",
@@ -137,6 +154,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-today-new-school:offline",
           "scenario": null,
           "expectedCapture": "shell-today-new-school--offline",
@@ -155,6 +173,7 @@
       "states": [
         {
           "state": "open",
+          "built": false,
           "expectedScenario": "shell-navigation-sidebar:open",
           "scenario": null,
           "expectedCapture": "shell-navigation-sidebar--open",
@@ -162,6 +181,7 @@
         },
         {
           "state": "in-a-module",
+          "built": false,
           "expectedScenario": "shell-navigation-sidebar:in-a-module",
           "scenario": null,
           "expectedCapture": "shell-navigation-sidebar--in-a-module",
@@ -169,6 +189,7 @@
         },
         {
           "state": "folded",
+          "built": false,
           "expectedScenario": "shell-navigation-sidebar:folded",
           "scenario": null,
           "expectedCapture": "shell-navigation-sidebar--folded",
@@ -176,6 +197,7 @@
         },
         {
           "state": "folded-hover",
+          "built": false,
           "expectedScenario": "shell-navigation-sidebar:folded-hover",
           "scenario": null,
           "expectedCapture": "shell-navigation-sidebar--folded-hover",
@@ -183,6 +205,7 @@
         },
         {
           "state": "account-menu",
+          "built": false,
           "expectedScenario": "shell-navigation-sidebar:account-menu",
           "scenario": null,
           "expectedCapture": "shell-navigation-sidebar--account-menu",
@@ -190,6 +213,7 @@
         },
         {
           "state": "read-only",
+          "built": false,
           "expectedScenario": "shell-navigation-sidebar:read-only",
           "scenario": null,
           "expectedCapture": "shell-navigation-sidebar--read-only",
@@ -208,6 +232,7 @@
       "states": [
         {
           "state": "level-1",
+          "built": false,
           "expectedScenario": "shell-navigation-dock:level-1",
           "scenario": null,
           "expectedCapture": "shell-navigation-dock--level-1",
@@ -215,6 +240,7 @@
         },
         {
           "state": "condensed",
+          "built": false,
           "expectedScenario": "shell-navigation-dock:condensed",
           "scenario": null,
           "expectedCapture": "shell-navigation-dock--condensed",
@@ -222,6 +248,7 @@
         },
         {
           "state": "level-2",
+          "built": false,
           "expectedScenario": "shell-navigation-dock:level-2",
           "scenario": null,
           "expectedCapture": "shell-navigation-dock--level-2",
@@ -229,6 +256,7 @@
         },
         {
           "state": "level-2-scrolled",
+          "built": false,
           "expectedScenario": "shell-navigation-dock:level-2-scrolled",
           "scenario": null,
           "expectedCapture": "shell-navigation-dock--level-2-scrolled",
@@ -236,6 +264,7 @@
         },
         {
           "state": "pushed",
+          "built": false,
           "expectedScenario": "shell-navigation-dock:pushed",
           "scenario": null,
           "expectedCapture": "shell-navigation-dock--pushed",
@@ -243,6 +272,7 @@
         },
         {
           "state": "area-switch",
+          "built": false,
           "expectedScenario": "shell-navigation-dock:area-switch",
           "scenario": null,
           "expectedCapture": "shell-navigation-dock--area-switch",
@@ -261,6 +291,7 @@
       "states": [
         {
           "state": "open",
+          "built": false,
           "expectedScenario": "shell-navigation-account:open",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--open",
@@ -268,6 +299,7 @@
         },
         {
           "state": "appearance",
+          "built": false,
           "expectedScenario": "shell-navigation-account:appearance",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--appearance",
@@ -275,6 +307,7 @@
         },
         {
           "state": "contrast",
+          "built": false,
           "expectedScenario": "shell-navigation-account:contrast",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--contrast",
@@ -282,6 +315,7 @@
         },
         {
           "state": "language",
+          "built": false,
           "expectedScenario": "shell-navigation-account:language",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--language",
@@ -289,6 +323,7 @@
         },
         {
           "state": "language-search",
+          "built": false,
           "expectedScenario": "shell-navigation-account:language-search",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--language-search",
@@ -296,6 +331,7 @@
         },
         {
           "state": "language-none",
+          "built": false,
           "expectedScenario": "shell-navigation-account:language-none",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--language-none",
@@ -303,6 +339,7 @@
         },
         {
           "state": "trial",
+          "built": false,
           "expectedScenario": "shell-navigation-account:trial",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--trial",
@@ -310,6 +347,7 @@
         },
         {
           "state": "two-or-more-schools",
+          "built": false,
           "expectedScenario": "shell-navigation-account:two-or-more-schools",
           "scenario": null,
           "expectedCapture": "shell-navigation-account--two-or-more-schools",
@@ -322,12 +360,13 @@
       "area": "shell",
       "title": "Search",
       "task": "unassigned",
-      "route": null,
-      "mapStatus": "not built yet",
+      "route": "/home",
+      "mapStatus": "partial",
       "status": "not built",
       "states": [
         {
           "state": "before-typing",
+          "built": false,
           "expectedScenario": "shell-search-search:before-typing",
           "scenario": null,
           "expectedCapture": "shell-search-search--before-typing",
@@ -335,6 +374,7 @@
         },
         {
           "state": "typed",
+          "built": false,
           "expectedScenario": "shell-search-search:typed",
           "scenario": null,
           "expectedCapture": "shell-search-search--typed",
@@ -342,6 +382,7 @@
         },
         {
           "state": "picked",
+          "built": false,
           "expectedScenario": "shell-search-search:picked",
           "scenario": null,
           "expectedCapture": "shell-search-search--picked",
@@ -349,6 +390,7 @@
         },
         {
           "state": "understood",
+          "built": false,
           "expectedScenario": "shell-search-search:understood",
           "scenario": null,
           "expectedCapture": "shell-search-search--understood",
@@ -356,6 +398,7 @@
         },
         {
           "state": "in-a-list",
+          "built": false,
           "expectedScenario": "shell-search-search:in-a-list",
           "scenario": null,
           "expectedCapture": "shell-search-search--in-a-list",
@@ -363,6 +406,7 @@
         },
         {
           "state": "for-a-student",
+          "built": false,
           "expectedScenario": "shell-search-search:for-a-student",
           "scenario": null,
           "expectedCapture": "shell-search-search--for-a-student",
@@ -370,6 +414,7 @@
         },
         {
           "state": "phone-number",
+          "built": false,
           "expectedScenario": "shell-search-search:phone-number",
           "scenario": null,
           "expectedCapture": "shell-search-search--phone-number",
@@ -377,6 +422,7 @@
         },
         {
           "state": "class",
+          "built": false,
           "expectedScenario": "shell-search-search:class",
           "scenario": null,
           "expectedCapture": "shell-search-search--class",
@@ -384,6 +430,7 @@
         },
         {
           "state": "near-miss",
+          "built": false,
           "expectedScenario": "shell-search-search:near-miss",
           "scenario": null,
           "expectedCapture": "shell-search-search--near-miss",
@@ -391,6 +438,7 @@
         },
         {
           "state": "setting",
+          "built": false,
           "expectedScenario": "shell-search-search:setting",
           "scenario": null,
           "expectedCapture": "shell-search-search--setting",
@@ -398,6 +446,7 @@
         },
         {
           "state": "no-results",
+          "built": false,
           "expectedScenario": "shell-search-search:no-results",
           "scenario": null,
           "expectedCapture": "shell-search-search--no-results",
@@ -405,6 +454,7 @@
         },
         {
           "state": "searching",
+          "built": false,
           "expectedScenario": "shell-search-search:searching",
           "scenario": null,
           "expectedCapture": "shell-search-search--searching",
@@ -412,6 +462,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-search-search:error",
           "scenario": null,
           "expectedCapture": "shell-search-search--error",
@@ -419,6 +470,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-search-search:offline",
           "scenario": null,
           "expectedCapture": "shell-search-search--offline",
@@ -437,6 +489,7 @@
       "states": [
         {
           "state": "open",
+          "built": false,
           "expectedScenario": "shell-schools-switcher:open",
           "scenario": null,
           "expectedCapture": "shell-schools-switcher--open",
@@ -444,6 +497,7 @@
         },
         {
           "state": "find",
+          "built": false,
           "expectedScenario": "shell-schools-switcher:find",
           "scenario": null,
           "expectedCapture": "shell-schools-switcher--find",
@@ -451,6 +505,7 @@
         },
         {
           "state": "switching",
+          "built": false,
           "expectedScenario": "shell-schools-switcher:switching",
           "scenario": null,
           "expectedCapture": "shell-schools-switcher--switching",
@@ -458,6 +513,7 @@
         },
         {
           "state": "one-school",
+          "built": false,
           "expectedScenario": "shell-schools-switcher:one-school",
           "scenario": null,
           "expectedCapture": "shell-schools-switcher--one-school",
@@ -476,6 +532,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-schools-all-schools:default",
           "scenario": null,
           "expectedCapture": "shell-schools-all-schools--default",
@@ -483,6 +540,7 @@
         },
         {
           "state": "quicklook",
+          "built": false,
           "expectedScenario": "shell-schools-all-schools:quicklook",
           "scenario": null,
           "expectedCapture": "shell-schools-all-schools--quicklook",
@@ -490,6 +548,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-schools-all-schools:loading",
           "scenario": null,
           "expectedCapture": "shell-schools-all-schools--loading",
@@ -497,6 +556,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-schools-all-schools:error",
           "scenario": null,
           "expectedCapture": "shell-schools-all-schools--error",
@@ -504,6 +564,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-schools-all-schools:offline",
           "scenario": null,
           "expectedCapture": "shell-schools-all-schools--offline",
@@ -522,6 +583,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-calendar-week:default",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--default",
@@ -529,6 +591,7 @@
         },
         {
           "state": "quicklook",
+          "built": false,
           "expectedScenario": "shell-calendar-week:quicklook",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--quicklook",
@@ -536,6 +599,7 @@
         },
         {
           "state": "find",
+          "built": false,
           "expectedScenario": "shell-calendar-week:find",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--find",
@@ -543,6 +607,7 @@
         },
         {
           "state": "layers",
+          "built": false,
           "expectedScenario": "shell-calendar-week:layers",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--layers",
@@ -550,6 +615,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-calendar-week:loading",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--loading",
@@ -557,6 +623,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-calendar-week:error",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--error",
@@ -564,6 +631,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-calendar-week:offline",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--offline",
@@ -571,6 +639,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "shell-calendar-week:big",
           "scenario": null,
           "expectedCapture": "shell-calendar-week--big",
@@ -589,6 +658,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-calendar-day:default",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--default",
@@ -596,6 +666,7 @@
         },
         {
           "state": "quicklook",
+          "built": false,
           "expectedScenario": "shell-calendar-day:quicklook",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--quicklook",
@@ -603,6 +674,7 @@
         },
         {
           "state": "find",
+          "built": false,
           "expectedScenario": "shell-calendar-day:find",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--find",
@@ -610,6 +682,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-calendar-day:loading",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--loading",
@@ -617,6 +690,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-calendar-day:error",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--error",
@@ -624,6 +698,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-calendar-day:offline",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--offline",
@@ -631,6 +706,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "shell-calendar-day:big",
           "scenario": null,
           "expectedCapture": "shell-calendar-day--big",
@@ -649,6 +725,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-calendar-month:default",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--default",
@@ -656,6 +733,7 @@
         },
         {
           "state": "quicklook",
+          "built": false,
           "expectedScenario": "shell-calendar-month:quicklook",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--quicklook",
@@ -663,6 +741,7 @@
         },
         {
           "state": "year",
+          "built": false,
           "expectedScenario": "shell-calendar-month:year",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--year",
@@ -670,6 +749,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-calendar-month:loading",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--loading",
@@ -677,6 +757,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-calendar-month:error",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--error",
@@ -684,6 +765,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-calendar-month:offline",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--offline",
@@ -691,6 +773,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "shell-calendar-month:big",
           "scenario": null,
           "expectedCapture": "shell-calendar-month--big",
@@ -709,6 +792,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:default",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--default",
@@ -716,6 +800,7 @@
         },
         {
           "state": "quicklook",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:quicklook",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--quicklook",
@@ -723,6 +808,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:empty",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--empty",
@@ -730,6 +816,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:loading",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--loading",
@@ -737,6 +824,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:error",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--error",
@@ -744,6 +832,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:offline",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--offline",
@@ -751,6 +840,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "shell-calendar-schedule:big",
           "scenario": null,
           "expectedCapture": "shell-calendar-schedule--big",
@@ -769,6 +859,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "shell-table-students:default",
           "scenario": null,
           "expectedCapture": "shell-table-students--default",
@@ -776,6 +867,7 @@
         },
         {
           "state": "cards",
+          "built": false,
           "expectedScenario": "shell-table-students:cards",
           "scenario": null,
           "expectedCapture": "shell-table-students--cards",
@@ -783,6 +875,7 @@
         },
         {
           "state": "quicklook",
+          "built": false,
           "expectedScenario": "shell-table-students:quicklook",
           "scenario": null,
           "expectedCapture": "shell-table-students--quicklook",
@@ -790,6 +883,7 @@
         },
         {
           "state": "record",
+          "built": false,
           "expectedScenario": "shell-table-students:record",
           "scenario": null,
           "expectedCapture": "shell-table-students--record",
@@ -797,6 +891,7 @@
         },
         {
           "state": "selection",
+          "built": false,
           "expectedScenario": "shell-table-students:selection",
           "scenario": null,
           "expectedCapture": "shell-table-students--selection",
@@ -804,6 +899,7 @@
         },
         {
           "state": "select-all",
+          "built": false,
           "expectedScenario": "shell-table-students:select-all",
           "scenario": null,
           "expectedCapture": "shell-table-students--select-all",
@@ -811,6 +907,7 @@
         },
         {
           "state": "filtered",
+          "built": false,
           "expectedScenario": "shell-table-students:filtered",
           "scenario": null,
           "expectedCapture": "shell-table-students--filtered",
@@ -818,6 +915,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "shell-table-students:empty",
           "scenario": null,
           "expectedCapture": "shell-table-students--empty",
@@ -825,6 +923,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "shell-table-students:loading",
           "scenario": null,
           "expectedCapture": "shell-table-students--loading",
@@ -832,6 +931,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "shell-table-students:error",
           "scenario": null,
           "expectedCapture": "shell-table-students--error",
@@ -839,6 +939,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "shell-table-students:offline",
           "scenario": null,
           "expectedCapture": "shell-table-students--offline",
@@ -846,6 +947,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "shell-table-students:big",
           "scenario": null,
           "expectedCapture": "shell-table-students--big",
@@ -864,6 +966,7 @@
       "states": [
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:empty",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--empty",
@@ -871,6 +974,7 @@
         },
         {
           "state": "typing",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:typing",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--typing",
@@ -878,6 +982,7 @@
         },
         {
           "state": "filled",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:filled",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--filled",
@@ -885,6 +990,7 @@
         },
         {
           "state": "sending",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:sending",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--sending",
@@ -892,6 +998,7 @@
         },
         {
           "state": "school-taken",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:school-taken",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--school-taken",
@@ -899,6 +1006,7 @@
         },
         {
           "state": "too-many",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:too-many",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--too-many",
@@ -906,6 +1014,7 @@
         },
         {
           "state": "full",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:full",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--full",
@@ -913,6 +1022,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "onboarding-start-sign-up:offline",
           "scenario": null,
           "expectedCapture": "onboarding-start-sign-up--offline",
@@ -931,6 +1041,7 @@
       "states": [
         {
           "state": "sent",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:sent",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--sent",
@@ -938,6 +1049,7 @@
         },
         {
           "state": "resent",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:resent",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--resent",
@@ -945,6 +1057,7 @@
         },
         {
           "state": "wrong-email",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:wrong-email",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--wrong-email",
@@ -952,6 +1065,7 @@
         },
         {
           "state": "expired",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:expired",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--expired",
@@ -959,6 +1073,7 @@
         },
         {
           "state": "password",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:password",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--password",
@@ -966,6 +1081,7 @@
         },
         {
           "state": "making",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:making",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--making",
@@ -973,6 +1089,7 @@
         },
         {
           "state": "ready",
+          "built": false,
           "expectedScenario": "onboarding-start-check-email:ready",
           "scenario": null,
           "expectedCapture": "onboarding-start-check-email--ready",
@@ -991,6 +1108,7 @@
       "states": [
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "onboarding-setup-bring:empty",
           "scenario": null,
           "expectedCapture": "onboarding-setup-bring--empty",
@@ -998,6 +1116,7 @@
         },
         {
           "state": "slow",
+          "built": false,
           "expectedScenario": "onboarding-setup-bring:slow",
           "scenario": null,
           "expectedCapture": "onboarding-setup-bring--slow",
@@ -1005,6 +1124,7 @@
         },
         {
           "state": "reading",
+          "built": false,
           "expectedScenario": "onboarding-setup-bring:reading",
           "scenario": null,
           "expectedCapture": "onboarding-setup-bring--reading",
@@ -1012,6 +1132,7 @@
         },
         {
           "state": "read",
+          "built": false,
           "expectedScenario": "onboarding-setup-bring:read",
           "scenario": null,
           "expectedCapture": "onboarding-setup-bring--read",
@@ -1019,6 +1140,7 @@
         },
         {
           "state": "problem",
+          "built": false,
           "expectedScenario": "onboarding-setup-bring:problem",
           "scenario": null,
           "expectedCapture": "onboarding-setup-bring--problem",
@@ -1026,6 +1148,7 @@
         },
         {
           "state": "template",
+          "built": false,
           "expectedScenario": "onboarding-setup-bring:template",
           "scenario": null,
           "expectedCapture": "onboarding-setup-bring--template",
@@ -1044,6 +1167,7 @@
       "states": [
         {
           "state": "questions",
+          "built": false,
           "expectedScenario": "onboarding-setup-draft:questions",
           "scenario": null,
           "expectedCapture": "onboarding-setup-draft--questions",
@@ -1051,6 +1175,7 @@
         },
         {
           "state": "answered",
+          "built": false,
           "expectedScenario": "onboarding-setup-draft:answered",
           "scenario": null,
           "expectedCapture": "onboarding-setup-draft--answered",
@@ -1058,6 +1183,7 @@
         },
         {
           "state": "saving",
+          "built": false,
           "expectedScenario": "onboarding-setup-draft:saving",
           "scenario": null,
           "expectedCapture": "onboarding-setup-draft--saving",
@@ -1065,6 +1191,7 @@
         },
         {
           "state": "saved",
+          "built": false,
           "expectedScenario": "onboarding-setup-draft:saved",
           "scenario": null,
           "expectedCapture": "onboarding-setup-draft--saved",
@@ -1072,6 +1199,7 @@
         },
         {
           "state": "partly-saved",
+          "built": false,
           "expectedScenario": "onboarding-setup-draft:partly-saved",
           "scenario": null,
           "expectedCapture": "onboarding-setup-draft--partly-saved",
@@ -1090,6 +1218,7 @@
       "states": [
         {
           "state": "pick",
+          "built": false,
           "expectedScenario": "onboarding-setup-first-day:pick",
           "scenario": null,
           "expectedCapture": "onboarding-setup-first-day--pick",
@@ -1097,6 +1226,7 @@
         },
         {
           "state": "too-soon",
+          "built": false,
           "expectedScenario": "onboarding-setup-first-day:too-soon",
           "scenario": null,
           "expectedCapture": "onboarding-setup-first-day--too-soon",
@@ -1104,6 +1234,7 @@
         },
         {
           "state": "planned",
+          "built": false,
           "expectedScenario": "onboarding-setup-first-day:planned",
           "scenario": null,
           "expectedCapture": "onboarding-setup-first-day--planned",
@@ -1122,6 +1253,7 @@
       "states": [
         {
           "state": "review",
+          "built": false,
           "expectedScenario": "onboarding-setup-invite:review",
           "scenario": null,
           "expectedCapture": "onboarding-setup-invite--review",
@@ -1129,6 +1261,7 @@
         },
         {
           "state": "role",
+          "built": false,
           "expectedScenario": "onboarding-setup-invite:role",
           "scenario": null,
           "expectedCapture": "onboarding-setup-invite--role",
@@ -1136,6 +1269,7 @@
         },
         {
           "state": "sent",
+          "built": false,
           "expectedScenario": "onboarding-setup-invite:sent",
           "scenario": null,
           "expectedCapture": "onboarding-setup-invite--sent",
@@ -1143,6 +1277,7 @@
         },
         {
           "state": "some-failed",
+          "built": false,
           "expectedScenario": "onboarding-setup-invite:some-failed",
           "scenario": null,
           "expectedCapture": "onboarding-setup-invite--some-failed",
@@ -1161,6 +1296,7 @@
       "states": [
         {
           "state": "opened",
+          "built": false,
           "expectedScenario": "onboarding-join-invited:opened",
           "scenario": null,
           "expectedCapture": "onboarding-join-invited--opened",
@@ -1168,6 +1304,7 @@
         },
         {
           "state": "set-password",
+          "built": false,
           "expectedScenario": "onboarding-join-invited:set-password",
           "scenario": null,
           "expectedCapture": "onboarding-join-invited--set-password",
@@ -1175,6 +1312,7 @@
         },
         {
           "state": "first-look",
+          "built": false,
           "expectedScenario": "onboarding-join-invited:first-look",
           "scenario": null,
           "expectedCapture": "onboarding-join-invited--first-look",
@@ -1182,6 +1320,7 @@
         },
         {
           "state": "expired",
+          "built": false,
           "expectedScenario": "onboarding-join-invited:expired",
           "scenario": null,
           "expectedCapture": "onboarding-join-invited--expired",
@@ -1189,6 +1328,7 @@
         },
         {
           "state": "wrong-person",
+          "built": false,
           "expectedScenario": "onboarding-join-invited:wrong-person",
           "scenario": null,
           "expectedCapture": "onboarding-join-invited--wrong-person",
@@ -1207,6 +1347,7 @@
       "states": [
         {
           "state": "choose",
+          "built": false,
           "expectedScenario": "onboarding-schools-add-school:choose",
           "scenario": null,
           "expectedCapture": "onboarding-schools-add-school--choose",
@@ -1214,6 +1355,7 @@
         },
         {
           "state": "copying",
+          "built": false,
           "expectedScenario": "onboarding-schools-add-school:copying",
           "scenario": null,
           "expectedCapture": "onboarding-schools-add-school--copying",
@@ -1221,6 +1363,7 @@
         },
         {
           "state": "added",
+          "built": false,
           "expectedScenario": "onboarding-schools-add-school:added",
           "scenario": null,
           "expectedCapture": "onboarding-schools-add-school--added",
@@ -1239,6 +1382,7 @@
       "states": [
         {
           "state": "trial",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:trial",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--trial",
@@ -1246,6 +1390,7 @@
         },
         {
           "state": "trial-ending",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:trial-ending",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--trial-ending",
@@ -1253,6 +1398,7 @@
         },
         {
           "state": "free",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:free",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--free",
@@ -1260,6 +1406,7 @@
         },
         {
           "state": "over-cap",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:over-cap",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--over-cap",
@@ -1267,6 +1414,7 @@
         },
         {
           "state": "invoice",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:invoice",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--invoice",
@@ -1274,6 +1422,7 @@
         },
         {
           "state": "paid",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:paid",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--paid",
@@ -1281,6 +1430,7 @@
         },
         {
           "state": "read-only",
+          "built": false,
           "expectedScenario": "onboarding-plan-plan:read-only",
           "scenario": null,
           "expectedCapture": "onboarding-plan-plan--read-only",
@@ -1299,6 +1449,7 @@
       "states": [
         {
           "state": "none",
+          "built": false,
           "expectedScenario": "onboarding-leaving-data-copy:none",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-data-copy--none",
@@ -1306,6 +1457,7 @@
         },
         {
           "state": "building",
+          "built": false,
           "expectedScenario": "onboarding-leaving-data-copy:building",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-data-copy--building",
@@ -1313,6 +1465,7 @@
         },
         {
           "state": "ready",
+          "built": false,
           "expectedScenario": "onboarding-leaving-data-copy:ready",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-data-copy--ready",
@@ -1320,6 +1473,7 @@
         },
         {
           "state": "too-soon",
+          "built": false,
           "expectedScenario": "onboarding-leaving-data-copy:too-soon",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-data-copy--too-soon",
@@ -1327,6 +1481,7 @@
         },
         {
           "state": "failed",
+          "built": false,
           "expectedScenario": "onboarding-leaving-data-copy:failed",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-data-copy--failed",
@@ -1334,6 +1489,7 @@
         },
         {
           "state": "expired",
+          "built": false,
           "expectedScenario": "onboarding-leaving-data-copy:expired",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-data-copy--expired",
@@ -1352,6 +1508,7 @@
       "states": [
         {
           "state": "explain",
+          "built": false,
           "expectedScenario": "onboarding-leaving-close:explain",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-close--explain",
@@ -1359,6 +1516,7 @@
         },
         {
           "state": "confirm",
+          "built": false,
           "expectedScenario": "onboarding-leaving-close:confirm",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-close--confirm",
@@ -1366,6 +1524,7 @@
         },
         {
           "state": "closing",
+          "built": false,
           "expectedScenario": "onboarding-leaving-close:closing",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-close--closing",
@@ -1373,6 +1532,7 @@
         },
         {
           "state": "deleted",
+          "built": false,
           "expectedScenario": "onboarding-leaving-close:deleted",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-close--deleted",
@@ -1380,6 +1540,7 @@
         },
         {
           "state": "cancelled",
+          "built": false,
           "expectedScenario": "onboarding-leaving-close:cancelled",
           "scenario": null,
           "expectedCapture": "onboarding-leaving-close--cancelled",
@@ -1394,10 +1555,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-overview-overview:default",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--default",
@@ -1405,6 +1567,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-overview-overview:empty",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--empty",
@@ -1412,6 +1575,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-overview-overview:loading",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--loading",
@@ -1419,6 +1583,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-overview-overview:error",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--error",
@@ -1426,6 +1591,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-overview-overview:offline",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--offline",
@@ -1433,6 +1599,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "academics-overview-overview:big",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--big",
@@ -1440,10 +1607,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-overview-overview:no-access",
           "scenario": null,
           "expectedCapture": "academics-overview-overview--no-access",
-          "capture": null
+          "capture": "academics-overview-overview--no-access"
         }
       ]
     },
@@ -1454,10 +1622,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-students-list:default",
           "scenario": null,
           "expectedCapture": "academics-students-list--default",
@@ -1465,6 +1634,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-students-list:empty",
           "scenario": null,
           "expectedCapture": "academics-students-list--empty",
@@ -1472,6 +1642,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-students-list:loading",
           "scenario": null,
           "expectedCapture": "academics-students-list--loading",
@@ -1479,6 +1650,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-students-list:error",
           "scenario": null,
           "expectedCapture": "academics-students-list--error",
@@ -1486,6 +1658,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-students-list:offline",
           "scenario": null,
           "expectedCapture": "academics-students-list--offline",
@@ -1493,6 +1666,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "academics-students-list:big",
           "scenario": null,
           "expectedCapture": "academics-students-list--big",
@@ -1500,10 +1674,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-students-list:no-access",
           "scenario": null,
           "expectedCapture": "academics-students-list--no-access",
-          "capture": null
+          "capture": "academics-students-list--no-access"
         }
       ]
     },
@@ -1514,10 +1689,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-students-record:default",
           "scenario": null,
           "expectedCapture": "academics-students-record--default",
@@ -1525,6 +1701,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-students-record:empty",
           "scenario": null,
           "expectedCapture": "academics-students-record--empty",
@@ -1532,6 +1709,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-students-record:loading",
           "scenario": null,
           "expectedCapture": "academics-students-record--loading",
@@ -1539,13 +1717,15 @@
         },
         {
           "state": "error",
+          "built": true,
           "expectedScenario": "academics-students-record:error",
-          "scenario": null,
+          "scenario": "academics-students-record:error",
           "expectedCapture": "academics-students-record--error",
-          "capture": null
+          "capture": "academics-students-record--error"
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-students-record:offline",
           "scenario": null,
           "expectedCapture": "academics-students-record--offline",
@@ -1553,6 +1733,7 @@
         },
         {
           "state": "needs-review",
+          "built": false,
           "expectedScenario": "academics-students-record:needs-review",
           "scenario": null,
           "expectedCapture": "academics-students-record--needs-review",
@@ -1567,10 +1748,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "start",
+          "built": false,
           "expectedScenario": "academics-students-admit:start",
           "scenario": null,
           "expectedCapture": "academics-students-admit--start",
@@ -1578,6 +1760,7 @@
         },
         {
           "state": "family",
+          "built": false,
           "expectedScenario": "academics-students-admit:family",
           "scenario": null,
           "expectedCapture": "academics-students-admit--family",
@@ -1585,6 +1768,7 @@
         },
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-students-admit:default",
           "scenario": null,
           "expectedCapture": "academics-students-admit--default",
@@ -1592,6 +1776,7 @@
         },
         {
           "state": "invalid",
+          "built": false,
           "expectedScenario": "academics-students-admit:invalid",
           "scenario": null,
           "expectedCapture": "academics-students-admit--invalid",
@@ -1599,6 +1784,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-students-admit:error",
           "scenario": null,
           "expectedCapture": "academics-students-admit--error",
@@ -1606,6 +1792,7 @@
         },
         {
           "state": "saving",
+          "built": false,
           "expectedScenario": "academics-students-admit:saving",
           "scenario": null,
           "expectedCapture": "academics-students-admit--saving",
@@ -1613,6 +1800,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "academics-students-admit:done",
           "scenario": null,
           "expectedCapture": "academics-students-admit--done",
@@ -1620,6 +1808,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-students-admit:loading",
           "scenario": null,
           "expectedCapture": "academics-students-admit--loading",
@@ -1627,10 +1816,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-students-admit:no-access",
           "scenario": null,
           "expectedCapture": "academics-students-admit--no-access",
-          "capture": null
+          "capture": "academics-students-admit--no-access"
         }
       ]
     },
@@ -1641,10 +1831,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "upload",
+          "built": false,
           "expectedScenario": "academics-students-import:upload",
           "scenario": null,
           "expectedCapture": "academics-students-import--upload",
@@ -1652,6 +1843,7 @@
         },
         {
           "state": "sheet",
+          "built": false,
           "expectedScenario": "academics-students-import:sheet",
           "scenario": null,
           "expectedCapture": "academics-students-import--sheet",
@@ -1659,6 +1851,7 @@
         },
         {
           "state": "waiting",
+          "built": false,
           "expectedScenario": "academics-students-import:waiting",
           "scenario": null,
           "expectedCapture": "academics-students-import--waiting",
@@ -1666,6 +1859,7 @@
         },
         {
           "state": "matched",
+          "built": false,
           "expectedScenario": "academics-students-import:matched",
           "scenario": null,
           "expectedCapture": "academics-students-import--matched",
@@ -1673,6 +1867,7 @@
         },
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-students-import:default",
           "scenario": null,
           "expectedCapture": "academics-students-import--default",
@@ -1680,6 +1875,7 @@
         },
         {
           "state": "clear",
+          "built": false,
           "expectedScenario": "academics-students-import:clear",
           "scenario": null,
           "expectedCapture": "academics-students-import--clear",
@@ -1687,6 +1883,7 @@
         },
         {
           "state": "plan",
+          "built": false,
           "expectedScenario": "academics-students-import:plan",
           "scenario": null,
           "expectedCapture": "academics-students-import--plan",
@@ -1694,6 +1891,7 @@
         },
         {
           "state": "wrong",
+          "built": false,
           "expectedScenario": "academics-students-import:wrong",
           "scenario": null,
           "expectedCapture": "academics-students-import--wrong",
@@ -1701,6 +1899,7 @@
         },
         {
           "state": "expired",
+          "built": false,
           "expectedScenario": "academics-students-import:expired",
           "scenario": null,
           "expectedCapture": "academics-students-import--expired",
@@ -1708,6 +1907,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "academics-students-import:big",
           "scenario": null,
           "expectedCapture": "academics-students-import--big",
@@ -1715,6 +1915,7 @@
         },
         {
           "state": "running",
+          "built": false,
           "expectedScenario": "academics-students-import:running",
           "scenario": null,
           "expectedCapture": "academics-students-import--running",
@@ -1722,6 +1923,7 @@
         },
         {
           "state": "stopped",
+          "built": false,
           "expectedScenario": "academics-students-import:stopped",
           "scenario": null,
           "expectedCapture": "academics-students-import--stopped",
@@ -1729,6 +1931,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "academics-students-import:done",
           "scenario": null,
           "expectedCapture": "academics-students-import--done",
@@ -1736,6 +1939,7 @@
         },
         {
           "state": "partial",
+          "built": false,
           "expectedScenario": "academics-students-import:partial",
           "scenario": null,
           "expectedCapture": "academics-students-import--partial",
@@ -1743,6 +1947,7 @@
         },
         {
           "state": "undone",
+          "built": false,
           "expectedScenario": "academics-students-import:undone",
           "scenario": null,
           "expectedCapture": "academics-students-import--undone",
@@ -1750,6 +1955,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-students-import:loading",
           "scenario": null,
           "expectedCapture": "academics-students-import--loading",
@@ -1757,6 +1963,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-students-import:error",
           "scenario": null,
           "expectedCapture": "academics-students-import--error",
@@ -1764,10 +1971,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-students-import:no-access",
           "scenario": null,
           "expectedCapture": "academics-students-import--no-access",
-          "capture": null
+          "capture": "academics-students-import--no-access"
         }
       ]
     },
@@ -1778,10 +1986,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-classes-list:default",
           "scenario": null,
           "expectedCapture": "academics-classes-list--default",
@@ -1789,27 +1998,31 @@
         },
         {
           "state": "empty",
+          "built": true,
           "expectedScenario": "academics-classes-list:empty",
-          "scenario": null,
+          "scenario": "academics-classes-list:empty",
           "expectedCapture": "academics-classes-list--empty",
-          "capture": null
+          "capture": "academics-classes-list--empty"
         },
         {
           "state": "loading",
+          "built": true,
           "expectedScenario": "academics-classes-list:loading",
-          "scenario": null,
+          "scenario": "academics-classes-list:loading",
           "expectedCapture": "academics-classes-list--loading",
-          "capture": null
+          "capture": "academics-classes-list--loading"
         },
         {
           "state": "error",
+          "built": true,
           "expectedScenario": "academics-classes-list:error",
-          "scenario": null,
+          "scenario": "academics-classes-list:error",
           "expectedCapture": "academics-classes-list--error",
-          "capture": null
+          "capture": "academics-classes-list--error"
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-classes-list:offline",
           "scenario": null,
           "expectedCapture": "academics-classes-list--offline",
@@ -1817,6 +2030,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "academics-classes-list:big",
           "scenario": null,
           "expectedCapture": "academics-classes-list--big",
@@ -1824,10 +2038,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-classes-list:no-access",
           "scenario": null,
           "expectedCapture": "academics-classes-list--no-access",
-          "capture": null
+          "capture": "academics-classes-list--no-access"
         }
       ]
     },
@@ -1842,6 +2057,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-classes-classroom-stream:default",
           "scenario": null,
           "expectedCapture": "academics-classes-classroom-stream--default",
@@ -1849,6 +2065,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-classes-classroom-stream:empty",
           "scenario": null,
           "expectedCapture": "academics-classes-classroom-stream--empty",
@@ -1856,6 +2073,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-classes-classroom-stream:loading",
           "scenario": null,
           "expectedCapture": "academics-classes-classroom-stream--loading",
@@ -1863,6 +2081,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-classes-classroom-stream:error",
           "scenario": null,
           "expectedCapture": "academics-classes-classroom-stream--error",
@@ -1870,6 +2089,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-classes-classroom-stream:offline",
           "scenario": null,
           "expectedCapture": "academics-classes-classroom-stream--offline",
@@ -1877,6 +2097,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-classes-classroom-stream:no-access",
           "scenario": null,
           "expectedCapture": "academics-classes-classroom-stream--no-access",
@@ -1895,6 +2116,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:default",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--default",
@@ -1902,6 +2124,7 @@
         },
         {
           "state": "saved",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:saved",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--saved",
@@ -1909,6 +2132,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:empty",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--empty",
@@ -1916,6 +2140,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:offline",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--offline",
@@ -1923,6 +2148,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:loading",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--loading",
@@ -1930,6 +2156,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:error",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--error",
@@ -1937,6 +2164,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-classes-rollcall:no-access",
           "scenario": null,
           "expectedCapture": "academics-classes-rollcall--no-access",
@@ -1955,6 +2183,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-classes-marks:default",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--default",
@@ -1962,6 +2191,7 @@
         },
         {
           "state": "check",
+          "built": false,
           "expectedScenario": "academics-classes-marks:check",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--check",
@@ -1969,6 +2199,7 @@
         },
         {
           "state": "absent",
+          "built": false,
           "expectedScenario": "academics-classes-marks:absent",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--absent",
@@ -1976,6 +2207,7 @@
         },
         {
           "state": "history",
+          "built": false,
           "expectedScenario": "academics-classes-marks:history",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--history",
@@ -1983,6 +2215,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-classes-marks:offline",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--offline",
@@ -1990,6 +2223,7 @@
         },
         {
           "state": "conflict",
+          "built": false,
           "expectedScenario": "academics-classes-marks:conflict",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--conflict",
@@ -1997,6 +2231,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "academics-classes-marks:done",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--done",
@@ -2004,6 +2239,7 @@
         },
         {
           "state": "submitted",
+          "built": false,
           "expectedScenario": "academics-classes-marks:submitted",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--submitted",
@@ -2011,6 +2247,7 @@
         },
         {
           "state": "locked",
+          "built": false,
           "expectedScenario": "academics-classes-marks:locked",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--locked",
@@ -2018,6 +2255,7 @@
         },
         {
           "state": "reexam",
+          "built": false,
           "expectedScenario": "academics-classes-marks:reexam",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--reexam",
@@ -2025,6 +2263,7 @@
         },
         {
           "state": "unit",
+          "built": false,
           "expectedScenario": "academics-classes-marks:unit",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--unit",
@@ -2032,6 +2271,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-classes-marks:empty",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--empty",
@@ -2039,6 +2279,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-classes-marks:loading",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--loading",
@@ -2046,6 +2287,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-classes-marks:error",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--error",
@@ -2053,6 +2295,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-classes-marks:no-access",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--no-access",
@@ -2060,6 +2303,7 @@
         },
         {
           "state": "bring",
+          "built": false,
           "expectedScenario": "academics-classes-marks:bring",
           "scenario": null,
           "expectedCapture": "academics-classes-marks--bring",
@@ -2078,6 +2322,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:default",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--default",
@@ -2085,6 +2330,7 @@
         },
         {
           "state": "bring",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:bring",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--bring",
@@ -2092,6 +2338,7 @@
         },
         {
           "state": "reading",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:reading",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--reading",
@@ -2099,6 +2346,7 @@
         },
         {
           "state": "blurry",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:blurry",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--blurry",
@@ -2106,6 +2354,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:done",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--done",
@@ -2113,6 +2362,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:offline",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--offline",
@@ -2120,6 +2370,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:loading",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--loading",
@@ -2127,6 +2378,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:error",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--error",
@@ -2134,6 +2386,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-classes-marks-bring:no-access",
           "scenario": null,
           "expectedCapture": "academics-classes-marks-bring--no-access",
@@ -2148,10 +2401,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-exams-list:default",
           "scenario": null,
           "expectedCapture": "academics-exams-list--default",
@@ -2159,6 +2413,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-exams-list:empty",
           "scenario": null,
           "expectedCapture": "academics-exams-list--empty",
@@ -2166,6 +2421,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-exams-list:loading",
           "scenario": null,
           "expectedCapture": "academics-exams-list--loading",
@@ -2173,6 +2429,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-exams-list:error",
           "scenario": null,
           "expectedCapture": "academics-exams-list--error",
@@ -2180,6 +2437,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-exams-list:offline",
           "scenario": null,
           "expectedCapture": "academics-exams-list--offline",
@@ -2187,6 +2445,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "academics-exams-list:big",
           "scenario": null,
           "expectedCapture": "academics-exams-list--big",
@@ -2194,10 +2453,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-exams-list:no-access",
           "scenario": null,
           "expectedCapture": "academics-exams-list--no-access",
-          "capture": null
+          "capture": "academics-exams-list--no-access"
         }
       ]
     },
@@ -2208,10 +2468,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-exams-exam:default",
           "scenario": null,
           "expectedCapture": "academics-exams-exam--default",
@@ -2219,6 +2480,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-exams-exam:empty",
           "scenario": null,
           "expectedCapture": "academics-exams-exam--empty",
@@ -2226,13 +2488,15 @@
         },
         {
           "state": "loading",
+          "built": true,
           "expectedScenario": "academics-exams-exam:loading",
-          "scenario": null,
+          "scenario": "academics-exams-exam:loading",
           "expectedCapture": "academics-exams-exam--loading",
-          "capture": null
+          "capture": "academics-exams-exam--loading"
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-exams-exam:error",
           "scenario": null,
           "expectedCapture": "academics-exams-exam--error",
@@ -2240,6 +2504,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-exams-exam:offline",
           "scenario": null,
           "expectedCapture": "academics-exams-exam--offline",
@@ -2254,10 +2519,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-exams-new:default",
           "scenario": null,
           "expectedCapture": "academics-exams-new--default",
@@ -2265,6 +2531,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-exams-new:loading",
           "scenario": null,
           "expectedCapture": "academics-exams-new--loading",
@@ -2272,6 +2539,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-exams-new:error",
           "scenario": null,
           "expectedCapture": "academics-exams-new--error",
@@ -2279,10 +2547,11 @@
         },
         {
           "state": "no-access",
+          "built": true,
           "expectedScenario": "academics-exams-new:no-access",
           "scenario": null,
           "expectedCapture": "academics-exams-new--no-access",
-          "capture": null
+          "capture": "academics-exams-new--no-access"
         }
       ]
     },
@@ -2297,6 +2566,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:default",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--default",
@@ -2304,6 +2574,7 @@
         },
         {
           "state": "paper",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:paper",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--paper",
@@ -2311,6 +2582,7 @@
         },
         {
           "state": "request",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:request",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--request",
@@ -2318,6 +2590,7 @@
         },
         {
           "state": "sendback",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:sendback",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--sendback",
@@ -2325,6 +2598,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:empty",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--empty",
@@ -2332,6 +2606,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:offline",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--offline",
@@ -2339,6 +2614,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:loading",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--loading",
@@ -2346,6 +2622,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:error",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--error",
@@ -2353,6 +2630,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-exams-check-marks:no-access",
           "scenario": null,
           "expectedCapture": "academics-exams-check-marks--no-access",
@@ -2371,6 +2649,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-exams-results:default",
           "scenario": null,
           "expectedCapture": "academics-exams-results--default",
@@ -2378,6 +2657,7 @@
         },
         {
           "state": "confirm",
+          "built": false,
           "expectedScenario": "academics-exams-results:confirm",
           "scenario": null,
           "expectedCapture": "academics-exams-results--confirm",
@@ -2385,6 +2665,7 @@
         },
         {
           "state": "published",
+          "built": false,
           "expectedScenario": "academics-exams-results:published",
           "scenario": null,
           "expectedCapture": "academics-exams-results--published",
@@ -2392,6 +2673,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-exams-results:empty",
           "scenario": null,
           "expectedCapture": "academics-exams-results--empty",
@@ -2399,6 +2681,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-exams-results:loading",
           "scenario": null,
           "expectedCapture": "academics-exams-results--loading",
@@ -2406,6 +2689,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-exams-results:error",
           "scenario": null,
           "expectedCapture": "academics-exams-results--error",
@@ -2413,6 +2697,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-exams-results:no-access",
           "scenario": null,
           "expectedCapture": "academics-exams-results--no-access",
@@ -2427,10 +2712,11 @@
       "task": "unassigned",
       "route": null,
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-curriculum-courses:default",
           "scenario": null,
           "expectedCapture": "academics-curriculum-courses--default",
@@ -2438,27 +2724,31 @@
         },
         {
           "state": "empty",
+          "built": true,
           "expectedScenario": "academics-curriculum-courses:empty",
-          "scenario": null,
+          "scenario": "academics-curriculum-courses:empty",
           "expectedCapture": "academics-curriculum-courses--empty",
-          "capture": null
+          "capture": "academics-curriculum-courses--empty"
         },
         {
           "state": "loading",
+          "built": true,
           "expectedScenario": "academics-curriculum-courses:loading",
-          "scenario": null,
+          "scenario": "academics-curriculum-courses:loading",
           "expectedCapture": "academics-curriculum-courses--loading",
-          "capture": null
+          "capture": "academics-curriculum-courses--loading"
         },
         {
           "state": "error",
+          "built": true,
           "expectedScenario": "academics-curriculum-courses:error",
-          "scenario": null,
+          "scenario": "academics-curriculum-courses:error",
           "expectedCapture": "academics-curriculum-courses--error",
-          "capture": null
+          "capture": "academics-curriculum-courses--error"
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "academics-curriculum-courses:offline",
           "scenario": null,
           "expectedCapture": "academics-curriculum-courses--offline",
@@ -2477,6 +2767,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "academics-library-desk:default",
           "scenario": null,
           "expectedCapture": "academics-library-desk--default",
@@ -2484,6 +2775,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "academics-library-desk:empty",
           "scenario": null,
           "expectedCapture": "academics-library-desk--empty",
@@ -2491,6 +2783,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "academics-library-desk:loading",
           "scenario": null,
           "expectedCapture": "academics-library-desk--loading",
@@ -2498,6 +2791,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "academics-library-desk:error",
           "scenario": null,
           "expectedCapture": "academics-library-desk--error",
@@ -2505,6 +2799,7 @@
         },
         {
           "state": "no-access",
+          "built": false,
           "expectedScenario": "academics-library-desk:no-access",
           "scenario": null,
           "expectedCapture": "academics-library-desk--no-access",
@@ -2523,6 +2818,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-overview-people-overview:default",
           "scenario": null,
           "expectedCapture": "people-overview-people-overview--default",
@@ -2530,6 +2826,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-overview-people-overview:empty",
           "scenario": null,
           "expectedCapture": "people-overview-people-overview--empty",
@@ -2537,6 +2834,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-overview-people-overview:loading",
           "scenario": null,
           "expectedCapture": "people-overview-people-overview--loading",
@@ -2544,6 +2842,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-overview-people-overview:error",
           "scenario": null,
           "expectedCapture": "people-overview-people-overview--error",
@@ -2551,6 +2850,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-overview-people-overview:offline",
           "scenario": null,
           "expectedCapture": "people-overview-people-overview--offline",
@@ -2558,6 +2858,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-overview-people-overview:big",
           "scenario": null,
           "expectedCapture": "people-overview-people-overview--big",
@@ -2576,6 +2877,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:default",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--default",
@@ -2583,6 +2885,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:empty",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--empty",
@@ -2590,6 +2893,7 @@
         },
         {
           "state": "filtered",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:filtered",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--filtered",
@@ -2597,6 +2901,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:loading",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--loading",
@@ -2604,6 +2909,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:error",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--error",
@@ -2611,6 +2917,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:offline",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--offline",
@@ -2618,6 +2925,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-staff-staff-directory:big",
           "scenario": null,
           "expectedCapture": "people-staff-staff-directory--big",
@@ -2636,6 +2944,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-staff-staff-profile:default",
           "scenario": null,
           "expectedCapture": "people-staff-staff-profile--default",
@@ -2643,6 +2952,7 @@
         },
         {
           "state": "left",
+          "built": false,
           "expectedScenario": "people-staff-staff-profile:left",
           "scenario": null,
           "expectedCapture": "people-staff-staff-profile--left",
@@ -2650,6 +2960,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-staff-staff-profile:loading",
           "scenario": null,
           "expectedCapture": "people-staff-staff-profile--loading",
@@ -2657,6 +2968,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-staff-staff-profile:error",
           "scenario": null,
           "expectedCapture": "people-staff-staff-profile--error",
@@ -2664,6 +2976,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-staff-staff-profile:offline",
           "scenario": null,
           "expectedCapture": "people-staff-staff-profile--offline",
@@ -2682,6 +2995,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-staff-add-staff:default",
           "scenario": null,
           "expectedCapture": "people-staff-add-staff--default",
@@ -2689,6 +3003,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-staff-add-staff:empty",
           "scenario": null,
           "expectedCapture": "people-staff-add-staff--empty",
@@ -2696,6 +3011,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-staff-add-staff:error",
           "scenario": null,
           "expectedCapture": "people-staff-add-staff--error",
@@ -2703,6 +3019,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-staff-add-staff:offline",
           "scenario": null,
           "expectedCapture": "people-staff-add-staff--offline",
@@ -2710,6 +3027,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "people-staff-add-staff:done",
           "scenario": null,
           "expectedCapture": "people-staff-add-staff--done",
@@ -2728,6 +3046,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-staff-give-login:default",
           "scenario": null,
           "expectedCapture": "people-staff-give-login--default",
@@ -2735,6 +3054,7 @@
         },
         {
           "state": "sent",
+          "built": false,
           "expectedScenario": "people-staff-give-login:sent",
           "scenario": null,
           "expectedCapture": "people-staff-give-login--sent",
@@ -2742,6 +3062,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-staff-give-login:error",
           "scenario": null,
           "expectedCapture": "people-staff-give-login--error",
@@ -2749,6 +3070,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-staff-give-login:offline",
           "scenario": null,
           "expectedCapture": "people-staff-give-login--offline",
@@ -2767,6 +3089,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-leave-leave-board:default",
           "scenario": null,
           "expectedCapture": "people-leave-leave-board--default",
@@ -2774,6 +3097,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-leave-leave-board:empty",
           "scenario": null,
           "expectedCapture": "people-leave-leave-board--empty",
@@ -2781,6 +3105,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-leave-leave-board:loading",
           "scenario": null,
           "expectedCapture": "people-leave-leave-board--loading",
@@ -2788,6 +3113,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-leave-leave-board:error",
           "scenario": null,
           "expectedCapture": "people-leave-leave-board--error",
@@ -2795,6 +3121,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-leave-leave-board:offline",
           "scenario": null,
           "expectedCapture": "people-leave-leave-board--offline",
@@ -2802,6 +3129,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-leave-leave-board:big",
           "scenario": null,
           "expectedCapture": "people-leave-leave-board--big",
@@ -2820,6 +3148,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-leave-decide-leave:default",
           "scenario": null,
           "expectedCapture": "people-leave-decide-leave--default",
@@ -2827,6 +3156,7 @@
         },
         {
           "state": "no-cover",
+          "built": false,
           "expectedScenario": "people-leave-decide-leave:no-cover",
           "scenario": null,
           "expectedCapture": "people-leave-decide-leave--no-cover",
@@ -2834,6 +3164,7 @@
         },
         {
           "state": "approved",
+          "built": false,
           "expectedScenario": "people-leave-decide-leave:approved",
           "scenario": null,
           "expectedCapture": "people-leave-decide-leave--approved",
@@ -2841,6 +3172,7 @@
         },
         {
           "state": "readonly",
+          "built": false,
           "expectedScenario": "people-leave-decide-leave:readonly",
           "scenario": null,
           "expectedCapture": "people-leave-decide-leave--readonly",
@@ -2848,6 +3180,7 @@
         },
         {
           "state": "save-error",
+          "built": false,
           "expectedScenario": "people-leave-decide-leave:save-error",
           "scenario": null,
           "expectedCapture": "people-leave-decide-leave--save-error",
@@ -2855,6 +3188,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-leave-decide-leave:offline",
           "scenario": null,
           "expectedCapture": "people-leave-decide-leave--offline",
@@ -2873,6 +3207,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:default",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--default",
@@ -2880,6 +3215,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:empty",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--empty",
@@ -2887,6 +3223,7 @@
         },
         {
           "state": "half-day",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:half-day",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--half-day",
@@ -2894,6 +3231,7 @@
         },
         {
           "state": "several-days",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:several-days",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--several-days",
@@ -2901,6 +3239,7 @@
         },
         {
           "state": "saved",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:saved",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--saved",
@@ -2908,6 +3247,7 @@
         },
         {
           "state": "save-error",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:save-error",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--save-error",
@@ -2915,6 +3255,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-leave-record-leave:offline",
           "scenario": null,
           "expectedCapture": "people-leave-record-leave--offline",
@@ -2933,6 +3274,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-leave-my-leave:default",
           "scenario": null,
           "expectedCapture": "people-leave-my-leave--default",
@@ -2940,6 +3282,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-leave-my-leave:empty",
           "scenario": null,
           "expectedCapture": "people-leave-my-leave--empty",
@@ -2947,6 +3290,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-leave-my-leave:loading",
           "scenario": null,
           "expectedCapture": "people-leave-my-leave--loading",
@@ -2954,6 +3298,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-leave-my-leave:error",
           "scenario": null,
           "expectedCapture": "people-leave-my-leave--error",
@@ -2961,6 +3306,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-leave-my-leave:offline",
           "scenario": null,
           "expectedCapture": "people-leave-my-leave--offline",
@@ -2979,6 +3325,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-leave-ask-for-leave:default",
           "scenario": null,
           "expectedCapture": "people-leave-ask-for-leave--default",
@@ -2986,6 +3333,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-leave-ask-for-leave:empty",
           "scenario": null,
           "expectedCapture": "people-leave-ask-for-leave--empty",
@@ -2993,6 +3341,7 @@
         },
         {
           "state": "sent",
+          "built": false,
           "expectedScenario": "people-leave-ask-for-leave:sent",
           "scenario": null,
           "expectedCapture": "people-leave-ask-for-leave--sent",
@@ -3000,6 +3349,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-leave-ask-for-leave:offline",
           "scenario": null,
           "expectedCapture": "people-leave-ask-for-leave--offline",
@@ -3007,6 +3357,7 @@
         },
         {
           "state": "save-error",
+          "built": false,
           "expectedScenario": "people-leave-ask-for-leave:save-error",
           "scenario": null,
           "expectedCapture": "people-leave-ask-for-leave--save-error",
@@ -3025,6 +3376,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:default",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--default",
@@ -3032,6 +3384,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:empty",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--empty",
@@ -3039,6 +3392,7 @@
         },
         {
           "state": "saved",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:saved",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--saved",
@@ -3046,6 +3400,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:loading",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--loading",
@@ -3053,6 +3408,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:error",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--error",
@@ -3060,6 +3416,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:offline",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--offline",
@@ -3067,6 +3424,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-attendance-staff-attendance-day:big",
           "scenario": null,
           "expectedCapture": "people-attendance-staff-attendance-day--big",
@@ -3085,6 +3443,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-attendance-attendance-month:default",
           "scenario": null,
           "expectedCapture": "people-attendance-attendance-month--default",
@@ -3092,6 +3451,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-attendance-attendance-month:loading",
           "scenario": null,
           "expectedCapture": "people-attendance-attendance-month--loading",
@@ -3099,6 +3459,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-attendance-attendance-month:error",
           "scenario": null,
           "expectedCapture": "people-attendance-attendance-month--error",
@@ -3106,6 +3467,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-attendance-attendance-month:empty",
           "scenario": null,
           "expectedCapture": "people-attendance-attendance-month--empty",
@@ -3113,6 +3475,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-attendance-attendance-month:offline",
           "scenario": null,
           "expectedCapture": "people-attendance-attendance-month--offline",
@@ -3120,6 +3483,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-attendance-attendance-month:big",
           "scenario": null,
           "expectedCapture": "people-attendance-attendance-month--big",
@@ -3138,6 +3502,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-residence-overview:default",
           "scenario": null,
           "expectedCapture": "people-residence-residence-overview--default",
@@ -3145,6 +3510,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-residence-overview:empty",
           "scenario": null,
           "expectedCapture": "people-residence-residence-overview--empty",
@@ -3152,6 +3518,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-residence-overview:loading",
           "scenario": null,
           "expectedCapture": "people-residence-residence-overview--loading",
@@ -3159,6 +3526,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-residence-overview:error",
           "scenario": null,
           "expectedCapture": "people-residence-residence-overview--error",
@@ -3166,6 +3534,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-residence-overview:offline",
           "scenario": null,
           "expectedCapture": "people-residence-residence-overview--offline",
@@ -3173,6 +3542,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-residence-residence-overview:big",
           "scenario": null,
           "expectedCapture": "people-residence-residence-overview--big",
@@ -3191,6 +3561,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:default",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--default",
@@ -3198,6 +3569,7 @@
         },
         {
           "state": "session",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:session",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--session",
@@ -3205,6 +3577,7 @@
         },
         {
           "state": "selected",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:selected",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--selected",
@@ -3212,6 +3585,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:loading",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--loading",
@@ -3219,6 +3593,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:error",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--error",
@@ -3226,6 +3601,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:big",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--big",
@@ -3233,6 +3609,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:empty",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--empty",
@@ -3240,6 +3617,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-rooms-and-beds:offline",
           "scenario": null,
           "expectedCapture": "people-residence-rooms-and-beds--offline",
@@ -3258,6 +3636,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-allocate-bed:default",
           "scenario": null,
           "expectedCapture": "people-residence-allocate-bed--default",
@@ -3265,6 +3644,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-allocate-bed:empty",
           "scenario": null,
           "expectedCapture": "people-residence-allocate-bed--empty",
@@ -3272,6 +3652,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-allocate-bed:error",
           "scenario": null,
           "expectedCapture": "people-residence-allocate-bed--error",
@@ -3279,6 +3660,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "people-residence-allocate-bed:done",
           "scenario": null,
           "expectedCapture": "people-residence-allocate-bed--done",
@@ -3286,6 +3668,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-allocate-bed:offline",
           "scenario": null,
           "expectedCapture": "people-residence-allocate-bed--offline",
@@ -3304,6 +3687,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:default",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--default",
@@ -3311,6 +3695,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:offline",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--offline",
@@ -3318,6 +3703,7 @@
         },
         {
           "state": "missing",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:missing",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--missing",
@@ -3325,6 +3711,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:done",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--done",
@@ -3332,6 +3719,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:empty",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--empty",
@@ -3339,6 +3727,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:loading",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--loading",
@@ -3346,6 +3735,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:error",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--error",
@@ -3353,6 +3743,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-residence-warden-roll-call:big",
           "scenario": null,
           "expectedCapture": "people-residence-warden-roll-call--big",
@@ -3371,6 +3762,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-out-passes:default",
           "scenario": null,
           "expectedCapture": "people-residence-out-passes--default",
@@ -3378,6 +3770,7 @@
         },
         {
           "state": "deciding",
+          "built": false,
           "expectedScenario": "people-residence-out-passes:deciding",
           "scenario": null,
           "expectedCapture": "people-residence-out-passes--deciding",
@@ -3385,6 +3778,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-out-passes:empty",
           "scenario": null,
           "expectedCapture": "people-residence-out-passes--empty",
@@ -3392,6 +3786,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-out-passes:loading",
           "scenario": null,
           "expectedCapture": "people-residence-out-passes--loading",
@@ -3399,6 +3794,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-out-passes:error",
           "scenario": null,
           "expectedCapture": "people-residence-out-passes--error",
@@ -3406,6 +3802,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-out-passes:offline",
           "scenario": null,
           "expectedCapture": "people-residence-out-passes--offline",
@@ -3418,12 +3815,13 @@
       "area": "people",
       "title": "Where is my child (parent)",
       "task": "P17a",
-      "route": null,
+      "route": "/parent-portal/care",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:default",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--default",
@@ -3431,6 +3829,7 @@
         },
         {
           "state": "today-only",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:today-only",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--today-only",
@@ -3438,6 +3837,7 @@
         },
         {
           "state": "collected",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:collected",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--collected",
@@ -3445,6 +3845,7 @@
         },
         {
           "state": "two-children",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:two-children",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--two-children",
@@ -3452,6 +3853,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:offline",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--offline",
@@ -3459,6 +3861,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:loading",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--loading",
@@ -3466,6 +3869,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:error",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--error",
@@ -3473,6 +3877,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-parent-care:empty",
           "scenario": null,
           "expectedCapture": "people-residence-parent-care--empty",
@@ -3491,6 +3896,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:default",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--default",
@@ -3498,6 +3904,7 @@
         },
         {
           "state": "handover",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:handover",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--handover",
@@ -3505,6 +3912,7 @@
         },
         {
           "state": "not-listed",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:not-listed",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--not-listed",
@@ -3512,6 +3920,7 @@
         },
         {
           "state": "late",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:late",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--late",
@@ -3519,6 +3928,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:offline",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--offline",
@@ -3526,6 +3936,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:loading",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--loading",
@@ -3533,6 +3944,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:error",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--error",
@@ -3540,6 +3952,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-caretaker-pickup:empty",
           "scenario": null,
           "expectedCapture": "people-residence-caretaker-pickup--empty",
@@ -3558,6 +3971,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-care-week:default",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--default",
@@ -3565,6 +3979,7 @@
         },
         {
           "state": "thursday",
+          "built": false,
           "expectedScenario": "people-residence-care-week:thursday",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--thursday",
@@ -3572,6 +3987,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-residence-care-week:big",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--big",
@@ -3579,6 +3995,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-care-week:empty",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--empty",
@@ -3586,6 +4003,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-care-week:offline",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--offline",
@@ -3593,6 +4011,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-care-week:loading",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--loading",
@@ -3600,6 +4019,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-care-week:error",
           "scenario": null,
           "expectedCapture": "people-residence-care-week--error",
@@ -3612,12 +4032,13 @@
       "area": "people",
       "title": "My room (student)",
       "task": "P17d",
-      "route": null,
+      "route": "/student-portal/room",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-student-room:default",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--default",
@@ -3625,6 +4046,7 @@
         },
         {
           "state": "new-mate",
+          "built": false,
           "expectedScenario": "people-residence-student-room:new-mate",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--new-mate",
@@ -3632,6 +4054,7 @@
         },
         {
           "state": "asked",
+          "built": false,
           "expectedScenario": "people-residence-student-room:asked",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--asked",
@@ -3639,6 +4062,7 @@
         },
         {
           "state": "sick-bay",
+          "built": false,
           "expectedScenario": "people-residence-student-room:sick-bay",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--sick-bay",
@@ -3646,6 +4070,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-student-room:offline",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--offline",
@@ -3653,6 +4078,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-student-room:loading",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--loading",
@@ -3660,6 +4086,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-student-room:error",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--error",
@@ -3667,6 +4094,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-student-room:empty",
           "scenario": null,
           "expectedCapture": "people-residence-student-room--empty",
@@ -3685,6 +4113,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-sick-bay:default",
           "scenario": null,
           "expectedCapture": "people-residence-sick-bay--default",
@@ -3692,6 +4121,7 @@
         },
         {
           "state": "dose-due",
+          "built": false,
           "expectedScenario": "people-residence-sick-bay:dose-due",
           "scenario": null,
           "expectedCapture": "people-residence-sick-bay--dose-due",
@@ -3699,6 +4129,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-sick-bay:empty",
           "scenario": null,
           "expectedCapture": "people-residence-sick-bay--empty",
@@ -3706,6 +4137,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-sick-bay:offline",
           "scenario": null,
           "expectedCapture": "people-residence-sick-bay--offline",
@@ -3713,6 +4145,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-sick-bay:loading",
           "scenario": null,
           "expectedCapture": "people-residence-sick-bay--loading",
@@ -3720,6 +4153,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-sick-bay:error",
           "scenario": null,
           "expectedCapture": "people-residence-sick-bay--error",
@@ -3738,6 +4172,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-incidents:default",
           "scenario": null,
           "expectedCapture": "people-residence-incidents--default",
@@ -3745,6 +4180,7 @@
         },
         {
           "state": "new",
+          "built": false,
           "expectedScenario": "people-residence-incidents:new",
           "scenario": null,
           "expectedCapture": "people-residence-incidents--new",
@@ -3752,6 +4188,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-incidents:empty",
           "scenario": null,
           "expectedCapture": "people-residence-incidents--empty",
@@ -3759,6 +4196,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-incidents:offline",
           "scenario": null,
           "expectedCapture": "people-residence-incidents--offline",
@@ -3766,6 +4204,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-incidents:loading",
           "scenario": null,
           "expectedCapture": "people-residence-incidents--loading",
@@ -3773,6 +4212,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-incidents:error",
           "scenario": null,
           "expectedCapture": "people-residence-incidents--error",
@@ -3791,6 +4231,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-residence-visitors:default",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--default",
@@ -3798,6 +4239,7 @@
         },
         {
           "state": "visiting",
+          "built": false,
           "expectedScenario": "people-residence-visitors:visiting",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--visiting",
@@ -3805,6 +4247,7 @@
         },
         {
           "state": "not-allowed",
+          "built": false,
           "expectedScenario": "people-residence-visitors:not-allowed",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--not-allowed",
@@ -3812,6 +4255,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-residence-visitors:empty",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--empty",
@@ -3819,6 +4263,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-residence-visitors:offline",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--offline",
@@ -3826,6 +4271,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-residence-visitors:loading",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--loading",
@@ -3833,6 +4279,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-residence-visitors:error",
           "scenario": null,
           "expectedCapture": "people-residence-visitors--error",
@@ -3851,6 +4298,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:default",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--default",
@@ -3858,6 +4306,7 @@
         },
         {
           "state": "missing",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:missing",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--missing",
@@ -3865,6 +4314,7 @@
         },
         {
           "state": "afternoon",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:afternoon",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--afternoon",
@@ -3872,6 +4322,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:big",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--big",
@@ -3879,6 +4330,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:empty",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--empty",
@@ -3886,6 +4338,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:offline",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--offline",
@@ -3893,6 +4346,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:loading",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--loading",
@@ -3900,6 +4354,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-transport-overview:error",
           "scenario": null,
           "expectedCapture": "people-transport-transport-overview--error",
@@ -3918,6 +4373,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:default",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--default",
@@ -3925,6 +4381,7 @@
         },
         {
           "state": "afternoon",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:afternoon",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--afternoon",
@@ -3932,6 +4389,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:big",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--big",
@@ -3939,6 +4397,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:empty",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--empty",
@@ -3946,6 +4405,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:offline",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--offline",
@@ -3953,6 +4413,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:loading",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--loading",
@@ -3960,6 +4421,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-route-detail:error",
           "scenario": null,
           "expectedCapture": "people-transport-route-detail--error",
@@ -3978,6 +4440,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-add-route:default",
           "scenario": null,
           "expectedCapture": "people-transport-add-route--default",
@@ -3985,6 +4448,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-transport-add-route:empty",
           "scenario": null,
           "expectedCapture": "people-transport-add-route--empty",
@@ -3992,6 +4456,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-add-route:error",
           "scenario": null,
           "expectedCapture": "people-transport-add-route--error",
@@ -3999,6 +4464,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "people-transport-add-route:done",
           "scenario": null,
           "expectedCapture": "people-transport-add-route--done",
@@ -4006,6 +4472,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-add-route:offline",
           "scenario": null,
           "expectedCapture": "people-transport-add-route--offline",
@@ -4024,6 +4491,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:default",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--default",
@@ -4031,6 +4499,7 @@
         },
         {
           "state": "drop",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:drop",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--drop",
@@ -4038,6 +4507,7 @@
         },
         {
           "state": "no-one",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:no-one",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--no-one",
@@ -4045,6 +4515,7 @@
         },
         {
           "state": "end",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:end",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--end",
@@ -4052,6 +4523,7 @@
         },
         {
           "state": "wrong",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:wrong",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--wrong",
@@ -4059,6 +4531,7 @@
         },
         {
           "state": "before",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:before",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--before",
@@ -4066,6 +4539,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:offline",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--offline",
@@ -4073,6 +4547,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:loading",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--loading",
@@ -4080,6 +4555,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-helper-trip:error",
           "scenario": null,
           "expectedCapture": "people-transport-helper-trip--error",
@@ -4098,6 +4574,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:default",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--default",
@@ -4105,6 +4582,7 @@
         },
         {
           "state": "stopped",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:stopped",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--stopped",
@@ -4112,6 +4590,7 @@
         },
         {
           "state": "delay",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:delay",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--delay",
@@ -4119,6 +4598,7 @@
         },
         {
           "state": "stand-in",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:stand-in",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--stand-in",
@@ -4126,6 +4606,7 @@
         },
         {
           "state": "before",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:before",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--before",
@@ -4133,6 +4614,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:offline",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--offline",
@@ -4140,6 +4622,7 @@
         },
         {
           "state": "done",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:done",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--done",
@@ -4147,6 +4630,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:loading",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--loading",
@@ -4154,6 +4638,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-driver-trip:error",
           "scenario": null,
           "expectedCapture": "people-transport-driver-trip--error",
@@ -4166,12 +4651,13 @@
       "area": "people",
       "title": "My child's bus (parent)",
       "task": "P21",
-      "route": null,
+      "route": "/parent-portal/bus",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:default",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--default",
@@ -4179,6 +4665,7 @@
         },
         {
           "state": "on-board",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:on-board",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--on-board",
@@ -4186,6 +4673,7 @@
         },
         {
           "state": "late",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:late",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--late",
@@ -4193,6 +4681,7 @@
         },
         {
           "state": "afternoon",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:afternoon",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--afternoon",
@@ -4200,6 +4689,7 @@
         },
         {
           "state": "not-riding",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:not-riding",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--not-riding",
@@ -4207,6 +4697,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:error",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--error",
@@ -4214,6 +4705,7 @@
         },
         {
           "state": "no-bus",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:no-bus",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--no-bus",
@@ -4221,6 +4713,7 @@
         },
         {
           "state": "two-children",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:two-children",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--two-children",
@@ -4228,6 +4721,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:offline",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--offline",
@@ -4235,6 +4729,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-parent-bus:loading",
           "scenario": null,
           "expectedCapture": "people-transport-parent-bus--loading",
@@ -4247,12 +4742,13 @@
       "area": "people",
       "title": "Someone else collects (parent)",
       "task": "P21a",
-      "route": null,
+      "route": "/parent-portal/bus/someone-else",
       "mapStatus": "not built yet",
       "status": "not built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:default",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--default",
@@ -4260,6 +4756,7 @@
         },
         {
           "state": "new-person",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:new-person",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--new-person",
@@ -4267,6 +4764,7 @@
         },
         {
           "state": "friend",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:friend",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--friend",
@@ -4274,6 +4772,7 @@
         },
         {
           "state": "sent",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:sent",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--sent",
@@ -4281,6 +4780,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:offline",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--offline",
@@ -4288,6 +4788,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:loading",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--loading",
@@ -4295,6 +4796,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-someone-else:error",
           "scenario": null,
           "expectedCapture": "people-transport-someone-else--error",
@@ -4313,6 +4815,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:default",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--default",
@@ -4320,6 +4823,7 @@
         },
         {
           "state": "wrong-bus",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:wrong-bus",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--wrong-bus",
@@ -4327,6 +4831,7 @@
         },
         {
           "state": "all-on",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:all-on",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--all-on",
@@ -4334,6 +4839,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:empty",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--empty",
@@ -4341,6 +4847,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:offline",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--offline",
@@ -4348,6 +4855,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:loading",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--loading",
@@ -4355,6 +4863,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-gate-boarding:error",
           "scenario": null,
           "expectedCapture": "people-transport-gate-boarding--error",
@@ -4373,6 +4882,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:default",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--default",
@@ -4380,6 +4890,7 @@
         },
         {
           "state": "upload",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:upload",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--upload",
@@ -4387,6 +4898,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:big",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--big",
@@ -4394,6 +4906,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:empty",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--empty",
@@ -4401,6 +4914,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:offline",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--offline",
@@ -4408,6 +4922,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:loading",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--loading",
@@ -4415,6 +4930,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-vehicles:error",
           "scenario": null,
           "expectedCapture": "people-transport-vehicles--error",
@@ -4433,6 +4949,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-go-home:default",
           "scenario": null,
           "expectedCapture": "people-transport-go-home--default",
@@ -4440,6 +4957,7 @@
         },
         {
           "state": "released",
+          "built": false,
           "expectedScenario": "people-transport-go-home:released",
           "scenario": null,
           "expectedCapture": "people-transport-go-home--released",
@@ -4447,6 +4965,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "people-transport-go-home:empty",
           "scenario": null,
           "expectedCapture": "people-transport-go-home--empty",
@@ -4454,6 +4973,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-go-home:offline",
           "scenario": null,
           "expectedCapture": "people-transport-go-home--offline",
@@ -4461,6 +4981,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-go-home:loading",
           "scenario": null,
           "expectedCapture": "people-transport-go-home--loading",
@@ -4468,6 +4989,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-go-home:error",
           "scenario": null,
           "expectedCapture": "people-transport-go-home--error",
@@ -4486,6 +5008,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "people-transport-transport-rules:default",
           "scenario": null,
           "expectedCapture": "people-transport-transport-rules--default",
@@ -4493,6 +5016,7 @@
         },
         {
           "state": "changed",
+          "built": false,
           "expectedScenario": "people-transport-transport-rules:changed",
           "scenario": null,
           "expectedCapture": "people-transport-transport-rules--changed",
@@ -4500,6 +5024,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "people-transport-transport-rules:offline",
           "scenario": null,
           "expectedCapture": "people-transport-transport-rules--offline",
@@ -4507,6 +5032,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "people-transport-transport-rules:loading",
           "scenario": null,
           "expectedCapture": "people-transport-transport-rules--loading",
@@ -4514,6 +5040,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "people-transport-transport-rules:error",
           "scenario": null,
           "expectedCapture": "people-transport-transport-rules--error",
@@ -4532,6 +5059,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-overview-home:default",
           "scenario": "finance-overview-home:default",
           "expectedCapture": "finance-overview-home--default",
@@ -4539,6 +5067,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-overview-home:empty",
           "scenario": "finance-overview-home:empty",
           "expectedCapture": "finance-overview-home--empty",
@@ -4546,6 +5075,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-overview-home:loading",
           "scenario": "finance-overview-home:loading",
           "expectedCapture": "finance-overview-home--loading",
@@ -4553,6 +5083,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-overview-home:error",
           "scenario": "finance-overview-home:error",
           "expectedCapture": "finance-overview-home--error",
@@ -4560,6 +5091,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-overview-home:offline",
           "scenario": "finance-overview-home:offline",
           "expectedCapture": "finance-overview-home--offline",
@@ -4567,6 +5099,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-overview-home:big",
           "scenario": "finance-overview-home:big",
           "expectedCapture": "finance-overview-home--big",
@@ -4585,6 +5118,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:default",
           "scenario": "finance-counter-take-payment:default",
           "expectedCapture": "finance-counter-take-payment--default",
@@ -4592,6 +5126,7 @@
         },
         {
           "state": "student",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:student",
           "scenario": "finance-counter-take-payment:student",
           "expectedCapture": "finance-counter-take-payment--student",
@@ -4599,6 +5134,7 @@
         },
         {
           "state": "paid",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:paid",
           "scenario": "finance-counter-take-payment:paid",
           "expectedCapture": "finance-counter-take-payment--paid",
@@ -4606,6 +5142,7 @@
         },
         {
           "state": "duplicate",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:duplicate",
           "scenario": "finance-counter-take-payment:duplicate",
           "expectedCapture": "finance-counter-take-payment--duplicate",
@@ -4613,6 +5150,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:error",
           "scenario": "finance-counter-take-payment:error",
           "expectedCapture": "finance-counter-take-payment--error",
@@ -4620,6 +5158,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:offline",
           "scenario": "finance-counter-take-payment:offline",
           "expectedCapture": "finance-counter-take-payment--offline",
@@ -4627,6 +5166,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:empty",
           "scenario": "finance-counter-take-payment:empty",
           "expectedCapture": "finance-counter-take-payment--empty",
@@ -4634,6 +5174,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:loading",
           "scenario": "finance-counter-take-payment:loading",
           "expectedCapture": "finance-counter-take-payment--loading",
@@ -4641,6 +5182,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-counter-take-payment:big",
           "scenario": "finance-counter-take-payment:big",
           "expectedCapture": "finance-counter-take-payment--big",
@@ -4659,6 +5201,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:default",
           "scenario": "finance-billing-invoices:default",
           "expectedCapture": "finance-billing-invoices--default",
@@ -4666,6 +5209,7 @@
         },
         {
           "state": "selected",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:selected",
           "scenario": "finance-billing-invoices:selected",
           "expectedCapture": "finance-billing-invoices--selected",
@@ -4673,6 +5217,7 @@
         },
         {
           "state": "bulk",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:bulk",
           "scenario": "finance-billing-invoices:bulk",
           "expectedCapture": "finance-billing-invoices--bulk",
@@ -4680,6 +5225,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:empty",
           "scenario": "finance-billing-invoices:empty",
           "expectedCapture": "finance-billing-invoices--empty",
@@ -4687,6 +5233,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:loading",
           "scenario": "finance-billing-invoices:loading",
           "expectedCapture": "finance-billing-invoices--loading",
@@ -4694,6 +5241,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:error",
           "scenario": "finance-billing-invoices:error",
           "expectedCapture": "finance-billing-invoices--error",
@@ -4701,6 +5249,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:offline",
           "scenario": "finance-billing-invoices:offline",
           "expectedCapture": "finance-billing-invoices--offline",
@@ -4708,6 +5257,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-billing-invoices:big",
           "scenario": "finance-billing-invoices:big",
           "expectedCapture": "finance-billing-invoices--big",
@@ -4726,6 +5276,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-billing-invoice:default",
           "scenario": "finance-billing-invoice:default",
           "expectedCapture": "finance-billing-invoice--default",
@@ -4733,6 +5284,7 @@
         },
         {
           "state": "paid",
+          "built": false,
           "expectedScenario": "finance-billing-invoice:paid",
           "scenario": "finance-billing-invoice:paid",
           "expectedCapture": "finance-billing-invoice--paid",
@@ -4740,6 +5292,7 @@
         },
         {
           "state": "voided",
+          "built": false,
           "expectedScenario": "finance-billing-invoice:voided",
           "scenario": "finance-billing-invoice:voided",
           "expectedCapture": "finance-billing-invoice--voided",
@@ -4747,6 +5300,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-billing-invoice:loading",
           "scenario": "finance-billing-invoice:loading",
           "expectedCapture": "finance-billing-invoice--loading",
@@ -4754,6 +5308,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-billing-invoice:error",
           "scenario": "finance-billing-invoice:error",
           "expectedCapture": "finance-billing-invoice--error",
@@ -4761,6 +5316,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-billing-invoice:offline",
           "scenario": "finance-billing-invoice:offline",
           "expectedCapture": "finance-billing-invoice--offline",
@@ -4779,6 +5335,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:default",
           "scenario": "finance-billing-bill-students:default",
           "expectedCapture": "finance-billing-bill-students--default",
@@ -4786,6 +5343,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:empty",
           "scenario": "finance-billing-bill-students:empty",
           "expectedCapture": "finance-billing-bill-students--empty",
@@ -4793,6 +5351,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:error",
           "scenario": "finance-billing-bill-students:error",
           "expectedCapture": "finance-billing-bill-students--error",
@@ -4800,6 +5359,7 @@
         },
         {
           "state": "issuing",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:issuing",
           "scenario": "finance-billing-bill-students:issuing",
           "expectedCapture": "finance-billing-bill-students--issuing",
@@ -4807,6 +5367,7 @@
         },
         {
           "state": "issued",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:issued",
           "scenario": "finance-billing-bill-students:issued",
           "expectedCapture": "finance-billing-bill-students--issued",
@@ -4814,6 +5375,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:loading",
           "scenario": "finance-billing-bill-students:loading",
           "expectedCapture": "finance-billing-bill-students--loading",
@@ -4821,6 +5383,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:offline",
           "scenario": "finance-billing-bill-students:offline",
           "expectedCapture": "finance-billing-bill-students--offline",
@@ -4828,6 +5391,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-billing-bill-students:big",
           "scenario": "finance-billing-bill-students:big",
           "expectedCapture": "finance-billing-bill-students--big",
@@ -4842,10 +5406,11 @@
       "task": "F-4b",
       "route": "/finance/payments",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-payments-payments:default",
           "scenario": "finance-payments-payments:default",
           "expectedCapture": "finance-payments-payments--default",
@@ -4853,6 +5418,7 @@
         },
         {
           "state": "selected",
+          "built": false,
           "expectedScenario": "finance-payments-payments:selected",
           "scenario": "finance-payments-payments:selected",
           "expectedCapture": "finance-payments-payments--selected",
@@ -4860,13 +5426,15 @@
         },
         {
           "state": "empty",
+          "built": true,
           "expectedScenario": "finance-payments-payments:empty",
           "scenario": "finance-payments-payments:empty",
           "expectedCapture": "finance-payments-payments--empty",
-          "capture": null
+          "capture": "finance-payments-payments--empty"
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-payments-payments:loading",
           "scenario": "finance-payments-payments:loading",
           "expectedCapture": "finance-payments-payments--loading",
@@ -4874,6 +5442,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-payments-payments:error",
           "scenario": "finance-payments-payments:error",
           "expectedCapture": "finance-payments-payments--error",
@@ -4881,6 +5450,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-payments-payments:offline",
           "scenario": "finance-payments-payments:offline",
           "expectedCapture": "finance-payments-payments--offline",
@@ -4888,6 +5458,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-payments-payments:big",
           "scenario": "finance-payments-payments:big",
           "expectedCapture": "finance-payments-payments--big",
@@ -4906,6 +5477,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-payments-receipt:default",
           "scenario": "finance-payments-receipt:default",
           "expectedCapture": "finance-payments-receipt--default",
@@ -4913,6 +5485,7 @@
         },
         {
           "state": "refunded",
+          "built": false,
           "expectedScenario": "finance-payments-receipt:refunded",
           "scenario": "finance-payments-receipt:refunded",
           "expectedCapture": "finance-payments-receipt--refunded",
@@ -4920,6 +5493,7 @@
         },
         {
           "state": "voided",
+          "built": false,
           "expectedScenario": "finance-payments-receipt:voided",
           "scenario": "finance-payments-receipt:voided",
           "expectedCapture": "finance-payments-receipt--voided",
@@ -4927,6 +5501,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-payments-receipt:loading",
           "scenario": "finance-payments-receipt:loading",
           "expectedCapture": "finance-payments-receipt--loading",
@@ -4934,6 +5509,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-payments-receipt:error",
           "scenario": "finance-payments-receipt:error",
           "expectedCapture": "finance-payments-receipt--error",
@@ -4941,6 +5517,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-payments-receipt:offline",
           "scenario": "finance-payments-receipt:offline",
           "expectedCapture": "finance-payments-receipt--offline",
@@ -4959,6 +5536,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-payments-refund:default",
           "scenario": "finance-payments-refund:default",
           "expectedCapture": "finance-payments-refund--default",
@@ -4966,6 +5544,7 @@
         },
         {
           "state": "confirm",
+          "built": false,
           "expectedScenario": "finance-payments-refund:confirm",
           "scenario": "finance-payments-refund:confirm",
           "expectedCapture": "finance-payments-refund--confirm",
@@ -4973,6 +5552,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-payments-refund:error",
           "scenario": "finance-payments-refund:error",
           "expectedCapture": "finance-payments-refund--error",
@@ -4980,6 +5560,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-payments-refund:offline",
           "scenario": "finance-payments-refund:offline",
           "expectedCapture": "finance-payments-refund--offline",
@@ -4987,6 +5568,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-payments-refund:loading",
           "scenario": "finance-payments-refund:loading",
           "expectedCapture": "finance-payments-refund--loading",
@@ -5005,6 +5587,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:default",
           "scenario": "finance-accounts-accounts:default",
           "expectedCapture": "finance-accounts-accounts--default",
@@ -5012,6 +5595,7 @@
         },
         {
           "state": "selected",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:selected",
           "scenario": "finance-accounts-accounts:selected",
           "expectedCapture": "finance-accounts-accounts--selected",
@@ -5019,6 +5603,7 @@
         },
         {
           "state": "bulk",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:bulk",
           "scenario": "finance-accounts-accounts:bulk",
           "expectedCapture": "finance-accounts-accounts--bulk",
@@ -5026,6 +5611,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:empty",
           "scenario": "finance-accounts-accounts:empty",
           "expectedCapture": "finance-accounts-accounts--empty",
@@ -5033,6 +5619,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:loading",
           "scenario": "finance-accounts-accounts:loading",
           "expectedCapture": "finance-accounts-accounts--loading",
@@ -5040,6 +5627,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:error",
           "scenario": "finance-accounts-accounts:error",
           "expectedCapture": "finance-accounts-accounts--error",
@@ -5047,6 +5635,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:offline",
           "scenario": "finance-accounts-accounts:offline",
           "expectedCapture": "finance-accounts-accounts--offline",
@@ -5054,6 +5643,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-accounts-accounts:big",
           "scenario": "finance-accounts-accounts:big",
           "expectedCapture": "finance-accounts-accounts--big",
@@ -5072,6 +5662,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:default",
           "scenario": "finance-accounts-statement:default",
           "expectedCapture": "finance-accounts-statement--default",
@@ -5079,6 +5670,7 @@
         },
         {
           "state": "waiting",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:waiting",
           "scenario": "finance-accounts-statement:waiting",
           "expectedCapture": "finance-accounts-statement--waiting",
@@ -5086,6 +5678,7 @@
         },
         {
           "state": "plan",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:plan",
           "scenario": "finance-accounts-statement:plan",
           "expectedCapture": "finance-accounts-statement--plan",
@@ -5093,6 +5686,7 @@
         },
         {
           "state": "credit",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:credit",
           "scenario": "finance-accounts-statement:credit",
           "expectedCapture": "finance-accounts-statement--credit",
@@ -5100,6 +5694,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:empty",
           "scenario": "finance-accounts-statement:empty",
           "expectedCapture": "finance-accounts-statement--empty",
@@ -5107,6 +5702,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:loading",
           "scenario": "finance-accounts-statement:loading",
           "expectedCapture": "finance-accounts-statement--loading",
@@ -5114,6 +5710,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:error",
           "scenario": "finance-accounts-statement:error",
           "expectedCapture": "finance-accounts-statement--error",
@@ -5121,6 +5718,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-accounts-statement:offline",
           "scenario": "finance-accounts-statement:offline",
           "expectedCapture": "finance-accounts-statement--offline",
@@ -5139,6 +5737,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-accounts-payment-plan:default",
           "scenario": "finance-accounts-payment-plan:default",
           "expectedCapture": "finance-accounts-payment-plan--default",
@@ -5146,6 +5745,7 @@
         },
         {
           "state": "approval",
+          "built": false,
           "expectedScenario": "finance-accounts-payment-plan:approval",
           "scenario": "finance-accounts-payment-plan:approval",
           "expectedCapture": "finance-accounts-payment-plan--approval",
@@ -5153,6 +5753,7 @@
         },
         {
           "state": "agreed",
+          "built": false,
           "expectedScenario": "finance-accounts-payment-plan:agreed",
           "scenario": "finance-accounts-payment-plan:agreed",
           "expectedCapture": "finance-accounts-payment-plan--agreed",
@@ -5160,6 +5761,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-accounts-payment-plan:error",
           "scenario": "finance-accounts-payment-plan:error",
           "expectedCapture": "finance-accounts-payment-plan--error",
@@ -5167,6 +5769,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-accounts-payment-plan:offline",
           "scenario": "finance-accounts-payment-plan:offline",
           "expectedCapture": "finance-accounts-payment-plan--offline",
@@ -5174,6 +5777,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-accounts-payment-plan:loading",
           "scenario": "finance-accounts-payment-plan:loading",
           "expectedCapture": "finance-accounts-payment-plan--loading",
@@ -5192,6 +5796,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-accounts-credit-note:default",
           "scenario": "finance-accounts-credit-note:default",
           "expectedCapture": "finance-accounts-credit-note--default",
@@ -5199,6 +5804,7 @@
         },
         {
           "state": "confirm",
+          "built": false,
           "expectedScenario": "finance-accounts-credit-note:confirm",
           "scenario": "finance-accounts-credit-note:confirm",
           "expectedCapture": "finance-accounts-credit-note--confirm",
@@ -5206,6 +5812,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-accounts-credit-note:error",
           "scenario": "finance-accounts-credit-note:error",
           "expectedCapture": "finance-accounts-credit-note--error",
@@ -5213,6 +5820,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-accounts-credit-note:offline",
           "scenario": "finance-accounts-credit-note:offline",
           "expectedCapture": "finance-accounts-credit-note--offline",
@@ -5231,6 +5839,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-setup-fees:default",
           "scenario": "finance-setup-fees:default",
           "expectedCapture": "finance-setup-fees--default",
@@ -5238,6 +5847,7 @@
         },
         {
           "state": "discounts",
+          "built": false,
           "expectedScenario": "finance-setup-fees:discounts",
           "scenario": "finance-setup-fees:discounts",
           "expectedCapture": "finance-setup-fees--discounts",
@@ -5245,6 +5855,7 @@
         },
         {
           "state": "methods",
+          "built": false,
           "expectedScenario": "finance-setup-fees:methods",
           "scenario": "finance-setup-fees:methods",
           "expectedCapture": "finance-setup-fees--methods",
@@ -5252,6 +5863,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-setup-fees:empty",
           "scenario": "finance-setup-fees:empty",
           "expectedCapture": "finance-setup-fees--empty",
@@ -5259,6 +5871,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-setup-fees:loading",
           "scenario": "finance-setup-fees:loading",
           "expectedCapture": "finance-setup-fees--loading",
@@ -5266,6 +5879,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-setup-fees:error",
           "scenario": "finance-setup-fees:error",
           "expectedCapture": "finance-setup-fees--error",
@@ -5273,6 +5887,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-setup-fees:offline",
           "scenario": "finance-setup-fees:offline",
           "expectedCapture": "finance-setup-fees--offline",
@@ -5291,6 +5906,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-reports-collections:default",
           "scenario": "finance-reports-collections:default",
           "expectedCapture": "finance-reports-collections--default",
@@ -5298,6 +5914,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-reports-collections:loading",
           "scenario": "finance-reports-collections:loading",
           "expectedCapture": "finance-reports-collections--loading",
@@ -5305,6 +5922,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-reports-collections:empty",
           "scenario": "finance-reports-collections:empty",
           "expectedCapture": "finance-reports-collections--empty",
@@ -5312,6 +5930,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-reports-collections:error",
           "scenario": "finance-reports-collections:error",
           "expectedCapture": "finance-reports-collections--error",
@@ -5319,6 +5938,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-reports-collections:offline",
           "scenario": "finance-reports-collections:offline",
           "expectedCapture": "finance-reports-collections--offline",
@@ -5326,6 +5946,7 @@
         },
         {
           "state": "big",
+          "built": false,
           "expectedScenario": "finance-reports-collections:big",
           "scenario": "finance-reports-collections:big",
           "expectedCapture": "finance-reports-collections--big",
@@ -5344,6 +5965,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-parent-fees:default",
           "scenario": "finance-parent-fees:default",
           "expectedCapture": "finance-parent-fees--default",
@@ -5351,6 +5973,7 @@
         },
         {
           "state": "paid",
+          "built": false,
           "expectedScenario": "finance-parent-fees:paid",
           "scenario": "finance-parent-fees:paid",
           "expectedCapture": "finance-parent-fees--paid",
@@ -5358,6 +5981,7 @@
         },
         {
           "state": "empty",
+          "built": false,
           "expectedScenario": "finance-parent-fees:empty",
           "scenario": "finance-parent-fees:empty",
           "expectedCapture": "finance-parent-fees--empty",
@@ -5365,6 +5989,7 @@
         },
         {
           "state": "loading",
+          "built": false,
           "expectedScenario": "finance-parent-fees:loading",
           "scenario": "finance-parent-fees:loading",
           "expectedCapture": "finance-parent-fees--loading",
@@ -5372,6 +5997,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-parent-fees:error",
           "scenario": "finance-parent-fees:error",
           "expectedCapture": "finance-parent-fees--error",
@@ -5379,6 +6005,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-parent-fees:offline",
           "scenario": "finance-parent-fees:offline",
           "expectedCapture": "finance-parent-fees--offline",
@@ -5397,6 +6024,7 @@
       "states": [
         {
           "state": "default",
+          "built": false,
           "expectedScenario": "finance-parent-pay:default",
           "scenario": "finance-parent-pay:default",
           "expectedCapture": "finance-parent-pay--default",
@@ -5404,6 +6032,7 @@
         },
         {
           "state": "paying",
+          "built": false,
           "expectedScenario": "finance-parent-pay:paying",
           "scenario": "finance-parent-pay:paying",
           "expectedCapture": "finance-parent-pay--paying",
@@ -5411,6 +6040,7 @@
         },
         {
           "state": "checking",
+          "built": false,
           "expectedScenario": "finance-parent-pay:checking",
           "scenario": "finance-parent-pay:checking",
           "expectedCapture": "finance-parent-pay--checking",
@@ -5418,6 +6048,7 @@
         },
         {
           "state": "paid",
+          "built": false,
           "expectedScenario": "finance-parent-pay:paid",
           "scenario": "finance-parent-pay:paid",
           "expectedCapture": "finance-parent-pay--paid",
@@ -5425,6 +6056,7 @@
         },
         {
           "state": "error",
+          "built": false,
           "expectedScenario": "finance-parent-pay:error",
           "scenario": "finance-parent-pay:error",
           "expectedCapture": "finance-parent-pay--error",
@@ -5432,6 +6064,7 @@
         },
         {
           "state": "offline",
+          "built": false,
           "expectedScenario": "finance-parent-pay:offline",
           "scenario": "finance-parent-pay:offline",
           "expectedCapture": "finance-parent-pay--offline",

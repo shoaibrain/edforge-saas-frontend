@@ -6,10 +6,10 @@
  *
  * Level 1 is the role's places: Today, Academics, People and Finance for an
  * organization admin; Today, Academics and People for a principal; Today,
- * Classrooms and Students for a teacher; Today, Payments and Student accounts
- * for an accountant. The rail and the sidebar add Calendar and Settings
- * (the accountant: Settings, after an "Also in Finance" group with Invoices
- * and Fee structures); the dock has the account circle instead.
+ * Classrooms and Students for a teacher; Today, Payments, Invoices and
+ * Accounts for an accountant. The rail and the sidebar add Calendar and
+ * Settings (the accountant's also list Finance's Payment plans and Fee
+ * setup under the places); the dock has the account circle instead.
  *
  * Level 2 is a module's places, for the admin and the principal only. The
  * dock shows its four (`MODULE_PLACES`); the rail and the sidebar show the
@@ -48,6 +48,8 @@ export interface PlaceDef {
   /** Full `nav:` key of the name on the rail and the sidebar, when it is not the dock's ("Student accounts"). */
   wideLabelKey?: string
   href: string
+  /** Other routes the place lights when no place's own href owns them more closely (the kit's sub-places on touch). */
+  owns?: readonly string[]
   icon: LucideIcon
   /** EdForge's own glyph for the place (DK-14), the same in the dock, the rail and the sidebar. */
   glyph?: PlaceGlyphId
@@ -67,6 +69,9 @@ const BILLING_VIEW = { action: 'view', resource: 'billing' } as const
 const BILLING_MANAGE = { action: 'manage', resource: 'billing' } as const
 const STAFF_VIEW = { action: 'view', resource: 'staff' } as const
 const SECTIONS_VIEW = { action: 'view', resource: 'scheduling' } as const
+
+/** Payment plans and credit notes are an account's records (the kit's `parent: 'accounts'`). */
+const ACCOUNTS_OWN = ['/finance/agreements', '/finance/credit-notes'] as const
 
 const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home, glyph: 'today' }
 
@@ -95,7 +100,7 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
     TODAY,
     { id: 'payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, glyph: 'payments', permission: BILLING_VIEW },
     { id: 'invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, glyph: 'invoices', permission: BILLING_VIEW, requiresActiveSchool: true, count: 'invoicesToIssue' },
-    { id: 'accounts', labelKey: 'accounts', wideLabelKey: 'sidebar.student-accounts', href: '/finance/accounts', icon: Coins, glyph: 'accounts', permission: BILLING_VIEW },
+    { id: 'accounts', labelKey: 'accounts', href: '/finance/accounts', owns: ACCOUNTS_OWN, icon: Coins, glyph: 'accounts', permission: BILLING_VIEW },
   ],
 }
 
@@ -149,7 +154,7 @@ export const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
     { id: 'finance:overview', labelKey: 'overview', href: '/finance', icon: LayoutGrid, glyph: 'overview', permission: BILLING_VIEW, sidebarId: 'finance-home' },
     { id: 'finance:payments', labelKey: 'payments', href: '/finance/payments', icon: Receipt, glyph: 'payments', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'payments' },
     { id: 'finance:invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, glyph: 'invoices', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'invoices' },
-    { id: 'finance:accounts', labelKey: 'accounts', href: '/finance/accounts', icon: Coins, glyph: 'accounts', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'student-accounts' },
+    { id: 'finance:accounts', labelKey: 'accounts', href: '/finance/accounts', owns: ACCOUNTS_OWN, icon: Coins, glyph: 'accounts', permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'student-accounts' },
   ],
   people: [
     { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, glyph: 'overview', permission: STAFF_VIEW, sidebarId: 'people-home' },
@@ -212,11 +217,10 @@ const WIDE_EXTRAS: Record<PhonePersona, PlaceDef[]> = {
   accountant: [CALENDAR, SETTINGS],
 }
 
-/** The accountant's "Also in Finance": pages that are not their places but that they open often. */
-const ALSO_IN_FINANCE: PlaceDef[] = [
-  { id: 'agreements', labelKey: 'agreements', wideLabelKey: 'sidebar.agreements', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true },
-  { id: 'fee-structures', labelKey: 'feeStructures', wideLabelKey: 'sidebar.fee-structures', href: '/finance/configuration/fee-structures', icon: CreditCard, permission: BILLING_MANAGE, requiresActiveSchool: true },
-]
+/** Finance's sidebar-only pages (the kit's `more`): Payment plans, and Fee setup for those who set fees. Reports waits for its page. */
+const PAYMENT_PLANS: PlaceDef = { id: 'finance:payment-plans', labelKey: 'paymentPlans', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'agreements' }
+const FEE_SETUP: PlaceDef = { id: 'finance:fee-setup', labelKey: 'feeSetup', href: '/finance/configuration/fee-structures', owns: ['/finance/configuration'], icon: CreditCard, glyph: 'fees', permission: BILLING_MANAGE, requiresActiveSchool: true, sidebarId: 'fee-structures' }
+const FINANCE_MORE: PlaceDef[] = [PAYMENT_PLANS, FEE_SETUP]
 
 function toNavItem(def: PlaceDef, wide: boolean): NavItem {
   return {
@@ -224,6 +228,7 @@ function toNavItem(def: PlaceDef, wide: boolean): NavItem {
     label: def.labelKey,
     labelKey: wide ? def.wideLabelKey ?? `phoneTabs.${def.labelKey}` : undefined,
     href: def.href,
+    owns: def.owns,
     icon: def.icon,
     glyph: def.glyph,
     permission: def.permission,
@@ -236,29 +241,26 @@ const WIDE_GROUPS = new Map<PhonePersona, NavItemGroup[]>()
 
 /**
  * The persona's Level 1 on the rail and the sidebar, as nav groups for the
- * sidebar's own ABAC filter: the places, the accountant's "Also in Finance",
- * then Calendar and Settings below a rule. One stable array per persona,
+ * sidebar's own ABAC filter: the places (the accountant's with Finance's
+ * sidebar-only pages), then Calendar and Settings below a rule. One stable array per persona,
  * since the filter memoizes on it.
  */
 export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
   let groups = WIDE_GROUPS.get(persona)
   if (!groups) {
-    groups = [{ id: 'places', items: LEVEL_1[persona].map((d) => toNavItem(d, true)) }]
-    if (persona === 'accountant') groups.push({ id: 'also-finance', label: 'Also in Finance', items: ALSO_IN_FINANCE.map((d) => toNavItem(d, true)) })
+    // An accountant's places are Finance's own, so Finance's other pages sit under them (the kit's sidebar).
+    const defs = persona === 'accountant' ? [...LEVEL_1[persona], ...FINANCE_MORE] : LEVEL_1[persona]
+    groups = [{ id: 'places', items: defs.map((d) => toNavItem(d, true)) }]
     groups.push({ id: 'more', separated: true, items: WIDE_EXTRAS[persona].map((d) => toNavItem(d, true)) })
     WIDE_GROUPS.set(persona, groups)
   }
   return groups
 }
 
-/** Finance's pages the sidebar adds under its four places (the kit's `more`): Fee setup, for those who set fees. */
 const MODULE_MORE: Record<DockModule, PlaceDef[]> = {
   academics: [],
   people: [],
-  finance: [
-    { id: 'finance:payment-plans', labelKey: 'paymentPlans', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'agreements' },
-    { id: 'finance:fee-setup', labelKey: 'feeSetup', href: '/finance/configuration/fee-structures', icon: CreditCard, glyph: 'fees', permission: BILLING_MANAGE, requiresActiveSchool: true, sidebarId: 'fee-structures' },
-  ],
+  finance: FINANCE_MORE,
 }
 
 const MODULE_GROUPS = new Map<DockModule, NavItemGroup[]>()
@@ -295,15 +297,28 @@ export function dockNavGroups(persona: PhonePersona): NavItemGroup[] {
   return groups
 }
 
-/** The longest place href that owns the path; Today owns only /home. */
-export function placeOwning<T extends { id: string; href?: string }>(pathname: string, places: readonly T[]): T | null {
+/**
+ * The place that owns the path: the longest href or `owns` route it sits
+ * under, an href winning a tie; Today owns only /home.
+ */
+export function placeOwning<T extends { id: string; href?: string; owns?: readonly string[] }>(pathname: string, places: readonly T[]): T | null {
   const path = pathname.replace(/\/+$/, '') || '/home'
   if (path === TODAY.href || path.startsWith(`${TODAY.href}/`)) return places.find((p) => p.id === TODAY.id) ?? null
+  const under = (route: string) => path === route || path.startsWith(`${route}/`)
   let best: T | null = null
+  let bestLength = 0
   for (const place of places) {
-    const href = place.href
-    if (!href || href === TODAY.href) continue
-    if ((path === href || path.startsWith(`${href}/`)) && (!best || href.length > best.href!.length)) best = place
+    if (place.href && place.href !== TODAY.href && under(place.href) && place.href.length > bestLength) {
+      best = place
+      bestLength = place.href.length
+    }
+  }
+  for (const place of places) {
+    const own = place.owns?.filter(under).reduce((a, r) => Math.max(a, r.length), 0) ?? 0
+    if (own > bestLength) {
+      best = place
+      bestLength = own
+    }
   }
   return best
 }
