@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
-import { cardSlots, fieldColumns } from '@edforge/ui'
+import { cardSlots } from '@edforge/ui'
 import type { Payment } from '@edforge/types'
 import { paymentColumns, paymentsListSpec } from '../payments-list-spec'
 
@@ -33,10 +33,9 @@ describe('payments ListSpec', () => {
   it('the table shows the five live columns; Quick look keeps the key ones', () => {
     expect(paymentColumns(spec, false).map((f) => f.id)).toEqual(['receipt', 'paidFor', 'applied', 'amount', 'status'])
     expect(paymentColumns(spec, true).map((f) => f.id)).toEqual(['receipt', 'paidFor', 'amount', 'status'])
-    // The kit's columns agree: Amount sorts by `largest`, aligned to the end.
-    const amount = fieldColumns(paymentColumns(spec, false), { layout: 'desktop' }).find((c) => c.id === 'amount')!
-    expect(amount.enableSorting).toBe(true)
-    expect(amount.meta).toMatchObject({ align: 'right' })
+    // Amount sorts by `largest`, aligned to the end.
+    const amount = paymentColumns(spec, false).find((f) => f.id === 'amount')!
+    expect(amount.column).toMatchObject({ align: 'end', sortKey: 'largest' })
   })
 
   it('the phone card is who paid, the F2 line and the amount', () => {
