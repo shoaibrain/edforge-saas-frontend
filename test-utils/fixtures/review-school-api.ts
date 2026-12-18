@@ -390,21 +390,6 @@ export function classPeriods(): ClassPeriodListResponseDto {
   return { items: [], hasMore: false } as ClassPeriodListResponseDto
 }
 
-export function gradingPeriods() {
-  const period = (n: number, name: string, startDate: string, endDate: string, isCurrent: boolean) => ({
-    termId: n === 2 ? termId : `00000003-0000-4000-8000-00000000000${n}`,
-    academicYearId,
-    schoolId,
-    name,
-    sequence: n,
-    startDate,
-    endDate,
-    isCurrent,
-    isActive: true,
-  })
-  return [period(1, 'First term', '2026-04-14', '2026-08-31', false), period(2, 'Second term', '2026-09-01', '2027-01-14', true), period(3, 'Third term', '2027-01-15', '2027-04-13', false)]
-}
-
 export function movements(school: ReviewSchool) {
   const exits = school.students.filter((s) => s.state === 'left')
   return {
