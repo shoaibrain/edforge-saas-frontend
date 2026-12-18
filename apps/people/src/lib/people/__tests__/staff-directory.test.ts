@@ -101,6 +101,13 @@ describe('leave this year', () => {
       ],
       { from: '2026-04-14', to: '2027-04-13', today: '2026-11-27', schoolDays: [0, 1, 2, 3, 4, 5] },
     )
-    expect(out).toEqual({ taken: 3, byType: [{ type: 'sick', days: 2 }, { type: 'personal', days: 1 }], ahead: 2 })
+    expect(out).toEqual({
+      taken: 3,
+      byType: [
+        { type: 'sick', days: 2, spans: [{ start: '2026-11-02', end: '2026-11-03' }] },
+        { type: 'personal', days: 1, spans: [{ start: '2026-10-01', end: '2026-10-01' }] },
+      ],
+      ahead: 2,
+    })
   })
 })

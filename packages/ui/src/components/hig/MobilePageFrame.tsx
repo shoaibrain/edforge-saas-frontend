@@ -445,7 +445,7 @@ export function MobilePageFrame({
         </div>
       ) : (
         <>
-          <h1 className="sr-only">{title}</h1>
+          {titleDisplay !== 'content' && <h1 className="sr-only">{title}</h1>}
           {!back && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
           {!root && subtitle && <div className="px-4 pt-1 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
         </>

@@ -4,10 +4,10 @@
  * they were last seen on EdForge, their classes and department, the presets
  * that count them and the search that finds them.
  */
-import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
+import type { LeaveRequestResponseDto, StaffEmergencyContact } from '@aibrains/shared-types'
 import type { PresenceSummaryItem } from '@edforge/ui'
 import { isPresenceOnline } from '@edforge/ui'
-import { addIsoDays, schoolDayOf } from '@edforge/date-utils'
+import { addIsoDays, bsOf, schoolDayOf } from '@edforge/date-utils'
 import { cantSignIn } from '@edforge/types'
 import { isTaken, workingDaysOff } from './leave'
 import type { RegisterLine } from './attendance'
@@ -78,7 +78,8 @@ export function departmentsOf(rows: readonly PersonRow[]): Array<{ value: string
 
 export const inDepartment = (row: PersonRow, value: string): boolean => (row.staff.departmentId ?? row.staff.departmentName?.trim()) === value
 
-const classOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
+/** "9 A": a class by its grade and section, else its course. */
+export const classOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
 
 /** "9 A, 10 B": each class once, in the order taught. */
 export function classesOf(row: Pick<PersonRow, 'teaching'>): string[] {
@@ -92,9 +93,13 @@ export function matchesSearch(row: PersonRow, q: string | undefined, job: string
   return [row.name, job, row.staff.title, ...classesOf(row)].some((v) => v?.toLowerCase().includes(text))
 }
 
+/** The emergency contacts the backend keeps with the record (createStaffSchema); the response schema does not list them yet. */
+export const emergencyContactsOf = (staff: object): StaffEmergencyContact[] => (staff as { emergencyContacts?: StaffEmergencyContact[] }).emergencyContacts ?? []
+
 /** A mobile number as leaders see it in a list: "986•• ••• 118". */
 export function maskMobile(phone: string | undefined): string | undefined {
-  const d = phone?.replace(/\D/g, '') ?? ''
+  const all = phone?.replace(/\D/g, '') ?? ''
+  const d = all.length > 10 && all.startsWith('977') ? all.slice(3) : all
   if (d.length < 7) return undefined
   return `${d.slice(0, 3)}•• ••• ${d.slice(-3)}`
 }
@@ -148,22 +153,41 @@ export function lastSeenOf(input: { item?: PresenceSummaryItem; row: Pick<Person
   return { kind: 'notYet' }
 }
 
+/** The year someone joined, in the school's calendar, and the whole years since: "2076 · 7 years". */
+export function hereSince(hired: string, today: string, calendar: string | undefined): { year: number; years: number } {
+  return { year: yearIn(hired, calendar), years: Math.floor((Date.parse(today) - Date.parse(hired)) / (365.25 * 86_400_000)) }
+}
+
+export function yearIn(day: string, calendar: string | undefined): number {
+  return (calendar === 'bikram_sambat' ? bsOf(day.slice(0, 10))?.year : undefined) ?? Number(day.slice(0, 4))
+}
+
+interface LeaveTypeTaken {
+  type: string
+  days: number
+  /** The requests behind the days, earliest first. */
+  spans: Array<{ start: string; end: string }>
+}
+
 /** The leave a person took this school year, by type, and what is approved ahead. Never an allowance: the school keeps no leave policy. */
 export function leaveThisYear(
   leave: readonly LeaveRequestResponseDto[],
   ctx: { from: string; to: string; today: string; schoolDays: readonly number[] },
-): { taken: number; byType: Array<{ type: string; days: number }>; ahead: number } {
-  const byType = new Map<string, number>()
+): { taken: number; byType: LeaveTypeTaken[]; ahead: number } {
+  const byType = new Map<string, LeaveTypeTaken>()
   let taken = 0
   let ahead = 0
-  for (const l of leave) {
+  for (const l of [...leave].sort((a, b) => a.startDate.localeCompare(b.startDate))) {
     if (!isTaken(l.status)) continue
     const past = workingDaysOff(l, ctx.schoolDays, ctx.from, ctx.today)
     if (past > 0) {
       taken += past
-      byType.set(l.leaveType, (byType.get(l.leaveType) ?? 0) + past)
+      const entry = byType.get(l.leaveType) ?? { type: l.leaveType, days: 0, spans: [] }
+      entry.days += past
+      entry.spans.push({ start: l.startDate.slice(0, 10), end: l.endDate.slice(0, 10) })
+      byType.set(l.leaveType, entry)
     }
     ahead += workingDaysOff(l, ctx.schoolDays, addIsoDays(ctx.today, 1), ctx.to)
   }
-  return { taken, byType: [...byType].map(([type, days]) => ({ type, days })).sort((a, b) => b.days - a.days), ahead }
+  return { taken, byType: [...byType.values()].sort((a, b) => b.days - a.days), ahead }
 }
