@@ -9,12 +9,14 @@ import {
   TwoPersonProposeBar,
   TwoPersonRequest,
   TwoPersonRequestBadge,
+  type RequestPersonId,
   type TwoPersonRequestState,
 } from '../TwoPersonRequest'
 
-const kishor = { id: 'u-kishor', firstName: 'Kishor', fullName: 'Kishor KC', role: 'Accountant' as const }
-const gita = { id: 'u-gita', firstName: 'Gita', fullName: 'Gita Adhikari' }
-const bishnu = { id: 'u-bishnu', firstName: 'Bishnu', fullName: 'Bishnu Prasad Gautam', role: 'Principal' as const }
+const asUser = (id: string): RequestPersonId => ({ id, idSpace: 'user' })
+const kishor = { ...asUser('u-kishor'), firstName: 'Kishor', fullName: 'Kishor KC', role: 'Accountant' as const }
+const gita = { ...asUser('u-gita'), firstName: 'Gita', fullName: 'Gita Adhikari' }
+const bishnu = { ...asUser('u-bishnu'), firstName: 'Bishnu', fullName: 'Bishnu Prasad Gautam', role: 'Principal' as const }
 
 const proposed = (viewerActions: TwoPersonRequestState['viewerActions']): TwoPersonRequestState => ({
   status: 'proposed',
@@ -34,7 +36,7 @@ afterEach(async () => {
 describe('TwoPersonRequest, for the decider', () => {
   it('shows the proposal and names both choices', () => {
     render(
-      <TwoPersonRequest request={proposed(['approve', 'decline'])} viewerId="u-gita" approveLabel="Approve NPR 350 off" decisionSummary="Aarav’s balance drops to NPR 5,950.">
+      <TwoPersonRequest request={proposed(['approve', 'decline'])} viewer={asUser('u-gita')} approveLabel="Approve NPR 350 off" decisionSummary="Aarav’s balance drops to NPR 5,950.">
         <p>Credit note CN-0019</p>
       </TwoPersonRequest>,
     )
@@ -47,7 +49,7 @@ describe('TwoPersonRequest, for the decider', () => {
 
   it('approves through the consumer, which asks the server', async () => {
     const onApprove = vi.fn()
-    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewerId="u-gita" approveLabel="Approve 2 days" onApprove={onApprove} />)
+    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewer={asUser('u-gita')} approveLabel="Approve 2 days" onApprove={onApprove} />)
     await userEvent.click(screen.getByRole('button', { name: 'Approve 2 days' }))
     expect(onApprove).toHaveBeenCalledOnce()
   })
@@ -55,7 +57,7 @@ describe('TwoPersonRequest, for the decider', () => {
   it('turns down only with a reason, and the keyboard can take it there and back', async () => {
     const user = userEvent.setup()
     const onDecline = vi.fn()
-    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewerId="u-gita" approveLabel="Approve" onDecline={onDecline} />)
+    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewer={asUser('u-gita')} approveLabel="Approve" onDecline={onDecline} />)
     screen.getByRole('button', { name: 'Turn down' }).focus()
     await user.keyboard('{Enter}')
     const reason = await screen.findByRole('textbox', { name: 'Why turn it down' })
@@ -74,27 +76,27 @@ describe('TwoPersonRequest, for the decider', () => {
   })
 
   it('marks the pending action busy and holds the others', () => {
-    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewerId="u-gita" approveLabel="Approve" pending="approve" />)
+    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewer={asUser('u-gita')} approveLabel="Approve" pending="approve" />)
     expect(screen.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByRole('button', { name: 'Turn down' })).toBeDisabled()
   })
 
   it('says what went wrong, as an alert', () => {
-    render(<TwoPersonRequest request={proposed(['approve'])} viewerId="u-gita" approveLabel="Approve" error="Couldn’t approve just now. Nothing changed." />)
+    render(<TwoPersonRequest request={proposed(['approve'])} viewer={asUser('u-gita')} approveLabel="Approve" error="Couldn’t approve just now. Nothing changed." />)
     expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t approve just now. Nothing changed.')
   })
 })
 
 describe('TwoPersonRequest, waiting', () => {
   it('names the full name it waits for and offers nothing the server did not allow', () => {
-    render(<TwoPersonRequest request={proposed([])} viewerId="u-anjali" approveLabel="Approve" />)
+    render(<TwoPersonRequest request={proposed([])} viewer={asUser('u-anjali')} approveLabel="Approve" />)
     expect(screen.getByRole('group', { name: 'Decision' })).toHaveTextContent('Waiting for Gita Adhikari to decide.')
     expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('lets the proposer withdraw when the server says so', async () => {
     const onWithdraw = vi.fn()
-    render(<TwoPersonRequest request={proposed(['withdraw'])} viewerId="u-kishor" approveLabel="Approve" onWithdraw={onWithdraw} />)
+    render(<TwoPersonRequest request={proposed(['withdraw'])} viewer={asUser('u-kishor')} approveLabel="Approve" onWithdraw={onWithdraw} />)
     await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }))
     expect(onWithdraw).toHaveBeenCalledOnce()
   })
@@ -152,7 +154,7 @@ describe('TwoPersonRequest, decided', () => {
       { ...proposed([]), status: 'approved' as const, decidedBy: gita, decidedAt: '2026-12-18T05:40:00Z' },
     ]) {
       for (const layout of ['panel', 'inline'] as const) {
-        const { container, unmount } = render(<TwoPersonRequest request={request} viewerId="u-gita" layout={layout} approveLabel="Approve" />)
+        const { container, unmount } = render(<TwoPersonRequest request={request} viewer={asUser('u-gita')} layout={layout} approveLabel="Approve" />)
         expect(await axeViolations(container)).toEqual([])
         unmount()
       }
@@ -188,7 +190,7 @@ describe('TwoPersonRequest, who the waiting line names', () => {
   })
 
   it('takes the flow’s own waiting line', () => {
-    render(<TwoPersonRequest request={proposed(['withdraw'])} viewerId="u-kishor" approveLabel="Approve" waitingSummary="You proposed it today at 10:12 AM." />)
+    render(<TwoPersonRequest request={proposed(['withdraw'])} viewer={asUser('u-kishor')} approveLabel="Approve" waitingSummary="You proposed it today at 10:12 AM." />)
     expect(screen.getByRole('group', { name: 'Decision' })).toHaveTextContent('You proposed it today at 10:12 AM.')
     expect(screen.queryByText(/Waiting for/)).toBeNull()
   })
@@ -200,7 +202,7 @@ describe('TwoPersonRequest, per-flow words and buttons', () => {
     render(
       <TwoPersonRequest
         request={proposed(['approve', 'decline'])}
-        viewerId="u-gita"
+        viewer={asUser('u-gita')}
         layout="inline"
         approveLabel="Approve NPR 350 off"
         declineLabel="Decline"
@@ -222,7 +224,7 @@ describe('TwoPersonRequest, per-flow words and buttons', () => {
   })
 
   it('draws People’s decide-leave: gray Turn down, then the wider approve', () => {
-    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewerId="u-gita" approveLabel="Approve 2 days" />)
+    render(<TwoPersonRequest request={proposed(['approve', 'decline'])} viewer={asUser('u-gita')} approveLabel="Approve 2 days" />)
     const [first, second] = screen.getAllByRole('button')
     expect(first).toHaveAccessibleName('Turn down')
     expect(first.className).toContain('bg-background-tertiary')
@@ -231,7 +233,7 @@ describe('TwoPersonRequest, per-flow words and buttons', () => {
 
   it('drops the check symbol for a mark change, and keeps a plain Decline with a note', () => {
     const { container } = render(
-      <TwoPersonRequest request={proposed(['approve', 'decline'])} viewerId="u-gita" layout="inline" approveLabel="Approve 46" approveIcon={false} declineLabel="Decline with a note" />,
+      <TwoPersonRequest request={proposed(['approve', 'decline'])} viewer={asUser('u-gita')} layout="inline" approveLabel="Approve 46" approveIcon={false} declineLabel="Decline with a note" />,
     )
     expect(screen.getByRole('button', { name: 'Approve 46' }).querySelector('svg')).toBeNull()
     expect(screen.getByRole('button', { name: 'Decline with a note' })).toBeInTheDocument()
@@ -239,16 +241,16 @@ describe('TwoPersonRequest, per-flow words and buttons', () => {
   })
 
   it('draws the statement’s plain Withdraw by default, and takes another word and red text', () => {
-    const { rerender } = render(<TwoPersonRequest request={proposed(['withdraw'])} viewerId="u-kishor" layout="inline" approveLabel="Approve" />)
+    const { rerender } = render(<TwoPersonRequest request={proposed(['withdraw'])} viewer={asUser('u-kishor')} layout="inline" approveLabel="Approve" />)
     expect(screen.getByRole('button', { name: 'Withdraw' }).className).toContain('text-tint')
-    rerender(<TwoPersonRequest request={proposed(['withdraw'])} viewerId="u-kishor" approveLabel="Approve" withdrawLabel="Cancel the ask" withdrawStyle="danger-text" />)
+    rerender(<TwoPersonRequest request={proposed(['withdraw'])} viewer={asUser('u-kishor')} approveLabel="Approve" withdrawLabel="Cancel the ask" withdrawStyle="danger-text" />)
     expect(screen.getByRole('button', { name: 'Cancel the ask' }).className).toContain('text-state-danger-fg')
   })
 })
 
 describe('TwoPersonRequest, never to the proposer', () => {
   it('shows no approve or decline to the proposer, even when the actions claim them', () => {
-    render(<TwoPersonRequest request={proposed(['approve', 'decline', 'withdraw'])} viewerId="u-kishor" approveLabel="Approve" />)
+    render(<TwoPersonRequest request={proposed(['approve', 'decline', 'withdraw'])} viewer={asUser('u-kishor')} approveLabel="Approve" />)
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Turn down' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
@@ -260,7 +262,7 @@ describe('TwoPersonRequest, never to the proposer', () => {
   })
 
   it('takes either signal that the viewer proposed it, when the two disagree', () => {
-    render(<TwoPersonRequest request={{ ...proposed(['approve']), viewerIsProposer: false }} viewerId="u-kishor" approveLabel="Approve" />)
+    render(<TwoPersonRequest request={{ ...proposed(['approve']), viewerIsProposer: false }} viewer={asUser('u-kishor')} approveLabel="Approve" />)
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   })
 
@@ -275,19 +277,105 @@ describe('TwoPersonRequest, never to the proposer', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
   })
 
-  it('resolves the proposer from server identity only', () => {
-    const r = proposed([])
-    expect(resolveViewerIsProposer(r, 'u-kishor')).toBe(true)
-    expect(resolveViewerIsProposer(r, 'u-gita')).toBe(false)
-    expect(resolveViewerIsProposer(r, null)).toBeUndefined()
-    expect(resolveViewerIsProposer({ ...r, proposedBy: { firstName: 'Kishor', fullName: 'Kishor KC' } }, 'u-kishor')).toBeUndefined()
-    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: true }, 'u-gita')).toBe(true)
+  it('shows no approve or decline to the proposer whose id comes back in other letter case', () => {
+    render(
+      <TwoPersonRequest
+        request={{ ...proposed(['approve', 'decline', 'withdraw']), proposedBy: { ...kishor, id: 'u-kishor' } }}
+        viewer={{ id: 'U-KISHOR', idSpace: 'user' }}
+        approveLabel="Approve"
+        declineLabel="Decline"
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
   })
+
+  it('shows nothing to decide when the ids come from different spaces', () => {
+    render(
+      <TwoPersonRequest
+        request={{ ...proposed(['approve', 'decline', 'withdraw']), proposedBy: { ...kishor, id: 's-kishor', idSpace: 'staff' } }}
+        viewer={asUser('u-kishor')}
+        approveLabel="Approve"
+      />,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('hides approve and decline when the server says the viewer proposed it, whatever the ids say', () => {
+    render(<TwoPersonRequest request={{ ...proposed(['approve', 'decline']), viewerIsProposer: true }} viewer={asUser('u-gita')} approveLabel="Approve" />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+describe('resolveViewerIsProposer', () => {
+  const r = proposed([])
+
+  it('compares ids of one space, trimmed and in any letter case', () => {
+    expect(resolveViewerIsProposer(r, asUser('u-kishor'))).toBe(true)
+    expect(resolveViewerIsProposer(r, asUser('U-KISHOR'))).toBe(true)
+    expect(resolveViewerIsProposer(r, asUser('  u-Kishor \n'))).toBe(true)
+    expect(resolveViewerIsProposer({ ...r, proposedBy: { ...kishor, id: ' U-KISHOR ' } }, asUser('u-kishor'))).toBe(true)
+    expect(resolveViewerIsProposer(r, asUser('u-gita'))).toBe(false)
+  })
+
+  it('never compares ids from different spaces', () => {
+    expect(resolveViewerIsProposer(r, { id: 'u-kishor', idSpace: 'staff' })).toBeUndefined()
+    expect(resolveViewerIsProposer(r, { id: 'u-gita', idSpace: 'staff' })).toBeUndefined()
+    expect(resolveViewerIsProposer(r, { id: 'u-gita', idSpace: 'cognito-sub' })).toBeUndefined()
+    expect(resolveViewerIsProposer({ ...r, proposedBy: { ...kishor, idSpace: undefined } }, asUser('u-gita'))).toBeUndefined()
+    expect(resolveViewerIsProposer(r, { id: 'u-gita', idSpace: 'email' as never })).toBeUndefined()
+    expect(resolveViewerIsProposer({ ...r, proposedBy: { ...kishor, idSpace: 'email' as never } }, { id: 'u-gita', idSpace: 'email' as never })).toBeUndefined()
+  })
+
+  it('can’t tell when only one id is present', () => {
+    expect(resolveViewerIsProposer(r, null)).toBeUndefined()
+    expect(resolveViewerIsProposer(r, undefined)).toBeUndefined()
+    expect(resolveViewerIsProposer(r, asUser('   '))).toBeUndefined()
+    expect(resolveViewerIsProposer({ ...r, proposedBy: { firstName: 'Kishor', fullName: 'Kishor KC' } }, asUser('u-gita'))).toBeUndefined()
+    expect(resolveViewerIsProposer({ ...r, proposedBy: { ...kishor, id: ' ' } }, asUser('u-gita'))).toBeUndefined()
+  })
+
+  it('takes the server’s true over any ids', () => {
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: true }, asUser('u-gita'))).toBe(true)
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: true }, null)).toBe(true)
+  })
+
+  it('takes the server’s false unless the ids say otherwise', () => {
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: false }, null)).toBe(false)
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: false }, asUser('u-gita'))).toBe(false)
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: false }, { id: 'u-kishor', idSpace: 'staff' })).toBe(false)
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: false }, asUser('U-KISHOR'))).toBeUndefined()
+  })
+})
+
+describe('TwoPersonRequest, what each viewer sees', () => {
+  const cases: { name: string; request: TwoPersonRequestState; viewer?: RequestPersonId | null; decides: boolean; withdraws: boolean }[] = [
+    { name: 'the decider, ids of one space', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('u-gita'), decides: true, withdraws: false },
+    { name: 'the decider cleared by the server', request: { ...proposed(['approve', 'decline', 'withdraw']), viewerIsProposer: false }, decides: true, withdraws: false },
+    { name: 'the proposer, same id', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('u-kishor'), decides: false, withdraws: true },
+    { name: 'the proposer, other case', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('U-KISHOR'), decides: false, withdraws: true },
+    { name: 'the proposer, padded id', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser(' u-kishor '), decides: false, withdraws: true },
+    { name: 'the proposer by the server’s word', request: { ...proposed(['approve', 'decline', 'withdraw']), viewerIsProposer: true }, viewer: asUser('u-gita'), decides: false, withdraws: true },
+    { name: 'a viewer in another id space', request: proposed(['approve', 'decline', 'withdraw']), viewer: { id: 's-gita', idSpace: 'staff' }, decides: false, withdraws: false },
+    { name: 'a viewer with no id', request: proposed(['approve', 'decline', 'withdraw']), viewer: null, decides: false, withdraws: false },
+    { name: 'a proposer with no id', request: { ...proposed(['approve', 'decline', 'withdraw']), proposedBy: { firstName: 'Kishor', fullName: 'Kishor KC' } }, viewer: asUser('u-gita'), decides: false, withdraws: false },
+    { name: 'the server and the ids disagree', request: { ...proposed(['approve', 'decline', 'withdraw']), viewerIsProposer: false }, viewer: asUser('u-kishor'), decides: false, withdraws: false },
+  ]
+
+  for (const c of cases) {
+    it(`${c.name}: ${c.decides ? 'approve and decline' : 'no approve or decline'}, ${c.withdraws ? 'withdraw' : 'no withdraw'}`, () => {
+      render(<TwoPersonRequest request={c.request} viewer={c.viewer} approveLabel="Approve" />)
+      expect(screen.queryByRole('button', { name: 'Approve' }) !== null).toBe(c.decides)
+      expect(screen.queryByRole('button', { name: 'Turn down' }) !== null).toBe(c.decides)
+      expect(screen.queryByRole('button', { name: 'Withdraw' }) !== null).toBe(c.withdraws)
+    })
+  }
 })
 
 describe('TwoPersonRequest, decided without a name or time', () => {
   it('names no one and leaves no trailing dot when decidedBy is missing', () => {
-    render(<TwoPersonRequest request={{ ...proposed([]), status: 'approved', decidedAt: '2026-12-18T05:40:00Z' }} viewerId="u-gita" approveLabel="Approve" />)
+    render(<TwoPersonRequest request={{ ...proposed([]), status: 'approved', decidedAt: '2026-12-18T05:40:00Z' }} viewer={asUser('u-gita')} approveLabel="Approve" />)
     const group = screen.getByRole('group', { name: 'Decision' })
     expect(group).toHaveTextContent(/Approved Dec 18, \d/)
     expect(group).not.toHaveTextContent('Gita')
@@ -296,7 +384,7 @@ describe('TwoPersonRequest, decided without a name or time', () => {
 
   it('never falls back to the decider or the viewer', () => {
     for (const status of ['approved', 'declined', 'withdrawn'] as const) {
-      const { unmount } = render(<TwoPersonRequest request={{ ...proposed([]), status }} viewerId="u-gita" approveLabel="Approve" />)
+      const { unmount } = render(<TwoPersonRequest request={{ ...proposed([]), status }} viewer={asUser('u-gita')} approveLabel="Approve" />)
       const group = screen.getByRole('group', { name: 'Decision' })
       expect(group).not.toHaveTextContent('Gita')
       expect(group.textContent).not.toMatch(/(Approved|Turned down|Withdrawn) by/)
@@ -307,7 +395,7 @@ describe('TwoPersonRequest, decided without a name or time', () => {
   })
 
   it('drops the dot when there is a name and no time', () => {
-    render(<TwoPersonRequest request={{ ...proposed([]), status: 'declined', decidedBy: gita }} viewerId="u-gita" approveLabel="Approve" />)
+    render(<TwoPersonRequest request={{ ...proposed([]), status: 'declined', decidedBy: gita }} viewer={asUser('u-gita')} approveLabel="Approve" />)
     const line = screen.getByText(/Turned down by/)
     expect(line).toHaveTextContent('Turned down by Gita Adhikari')
     expect(line.textContent).not.toContain('·')

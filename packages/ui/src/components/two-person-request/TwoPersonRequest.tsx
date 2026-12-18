@@ -17,8 +17,9 @@ import { resolveViewerIsProposer } from './adapters'
  * Authorization lives on the server. The kit renders the state the server
  * returns, including what this viewer may do (`viewerActions`, derived with the
  * adapters from the API's own fields); it never works out who may approve from
- * roles or names. Approve and decline also need the server's word that the
- * viewer did not propose the request: without it they never show.
+ * roles or names. Approve and decline show only when the viewer is known not
+ * to have proposed the request, and withdraw only when they are known to have
+ * (see `resolveViewerIsProposer`); when the kit can't tell, none of them show.
  */
 
 export type TwoPersonRequestStatus = 'proposed' | 'approved' | 'declined' | 'withdrawn'
@@ -28,10 +29,32 @@ export type TwoPersonRequestAction = 'approve' | 'decline' | 'withdraw'
 /** The role the server names a person by (`SchoolRole`, or `TenantAdmin`). */
 export type RequestStaffRole = SchoolRole | GlobalRole
 
+/**
+ * Which kind of id a person's id is. The kit compares two ids only when both
+ * name the same space; ids from different spaces never match and never differ.
+ *
+ * - `user`: the services' user id (`RequestContext.userId`: the token's
+ *   `custom:edforgeUserId`, else its `sub`). Finance approvals' `requestedBy`
+ *   (a refund's requester, an agreement's creator) is this id.
+ * - `staff`: an Ed-Fi Staff record's id: a leave request's `staffId`, an inbox
+ *   item's `staffLeave.staffId`.
+ * - `cognito-sub`: the token's `sub` as the shell holds it (`storageOwner().userId`,
+ *   the auth store's `user.id`). It equals the `user` id only for a person who
+ *   never moved user pool, so it is its own space and matches nothing the API sends.
+ */
+export type RequestIdSpace = 'user' | 'staff' | 'cognito-sub'
+
+/** A person's id and the space it belongs to. */
+export interface RequestPersonId {
+  id: string
+  idSpace: RequestIdSpace
+}
+
 /** An Ed-Fi Staff member as the request names them. */
 export interface RequestStaff {
-  /** The server's id for the person, in the same id space as the signed-in person's id. */
+  /** The server's id for the person; compared only with a viewer id of the same `idSpace`. */
   id?: string
+  idSpace?: RequestIdSpace
   firstName: string
   /** The name as the school writes it: "Gita Adhikari". */
   fullName: string
@@ -51,7 +74,10 @@ export interface TwoPersonRequestState {
   decidedAt?: string
   /** Why it was turned down. */
   reason?: string
-  /** The server's own flag, when it sends one, that the signed-in person proposed this request. */
+  /**
+   * The server's own word, when it gives one, on whether the signed-in person proposed this
+   * request. `true` always hides approve and decline, whatever the ids say.
+   */
   viewerIsProposer?: boolean
   /** What the server lets this viewer do now. Empty means read only. */
   viewerActions: readonly TwoPersonRequestAction[]
@@ -174,12 +200,11 @@ function ByLine({ kind, person, when }: { kind: DecidedKind; person?: RequestSta
 export interface TwoPersonRequestProps {
   request: TwoPersonRequestState
   /**
-   * The signed-in person's id from the session, in the same id space as
-   * `proposedBy.id`. With the server's `viewerIsProposer` flag, this is how the
-   * kit knows the viewer did not propose the request; without either, approve
-   * and decline never show.
+   * The signed-in person's id and its space. Compared with `proposedBy` only when
+   * both name the same `idSpace`; with no comparable id and no `viewerIsProposer`
+   * from the server, approve, decline and withdraw never show.
    */
-  viewerId?: string | null
+  viewer?: RequestPersonId | null
   /** The proposal in its real shape: the credit note's lines, the leave's days and classes. */
   children?: ReactNode
   /**
@@ -227,7 +252,7 @@ export interface TwoPersonRequestProps {
  */
 export function TwoPersonRequest({
   request,
-  viewerId,
+  viewer,
   children,
   layout = 'panel',
   approveLabel,
@@ -269,7 +294,8 @@ export function TwoPersonRequest({
   const inline = layout === 'inline'
   const size: ButtonSize = inline ? 'inline' : 'panel'
   const open = request.status === 'proposed'
-  const mayDecide = resolveViewerIsProposer(request, viewerId) === false
+  const isProposer = resolveViewerIsProposer(request, viewer)
+  const mayDecide = isProposer === false
   const can = (action: TwoPersonRequestAction) => request.viewerActions.includes(action)
   const canApprove = open && mayDecide && can('approve')
   const canDecline = open && mayDecide && can('decline')
@@ -409,7 +435,7 @@ export function TwoPersonRequest({
             ))}
         </p>
         {errorNote}
-        {can('withdraw') ? (
+        {isProposer === true && can('withdraw') ? (
           <div className={rowClass}>
             <KitButton
               kind={withdrawStyle}

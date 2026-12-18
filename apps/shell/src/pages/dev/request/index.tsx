@@ -4,8 +4,12 @@ import {
   TwoPersonProposeBar,
   TwoPersonRequest,
   TwoPersonRequestBadge,
+  proposerIdFromFinanceApproval,
+  proposerIdFromInboxItem,
   viewerActionsFromFinanceApproval,
   viewerActionsFromInboxItem,
+  viewerIsProposerFromFinanceApproval,
+  type RequestPersonId,
   type RequestStaff,
   type TwoPersonRequestAction,
   type TwoPersonRequestProps,
@@ -18,27 +22,34 @@ import {
  *   Finance statement (credit note waits), credit-note, refund, payment-plan;
  *   People decide-leave; Academics check-marks (change an approved mark).
  * Actions come from the API's own fields through the kit's adapters (inbox
- * approve/reject routes, finance canApprove/canDecline); the signed-in person
- * is a `viewerId`. The local state stands in for the server. Not wired into any flow.
+ * approve/reject routes, finance canApprove/canDecline), and so does who
+ * proposed it, with its id space (finance `requestedBy` is a user id, a leave's
+ * `staffId` a staff id); the signed-in person is a `viewer` in the same space.
+ * The local state stands in for the server. Not wired into any flow.
  */
 
-const kishor: RequestStaff = { id: 'u-kishor', firstName: 'Kishor', fullName: 'Kishor KC', role: 'Accountant' }
-const gita: RequestStaff = { id: 'u-gita', firstName: 'Gita', fullName: 'Gita Adhikari', role: 'Principal' }
-const asha: RequestStaff = { id: 'u-asha', firstName: 'Asha', fullName: 'Asha Thapa', role: 'TenantAdmin' }
-const anjali: RequestStaff = { id: 'u-anjali', firstName: 'Anjali', fullName: 'Anjali Tamang', role: 'Teacher' }
-const bishnu: RequestStaff = { id: 'u-bishnu', firstName: 'Bishnu', fullName: 'Bishnu Prasad Gautam', role: 'Principal' }
-const kamala = 'u-kamala'
-const ram: RequestStaff = { id: 'u-ram', firstName: 'Ram', fullName: 'Ram KC', role: 'Teacher' }
+const kishor: RequestStaff = { id: 'u-kishor', idSpace: 'user', firstName: 'Kishor', fullName: 'Kishor KC', role: 'Accountant' }
+const gita: RequestStaff = { id: 'u-gita', idSpace: 'user', firstName: 'Gita', fullName: 'Gita Adhikari', role: 'Principal' }
+const asha: RequestStaff = { id: 'u-asha', idSpace: 'user', firstName: 'Asha', fullName: 'Asha Thapa', role: 'TenantAdmin' }
+const anjali: RequestStaff = { firstName: 'Anjali', fullName: 'Anjali Tamang', role: 'Teacher' }
+const bishnu: RequestStaff = { id: 's-bishnu', idSpace: 'staff', firstName: 'Bishnu', fullName: 'Bishnu Prasad Gautam', role: 'Principal' }
+const kamala: RequestPersonId = { id: 's-kamala', idSpace: 'staff' }
+const ram: RequestStaff = { id: 'u-ram', idSpace: 'user', firstName: 'Ram', fullName: 'Ram KC', role: 'Teacher' }
+
+const viewerOf = (person: RequestStaff): RequestPersonId | null => (person.id && person.idSpace ? { id: person.id, idSpace: person.idSpace } : null)
 
 const ASKED = '2026-12-17T04:27:00Z'
 const DECIDED = '2026-12-18T05:40:00Z'
 
-const refundItem: Pick<FinanceApprovalItem, 'canApprove' | 'canDecline'> = { canApprove: true, canDecline: true }
-const refundItemForKishor: Pick<FinanceApprovalItem, 'canApprove' | 'canDecline'> = { canApprove: false, canDecline: true }
-const leaveItem: Pick<ApprovalInboxItemDto, 'approve' | 'reject'> = {
+type RefundRead = Pick<FinanceApprovalItem, 'kind' | 'requestedBy' | 'canApprove' | 'canDecline'>
+const refundItem: RefundRead = { kind: 'refund', requestedBy: 'u-kishor', canApprove: true, canDecline: true }
+const refundItemForKishor: RefundRead = { kind: 'refund', requestedBy: 'u-kishor', canApprove: false, canDecline: true }
+const leaveItem: Pick<ApprovalInboxItemDto, 'approve' | 'reject' | 'staffLeave'> = {
   approve: { method: 'PATCH', path: '/staff/leave/lv-1', body: { status: 'approved' } },
   reject: { method: 'PATCH', path: '/staff/leave/lv-1', body: { status: 'rejected' } },
+  staffLeave: { staffId: 's-anjali', staffName: 'Anjali Tamang', leaveType: 'personal', startDate: '2026-12-18', endDate: '2026-12-20', totalDays: 2 },
 }
+const anjaliAsked: RequestStaff = { ...anjali, ...proposerIdFromInboxItem(leaveItem) }
 
 function Flow({ title, source, children }: { title: string; source: string; children: ReactNode }) {
   return (
@@ -108,7 +119,7 @@ function MarkChange() {
 }
 
 /** One request whose state a pretend server owns: actions resolve after a moment, by the person acting. */
-function useServer(initial: TwoPersonRequestState, actor: RequestStaff) {
+function useServer(initial: TwoPersonRequestState, actor: RequestStaff, viewer = viewerOf(actor)) {
   const [request, setRequest] = useState(initial)
   const [pending, setPending] = useState<TwoPersonRequestAction | null>(null)
   const act = (action: TwoPersonRequestAction, reason?: string) => {
@@ -128,7 +139,7 @@ function useServer(initial: TwoPersonRequestState, actor: RequestStaff) {
   return {
     request,
     pending,
-    viewerId: actor.id,
+    viewer,
     onApprove: () => act('approve'),
     onDecline: (reason: string) => act('decline', reason),
     onWithdraw: () => act('withdraw'),
@@ -143,6 +154,11 @@ const waiting = (proposedBy: RequestStaff, decider: RequestStaff, viewerActions:
   viewerActions,
 })
 
+const refundWaiting = (item: RefundRead, actions: readonly TwoPersonRequestAction[]): TwoPersonRequestState => ({
+  ...waiting({ ...kishor, ...proposerIdFromFinanceApproval(item) }, gita, actions),
+  viewerIsProposer: viewerIsProposerFromFinanceApproval(item),
+})
+
 const statementWords = { layout: 'inline', approveLabel: 'Approve NPR 350 off', declineLabel: 'Decline', declineConfirmLabel: 'Decline credit note', reasonLabel: 'Why decline it' } as const
 
 export default function TwoPersonRequestDevPage() {
@@ -150,11 +166,12 @@ export default function TwoPersonRequestDevPage() {
   const send = (flow: string) => setSent((s) => [...s, flow])
   // Credit notes have no approval step in the API yet (backend #2200 decision 4); these actions stand in for it.
   const creditGita = useServer(waiting(kishor, gita, ['approve', 'decline']), gita)
-  // The proposer's view, even with actions that wrongly claim approve and decline: the kit shows only Withdraw.
-  const creditKishor = useServer(waiting(kishor, gita, ['approve', 'decline', 'withdraw']), kishor)
-  const refundGita = useServer(waiting(kishor, gita, viewerActionsFromFinanceApproval(refundItem)), gita)
-  const refundKishor = useServer(waiting(kishor, gita, [...viewerActionsFromFinanceApproval(refundItemForKishor), 'withdraw']), kishor)
-  const leave = useServer(waiting(anjali, bishnu, viewerActionsFromInboxItem(leaveItem)), bishnu)
+  // The proposer's view, with actions that wrongly claim approve and decline and the session's id in other
+  // letter case: the kit shows only Withdraw.
+  const creditKishor = useServer(waiting(kishor, gita, ['approve', 'decline', 'withdraw']), kishor, { id: 'U-KISHOR', idSpace: 'user' })
+  const refundGita = useServer(refundWaiting(refundItem, viewerActionsFromFinanceApproval(refundItem)), gita)
+  const refundKishor = useServer(refundWaiting(refundItemForKishor, [...viewerActionsFromFinanceApproval(refundItemForKishor), 'withdraw']), kishor)
+  const leave = useServer(waiting(anjaliAsked, bishnu, viewerActionsFromInboxItem(leaveItem)), bishnu)
   const mark = useServer(waiting(ram, asha, ['approve', 'decline']), asha)
 
   return (
@@ -180,7 +197,7 @@ export default function TwoPersonRequestDevPage() {
           <TwoPersonRequest
             {...statementWords}
             request={waiting(kishor, gita, [])}
-            viewerId={asha.id}
+            viewer={viewerOf(asha)}
             waitingSummary="Proposed by Kishor KC today at 10:12 AM. Approving takes the balance to NPR 5,950 and sends Sarita Sharma the credit note."
           >
             <CreditNoteText />
@@ -193,7 +210,7 @@ export default function TwoPersonRequestDevPage() {
           <Row label="Amount" value="NPR 350" />
           <Row label="After Gita approves" value="NPR 5,950" strong />
           {sent.includes('credit') ? (
-            <TwoPersonRequest {...statementWords} request={waiting(kishor, gita, [])} viewerId={kishor.id} />
+            <TwoPersonRequest {...statementWords} request={waiting(kishor, gita, [])} viewer={viewerOf(kishor)} />
           ) : (
             <TwoPersonProposeBar decider={gita} kind="gray" label="Ask Gita to approve NPR 350 off…" onPropose={() => send('credit')} />
           )}
@@ -258,14 +275,14 @@ export default function TwoPersonRequestDevPage() {
           </TwoPersonRequest>
         </Card>
         <Card title="Leave request">
-          <TwoPersonRequest request={waiting(anjali, bishnu, [])} viewerId={kamala} approveLabel="Approve 2 days">
+          <TwoPersonRequest request={waiting(anjaliAsked, bishnu, [])} viewer={kamala} approveLabel="Approve 2 days">
             <Leave />
           </TwoPersonRequest>
         </Card>
         <Card title="Leave request">
           <TwoPersonRequest
-            request={waiting(anjali, bishnu, viewerActionsFromInboxItem(leaveItem))}
-            viewerId={bishnu.id}
+            request={waiting(anjaliAsked, bishnu, viewerActionsFromInboxItem(leaveItem))}
+            viewer={viewerOf(bishnu)}
             approveLabel="Approve 2 days"
             error="Couldn’t approve just now. Nothing changed: Anjali still sees it as waiting. Try again."
           >

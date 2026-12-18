@@ -2,6 +2,8 @@ export {
   TwoPersonProposeBar,
   TwoPersonRequest,
   TwoPersonRequestBadge,
+  type RequestIdSpace,
+  type RequestPersonId,
   type RequestStaff,
   type RequestStaffRole,
   type TwoPersonProposeBarProps,
@@ -13,7 +15,11 @@ export {
 export {
   financeApprovalRouteFor,
   inboxRouteFor,
+  proposerIdFromFinanceApproval,
+  proposerIdFromInboxItem,
   resolveViewerIsProposer,
+  signedInViewer,
   viewerActionsFromFinanceApproval,
   viewerActionsFromInboxItem,
+  viewerIsProposerFromFinanceApproval,
 } from './adapters'
