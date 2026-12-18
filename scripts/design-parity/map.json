@@ -1149,8 +1149,9 @@
         "desktop"
       ],
       "task": "P17a",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Out of V1 (caretaker handover)."
+      "trace": "No route yet. P1 names it /parent-portal/care: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Out of V1 (caretaker handover).",
+      "route": "/parent-portal/care"
     },
     "people-residence-caretaker-pickup": {
       "status": "not built yet",
@@ -1185,8 +1186,9 @@
         "desktop"
       ],
       "task": "P17d",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route."
+      "trace": "No route yet. P1 names it /student-portal/room: a child of the /student-portal route in apps/shell/src/router.tsx, in the student portal (this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route.",
+      "route": "/student-portal/room"
     },
     "people-residence-sick-bay": {
       "status": "not built yet",
@@ -1293,8 +1295,9 @@
         "desktop"
       ],
       "task": "P21",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking)."
+      "trace": "No route yet. P1 names it /parent-portal/bus: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. Read: GET /academics/transport/students/{id}/bus (acadBusTracking).",
+      "route": "/parent-portal/bus"
     },
     "people-transport-someone-else": {
       "status": "not built yet",
@@ -1305,8 +1308,9 @@
         "desktop"
       ],
       "task": "P21a",
-      "trace": "No route.",
-      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 names the route. No V1 endpoint."
+      "trace": "No route yet. P1 names it /parent-portal/bus/someone-else: a child of the /parent-portal route in apps/shell/src/router.tsx, in the family portal, for the child chosen in its child switcher (guardian of this student), rendering a component the People package exports.",
+      "note": "Shell gates /people/* on staff:view, so this persona cannot reach any /people URL today; per errata E-14 it lives in the Shell under the person's own Today, on a route outside /people/* guarded by \"guardian of this student\" or \"this student\"; the component stays in the People package and P1 named the route. No V1 endpoint.",
+      "route": "/parent-portal/bus/someone-else"
     },
     "people-transport-gate-boarding": {
       "status": "not built yet",

@@ -395,7 +395,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
           {editing ? <UserPen className="h-6 w-6" /> : <UserPlus className="h-6 w-6" />}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{pageTitle}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{pageTitle}</h1>
           <p className="max-w-xl text-sm text-[rgb(var(--text-secondary))]">{editing ? t('addStaff.edit.sub') : t('addStaff.sub')}</p>
         </div>
         {schoolName && (
