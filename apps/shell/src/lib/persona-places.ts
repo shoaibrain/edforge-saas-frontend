@@ -106,8 +106,7 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
  * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
  * Calendar). Messages is left out: the family inbox is not in V1 (errata
  * E-6), and a place with nowhere to go is not drawn. A family's Today is
- * the family overview; its other pages (grades, attendance, schedule) open
- * from there and keep Today lit. A student's places are their own pages.
+ * the family overview; its other pages open from there and keep Today lit.
  */
 export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   parent: [
@@ -117,9 +116,7 @@ export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
   ],
   student: [
     TODAY,
-    { id: 'grades', labelKey: 'grades', href: '/student-portal/grades', icon: GraduationCap, glyph: 'exams', permission: { action: 'view', resource: 'student-portal:grades' } },
-    { id: 'attendance', labelKey: 'attendance', href: '/student-portal/attendance', icon: ClipboardCheck, glyph: 'attendance', permission: { action: 'view', resource: 'student-portal:attendance' } },
-    { id: 'schedule', labelKey: 'schedule', href: '/student-portal/schedule', icon: CalendarDays, glyph: 'calendar', permission: { action: 'view', resource: 'student-portal:schedule' } },
+    CALENDAR,
   ],
 }
 
