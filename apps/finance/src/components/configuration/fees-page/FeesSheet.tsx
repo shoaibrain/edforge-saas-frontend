@@ -50,7 +50,7 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
           <thead className="border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]">
             <tr>
               <th scope="col" className={cn(TH, 'sticky left-0 bg-[rgb(var(--background-primary))] text-left')}>{k('table.fee')}</th>
-              {grades.map((g) => <th key={g} scope="col" className={cn(TH, selectedGrade === g && 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]')}>{gradeLabel(g)}</th>)}
+              {grades.map((g) => <th key={g} scope="col" className={cn(TH, selectedGrade === g && 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]')}>{gradeLabel(g)}</th>)}
             </tr>
           </thead>
           {model.groups.map((g) => (
@@ -72,7 +72,7 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
                   {r.cells.map((c, i) => {
                     const gap = c === null && g.group === 'tuition' && ri === 0 && noTuition.has(grades[i])
                     return (
-                      <td key={grades[i]} className={cn('whitespace-nowrap px-2.5 py-2 text-right tabular-nums', c === null && 'text-[rgb(var(--text-tertiary))]', gap && 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', selectedGrade === grades[i] && !gap && 'bg-[rgb(var(--crayon-gold-soft)/0.5)]')}>
+                      <td key={grades[i]} className={cn('whitespace-nowrap px-2.5 py-2 text-right tabular-nums', c === null && 'text-[rgb(var(--text-tertiary))]', gap && 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]', selectedGrade === grades[i] && !gap && 'bg-[rgb(var(--state-warning-bg)/0.5)]')}>
                         {gap ? k('sheet.none') : cell(c)}
                       </td>
                     )
@@ -82,8 +82,8 @@ export function FeesSheet({ view, grades, per, onPer, gradeLabel, money, selecte
             </tbody>
           ))}
           <tfoot>
-            <tr className="bg-[rgb(var(--crayon-gold-soft))] font-bold text-[rgb(var(--text-primary))]">
-              <th scope="row" className="sticky left-0 bg-[rgb(var(--crayon-gold-soft))] px-2.5 py-2 text-left text-[rgb(var(--crayon-gold-ink))]">
+            <tr className="bg-[rgb(var(--state-warning-bg))] font-bold text-[rgb(var(--text-primary))]">
+              <th scope="row" className="sticky left-0 bg-[rgb(var(--state-warning-bg))] px-2.5 py-2 text-left text-[rgb(var(--state-warning-fg))]">
                 {k(`sheet.total.${per}`)}
                 <span className="block text-xs font-normal">{per === 'year' ? k('sheet.totalSub') : k('sheet.totalSpread')}</span>
               </th>

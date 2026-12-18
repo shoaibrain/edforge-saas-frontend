@@ -46,13 +46,13 @@ export function AgreementChildren({ standard, students, money, showProgress, onT
               <span>
                 {showProgress && c.billed > 0 ? (
                   <>
-                    <span className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]" aria-hidden="true">
-                      <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+                    <span className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]" aria-hidden="true">
+                      <span className="block h-full bg-[rgb(var(--tint))]" style={{ width: `${pct}%` }} />
                     </span>
                     <span className="mt-1 block text-xs tabular-nums text-[rgb(var(--text-secondary))]">
                       {c.owed > 0 ? k('kids.paidOwed', { paid: money(c.paid), owed: money(c.owed) }) : k('kids.paid', { paid: money(c.paid) })}
                     </span>
-                    {c.owed === 0 && <span className="mt-1 inline-flex h-5 items-center rounded-full bg-[rgb(var(--crayon-teal-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('agreement.page.students.paidInFull')}</span>}
+                    {c.owed === 0 && <span className="mt-1 inline-flex h-5 items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('agreement.page.students.paidInFull')}</span>}
                   </>
                 ) : (
                   <span className="text-xs text-[rgb(var(--text-secondary))]">{k('kids.notBilled')}</span>

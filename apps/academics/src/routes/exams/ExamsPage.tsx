@@ -32,6 +32,7 @@ import {
   listStateOf,
   useIsPhone,
   useListSelection,
+  usePageActions,
   useTableUrlState,
   type ListSearch,
 } from '@edforge/ui'
@@ -176,14 +177,7 @@ export function ExamsPage() {
     <ExamsFrame
       title={k('title')}
       sub={sub}
-      action={
-        plan && exams.length > 0 ? (
-          <Button onClick={plan} size={phone ? 'sm' : undefined} className="flex-none whitespace-nowrap">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {phone ? k('planShort') : k('plan')}
-          </Button>
-        ) : undefined
-      }
+      action={plan && exams.length > 0 ? { label: k('plan'), short: k('planShort'), onPress: plan } : undefined}
     >
       <OfflineBanner message={k('offline')} className="rounded-xl" />
       {next && <NextExam exam={next} today={ctx.today} onOpen={() => (phone ? openExam(next) : url.select(next.examId))} />}
@@ -229,22 +223,34 @@ export function ExamsPage() {
   )
 }
 
-/** The page's title, its one line and its one action, the same place on every Academics list. */
-function ExamsFrame({ title, sub, action, children }: { title: string; sub: string; action?: ReactNode; children: ReactNode }) {
+/**
+ * The page's title, its one line and its one action, the same place on every
+ * Academics list. The action goes to the shell's top bar where it can (FS-7),
+ * and the head leaves it out there.
+ */
+function ExamsFrame({ title, sub, action, children }: { title: string; sub: string; action?: { label: string; short: string; onPress: () => void }; children: ReactNode }) {
   const phone = useIsPhone()
+  const inBar = usePageActions(action ? [{ label: action.label, short: action.short, kind: 'filled', icon: Plus, onPress: action.onPress }] : null)
+  const button =
+    action && !inBar ? (
+      <Button onClick={action.onPress} size={phone ? 'sm' : undefined} className="flex-none whitespace-nowrap">
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {phone ? action.short : action.label}
+      </Button>
+    ) : undefined
   if (phone)
     return (
       <MobilePageFrame chrome="root" title={title}>
         <div className="flex items-center justify-between gap-3">
           <p className="m-0 min-w-0 truncate text-phone-subhead text-text-secondary">{sub}</p>
-          {action}
+          {button}
         </div>
         {children}
       </MobilePageFrame>
     )
   return (
     <PageShell as="div" width="full" className="flex flex-col gap-6 px-8 py-6">
-      <PageHeader title={title} description={sub} actions={action} />
+      <PageHeader title={title} description={sub} actions={button} />
       {children}
     </PageShell>
   )

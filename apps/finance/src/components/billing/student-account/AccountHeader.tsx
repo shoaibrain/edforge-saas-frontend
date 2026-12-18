@@ -81,7 +81,7 @@ export function AccountHeader({
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
           {gradeLevel && (
-            <span className="inline-grid h-6 min-w-8 place-items-center rounded-lg bg-[rgb(var(--accent-academics)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--accent-academics-text))]">
+            <span className="inline-grid h-6 min-w-8 place-items-center rounded-lg bg-[rgb(var(--area-academics-mark)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--area-academics-ink))]">
               {t('studentAccount.page.grade', { grade: gradeLevel })}
             </span>
           )}

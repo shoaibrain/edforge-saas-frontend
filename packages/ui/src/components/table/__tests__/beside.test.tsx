@@ -8,10 +8,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { initI18n } from '@edforge/i18n'
-import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { getPageActions, getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import { useListSelection } from '../../data-table/list-selection'
-import { QuickLookCard, RecordPane, RecordSection, TableBeside } from '../Beside'
+import { QuickLookCard, RecordHead, RecordList, RecordListItem, RecordPane, RecordSection, TableBeside } from '../Beside'
 import { DataTable } from '../DataTable'
 import { useTableUrlState } from '../url-state'
 import { useTableView } from '../view-memory'
@@ -108,6 +108,35 @@ describe('Quick look beside the grid', () => {
     fireEvent.click(rowOf('Diya Rai'))
     expect(screen.getByRole('region', { name: 'Diya Rai’s record' })).toHaveTextContent('Sita Rai')
   })
+
+  it('record parts sit one heading level under the name: h2 then h3 beside a list, h1 then h2 as a phone page', () => {
+    const record = () => (
+      <RecordPane label="Diya Rai’s record">
+        <RecordHead name="Diya Rai" sub="Grade 8 A" />
+        <RecordSection title="Family">Sita Rai</RecordSection>
+      </RecordPane>
+    )
+    setDesktop()
+    const { unmount } = render(record())
+    expect(screen.getByRole('heading', { level: 2, name: 'Diya Rai' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Family' })).toBeInTheDocument()
+    unmount()
+    setPhone()
+    render(record())
+    expect(screen.getByRole('heading', { level: 1, name: 'Diya Rai' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Family' })).toBeInTheDocument()
+  })
+
+  it('a phone record list is an inset card that reaches 8 past the text on each side', () => {
+    setPhone()
+    render(
+      <RecordList>
+        <RecordListItem title="Sita Rai, mother" sub="Mobile •• 412" href="/people/sita" />
+      </RecordList>,
+    )
+    expect(screen.getByRole('list')).toHaveClass('-mx-2', 'rounded-xl', 'bg-background-secondary')
+    expect(screen.getByRole('link', { name: /Sita Rai, mother/ })).toHaveClass('px-4')
+  })
 })
 
 describe('List or Cards, kept per list on this device', () => {
@@ -187,10 +216,11 @@ describe('Phone: selection mode (DT-4)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Diya Rai' }))
     expect(screen.getByRole('checkbox', { name: 'Select Bina Gurung' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('heading', { name: '2 selected' })).toBeInTheDocument()
     expect(screen.getByTestId('opened')).toHaveTextContent('')
     const chrome = getPhoneChrome()
-    expect(chrome?.chrome).toBe('pushed')
+    expect(chrome?.title).toBe('2 selected')
+    // A root screen keeps its own kind: its bar and you stay.
+    expect(chrome?.chrome).toBe('root')
     expect(chrome?.back?.label).toBe('Done')
     expect(chrome?.primaryAction?.label).toBe('Message 2 guardians')
     act(() => chrome!.primaryAction!.onPress())
@@ -200,12 +230,16 @@ describe('Phone: selection mode (DT-4)', () => {
   it('Select all N, then Deselect all; Done leaves the mode and the dock goes back', () => {
     render(<PhonePupils />)
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Select all 5' }))
-    expect(screen.getByRole('heading', { name: '5 selected' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Deselect all' }))
-    expect(screen.getByRole('heading', { name: '0 selected' })).toBeInTheDocument()
+    // The top bar's action: Select all, then Deselect all.
+    expect(getPageActions()?.actions.map((a) => a.label)).toEqual(['Select all 5'])
+    act(() => getPageActions()!.actions[0].onPress())
+    expect(getPhoneChrome()?.title).toBe('5 selected')
+    expect(getPageActions()?.actions.map((a) => a.label)).toEqual(['Deselect all'])
+    act(() => getPageActions()!.actions[0].onPress())
+    expect(getPhoneChrome()?.title).toBe('0 selected')
     act(() => getPhoneChrome()!.back!.onPress())
     expect(getPhoneChrome()).toBeNull()
+    expect(getPageActions()).toBeNull()
     expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument()
   })
 
@@ -219,7 +253,7 @@ describe('Phone: selection mode (DT-4)', () => {
       fireEvent.pointerDown(screen.getByRole('button', { name: /Chiran Thapa/ }))
       act(() => vi.advanceTimersByTime(520))
       expect(screen.getByRole('checkbox', { name: 'Select Chiran Thapa' })).toHaveAttribute('aria-checked', 'true')
-      expect(screen.getByRole('heading', { name: '1 selected' })).toBeInTheDocument()
+      expect(getPhoneChrome()?.title).toBe('1 selected')
     } finally {
       vi.useRealTimers()
     }

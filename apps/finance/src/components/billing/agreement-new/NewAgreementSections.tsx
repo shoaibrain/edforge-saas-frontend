@@ -22,13 +22,13 @@ import type { NewAgreement } from './useNewAgreement'
 
 type Money = (n: number) => string
 const chip = (on: boolean) =>
-  cn('rounded-full border px-3 py-1.5 text-sm', on ? 'border-[rgb(var(--crayon-gold))] bg-[rgb(var(--crayon-gold-soft))] font-semibold text-[rgb(var(--crayon-gold-ink))]' : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]')
+  cn('rounded-full border px-3 py-1.5 text-sm', on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]' : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]')
 
 function Section({ n, title, sub, children }: { n: number; title: string; sub: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={`new-agreement-${n}`} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-4">
       <h2 id={`new-agreement-${n}`} className="flex items-center gap-2.5 text-base font-semibold text-[rgb(var(--text-primary))]">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[rgb(var(--crayon-gold-soft))] text-xs text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true">{n}</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[rgb(var(--state-warning-bg))] text-xs text-[rgb(var(--state-warning-fg))]" aria-hidden="true">{n}</span>
         {title}
         <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{sub}</span>
       </h2>
@@ -175,13 +175,13 @@ export function FeesSection({ m, money }: { m: NewAgreement; money: Money }) {
               onClick={() => { if (!off) toggle(ft) }}
               className={cn(
                 'flex flex-col gap-1 rounded-xl border p-3 text-left text-sm text-[rgb(var(--text-secondary))]',
-                on ? 'border-[rgb(var(--crayon-gold))] bg-[rgb(var(--crayon-gold-soft)/0.6)]' : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]',
+                on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg)/0.6)]' : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]',
                 off && 'cursor-not-allowed opacity-60',
               )}
             >
               <b className="flex items-center justify-between gap-2 text-[rgb(var(--text-primary))]">
                 {feeTypeLabel(t, ft)}
-                <span className={cn('flex h-4 w-4 flex-none items-center justify-center rounded border', on ? 'border-[rgb(var(--crayon-gold-ink))] bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--background-primary))]' : 'border-[rgb(var(--border-primary))]')} aria-hidden="true">
+                <span className={cn('flex h-4 w-4 flex-none items-center justify-center rounded border', on ? 'border-[rgb(var(--state-warning-fg))] bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--background-primary))]' : 'border-[rgb(var(--border-primary))]')} aria-hidden="true">
                   {on && <Check className="h-3 w-3" />}
                 </span>
               </b>

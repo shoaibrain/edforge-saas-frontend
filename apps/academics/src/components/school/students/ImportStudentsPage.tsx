@@ -13,7 +13,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import * as XLSX from 'xlsx'
+import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
@@ -107,6 +107,8 @@ const SOURCE_HUE: Record<Source, [string, string]> = {
 }
 
 async function readSheet(file: File): Promise<Sheet> {
+  // SheetJS is ~100 KB gzipped: fetched when a file is chosen, not with the page.
+  const XLSX = await import('xlsx')
   const book = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: false, cellDates: false })
   const sheet = book.Sheets[book.SheetNames[0] ?? '']
   if (!sheet) throw new Error('empty')
@@ -135,6 +137,23 @@ function StepStrip({ step, t }: { step: Step; t: Translate }) {
 }
 
 export function ImportStudentsPage() {
+  const { t } = useAcademicsI18n()
+  const canCreate = useResourcePermissions('students').create
+  if (!canCreate) {
+    // Importing admits students: roles that can't admit see why, not a wizard
+    // that fails at its last step.
+    return (
+      <ReadOnlyFormNotice
+        title={t('school.students.importStudents')}
+        message={t('school.students.add.adminOnly')}
+        back={{ label: t('school.students.add.back'), href: '/students' }}
+      />
+    )
+  }
+  return <ImportStudentsForm />
+}
+
+function ImportStudentsForm() {
   const { t, locale } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const archetype = useTenantContext().archetype ?? null
