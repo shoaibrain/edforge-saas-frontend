@@ -117,7 +117,7 @@ export function CancelInvoiceDialog({
                       to="/payments/$paymentId/receipt"
                       params={{ paymentId: p.id }}
                       search={{ invoiceId }}
-                      className="font-mono font-semibold underline underline-offset-4"
+                      className="font-semibold underline underline-offset-4"
                     >
                       {p.receiptNumber ?? t('invoices.cancelHeldPaymentNoReceipt')}
                     </Link>

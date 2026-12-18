@@ -38,7 +38,7 @@ export function AgreementPayments({ payments, read, money, calendar, lang }: {
             <li key={p.id} className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 first:border-t-0">
               <span className="min-w-0">
                 <span className="block text-[rgb(var(--text-primary))]">{dayLabel(p.at, calendar, lang)}</span>
-                <Link to="/payments/$paymentId/receipt" params={{ paymentId: p.id }} className="block truncate font-mono text-xs text-[rgb(var(--tint-ink))] hover:underline">
+                <Link to="/payments/$paymentId/receipt" params={{ paymentId: p.id }} className="block truncate text-xs text-[rgb(var(--tint-ink))] hover:underline">
                   {p.receiptNumber ?? k('payments.receipt')}
                 </Link>
               </span>

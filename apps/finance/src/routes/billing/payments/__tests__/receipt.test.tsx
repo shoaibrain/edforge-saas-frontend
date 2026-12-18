@@ -67,6 +67,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
     locale: 'en-US',
     weekStartsOn: 'sunday',
   }),
+  useFinanceSettingsReady: () => true,
 }))
 
 vi.mock('@tanstack/react-router', () => ({

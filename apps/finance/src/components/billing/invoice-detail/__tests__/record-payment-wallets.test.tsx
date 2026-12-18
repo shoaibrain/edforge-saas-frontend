@@ -59,33 +59,33 @@ describe('Record Payment: record-only Nepal wallets (FIT-6)', () => {
   it('a GENERIC school is offered cash, bank transfer and cheque only', () => {
     setArchetype('GENERIC')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
-    expect(methodNames()).toEqual(['gateway.cash', 'gateway.bankTransfer', 'gateway.cheque'])
+    expect(methodNames()).toEqual(['words.method.cash', 'words.method.bank', 'words.method.cheque'])
   })
 
   it('an unknown archetype is offered no wallets', () => {
     setArchetype(null)
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
-    expect(methodNames()).not.toContain('gateway.fonepay')
+    expect(methodNames()).not.toContain('words.method.fonepay')
   })
 
   it('a PABSON school also gets eSewa, Khalti, FonePay QR and ConnectIPS', () => {
     setArchetype('PABSON')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
     expect(methodNames()).toEqual([
-      'gateway.cash',
-      'gateway.bankTransfer',
-      'gateway.cheque',
-      'gateway.esewa',
-      'gateway.khalti',
-      'gateway.fonepay',
-      'gateway.connectips',
+      'words.method.cash',
+      'words.method.bank',
+      'words.method.cheque',
+      'words.method.esewa',
+      'words.method.khalti',
+      'words.method.fonepay',
+      'words.method.connectips',
     ])
   })
 
   it('FonePay QR goes on the wire as `fonepay`, the transaction id as referenceNumber', async () => {
     setArchetype('PABSON')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
-    fireEvent.click(screen.getByRole('radio', { name: 'gateway.fonepay' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'words.method.fonepay' }))
     expect(screen.getByText('recordPayment.drawer.walletHint')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('recordPayment.drawer.walletReferenceLabel'), { target: { value: 'FP-12345' } })
     await act(async () => {
@@ -99,7 +99,7 @@ describe('Record Payment: record-only Nepal wallets (FIT-6)', () => {
   it('a wallet records without a transaction id (it is optional)', async () => {
     setArchetype('PABSON')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
-    fireEvent.click(screen.getByRole('radio', { name: 'gateway.esewa' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'words.method.esewa' }))
     await act(async () => {
       fireEvent.click(recordButton())
     })
