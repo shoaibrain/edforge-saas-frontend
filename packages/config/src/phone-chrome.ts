@@ -5,7 +5,7 @@
  * shows its large title; on its side, one trailing action) or a pushed screen
  * (the page draws its own bar and the shell header hides), and whether the tab
  * bar hides. `MobilePageFrame` publishes while it is mounted; the shell's
- * `AppShell` and `PhoneHeader` read the top of the stack. A stack, so a frame
+ * `AppShell` and `TopBar` read the top of the stack. A stack, so a frame
  * nested in another, or the next page's frame mounting before the last one
  * unmounts, hands back the value under it when it goes.
  *

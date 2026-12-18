@@ -5,7 +5,7 @@
  * desktop layout.
  *
  * Phone, upright (#756 §5, boards D3, D7, L4): the grouped page background;
- * the glass compact bar (CompactBar), which on a pushed screen carries
+ * the glass top bar (TopBar), which on a pushed screen carries
  * "‹ {previous screen}" from the first frame; a lean large title at 28 / 34
  * (26 / 32 under a 13 / 600 line on a pushed screen) that scrolls away under
  * the bar; a sticky accessory (the list toolbar) that joins the bar's glass
@@ -34,7 +34,7 @@ import {
 import { cn, focusRingInset } from '../../utils'
 import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
-import { CompactBar } from './CompactBar'
+import { TopBar } from './TopBar'
 import { Button } from '../Button'
 import { ErrorState } from '../states/ErrorState'
 import { useHigLabels } from './labels'
@@ -256,9 +256,9 @@ export function MobilePageFrame({
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
         {pushed ? (
-          <CompactBar title={title} collapsed={titled || !large} back={back} trailing={trailing} />
+          <TopBar title={title} titled={titled || !large} back={back} trailing={trailing} />
         ) : (
-          !root && large && <CompactBar title={title} collapsed={titled} overlay />
+          !root && large && <TopBar title={title} titled={titled} overlay />
         )}
 
         {root ? null : pushed && large ? (
@@ -277,7 +277,7 @@ export function MobilePageFrame({
           >
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
-              <h1 ref={titleRef} className="m-0 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+              <h1 ref={titleRef} className="ef-ltitle">
                 {title}
               </h1>
               {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
@@ -298,7 +298,7 @@ export function MobilePageFrame({
             // On the page ground with no fill of its own, so once stuck under the bar it joins the
             // bar's glass (L4, R-45). The 6 above is paid back by the same margin: sticky pins the
             // padding edge, so the field sits 6 below it and does not drop when it pins (QA 8).
-            className="sticky top-[calc(var(--safe-top)+44px)] z-20 -mt-1.5 px-4 pt-1.5 pb-1"
+            className="sticky top-[calc(var(--safe-top)+52px)] z-20 -mt-1.5 px-4 pt-1.5 pb-1"
           >
             {accessory}
           </div>

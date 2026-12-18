@@ -1,8 +1,8 @@
 /**
  * The shell honours the chrome a page declares (#717 plan §1.3, constraint
- * C1): a root page gets the lean root header with its title alone (its
- * trailing action stays in the landscape bar, #759), under the glass compact
- * bar (#756 §5); a pushed page draws its own bar and the shell header goes; a page
+ * C1): a root page gets the large title alone (its trailing action stays in
+ * the landscape bar, #759), under the one clear top bar (FS-7); a pushed page
+ * draws its own bar and the shell's goes; a page
  * with a bottom bar hides the tab bar. A page that declares nothing keeps
  * today's header. Upright no title opens a section menu: the dock carries the
  * module's places (SH-4); on its side the title still does (§6.8).
@@ -44,10 +44,18 @@ vi.mock('../../../lib/app-modules', () => ({ preloadAppModules: () => undefined,
 vi.mock('../AppStartLoader', () => ({ endAppStart: () => undefined }))
 vi.mock('../SchoolTransitionOverlay', () => ({ SchoolTransitionOverlay: () => null }))
 vi.mock('../Sidebar', () => ({ Sidebar: () => null }))
-vi.mock('../Header', () => ({ Header: () => null }))
 vi.mock('../IconRail', () => ({ IconRail: () => null }))
-vi.mock('../TabBar', () => ({ TabBar: ({ layout: variant }: { layout: string }) => <nav aria-label="Main" data-layout={variant} /> }))
+vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => null }))
+vi.mock('../TabBar', () => ({ InlineTabs: () => <nav aria-label="Main" data-layout="inline" /> }))
+vi.mock('../Dock', () => ({
+  Dock: ({ device }: { device: string }) => <nav aria-label="Main" data-device={device} />,
+  useSearchAvailable: () => false,
+}))
+vi.mock('../SchoolSwitcher', () => ({ SchoolSwitcher: () => null, SchoolChoiceList: () => null }))
 vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
+vi.mock('../../../hooks/useTouchWide', () => ({ useTouchWide: () => false }))
+vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
+vi.mock('../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: null, activeSchoolId: null, isTenantAdmin: false }) }))
 
 import { AppShell } from '../AppShell'
 import { shellScroll } from '@edforge/ui'
@@ -91,6 +99,7 @@ describe('AppShell phone chrome', () => {
     expect(document.querySelectorAll('header')).toHaveLength(1)
     expect(within(header).getByText('Overview')).toBeInTheDocument()
     expect(within(header).queryByRole('button')).not.toBeInTheDocument()
+    expect(header.closest('[data-top-bar]')).toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(tabBar()).toBeInTheDocument()
     // The floating dock never covers the end of the page.
@@ -137,7 +146,7 @@ describe('AppShell phone chrome', () => {
     expect(within(screen.getByRole('dialog', { name: 'Finance' })).getByRole('link', { name: /Overview/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('a root page’s title is 28 / 34 and the clear compact bar shows it once the title is under it (D3, R-45)', () => {
+  it('a root page’s title is the large display title and the clear top bar shows it once the title is under it (D3, R-45)', () => {
     render(
       <AppShell>
         <MobilePageFrame chrome="root" title="Finance">
@@ -145,20 +154,20 @@ describe('AppShell phone chrome', () => {
         </MobilePageFrame>
       </AppShell>,
     )
-    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('text-phone-title1', 'leading-8.5', 'font-bold', 'tracking-[-0.02em]')
+    expect(within(pageTop()).getByRole('heading', { level: 1, name: 'Finance' })).toHaveClass('ef-ltitle')
     const main = screen.getByRole('main')
-    const bars = main.querySelectorAll('[data-compact-bar]')
+    const bars = main.querySelectorAll('[data-top-bar]')
     expect(bars).toHaveLength(1)
     const bar = bars[0] as HTMLElement
     expect(bar.compareDocumentPosition(pageTop()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(bar).toHaveAttribute('data-collapsed', 'false')
+    expect(bar).toHaveAttribute('data-titled', 'false')
     expect(bar).toHaveClass('ef-bar')
     expect(bar.className).not.toMatch(/ef-glass/)
     // jsdom lays nothing out, so the title has no measurable bottom: the bar takes it past 30.
     scrollMain(main, 30)
-    expect(bar).toHaveAttribute('data-collapsed', 'false')
+    expect(bar).toHaveAttribute('data-titled', 'false')
     scrollMain(main, 31)
-    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    expect(bar).toHaveAttribute('data-titled', 'true')
     expect(bar.className).not.toMatch(/ef-glass/)
     expect(bar.style.getPropertyValue('--edge')).toBe('1.000')
     expect(within(bar).getByText('Finance')).toHaveClass('opacity-100')
@@ -181,8 +190,8 @@ describe('AppShell phone chrome', () => {
     expect(scrolls).toEqual([{ passive: true }])
     const main = screen.getByRole('main')
     scrollMain(main, 120)
-    const bar = main.querySelector('[data-compact-bar]') as HTMLElement
-    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    const bar = main.querySelector('[data-top-bar]') as HTMLElement
+    expect(bar).toHaveAttribute('data-titled', 'true')
     // The toolbar has no fill of its own: stuck under the bar, the scroll owner joins it to the bar's glass.
     expect((main.querySelector('[data-accessory]') as HTMLElement).className).not.toMatch(/\bbg-|ef-glass/)
   })

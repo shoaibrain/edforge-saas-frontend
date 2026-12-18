@@ -5,9 +5,10 @@ import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
-import { Header } from './Header'
-import { PhoneCompactBar, PhoneHeader } from './PhoneHeader'
-import { TabBar } from './TabBar'
+import { TopBar } from './TopBar'
+import { Dock } from './Dock'
+import { SchoolSwitcher } from './SchoolSwitcher'
+import { UserMenu } from './UserMenu'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
@@ -18,6 +19,7 @@ import { useSidebarCollapseStore } from '../../stores/sidebar-collapse.store'
 import { WIDE_DESKTOP_PX, isSidebarShortcut, sidebarCollapsed } from '../../lib/sidebar-collapse'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
 import { useShellLayout } from '../../hooks/useShellLayout'
+import { useTouchWide } from '../../hooks/useTouchWide'
 import { useTextEntryFocused } from '../../hooks/useTextEntryFocused'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { isTaskScreen } from '../../lib/phone-persona'
@@ -36,11 +38,13 @@ const MAIN_STYLE: CSSProperties = {
 }
 
 /**
- * One navigation system per layout (#711 §5): phones get the floating dock
- * (portrait, #756 §4) or one top bar with inline tabs (landscape); tablets the
- * 68px rail; desktops the 240px sidebar. The content pane is always
- * #main-content. In portrait the dock floats over the content, which scrolls
- * underneath with 128px at its end so the last row clears the dock.
+ * One navigation system per layout (#711 §5, D-16, FS-6): an upright phone
+ * and a tablet held in the hand get the floating glass dock; a phone on its
+ * side one top bar with the tabs inline; a tablet with a pointer the 68px
+ * rail; a desktop the 240px sidebar (the rail when folded). Every layout has
+ * the one top bar (FS-7). The content pane is always #main-content; where the
+ * dock floats over it, the content scrolls underneath with room at its end so
+ * the last row clears the dock.
  */
 const DESKTOP_STYLE = { transition: 'background 0.3s' }
 
@@ -48,6 +52,7 @@ export function AppShell({ children }: AppShellProps) {
   const { t } = useTranslation('common')
   const layout = useShellLayout()
   const isPhone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const touchWide = useTouchWide()
   const isSchoolTransitioning = useAppStore((s) => s.isSchoolTransitioning)
   const onTaskScreen = useRouterState({
     select: (s) => isTaskScreen(s.location.pathname, s.location.search as Record<string, unknown>),
@@ -56,11 +61,11 @@ export function AppShell({ children }: AppShellProps) {
   const keyboardOpen = useKeyboardOpen()
   const chrome = usePhoneChrome()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const wide = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
+  const wideScreen = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
   const choice = useSidebarCollapseStore((s) => s.collapsed)
   const setCollapsed = useSidebarCollapseStore((s) => s.setCollapsed)
-  const desktop = layout === 'desktop'
-  const collapsed = desktop && sidebarCollapsed(choice, pathname, wide)
+  const desktop = layout === 'desktop' && !touchWide
+  const collapsed = desktop && sidebarCollapsed(choice, pathname, wideScreen)
   const toggleSidebar = () => setCollapsed(!collapsed)
 
   // ⌘\ or Ctrl+\ folds and opens the desktop sidebar (Round 4 C-10). A modifier chord, so typing is never caught.
@@ -99,15 +104,16 @@ export function AppShell({ children }: AppShellProps) {
 
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
   const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
-  const showTabBar = layout === 'phone-portrait' && showTabs
-  // Portrait has no fixed top bar (#752 UI-24): a root page's title scrolls
-  // under the glass compact bar (#756 §5), the account circle sits in the
-  // dock, and a pushed page draws its own bar, safe area included. In
-  // landscape the header is also the tab bar, so it stays while tabs show.
   const landscape = layout === 'phone-landscape'
   const portrait = layout === 'phone-portrait'
+  const dockDevice = portrait ? 'phone' : touchWide ? 'ipad' : null
+  const showDock = dockDevice !== null && showTabs
+  // On its side the header is also the tab bar, so it stays while tabs show; a pushed page draws its own bar.
   const pushed = chrome?.chrome === 'pushed'
-  const showHeader = landscape && (!pushed || showTabs)
+  const showLandscapeBar = landscape && (!pushed || showTabs)
+  // The tablet with a pointer always has the rail; a desktop has it when the sidebar is folded.
+  const rail = !touchWide && (layout === 'tablet' || collapsed)
+  const wide = !isPhone && !touchWide
 
   const main = (
     <main
@@ -116,18 +122,17 @@ export function AppShell({ children }: AppShellProps) {
       aria-busy={isSchoolTransitioning || undefined}
       className={cn(
         'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[var(--shell-cp-bg)]',
-        isPhone
-          ? 'pl-[var(--safe-left)] pr-[var(--safe-right)]'
-          : 'rounded-[var(--shell-cp-radius)] shadow-[var(--shell-cp-shadow)]',
+        isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
         // Room under the last row for the floating dock (#756 §4.1); a page frame's grouped background runs on under it.
-        showTabBar && 'pb-32',
-        showTabBar && chrome && 'bg-[var(--shell-page-bg)]',
+        showDock && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
+        showDock && chrome && 'bg-[var(--shell-page-bg)]',
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
     >
-      {portrait && !pushed && <PhoneCompactBar chrome={chrome} />}
-      {portrait && !pushed && <PhoneHeader landscape={false} showTabs={showTabs} chrome={chrome} />}
+      {portrait && <TopBar kind="phone" chrome={chrome} />}
+      {touchWide && <TopBar kind="ipad" chrome={chrome} />}
+      {wide && <TopBar kind="wide" chrome={chrome} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />}
       {children}
       <SchoolTransitionOverlay />
       <SignOutGuard />
@@ -136,35 +141,40 @@ export function AppShell({ children }: AppShellProps) {
 
   // One tree for every layout, so crossing a breakpoint (a resize, a tablet
   // turning) keeps the page mounted and its form state (#752 LAY-11).
-  // The tablet always has the rail; a desktop has it when the sidebar is folded.
-  const rail = layout === 'tablet' || collapsed
   return (
     <div
-      className={isPhone ? 'relative flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]' : 'h-dvh overflow-hidden bg-[var(--shell-page-bg)]'}
+      className={isPhone || touchWide ? 'relative flex h-dvh flex-col overflow-hidden bg-[var(--shell-page-bg)]' : 'h-dvh overflow-hidden bg-[var(--shell-page-bg)]'}
       style={isPhone ? undefined : DESKTOP_STYLE}
     >
       <SkipLink targetId="main-content" />
-      {isPhone ? (
-        showHeader && <PhoneHeader landscape={landscape} showTabs={showTabs} chrome={chrome} />
-      ) : (
+      {showLandscapeBar && <TopBar kind="phone-landscape" chrome={chrome} showTabs={showTabs} />}
+      {wide && (rail ? <IconRail /> : <Sidebar />)}
+      {/* The school and you moved off the top bar (FS-7): over the sidebar's head and foot until FS-9 draws them in it. */}
+      {wide && (
         <>
-          <Header rail={rail} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />
-          {rail ? <IconRail /> : <Sidebar />}
+          {!rail && (
+            <div className="fixed left-0 top-0 z-[41] flex h-[var(--shell-topbar-h)] w-[var(--shell-sidebar-w)] items-center px-3">
+              <SchoolSwitcher />
+            </div>
+          )}
+          <div className={cn('fixed bottom-0 left-0 z-[41] flex justify-center py-3', rail ? 'w-[var(--shell-sidebar-w-collapsed)]' : 'w-[var(--shell-sidebar-w)]')}>
+            <UserMenu />
+          </div>
         </>
       )}
       <div
         className={
-          isPhone
+          !wide
             ? 'min-h-0 flex-1'
-            : `flex flex-col h-dvh pt-[var(--shell-topbar-h)] ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
+            : `flex flex-col h-dvh ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
         }
       >
         {/* One offline notice for every tablet and desktop page, in the shell (S13-09, audit X9); phone screens keep theirs. */}
-        {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] mb-2 rounded-xl" />}
-        <div className={isPhone ? 'h-full' : 'flex-1 min-h-0 pt-0 px-[var(--shell-cp-gap)] pb-[var(--shell-cp-gap)]'}>{main}</div>
+        {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
+        <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
-      {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showTabBar} />}
-      {showTabBar && <TabBar layout="bar" />}
+      {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
+      {showDock && <Dock device={dockDevice} />}
     </div>
   )
 }
