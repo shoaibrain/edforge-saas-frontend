@@ -42,14 +42,6 @@ export interface FeeListProps {
 
 const OPEN: FeeGroup[] = ['due', 'inside', 'once']
 const FOLDED: FeeGroup[] = ['other_cycle', 'billed', 'not_applicable']
-const DOT: Record<FeeGroup, string> = {
-  due: 'bg-[rgb(var(--tint))]',
-  inside: 'bg-[rgb(var(--area-academics-mark))]',
-  once: 'bg-[rgb(var(--state-warning-mark))]',
-  other_cycle: 'bg-[rgb(var(--text-tertiary))]',
-  billed: 'bg-[rgb(var(--area-finance-mark))]',
-  not_applicable: 'bg-[rgb(var(--text-tertiary))]',
-}
 
 export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMany, onDiscount, money, matchNote, onOneOff }: FeeListProps) {
   const { t } = useTranslation('payments')
@@ -65,29 +57,32 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
   const title = (g: FeeGroup) => k(`group.${g}`, { period: periodName, who: many ? k('theseStudents') : whoName })
 
   const row = (r: FeeRow) => (
-    <li key={r.key} className={cn('flex items-center gap-3 border-t border-[rgb(var(--border-primary)/0.35)] px-4 py-2.5', r.checked && 'bg-[rgb(var(--tint-soft)/0.45)]')}>
+    <li key={r.key} className="flex items-center gap-3 border-t border-[rgb(var(--separator))] px-4 py-2.5">
       {r.blocked ? <span className="w-4" /> : <Checkbox size="sm" checked={r.checked} onChange={() => onToggle(r.key, !r.checked)} aria-label={k('tick', { fee: r.name })} />}
-      <span className={cn('min-w-0 truncate text-sm font-semibold', r.blocked ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{r.name}</span>
-      <span className="rounded-full bg-[rgb(var(--tint-soft))] px-2 py-0.5 text-xs text-[rgb(var(--tint-ink))]">{r.cycle}</span>
-      {r.blocked ? <span className="truncate text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{r.blocked}</span> : r.reach && <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{r.reach}</span>}
-      <span className="flex-1" />
+      <span className="min-w-0 flex-1">
+        <span className={cn('block truncate text-sm', r.blocked ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{r.name}</span>
+        <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">
+          {r.cycle}
+          {(r.blocked || r.reach) && ' · '}
+          {r.blocked ? <span className="text-[rgb(var(--state-warning-fg))]">{r.blocked}</span> : r.reach && <span>{r.reach}</span>}
+        </span>
+      </span>
       {!many && r.checked && onDiscount && (
-        <button type="button" onClick={() => onDiscount(r.key)} className="text-xs font-semibold text-[rgb(var(--text-secondary))] hover:underline">
+        <button type="button" onClick={() => onDiscount(r.key)} className="text-xs font-medium text-[rgb(var(--tint-ink))] hover:underline">
           {r.discount ? k('discountOf', { amount: money(r.discount) }) : `+ ${k('discount')}`}
         </button>
       )}
-      <span className="w-24 text-right text-sm font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(r.amount)}</span>
+      <span className="w-24 text-right text-sm tabular-nums text-[rgb(var(--text-primary))]">{money(r.amount)}</span>
     </li>
   )
 
   const head = (g: FeeGroup, list: FeeRow[], action?: { label: string; onClick: () => void }) => (
-    <li className="flex items-center gap-2 border-t border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--tint-soft)/0.25)] px-4 py-2.5 text-sm first:border-t-0">
-      <i aria-hidden="true" className={cn('h-2 w-2 rounded-full', DOT[g])} />
-      <b className="text-[rgb(var(--text-primary))]">{title(g)}</b>
+    <li className="flex items-center gap-2 border-t border-[rgb(var(--separator))] px-4 pb-1.5 pt-3 text-sm first:border-t-0">
+      <b className="font-semibold text-[rgb(var(--text-primary))]">{title(g)}</b>
       <span className="text-[rgb(var(--text-secondary))]">{list.length}</span>
       <span className="flex-1" />
       {action && (
-        <button type="button" onClick={action.onClick} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">
+        <button type="button" onClick={action.onClick} className="font-medium text-[rgb(var(--tint-ink))] hover:underline">
           {action.label}
         </button>
       )}
@@ -95,13 +90,12 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
   )
 
   const folded = (g: FeeGroup, list: FeeRow[], onShow: () => void) => (
-    <li key={g} className="flex items-center gap-2 border-t border-[rgb(var(--border-primary)/0.35)] px-4 py-2.5 text-sm">
-      <i aria-hidden="true" className={cn('h-2 w-2 flex-none rounded-full', DOT[g])} />
-      <b className="flex-none text-[rgb(var(--text-primary))]">{title(g)}</b>
+    <li key={g} className="flex items-center gap-2 border-t border-[rgb(var(--separator))] px-4 py-2.5 text-sm text-[rgb(var(--text-secondary))]">
+      <b className="flex-none font-medium text-[rgb(var(--text-primary))]">{title(g)}</b>
       <span className="flex-none text-[rgb(var(--text-secondary))]">{list.length}</span>
       <span className="min-w-0 truncate text-[rgb(var(--text-tertiary))]">{list.map((r) => r.name).join(', ')}</span>
       <span className="flex-1" />
-      <button type="button" onClick={onShow} className="flex-none font-semibold text-[rgb(var(--tint-ink))] hover:underline">
+      <button type="button" onClick={onShow} className="flex-none font-medium text-[rgb(var(--tint-ink))] hover:underline">
         {g === 'inside' ? k('addToInvoice') : k('show')}
       </button>
     </li>
@@ -139,7 +133,7 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
         <SearchPill size="sm" className="w-full sm:w-56 sm:flex-none" value={find} onChange={setFind} placeholder={k('find')} />
       </div>
       {groups.length > 0 ? (
-        <ul className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))]">{groups}</ul>
+        <ul className="overflow-hidden rounded-xl bg-[rgb(var(--background-primary))]">{groups}</ul>
       ) : (
         <p className="rounded-2xl border border-dashed border-[rgb(var(--border-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{q ? k('noMatch') : k('none')}</p>
       )}
