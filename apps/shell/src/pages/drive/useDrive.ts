@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useFeatureSwitches } from '@edforge/api-client/features'
+import { useCurrentUserProfile } from '../../hooks/useCurrentUserAvatar'
 import {
+  assignedRoutes,
   classifyFailure,
   fixFromPosition,
   pushFix,
@@ -14,7 +16,7 @@ import {
   type DriveFix,
   type DriveRun,
 } from './drive-model'
-import { driveKeys, endTrip, getConsent, grantConsent, listLive, listRoutes, sendFixes, startTrip, withdrawConsent } from './drive-api'
+import { driveKeys, endTrip, getConsent, grantConsent, listLive, listRoutes, listVehicles, sendFixes, startTrip, withdrawConsent } from './drive-api'
 
 /** Why the page shows the trip as over. */
 export type EndedBecause = 'self' | 'taken' | 'withdrawn'
@@ -29,6 +31,8 @@ export function useDrive(schoolId: string | null) {
 
   const consent = useQuery({ queryKey: driveKeys.consent(schoolId ?? ''), queryFn: () => getConsent(schoolId!), enabled, retry: false })
   const routes = useQuery({ queryKey: driveKeys.routes(schoolId ?? ''), queryFn: () => listRoutes(schoolId!), enabled, retry: false })
+  const vehicles = useQuery({ queryKey: driveKeys.vehicles(schoolId ?? ''), queryFn: () => listVehicles(schoolId!), enabled, retry: false })
+  const profile = useCurrentUserProfile()
   const live = useQuery({ queryKey: driveKeys.live(schoolId ?? ''), queryFn: () => listLive(schoolId!), enabled, retry: false })
 
   const [run, setRun] = useState<DriveRun | null>(null)
@@ -198,10 +202,10 @@ export function useDrive(schoolId: string | null) {
   return {
     featuresOn,
     switchesLoading: switches.status === 'loading',
-    loading: enabled && (consent.isPending || routes.isPending),
-    failed: enabled && (consent.isError || routes.isError),
-    refused: enabled && [consent, routes].some((q) => q.isError && (q.error as { response?: { status?: number } } | null)?.response?.status === 403),
-    routes: (routes.data?.items ?? []).filter((r) => r.isActive),
+    loading: enabled && (consent.isPending || routes.isPending || vehicles.isPending || profile.isPending),
+    failed: enabled && (consent.isError || routes.isError || vehicles.isError || profile.isError),
+    refused: enabled && [consent, routes, vehicles].some((q) => q.isError && (q.error as { response?: { status?: number } } | null)?.response?.status === 403),
+    mine: assignedRoutes(routes.data?.items ?? [], vehicles.data?.items ?? [], profile.data?.staffId),
     granted,
     run,
     ended,
@@ -210,7 +214,7 @@ export function useDrive(schoolId: string | null) {
     lastSentAt,
     waiting,
     busy,
-    agree: () => agree.mutate(),
+    agree: () => agree.mutateAsync(),
     agreeing: agree.isPending,
     start,
     finish,

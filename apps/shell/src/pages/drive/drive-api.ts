@@ -3,6 +3,7 @@ import {
   BUS_LOCATION_CONSENT_VERSION,
   type BusConsentDto,
   type TransportRouteResponseDto,
+  type TransportVehicleResponseDto,
   type TripViewDto,
 } from '@aibrains/shared-types'
 import type { Direction, DriveFix } from './drive-model'
@@ -17,6 +18,7 @@ export interface ConsentState {
 export const driveKeys = {
   consent: (schoolId: string) => ['drive', 'consent', schoolId] as const,
   routes: (schoolId: string) => ['drive', 'routes', schoolId] as const,
+  vehicles: (schoolId: string) => ['drive', 'vehicles', schoolId] as const,
   live: (schoolId: string) => ['drive', 'live', schoolId] as const,
 }
 
@@ -28,6 +30,8 @@ export const grantConsent = (schoolId: string) =>
 export const withdrawConsent = (schoolId: string) => apiDelete<BusConsentDto>(`${BASE}/location-consent`, { params: { schoolId } })
 
 export const listRoutes = (schoolId: string) => apiGet<{ items: TransportRouteResponseDto[] }>(`${BASE}/routes`, { schoolId })
+
+export const listVehicles = (schoolId: string) => apiGet<{ items: TransportVehicleResponseDto[] }>(`${BASE}/vehicles`, { schoolId })
 
 export const listLive = (schoolId: string) => apiGet<{ items: TripViewDto[] }>(`${BASE}/live`, { schoolId })
 

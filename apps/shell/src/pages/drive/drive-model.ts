@@ -1,4 +1,41 @@
+import type { TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
 import { readApiError, isTransientError } from '@edforge/api-client/errors'
+
+export interface AssignedRoute {
+  routeId: string
+  name: string
+  stops: number
+  riders: number
+  /** First stop's pick-up time, `HH:MM`. */
+  leaves?: string
+  vehicle?: { label: string; registrationNumber: string }
+}
+
+/** The routes this staff member drives: named on the route, or by the vehicle the route runs on. */
+export function assignedRoutes(
+  routes: readonly TransportRouteResponseDto[],
+  vehicles: readonly TransportVehicleResponseDto[],
+  staffId: string | undefined,
+): AssignedRoute[] {
+  if (!staffId) return []
+  return routes
+    .filter((route) => route.isActive)
+    .flatMap((route) => {
+      const vehicle = vehicles.find((v) => v.vehicleId === route.vehicleId)
+      const drives = route.driverStaffId ? route.driverStaffId === staffId : vehicle?.driverStaffId === staffId
+      if (!drives) return []
+      return [
+        {
+          routeId: route.routeId,
+          name: route.name,
+          stops: route.stops.length,
+          riders: route.riderCount,
+          leaves: route.stops.find((stop) => stop.pickupTime)?.pickupTime,
+          ...(vehicle ? { vehicle: { label: vehicle.label, registrationNumber: vehicle.registrationNumber } } : {}),
+        },
+      ]
+    })
+}
 
 export interface DriveRun {
   routeId: string
@@ -71,7 +108,12 @@ export function readStoredRun(storage: Pick<Storage, 'getItem'>): DriveRun | nul
     const raw = storage.getItem(RUN_STORAGE_KEY)
     if (!raw) return null
     const value = JSON.parse(raw) as Partial<DriveRun>
-    if (typeof value.routeId === 'string' && typeof value.tripId === 'string' && typeof value.startedAt === 'string' && (value.direction === 'to_school' || value.direction === 'from_school')) {
+    if (
+      typeof value.routeId === 'string' &&
+      typeof value.tripId === 'string' &&
+      typeof value.startedAt === 'string' &&
+      (value.direction === 'to_school' || value.direction === 'from_school')
+    ) {
       return value as DriveRun
     }
   } catch {
