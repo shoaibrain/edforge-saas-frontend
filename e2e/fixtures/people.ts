@@ -115,7 +115,20 @@ export interface PeopleMockOptions {
   leave?: Array<Record<string, unknown>>
   /** The school has staff attendance turned on. */
   staffAttendance?: boolean
+  /** Override the presence summary (GET /users/summary?view=presence). */
+  presence?: Array<Record<string, unknown>>
 }
+
+const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString()
+
+/** Who opened EdForge lately: Bikash and Anita on now, Dipak a while ago, Gita only as a coarse band. */
+export const PEOPLE_PRESENCE = () => [
+  { userId: 'user-bikash', lastSeenAt: minutesAgo(1) },
+  { userId: 'user-anita', lastSeenAt: minutesAgo(2) },
+  { userId: 'user-dipak', lastSeenAt: minutesAgo(25) },
+  { userId: 'user-rajesh', lastSeenAt: minutesAgo(60 * 26) },
+  { userId: 'user-gita', band: 'week', coarse: true },
+]
 
 /**
  * Install people load-endpoint mocks. Call AFTER the shell fixture has run (it
@@ -162,6 +175,8 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
     r.request().method() === 'GET' ? r.fulfill(json({ schoolId: SCHOOL_ID, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: !!opts.staffAttendance } })) : r.fallback(),
   )
   await page.route('**/api/schools/*/staff-attendance?**', (r) => r.fulfill(json({ enabled: !!opts.staffAttendance, days: [] })))
+  const presence = opts.presence ?? (opts.empty ? [] : PEOPLE_PRESENCE())
+  await page.route('**/api/users/summary?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: presence })) : r.fallback()))
   await page.route('**/api/audit/people?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
 
   // Users directory (people.service.ts /users) — the CreateUserModal / roles
