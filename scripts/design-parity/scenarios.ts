@@ -40,6 +40,9 @@ const noCourses = reads((r) => r.fulfill(json({ items: [], hasMore: false, total
 const held = reads(() => undefined)
 
 export const SCENARIOS: Record<string, Scenario> = {
+  // The parity school's own calendar as it is; v1 events carry no time, so the week shows them in the all-day lane.
+  'shell-calendar-week:default': async () => {},
+
   'academics-students-record:error': async (page) => {
     await page.route(api('/academics/students/*/profile'), fails)
   },

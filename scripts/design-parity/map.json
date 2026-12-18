@@ -188,7 +188,18 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few"
+      "size": "few",
+      "task": "FS-20",
+      "scenario": "shell-calendar-week:default",
+      "scenarios": {
+        "default": "shell-calendar-week:default"
+      },
+      "captures": {
+        "default": "shell-calendar-week"
+      },
+      "coverage": [
+        "default"
+      ]
     },
     "shell-calendar-day": {
       "status": "mapped",
