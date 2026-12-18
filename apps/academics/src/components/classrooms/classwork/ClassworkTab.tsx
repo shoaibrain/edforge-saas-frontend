@@ -4,7 +4,8 @@
  * (marks to enter, due this week, drafts; tiles with nothing hide), search,
  * type chips and sort, then the stream by topic. Selecting an item opens a
  * side panel (?item=); creating and editing are page steps (?mode=new&type=,
- * ?mode=edit&item=). Writing needs the scheduling permissions; everyone else
+ * ?mode=edit&item=). Writing needs the scheduling permissions; staff on this
+ * classroom may also give work from the stream's composer. Everyone else
  * reads. Marks are recorded on grades:create, or by staff on this classroom.
  * The panel lists the item's files and, for a scheduled item, when it
  * publishes.
@@ -65,7 +66,8 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const perms = useResourcePermissions('scheduling')
   const gradePerms = useResourcePermissions('grades')
   const isOnStaff = useClassroomStaffWrite()
-  const canRecordMarks = gradePerms.create || isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
+  const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
+  const canRecordMarks = gradePerms.create || onStaff
   const data = useClassworkData(section, schoolId)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<ClassworkType | null>(null)
@@ -94,7 +96,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   if (search.mode === 'new' || search.mode === 'edit') {
     const item = search.mode === 'edit' ? data.items.find((i) => i.itemId === search.item) ?? null : null
     if (data.isLoading) return <Skeleton />
-    if (!perms.create && !perms.edit) return null
+    if (!perms.create && !perms.edit && !onStaff) return null
     return (
       <ClassworkEditor
         key={item?.itemId ?? `new-${search.type}`}
