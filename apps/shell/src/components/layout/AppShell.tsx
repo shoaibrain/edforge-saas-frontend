@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { setShellTaskBar } from '@edforge/config/phone-chrome'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
@@ -48,11 +49,6 @@ const MAIN_STYLE: CSSProperties = {
 const DESKTOP_STYLE = { transition: 'background 0.3s' }
 
 /**
- * A task screen on a phone or a tablet in the hand (FS-8): Cancel, the task's
- * name and, on a phone without a save bar, the one filled button; no dock.
- * The page names the task through its frame; Cancel goes back by default.
- */
-/**
  * The page's own heading, for a task screen that names itself no other way.
  * Read once the page has rendered and again whenever it changes (a lazy page
  * mounts after the shell), never from the task bar's own h1.
@@ -74,8 +70,17 @@ export function usePageHeading(enabled: boolean): string {
   return enabled ? heading : ''
 }
 
+/**
+ * A task screen on a phone or a tablet in the hand (FS-8): Cancel, the task's
+ * name and, on a phone without a save bar, the one filled button; no dock.
+ * The page names the task through its frame; Cancel goes back by default.
+ */
 function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome> }) {
   const router = useRouter()
+  useLayoutEffect(() => {
+    setShellTaskBar(true)
+    return () => setShellTaskBar(false)
+  }, [])
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const done = chrome?.task?.done
   return (
