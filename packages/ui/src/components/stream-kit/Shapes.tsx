@@ -192,7 +192,11 @@ export function MarksDotPlot({ marks, maxPoints, passMark, average, averageLabel
 export function ExamRoutineDays({ days, label }: { days: ExamRoutineDay[]; label: string }) {
   const n = useLocalNumber()
   return (
-    <ul aria-label={label} className="-mx-0.5 m-0 flex list-none gap-1.5 overflow-x-auto px-0.5 [scrollbar-width:none]">
+    <ul
+      aria-label={label}
+      tabIndex={0}
+      className="-mx-0.5 m-0 flex list-none gap-1.5 overflow-x-auto rounded-[12px] px-0.5 [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:outline-none"
+    >
       {days.map((d) => (
         <li
           key={d.id}

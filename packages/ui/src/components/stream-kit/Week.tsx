@@ -73,7 +73,7 @@ export function WeekCourseGrid({ courses, days, lite, className }: WeekCourseGri
       className={cn('grid items-center', cols, className)}
     >
       <div role="row" className="contents">
-        {!lite && <span role="columnheader" />}
+        {!lite && <span aria-hidden="true" />}
         <span role="columnheader">
           <span className="sr-only">{t('streamKit.week.course')}</span>
         </span>

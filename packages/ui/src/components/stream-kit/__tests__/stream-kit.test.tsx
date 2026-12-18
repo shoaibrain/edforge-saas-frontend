@@ -27,6 +27,7 @@ import {
   StreamNoAccess,
   StreamNowLine,
   StreamSystemEvent,
+  WeekCourseGrid,
   WeekSheet,
   type ClassPeriod,
   type MeetingDay,
@@ -146,6 +147,26 @@ describe('Week sheet', () => {
     expect(within(dialog).getByRole('cell', { name: '2 periods' })).toBeInTheDocument()
     expect(within(dialog).getByRole('columnheader', { name: 'Tue' })).toHaveAttribute('aria-current', 'date')
     expect(within(dialog).getByRole('cell', { name: '4' })).toBeInTheDocument()
+    for (const header of within(dialog).getAllByRole('columnheader')) expect(header).not.toHaveAccessibleName('')
+  })
+})
+
+describe('Week course grid', () => {
+  it('names every column header, with and without the teacher faces', async () => {
+    for (const lite of [false, true]) {
+      const { container, unmount } = render(
+        <WeekCourseGrid
+          lite={lite}
+          courses={[{ courseTitle: 'Science', staffName: 'Sita Gurung', periodsPerDay: [1, 2, 1] }]}
+          days={[{ label: 'Sun' }, { label: 'Mon' }, { label: 'Tue', isToday: true }]}
+        />,
+      )
+      const headers = screen.getAllByRole('columnheader')
+      expect(headers).toHaveLength(5)
+      for (const header of headers) expect(header).not.toHaveAccessibleName('')
+      expect(await axeViolations(container)).toEqual([])
+      unmount()
+    }
   })
 })
 
@@ -196,8 +217,8 @@ describe('Stream', () => {
     expect(screen.getByText('Aarav, 16')).toBeInTheDocument()
   })
 
-  it('shows the exam routine as day chips, a day with no paper marked', () => {
-    render(
+  it('shows the exam routine as day chips, a day with no paper marked', async () => {
+    const { container } = render(
       <ExamRoutineDays
         label="Exam days"
         days={[
@@ -206,9 +227,12 @@ describe('Stream', () => {
         ]}
       />,
     )
-    const items = within(screen.getByRole('list', { name: 'Exam days' })).getAllByRole('listitem')
+    const list = screen.getByRole('list', { name: 'Exam days' })
+    const items = within(list).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('Sun5English')
     expect(items[1]).toHaveAttribute('data-no-paper', 'true')
+    expect(list).toHaveAttribute('tabindex', '0')
+    expect(await axeViolations(container)).toEqual([])
   })
 
   it('lets a family book a free slot only', async () => {
