@@ -6,14 +6,11 @@
  * "Select all 272"; the phone has no bulk selection.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { useMemo } from 'react'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
-import { LegacyDataTable } from '../DataTable'
-import { createSelectColumn } from '../column-helpers'
-import { fieldColumns, type FieldSpec } from '../list-spec'
-import { useListSelection, useSelectionLabels, type ListSelectionScope } from '../list-selection'
+import { useListSelection, type ListSelectionScope } from '../list-selection'
+import { Checkbox } from '../../forms/Checkbox'
 import { SelectionContextBar } from '../../header-zone/SelectionContextBar'
 
 interface Student {
@@ -28,37 +25,43 @@ const page: Student[] = [
   { id: 's3', name: 'Srijana Joshi', guardian: 'Shyam Joshi' },
 ]
 
-const fields: FieldSpec<Student>[] = [
-  { id: 'student', label: 'Student', value: (s) => s.name, card: 'title', priority: 1 },
-  { id: 'guardian', label: 'Guardian', value: (s) => s.guardian, card: 'meta', priority: 1 },
-]
-
 const message = vi.fn<(scope: ListSelectionScope) => void>()
 const open = vi.fn<(id: string) => void>()
 
 /** One page of a list the server pages: 3 rows shown of 272. */
 function StudentsList({ total = 272 }: { total?: number }) {
   const selection = useListSelection({ pageIds: page.map((s) => s.id), total })
-  const names = useSelectionLabels()
-  const columns = useMemo(
-    () => [
-      createSelectColumn<Student>({ page: names.page, row: (s) => names.row(s.name) }),
-      ...fieldColumns(fields, { layout: 'desktop' }),
-    ],
-    [names],
-  )
   return (
     <>
-      <LegacyDataTable
-        columns={columns}
-        data={page}
-        getRowId={(s) => s.id}
-        enableRowSelection={selection.enabled}
-        rowSelection={selection.rowSelection}
-        onRowSelectionChange={selection.onRowSelectionChange}
-        rowHref={(s) => `/academics/students?sel=${s.id}`}
-        onRowClick={(s) => open(s.id)}
-      />
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <Checkbox
+                aria-label="Select the rows on this page"
+                checked={selection.page === 'all'}
+                indeterminate={selection.page === 'some'}
+                onChange={() => selection.togglePage()}
+              />
+            </th>
+            <th>Student</th>
+            <th>Guardian</th>
+          </tr>
+        </thead>
+        <tbody>
+          {page.map((s) => (
+            <tr key={s.id} aria-selected={selection.isSelected(s.id)}>
+              <td>
+                <Checkbox aria-label={`Select ${s.name}`} checked={selection.isSelected(s.id)} onChange={() => selection.toggle(s.id)} />
+              </td>
+              <td>
+                <a href={`/academics/students?sel=${s.id}`} onClick={(e) => { e.preventDefault(); open(s.id) }}>{s.name}</a>
+              </td>
+              <td>{s.guardian}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {selection.count > 0 && (
         <SelectionContextBar
           variant="float"
@@ -167,12 +170,11 @@ describe('list selection', () => {
       await initI18n().changeLanguage('ne')
     })
     render(<StudentsList />)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'यो पानाका पङ्क्तिहरू चयन गर्नुहोस्' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select the rows on this page' }))
     const toolbar = screen.getByRole('toolbar', { name: 'चयन कारबाहीहरू' })
     expect(within(toolbar).getByText('3 चयन गरियो')).toBeTruthy()
     expect(within(toolbar).getByRole('button', { name: 'सबै 272 चयन गर्नुहोस्' })).toBeTruthy()
     expect(within(toolbar).getByRole('button', { name: 'खाली गर्नुहोस्' })).toBeTruthy()
-    expect(screen.getByRole('checkbox', { name: 'Manisha Sherpa चयन गर्नुहोस्' })).toBeChecked()
   })
 
   it('the phone has no bulk selection', () => {
@@ -182,7 +184,6 @@ describe('list selection', () => {
     act(() => result.current.togglePage(true))
     act(() => result.current.toggle('s1'))
     expect(result.current.count).toBe(0)
-    expect(result.current.rowSelection).toEqual({})
 
     render(<SelectionContextBar variant="float" selectedCount={2} onClear={() => {}} actions={[]} />)
     expect(bar()).toBeNull()

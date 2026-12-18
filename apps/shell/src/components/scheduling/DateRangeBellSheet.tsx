@@ -144,7 +144,7 @@ export function DateRangeBellSheet({ open, onClose, schoolId, allowed, bellSched
     </label>
   )
 
-  const groupHeader = 'ef-hig-section-header m-0 px-4 pb-1.5 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]'
+  const groupHeader = 'ef-hig-section-header m-0 px-4 pb-1.5 font-semibold'
   const groupBody = 'flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-2xl bg-[rgb(var(--background-secondary))]'
   const groupFoot = 'm-0 px-4 pt-1.5 text-xs leading-snug text-[rgb(var(--text-tertiary))]'
 

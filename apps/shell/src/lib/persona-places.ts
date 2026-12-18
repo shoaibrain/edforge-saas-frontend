@@ -243,6 +243,17 @@ const WIDE_GROUPS = new Map<PhonePersona, NavItemGroup[]>()
  * sidebar-only pages), then Calendar and Settings below a rule. One stable array per persona,
  * since the filter memoizes on it.
  */
+let FAMILY_SIDEBAR: NavItemGroup[] | null = null
+
+/** A family's sidebar (approved shell/navigation/sidebar.html, persona parent): Today, Fees, Calendar, then Settings below the line. */
+export function familySidebarGroups(): NavItemGroup[] {
+  FAMILY_SIDEBAR ??= [
+    { id: 'places', items: PORTAL_PLACES.parent.map((d) => toNavItem(d, true)) },
+    { id: 'more', separated: true, items: [toNavItem(SETTINGS, true)] },
+  ]
+  return FAMILY_SIDEBAR
+}
+
 export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
   let groups = WIDE_GROUPS.get(persona)
   if (!groups) {
