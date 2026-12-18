@@ -31,6 +31,7 @@ const RecordPaymentPage = lazyRouteComponent(() => import(/* webpackChunkName: "
 const FinanceReceiptPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/receipt'))
 const StudentAccountsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/index'))
 const StudentAccountPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/$studentId'))
+const NewPaymentPlanPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/plan'))
 const FeeStructuresPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structures'))
 const EditFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'EditFeePage')
 const NewFeePage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-setup" */ './routes/configuration/fee-structure-form'), 'NewFeePage')
@@ -181,6 +182,13 @@ const accountDetailRoute = createRoute({
     }),
 })
 
+// Set up a payment plan for one student (F-7): a task screen, so it ends in /new.
+const newPaymentPlanRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/accounts/$studentId/plan/new',
+    component: NewPaymentPlanPage,
+})
+
 // Agreements List (FB-2.8)
 const agreementsRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -303,6 +311,7 @@ const routeTree = rootRoute.addChildren([
     receiptRoute,
     accountsRoute,
     accountDetailRoute,
+    newPaymentPlanRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId
     agreementsRoute,
     agreementChangeRoute,

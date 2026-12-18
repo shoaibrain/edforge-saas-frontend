@@ -1,4 +1,90 @@
 {
+  "paymentPlan": {
+    "title": "Payment plan",
+    "sub": "Split what is owed into parts the family can manage",
+    "back": "Back to the account",
+    "backToAccount": "Back to the account",
+    "owes": "owes {{amount}}",
+    "late_one": "{{count}} day late",
+    "late_other": "{{count}} days late",
+    "setsLead": "The principal or an admin sets up payment plans.",
+    "sets": "Work out the parts here and pass them on; asking from this screen comes later.",
+    "offlineLead": "Offline.",
+    "offline": "You can work out the plan; it starts once you are back online.",
+    "howMany": "How many parts",
+    "parts_one": "{{count}} part",
+    "parts_other": "{{count}} parts",
+    "each": "{{amount}} each",
+    "monthly": "Monthly, on the 5th, the day most families are paid.",
+    "partsTitle": "Parts",
+    "partAmount": "Part {{n}} amount",
+    "sumTitle": "The parts add up to {{sum}}",
+    "short": "That is {{short}} short of what is owed. Add it to the last part, or leave it on the account as owed now.",
+    "over": "That is {{over}} more than is owed. Lower a part to start the plan.",
+    "addToLast": "Add it to the last part",
+    "summary_one": "{{count}} part · {{amount}} · first on {{date}}",
+    "summary_other": "{{count}} parts · {{amount}} · first on {{date}}",
+    "send": "Start the plan",
+    "loadFailed": "The plan could not load.",
+    "retry": "Try again",
+    "nothingOwed": "Nothing is owed, so there is nothing to split.",
+    "noAccount": "This student has no account at this school yet.",
+    "rhythm": {
+      "title": "How this family pays",
+      "none": "No payments came in over the last five months.",
+      "usualSpan": "This family has paid about {{amount}} a month, usually between the {{from}} and the {{to}}.",
+      "usualDay": "This family has paid about {{amount}} a month, usually on the {{day}}.",
+      "usual": "This family has paid about {{amount}} a month.",
+      "missed": "Nothing came in {{months}}.",
+      "on": "on the {{day}}",
+      "nothing": "Nothing"
+    },
+    "fit": {
+      "tooMuch": "{{amount}} a part is more than they have paid in any month lately.",
+      "afterTerm": "The last part lands on {{date}}, after {{term}} begins on {{start}}.",
+      "fits": "{{amount}} a part fits how they have been paying, and it is all paid before {{term}} begins.",
+      "fitsNoTerm": "{{amount}} a part fits how they have been paying.",
+      "noHistory": "{{amount}} a part. There are no recent payments to compare it with."
+    },
+    "timeline": {
+      "title": "When the parts fall",
+      "sub_one": "{{amount}} owed today, then {{count}} part on the 5th",
+      "sub_other": "{{amount}} owed today, then {{count}} parts on the 5th",
+      "aria": "Plan timeline",
+      "today": "Today"
+    },
+    "term": {
+      "before": "Paid up on {{date}}, before {{term}} begins on {{start}}.",
+      "after": "{{term}} begins on {{start}}, before the last part.",
+      "none": "Paid up on {{date}}."
+    },
+    "done": {
+      "title": "Plan started",
+      "body": "{{count}} parts, {{amount}} in all. The first part, {{first}}, is due on {{date}}."
+    },
+    "active": {
+      "title": "On a payment plan",
+      "body": "Started on {{date}}: {{count}} parts, {{remaining}} still to pay."
+    },
+    "state": {
+      "kept": "Paid",
+      "due": "Due",
+      "late": "Late",
+      "upcoming": "Coming up"
+    },
+    "refused": {
+      "failed": "The plan could not start. Try again.",
+      "INSTALMENT_PLAN_NOTHING_OWED": "Nothing is owed on this account any more, so there is nothing to split.",
+      "INSTALMENT_PLAN_COUNT_OUT_OF_RANGE": "A plan has 2 to 12 parts.",
+      "INSTALMENT_PLAN_AMOUNT_NOT_POSITIVE": "Every part needs an amount above zero.",
+      "INSTALMENT_PLAN_AMOUNT_NOT_WHOLE_PAISA": "Amounts can have at most two decimal places.",
+      "INSTALMENT_PLAN_DATE_INVALID": "One of the dates is not a real day.",
+      "INSTALMENT_PLAN_DATES_NOT_ASCENDING": "Each part has to fall after the one before it.",
+      "INSTALMENT_PLAN_DATE_OUT_OF_RANGE": "The parts have to fall from today to 180 days from now.",
+      "INSTALMENT_PLAN_TOTAL_EXCEEDS_BALANCE": "The parts add up to more than is owed now. Someone may have paid meanwhile; reopen the plan."
+    },
+    "menu": "Set up a payment plan"
+  },
   "title": "Fee Payments",
   "description": "See fees and what is due. Pay at the school office.",
   "overview": {

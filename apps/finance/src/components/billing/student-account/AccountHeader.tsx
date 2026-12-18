@@ -6,7 +6,7 @@
 
 import { carryName } from '@edforge/config/carried-name'
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Link2, Pencil, Receipt, Wallet } from 'lucide-react'
+import { ArrowUpRight, Link2, Pencil, Receipt, Wallet, CalendarClock } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, buttonVariants, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -39,6 +39,8 @@ export interface AccountHeaderProps {
   family?: FamilySummaryResponse | null
   money?: (n: number) => string
   onSetDues?: () => void
+  /** Set up a payment plan: there is something owed to split. */
+  onPlan?: () => void
 }
 
 export function AccountHeader({
@@ -54,6 +56,7 @@ export function AccountHeader({
   family,
   money,
   onSetDues,
+  onPlan,
 }: AccountHeaderProps) {
   const { t, i18n } = useTranslation('payments')
 
@@ -69,6 +72,7 @@ export function AccountHeader({
     )
   }
   const menu: ActionsMenuItem[] = [
+    ...(onPlan ? [{ label: t('paymentPlan.menu'), icon: <CalendarClock className="h-4 w-4" />, onClick: onPlan }] : []),
     ...(onSetDues ? [{ label: t('accountPage.dues.menu'), icon: <Pencil className="h-4 w-4" />, onClick: onSetDues }] : []),
     { label: t('studentAccount.page.copyLink'), icon: <Link2 className="h-4 w-4" />, onClick: copyLink },
   ]

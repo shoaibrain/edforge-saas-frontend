@@ -272,6 +272,7 @@ function DesktopStudentAccount() {
         family={family}
         money={money}
         onSetDues={() => setSettingDues(true)}
+        onPlan={account.balance > 0 ? () => void navigate({ to: '/accounts/$studentId/plan/new', params: { studentId } }) : undefined}
       />
 
       <AccountBand
