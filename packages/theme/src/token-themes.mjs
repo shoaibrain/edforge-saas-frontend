@@ -111,13 +111,12 @@ export function renderTokensCss(json, source) {
     '}',
   )
 
-  out.push('@theme {')
-  for (const t of colours) out.push(`  --color-${t.name}: rgb(var(--${t.name}));`)
-  for (const t of json.shadow.tokens) out.push(`  --${t.name}: var(--${t.name});`)
-  out.push('}')
-
+  // Inline, so a utility reads the role token where it is used: `text-text-primary`
+  // inside `.ef-look-dark` or a nested [data-theme] takes that subtree's value.
   const byName = Object.fromEntries(fixed.map((t) => [t.name, t.value]))
   out.push('@theme inline {')
+  for (const t of colours) out.push(`  --color-${t.name}: rgb(var(--${t.name}));`)
+  for (const t of json.shadow.tokens) out.push(`  --${t.name}: var(--${t.name});`)
   for (const name of ['radius-sheet', 'radius-pill', 'ease-sheet', 'ease-spring']) out.push(`  --${name}: ${byName[name]};`)
   out.push(`  --spacing-tap-min: ${byName['tap-min']};`)
   for (const [size, value] of Object.entries(TAILWIND_RADII)) out.push(`  --radius-${size}: ${value};`)
