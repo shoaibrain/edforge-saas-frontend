@@ -1,8 +1,9 @@
 /**
  * People › Staff (/people/staff), the approved Staff directory (P3): one
  * shared DataTable on every width, its sheet chosen by who is looking
- * (`staffSheet`). Leaders see who is on EdForge now, today's word and when
- * each person was last seen; colleagues see the directory (D-19). A row
+ * (`staffSheet`). Everyone sees who is on EdForge now (R-64); leaders also
+ * see today's word and exactly when each person was last seen, colleagues a
+ * plain Active word and the directory (D-19). A row
  * opens its quick look beside the grid (`?sel=`); a phone pushes the
  * profile. Search, preset (`show`), department (`dept`), sort and the open
  * row live in the address (validateStaffSearch).
@@ -43,6 +44,7 @@ import { useStaffRights } from '../hooks/useStaffRights'
 import { staffService } from '../services/staff.service'
 import {
   CANT_SIGN_IN_PRESET,
+  activeWordOf,
   buildRegister,
   dayWordOf,
   departmentsOf,
@@ -84,7 +86,7 @@ export default function StaffPage() {
   const { canAddStaff, canDecideLeave } = useStaffRights(schoolId)
   const timeZone = useSchoolSettings()?.timezone
   const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
-  const presence = usePresenceSummary(leader)
+  const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
   const attendanceOn = leader && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
@@ -99,6 +101,10 @@ export default function StaffPage() {
   const now = presence.dataUpdatedAt || Date.now()
   const seenOf = useCallback(
     (r: PersonRow) => lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone }),
+    [presence.data, now, timeZone],
+  )
+  const activeOf = useCallback(
+    (r: PersonRow) => activeWordOf(r.staff.userId ? presence.data?.[r.staff.userId] : undefined, now, timeZone),
     [presence.data, now, timeZone],
   )
   const jobOf = useCallback((r: PersonRow) => [t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · '), [t])
@@ -133,6 +139,7 @@ export default function StaffPage() {
         jobOf,
         wordOf,
         seenOf,
+        activeOf,
         giveOne: admin ? (r) => (r.login === 'none' && canGiveLogin(r.staff) ? () => setGiveLoginFor(r) : undefined) : undefined,
         loginable,
         onGiveLogins: (rows) => void giveLogins(rows),
@@ -142,7 +149,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, loginable],
+    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, loginable],
   )
 
   const go = useCallback(
@@ -214,11 +221,12 @@ export default function StaffPage() {
       </p>
     ) : undefined
 
-  const online = leader && presence.isSuccess ? onStaff.filter((r) => seenOf(r).kind === 'now') : null
+  const online = presence.isSuccess ? onStaff.filter((r) => (leader ? seenOf(r).kind === 'now' : activeOf(r) === 'now')) : null
+  const earlier = leader ? 0 : onStaff.filter((r) => activeOf(r) === 'earlier').length
   const top = (
     <>
       <OfflineFresh asOf={asOf} className={phone ? 'm-0' : undefined} />
-      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} />}
+      {online && <WhoIsOn online={online} asOf={presence.dataUpdatedAt || null} leader={leader} earlier={earlier} />}
       {leaveMissing && leader && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
       {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
     </>
@@ -233,6 +241,7 @@ export default function StaffPage() {
             row={open}
             today={today}
             leader={leader ? { word: wordOf(open), seen: seenOf(open) } : undefined}
+            active={leader ? undefined : activeOf(open)}
             onClose={closeOpen}
             onOpen={() => openProfile(open)}
             onRecordLeave={canDecideLeave && leader ? () => void navigate({ to: '/leave', search: { rec: true, who: open.id } }) : undefined}

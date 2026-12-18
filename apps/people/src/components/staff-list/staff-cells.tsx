@@ -1,13 +1,14 @@
 /**
  * The Staff directory's cells (P3): the face with its live ring, today in a
- * word, when someone was last seen and their classes. Today and last seen
- * are leaders' only (D-19); the page never draws them for a colleague.
+ * word, when someone was last seen and their classes. Today and the exact
+ * last seen are leaders' only (D-19); a colleague reads the same presence as
+ * a coarse word (R-64).
  */
 import { KeyRound, PlaneTakeoff, Sunrise } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, periodClockLabel, useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { StatusWord, cn, focusRing } from '@edforge/ui'
-import { classesOf, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { classesOf, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { TodayChip } from '../people-ui/parts'
 
@@ -109,6 +110,21 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
         </span>
       )
   }
+}
+
+/** A colleague's presence in a coarse word (R-64). No word when the server left the person out. */
+export function ActiveText({ word, short }: { word: ActiveWord | undefined; short?: boolean }) {
+  const { t } = useTranslation('people')
+  if (!word) return null
+  if (word === 'now') {
+    return (
+      <span className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--state-success-fg))]">
+        {!short && <i aria-hidden="true" className="block h-2 w-2 rounded-full bg-[rgb(var(--state-success-border))] motion-safe:animate-pulse" />}
+        {t('staffDir.active.now')}
+      </span>
+    )
+  }
+  return <span className={word === 'earlier' ? undefined : FAINT}>{t(`staffDir.active.${word}`)}</span>
 }
 
 export function ClassesText({ row }: { row: PersonRow }) {

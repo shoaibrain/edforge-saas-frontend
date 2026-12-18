@@ -39,7 +39,44 @@ const noCourses = reads((r) => r.fulfill(json({ items: [], hasMore: false, total
 /** The read never answers: the page stays on its loading state. */
 const held = reads(() => undefined)
 
+
+/**
+ * The staff directory's presence read (GET /users/summary?view=presence) for the parity school's
+ * 24 staff, mirroring the review's SEEN table: who is on now, minutes ago, this morning, yesterday,
+ * not for days, and the three with no login (no row). The capture's clock is 05:15Z on the school day.
+ */
+const PRESENCE_AGO_MIN: Record<number, number> = {
+  1: 1, 2: 2, 3: 1, 4: 11 * 24 * 60, 5: 12, 6: 34, 7: 16 * 60, 8: 2, 9: 170, 10: 1, 11: 70, 12: 2, 13: 4, 15: 13 * 60, 17: 1, 18: 280, 19: 21, 20: 5 * 24 * 60,
+}
+const presenceRead = (today: string) => {
+  const now = Date.parse(`${today}T05:15:00Z`)
+  const items = Object.entries(PRESENCE_AGO_MIN).map(([n, min]) => ({
+    userId: `user-staff-${String(n).padStart(3, '0')}`,
+    lastSeenAt: new Date(now - min * 60_000).toISOString(),
+    band: min < 24 * 60 ? 'today' : min < 7 * 24 * 60 ? 'week' : 'older',
+  }))
+  return json({ items })
+}
+const staffPresence: Scenario = async (page, { today }) => {
+  await page.route((url) => url.pathname === '/api/users/summary' && url.searchParams.get('view') === 'presence', reads((r) => r.fulfill(presenceRead(today))))
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
+  'people-staff-staff-directory:default': staffPresence,
+  'people-staff-staff-directory:filtered': staffPresence,
+  'people-staff-staff-directory:empty': async (page, ctx) => {
+    await staffPresence(page, ctx)
+    await page.route(api('/staff'), none)
+  },
+  'people-staff-staff-directory:error': async (page, ctx) => {
+    await staffPresence(page, ctx)
+    await page.route(api('/staff'), fails)
+  },
+  'people-staff-staff-directory:loading': async (page, ctx) => {
+    await staffPresence(page, ctx)
+    await page.route(api('/staff'), held)
+  },
+
   'academics-students-record:error': async (page) => {
     await page.route(api('/academics/students/*/profile'), fails)
   },

@@ -2065,7 +2065,8 @@
       "classes": "Classes",
       "today": "Today",
       "seen": "Last seen",
-      "email": "Work email"
+      "email": "Work email",
+      "active": "Active"
     },
     "none": "None",
     "day": {
@@ -2099,7 +2100,11 @@
       "asOf_one": "As of {{time}}, {{n}} was on EdForge",
       "asOf_other": "As of {{time}}, {{n}} were on EdForge",
       "nobody": "No one is on EdForge right now",
-      "more": "and {{n}} more"
+      "more": "and {{n}} more",
+      "nowColleagues_one": "{{n}} colleague on EdForge now",
+      "nowColleagues_other": "{{n}} colleagues on EdForge now",
+      "earlier_one": "{{n}} more was on earlier today",
+      "earlier_other": "{{n}} more were on earlier today"
     },
     "look": {
       "classes": "Classes",
@@ -2120,7 +2125,8 @@
       "mobile": "Mobile",
       "open": "Open full page",
       "record": "Record leave",
-      "message": "Message"
+      "message": "Message",
+      "active": "Active"
     },
     "bulk": {
       "giveLogins": "Give logins",
@@ -2137,6 +2143,13 @@
       "clear": "clear the search",
       "none": "No staff here. ",
       "showAll": "Show everyone"
+    },
+    "active": {
+      "now": "On now",
+      "earlier": "Earlier today",
+      "yesterday": "Yesterday",
+      "notRecently": "Not recently",
+      "notOn": "Not on EdForge"
     }
   }
 }

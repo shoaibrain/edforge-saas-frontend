@@ -1,6 +1,7 @@
 /**
  * One person beside the Staff grid (P3, FS-14 QuickLookCard). Everyone sees
- * the directory facts: classes, work email, here since. Leaders also see
+ * the directory facts: classes, work email, here since, and Active in a
+ * coarse word. Leaders see Last seen instead, plus
  * today, last seen, the leave taken this year (days by type, never an
  * allowance: the school keeps no leave policy) and the masked mobile (D-19).
  * The foot: Open full page, Record leave for whoever decides leave, Message.
@@ -12,11 +13,11 @@ import { useTranslation } from '@edforge/i18n'
 import { bsOf, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { QuickLookCard, QuickLookFacts, Quiet, SideAction } from '@edforge/ui'
-import { jobKey, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
+import { jobKey, knownHireDate, leaveThisYear, leaveTypeKey, maskMobile, type ActiveWord, type DayWord, type LastSeen, type PersonRow } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
-import { ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
+import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 export interface StaffLeaderFacts {
   word: DayWord
@@ -27,6 +28,7 @@ export function StaffQuickLook({
   row,
   today,
   leader,
+  active,
   onClose,
   onOpen,
   onRecordLeave,
@@ -35,6 +37,8 @@ export function StaffQuickLook({
   today: string
   /** Today and last seen for a leader; absent for a colleague, who sees the directory only (D-19). */
   leader?: StaffLeaderFacts
+  /** A colleague's presence in a coarse word (R-64); a leader reads Last seen instead. */
+  active?: ActiveWord
   onClose: () => void
   onOpen: () => void
   /** Whoever decides leave (manage:staff). */
@@ -66,6 +70,7 @@ export function StaffQuickLook({
     ...(hiredYear
       ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
       : []),
+    ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
       ? [
           { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
@@ -102,7 +107,7 @@ export function StaffQuickLook({
       recordId={row.id}
       label={t('staffLook.label')}
       closeLabel={t('staffLook.close')}
-      face={<StaffFace row={row} on={leader?.seen.kind === 'now'} size="lg" />}
+      face={<StaffFace row={row} on={leader ? leader.seen.kind === 'now' : active === 'now'} size="lg" />}
       title={row.name}
       sub={job}
       onClose={onClose}

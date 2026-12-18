@@ -1038,8 +1038,29 @@
       ],
       "task": "P3",
       "route": "/people/staff",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx: phone -> routes/phone/PhoneStaff.tsx; else DesktopStaff -> StaffBand, StaffList, StaffQuickLook, GiveLoginDialog",
-      "note": "Live page today; P3 moves it to the FS-13 table and deletes PhoneStaff and StaffBand. Last seen and on-now strip are P3b (needs presence, A3)."
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/staff' -> routes/staff.tsx Staff -> DataTable(staffSheet) beside StaffQuickLook, WhoIsOn strip above (components/staff-list/)",
+      "note": "P3 built (#1378): shared DataTable, quick look beside, presence for everyone (R-64). Left out for want of data: hour bars and Busiest at (no hourly presence history), Import (no staff import endpoint), Works without a login, class teacher of. Offline and big wait on a harness way to go offline and a 160-person school.",
+      "captures": {
+        "default": "people-staff-staff-directory--default",
+        "empty": "people-staff-staff-directory--empty",
+        "filtered": "people-staff-staff-directory--filtered",
+        "loading": "people-staff-staff-directory--loading",
+        "error": "people-staff-staff-directory--error"
+      },
+      "scenarios": {
+        "default": "people-staff-staff-directory:default",
+        "empty": "people-staff-staff-directory:empty",
+        "filtered": "people-staff-staff-directory:filtered",
+        "loading": "people-staff-staff-directory:loading",
+        "error": "people-staff-staff-directory:error"
+      },
+      "coverage": [
+        "default",
+        "empty",
+        "filtered",
+        "loading",
+        "error"
+      ]
     },
     "people-staff-staff-profile": {
       "status": "not built yet",
@@ -2401,6 +2422,107 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "people-staff-staff-directory--default": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?sel=staff-003",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "people-staff-staff-directory:default",
+      "note": "P3: the leader view (admin). Run with --personas for the other manifest personas."
+    },
+    "people-staff-staff-directory--empty": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "one",
+      "scenario": "people-staff-staff-directory:empty",
+      "expect": "No staff added yet"
+    },
+    "people-staff-staff-directory--filtered": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff?q=Hostel",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "filtered",
+      "size": "few",
+      "scenario": "people-staff-staff-directory:filtered",
+      "expect": "No staff match"
+    },
+    "people-staff-staff-directory--loading": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "scenario": "people-staff-staff-directory:loading",
+      "expect": "People|Staff|Person",
+      "score": false
+    },
+    "people-staff-staff-directory--error": {
+      "status": "mapped",
+      "design": "screens/people/staff/staff-directory.html",
+      "route": "/people/staff",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "scenario": "people-staff-staff-directory:error",
+      "expect": "couldn.t load"
     }
   }
 }
