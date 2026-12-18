@@ -98,6 +98,7 @@ const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
 const FormsListPage = lazyRouteComponent(() => import('./pages/forms/FormsListPage'))
+const ResponsesPage = lazyRouteComponent(() => import('./pages/forms/ResponsesPage'))
 const ComposeFormPage = lazyRouteComponent(() => import('./pages/forms/ComposeFormPage'))
 const ParentFormsPage = lazyRouteComponent(() => import('./pages/parent-portal/forms/ParentFormsPage'))
 const ParentFormPage = lazyRouteComponent(() => import('./pages/parent-portal/forms/ParentFormPage'))
@@ -753,6 +754,17 @@ const academicsFormRoute = createRoute({
   ),
 })
 
+const academicsFormResponsesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/forms/$formId/responses',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <FormsRemote>
+      <ResponsesPage />
+    </FormsRemote>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -993,6 +1005,7 @@ const routeTree = rootRoute.addChildren([
     academicsFormsRoute,
     academicsFormNewRoute,
     academicsFormRoute,
+    academicsFormResponsesRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,

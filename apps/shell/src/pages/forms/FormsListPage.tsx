@@ -35,7 +35,7 @@ export default function FormsListPage() {
       title={f.title}
       subtitle={f.status === 'draft' ? t('forms.list.draftSub') : t('forms.list.dueSub', { day: formatSchoolDate(f.dueDate, 'weekday', { language: i18n.language }) })}
       badge={<StatusWord tone={f.status === 'published' ? 'success' : 'neutral'} label={t(`forms.status.${f.status}`)} />}
-      href={`/academics/forms/${f.formId}`}
+      href={f.status === 'draft' ? `/academics/forms/${f.formId}` : `/academics/forms/${f.formId}/responses`}
     />
   )
 
