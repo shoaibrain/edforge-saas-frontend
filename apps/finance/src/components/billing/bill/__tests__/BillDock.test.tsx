@@ -61,10 +61,10 @@ describe('BillDock', () => {
 describe('BillDue', () => {
   it('picks when it falls due and whether the earlier balance shows', () => {
     const onPreset = vi.fn()
-    render(<BillDue due="15 Poush 2083" dueAd="30 Dec" preset="in15" onPreset={onPreset} monthName="Poush" showEarlier={false} onShowEarlier={vi.fn()} />)
-    expect(screen.getByRole('radio', { name: 'bill.dock.in15' }).getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(screen.getByRole('radio', { name: 'bill.dock.monthEnd Poush' }))
-    expect(onPreset).toHaveBeenCalledWith('monthEnd')
+    render(<BillDue dates={{ in15: '15 Poush 2083', in30: '30 Poush 2083', monthEnd: '29 Poush 2083' }} dueAd="30 Dec" preset="in15" onPreset={onPreset} monthName="Poush" showEarlier={false} onShowEarlier={vi.fn()} />)
     expect(screen.getByText('15 Poush 2083')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^bill.dock.dueDate/ }))
+    fireEvent.click(screen.getByRole('option', { name: /bill.dock.monthEnd Poush/ }))
+    expect(onPreset).toHaveBeenCalledWith('monthEnd')
   })
 })

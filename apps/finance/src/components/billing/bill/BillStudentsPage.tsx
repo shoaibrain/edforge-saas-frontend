@@ -13,7 +13,7 @@ import { schoolDayOf } from '@edforge/date-utils'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { adShort, copyVerdicts, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
+import { adShort, copyVerdicts, dayLabel, dueDateOf, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
 import { BillDock, BillDue } from './BillDock'
@@ -179,6 +179,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
       ) : (
         <PageHero
           variant="page"
+          back={{ label: t('invoices.title'), href: '/invoices', onClick: () => void navigate({ to: '/invoices' }), everyWidth: true }}
           title={k('title')}
           description={
             firstLabel ? (
@@ -189,14 +190,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
               </>
             ) : undefined
           }
-          menu={
-            <>
-              {draftsLink}
-              <Button variant="secondary" onClick={() => void navigate({ to: '/invoices' })}>
-                {k('cancel')}
-              </Button>
-            </>
-          }
+          menu={draftsLink}
         />
       )}
 
@@ -256,16 +250,18 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
           </Step>
 
           <Step n={2} done={p.labels.length > 0} title={k('period.title')} sub={p.labels.length > 0 ? p.labels.join(', ') : k('period.sub')}>
-            <BillingCalendar year={slots.year} terms={slots.terms} months={slots.months} pick={p.pick} onPick={p.setPick} />
-            <BillDue
-              due={dueDay}
-              dueAd={adShort(p.dueDate, lang)}
-              preset={p.preset}
-              onPreset={p.setPreset}
-              monthName={monthName(p.dueMonth, p.calendar, lang)}
-              showEarlier={p.showEarlier}
-              onShowEarlier={p.setShowEarlier}
-            />
+            <div className="grid grid-cols-2 gap-x-3 gap-y-3 phone:grid-cols-1">
+              <BillingCalendar year={slots.year} terms={slots.terms} months={slots.months} pick={p.pick} onPick={p.setPick} />
+              <BillDue
+                dates={{ in15: dayLabel(dueDateOf('in15', p.today, p.calendar, p.periods), p.calendar, lang), in30: dayLabel(dueDateOf('in30', p.today, p.calendar, p.periods), p.calendar, lang), monthEnd: dayLabel(dueDateOf('monthEnd', p.today, p.calendar, p.periods), p.calendar, lang) }}
+                dueAd={adShort(p.dueDate, lang)}
+                preset={p.preset}
+                onPreset={p.setPreset}
+                monthName={monthName(p.dueMonth, p.calendar, lang)}
+                showEarlier={p.showEarlier}
+                onShowEarlier={p.setShowEarlier}
+              />
+            </div>
             {firstLabel && (
               <p className="text-sm text-[rgb(var(--text-secondary))]">{k(`period.note.${p.labels.length > 1 ? 'months' : p.periodKind}`, { count: p.labels.length })}</p>
             )}

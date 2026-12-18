@@ -220,6 +220,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   return {
     calendar,
     today,
+    periods,
     todayMonth: monthOf(today, calendar),
     dueMonth: dueMonthOf(today, calendar, periods),
     year,

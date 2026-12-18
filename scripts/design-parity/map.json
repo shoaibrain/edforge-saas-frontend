@@ -1560,23 +1560,14 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "many",
+      "size": "few",
       "open": {
         "role": "button",
         "name": "All grades"
       },
-      "scenarios": {
-        "default": "finance-billing-bill-students:default",
-        "empty": "finance-billing-bill-students:empty",
-        "error": "finance-billing-bill-students:error",
-        "issuing": "finance-billing-bill-students:issuing",
-        "issued": "finance-billing-bill-students:issued",
-        "loading": "finance-billing-bill-students:loading",
-        "offline": "finance-billing-bill-students:offline",
-        "big": "finance-billing-bill-students:big"
-      },
       "task": "F-8",
-      "note": "F-8 built. The capture picks All grades (a run needs who to bill). `empty` needs a student whose class has no fees. The How it goes out step (message now, tomorrow, print) is not built: messages to families are not on."
+      "note": "F-8 built. The capture picks All grades (a run needs who to bill). `empty` needs a student whose class has no fees. The How it goes out step (message now, tomorrow, print) is not built: messages to families are not on.",
+      "school": "review"
     },
     "finance-payments-payments": {
       "status": "not built yet",
@@ -2435,6 +2426,207 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "finance-billing-bill-students--empty": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--error": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--issuing": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "issuing",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--issued": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "issued",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--loading": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "few",
+      "school": "review",
+      "task": "F-8",
+      "score": false
+    },
+    "finance-billing-bill-students--offline": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--big": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "accountant",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "size": "many",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
+    },
+    "finance-billing-bill-students--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/billing/bill-students.html",
+      "route": "/finance/invoices/generate",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "school": "review",
+      "task": "F-8"
     }
   }
 }

@@ -5,11 +5,12 @@
  * never covers a third of a phone screen.
  */
 import { useTranslation } from '@edforge/i18n'
-import { Button, Switch, cn, useIsPhone } from '@edforge/ui'
+import { Button, Select, Switch, cn, useIsPhone } from '@edforge/ui'
 import type { DuePreset } from '../../../lib/finance'
 
 export interface BillDueProps {
-  due: string
+  /** The date each preset makes, in words ("16 Poush 2083"). */
+  dates: Record<DuePreset, string>
   dueAd: string
   preset: DuePreset
   onPreset: (p: DuePreset) => void
@@ -18,6 +19,7 @@ export interface BillDueProps {
   onShowEarlier: (on: boolean) => void
 }
 
+/** The due date, a select of the usual choices that names the date each makes; then the earlier-balance switch. Sits beside Month in step 2. */
 export function BillDue(p: BillDueProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.dock.${key}`, o)
@@ -27,27 +29,22 @@ export function BillDue(p: BillDueProps) {
     { id: 'monthEnd', label: k('monthEnd', { month: p.monthName }) },
   ]
   return (
-    <div data-testid="bill-due" className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-[rgb(var(--separator))] pt-3">
-      <p className="text-sm">
-        <span className="mr-2 text-[rgb(var(--text-secondary))]">{k('due')}</span>
-        <b className="font-medium text-[rgb(var(--text-primary))]">{p.due}</b> <span className="text-[rgb(var(--text-secondary))]">{p.dueAd}</span>
-      </p>
-      <div role="radiogroup" aria-label={k('due')} className="flex max-w-full flex-wrap rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-        {presets.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            role="radio"
-            aria-checked={p.preset === o.id}
-            onClick={() => p.onPreset(o.id)}
-            className={cn('whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm phone:min-h-11', p.preset === o.id ? 'bg-[rgb(var(--background-primary))] font-medium text-[rgb(var(--text-primary))] shadow-sm' : 'text-[rgb(var(--text-secondary))]')}
-          >
-            {o.label}
-          </button>
-        ))}
+    <>
+      <div data-testid="bill-due" className="min-w-0">
+        <Select
+          label={k('dueDate')}
+          options={presets.map((o) => ({ value: o.id, label: o.label, description: p.dates[o.id] }))}
+          value={p.preset}
+          onChange={(v) => v && p.onPreset(v as DuePreset)}
+        />
+        <p className="mt-1 text-sm tabular-nums text-[rgb(var(--text-secondary))]">
+          <b className="font-medium text-[rgb(var(--text-primary))]">{p.dates[p.preset]}</b> {p.dueAd}
+        </p>
       </div>
-      <Switch checked={p.showEarlier} onChange={p.onShowEarlier} label={k('earlier')} size="sm" />
-    </div>
+      <div className="col-span-full">
+        <Switch checked={p.showEarlier} onChange={p.onShowEarlier} label={k('earlier')} size="sm" />
+      </div>
+    </>
   )
 }
 

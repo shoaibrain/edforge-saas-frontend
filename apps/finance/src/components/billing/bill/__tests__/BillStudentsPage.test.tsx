@@ -135,10 +135,15 @@ const dockReady = () =>
 
 const aashik = { studentId: 'stu-1', studentName: 'Aashik Gupta' }
 
+const pickMonth = (name: RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name: /^Month/ }))
+  fireEvent.click(screen.getByRole('option', { name }))
+}
+
 describe('Bill students: one child', () => {
   it('opens on the term the school is in, with its due fees ticked and test fees hidden', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    expect(screen.getByRole('button', { name: /Second Term/, pressed: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Month/ }).textContent).toContain('Second Term')
     expect(screen.getAllByText('Second Term 2083').length).toBeGreaterThan(0)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
     expect(screen.queryByText('CP4 probe fee')).toBeNull()
@@ -158,22 +163,21 @@ describe('Bill students: one child', () => {
     expect(await screen.findByText('1 invoice issued')).toBeTruthy()
   })
 
-  it('several months make one invoice per month', async () => {
+  it('a month picked in the Month select makes that month\'s invoice', async () => {
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
-    fireEvent.click(screen.getByRole('button', { name: /^Poush/ }))
+    pickMonth(/^Mangsir/)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Computer Lab Fee' }) as HTMLInputElement).checked).toBe(true))
     await dockReady()
     fireEvent.click(screen.getByRole('button', { name: 'Keep as draft' }))
-    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(2))
-    expect(h.generate.mock.calls.map((c) => c[0].data.billingPeriod)).toEqual(['Mangsir 2083', 'Poush 2083'])
+    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(1))
+    expect(h.generate.mock.calls.map((c) => c[0].data.billingPeriod)).toEqual(['Mangsir 2083'])
     expect(h.generate.mock.calls[0]![0].data.autoIssue).toBeUndefined()
   })
 
   it('a fee an active agreement covers starts ticked and is sent, so the server prices it by the agreement', async () => {
     h.labCovered = true
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
+    pickMonth(/^Mangsir/)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Computer Lab Fee' }) as HTMLInputElement).checked).toBe(true))
     expect(screen.getByText('priced by the family agreement')).toBeTruthy()
     await dockReady()
@@ -187,7 +191,7 @@ describe('Bill students: one child', () => {
   it('an opt-in fee the student is not assigned to starts unticked and says why', async () => {
     h.labNotAssigned = true
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
+    pickMonth(/^Mangsir/)
     const group = await screen.findByText(/Doesn.t apply/)
     expect(screen.queryByRole('checkbox', { name: 'Bill Computer Lab Fee', checked: true })).toBeNull()
     fireEvent.click(within(group.closest('li')!).getByRole('button', { name: 'Show' }))
@@ -273,7 +277,8 @@ describe('Bill students: one child', () => {
   it('a month already billed for the child can not be picked', () => {
     h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', academicYear: '2083', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
-    expect((screen.getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /^Month/ }))
+    expect(screen.getByRole('option', { name: /^Kartik/ }).getAttribute('aria-disabled')).toBe('true')
   })
 })
 
@@ -422,14 +427,15 @@ describe('Bill students: what the run says while it runs and when it ends', () =
 })
 
 describe('Bill students in the page kit (S8-12)', () => {
-  it('has the page title as its one h1, with the drafts link and Cancel beside it', () => {
+  it('has the page title as its one h1, with the drafts link beside it and a way back to Invoices', () => {
     h.draftTotals = { count: 7, amount: 9000 }
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1.textContent).toBe('Bill students')
     const head = h1.closest('header')!
     expect(head.textContent).toContain('7 drafts')
-    expect(head.textContent).toContain('Cancel')
+    expect(head.textContent).toContain('Invoices')
+    expect(head.textContent).not.toContain('Cancel')
     expect(head.className).not.toContain('rounded-2xl')
   })
 })

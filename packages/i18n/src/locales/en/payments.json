@@ -2022,6 +2022,7 @@
     "period": {
       "title": "For",
       "sub": "pick a month, a term or the year",
+      "month": "Month",
       "calendar": "Billing calendar",
       "year": "Year {{year}}",
       "label": "Invoice label",
@@ -2164,6 +2165,7 @@
     },
     "dock": {
       "due": "Due",
+      "dueDate": "Due date",
       "in15": "In 15 days",
       "in30": "In 30 days",
       "monthEnd": "End of {{month}}",
