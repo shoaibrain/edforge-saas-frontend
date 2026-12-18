@@ -80,38 +80,36 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     const s = paymentShapes()
     await mockFinanceApi(page, { payments: [s.family] })
     await page.goto('/finance/payments/pay-family/receipt')
-    const shares = page.getByRole('table')
-    await expect(shares).toContainText('Sita Sharma')
-    await expect(shares).toContainText('Aarav Sharma')
-    await expect(page.getByRole('link', { name: 'Sita Sharma' })).toBeVisible()
+    // F-6: What it paid lists each invoice with its student, each a link.
+    await expect(page.getByRole('link', { name: /INV-2082-0001.*Aarav Sharma/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /INV-2082-0002.*Sita Sharma/ })).toBeVisible()
   })
 
-  test('a previous-balance receipt shows the as-of day and the student', async ({ page }) => {
+  test('a previous-balance receipt names the previous dues and the student', async ({ page }) => {
     const s = paymentShapes()
     await mockFinanceApi(page, { payments: [s.previousOnly] })
     await page.goto('/finance/payments/pay-prev/receipt')
-    const shares = page.getByRole('table')
-    await expect(shares).toContainText(/Previous dues · as of .*2026/)
-    await expect(shares).toContainText('Sita Sharma')
+    // F-6: What it paid names the previous dues and whose they are; the staff member who recorded it is never the payer.
+    const paid = page.getByRole('list').filter({ hasText: 'Previous dues' })
+    await expect(paid).toContainText('Sita Sharma')
+    await expect(page.getByText(/paid by E2E Accountant/)).toHaveCount(0)
   })
 
   test('a voided previous-balance payment still names its student', async ({ page }) => {
     const s = paymentShapes()
     await mockFinanceApi(page, { payments: [s.voided] })
     await page.goto('/finance/payments/pay-voided/receipt')
-    await expect(page.getByText('This payment was voided.')).toBeVisible()
-    await expect(page.getByRole('table')).toContainText('Sita Sharma')
+    await expect(page.getByText('Voided. It no longer counts.')).toBeVisible()
+    await expect(page.getByRole('list').filter({ hasText: 'Previous dues' })).toContainText('Sita Sharma')
   })
 
   test('a refunded payment shows its invoice and student', async ({ page }) => {
     const s = paymentShapes()
     await mockFinanceApi(page, { payments: [s.refunded] })
     await page.goto('/finance/payments/pay-refunded/receipt')
-    await expect(page.getByText('This payment was refunded in full.')).toBeVisible()
-    // One invoice: the header links the invoice it paid and the left card
-    // names the student (the table lists that invoice's fee lines; S8-11).
-    const header = page.getByText('Payment for').locator('..')
-    await expect(header.getByRole('link', { name: /INV-2082-0001/ })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
-    await expect(page.getByRole('region', { name: 'Who paid and who received it' })).toContainText('Aarav Sharma')
+    await expect(page.getByText(/NPR 5,000 refunded on/)).toBeVisible()
+    // F-6: What it paid links the invoice it paid; From names the student.
+    await expect(page.getByRole('link', { name: /INV-2082-0001/ })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
+    await expect(page.getByRole('link', { name: /Aarav Sharma/ }).first()).toBeVisible()
   })
 })

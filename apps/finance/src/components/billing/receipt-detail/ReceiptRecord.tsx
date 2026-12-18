@@ -65,7 +65,8 @@ export function ReceiptRecord({ receipt, payment, shape, invoice, status, school
   const time = payment?.paidAt?.includes('T') ? timeOf(payment.paidAt, settings.timezone) : null
   const day = dayLabel(receipt.paidDate, calendar, lang)
   const adDay = calendar === 'bs' ? dayLabel(receipt.paidDate, 'ad', lang) : null
-  const payer = payment?.payerName || receipt.paidBy
+  // Who handed the money over, as the counter entered it. receipt.paidBy is the staff member who recorded the payment, never the payer.
+  const payer = payment?.payerName?.trim() || null
   const grade = payment?.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : null
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : null
   const lastRefund = [...(payment?.refunds ?? [])].filter((r) => r.status === 'completed').pop()

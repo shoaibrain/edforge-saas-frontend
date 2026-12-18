@@ -95,11 +95,12 @@ const RECEIPT: Receipt = {
   discountTotal: 0,
   grandTotal: 6300,
   taxBreakdown: { panNumber: '301234567', taxableAmount: 6300, taxAmount: 0 },
-  paidBy: 'Sarita Sharma',
+  // The backend's receipt.paidBy is the staff member who recorded the payment (resolveRecordedBy).
+  paidBy: 'Kishor KC',
 }
 
 const payment = (o: Partial<Payment> = {}): Payment =>
-  ({ id: 'pay-1189', invoiceId: 'inv-533', status: 'completed', amount: 6300, gateway: 'esewa', paidAt: '2026-12-16T03:56:00Z', createdByName: 'Kishor KC', gradeLevel: '4', refunds: [], ...o }) as Payment
+  ({ id: 'pay-1189', invoiceId: 'inv-533', status: 'completed', amount: 6300, gateway: 'esewa', paidAt: '2026-12-16T03:56:00Z', createdByName: 'Kishor KC', payerName: 'Sarita Sharma', gradeLevel: '4', refunds: [], ...o }) as Payment
 
 beforeEach(() => {
   h.receipt = RECEIPT
@@ -199,6 +200,13 @@ describe('the receipt record', () => {
     const sheet = await screen.findByRole('dialog', { name: en.refundSheet.title })
     expect(within(sheet).getByText(/from the payer$/)).toBeTruthy()
     expect(within(sheet).queryByText(/Kishor KC|Aarav/)).toBeNull()
+  })
+
+  it('never calls the staff member who recorded the payment its payer on the record or the paper', () => {
+    h.payment = payment({ payerName: undefined })
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByText(/paid by Kishor KC/)).toBeNull()
+    expect(within(screen.getByRole('region', { name: R.theReceipt })).queryByText('Kishor KC', { selector: 'b' })).toBeNull()
   })
 
   it("names the guardian who paid as the refund's payee", async () => {

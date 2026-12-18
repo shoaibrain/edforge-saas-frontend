@@ -8,9 +8,9 @@
   ],
   "screens": 92,
   "built": 0,
-  "partlyBuilt": 11,
+  "partlyBuilt": 13,
   "states": 631,
-  "builtStates": 16,
+  "builtStates": 20,
   "rows": [
     {
       "id": "shell-today-today",
@@ -5473,15 +5473,15 @@
       "task": "F-6",
       "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-receipt:default",
           "scenario": "finance-payments-receipt:default",
           "expectedCapture": "finance-payments-receipt--default",
-          "capture": null
+          "capture": "finance-payments-receipt--default"
         },
         {
           "state": "refunded",
@@ -5501,19 +5501,19 @@
         },
         {
           "state": "loading",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-receipt:loading",
           "scenario": "finance-payments-receipt:loading",
           "expectedCapture": "finance-payments-receipt--loading",
-          "capture": null
+          "capture": "finance-payments-receipt--loading"
         },
         {
           "state": "error",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-receipt:error",
           "scenario": "finance-payments-receipt:error",
           "expectedCapture": "finance-payments-receipt--error",
-          "capture": null
+          "capture": "finance-payments-receipt--error"
         },
         {
           "state": "offline",
@@ -5532,15 +5532,15 @@
       "task": "F-6",
       "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "mapStatus": "not built yet",
-      "status": "not built",
+      "status": "partly built",
       "states": [
         {
           "state": "default",
-          "built": false,
+          "built": true,
           "expectedScenario": "finance-payments-refund:default",
           "scenario": "finance-payments-refund:default",
           "expectedCapture": "finance-payments-refund--default",
-          "capture": null
+          "capture": "finance-payments-refund--default"
         },
         {
           "state": "confirm",

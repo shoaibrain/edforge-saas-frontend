@@ -83,6 +83,17 @@ export const SCENARIOS: Record<string, Scenario> = {
     }))
     await page.route(api('/finance/schools/*/student-accounts'), reads((r) => r.fulfill(json({ items: promised, hasMore: false }))))
   },
+
+  // A receipt (F-6): the review world as it is; its reads failing; its receipt held. The refund sheet opens over it.
+  'finance-payments-receipt:default': async () => {},
+  'finance-payments-receipt:error': async (page) => {
+    await page.route(api('/finance/payments/*/receipt'), fails)
+    await page.route(api('/finance/payments/*'), fails)
+  },
+  'finance-payments-receipt:loading': async (page) => {
+    await page.route(api('/finance/payments/*/receipt'), held)
+  },
+  'finance-payments-refund:default': async () => {},
 }
 
 /** Apply the named scenario; an unknown name is a map error, never a silent default. */
