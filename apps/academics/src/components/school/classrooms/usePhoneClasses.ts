@@ -40,6 +40,8 @@ import { gradeName } from '../curriculum/labels'
 
 export interface PhoneClassRow extends ClassroomRow {
   room: string | null
+  /** The seats the section takes (`maxEnrollment`). */
+  capacity?: number | null
   meetings: Meeting[]
   classPeriodId?: string
   /** The weekdays it meets on (0 = Sunday); empty while its timetable is unset. */
@@ -63,6 +65,8 @@ export interface PhoneClasses {
   schoolDay: boolean
   /** The attendance policy the day's overview names; undefined while unknown or on an older server. */
   mode?: AttendanceMode
+  /** When the day's overview was read: the "As of" time (G-3). */
+  dayReadAt?: number | null
   /** The day's summary by grade (present, absent, and how many are marked when the server counts it), when known. */
   byGrade: Record<string, GradeTally> | undefined
   staffId: string | null
@@ -108,6 +112,8 @@ export function usePhoneClasses(): PhoneClasses {
       .filter((s) => s.isActive)
       .map((s) => {
         const course = byCourse.get(s.courseId ?? '')
+        const courseGrades = sortGradeCodes(course?.gradeLevels ?? [])
+        const grades = s.gradeLevel ? [s.gradeLevel] : courseGrades
         const meetings = (s.meetings ?? []).map((m) => ({ dayOfWeek: m.dayOfWeek, classPeriodId: m.classPeriodId }))
         const days = timetableDays(s, dayNumbers)
         const when = whenItMeets(days, weekday)
@@ -119,8 +125,8 @@ export function usePhoneClasses(): PhoneClasses {
           title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
           subject: s.courseName || course?.courseName || '',
           identifier: s.sectionNumber ?? '',
-          grade: sortGradeCodes(course?.gradeLevels ?? [])[0] ?? '',
-          grades: sortGradeCodes(course?.gradeLevels ?? []),
+          grade: grades[0] ?? '',
+          grades,
           teacher: s.primaryTeacherName ?? '',
           teacherId,
           students: s.currentEnrollment ?? 0,
@@ -132,6 +138,7 @@ export function usePhoneClasses(): PhoneClasses {
           register: s.keepsDailyRegister === true,
           mine: !!staffId && (teacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)),
           room: s.roomNumber || s.locationRoomNumber || null,
+          capacity: s.maxEnrollment ?? null,
           meetings,
           classPeriodId: s.classPeriodId,
           days,
@@ -164,6 +171,7 @@ export function usePhoneClasses(): PhoneClasses {
     dayKnown: !!day,
     schoolDay,
     mode,
+    dayReadAt: day ? overview.dataUpdatedAt || null : null,
     byGrade: day?.todaySummary?.byGradeLevel,
     staffId,
     staffLoading: own.isLoading,

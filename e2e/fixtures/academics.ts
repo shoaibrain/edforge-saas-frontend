@@ -141,6 +141,7 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   // The Students page's other reads on open: possible duplicates and the school's families
   // (DuplicateCandidatesResponse / FamilyListResponse, both `items` lists), none seeded.
   await page.route('**/api/academics/students/duplicate-candidates**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.route('**/api/academics/schools/*/movements**', (r) => r.fulfill(json({ items: [], hasMore: false, counts: { entries: 0, exits: 0 } })))
   await page.route('**/api/academics/schools/*/families?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
   await page.route('**/api/academics/schools/*/contacts**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
 

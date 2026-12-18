@@ -89,14 +89,17 @@ export function studentDto(s: ReviewStudent): StudentResponseDto {
   }
 }
 
+/** Days the second term has recorded so far: 74% present is 6.5 days missed, 83% is 4.25, so "Absent 5+ days" is exactly the low rows. */
+const TERM_DAYS = 25
+
 export function studentListItem(school: ReviewSchool, s: ReviewStudent): StudentListItem {
   const sec = school.sections.find((x) => x.sectionId === s.sectionId) as ReviewSection
   const { guardians, ...base } = studentDto(s)
   return {
     ...base,
-    guardians: guardians?.map((g) => ({ ...g, hasPhone: true, phone: undefined, email: undefined })),
+    guardians: guardians?.map((g) => ({ ...g, hasPhone: s.state !== 'review', phone: undefined, email: undefined })),
     sections: [{ sectionId: sec.sectionId, sectionName: sec.section, sectionNumber: sec.section }],
-    attendanceRate: { studentId: s.id, presentDays: Math.round(s.attendancePct * 0.6), recordedDays: 60, rate: s.attendancePct },
+    attendanceRate: { studentId: s.id, presentDays: Math.round(s.attendancePct * 2.5) / 10, recordedDays: TERM_DAYS, rate: s.attendancePct, markedRate: s.attendancePct },
   } as StudentListItem
 }
 
@@ -387,8 +390,56 @@ export function classPeriods(): ClassPeriodListResponseDto {
   return { items: [], hasMore: false } as ClassPeriodListResponseDto
 }
 
+export function gradingPeriods() {
+  const period = (n: number, name: string, startDate: string, endDate: string, isCurrent: boolean) => ({
+    termId: n === 2 ? termId : `00000003-0000-4000-8000-00000000000${n}`,
+    academicYearId,
+    schoolId,
+    name,
+    sequence: n,
+    startDate,
+    endDate,
+    isCurrent,
+    isActive: true,
+  })
+  return [period(1, 'First term', '2026-04-14', '2026-08-31', false), period(2, 'Second term', '2026-09-01', '2027-01-14', true), period(3, 'Third term', '2027-01-15', '2027-04-13', false)]
+}
+
+export function movements(school: ReviewSchool) {
+  const exits = school.students.filter((s) => s.state === 'left')
+  return {
+    schoolId,
+    from: '2026-04-14',
+    to: '2026-12-16',
+    items: exits.map((s) => ({ kind: 'exit' as const, date: '2026-11-20', studentId: s.id, studentName: s.fullName, gradeLevel: s.gradeKey, academicYearId, enrollmentId: reviewUuid(80, s.index + 1), exitStatus: 'withdrawn' as const })),
+    hasMore: false,
+    counts: { entries: 0, exits: exits.length },
+  }
+}
+
 export function academicYear() {
   return { yearId: academicYearId, schoolId, name: REVIEW_IDS.academicYearName, status: 'active', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13', terms: [] }
+}
+
+/** The year's three terms; today falls in the second. */
+export function gradingPeriods() {
+  const terms = [
+    { n: 1, name: 'First term', startDate: '2026-04-14', endDate: '2026-09-15' },
+    { n: 2, name: 'Second term', startDate: '2026-09-16', endDate: '2027-01-13' },
+    { n: 3, name: 'Third term', startDate: '2027-01-14', endDate: '2027-04-13' },
+  ]
+  return terms.map((t) => ({
+    termId: t.n === 2 ? REVIEW_IDS.termId : `00000003-0000-4000-8000-00000000000${t.n}`,
+    yearId: academicYearId,
+    schoolId,
+    name: t.name,
+    periodType: 'term',
+    startDate: t.startDate,
+    endDate: t.endDate,
+    sequence: t.n,
+    isCurrent: t.n === 2,
+    isActive: true,
+  }))
 }
 
 export function examDayLabel(subject: string): string {

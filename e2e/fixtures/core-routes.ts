@@ -20,15 +20,13 @@ export async function freezeSchoolDay(page: Page): Promise<void> {
  * The routes of e2e/request-budgets.json: the core routes, then the heavy
  * screens the plan names (Fee structures, Bill students, Calendar, Take a
  * payment). Classrooms › Attendance is a legacy link that lands on /academics
- * since S10-01, so /academics carries its budget. The Gradebook tab reads
- * every classroom from the sections summary (#867), so it has a budget of its own.
+ * since S10-01, so /academics carries its budget.
  */
 export const BUDGET_ROUTES = [
   '/home',
   '/academics',
   '/academics/students',
   '/academics/classrooms',
-  '/academics/classrooms?tab=gradebook',
   '/academics/exams',
   '/finance',
   '/finance/payments',

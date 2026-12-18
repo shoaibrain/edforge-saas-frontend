@@ -43,7 +43,9 @@ import {
   examCourseDto,
   examDto,
   examScoreDtos,
+  gradingPeriods,
   locationDto,
+  movements,
   resultCardDtos,
   rosterDto,
   sectionAttendanceDto,
@@ -99,8 +101,11 @@ interface ReadOptions {
 function contextHandlers(school: ReviewSchool): HttpHandler[] {
   return [
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYear())),
+    http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json([academicYear()])),
+    http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json(gradingPeriods())),
     http.get('/api/schools/:schoolId/locations', () => HttpResponse.json({ items: school.sections.map(locationDto), hasMore: false })),
     http.get('/api/schools/:schoolId/class-periods', () => HttpResponse.json(classPeriods())),
+    http.get('/api/schools/:schoolId/academic-years/:yearId/grading-periods', () => HttpResponse.json(gradingPeriods())),
   ]
 }
 
@@ -132,6 +137,8 @@ function readHandlers(school: ReviewSchool, o: ReadOptions = {}): HttpHandler[] 
       if (url.searchParams.get('sort') === 'name') rows = [...rows].sort((a, b) => a.fullName.localeCompare(b.fullName) || a.id.localeCompare(b.id))
       return HttpResponse.json(page(rows.map((s) => studentListItem(school, s)), url))
     }),
+    http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json({ items: [], hasMore: false })),
+    http.get(`${A}/schools/:schoolId/movements`, () => HttpResponse.json(movements(school))),
     http.post(`${A}/students/check-duplicate`, () => HttpResponse.json({ hasDuplicates: false, matches: [] })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const wanted = o.recordStudent === 'review' ? students.find((s) => s.state === 'review') : students.find((s) => s.id === params.studentId)
@@ -318,7 +325,7 @@ function admitWrites(mode: 'ok' | 'invalid' | 'error' | 'saving'): HttpHandler[]
 // ---------------------------------------------------------------------------
 // Failure states: the same screen reads, answered the way the state needs.
 
-const academicsPaths = [`${A}/*`, '/api/schools/:schoolId/locations', '/api/schools/:schoolId/class-periods']
+const academicsPaths = [`${A}/*`, '/api/schools/:schoolId/locations', '/api/schools/:schoolId/class-periods', '/api/schools/:schoolId/academic-years/:yearId/grading-periods']
 
 function failing(school: ReviewSchool, how: 'loading' | 'error' | 'offline' | 'no-access'): HttpHandler[] {
   const answer = async ({ request }: { request: Request }) => {

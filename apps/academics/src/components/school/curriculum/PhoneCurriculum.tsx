@@ -13,7 +13,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { Plus } from 'lucide-react'
-import { Button, EmptyState, GroupedList, ListFilterEmpty, ListRow, MobilePageFrame, SearchBar } from '@edforge/ui'
+import { EmptyState, GroupedList, ListFilterEmpty, ListRow, SearchBar } from '@edforge/ui'
+import { AcademicsPage } from '../../common'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
@@ -60,19 +61,13 @@ export function PhoneCurriculum() {
   const listName = t('phoneLists.curriculum.list')
 
   return (
-    <MobilePageFrame
+    <AcademicsPage
       title={t('school.curriculum.title')}
-      chrome="pushed"
+      kind="pushed"
       back={{ label: t('curriculumModule.back'), href: router.buildLocation(home as never).publicHref, onPress: () => void navigate(home as never) }}
       state={state}
       onRetry={courses.retry}
-      trailing={
-        perms.create ? (
-          <Button variant="ghost" size="icon" aria-label={t('curriculumModule.actions.addCourse')} onClick={() => void navigate({ to: '/curriculum/create' })}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        ) : undefined
-      }
+      action={perms.create ? { label: t('curriculumModule.actions.addCourse'), icon: Plus, onPress: () => void navigate({ to: '/curriculum/create' }) } : undefined}
       accessory={facts.length > 0 ? <SearchBar value={query} onChange={setQuery} placeholder={t('phoneLists.curriculum.search')} debounceMs={0} minChars={1} /> : undefined}
     >
       {facts.length === 0 ? (
@@ -97,6 +92,6 @@ export function PhoneCurriculum() {
           </GroupedList>
         ))
       )}
-    </MobilePageFrame>
+    </AcademicsPage>
   )
 }

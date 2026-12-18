@@ -9,7 +9,6 @@
 
 import { useContext } from 'react'
 import {
-  useInfiniteQuery,
   useQuery,
   useMutation,
   useQueryClient,
@@ -21,25 +20,19 @@ import { ABACContext } from '@edforge/abac'
 import type {
   StudentFamily,
   FamilyResponse,
-  FamilyMembersResponse,
   CreateFamilyDto,
   AddFamilyMemberDto,
 } from '@edforge/types'
 import {
   getStudentFamily,
   listFamilies,
-  getFamilyMembers,
   createFamily,
   addFamilyMember,
   removeFamilyMember,
-  searchFamilies,
-  getSiblingDismissals,
-  dismissSiblingSuggestion,
   parseApiError,
   type FamilyListParams,
   type FamilyListResponse,
 } from '../services/academics.service'
-import type { FamilySearchPage, SiblingDismissal, SiblingDismissalList } from '../types/wave1'
 
 // ============================================================================
 // QUERY KEYS
@@ -107,61 +100,6 @@ export function useFamilies(
     queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
     enabled: (options.enabled ?? true) && !!schoolId && allowed,
     staleTime: options.staleTime ?? 60 * 1000,
-  })
-}
-
-/** Members (students) of a family. */
-export function useFamilyMembers(
-  schoolId: string,
-  familyId: string,
-  options: { enabled?: boolean } = {},
-) {
-  return useQuery<FamilyMembersResponse, Error>({
-    queryKey: familyKeys.members(schoolId, familyId),
-    queryFn: () => getFamilyMembers(schoolId, familyId),
-    enabled: (options.enabled ?? true) && !!schoolId && !!familyId,
-    staleTime: 60 * 1000,
-  })
-}
-
-/** Households matching a guardian phone or name, a child's name, a student number or a family name (at least 2 characters). */
-export function useFamilySearch(schoolId: string, q: string, options: { enabled?: boolean } = {}) {
-  const term = q.trim()
-  const allowed = useCanListFamilies(schoolId)
-  return useInfiniteQuery<FamilySearchPage, Error>({
-    queryKey: familyKeys.search(schoolId, term),
-    queryFn: ({ pageParam }) => searchFamilies(schoolId, { q: term, limit: 20, ...(pageParam ? { cursor: pageParam as string } : {}) }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
-    enabled: (options.enabled ?? true) && !!schoolId && term.length >= 2 && allowed,
-    staleTime: 30 * 1000,
-    retry: false,
-  })
-}
-
-/** Sibling suggestions the school marked "not a family", by suggestion key. */
-export function useSiblingDismissals(schoolId: string, options: { enabled?: boolean } = {}) {
-  return useQuery<SiblingDismissalList, Error>({
-    queryKey: familyKeys.dismissals(schoolId),
-    queryFn: () => getSiblingDismissals(schoolId),
-    enabled: (options.enabled ?? true) && !!schoolId,
-    staleTime: 5 * 60 * 1000,
-    // Families off (404) or a role without family access (403) answers at once; suggestions wait on this read.
-    retry: false,
-  })
-}
-
-/** Mark a suggestion "not a family". Refusals are the caller's to show. */
-export function useDismissSiblings(schoolId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<SiblingDismissal, Error, string[]>({
-    mutationFn: (studentIds) => dismissSiblingSuggestion(schoolId, studentIds),
-    onSuccess: (dismissal) => {
-      queryClient.setQueryData<SiblingDismissalList>(familyKeys.dismissals(schoolId), (prev) =>
-        prev && !prev.items.some((d) => d.key === dismissal.key) ? { items: [dismissal, ...prev.items], total: prev.total + 1 } : prev,
-      )
-      queryClient.invalidateQueries({ queryKey: familyKeys.dismissals(schoolId) })
-    },
   })
 }
 

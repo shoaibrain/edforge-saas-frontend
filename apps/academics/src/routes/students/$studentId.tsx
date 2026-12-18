@@ -26,12 +26,12 @@ import {
   IdCard,
   FolderOpen,
 } from 'lucide-react'
-import { Button, MobilePageFrame, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
+import { Button, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useCurrentAcademicYear, useDeleteStudent, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { canReEnroll, statusGroup } from '../../lib/school/students'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { NotFound, PermissionDenied } from '../../components/common'
+import { AcademicsPage, NotFound, PermissionDenied } from '../../components/common'
 import {
   ProfileHeader,
   ProfileHeaderSkeleton,
@@ -215,7 +215,13 @@ export function StudentProfilePage() {
 
   // Loading state
   if (isLoading) {
-    return isPhone ? <MobilePageFrame title={t('studentsModule.phone.student.loading')} titleDisplay="hidden" chrome="pushed" state="loading">{null}</MobilePageFrame> : <ProfileLoadingState />
+    return isPhone ? (
+      <AcademicsPage kind="pushed" title={t('studentsModule.phone.student.loading')} titleHidden state="loading">
+        {null}
+      </AcademicsPage>
+    ) : (
+      <ProfileLoadingState />
+    )
   }
 
   // The profile is closed to this school, but its record of the student stays readable.

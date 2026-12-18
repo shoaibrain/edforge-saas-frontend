@@ -101,7 +101,7 @@ export interface StudentsData {
   loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean; duplicates: boolean }
 }
 
-export interface StudentRateDetail {
+interface StudentRateDetail {
   rate: number | null
   presentDays?: number
   recordedDays?: number
@@ -127,16 +127,16 @@ export function useAllStudents(
   schoolId: string,
   view?: StudentListView,
   enabled = true,
-): { students: StudentResponseDto[]; total: number | null; loading: boolean; today: string; error: unknown; retry: () => void } {
+): { students: StudentResponseDto[]; total: number | null; loading: boolean; today: string; error: unknown; retry: () => void; updatedAt: number } {
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const roster = useStudents({ schoolId, limit: STUDENT_PAGE, sort: 'name', staleTime: STUDENTS_STALE_MS, view, enabled })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !roster.isFetchNextPageError) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, roster.isFetchNextPageError])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, roster.isFetchNextPageError, roster.data?.pages.length])
   const students = useMemo(() => flattenStudentPages(roster.data) as StudentResponseDto[], [roster.data])
   const loading = !enabled || roster.isLoading || (!!hasNextPage && !roster.isError)
-  return { students, total: getTotalFromPages(roster.data) ?? null, loading, today, error: roster.error, retry: () => void roster.refetch() }
+  return { students, total: getTotalFromPages(roster.data) ?? null, loading, today, error: roster.error, retry: () => void roster.refetch(), updatedAt: roster.dataUpdatedAt }
 }
 
 /** The include a reader may ask for: the attendance rate only with `attendance:view`. */

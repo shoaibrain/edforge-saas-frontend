@@ -66,6 +66,7 @@ const STUDENTS_VIEW = { action: 'view', resource: 'students' } as const
 const BILLING_VIEW = { action: 'view', resource: 'billing' } as const
 const BILLING_MANAGE = { action: 'manage', resource: 'billing' } as const
 const STAFF_VIEW = { action: 'view', resource: 'staff' } as const
+const SECTIONS_VIEW = { action: 'view', resource: 'scheduling' } as const
 
 const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home, glyph: 'today' }
 
@@ -81,7 +82,8 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
   principal: [TODAY, ACADEMICS, PEOPLE],
   teacher: [
     TODAY,
-    { id: 'classes', labelKey: 'classes', wideLabelKey: 'phoneTabs.classrooms', href: '/academics/classrooms', icon: Presentation, glyph: 'classes', permission: STUDENTS_VIEW, count: 'classesNotMarked' },
+    // Classes are sections, which the server reads under scheduling:view: a counselor has it, a nurse does not.
+    { id: 'classes', labelKey: 'classes', wideLabelKey: 'phoneTabs.classrooms', href: '/academics/classrooms', icon: Presentation, glyph: 'classes', permission: SECTIONS_VIEW, count: 'classesNotMarked' },
     { id: 'students', labelKey: 'students', href: '/academics/students', icon: GraduationCap, glyph: 'students', permission: STUDENTS_VIEW },
     CALENDAR,
   ],

@@ -23,7 +23,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react'
 import { Avatar, Sheet, TopBar as PhoneBar, Tooltip, cn, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
+import { setPhoneChromeSlot, type PhoneChrome, type PhoneChromeAction } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
 import { useAuthStore } from '../../stores/auth.store'
@@ -144,6 +144,30 @@ function SchoolLine() {
         <SchoolChoiceList asMenu={false} onDone={() => setOpen(false)} />
       </Sheet>
     </>
+  )
+}
+
+/**
+ * A root screen's one action (kit `.pact` on a phone, `ipadAction` on an iPad): a tinted pill at the bar's end.
+ * The desktop keeps it in the page's own head.
+ */
+function RootAction({ action, size }: { action: PhoneChromeAction; size: 'phone' | 'ipad' }) {
+  const Icon = action.icon
+  return (
+    <button
+      type="button"
+      data-bar-action=""
+      disabled={action.enabled === false}
+      onClick={action.onPress}
+      className={cn(
+        'ef-press pointer-events-auto relative inline-flex h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border-0 bg-[rgb(var(--tint))] px-3.5 font-semibold text-[rgb(var(--on-tint))] after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""] disabled:opacity-50',
+        size === 'phone' ? 'text-[0.9375rem] leading-5' : 'text-sm',
+        FOCUS,
+      )}
+    >
+      {Icon && size === 'ipad' && <Icon aria-hidden="true" className="h-4 w-4" />}
+      {action.label}
+    </button>
   )
 }
 
@@ -285,12 +309,27 @@ function PhonePortraitBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (chrome?.chrome === 'pushed') return null
 
   if (rootTitle !== null) {
+    const action = chrome?.chrome === 'root' ? chrome.primaryAction : undefined
     return (
       <>
-        <PhoneBar title={rootTitle} titled={titled} trailing={trailing} />
+        <PhoneBar
+          title={rootTitle}
+          titled={titled}
+          trailing={
+            action ? (
+              <span className="flex items-center gap-2">
+                <RootAction action={action} size="phone" />
+                {trailing}
+              </span>
+            ) : (
+              trailing
+            )
+          }
+        />
         <header className="flex flex-col px-[max(1rem,var(--safe-left))] pb-4">
           <LargeTitle title={rootTitle} />
           <SchoolLine />
+          {chrome?.chrome === 'root' && chrome.subtitle && <p className="m-0 mt-0.5 text-[0.9375rem] leading-5 text-[rgb(var(--text-secondary))]">{chrome.subtitle}</p>}
         </header>
       </>
     )
@@ -361,8 +400,11 @@ function PhoneLandscapeBar({ chrome, showTabs }: { chrome: PhoneChrome | null; s
   )
 }
 
-/** iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle. */
-function TabletHead() {
+/**
+ * iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle.
+ * A root page's one action sits at its end from the first frame, so the head then keeps its room.
+ */
+function TabletHead({ chrome }: { chrome: PhoneChrome | null }) {
   const ref = useRef<HTMLElement>(null)
   useShellScrollPart('bar', ref)
   const titled = useShellScroll((s) => s.titled)
@@ -371,14 +413,16 @@ function TabletHead() {
   const title = usePageTitle(titled)
   const { schools, activeSchool } = useSchoolChoices()
   const school = schools.length >= 2 ? activeSchool?.name : undefined
+  const action = chrome?.chrome === undefined ? chrome?.primaryAction : undefined
   return (
     <header
       ref={ref}
       data-top-bar="ipad"
       data-titled={titled ? 'true' : 'false'}
       className={cn(
-        'ef-bar sticky top-0 z-30 -mb-10 flex h-14 flex-none items-center px-6',
-        !titled && 'pointer-events-none',
+        'ef-bar sticky top-0 z-30 flex h-14 flex-none items-center px-6',
+        !action && '-mb-10',
+        !titled && !action && 'pointer-events-none',
         look && `ef-look-${look}`,
         frost && 'ef-frost',
       )}
@@ -394,6 +438,11 @@ function TabletHead() {
         <b className="max-w-full truncate text-base font-semibold leading-5 text-[rgb(var(--text-primary))]">{title}</b>
         {school && <i className="max-w-full truncate text-xs not-italic leading-4 text-[rgb(var(--text-secondary))]">{school}</i>}
       </span>
+      {action && (
+        <span className="ms-auto flex items-center">
+          <RootAction action={action} size="ipad" />
+        </span>
+      )}
     </header>
   )
 }
@@ -500,7 +549,7 @@ export function TopBar({
 }) {
   if (kind === 'phone') return <PhonePortraitBar chrome={chrome} />
   if (kind === 'phone-landscape') return <PhoneLandscapeBar chrome={chrome} showTabs={showTabs} />
-  if (kind === 'ipad') return <TabletHead />
+  if (kind === 'ipad') return <TabletHead chrome={chrome} />
   return <WideBar sidebar={sidebar} />
 }
 

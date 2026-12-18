@@ -43,17 +43,13 @@ describe('Curriculum module', () => {
     expect(screen.getByRole('tab', { name: /Courses/ })).not.toHaveTextContent(/\d/)
   })
 
-  it('is a linked page: its head leads back to Academics at every width, with its title and count (S10-04)', async () => {
+  it('is a linked page: its head names it and its count; the shell, not the page, leads back (S10-04, AC-02)', async () => {
     apiGet.mockResolvedValue({ items: [], hasMore: false, total: 31 })
     navigate.mockReset()
     renderModule()
     expect(screen.getByRole('heading', { level: 1, name: 'Curriculum' })).toBeInTheDocument()
     expect(await screen.findByText('31 courses')).toBeInTheDocument()
-    const back = screen.getByRole('link', { name: 'Academics' })
-    expect(back).toHaveAttribute('href', '/academics')
-    expect(back.className).not.toMatch(/(^|\s)hidden(\s|$)/)
-    fireEvent.click(back)
-    expect(navigate).toHaveBeenCalledWith({ to: '/', search: {} })
+    expect(screen.queryByRole('link', { name: 'Academics' })).not.toBeInTheDocument()
   })
 
   it('shows Add course in the head only with create permission', () => {

@@ -26,7 +26,6 @@ export interface EnrollmentLike {
 
 export type Stage = 'pending' | 'enrolled' | 'left' | 'finished' | 'noshow'
 
-export const STAGES: readonly Stage[] = ['pending', 'enrolled', 'left', 'finished', 'noshow']
 
 const LEFT = new Set(['withdrawn', 'transferred', 'expelled'])
 const FINISHED = new Set(['graduated', 'completed'])

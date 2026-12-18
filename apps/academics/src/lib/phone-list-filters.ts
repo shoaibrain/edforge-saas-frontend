@@ -91,29 +91,6 @@ export function studentServerFilters(value: Readonly<FilterValue>, phoneReads = 
   }
 }
 
-export interface TaughtStudentLike {
-  classId: string
-  absent: boolean
-}
-
-/** A teacher's Students: Class (each of their classes) · Status (Absent today, once a class has marks today). */
-export function teacherStudentGroups(t: T, classes: ReadonlyArray<{ id: string; label: string }>, marksToday: boolean): FilterGroup<TaughtStudentLike>[] {
-  return [
-    {
-      id: 'class',
-      label: t('phoneLists.students.class'),
-      options: classes.map((c) => ({ value: c.id, label: c.label })),
-      match: (s, id) => s.classId === id,
-    },
-    {
-      id: 'status',
-      label: t('phoneLists.students.status'),
-      options: marksToday ? [{ value: 'absent', label: t('phoneLists.students.absentToday') }] : [],
-      match: (s) => s.absent,
-    },
-  ]
-}
-
 // ---------------------------------------------------------------------------
 // Classes
 // ---------------------------------------------------------------------------

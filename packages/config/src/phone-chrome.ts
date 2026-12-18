@@ -37,10 +37,12 @@ export interface PhoneChrome {
   /** Absent: the shell keeps its own header for the route, as before C1. */
   chrome?: PhoneChromeKind
   title: string
+  /** Root screens: the one quiet line under the large title ("Wednesday, 1 Poush · Second term"). */
+  subtitle?: string
   hideTabBar: boolean
   /** The page has a sticky accessory (the list toolbar): the compact bar drops its hairline above it (#756 §5). */
   accessory?: boolean
-  /** The page's primary action: a pushed screen's pill, or on a root page the dock's round button once the action has scrolled out of view. */
+  /** The page's primary action: a pushed screen's pill in the dock; on a root page, the pill at the end of the phone's bar and the button in the iPad head. */
   primaryAction?: PhoneChromeAction
   /** Root pages: false once the primary action has scrolled out of view, which turns the dock's round button into that action. */
   primaryActionInView?: boolean
@@ -106,6 +108,7 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
   return (
     a.chrome === b.chrome &&
     a.title === b.title &&
+    a.subtitle === b.subtitle &&
     a.hideTabBar === b.hideTabBar &&
     (a.accessory ?? false) === (b.accessory ?? false) &&
     a.primaryActionInView === b.primaryActionInView &&

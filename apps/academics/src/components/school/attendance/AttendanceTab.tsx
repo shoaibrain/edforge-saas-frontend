@@ -15,7 +15,7 @@ import { useAcademicYears } from '../../../hooks/useSchool'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
 import { MonthlyReport } from './MonthlyReport'
 import { PhoneMonthlyReport } from './PhoneMonthlyReport'
-import type { YearInfo } from '../classrooms/useClassroomsData'
+import type { YearInfo } from './MonthlyReport'
 
 interface AttendanceSearch {
   year?: string

@@ -477,13 +477,22 @@
       ]
     },
     "academics-students-list": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/list.html",
+      "route": "/academics/students",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
     },
     "academics-students-record": {
       "status": "not built yet",
@@ -513,13 +522,22 @@
       ]
     },
     "academics-classes-list": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/classes/list.html",
+      "route": "/academics/classrooms",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few"
     },
     "academics-classes-classroom-stream": {
       "status": "not built yet",

@@ -18,7 +18,7 @@ import { sortGradeCodes } from '../../../schemas/course.form'
 import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/calendar'
 import { gradesLabel } from '../../../lib/school/classrooms'
 import { groupByGrade, type ReportRow } from '../../../lib/school/monthly-report'
-import type { YearInfo } from '../classrooms/useClassroomsData'
+import type { YearInfo } from './MonthlyReport'
 import { ReportIncomplete } from './ReportIncomplete'
 import { NOT_READY_CODES, downloadMonthlyReport } from './report-download'
 
