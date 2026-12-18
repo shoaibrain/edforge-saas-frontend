@@ -16,6 +16,7 @@ import axios, {
 } from 'axios'
 import { getIdToken, isSessionRevokedError, onUnauthorized } from '@edforge/auth'
 import { installRateLimitBackoff } from './rate-limit'
+import { isApiRequest as isRequestUnderBase } from './request-guard'
 
 // ============================================================================
 // TYPES
@@ -95,27 +96,13 @@ installRateLimitBackoff(api)
 const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
 
 /**
- * The token and tenant go only to the API: a same-origin request whose path,
- * as the browser will send it (`..` and `%2e%2e` resolved), stays under
- * `/api/`. An absolute or protocol-relative URL, a per-request `baseURL`, or
+ * The token and tenant go only to the API: a request whose URL, as the
+ * browser will send it (`..` and `%2e%2e` resolved), stays under the client's
+ * own base URL (same-origin `/api/` today). An absolute or protocol-relative URL, a per-request `baseURL`, or
  * a backslash gets neither, so a URL from data can never carry the token off.
  */
 export function isApiRequest(config: AxiosRequestConfig): boolean {
-  let full: string
-  try {
-    full = api.getUri(config)
-  } catch {
-    return false
-  }
-  if (full.includes('\\')) return false
-  const here = globalThis.location?.origin ?? 'http://localhost'
-  let target: URL
-  try {
-    target = new URL(full, here)
-  } catch {
-    return false
-  }
-  return target.origin === here && target.pathname.startsWith(`${API_BASE_URL}/`)
+  return isRequestUnderBase(config, api)
 }
 
 api.interceptors.request.use(
