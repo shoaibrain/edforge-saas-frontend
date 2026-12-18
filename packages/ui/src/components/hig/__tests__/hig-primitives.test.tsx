@@ -32,6 +32,7 @@ import {
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
+  useTaskDone,
   OfflineBanner,
   PickerSheet,
   SearchBar,
@@ -459,6 +460,16 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
     expect(container.querySelector('h1')).toBeNull()
     expect(screen.getByText('overview')).toBeInTheDocument()
+  })
+
+  it('a task route’s done step publishes a pushed screen: the way back, no task and no dock', () => {
+    function Done() {
+      useTaskDone('Admit a student', { label: 'Students', href: '/academics/students' })
+      return <p>done</p>
+    }
+    render(<Done />)
+    expect(getPhoneChrome()).toMatchObject({ title: 'Admit a student', taskDone: true, hideTabBar: true, pageBack: { label: 'Students', href: '/academics/students' } })
+    expect(getPhoneChrome()?.task).toBeUndefined()
   })
 
   it('back.chevron false draws a plain Cancel, a 36px pill reaching 44px with the same href and onPress', () => {

@@ -27,6 +27,7 @@ import {
   type PhoneChromeAction,
   type PhoneChromeHandle,
   type PhoneChromeKind,
+  type PhoneChromePageBack,
   type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
 import { cn } from '../../utils'
@@ -179,6 +180,17 @@ export function useTaskFrame(task: TaskFrame): boolean {
   const shown = useShellTaskBarShown()
   usePublishedChrome(shown ? { title: task.title, hideTabBar: true, task: { title: task.title, onCancel: task.onCancel, done: task.done } } : null)
   return shown
+}
+
+/**
+ * A task route's last step that draws its own page (Admit's "admitted" view):
+ * while mounted, tells the shell the task is over. The phone and the tablet in
+ * the hand then show a pushed screen: the task's name as the large title, the
+ * way back in words ("‹ Students") and no dock.
+ */
+export function useTaskDone(title: string, back: PhoneChromePageBack): void {
+  const shown = useShellTaskBarShown()
+  usePublishedChrome(shown ? { title, hideTabBar: true, taskDone: true, pageBack: back } : null)
 }
 
 const SCROLLABLE = /(auto|scroll|overlay)/

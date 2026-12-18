@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Check, PencilLine, Plus, Snowflake, Trash2 } from 'lucide-react'
-import { GroupedList, ListRow, MobilePageFrame, StatusBadge, checkFit, cn, focusRing, isBreak, type MobilePageBack } from '@edforge/ui'
+import { GroupedList, ListRow, MobilePageFrame, StatusWord, checkFit, cn, focusRing, isBreak, type MobilePageBack } from '@edforge/ui'
 import type { BellScheduleResponseDto } from '@edforge/types/scheduling'
 import { isGraded } from './shift-draft'
 import { ShiftSaveError, ShiftSteps, type StepsProps } from './shift-parts'
@@ -69,9 +69,7 @@ export function PhoneShift({ steps, bell, back, onCancel, sheet, onDelete, onSuc
           <li className="flex flex-wrap gap-2 px-4 py-3">
             {draft.gradeLevels.length ? (
               draft.gradeLevels.map((code) => (
-                <StatusBadge key={code} tone="neutral" size="md">
-                  {nameOf(code)}
-                </StatusBadge>
+                <StatusWord key={code} tone="neutral" label={nameOf(code)} />
               ))
             ) : (
               <span className="text-sm text-[rgb(var(--text-secondary))]">{f('rail.wholeSchool')}</span>

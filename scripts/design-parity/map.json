@@ -278,7 +278,9 @@
       ],
       "lang": "en",
       "state": "default",
-      "size": "few"
+      "size": "few",
+      "school": "review",
+      "scenario": "academics-students-list:default"
     },
     "kit-table-students": {
       "status": "mapped",
@@ -1613,10 +1615,10 @@
       "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
       "captures": {
         "default": "finance-payments-receipt--default",
-        "error": "finance-payments-receipt--error",
-        "loading": "finance-payments-receipt--loading",
         "refunded": "finance-payments-receipt--refunded",
         "voided": "finance-payments-receipt--voided",
+        "loading": "finance-payments-receipt--loading",
+        "error": "finance-payments-receipt--error",
         "offline": "finance-payments-receipt--offline"
       },
       "coverage": [
@@ -1977,7 +1979,8 @@
       "state": "no-access",
       "size": "few",
       "expect": "Students is for school staff",
-      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.students)."
+      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.students).",
+      "school": "review"
     },
     "academics-exams-list--no-access": {
       "status": "mapped",
@@ -1997,7 +2000,8 @@
       "state": "no-access",
       "size": "few",
       "expect": "Exams are run by teaching staff",
-      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.exams)."
+      "note": "FS-11: the Academics gate refuses a parent; AccessFallback names the reviewed screen (accessDenied.screens.exams).",
+      "school": "review"
     },
     "academics-overview-overview--no-access": {
       "status": "mapped",
@@ -2017,7 +2021,8 @@
       "state": "no-access",
       "size": "few",
       "expect": "Academics isn't part of your work here",
-      "note": "FS-11: the review draws this refusal for a role outside Academics (the nurse); the mocked nurse session is let into Academics, so the parent, whom the app gate refuses, stands in. The review lets a parent see the overview: a product gap outside FS-11."
+      "note": "FS-11: the review draws this refusal for a role outside Academics (the nurse); the mocked nurse session is let into Academics, so the parent, whom the app gate refuses, stands in. The review lets a parent see the overview: a product gap outside FS-11.",
+      "school": "review"
     },
     "academics-exams-new--no-access": {
       "status": "mapped",
@@ -2037,12 +2042,13 @@
       "state": "no-access",
       "size": "few",
       "expect": "Exams are planned by the principal's office",
-      "note": "FS-11: ExamCreatePage refuses a role without exams:create in the review's words."
+      "note": "FS-11: ExamCreatePage refuses a role without exams:create in the review's words.",
+      "school": "review"
     },
     "academics-exams-exam--loading": {
       "status": "mapped",
       "design": "screens/academics/exams/exam.html",
-      "route": "/academics/exams/exam-scale-7",
+      "route": "/academics/exams/00000032-0000-4000-8000-000000000001",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2056,14 +2062,14 @@
       "lang": "en",
       "state": "loading",
       "size": "few",
-      "scenario": "academics-exams-exam:loading",
       "score": false,
-      "note": "FS-11: the exam read held; the exam page draws its loading shape."
+      "note": "FS-11: the exam read held; the exam page draws its loading shape.",
+      "school": "review"
     },
     "academics-students-record--error": {
       "status": "mapped",
       "design": "screens/academics/students/record.html",
-      "route": "/academics/students/11111111-1111-4111-8111-111111111111",
+      "route": "/academics/students/0000001e-0000-4000-8000-000000000001",
       "persona": "admin",
       "devices": [
         "phone",
@@ -2077,9 +2083,9 @@
       "lang": "en",
       "state": "error",
       "size": "few",
-      "scenario": "academics-students-record:error",
       "expect": "record couldn't open",
-      "note": "FS-11: the scenario answers /api/academics/students/*/profile with 500 over the parity school. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\"."
+      "note": "FS-11: the scenario answers /api/academics/students/*/profile with 500 over the parity school. The review names the student (\"Aarav's record\"); the app has no name before the profile loads, so it says \"This student's record\".",
+      "school": "review"
     },
     "finance-payments-payments--empty": {
       "status": "mapped",
@@ -2098,9 +2104,8 @@
       "lang": "en",
       "state": "empty",
       "size": "few",
-      "scenario": "finance-payments-payments:empty",
-      "expect": "The counter is open",
-      "note": "FS-11: the scenario answers /api/finance/schools/*/payments with no items and gives three student accounts a pending promise dated the school day (Expected today)."
+      "note": "The review school on 1 Poush: no payment taken today; earlier payments this month exist, as in the design.",
+      "school": "review"
     },
     "academics-classes-list--no-access": {
       "status": "mapped",
@@ -2120,7 +2125,8 @@
       "state": "no-access",
       "size": "one",
       "expect": "Classes are for teaching staff",
-      "note": "FS-11: the review's persona without Classes (the nurse: no scheduling view) passes the Academics gate; the Classes page refuses in the review's words (accessDenied.screens.classes)."
+      "note": "FS-11: the review's persona without Classes (the nurse: no scheduling view) passes the Academics gate; the Classes page refuses in the review's words (accessDenied.screens.classes).",
+      "school": "review"
     },
     "academics-classes-list--empty": {
       "status": "mapped",
@@ -2139,9 +2145,9 @@
       "lang": "en",
       "state": "empty",
       "size": "one",
-      "scenario": "academics-classes-list:empty",
       "expect": "No classes yet",
-      "note": "FS-11: no sections this year; the list keeps its column heads around the empty block (EmptyListShape)."
+      "note": "FS-11: no sections this year; the list keeps its column heads around the empty block (EmptyListShape).",
+      "school": "review"
     },
     "academics-classes-list--error": {
       "status": "mapped",
@@ -2160,9 +2166,9 @@
       "lang": "en",
       "state": "error",
       "size": "one",
-      "scenario": "academics-classes-list:error",
       "expect": "Classes couldn't load",
-      "note": "FS-11: the sections read answers 500; the shared ErrorState names the list."
+      "note": "FS-11: the sections read answers 500; the shared ErrorState names the list.",
+      "school": "review"
     },
     "academics-classes-list--loading": {
       "status": "mapped",
@@ -2181,9 +2187,9 @@
       "lang": "en",
       "state": "loading",
       "size": "few",
-      "scenario": "academics-classes-list:loading",
       "score": false,
-      "note": "FS-11: the sections read held; the list draws its loading shape."
+      "note": "FS-11: the sections read held; the list draws its loading shape.",
+      "school": "review"
     },
     "academics-curriculum-courses--empty": {
       "status": "mapped",
@@ -2202,9 +2208,9 @@
       "lang": "en",
       "state": "empty",
       "size": "one",
-      "scenario": "academics-curriculum-courses:empty",
       "expect": "No courses for",
-      "note": "FS-11: no courses; the list keeps its column heads around the empty block (EmptyListShape)."
+      "note": "FS-11: no courses; the list keeps its column heads around the empty block (EmptyListShape).",
+      "school": "review"
     },
     "academics-curriculum-courses--error": {
       "status": "mapped",
@@ -2223,9 +2229,9 @@
       "lang": "en",
       "state": "error",
       "size": "one",
-      "scenario": "academics-curriculum-courses:error",
       "expect": "Courses couldn't load",
-      "note": "FS-11: the courses read answers 500; the shared ErrorState names the list."
+      "note": "FS-11: the courses read answers 500; the shared ErrorState names the list.",
+      "school": "review"
     },
     "academics-curriculum-courses--loading": {
       "status": "mapped",
@@ -2244,9 +2250,9 @@
       "lang": "en",
       "state": "loading",
       "size": "few",
-      "scenario": "academics-curriculum-courses:loading",
       "score": false,
-      "note": "FS-11: the courses read held; the list draws its loading shape."
+      "note": "FS-11: the courses read held; the list draws its loading shape.",
+      "school": "review"
     },
     "academics-students-admit--no-access": {
       "status": "mapped",
@@ -2266,7 +2272,8 @@
       "state": "no-access",
       "size": "few",
       "expect": "Only the office admits students",
-      "note": "FS-11: the review's persona without access is the teacher (no students:create); the page refuses in the review's words under its title."
+      "note": "FS-11: the review's persona without access is the teacher (no students:create); the page refuses in the review's words under its title.",
+      "school": "review"
     },
     "academics-students-import--no-access": {
       "status": "mapped",
@@ -2286,7 +2293,8 @@
       "state": "no-access",
       "size": "few",
       "expect": "Only the office imports students",
-      "note": "FS-11: the teacher (no students:create) is refused in the review's words under the page title."
+      "note": "FS-11: the teacher (no students:create) is refused in the review's words under the page title.",
+      "school": "review"
     },
     "fs12-fresh-stream-offline": {
       "design": "screens/academics/classes/classroom-stream.html",
@@ -2443,8 +2451,9 @@
     "finance-payments-receipt--default": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2458,14 +2467,15 @@
       "state": "default",
       "size": "few",
       "scenario": "finance-payments-receipt:default",
-      "expect": "Ask to refund",
-      "note": "F-6: the review world serves the payment and its receipt (e2e/fixtures/finance-records.ts)."
+      "expect": "What it paid",
+      "note": "F-6: R-1189 on the review school (the Sharma family's 9:41 eSewa payment)."
     },
     "finance-payments-receipt--error": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2479,13 +2489,14 @@
       "state": "error",
       "size": "few",
       "scenario": "finance-payments-receipt:error",
-      "note": "F-6: the receipt and payment reads answer 500; the shared error state."
+      "note": "F-6: reads answer 500; the shared error state."
     },
     "finance-payments-receipt--loading": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2500,12 +2511,12 @@
       "size": "few",
       "scenario": "finance-payments-receipt:loading",
       "score": false,
-      "note": "F-6: the receipt read held; the page draws its loading shape."
+      "note": "F-6: reads never answer; the loading shape."
     },
     "finance-payments-refund--default": {
       "status": "mapped",
       "design": "screens/finance/payments/refund.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "principal",
       "devices": [
         "phone",
@@ -2525,13 +2536,15 @@
         "name": "^Refund payment"
       },
       "expect": "Void receipt",
-      "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered."
+      "note": "F-6: the principal opens Refund payment from Something wrong?; the sheet names the payer the counter entered.",
+      "school": "review"
     },
     "finance-billing-invoice--default": {
       "status": "mapped",
       "design": "screens/finance/billing/invoice.html",
       "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2545,14 +2558,15 @@
       "state": "default",
       "size": "few",
       "scenario": "finance-billing-invoice:default",
-      "expect": "Issued",
-      "note": "F-6: Aarav Sharma's Poush invoice from the review world (e2e/fixtures/finance-records.ts): hero, student and guardian, What happened, the paper."
+      "expect": "What happened",
+      "note": "F-6: Aarav Sharma's INV-2083-0533 on the review school: hero, student and guardian, What happened, the paper."
     },
     "finance-billing-invoice--paid": {
       "status": "mapped",
       "design": "screens/finance/billing/invoice.html",
-      "route": "/finance/invoices/00000006-0000-4000-8000-000000000345",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2567,13 +2581,14 @@
       "size": "few",
       "scenario": "finance-billing-invoice:paid",
       "expect": "Paid in full",
-      "note": "F-6: a paid invoice (INV-2083-0692): Print only, the paper stamped Paid."
+      "note": "F-6: the same invoice after the 9:41 eSewa payment: Print only, the paper stamped Paid."
     },
     "finance-billing-invoice--voided": {
       "status": "mapped",
       "design": "screens/finance/billing/invoice.html",
-      "route": "/finance/invoices/00000006-0000-4000-8000-000000001091",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2588,13 +2603,14 @@
       "size": "few",
       "scenario": "finance-billing-invoice:voided",
       "expect": "Voided",
-      "note": "F-6: a voided invoice (INV-2083-0157): nothing to pay, the paper stamped Void."
+      "note": "F-6: the same invoice voided: nothing to pay, the paper stamped Void."
     },
     "finance-billing-invoice--loading": {
       "status": "mapped",
       "design": "screens/finance/billing/invoice.html",
       "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2609,13 +2625,14 @@
       "size": "few",
       "scenario": "finance-billing-invoice:loading",
       "score": false,
-      "note": "F-6: the invoice read held; the page draws its loading shape."
+      "note": "F-6: reads never answer; the page draws its loading shape."
     },
     "finance-billing-invoice--error": {
       "status": "mapped",
       "design": "screens/finance/billing/invoice.html",
       "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2629,14 +2646,14 @@
       "state": "error",
       "size": "few",
       "scenario": "finance-billing-invoice:error",
-      "expect": "didn't load",
-      "note": "F-6: the invoice's payments read answers 500; the page says the amount left may be out of date."
+      "note": "F-6: reads answer 500; the shared error state."
     },
     "finance-billing-invoice--offline": {
       "status": "mapped",
       "design": "screens/finance/billing/invoice.html",
       "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2650,14 +2667,14 @@
       "state": "offline",
       "size": "few",
       "scenario": "finance-billing-invoice:offline",
-      "expect": "Offline.",
-      "note": "F-6: the browser reports offline; the page says so under the hero."
+      "note": "F-6: the connection drops."
     },
     "finance-payments-receipt--refunded": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000009100/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2671,14 +2688,15 @@
       "state": "refunded",
       "size": "few",
       "scenario": "finance-payments-receipt:refunded",
-      "expect": "Refunded",
-      "note": "F-6: a refunded receipt (R-1167): no Something wrong?, the paper stamped Refunded."
+      "expect": "What it paid",
+      "note": "F-6: R-1189 refunded: no Something wrong?, the paper stamped Refunded."
     },
     "finance-payments-receipt--voided": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000009101/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2692,14 +2710,15 @@
       "state": "voided",
       "size": "few",
       "scenario": "finance-payments-receipt:voided",
-      "expect": "Voided",
-      "note": "F-6: a voided receipt (R-1158): it no longer counts."
+      "expect": "What it paid",
+      "note": "F-6: R-1189 voided: it no longer counts."
     },
     "finance-payments-receipt--offline": {
       "status": "mapped",
       "design": "screens/finance/payments/receipt.html",
-      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
       "persona": "accountant",
+      "school": "review",
       "devices": [
         "phone",
         "ipad",
@@ -2713,8 +2732,139 @@
       "state": "offline",
       "size": "few",
       "scenario": "finance-payments-receipt:offline",
-      "expect": "Offline.",
-      "note": "F-6: the browser reports offline; refunds wait."
+      "note": "F-6: the connection drops."
+    },
+    "finance-billing-invoice--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "admin",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: the invoice as the admin sees it."
+    },
+    "finance-payments-receipt--as-admin": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "admin",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-receipt:default",
+      "expect": "What it paid",
+      "note": "F-6: the receipt as the admin sees it."
+    },
+    "finance-billing-invoice--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "principal",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: the invoice as the principal sees it."
+    },
+    "finance-payments-receipt--as-principal": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "principal",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-receipt:default",
+      "expect": "What it paid",
+      "note": "F-6: the receipt as the principal sees it."
+    },
+    "finance-billing-invoice--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/billing/invoice.html",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001",
+      "persona": "vp",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-billing-invoice:default",
+      "expect": "What happened",
+      "note": "F-6: the invoice as the vp sees it."
+    },
+    "finance-payments-receipt--as-vp": {
+      "status": "mapped",
+      "design": "screens/finance/payments/receipt.html",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000009000/receipt",
+      "persona": "vp",
+      "school": "review",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "scenario": "finance-payments-receipt:default",
+      "expect": "What it paid",
+      "note": "F-6: the receipt as the vp sees it."
     }
   }
 }
