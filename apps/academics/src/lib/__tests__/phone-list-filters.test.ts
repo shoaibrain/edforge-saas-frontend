@@ -5,8 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { applyFilters, filterMatchers, filterSections, type FilterGroup, type FilterValue } from '@edforge/ui'
-import type { ExamResponseDto } from '@aibrains/shared-types'
-import { classLeadGroups, classTeacherGroups, examGroups, legacyStudentStatus, studentGroups, studentServerFilters, timetableDays, whenItMeets, type ClassRowLike } from '../phone-list-filters'
+import { classLeadGroups, classTeacherGroups, legacyStudentStatus, studentGroups, studentServerFilters, timetableDays, whenItMeets, type ClassRowLike } from '../phone-list-filters'
 
 const t = (key: string) => key.split('.').pop() ?? key
 const label = (g: string) => `Grade ${g}`
@@ -113,27 +112,5 @@ describe('Classes', () => {
     const groups = classTeacherGroups(t, [unset])
     expect(run([unset], groups, { needs: ['attendance'] })).toEqual([])
     expect(run([unset], groups, { when: ['today', 'week'] })).toEqual([])
-  })
-})
-
-describe('Exams', () => {
-  const exams: Pick<ExamResponseDto, 'status' | 'gradeLevels'>[] = [
-    { status: 'closed', gradeLevels: ['8'] },
-    { status: 'in_progress', gradeLevels: ['8', '9'] },
-    { status: 'published', gradeLevels: ['10'] },
-    { status: 'draft', gradeLevels: ['9'] },
-  ]
-
-  it('Stage (Ready to publish, Entering marks, Published) · Grade in the school’s order', () => {
-    const groups = examGroups(t, exams, ['8', '9', '10'], label)
-    expect(ids(groups)).toEqual([
-      ['stage', ['ready', 'marking', 'published']],
-      ['grade', ['8', '9', '10']],
-    ])
-    expect(run(exams, groups, { stage: ['ready'] })).toEqual([exams[0]])
-    expect(run(exams, groups, { stage: ['ready', 'marking'] })).toHaveLength(2)
-    expect(run(exams, groups, { stage: ['ready', 'marking'], grade: ['9'] })).toEqual([exams[1]])
-    // A draft is in no stage.
-    expect(run(exams, groups, { stage: ['ready', 'marking', 'published'] })).not.toContain(exams[3])
   })
 })

@@ -1,404 +1,251 @@
 /**
- * Exams (/academics/exams) — wave-4 list (plan §5.1, Main.dc.html) on
- * larger screens; phones get E1 (components/exams/phone). Route trace: shell `academicsRoute` (/academics/$) →
- * academics `examsRoute` (/exams) → `ExamsModule` switch in
- * routes/exams/index.tsx → this page.
+ * Exams (/academics/exams, AC-11). Route trace: shell `academicsRoute`
+ * (/academics/$) → academics `examsRoute` (/exams) → `ExamsModule`
+ * (routes/exams/index.tsx) → this page, on every width.
  *
- * One band, the kit's ListToolbar, the table and a quick look; every figure comes from
- * `buildExamsView` over the year's exams. The list is the kit's (S8-07): the
- * columns come from `examsListSpec`, the rows sit in their stage (Ready to
- * publish, Entering marks, Coming up, Published) or by grade, 25 a page
- * (25 / 50 / 100), the quick look is `?sel=` beside the table from 1280, the
- * checkbox selects into the floating selection bar, and loading, empty,
- * error and filtered are ListState. Subject counts and the Marks column
- * wait for the year summary (B22). Reads: the year's exams only (drafts with
- * no papers from `papersTotal`, draft cards from `resultCardsDraftCount`;
- * S4-05, #976 QA P1-1).
+ * Where every exam this year is in its life: one table (FS-13/14, sheet S-3)
+ * whose rows lead with the start date in the school's calendar and carry the
+ * five-step lifecycle, presets by stage, the next exam above it for leads, and
+ * the earlier years below it, each opening that year's exams. A row opens its
+ * quick look beside the table; on a phone it opens the exam.
+ *
+ * Reads: the academic years, and the year's exams (`GET /academics/exams`),
+ * with marking progress where the school reads it. Earlier years are counted
+ * from their own exam lists.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, Lock, RefreshCw } from 'lucide-react'
+import { useQueries } from '@tanstack/react-query'
+import { Award, ChevronLeft, Lock, Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
+import { navigateApp } from '@edforge/config/school-context-channel'
 import {
-  AlertChip,
-  ChipsDivider,
-  ChipsShowing,
-  ConfirmSheet,
+  Button,
+  DataTable,
   EmptyState,
-  FilterChips,
-  InlineAlert,
-  ListKey,
-  ListKeyTerm,
-  ListState,
-  ListToolbar,
-  PageHero,
-  PillSelect,
-  QuickLookFrame,
-  SegmentedControl,
-  SelectionContextBar,
+  MobilePageFrame,
+  OfflineBanner,
+  PageHeader,
+  PageShell,
+  TableBeside,
   listStateOf,
+  useIsPhone,
   useListSelection,
-  useQuickLook,
-  visibleFields,
-  type SelectionAction,
+  useTableUrlState,
+  type ListSearch,
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
-import { ExamsBand, ExamsHead } from '../../components/exams/list/ExamsBand'
-import { ExamsList, examsInOrder } from '../../components/exams/list/ExamsList'
-import { examsListSpec, tableFields } from '../../components/exams/list/examsListSpec'
+import { examsSheet, examGrades, type ExamsPersona } from '../../components/exams/list/examsSheet'
 import { ExamQuickLook } from '../../components/exams/list/ExamQuickLook'
+import { EarlierYears, NextExam, type EarlierYear } from '../../components/exams/list/YearParts'
 import { useExamsContext } from '../../hooks/useExamsContext'
-import { useDeleteExam, useYearExams, examKeys } from '../../hooks/useExams'
-import { useExamBuckets } from '../../hooks/useExamBuckets'
-import { useStaffNames } from '../../hooks/useStaff'
-import { buildExamsView, termOf } from '../../lib/exams/list-view'
-import { validateExamsSearch, type ExamFlag, type ExamsSearch, type DetailTab } from '../../lib/exams/search'
-import { examAbilities } from '../../lib/exams/abilities'
-import { nextStatus } from '../../lib/exams/status'
+import { useYearExams, yearExamsQuery } from '../../hooks/useExams'
+import { useAcademicYears } from '../../hooks/useSchool'
+import { useYearLabel } from '../../hooks/useYearLabel'
+import { nextExam, orderExams, owesMarks, stageCounts } from '../../lib/exams/exam-list'
+import type { DetailTab } from '../../lib/exams/search'
 import { downloadCsv } from '../../lib/school/classrooms'
-import { transitionExamStatus, parseApiError } from '../../services/academics.service'
 import { useAcademicsI18n } from '../../lib/i18n'
-import { useQueryClient } from '@tanstack/react-query'
-
-/** The status chips that add up, in the board's order. */
-const STATUS_CHIPS = ['all', 'draft', 'scheduled', 'in_progress', 'closed', 'published'] as const
 
 export function ExamsPage() {
   const { t, formatNumber } = useAcademicsI18n()
-  const k = (key: string, o?: Record<string, unknown>) => t(`examModule.list.${key}`, o)
+  const k = useCallback((key: string, o?: Record<string, unknown>) => t(`examModule.list.${key}`, o), [t])
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const search = validateExamsSearch(useSearch({ strict: false }) as Record<string, unknown>)
+  const raw = useSearch({ strict: false }) as Record<string, unknown>
   const ctx = useExamsContext()
-  const abilities = examAbilities({ can: ctx.perms })
+  const phone = useIsPhone()
+  const yearLabel = useYearLabel()
+  const persona: ExamsPersona = ctx.perms.create || ctx.perms.transition ? 'lead' : ctx.perms.enterMarks ? 'teacher' : 'reader'
 
-  const set = useCallback(
-    (patch: Partial<ExamsSearch>) => {
-      const resetsPage = Object.keys(patch).some((key) => key !== 'page' && key !== 'sel' && key !== 'size')
-      navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...(resetsPage ? { page: undefined } : {}), ...patch })) as never, replace: true })
+  const years = useAcademicYears(ctx.schoolId, ctx.perms.view)
+  const current = ctx.year
+  const earlier = useMemo(
+    () => (current ? (years.data ?? []).filter((y) => y.yearId !== current.yearId && y.startDate < current.startDate).sort((a, b) => b.startDate.localeCompare(a.startDate)) : []),
+    [years.data, current],
+  )
+
+  const go = useCallback((next: ListSearch) => void navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
+  const exportRows = useCallback(
+    (rows: readonly ExamResponseDto[]) => {
+      const head = (['name', 'type', 'grades', 'start', 'end', 'stage'] as const).map((c) => k(`export.${c}`))
+      const day = (d: string) => formatSchoolDate(d, 'numeric', { calendar: ctx.calendar, language: 'en' })
+      const body = rows.map((e) => [e.examName, t(`examModule.types.${e.examType}`), examGrades(t, e.gradeLevels ?? [], ctx.gradeOrder, ctx.gradeLabel), day(e.startDate), day(e.endDate), k(`stage.${e.status}`)])
+      downloadCsv([head, ...body].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n', `exams-${ctx.today}.csv`)
     },
+    [k, t, ctx.calendar, ctx.gradeOrder, ctx.gradeLabel, ctx.today],
+  )
+  const openExam = useCallback(
+    (exam: ExamResponseDto, tab?: DetailTab) => void navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (tab ? { tab } : {}) as never }),
     [navigate],
   )
 
-  const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && !!ctx.academicYearId, { progress: true })
-  const exams = useMemo(() => year.data?.items ?? [], [year.data])
-  const refused = !ctx.perms.view || readApiError(year.error).status === 403
-
-  // The band, the table notes and the quick look show draft card counts.
-  const { draftsWithoutPapers, draftCards } = useExamBuckets(exams, ctx.perms)
-
-  const typeLabel = useCallback((type: string) => t(`examModule.types.${type}`), [t])
-  const view = useMemo(
-    () => buildExamsView({ exams, terms: ctx.terms, draftsWithoutPapers, draftCards, search, today: ctx.today, typeLabel }),
-    [exams, ctx.terms, draftsWithoutPapers, draftCards, search, ctx.today, typeLabel],
-  )
-
-  const selectedExam = search.sel ? exams.find((e) => e.examId === search.sel) : undefined
-  const staffName = useStaffNames(ctx.schoolId, k('quick.someone'), ctx.perms.view, [selectedExam?.createdBy, selectedExam?.updatedBy])
-  const grouped = search.group === 'grade' ? 'grade' : 'stage'
-  const ordered = useMemo(() => examsInOrder(view.rows, grouped, ctx.gradeOrder), [view.rows, grouped, ctx.gradeOrder])
-  const size = search.size ?? 25
-  const pages = Math.max(1, Math.ceil(ordered.length / size))
-  const page = Math.min(search.page ?? 1, pages)
-  const pageRows = useMemo(() => ordered.slice((page - 1) * size, page * size), [ordered, page, size])
-  const selection = useListSelection({
-    pageIds: useMemo(() => pageRows.map((e) => e.examId), [pageRows]),
-    allIds: useMemo(() => ordered.map((e) => e.examId), [ordered]),
-    enabled: !abilities.readOnly,
-    resetKey: JSON.stringify([search.term, search.grade, search.type, search.chip, search.flag, search.q]),
-  })
-  const ql = useQuickLook({
-    sel: search.sel,
-    onSelect: (id) => set({ sel: id }),
-    recordHref: (id) => `/exams/${encodeURIComponent(id)}`,
-    onPush: (href) => void navigate({ to: href as never }),
-  })
-  const [bulk, setBulk] = useState<{ open: boolean; busy: boolean; results: Record<string, 'ok' | string> }>({ open: false, busy: false, results: {} })
-  const [deleting, setDeleting] = useState<ExamResponseDto | null>(null)
-  const deleteExam = useDeleteExam()
-
-  const openExam = (exam: ExamResponseDto, tab?: DetailTab) =>
-    navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: (tab ? { tab } : {}) as never })
-  const create = () => navigate({ to: '/exams/new', search: {} })
-
-  const exportRows = () => {
-    const header = [k('csv.name'), k('csv.type'), k('csv.term'), k('csv.grades'), k('csv.startBs'), k('csv.endBs'), k('csv.startAd'), k('csv.endAd'), k('csv.status')]
-    const day = (d: string, calendar: string) => formatSchoolDate(d, 'numeric', { calendar, language: 'en' })
-    const lines = [header, ...view.rows.map((e) => [e.examName, typeLabel(e.examType), termOf(e, ctx.terms)?.name ?? '', (e.gradeLevels ?? []).join(' | '), ctx.bs ? day(e.startDate, 'bikram_sambat') : '', ctx.bs ? day(e.endDate, 'bikram_sambat') : '', e.startDate, e.endDate, t(`examModule.status.${e.status}`)])]
-    downloadCsv(lines.map((l) => l.map(csvCell).join(',')).join('\r\n') + '\r\n', `exams-${ctx.today}.csv`)
-  }
-
-  const selectedRows = view.rows.filter((e) => selection.isSelected(e.examId))
-  const sameStatus = selectedRows.length > 0 && selectedRows.every((e) => e.status === selectedRows[0]?.status)
-  const target = sameStatus && selectedRows[0] ? nextStatus(selectedRows[0].status) : null
-  const bulkAllowed = abilities.transition && !!target && target !== 'published'
-
-  const applyBulk = async () => {
-    if (!target) return
-    setBulk((b) => ({ ...b, busy: true }))
-    const results: Record<string, 'ok' | string> = {}
-    for (const e of selectedRows) {
-      try {
-        await transitionExamStatus(e.examId, ctx.schoolId, target)
-        results[e.examId] = 'ok'
-      } catch (error) {
-        results[e.examId] = parseApiError(error).message
-      }
-      setBulk((b) => ({ ...b, results: { ...results } }))
-    }
-    await queryClient.invalidateQueries({ queryKey: examKeys.all })
-    const failed = Object.values(results).filter((r) => r !== 'ok').length
-    setBulk({ open: failed > 0, busy: false, results })
-    if (failed === 0) selection.clear()
-  }
-
-  const selectionActions: SelectionAction[] = [
-    {
-      id: 'status',
-      label: k('selection.changeStatus'),
-      applicableIds: bulkAllowed ? selectedRows.map((e) => e.examId) : [],
-      disabledReason: !abilities.transition ? k('selection.noRights') : !sameStatus ? k('selection.mixed') : k('selection.noNext'),
-      icon: <RefreshCw className="h-4 w-4" aria-hidden="true" />,
-      onAction: () => setBulk({ open: true, busy: false, results: {} }),
-    },
-    { id: 'export', label: k('selection.export'), icon: <Download className="h-4 w-4" aria-hidden="true" />, applicableIds: selectedRows.map((e) => e.examId), onAction: exportRows },
-  ]
-
-  const spec = useMemo(
+  const sheet = useMemo(
     () =>
-      examsListSpec({
+      examsSheet({
         t,
         formatNumber,
-        ctx,
-        flagsOf: view.flagsOf,
-        draftsWithoutPapers,
-        readyCards: draftCards,
-        rowHref: (e) => `/exams/${encodeURIComponent(e.examId)}`,
-        addHref: abilities.create ? '/exams/new' : undefined,
-        planHref: abilities.create && exams.length === 0 ? '/exams/plan' : undefined,
+        persona,
+        calendar: ctx.calendar,
+        lang: ctx.lang,
+        gradeOrder: ctx.gradeOrder,
+        gradeLabel: ctx.gradeLabel,
+        years: earlier.map((y) => ({ value: y.yearId, label: yearLabel(y) })),
+        currentYear: yearLabel(current),
+        onExport: exportRows,
+        enterMarks: (e) => (
+          <Button size="sm" variant="secondary" onClick={() => openExam(e, 'marks')}>
+            {k('enterMarks')}
+          </Button>
+        ),
       }),
-    [t, formatNumber, ctx, view.flagsOf, draftsWithoutPapers, draftCards, abilities.create, exams.length],
+    [t, formatNumber, persona, ctx.calendar, ctx.lang, ctx.gradeOrder, ctx.gradeLabel, earlier, yearLabel, current, exportRows, openExam, k],
   )
-  const columns = visibleFields(tableFields(spec), { layout: 'desktop', quickLook: !!selectedExam })
-  const subField = spec.fields.find((f) => f.id === 'sub')!
+  const url = useTableUrlState(raw, go, sheet)
 
-  if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
-  if (refused && !year.isLoading) {
+  const picked = url.filter('year')
+  const shownYear = earlier.find((y) => y.yearId === picked) ?? current
+  const yearId = shownYear?.yearId ?? ''
+  const viewingEarlier = !!current && yearId !== current.yearId
+  const year = useYearExams(ctx.schoolId, yearId, ctx.perms.view && !!yearId, { progress: true })
+  const exams = useMemo(() => orderExams(year.data?.items ?? []), [year.data])
+  const preset = url.preset
+  const rows = useMemo(() => (preset === 'owed' ? exams.filter(owesMarks) : preset ? exams.filter((e) => e.status === preset) : exams), [exams, preset])
+  const counts = useMemo(() => ({ ...stageCounts(exams), owed: exams.filter(owesMarks).length }), [exams])
+
+  const earlierReads = useQueries({
+    queries: earlier.map((y) => ({ ...yearExamsQuery(ctx.schoolId, y.yearId), enabled: ctx.perms.view && !viewingEarlier })),
+  })
+  const earlierYears: EarlierYear[] = earlier.map((y, i) => {
+    const items = earlierReads[i]?.data?.items
+    return { id: y.yearId, label: yearLabel(y), count: items?.length, allPublished: items?.every((e) => e.status === 'published') }
+  })
+
+  const selection = useListSelection({ pageIds: rows.map((e) => e.examId), enabled: persona === 'lead', resetKey: `${yearId}:${preset ?? ''}` })
+  const openId = url.query.sel
+  const open = openId ? exams.find((e) => e.examId === openId) : undefined
+  const next = persona === 'lead' && !viewingEarlier ? nextExam(exams, ctx.today) : undefined
+
+  const refused = !ctx.perms.view || readApiError(year.error).status === 403
+  const plan = persona === 'lead' && !viewingEarlier ? () => void navigate({ to: '/exams/new', search: {} as never }) : undefined
+  const sub = exams.length > 0 ? k('sub', { year: yearLabel(shownYear), count: exams.length, value: formatNumber(exams.length) }) : k('subEmpty', { year: yearLabel(shownYear) })
+
+  if (!ctx.yearLoading && !current) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
+
+  if (refused && !year.isLoading)
     return (
-      <div className="flex flex-col gap-5 p-6">
-        <PageHero variant="page" title={k('title')} />
-        <EmptyState icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={k('refused.title')} description={k('refused.body')} />
-      </div>
+      <ExamsFrame title={k('title')} sub={k('subEmpty', { year: yearLabel(shownYear) })}>
+        <EmptyState
+          size="page"
+          icon={<Lock className="h-6 w-6" aria-hidden="true" />}
+          title={k('deny.title')}
+          description={k('deny.body')}
+          action={
+            <Button variant="ghost" onClick={() => navigateApp('/home')}>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              {k('deny.back')}
+            </Button>
+          }
+        />
+      </ExamsFrame>
     )
-  }
 
-  const showing = search.flag ? k(`showing.${search.flag}`) : view.term ? k('showing.term', { term: view.term.name }) : k('showing.year')
-  const filtered = !!(search.q || search.grade || search.type || search.chip || search.flag)
-  const termOptions = [{ value: 'all', label: k('toolbar.allTerms') }, ...ctx.terms.map((tm) => ({ value: tm.id, label: tm.name }))]
-  const termValue = search.term ?? view.term?.id ?? 'all'
-  const gradeOptions = [{ value: '', label: k('toolbar.all') }, ...ctx.gradeChoices.map((g) => ({ value: g.value, label: g.label }))]
-  const typeOptions = [{ value: '', label: k('toolbar.all') }, ...ctx.pattern.map((p) => ({ value: p, label: typeLabel(p) }))]
-  // The filtered state names what narrows the list, in the words the toolbar uses.
-  const cause = [
-    search.flag ? k(`showing.${search.flag}`) : '',
-    search.chip ? t(`examModule.status.${search.chip}`) : '',
-    search.grade ? ctx.gradeLabel(search.grade) : '',
-    search.type ? typeLabel(search.type) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const listState = listStateOf({ loading: year.isLoading || ctx.yearLoading, error: year.isError && !refused ? year.error ?? true : undefined, count: exams.length === 0 ? 0 : view.rows.length, filtered: exams.length > 0 && filtered })
+  const state = listStateOf({ loading: year.isLoading || ctx.yearLoading, error: year.isError ? (year.error ?? true) : undefined, count: rows.length, filtered: exams.length > 0 && !!preset })
+  const empty =
+    state === 'empty' ? (
+      <div className="rounded-2xl bg-background-secondary">
+        <EmptyState
+          icon={<Award className="h-6 w-6" aria-hidden="true" />}
+          title={viewingEarlier ? k('empty.year') : k('empty.title')}
+          description={viewingEarlier ? undefined : k('empty.body')}
+          action={
+            plan ? (
+              <Button onClick={plan}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {k('plan')}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    ) : undefined
 
   return (
-    <div className="flex min-h-full min-w-0 flex-col gap-5 p-6 max-lg:p-4">
-      <ExamsHead ctx={ctx} canCreate={abilities.create} onCreate={create} createHref="/academics/exams/new" onExport={exportRows} />
-      <ExamsBand
-        ctx={ctx}
-        view={view}
-        exams={exams}
-        flag={search.flag}
-        loading={year.isLoading}
-        onTerm={(term) => set({ term, flag: undefined, sel: undefined })}
-        onFlag={(flag: ExamFlag) => set({ flag: search.flag === flag ? undefined : flag, chip: undefined, sel: undefined })}
-        onOpenMarks={(e) => openExam(e, 'marks')}
-      />
-      {year.data && !year.data.complete && <InlineAlert variant="warning">{k('incomplete')}</InlineAlert>}
-      {exams.length > 0 && (
-        // The toolbar, the chips and the key read as one block, 12 px apart, as before.
-        <div className="flex flex-col gap-3">
-          <ListToolbar
-            layout="desktop"
-            listName={t('phoneLists.exams.list')}
-            placeholder={k('toolbar.search')}
-            searchLabel={k('toolbar.searchLabel')}
-            search={search.q ?? ''}
-            onSearch={(q) => set({ q: q || undefined })}
-            debounceMs={0}
-            minChars={1}
-            chips={[]}
-            onRemoveChip={() => undefined}
-            controls={
-              <>
-                <PillSelect label={k('toolbar.term')} value={termValue} options={termOptions} active={termValue !== 'all'} onChange={(v) => set({ term: v, flag: undefined })} />
-                <PillSelect label={k('toolbar.grade')} value={search.grade ?? ''} options={gradeOptions} active={!!search.grade} onChange={(v) => set({ grade: v || undefined })} />
-                <PillSelect label={k('toolbar.type')} value={search.type ?? ''} options={typeOptions} active={!!search.type} onChange={(v) => set({ type: v || undefined })} />
-              </>
-            }
-            end={
-              <>
-                <PillSelect
-                  label={k('toolbar.sort')}
-                  value={search.sort ?? 'soonest'}
-                  options={[
-                    { value: 'soonest', label: k('toolbar.sortSoonest') },
-                    { value: 'latest', label: k('toolbar.sortLatest') },
-                    { value: 'name', label: k('toolbar.sortName') },
-                  ]}
-                  onChange={(v) => set({ sort: v === 'soonest' ? undefined : (v as ExamsSearch['sort']) })}
-                />
-                <SegmentedControl
-                  aria-label={k('toolbar.group')}
-                  value={search.group ?? 'stage'}
-                  onChange={(v) => set({ group: v === 'grade' ? 'grade' : undefined })}
-                  tabs={[
-                    { id: 'stage', label: k('toolbar.byStage') },
-                    { id: 'grade', label: k('toolbar.byGrade') },
-                  ]}
-                />
-              </>
-            }
-          />
-          {/* The status chips that add up, Needs action, and the showing line at the end. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterChips
-              label={k('chips.label')}
-              chips={STATUS_CHIPS.map((id) => ({ id, label: id === 'all' ? k('chips.all') : t(`examModule.status.${id}`), count: view.chips[id], pressed: !search.flag && (search.chip ?? 'all') === id }))}
-              onPick={(id) => set({ chip: id === 'all' ? undefined : (id as ExamsSearch['chip']), flag: undefined })}
+    <ExamsFrame
+      title={k('title')}
+      sub={sub}
+      action={
+        plan && exams.length > 0 ? (
+          <Button onClick={plan} size={phone ? 'sm' : undefined} className="flex-none whitespace-nowrap">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {phone ? k('planShort') : k('plan')}
+          </Button>
+        ) : undefined
+      }
+    >
+      <OfflineBanner message={k('offline')} className="rounded-xl" />
+      {next && <NextExam exam={next} today={ctx.today} onOpen={() => (phone ? openExam(next) : url.select(next.examId))} />}
+      <TableBeside
+        kind="quick"
+        side={
+          open && !phone ? (
+            <ExamQuickLook
+              exam={open}
+              persona={persona}
+              canPublish={ctx.perms.publishCards && ctx.perms.transition}
+              today={ctx.today}
+              calendar={ctx.calendar}
+              lang={ctx.lang}
+              gradeOrder={ctx.gradeOrder}
+              gradeLabel={ctx.gradeLabel}
+              onClose={() => {
+                url.select(undefined)
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(open.examId)}"]`)?.focus())
+              }}
+              onOpen={(tab) => openExam(open, tab)}
             />
-            <ChipsDivider />
-            <AlertChip label={k('chips.action')} count={view.actionIds.size} pressed={search.flag === 'action'} onClick={() => set({ flag: search.flag === 'action' ? undefined : 'action', chip: undefined })} />
-            <ChipsShowing>{showing}</ChipsShowing>
-          </div>
-          <ListKey
-            items={[
-              <>
-                <ListKeyTerm>{k('key.late')}</ListKeyTerm>
-                <b className="font-semibold text-[rgb(var(--state-danger-fg))]">{k('key.lateSample')}</b>
-                {k('key.lateText')}
-              </>,
-            ]}
-            end={ctx.bs ? k('key.datesBs') : undefined}
-          />
-        </div>
-      )}
-      {listState ? (
-        <ListState
-          state={listState}
-          list={t('phoneLists.exams.list')}
-          empty={exams.length === 0 ? spec.empty : { title: k('empty.term') }}
-          search={search.q}
-          cause={cause || undefined}
-          onClearSearch={() => set({ q: undefined })}
-          onShowAll={() => set({ q: undefined, grade: undefined, type: undefined, chip: undefined, flag: undefined })}
+          ) : undefined
+        }
+      >
+        <DataTable
+          sheet={sheet}
+          rows={rows}
+          url={url}
+          counts={year.data ? counts : undefined}
+          total={exams.length}
+          selection={persona === 'lead' ? selection : undefined}
+          openId={openId}
+          onOpen={(row) => (!row ? url.select(undefined) : phone ? openExam(row) : url.select(row.examId === openId ? undefined : row.examId))}
+          state={state}
+          stateView={empty}
+          cause={preset ? (preset === 'owed' ? k('owed') : k(`stage.${preset}`)) : undefined}
           onRetry={() => void year.refetch()}
         />
-      ) : (
-        <QuickLookFrame
-          width={400}
-          panel={
-            selectedExam && (
-              <ExamQuickLook
-                ctx={ctx}
-                exam={selectedExam}
-                draftCards={draftCards.get(selectedExam.examId)}
-                readOnly={abilities.readOnly}
-                canDelete={abilities.delete && selectedExam.status === 'draft'}
-                staffName={staffName}
-                onClose={() => set({ sel: undefined })}
-                returnFocus={() => document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(selectedExam.examId)}"]`)?.focus()}
-                onOpen={(tab) => openExam(selectedExam, tab)}
-                onDelete={() => setDeleting(selectedExam)}
-              />
-            )
-          }
-        >
-          <ExamsList
-            columns={columns}
-            sub={subField}
-            rows={ordered}
-            grouped={grouped}
-            gradeOrder={ctx.gradeOrder}
-            gradeLabel={ctx.gradeLabel}
-            openId={search.sel}
-            href={ql.href}
-            onOpen={ql.onOpen}
-            selection={abilities.readOnly ? null : selection}
-            page={page}
-            size={size}
-            onPage={(next) => set({ page: next === 1 ? undefined : next })}
-            onSize={(next) => set({ size: next === 25 ? undefined : next, page: undefined })}
-          />
-        </QuickLookFrame>
-      )}
+      </TableBeside>
+      {!viewingEarlier && earlierYears.length > 0 && <EarlierYears years={earlierYears} onOpen={(id) => url.setFilter('year', id)} />}
+    </ExamsFrame>
+  )
+}
 
-      {!abilities.readOnly && (
-        <SelectionContextBar
-          variant="float"
-          selectedCount={selection.count}
-          totalCount={ordered.length}
-          onClear={selection.clear}
-          onSelectAll={selection.selectAll}
-          actions={selectionActions}
-          aria-label={k('selection.label')}
-          labels={{
-            selected: (count) => k('selection.selected', { count, value: formatNumber(count), note: sameStatus && selectedRows[0] ? k('selection.allStatus', { status: t(`examModule.status.${selectedRows[0].status}`) }) : k('selection.mixed') }),
-            selectAll: (total) => k('selection.selectAllN', { count: total }),
-            clear: k('selection.clear'),
-          }}
-        />
-      )}
-
-      <ConfirmSheet
-        open={bulk.open}
-        title={k('bulk.title', { count: selectedRows.length, status: target ? t(`examModule.status.${target}`) : '' })}
-        body={
-          <ul className="flex flex-col gap-1 text-left">
-            {selectedRows.map((e) => (
-              <li key={e.examId} className="flex justify-between gap-3">
-                <span className="font-medium text-[rgb(var(--text-primary))]">{e.examName}</span>
-                <span className={bulk.results[e.examId] && bulk.results[e.examId] !== 'ok' ? 'text-[rgb(var(--state-danger-fg))]' : ''}>
-                  {bulk.results[e.examId] === 'ok' ? k('bulk.done') : bulk.results[e.examId] ?? (target ? `→ ${t(`examModule.status.${target}`)}` : '')}
-                </span>
-              </li>
-            ))}
-          </ul>
-        }
-        confirmLabel={k('bulk.cta', { count: selectedRows.length })}
-        cancelLabel={t('examModule.confirm.cancel')}
-        busy={bulk.busy}
-        onConfirm={applyBulk}
-        onCancel={() => setBulk({ open: false, busy: false, results: {} })}
-      />
-      <ConfirmSheet
-        open={!!deleting}
-        tone="danger"
-        title={t('examModule.confirm.delete.title')}
-        body={t('examModule.confirm.delete.body')}
-        confirmLabel={t('examModule.confirm.delete.cta')}
-        cancelLabel={t('examModule.confirm.cancel')}
-        busy={deleteExam.isPending}
-        onConfirm={() =>
-          deleting &&
-          deleteExam.mutate(
-            { examId: deleting.examId, schoolId: ctx.schoolId },
-            { onSuccess: () => { setDeleting(null); set({ sel: undefined }) } },
-          )
-        }
-        onCancel={() => setDeleting(null)}
-      />
-    </div>
+/** The page's title, its one line and its one action, the same place on every Academics list. */
+function ExamsFrame({ title, sub, action, children }: { title: string; sub: string; action?: ReactNode; children: ReactNode }) {
+  const phone = useIsPhone()
+  if (phone)
+    return (
+      <MobilePageFrame chrome="root" title={title}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="m-0 min-w-0 truncate text-phone-subhead text-text-secondary">{sub}</p>
+          {action}
+        </div>
+        {children}
+      </MobilePageFrame>
+    )
+  return (
+    <PageShell as="div" width="full" className="flex flex-col gap-6 px-8 py-6">
+      <PageHeader title={title} description={sub} actions={action} />
+      {children}
+    </PageShell>
   )
 }

@@ -1,5 +1,4 @@
 /** Shared API fixtures for the wave-4 exam page tests (mocked at lib/api). */
-import { AxiosError, type AxiosResponse } from 'axios'
 import type { UserIdentity } from '@edforge/types'
 
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -26,7 +25,7 @@ export const exam = (o: Record<string, unknown> & { examId: string; examName: st
 })
 
 /** List items carry `papersTotal`, as the server's do (#1612); it matches PAPERS. */
-export const EXAMS = [
+const EXAMS = [
   exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', papersTotal: 2 }),
   exam({ examId: 'send', examName: 'Send-up Exam', examType: 'send_up', status: 'scheduled', startDate: day(4), endDate: day(8), gradeLevels: ['10'], papersTotal: 1 }),
   exam({ examId: 'unit', examName: 'Unit Test 2', examType: 'unit_test', status: 'closed', resultGenerationStatus: 'generated', startDate: day(-20), endDate: day(-18), papersTotal: 1 }),
@@ -49,12 +48,6 @@ const BUCKET_EXAMS = [
 ]
 
 const BUCKET_DRAFT_CARDS: Record<string, number> = { 'c-built-1': 3, 'c-built-2': 2 }
-
-/** BUCKET_EXAMS as an older server lists them: no result-card counts on the items. */
-export const BUCKET_EXAMS_UNCOUNTED = BUCKET_EXAMS.map((e) => {
-  const { resultCardsDraftCount: _d, resultCardsPublishedCount: _p, ...rest } = e as typeof e & { resultCardsDraftCount?: number; resultCardsPublishedCount?: number }
-  return rest
-})
 
 /**
  * Serves BUCKET_EXAMS on one page, their draft-card counts on the items
@@ -96,9 +89,6 @@ export const COURSES = [
   { courseId: 'c-sci', courseName: 'Science', courseCode: 'SCI', gradeLevels: ['9', '10'], credits: 5, isActive: true, subjectArea: 'science' },
   { courseId: 'c-opt', courseName: 'Opt. Mathematics', courseCode: 'OPT', gradeLevels: ['10'], credits: 4, isActive: true, subjectArea: 'mathematics' },
 ]
-
-export const refused = () =>
-  new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, { status: 403, data: { statusCode: 403, message: 'Forbidden resource' } } as AxiosResponse)
 
 export const userAs = (role: string, globalRole = 'TenantUser') => ({ id: 'user-1', globalRole, tenantId: 't-1', assignments: { 'school-1': role } }) as unknown as UserIdentity
 

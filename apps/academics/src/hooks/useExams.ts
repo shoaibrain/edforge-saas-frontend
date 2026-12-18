@@ -54,17 +54,23 @@ export interface YearExams {
  * exams (applied after the page limit), so pages can be short or empty; the
  * read follows the cursor to the end, capped at 10 pages of 100.
  */
+export function yearExamsQuery(schoolId: string, academicYearId: string, progress = false) {
+  return {
+    queryKey: examKeys.year(schoolId, academicYearId, progress),
+    queryFn: async (): Promise<YearExams> => {
+      const read = await readAllPages<ExamResponseDto>((cursor) => getExams({ schoolId, academicYearId, limit: 100, cursor, ...(progress && { progress: true }) }), YEAR_EXAM_PAGES)
+      return { items: read.items, complete: read.complete }
+    },
+    staleTime: 60 * 1000,
+  }
+}
+
 export function useYearExams(schoolId: string, academicYearId: string, enabled = true, opts: { progress?: boolean } = {}) {
   const progressOn = useAcadFlag('acadExamReads')
   const progress = !!opts.progress && progressOn
   return useQuery<YearExams, Error>({
-    queryKey: examKeys.year(schoolId, academicYearId, progress),
-    queryFn: async () => {
-      const read = await readAllPages<ExamResponseDto>((cursor) => getExams({ schoolId, academicYearId, limit: 100, cursor, ...(progress && { progress: true }) }), YEAR_EXAM_PAGES)
-      return { items: read.items, complete: read.complete }
-    },
+    ...yearExamsQuery(schoolId, academicYearId, progress),
     enabled: enabled && !!schoolId && !!academicYearId,
-    staleTime: 60 * 1000,
   })
 }
 

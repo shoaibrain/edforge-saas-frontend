@@ -1,7 +1,5 @@
 /**
- * Exams on a phone (#717 B4): on its side, E1 groups the term's exams into
- * Needs you, Coming up and Done with no table (upright, the year is listed by
- * stage: PhoneExams.test, board A3); E2 shows the steps, the end-date warning,
+ * One exam on a phone (#717 B4): E2 shows the steps, the end-date warning,
  * marks by grade and one action; E3 publishes from a sheet with the checks.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,8 +7,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
-import { bucketsApi, day, exam, examReads, examsApi, userAs } from './exams-fixtures'
-import { setLandscapePhone } from '../../../../../../test-utils/phone'
+import { examsApi, userAs } from './exams-fixtures'
 
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const params = vi.hoisted(() => ({ current: {} as Record<string, string> }))
@@ -21,7 +18,6 @@ vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1
 const apiGet = vi.hoisted(() => vi.fn())
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 
-import { ExamsModule } from '../index'
 import { ExamDetailModule } from '../$examId'
 
 const realMatchMedia = window.matchMedia
@@ -62,51 +58,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   window.matchMedia = realMatchMedia
-})
-
-describe('Exams on a phone on its side (E1)', () => {
-  it('groups the term into Needs you, Coming up and Done, with no table', async () => {
-    setLandscapePhone()
-    renderAs(<ExamsModule />)
-    const needs = await screen.findByRole('region', { name: /Needs you/ })
-    expect(await within(needs).findByText('Mid-term Exam')).toBeInTheDocument()
-    expect(within(needs).getByText('Marks close today')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Coming up' })).getByText('Send-up Exam')).toBeInTheDocument()
-    expect(within(needs).getByRole('link', { name: /Mid-term Exam/ })).toHaveAttribute('href', '/academics/exams/mid')
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-  })
-
-  it('says when an exam ended, not "close today", when its marks are still open after the end date', async () => {
-    setLandscapePhone()
-    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? { items: [exam({ examId: 'mid', examName: 'Mid-term Exam', status: 'in_progress', startDate: day(-10), endDate: day(-3) })], hasMore: false } : undefined)))
-    renderAs(<ExamsModule />)
-    const needs = await screen.findByRole('region', { name: /Needs you/ })
-    expect(await within(needs).findByText(/^Ended .+, marks still open$/)).toBeInTheDocument()
-    expect(within(needs).queryByText('Marks close today')).not.toBeInTheDocument()
-  })
-
-  it('reads the year once and no papers or result cards: no row shows a card count (S4-05)', async () => {
-    setLandscapePhone()
-    search.current = { term: 'all' }
-    apiGet.mockImplementation(examsApi(bucketsApi))
-    renderAs(<ExamsModule />)
-    const needs = await screen.findByRole('region', { name: /Needs you/ })
-    // Closed with results built is ready, as on the Academics tile and Home; the empty draft is flagged from papersTotal.
-    expect(await within(needs).findByRole('link', { name: /Unit Test 2/ })).toBeInTheDocument()
-    expect(within(needs).getByRole('link', { name: /Unit Test 3/ })).toBeInTheDocument()
-    expect(within(needs).getAllByText('Ready to publish')).toHaveLength(2)
-    expect(within(needs).getByText('No subjects yet')).toBeInTheDocument()
-    expect(within(needs).queryByRole('link', { name: /Unit Test 4/ })).not.toBeInTheDocument()
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
-  })
-
-  it('upright, reads the year once and no papers or result cards (S4-05)', async () => {
-    apiGet.mockImplementation(examsApi(bucketsApi))
-    renderAs(<ExamsModule />)
-    expect(await screen.findByRole('region', { name: 'Ready to publish' })).toBeInTheDocument()
-    expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
-  })
 })
 
 describe('One exam on a phone (E2, E3)', () => {

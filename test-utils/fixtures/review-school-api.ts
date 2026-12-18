@@ -230,6 +230,7 @@ export function examDto(e: ReviewExam): ExamResponseDto {
     papersTotal: e.papers,
     papersMarked: e.stage >= 2 ? e.papersMarked : undefined,
     marksLeft: e.stage === 2 ? e.papers - e.papersMarked : undefined,
+    resultGenerationStatus: e.stage >= 3 ? 'generated' : undefined,
     publishedAt: e.stage === 4 ? '2026-10-29T04:00:00.000Z' : undefined,
     version: 1,
     createdAt: STAMP,

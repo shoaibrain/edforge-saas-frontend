@@ -14,7 +14,6 @@
  *   Back today needs the day a student was last away.
  * - Classes (teacher) › Needs › Marks left needs a per-classroom marks count.
  */
-import type { ExamResponseDto } from '@aibrains/shared-types'
 import type { FilterGroup, FilterValue } from '@edforge/ui'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -203,45 +202,6 @@ export function classTeacherGroups(t: T, rows: readonly ClassRowLike[], byGroup 
       label: t('phoneLists.classes.needs'),
       options: known ? [{ value: 'attendance', label: t('phoneLists.classes.attendanceNotTaken') }] : [],
       match: notTaken,
-    },
-  ]
-}
-
-// ---------------------------------------------------------------------------
-// Exams
-// ---------------------------------------------------------------------------
-
-/** Each stage's exam status: one status per row (E-2). Drafts and scheduled exams are in no stage yet. */
-const STAGE: Record<string, ExamResponseDto['status']> = { ready: 'closed', marking: 'in_progress', published: 'published' }
-
-/** Stage (Ready to publish, Entering marks, Published) · Grade. */
-export function examGroups(
-  t: T,
-  exams: readonly Pick<ExamResponseDto, 'gradeLevels'>[],
-  gradeOrder: readonly string[],
-  gradeLabel: (code: string) => string,
-): FilterGroup<Pick<ExamResponseDto, 'status' | 'gradeLevels'>>[] {
-  const rank = (g: string) => {
-    const i = gradeOrder.indexOf(g)
-    return i === -1 ? Number.MAX_SAFE_INTEGER : i
-  }
-  const grades = [...new Set(exams.flatMap((e) => e.gradeLevels ?? []))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true }))
-  return [
-    {
-      id: 'stage',
-      label: t('phoneLists.exams.stage'),
-      options: [
-        { value: 'ready', label: t('phoneLists.exams.ready') },
-        { value: 'marking', label: t('phoneLists.exams.marking') },
-        { value: 'published', label: t('phoneLists.exams.published') },
-      ],
-      match: (e, stage) => e.status === STAGE[stage],
-    },
-    {
-      id: 'grade',
-      label: t('phoneLists.exams.grade'),
-      options: grades.length > 1 ? grades.map((g) => ({ value: g, label: gradeLabel(g) })) : [],
-      match: (e, g) => (e.gradeLevels ?? []).includes(g),
     },
   ]
 }

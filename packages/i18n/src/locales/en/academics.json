@@ -2281,123 +2281,107 @@
     },
     "list": {
       "title": "Exams",
-      "band": "Exams this year",
-      "head": "academic year {{year}} · today, {{today}}",
-      "export": "Export",
-      "create": "Create exam",
-      "allYear": "the whole year",
-      "counting": "Counting…",
-      "loading": "Loading the year's exams…",
-      "incomplete": "Some exams may be missing: this school has more exams than one read covers. Narrow by term, or ask EdForge for the year summary.",
-      "strip": {
-        "label": "Terms",
-        "now": "Now",
-        "allYear": "All year",
-        "count_one": "{{count}} exam",
-        "count_other": "{{count}} exams",
-        "aria": "{{term}}: {{count}} exams",
-        "allAria": "All year: {{count}} exams",
-        "note": "Terms come from the academic year's grading periods"
+      "sub_one": "Academic year {{year}} · {{value}} exam",
+      "sub_other": "Academic year {{year}} · {{value}} exams",
+      "subEmpty": "Academic year {{year}}",
+      "plan": "Plan an exam",
+      "planShort": "Plan exam",
+      "noun": "exams",
+      "job": {
+        "brings": "Where every exam this year is in its life",
+        "decides": "Who to chase, and when to publish",
+        "next": "Open the exam that needs a step"
       },
-      "section": {
-        "term": "In {{term}}",
-        "exams_one": "{{count}} exam",
-        "exams_other": "{{count}} exams",
-        "grades": "Grades {{grades}}",
-        "parts": {
-          "draft_one": "{{n}} draft",
-          "draft_other": "{{n}} drafts",
-          "scheduled": "{{n}} scheduled",
-          "in_progress": "{{n}} in progress",
-          "closed": "{{n}} closed",
-          "published": "{{n}} published"
-        }
+      "stage": {
+        "label": "Stage",
+        "draft": "Draft",
+        "scheduled": "Scheduled",
+        "in_progress": "Marking",
+        "closed": "Results",
+        "published": "Published",
+        "step": "step {{n}} of {{total}}"
       },
-      "marks": {
-        "label": "Marks coming in",
-        "caption": "Marked-paper counts come with the year summary.",
-        "none": "No exam is taking marks right now.",
-        "open": "Open mark sheets",
-        "opens": "opens {{date}}",
-        "liveAria": "{{name}} is in progress",
-        "opensAria": "{{name}} has not started"
-      },
-      "flags": {
-        "label": "To do",
-        "hint": "Pick one to show those exams",
-        "none": "Nothing needs you right now.",
-        "live_one": "ends today",
-        "live_other": "end today",
-        "liveOverdue_one": "still open after its end date",
-        "liveOverdue_other": "still open after their end date",
-        "failed": "results failed",
-        "ready_one": "exam ready to publish",
-        "ready_other": "exams ready to publish",
-        "readyCards_one": "{{n}} result card",
-        "readyCards_other": "{{n}} result cards",
-        "readyCardsCapped": "{{n}}+ result cards",
-        "empty_one": "draft with no subjects",
-        "empty_other": "drafts with no subjects"
-      },
-      "toolbar": {
-        "search": "Exam name or type",
-        "searchLabel": "Search exams",
-        "term": "Term",
-        "grade": "Grade",
-        "type": "Type",
-        "all": "All",
-        "allTerms": "All year",
-        "sort": "Sort",
-        "sortSoonest": "Soonest first",
-        "sortLatest": "Latest first",
-        "sortName": "Name",
-        "group": "Group by",
-        "exams": "Exams",
-        "byGrade": "By grade",
-        "byStage": "By stage"
-      },
-      "chips": {
-        "label": "Status",
-        "all": "All",
-        "action": "Needs action"
-      },
-      "showing": {
-        "year": "Showing the whole year",
-        "term": "Showing {{term}}",
-        "live": "Showing exams at or past their end date with marks still open",
-        "failed": "Showing exams whose results failed to build",
-        "ready": "Showing exams ready to publish",
-        "empty": "Showing drafts with no subjects",
-        "action": "Showing exams that need action"
-      },
-      "key": {
-        "late": "Late",
-        "lateText": "last exam day and marks still open",
-        "datesBs": "Dates in BS, AD beneath",
-        "lateSample": "ends today or has ended"
-      },
-      "table": {
+      "columns": {
+        "date": "Date",
         "exam": "Exam",
+        "stage": "Stage",
+        "papers": "Papers",
+        "results": "Results",
+        "marks": "Marks I owe"
+      },
+      "all": "All",
+      "owed": "Needs my marks",
+      "grades": {
+        "one": "Grade {{grade}}",
+        "pair": "Grades {{a}} and {{b}}",
+        "range": "Grades {{from}} to {{to}}",
+        "list": "Grades {{list}}"
+      },
+      "papers_one": "{{value}} paper",
+      "papers_other": "{{value}} papers",
+      "noPapers": "No papers yet",
+      "marked": "{{marked}} of {{total}} marked",
+      "owes_one": "{{value}} mark left",
+      "owes_other": "{{value}} marks left",
+      "planned": "Planned for {{month}} · not scheduled",
+      "results": {
+        "ready": "Ready to publish",
+        "building": "Results being built",
+        "failed": "Results failed to build",
+        "published": "Published {{date}}",
+        "publishedNoDate": "Published"
+      },
+      "next": {
+        "label": "Next exam",
+        "today": "{{name}} starts today",
+        "in_one": "{{name}} starts in {{value}} day",
+        "in_other": "{{name}} starts in {{value}} days"
+      },
+      "year": {
+        "label": "Year",
+        "earlier": "Earlier years",
+        "name": "Academic year {{year}}",
+        "count_one": "{{value}} exam",
+        "count_other": "{{value}} exams",
+        "allPublished": "all published"
+      },
+      "export": {
+        "label": "Export",
+        "name": "Exam",
+        "type": "Type",
         "grades": "Grades",
+        "start": "Starts",
+        "end": "Ends",
+        "stage": "Stage"
+      },
+      "enterMarks": "Enter marks",
+      "empty": {
+        "title": "No exams this year yet",
+        "body": "Plan the first one: pick the classes and dates, and the papers come from each class's courses.",
+        "year": "No exams in this year"
+      },
+      "error": "Exams couldn't load",
+      "offline": "You're offline. Showing what was loaded last.",
+      "deny": {
+        "title": "Exams are run by teaching staff",
+        "body": "Published results reach families on Today.",
+        "back": "Back to Today"
+      },
+      "quick": {
+        "label": "Exam quick look",
+        "close": "Close quick look",
+        "open": "Open exam",
+        "publish": "Publish results",
+        "enterMarks": "Enter marks",
         "dates": "Dates",
-        "status": "Status",
-        "noSubjects": "no subjects yet",
-        "allGradesOld": "All grades (older exam)",
-        "endsToday": "ends today",
-        "ended_one": "ended {{count}} day ago",
-        "ended_other": "ended {{count}} days ago",
-        "startsToday": "starts today",
-        "inDays_one": "in {{value}} day",
-        "inDays_other": "in {{value}} days",
-        "noteFailed": "Results failed to build",
-        "noteStopped": "Results may have stopped building",
-        "noteReady_one": "{{count}} card to publish",
-        "noteReady_other": "{{count}} cards to publish",
-        "noteReadyCapped": "{{count}}+ cards to publish",
-        "noteReadyUncounted": "Cards to publish",
-        "rowAria": "{{name}}, {{status}}",
-        "groupCount_one": "{{count}} exam",
-        "groupCount_other": "{{count}} exams"
+        "grades": "Grades",
+        "papers": "Papers",
+        "marks": "Marks",
+        "results": "Results",
+        "needs": "Needs",
+        "late": "Marks still open after {{date}}",
+        "noPapers": "No papers yet",
+        "someone": "a staff member"
       },
       "footer": {
         "range": "{{from}}–{{to}} of {{total}}",
@@ -2407,93 +2391,9 @@
         "page": "Page {{page}}",
         "nav": "Pages"
       },
-      "empty": {
-        "title": "No exams this year",
-        "body": "Create the first exam: pick its type and term, the grades sitting it and its papers.",
-        "term": "No exams in this term.",
-        "filtered": "No exams match these filters.",
-        "clear": "Clear filters"
-      },
-      "error": {
-        "title": "The year's exams could not be loaded.",
-        "retry": "Try again"
-      },
       "refused": {
         "title": "Exams are not turned on for your role yet",
         "body": "Ask EdForge to grant exam permissions for your role. Nothing is wrong with your school's data."
-      },
-      "selection": {
-        "label": "Selected exams",
-        "selected_one": "{{value}} selected · {{note}}",
-        "selected_other": "{{value}} selected · {{note}}",
-        "allStatus": "all {{status}}",
-        "mixed": "mixed statuses",
-        "selectAll": "Select all exams on this page",
-        "selectAllN": "Select all {{count}}",
-        "selectRow": "Select {{name}}",
-        "clear": "Clear selection",
-        "changeStatus": "Change status",
-        "export": "Export rows",
-        "noRights": "Only the principal or exam coordinator moves exams between stages.",
-        "noNext": "These exams have no next step from here."
-      },
-      "bulk": {
-        "title_one": "Move {{count}} exam to {{status}}?",
-        "title_other": "Move {{count}} exams to {{status}}?",
-        "cta_one": "Move {{count}} exam",
-        "cta_other": "Move {{count}} exams",
-        "done": "Done"
-      },
-      "csv": {
-        "name": "Exam",
-        "type": "Type",
-        "term": "Term",
-        "grades": "Grades",
-        "startBs": "First day (BS)",
-        "endBs": "Last day (BS)",
-        "startAd": "First day (AD)",
-        "endAd": "Last day (AD)",
-        "status": "Status"
-      },
-      "quick": {
-        "label": "Exam quick look",
-        "close": "Close quick look",
-        "grades": "Grade {{grades}}",
-        "endsToday": "ends today",
-        "ends": "ends {{date}}",
-        "days_one": "{{value}} day",
-        "days_other": "{{value}} days",
-        "untilStart": "until it starts",
-        "failed": "Failed",
-        "failedNote": "results could not be built",
-        "stoppedNote": "results may have stopped building",
-        "draftCards": "draft cards to publish",
-        "building": "building result cards…",
-        "draftNote": "add papers, then schedule",
-        "open": "Open exam",
-        "enterMarks": "Enter marks",
-        "fix": "Fix and try again",
-        "review": "Review and publish",
-        "markSheets": "Mark sheets",
-        "openWhole": "Open the whole exam",
-        "deleteDraft": "Delete draft",
-        "subjects": "Subjects",
-        "loading": "Loading…",
-        "noSubjects": "No papers yet",
-        "fullMarks": "full marks {{marks}}",
-        "more_one": "and {{count}} more",
-        "more_other": "and {{count}} more",
-        "papers_one": "{{count}} paper",
-        "papers_other": "{{count}} papers",
-        "happened": "What happened",
-        "created": "Created",
-        "changed": "Last changed",
-        "someone": "a staff member",
-        "ended": "ended {{date}}",
-        "marked": "{{marked}} of {{total}} papers marked",
-        "marksLeft_one": "{{count}} mark left to enter",
-        "marksLeft_other": "{{count}} marks left to enter",
-        "allEntered": "all entered"
       }
     },
     "form": {
@@ -7190,26 +7090,6 @@
       "youClassTeacher": "class teacher",
       "noneYours": "You have no classrooms this year.",
       "notToday": "Not meeting today"
-    },
-    "exams": {
-      "list": "exams",
-      "stage": "Stage",
-      "ready": "Ready to publish",
-      "marking": "Entering marks",
-      "published": "Published",
-      "publishedOn": "Published {{date}}",
-      "subjects_one": "{{value}} subject",
-      "subjects_other": "{{value}} subjects",
-      "grade": "Grade",
-      "coming": "Coming up",
-      "datesPassed": "Dates passed",
-      "passedOn": "Dates passed: {{range}}. Change them or delete the exam",
-      "resultsReady": "Results ready",
-      "resultsPending": "Results not built yet",
-      "publish": "Publish",
-      "title": "{{name}} · {{grades}}",
-      "grades": "Grades {{grades}}",
-      "allGrades": "all grades"
     },
     "curriculum": {
       "list": "courses",

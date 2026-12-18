@@ -7,48 +7,22 @@ import type { ExamStatus } from '@aibrains/shared-types'
 
 const str = (v: unknown, max = 120): string | undefined => (typeof v === 'string' && v.trim() && v.length <= max ? v : undefined)
 const pick = <T extends string>(v: unknown, allowed: readonly T[]): T | undefined => (typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : undefined)
-const int = (v: unknown, min: number, max: number): number | undefined => {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
-  return Number.isInteger(n) && n >= min && n <= max ? n : undefined
-}
 
-export const EXAM_CHIPS = ['draft', 'scheduled', 'in_progress', 'closed', 'published'] as const satisfies readonly ExamStatus[]
-export const EXAM_FLAGS = ['live', 'failed', 'ready', 'empty', 'action'] as const
-const EXAM_SORTS = ['soonest', 'latest', 'name'] as const
+const EXAM_STAGES = ['draft', 'scheduled', 'in_progress', 'closed', 'published', 'owed'] as const satisfies readonly (ExamStatus | 'owed')[]
 
-export type ExamFlag = (typeof EXAM_FLAGS)[number]
-export type ExamSort = (typeof EXAM_SORTS)[number]
-
+/** The Exams list's address (AC-11): the stage preset, an earlier year, the open row. */
 export interface ExamsSearch {
-  term?: string
-  grade?: string
-  type?: string
-  chip?: (typeof EXAM_CHIPS)[number]
-  flag?: ExamFlag
-  sort?: ExamSort
-  group?: 'grade'
-  q?: string
+  stage?: (typeof EXAM_STAGES)[number]
+  year?: string
   sel?: string
-  page?: number
-  size?: number
-  /** The phone list's filters (`encodeFilters`). */
-  filters?: string
 }
 
+/** An older link's `flag=ready` or `chip=<status>` opens on that stage. */
 export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
   return {
-    term: str(s.term),
-    grade: str(s.grade, 12),
-    type: str(s.type, 40),
-    chip: pick(s.chip, EXAM_CHIPS),
-    flag: pick(s.flag, EXAM_FLAGS),
-    sort: pick(s.sort, EXAM_SORTS),
-    group: pick(s.group, ['grade'] as const),
-    q: str(s.q, 100),
+    stage: pick(s.stage, EXAM_STAGES) ?? (s.flag === 'ready' ? 'closed' : pick(s.chip, EXAM_STAGES)),
+    year: str(s.year),
     sel: str(s.sel),
-    page: int(s.page, 1, 10_000),
-    size: pick(String(s.size ?? ''), ['25', '50', '100'] as const) ? Number(s.size) : undefined,
-    filters: str(s.filters, 500),
   }
 }
 

@@ -5,7 +5,7 @@ import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from 
 import { defaultTerm, endState, termById, examDateLines, examDays, examLength, findOverlaps, insideTerm, toTerms, whenNote, type Term } from './dates'
 import { archetypePassPct, examGradeChoices, examGradeGroups, gradeListLabel, reportedAs } from './grades'
 import { suggestExamName } from './name'
-import { buildExamsView, termOf } from './list-view'
+import { termOf } from './list-view'
 import {
   applyMarksToPaper,
   autoSuggestSittings,
@@ -94,9 +94,7 @@ describe('dates', () => {
     expect(list).toHaveLength(1)
     expect(termById(list, 'y')?.id).toBe('x')
     expect(termOf({ termId: 'y', startDate: '2026-02-01' }, list)?.id).toBe('x')
-    const exams = [exam({ examId: 'e1', termId: 'x' } as never), exam({ examId: 'e2', termId: 'y' } as never)]
-    const view = buildExamsView({ exams, terms: list, draftsWithoutPapers: new Set(), draftCards: new Map(), search: { term: 'x' } as never, today: '2026-11-28' })
-    expect(view.strip[0]!.exams.map((e) => e.examId).sort()).toEqual(['e1', 'e2'])
+    expect(termOf({ termId: 'x', startDate: '2026-02-01' }, list)?.id).toBe('x')
   })
 
   it('folds a duplicate whose name differs only in case or spaces, and orders terms by date when a sequence is wrong (#1201)', () => {
@@ -341,7 +339,9 @@ describe('abilities', () => {
 
 describe('search', () => {
   it('drops unknown values', () => {
-    expect(validateExamsSearch({ chip: 'in_progress', flag: 'nope', page: '2', size: '50', q: 'Mid' })).toMatchObject({ chip: 'in_progress', flag: undefined, page: 2, size: 50, q: 'Mid' })
+    expect(validateExamsSearch({ stage: 'in_progress', page: '2', q: 'Mid' })).toEqual({ stage: 'in_progress', year: undefined, sel: undefined })
+    expect(validateExamsSearch({ stage: 'nope' })).toEqual({ stage: undefined, year: undefined, sel: undefined })
+    expect(validateExamsSearch({ flag: 'ready' }).stage).toBe('closed')
     expect(validateExamDetailSearch({ tab: 'cards', marks: 'x' })).toMatchObject({ tab: 'cards', marks: undefined })
   })
 })
