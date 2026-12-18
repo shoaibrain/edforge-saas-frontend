@@ -7389,5 +7389,164 @@
     "examsWho": "Ask the principal or the exam coordinator.",
     "exam": "This exam is for teaching staff",
     "examWho": "Your school admin can give you access."
+  },
+  "meetings": {
+    "title": "Parent-teacher meetings",
+    "back": "Classes",
+    "stageLabel": "Stage",
+    "stage": {
+      "draft": "Draft",
+      "open": "Open for booking",
+      "closed": "Closed"
+    },
+    "when": "{{from}} to {{to}}",
+    "gradesAll": "Every grade",
+    "grades": "Grades {{list}}",
+    "lead": {
+      "open_one": "{{booked}} of {{times}} times booked in {{rooms}} room.",
+      "open_other": "{{booked}} of {{times}} times booked across {{rooms}} rooms.",
+      "noTimes": "No teacher has opened times yet. Open them for a teacher, or teachers open their own.",
+      "draft": "Families can't see this day yet. {{times}} times are open so far.",
+      "closed": "Closed. {{came}} families came; {{missed}} didn't.",
+      "slots": "{{name}}'s times appear in the column as you set them.",
+      "teacherOpen": "{{booked}} of {{times}} times booked. Families can still book the other {{free}}.",
+      "teacherNone": "You haven't opened times for this day yet.",
+      "teacherDraft": "Families can't see this day yet. Open your times now so they're ready when it opens.",
+      "teacherClosed": "Closed. {{came}} families came to see you; {{missed}} didn't."
+    },
+    "col": {
+      "booked": "{{booked}} of {{times}} booked",
+      "came": "{{came}} came",
+      "times": "{{count}} times",
+      "none": "No times yet",
+      "opening": "Opening {{count}} times"
+    },
+    "break": "Break",
+    "free": "Free",
+    "freeAt": "{{time}}, free",
+    "bookedAt": "{{time}}, {{name}}, {{grade}}",
+    "didntCome": "Didn't come",
+    "gradeOf": "Grade {{grade}}",
+    "action": {
+      "edit": "Edit the day",
+      "close": "Close bookings",
+      "open": "Open for booking",
+      "keepDraft": "Keep as draft",
+      "outcomes": "Minutes and outcomes",
+      "openMine": "Open my times",
+      "openMore": "Open more times",
+      "openFor": "Open times for a teacher",
+      "record": "Record what was said",
+      "setUp": "Set up a meeting day",
+      "otherDays": "Other days",
+      "newDay": "New meeting day"
+    },
+    "closeConfirm": {
+      "title": "Close bookings?",
+      "body": "Families can't book or change a time after this. Times already booked stay.",
+      "go": "Close bookings"
+    },
+    "family": {
+      "title": "What families see",
+      "willTitle": "What families will see",
+      "where": "In each family's class stream. A family books one time with each teacher, for each child.",
+      "tap": "Tap a free time to book it.",
+      "none": "Times show here once a teacher opens them.",
+      "to": "To families"
+    },
+    "empty": {
+      "title": "No meeting days yet",
+      "lead": "Pick the day and the grades. Each teacher then opens their own times, and families book them in their class stream.",
+      "teacher": "The school's leaders or the office set up a day and its grades. You then open your own times here, and families book them in their class stream."
+    },
+    "off": {
+      "title": "Meeting days aren't turned on for this school.",
+      "body": "An organization admin can turn them on in Settings."
+    },
+    "failed": "Meeting days couldn't load.",
+    "retry": "Try again",
+    "days": {
+      "title": "Meeting days",
+      "count_one": "{{count}} time",
+      "count_other": "{{count}} times"
+    },
+    "form": {
+      "newTitle": "Set up a meeting day",
+      "editTitle": "Edit the day",
+      "title": "Title families see",
+      "titlePlaceholder": "Parent-teacher meeting",
+      "date": "Date",
+      "grades": "Grades",
+      "gradesHelp": "Leave all off and every grade can book.",
+      "notes": "Note to families",
+      "optional": "optional",
+      "save": "Save changes",
+      "draft": "Save as draft",
+      "openNow": "Open for booking",
+      "sum": "Once open, families of {{who}} see the day in their class stream and can book the free times.",
+      "everyone": "every grade"
+    },
+    "slots": {
+      "titleMine": "Open my times",
+      "titleFor": "Open times for {{name}}",
+      "teacher": "Teacher",
+      "pick": "Choose a teacher",
+      "from": "From",
+      "to": "To",
+      "length": "Each meeting",
+      "minutes": "{{count}} min",
+      "lengthHelp": "Anything from 5 to 60 minutes.",
+      "room": "Room",
+      "roomPlaceholder": "Room 204",
+      "preview": "{{count}} times, {{from}} to {{to}}",
+      "breakHelp": "For a break, open the times after it as a second set.",
+      "sumOpen": "Families can book these as soon as they open.",
+      "sumDraft": "Families can book these once the day opens.",
+      "submitMine": "Open my {{count}} times",
+      "submitFor": "Open {{count}} times for {{name}}",
+      "submit": "Open {{count}} times",
+      "problem": {
+        "order": "The end time comes after the start.",
+        "short": "That's shorter than one meeting.",
+        "tooMany": "One go opens at most {{max}} times; this would be {{count}}. Open it in two parts.",
+        "overlap": "Some of these overlap times already open for this teacher."
+      }
+    },
+    "errors": {
+      "PTM_SLOT_EXISTS": "Some of these times are already open for this teacher.",
+      "PTM_MANAGERS_ONLY": "Meeting days are set up by the school's leaders and the office.",
+      "PTM_SLOTS_NOT_ALLOWED": "Teachers open their own times; leaders and the office open times for anyone.",
+      "PTM_TOO_MANY_SLOTS": "One go opens at most 48 times. Open it in two parts.",
+      "changed": "Someone changed this a moment ago. Here's the latest.",
+      "generic": "That didn't save. Try again."
+    },
+    "denied": {
+      "title": "Meeting days are set up by the school's leaders and the office",
+      "body": "You can open your own times on any day they set."
+    },
+    "outcomes": {
+      "title": "Minutes and outcomes",
+      "back": "Meeting day",
+      "lead": "{{done}} of {{count}} recorded.",
+      "leadDone": "All {{count}} recorded: {{came}} came, {{missed}} didn't.",
+      "met": "Met",
+      "noShow": "Didn't come",
+      "now": "Now",
+      "minutes": "Minutes",
+      "minutesPlaceholder": "What you talked about and what happens next",
+      "minutesWho": "Read by the teacher who met the family and the school's leaders. The family doesn't see these.",
+      "saveMinutes": "Save minutes",
+      "change": "Change",
+      "came": "Came",
+      "missed": "Didn't come",
+      "waiting": "Waits to send",
+      "empty": "No families booked with you on this day.",
+      "emptyRoom": "No families booked in this room.",
+      "rooms": "Rooms",
+      "recorded": "{{done}} of {{count}} recorded",
+      "stale": "Someone changed this meeting a moment ago, so the latest is shown. Your words are still in the field.",
+      "saveOver": "Save mine over it",
+      "letGo": "Use theirs"
+    }
   }
 }

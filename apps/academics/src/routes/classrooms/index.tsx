@@ -33,6 +33,7 @@ import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ScreenNoAccess } from '../../components/common/ScreenNoAccess'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { MeetingsLink } from '../../components/meetings/MeetingsLink'
 
 type ClassroomTabId = 'classrooms' | 'gradebook' | 'policies'
 
@@ -125,6 +126,7 @@ function ClassroomsPage() {
                 ? format(today, 'weekday')
                 : undefined
           }
+          secondary={<MeetingsLink />}
           menu={
             // With no classroom yet the empty state carries the first step itself.
             schedPerms.create && !(activeTab === 'classrooms' && sectionCount === 0) && (

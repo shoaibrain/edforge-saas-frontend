@@ -54,6 +54,8 @@ const ExamPlanPage = lazyRouteComponent(() => import(/* webpackChunkName: "acade
 const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.edit'), 'ExamEditPage')
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
+const MeetingsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-meetings" */ './routes/meetings'), 'MeetingsRoute')
+const MeetingOutcomesPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-meetings" */ './routes/meetings'), 'MeetingOutcomesRoute')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
@@ -263,6 +265,25 @@ const courseEditRoute = createRoute({
     component: CourseEditPage,
 })
 
+// Parent-teacher meeting days (acadPtm)
+const meetingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/meetings',
+    component: MeetingsPage,
+    validateSearch: (search: Record<string, unknown>) => ({
+        day: z.string().uuid().optional().catch(undefined).parse(search.day),
+    }),
+})
+
+const meetingOutcomesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/meetings/$ptmId/outcomes',
+    component: MeetingOutcomesPage,
+    validateSearch: (search: Record<string, unknown>) => ({
+        teacher: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).optional().catch(undefined).parse(search.teacher),
+    }),
+})
+
 // ============================================================================
 // ROUTE TREE
 // ============================================================================
@@ -292,6 +313,8 @@ const routeTree = rootRoute.addChildren([
     courseCreateRoute,
     courseDetailRoute,
     courseEditRoute,
+    meetingsRoute,
+    meetingOutcomesRoute,
 ])
 
 /**
