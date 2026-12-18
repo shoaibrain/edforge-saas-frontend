@@ -216,11 +216,17 @@ describe('Add', () => {
     expect(again.container.querySelector('.animate-spin')).toBeNull()
   })
 
-  it('offers undo only when the page says the server keeps one', () => {
+  it('offers undo only when the caller says the server can undo this import', async () => {
+    const onUndo = vi.fn()
     const { rerender } = render(<AddResult title="398 students added" body="5 were skipped." actions={[{ label: 'See the students', onSelect: vi.fn() }]} />)
     expect(screen.queryByRole('button', { name: 'Undo this import' })).toBeNull()
-    rerender(<AddResult title="398 students added" body="5 were skipped." undo={{ onSelect: vi.fn() }} />)
-    expect(screen.getByRole('button', { name: 'Undo this import' })).toBeInTheDocument()
+    rerender(<AddResult title="398 students added" body="5 were skipped." onUndo={onUndo} />)
+    expect(screen.queryByRole('button', { name: 'Undo this import' })).toBeNull()
+    rerender(<AddResult title="398 students added" body="5 were skipped." canUndo />)
+    expect(screen.queryByRole('button', { name: 'Undo this import' })).toBeNull()
+    rerender(<AddResult title="398 students added" body="5 were skipped." canUndo onUndo={onUndo} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Undo this import' }))
+    expect(onUndo).toHaveBeenCalledTimes(1)
 
     const note = render(<ImportCommitNote leftOut={4} />)
     expect(note.container).toHaveTextContent('4 rows left out if you add now')

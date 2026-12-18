@@ -137,7 +137,8 @@ export default function ImportKitDevPage() {
               { label: 'See the students', onSelect: noop },
               { label: 'Download rows left out', onSelect: noop },
             ]}
-            undo={{ onSelect: noop }}
+            canUndo
+            onUndo={noop}
           />
         )
       case 'undone':
@@ -146,10 +147,7 @@ export default function ImportKitDevPage() {
             kind="undone"
             title="Removed 386 students"
             body="12 were kept because they already have attendance: Aayusha Rai, Bibek Thapa and 10 more in Grades 1 and 2."
-            actions={[
-              { label: 'See the 12', onSelect: noop },
-              { label: 'Import again from the same file', onSelect: noop },
-            ]}
+            actions={[{ label: 'See the 12', onSelect: noop }]}
           />
         )
       default:
