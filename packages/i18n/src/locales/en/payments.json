@@ -175,6 +175,24 @@
       "balance": "Balance brought forward",
       "totalDue": "Total due",
       "note": "Recorded when the invoice was issued. Payments and invoices since then are not reflected here; the student account shows what is owed now."
+    },
+    "record": {
+      "region": "What is left to pay",
+      "voided": "Voided. Nothing to pay.",
+      "leftOf": "Left to pay of {{amount}}",
+      "paidInFull": "Paid in full, {{amount}}",
+      "due": "Due {{date}}",
+      "asReceived": "As the guardian received it",
+      "paper": "The invoice as the guardian received it",
+      "paperInvoice": "Invoice",
+      "issued": "Issued",
+      "billedTo": "Billed to",
+      "paidOn": "Paid on {{date}} ({{receipt}})",
+      "toPay": "To pay",
+      "dueOn": "Due {{date}}",
+      "howToPay": "Pay at the school office with invoice number {{number}}.",
+      "stampPaid": "Paid",
+      "stampVoid": "Void"
     }
   },
   "lineItems": {
@@ -1448,6 +1466,49 @@
       "receivedBy": "Received by",
       "school": "School",
       "pan": "PAN {{pan}}"
+    },
+    "record": {
+      "title": "Receipt {{number}}",
+      "place": "Payments",
+      "shareTitle": "Receipt {{number}} · {{name}}",
+      "downloaded": "This device can't share files, so the receipt PDF was downloaded.",
+      "print": "Print",
+      "share": "Share",
+      "grade": "Grade {{grade}}",
+      "paidBy": "paid by {{name}}",
+      "receivedBy": "Received by {{method}}",
+      "refundedLine": "{{amount}} refunded on {{date}}",
+      "partRefundedLine": "{{amount}} refunded on {{date}}; the rest still counts.",
+      "voidedLine": "Voided. It no longer counts.",
+      "offlineLead": "Offline.",
+      "offline": "You can share and print this receipt. Refunds wait until you are back online.",
+      "waiting": "A refund of {{amount}} waits for the principal's approval.",
+      "from": "From",
+      "whatItPaid": "What it paid",
+      "nowPaid": "now paid",
+      "left": "{{amount}} left",
+      "previous": "Previous dues",
+      "invoice": "Invoice",
+      "wrong": "Something wrong?",
+      "askRefund": "Ask to refund",
+      "askRefundSub": "The principal approves before any money goes back.",
+      "refund": "Refund payment",
+      "refundSub": "Give money back. The bills it paid open again.",
+      "void": "Void receipt",
+      "voidSub": "It was entered by mistake and no money changed hands.",
+      "theReceipt": "The receipt",
+      "asReceived": "As {{name}} received it",
+      "pan": "PAN {{pan}}",
+      "paperReceipt": "Receipt",
+      "paperDate": "Date",
+      "receivedFrom": "Received from",
+      "for": "for",
+      "totalReceived": "Total received",
+      "methodRef": "{{method}}, ref. {{ref}}",
+      "receivedByName": "Received by {{name}}",
+      "stampPaid": "Paid",
+      "stampRefunded": "Refunded",
+      "stampVoid": "Void"
     }
   },
   "parent": {
@@ -3332,7 +3393,10 @@
       "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
       "failed": "Previous dues could not be saved. Try again.",
       "revise": "Changes previous dues from {{from}} to {{to}}."
-    }
+    },
+    "take": "Take {{amount}}",
+    "owes": "Owes",
+    "inCredit": "In credit"
   },
   "feesPage": {
     "title": "Fee structures",
@@ -4092,7 +4156,14 @@
         "effectiveDate": "Pick the day it takes effect.",
         "expiryDate": "Pick the end date.",
         "expiryBefore": "The end date is before the day it takes effect."
-      }
+      },
+      "balanceNow": "Balance now",
+      "balanceAfter": "After",
+      "issueFor": "Issue credit note for {{amount}}…",
+      "confirmTitle": "Take {{amount}} off {{name}}'s account?",
+      "confirmBody": "The balance goes from {{before}} to {{after}}, and the family gets the credit note. To undo it, a new invoice would be needed.",
+      "goBack": "Go back",
+      "confirm": "Issue credit note"
     }
   },
   "discountRules": {
@@ -4677,5 +4748,30 @@
       "replaced": "Replaced",
       "cancelled": "Cancelled"
     }
+  },
+  "refundSheet": {
+    "title": "Refund payment",
+    "askTitle": "Ask to refund",
+    "line": "{{number}} · {{amount}} by {{method}} from {{name}}",
+    "refundFor": "Refund for",
+    "amount": "Amount",
+    "upTo": "Up to {{amount}}, what this receipt can still give back.",
+    "why": "Why (kept on the receipt)",
+    "tooMuch": "More than this receipt can give back, {{amount}}.",
+    "noInvoice": "Choose the bill the money was for.",
+    "button": "Refund {{amount}}…",
+    "askButton": "Ask the principal to approve {{amount}}…",
+    "offlineLead": "Offline.",
+    "offline": "A refund changes the account, so it waits until you are back online.",
+    "confirmTitle": "Refund {{amount}} to {{name}}?",
+    "confirmBody": "Hand over {{amount}}. What it paid opens again on {{name}}'s account, and {{payer}} is told. This can't be undone; a new payment would be taken as usual.",
+    "confirmAskTitle": "Ask the principal to approve a {{amount}} refund?",
+    "confirmAskBody": "Hand nothing over yet. Receipt {{number}} shows the refund as waiting until the principal decides. When it is approved, you give {{amount}} back and {{name}}'s account opens it again.",
+    "dontRefund": "Don't refund",
+    "confirm": "Refund {{amount}}",
+    "goBack": "Go back",
+    "send": "Send for approval",
+    "sent": "Sent for approval. You'll be told when it is decided.",
+    "done": "Refund recorded. Receipt {{number}} now shows it."
   }
 }

@@ -6,6 +6,7 @@
  */
 
 import { useCallback } from 'react'
+import type { CreateRefundRequestDto, RefundRequest } from '@aibrains/shared-types'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
@@ -71,6 +72,8 @@ import {
   voidPayment,
   setChequeClearance,
   createRefund,
+  createRefundRequest,
+  listRefundRequests,
   getDashboardSummary,
   getPaymentsSummary,
   exportInvoicesCsv,
@@ -738,6 +741,29 @@ export function useCreateRefund(schoolId: string) {
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+    },
+  })
+}
+
+/** Refund requests waiting for approval on one payment (a client-side filter: the server filters by state only). */
+export function useWaitingRefundRequests(schoolId: string | null | undefined, paymentId: string | null | undefined) {
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'refund-requests', schoolId, 'pending_approval'] as const,
+    queryFn: () => listRefundRequests(schoolId!, 'pending_approval'),
+    enabled: !!schoolId && !!paymentId,
+    select: (rows: RefundRequest[]) => rows.filter((r) => r.paymentId === paymentId),
+    staleTime: 30_000,
+  })
+}
+
+/** Ask for a refund: nothing moves until another finance user approves it. */
+export function useCreateRefundRequest(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateRefundRequestDto) => createRefundRequest(schoolId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'refund-requests', schoolId] })
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
     },
   })
 }

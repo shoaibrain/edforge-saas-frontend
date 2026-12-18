@@ -271,6 +271,7 @@ function DesktopStudentAccount() {
         settings={settings}
         family={family}
         money={money}
+        balance={account.balance}
         onSetDues={() => setSettingDues(true)}
       />
 

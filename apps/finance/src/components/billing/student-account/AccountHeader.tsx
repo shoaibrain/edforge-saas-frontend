@@ -1,14 +1,16 @@
 /**
- * Account page header: who, which grade, since when, a link to the student's
- * profile, the family with what each child owes, and the actions — Statement
- * PDF, Take a payment, Bill, and a menu with Set previous dues and Copy link.
+ * Account page header (review screen "A student's account"): the student's
+ * photo, name, grade and since when, the family with what each child owes,
+ * and what the account owes at hero size. Bill and Take are the page actions
+ * (the bar on a phone or a tablet in the hand, the head on a desktop); the
+ * Statement PDF and a menu with Set previous dues and Copy link stay beside.
  */
 
 import { carryName } from '@edforge/config/carried-name'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowUpRight, Link2, Pencil, Receipt, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, buttonVariants, cn } from '@edforge/ui'
+import { Avatar, buttonVariants, cn, usePageActions } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
@@ -17,6 +19,7 @@ import { formatSchoolDate } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { personPicture } from '@edforge/ui/avatar'
+import { RecordHero } from '../records'
 import { StatementDownload } from './StatementDownload'
 import type { PeriodKey } from './statement-periods'
 
@@ -38,6 +41,8 @@ export interface AccountHeaderProps {
   settings: ResolvedSettings
   family?: FamilySummaryResponse | null
   money?: (n: number) => string
+  /** What the account owes; below zero it is in credit. */
+  balance?: number
   onSetDues?: () => void
 }
 
@@ -53,9 +58,16 @@ export function AccountHeader({
   settings,
   family,
   money,
+  balance,
   onSetDues,
 }: AccountHeaderProps) {
   const { t, i18n } = useTranslation('payments')
+  const navigate = useNavigate()
+  const take = canCollect && balance !== undefined && balance > 0 && money ? t('accountPage.take', { amount: money(balance) }) : t('accountPage.pay')
+  const inBar = usePageActions([
+    { label: t('accountPage.bill'), icon: Receipt, onPress: () => void navigate({ to: '/invoices/generate', search: { studentId } as never, state: carryName(name) as never }) },
+    ...(canCollect ? [{ label: take, icon: Wallet, kind: 'filled' as const, onPress: () => void navigate({ to: '/payments/record', search: { studentId } as never, state: carryName(name) as never }) }] : []),
+  ])
 
   const copyLink = () => {
     const copied = navigator.clipboard?.writeText(window.location.href)
@@ -75,11 +87,12 @@ export function AccountHeader({
   const siblings = (family?.members ?? []).filter((m) => m.studentId !== studentId)
 
   return (
+    <div className="flex flex-col gap-4">
     <div className="flex flex-wrap items-center gap-4">
       <Avatar decorative name={name} size="lg" src={personPicture('student', studentId)} />
-      <div className="min-w-64 flex-1">
+      <div className="min-w-64 flex-1" data-title>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
+          <h1 className="m-0 text-2xl font-semibold leading-8 text-[rgb(var(--text-primary))]">{name}</h1>
           {gradeLevel && (
             <span className="inline-grid h-6 min-w-8 place-items-center rounded-lg bg-[rgb(var(--area-academics-mark)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--area-academics-ink))]">
               {t('studentAccount.page.grade', { grade: gradeLevel })}
@@ -125,23 +138,29 @@ export function AccountHeader({
             initial={statementPeriod}
           />
         )}
-        {canCollect && (
-          <Link
-            to="/payments/record"
-            search={{ studentId }}
-            state={carryName(name)}
-            className={cn(buttonVariants({ size: 'md' }))}
-          >
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-            {t('accountPage.pay')}
-          </Link>
+        {!inBar && (
+          <>
+            <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ variant: 'ghost', size: 'md' }))}>
+              <Receipt className="h-4 w-4" aria-hidden="true" />
+              {t('accountPage.bill')}
+            </Link>
+            {canCollect && (
+              <Link to="/payments/record" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ size: 'md' }))}>
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+                {take}
+              </Link>
+            )}
+          </>
         )}
-        <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
-          <Receipt className="h-4 w-4" aria-hidden="true" />
-          {t('accountPage.bill')}
-        </Link>
         <ActionsMenu items={menu} label={t('studentAccount.page.moreActions')} />
       </div>
+    </div>
+    {balance !== undefined && money && (
+      <section aria-label={t('accountPage.owes')}>
+        <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{balance < 0 ? t('accountPage.inCredit') : t('accountPage.owes')}</p>
+        <RecordHero money={money(Math.abs(balance))} />
+      </section>
+    )}
     </div>
   )
 }

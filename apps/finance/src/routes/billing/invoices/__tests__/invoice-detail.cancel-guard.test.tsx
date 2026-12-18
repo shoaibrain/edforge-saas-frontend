@@ -32,6 +32,7 @@ vi.mock('@edforge/finance-services', () => ({
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
+vi.mock('../../../../components/billing/records/InvoiceRecord', () => ({ InvoiceHero: () => null, InvoicePaper: () => null }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null
@@ -43,7 +44,6 @@ vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) 
     InvoiceProvenanceCard: Stub,
     InvoicePaymentsCard: Stub,
     InvoiceStateBanner: Stub,
-    InvoiceSummaryBand: Stub,
     RecordPaymentDrawer: Stub,
     InvoiceDetailHeader: ({ onCancel }: { onCancel: () => void }) => <button onClick={onCancel}>open cancel</button>,
   }

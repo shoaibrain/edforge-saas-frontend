@@ -32,7 +32,7 @@ import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../.
 import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
 
-const REFUSAL_KEYS: Record<string, string> = {
+export const REFUSAL_KEYS: Record<string, string> = {
   PAYMENT_REFUND_EXCEEDS_AMOUNT: 'paymentsList.refundRefused.exceeds',
   PAYMENT_REFUND_NOT_ELIGIBLE: 'paymentsList.refundRefused.notEligible',
   PAYMENT_REFUND_SPLIT_PARTIAL_UNSUPPORTED: 'paymentsList.refundRefused.splitPartial',

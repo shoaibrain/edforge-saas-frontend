@@ -1,9 +1,7 @@
 /**
  * A payment that is not simply completed: voided (status `cancelled`),
- * refunded, part-refunded, or never completed. `PaymentStateBanner` says
- * what happened and `PaymentRefundsCard` lists the refunds; the receipt page
- * shows both above a voided or refunded payment's receipt. When there is no
- * receipt to show (a pending or failed payment, or the receipt did not load)
+ * refunded, part-refunded, or never completed, when there is no receipt to
+ * show (a pending or failed payment, or the receipt did not load):
  * `PaymentStateDetail` shows the payment record on its own: what was paid,
  * when, how, what it went to and what was refunded. A part-refunded payment
  * still holds money.
@@ -67,7 +65,7 @@ function stateMessage(
 }
 
 /** What happened to the payment, in one warning line. `receipt` fills in state fields the payment lacks. */
-export function PaymentStateBanner({
+function PaymentStateBanner({
   payment,
   receipt,
   settings,
@@ -94,7 +92,7 @@ export function PaymentStateBanner({
   )
 }
 
-export function PaymentRefundsCard({
+function PaymentRefundsCard({
   payment,
   settings,
   format,

@@ -1,5 +1,4 @@
 export { InvoiceDetailHeader } from './InvoiceDetailHeader'
-export { InvoiceSummaryBand } from './InvoiceSummaryBand'
 export { InvoiceLineItemsCard } from './InvoiceLineItemsCard'
 export { InvoiceBroughtForwardCard } from './InvoiceBroughtForwardCard'
 export { InvoiceProvenanceCard } from './InvoiceProvenanceCard'

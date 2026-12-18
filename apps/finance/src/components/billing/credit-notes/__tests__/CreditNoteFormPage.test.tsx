@@ -45,7 +45,8 @@ const fill = () => {
   fireEvent.change(document.getElementById('credit-note-amount')!, { target: { value: '5000' } })
   fireEvent.change(document.getElementById('credit-note-description')!, { target: { value: '  Merit scholarship ' } })
 }
-const create = () => screen.getByRole('button', { name: 'creditNotes.form.create' }) as HTMLButtonElement
+const create = () => screen.getByRole('button', { name: /^creditNotes\.form\.(create|issueFor)/ }) as HTMLButtonElement
+const confirm = () => fireEvent.click(screen.getByRole('button', { name: 'creditNotes.form.confirm' }))
 const envelope = (status: number, code?: string, params?: Record<string, unknown>) => ({
   response: { status, data: { statusCode: status, errorCode: 'X', ...(code && { code }), ...(params && { params }), message: 'raw server text' } },
 })
@@ -64,6 +65,7 @@ describe('New credit note', () => {
     renderPage()
     fill()
     fireEvent.click(create())
+    confirm()
     await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/credit-notes', search: { sel: 'cn-new' } }))
     expect(h.apiPost).toHaveBeenCalledWith('/finance/schools/school-1/credit-notes', {
       studentId: 'st-1',
@@ -84,6 +86,7 @@ describe('New credit note', () => {
     fireEvent.click(screen.getByLabelText(/creditNotes.form.expires/))
     fireEvent.change(document.getElementById('credit-note-until')!, { target: { value: '2027-04-13' } })
     fireEvent.click(create())
+    confirm()
     await waitFor(() => expect(h.apiPost).toHaveBeenCalled())
     expect(h.apiPost.mock.calls[0]![1]).toMatchObject({ type: 'grant', fundingSource: 'Village trust', expiryDate: '2027-04-13' })
   })
@@ -113,6 +116,21 @@ describe('New credit note', () => {
     renderPage()
     fill()
     fireEvent.click(create())
+    confirm()
     expect((await screen.findByRole('alert')).textContent).toBe(message)
+  })
+
+  it('confirms on two equal choices, with the balance before and after (C-7)', async () => {
+    h.apiGet.mockImplementation(async (url: string) => (url.includes('student-accounts') ? { items: [{ id: 'acc-1', studentId: 'st-1', balance: 6300 }], hasMore: false } : []))
+    renderPage()
+    fill()
+    expect(create().textContent).toContain('creditNotes.form.issueFor')
+    fireEvent.click(create())
+    const back = screen.getByRole('button', { name: 'creditNotes.form.goBack' })
+    const go = screen.getByRole('button', { name: 'creditNotes.form.confirm' })
+    expect(back.className).toBe(go.className)
+    await waitFor(() => expect(screen.getByText(/creditNotes.form.confirmBody/).textContent).toContain('Rs 1300'))
+    fireEvent.click(back)
+    expect(h.apiPost).not.toHaveBeenCalled()
   })
 })

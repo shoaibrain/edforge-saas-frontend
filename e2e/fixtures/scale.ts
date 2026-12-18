@@ -32,6 +32,7 @@ import { bsOf, bsRange } from '@edforge/date-utils'
 import { ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { schoolDay } from './school-day'
+import { mockFinanceRecords } from './finance-records'
 
 const { schoolId: SCHOOL_ID, academicYearId: AY_ID, academicYearName: AY_NAME, tenantId: TENANT_ID } = PARITY_IDS
 const NOW = '2026-12-06T04:00:00.000Z'
@@ -701,6 +702,7 @@ export async function mockSchoolAtScale(
   await page.route(api('/schools/*/staff-attendance'), get((r) => r.fulfill(json({ enabled: false, days: [] }))))
   await page.route(api('/users'), get((r) => paged(r, SCALE_USERS, 100)))
   await page.route(api('/audit/people'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
+  await mockFinanceRecords(page)
 }
 
 /**

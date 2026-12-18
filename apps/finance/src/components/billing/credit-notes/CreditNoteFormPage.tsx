@@ -4,6 +4,10 @@
  * create action. Creating one is a concession: only the school's Principal
  * or a tenant admin may (the server answers 403 APPROVER_REQUIRED to anyone
  * else). Route: /finance/credit-notes/new.
+ *
+ * Review screen "Issue a credit note" (C-7): the action is a gray button
+ * naming the amount, and the confirm repeats it with the balance before and
+ * after, on two equal choices.
  */
 import { useCarriedName } from '@edforge/config/carried-name'
 import { useState, type ReactNode } from 'react'
@@ -11,11 +15,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Checkbox, DateInput, Field, InlineAlert, Input, Textarea, cn } from '@edforge/ui'
+import { Button, Checkbox, DateInput, Field, InlineAlert, Input, Modal, Textarea, cn } from '@edforge/ui'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
-import { useCreateCreditNote } from '@edforge/finance-services'
+import { useCreateCreditNote, useStudentAccounts } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
@@ -68,6 +72,9 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
   const [expiryDate, setExpiryDate] = useState('')
   const [touched, setTouched] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const accounts = useStudentAccounts(student ? schoolId : '', { studentId: student?.studentId })
+  const balance = accounts.data?.find((a) => a.studentId === student?.studentId)?.balance
 
   const amount = parseAmountInput(amountText)
   const errors: Partial<Record<FormField, string>> = {}
@@ -81,9 +88,14 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
   const shown = (f: FormField) => (touched ? errors[f] : undefined)
   const day = (iso: string) => formatSchoolDate(iso, 'medium', dates)
 
-  const save = async () => {
+  const ask = () => {
     setTouched(true)
     setRefused(null)
+    if (Object.keys(errors).length > 0 || !student) return
+    setConfirming(true)
+  }
+
+  const save = async () => {
     if (Object.keys(errors).length > 0 || !student || create.isPending) return
     try {
       const note = await create.mutateAsync({
@@ -99,6 +111,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
       toast.success(k('created', { amount: formatWhole(amount), name: student.name }))
       void navigate({ to: '/credit-notes', search: { sel: note.id } })
     } catch (err) {
+      setConfirming(false)
       const { status, message } = readApiError(err)
       setRefused(creditNoteRefusal(err, t) ?? (status === 404 ? k('noAccount') : status === 400 ? message : k('failed')))
     }
@@ -175,6 +188,12 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
               <dl className="flex flex-col gap-1.5 text-sm">
                 <Row a={k('from')} b={effectiveDate ? day(effectiveDate) : '—'} />
                 <Row a={k('until')} b={expires && expiryDate ? day(expiryDate) : t('creditNotes.table.noEnd')} />
+                {balance !== undefined && (
+                  <>
+                    <Row a={k('balanceNow')} b={formatWhole(balance)} />
+                    <Row a={k('balanceAfter')} b={formatWhole(balance - amount)} />
+                  </>
+                )}
               </dl>
               <p className="text-sm text-[rgb(var(--text-secondary))]">{k('consequence')}</p>
             </div>
@@ -182,14 +201,29 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
           {refused && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{refused}</p>}
           {touched && Object.keys(errors).length > 0 && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{k('fix')}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={create.isPending || !approver} onClick={() => void save()}>
-              {create.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
-              {k('create')}
+            <Button variant="secondary" className="flex-1" disabled={create.isPending || !approver} onClick={ask}>
+              {amount > 0 ? k('issueFor', { amount: formatWhole(amount) }) : k('create')}
             </Button>
             <Link to="/credit-notes" className="inline-flex h-10 items-center rounded-lg border border-[rgb(var(--border-primary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">{k('cancel')}</Link>
           </div>
         </aside>
       </div>
+      {confirming && student && (
+        <Modal open presentation="auto" size="sm" onClose={() => !create.isPending && setConfirming(false)} closeDisabled={create.isPending} title={k('confirmTitle', { amount: formatWhole(amount), name: student.name })}>
+          <p className="m-0 mb-4 text-[rgb(var(--text-secondary))]">
+            {balance !== undefined ? k('confirmBody', { before: formatWhole(balance), after: formatWhole(balance - amount) }) : k('consequence')}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" disabled={create.isPending} onClick={() => setConfirming(false)}>
+              {k('goBack')}
+            </Button>
+            <Button variant="secondary" className="flex-1" disabled={create.isPending} onClick={() => void save()}>
+              {create.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {k('confirm')}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

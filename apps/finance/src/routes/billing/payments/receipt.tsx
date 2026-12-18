@@ -1,27 +1,15 @@
 /**
  * Finance Receipt Page
  *
- * Route: /finance/payments/:paymentId/receipt
- * (resolves through Finance MFE's `basepath: '/finance'` from the
- * router-local path `/payments/$paymentId/receipt`)
+ * Route: /finance/payments/:paymentId/receipt (router-local
+ * `/payments/$paymentId/receipt` under the finance basepath).
  *
- * Laid out as the receipt board (S8-11): one line with the receipt number
- * and the date paid in BS and AD, the amount large, "Void or refund" behind
- * its own menu beside "Print or share" (the server-rendered PDF); on the
- * left the child, method, who received it and the school with its PAN; on
- * the right what it paid against and what each invoice still owes.
- *
- * Voided and refunded payments keep their receipt (Sprint 11 Phase 2): the
- * page shows it under a banner saying what happened, with the refunds.
- * Pending and failed payments have no receipt; the page shows the payment
- * record instead, as it does when a voided or refunded receipt fails to load.
- *
- * Loads the JSON receipt and the payment record. The payment says what the
- * money was applied to (its invoice, or each share of a spread payment), so
- * every invoice on the page links to it. Search params: `invoiceId` (opened
- * from that invoice — the back link returns there) and `recorded` (opened
- * straight after Record Payment — shows the "Payment recorded" banner).
- * Phones get PhoneReceipt, with the share sheet in its bottom bar.
+ * A completed, voided or refunded payment shows its receipt as the review
+ * screen draws it (ReceiptRecord), with the refund sheet and the void alert
+ * over it. Pending and failed payments have no receipt; the page shows the
+ * payment record instead, as it does when a voided or refunded receipt fails
+ * to load. Search params: `invoiceId` (opened from that invoice: back returns
+ * there) and `recorded` (straight after Record Payment: the banner).
  */
 
 import { useState } from 'react'
@@ -29,11 +17,10 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { usePermission } from '@edforge/abac'
-import { useCreateRefund, useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
+import { useIsConcessionApprover, usePermission } from '@edforge/abac'
+import { useInvoice, usePayment, usePaymentReceipt, useVoidPayment, useWaitingRefundRequests } from '@edforge/finance-services'
 import { Skeleton, useIsPhone } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { readPaymentTargets, type CreateRefundDto, type Payment } from '@edforge/types'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -41,24 +28,9 @@ import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { hasReceiptStatus } from '../../../lib/receipt-availability'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import { VoidReceiptAlert } from '../../../components/billing/payments/VoidReceiptAlert'
-import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
+import { RefundSheet, type RefundTarget } from '../../../components/billing/payments/RefundSheet'
 import { canRefund } from '../../../components/billing/payments-month/usePaymentActions'
-import { timeOf } from '../../../components/billing/payments-month/payments-list-spec'
-import { bsSubOf } from '../../../components/billing/invoice-detail/invoice-detail-utils'
-import { formatDate } from '../../../utils/format-date'
-import { amountInWords } from '../../../utils/amount-in-words'
-import {
-  PaymentRefundsCard,
-  PaymentStateBanner,
-  PaymentStateDetail,
-  ReceiptCoversCard,
-  ReceiptDetailHeader,
-  ReceiptPartiesCard,
-  ReceiptRecordedBanner,
-  ReceiptSharesCard,
-  receiptShape,
-} from '../../../components/billing/receipt-detail'
-import { PhoneReceipt } from '../../../components/billing/receipt-detail/PhoneReceipt'
+import { PaymentStateDetail, ReceiptRecord, ReceiptRecordedBanner, receiptShape } from '../../../components/billing/receipt-detail'
 
 export default function FinanceReceiptPage() {
   const { t, i18n } = useTranslation('payments')
@@ -72,9 +44,11 @@ export default function FinanceReceiptPage() {
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
-  // Void and refund undo money already taken: the roles that may delete
-  // billing records (not a Vice Principal, who can only view, create, edit).
-  const canReverse = usePermission('delete', 'billing', activeSchoolId ?? undefined)
+  // Void and refund undo money already taken: the roles the server lets
+  // manage billing (not a Vice Principal). The principal and an admin refund;
+  // anyone else asks them (Shoaib, 17 Dec).
+  const canReverse = usePermission('manage', 'billing', activeSchoolId ?? undefined)
+  const approver = useIsConcessionApprover(activeSchoolId)
   const [voidOpen, setVoidOpen] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
 
@@ -88,12 +62,8 @@ export default function FinanceReceiptPage() {
   const shape = receipt ? receiptShape(payment, fromInvoiceId ?? null) : null
   const singleInvoiceId = shape?.kind === 'invoice' ? shape.invoiceId : null
   const { data: invoice } = useInvoice(activeSchoolId ?? '', singleInvoiceId ?? '')
+  const waiting = useWaitingRefundRequests(activeSchoolId, payment?.status === 'completed' ? payment.id : null)
   const voidMutation = useVoidPayment(activeSchoolId ?? '')
-  const knownStudents: Record<string, string> = {}
-  for (const target of (payment && readPaymentTargets(payment)) ?? []) {
-    if (target.studentId && target.studentName) knownStudents[target.studentId] = target.studentName
-  }
-  if (receipt?.studentId && receipt.studentName) knownStudents[receipt.studentId] ??= receipt.studentName
 
   const handleVoidConfirm = async (reason: string) => {
     if (!payment) return
@@ -112,6 +82,10 @@ export default function FinanceReceiptPage() {
   if (isLoading || isPending || paymentLoading) {
     return <ReceiptDetailSkeleton />
   }
+
+  const back = fromInvoiceId
+    ? { label: t('receiptDetail.phone.backInvoice'), onPress: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: fromInvoiceId } }) }
+    : { label: t('receiptDetail.phone.backPayments'), onPress: () => void navigate({ to: '/payments' }) }
 
   const backLink = fromInvoiceId ? (
     <Link
@@ -209,151 +183,83 @@ export default function FinanceReceiptPage() {
   }
 
   const status = payment?.status ?? receipt.status ?? 'completed'
-
   const canVoidPayment = canReverse && !!payment && payment.status === 'completed'
-  // BS first, then AD, as a printed receipt carries both; the time only
-  // when the payment record says when it was taken.
-  const paidAd = formatDate(receipt.paidDate, settings)
-  const paidBs = bsSubOf(receipt.paidDate, settings)
-  const paidTime = payment?.paidAt && payment.paidAt.includes('T') ? timeOf(payment.paidAt, settings.timezone) : null
-  const paidWhen = [paidBs ? `BS ${paidBs} (${paidAd})` : paidAd, paidTime].filter(Boolean).join(', ')
+  const canRefundPayment = canReverse && !!payment && canRefund(payment)
   const voidAlert = (
     <VoidReceiptAlert
       payment={voidOpen && payment ? payment : null}
       receiptNumber={payment?.receiptNumber ?? receipt.receiptNumber}
       studentName={receipt.studentName}
       busy={voidMutation.isPending}
-      format={(n) => (Number.isInteger(n) ? formatWhole(n) : format(n))}
+      format={formatWhole}
       onConfirm={(reason) => void handleVoidConfirm(reason)}
       onCancel={() => setVoidOpen(false)}
     />
   )
-
-  if (isPhone) {
-    return (
-      <>
-      <PhoneReceipt
-        receipt={receipt}
-        shape={shape}
-        status={status}
-        schoolId={activeSchoolId ?? ''}
-        format={format}
-        back={
-          fromInvoiceId
-            ? { label: t('receiptDetail.phone.backInvoice'), onPress: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: fromInvoiceId } }) }
-            : { label: t('receiptDetail.phone.backPayments'), onPress: () => void navigate({ to: '/payments' }) }
-        }
-        onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
-      />
-      {voidAlert}
-      </>
-    )
-  }
+  const targets: RefundTarget[] =
+    shape.kind === 'invoice'
+      ? singleInvoiceId
+        ? [{ invoiceId: singleInvoiceId, label: invoice?.invoiceNumber ?? receipt.invoiceNumber, amount: receipt.amount }]
+        : []
+      : shape.rows.flatMap((r) => (r.kind === 'invoice' && r.invoiceId ? [{ invoiceId: r.invoiceId, label: r.invoiceNumber ?? r.invoiceId, amount: r.amount }] : []))
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-6">
-      {recorded && (
-        <ReceiptRecordedBanner
-          receiptNumber={receipt.receiptNumber}
-          onDismiss={() =>
-            void navigate({
-              to: '/payments/$paymentId/receipt',
-              params: { paymentId },
-              search: { invoiceId: fromInvoiceId },
-              replace: true,
-            })
-          }
-        />
-      )}
-
-      {backLink}
-
-      {payment && status !== 'completed' && (
-        <PaymentStateBanner payment={payment} receipt={receipt} settings={settings} format={format} />
-      )}
-
-      <ReceiptDetailHeader
+    <>
+      <ReceiptRecord
         receipt={receipt}
+        payment={payment}
+        shape={shape}
+        invoice={invoice}
         status={status}
-        clearance={payment?.clearance}
         schoolId={activeSchoolId ?? ''}
-        when={paidWhen}
-        amount={formatWhole(receipt.amount)}
-        words={amountInWords(receipt.amount, i18n.language?.startsWith('ne') ? 'ne' : 'en')}
-        invoice={
-          shape.kind === 'invoice'
-            ? { id: singleInvoiceId, number: invoice?.invoiceNumber ?? receipt.invoiceNumber }
+        phone={isPhone}
+        money={formatWhole}
+        back={back}
+        waiting={waiting.data ?? []}
+        reverse={
+          canVoidPayment || canRefundPayment
+            ? {
+                proposes: !approver,
+                onRefund: canRefundPayment ? () => setRefundOpen(true) : undefined,
+                onVoid: canVoidPayment ? () => setVoidOpen(true) : undefined,
+              }
             : null
         }
-        shareCount={shape.kind === 'allocation' ? shape.rows.length : null}
-        onVoid={canVoidPayment ? () => setVoidOpen(true) : undefined}
-        onRefund={canReverse && payment && canRefund(payment) ? () => setRefundOpen(true) : undefined}
+        banner={
+          recorded ? (
+            <ReceiptRecordedBanner
+              receiptNumber={receipt.receiptNumber}
+              onDismiss={() =>
+                void navigate({
+                  to: '/payments/$paymentId/receipt',
+                  params: { paymentId },
+                  search: { invoiceId: fromInvoiceId },
+                  replace: true,
+                })
+              }
+            />
+          ) : undefined
+        }
       />
-
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        <ReceiptPartiesCard
-          receipt={receipt}
-          showAccountLink={shape.kind === 'invoice' || !payment?.familyId}
-        />
-        <div className="min-w-0 space-y-4">
-          {shape.kind === 'invoice' ? (
-            <ReceiptCoversCard
-              receipt={receipt}
-              invoiceId={singleInvoiceId}
-              invoice={invoice}
-              format={format}
-            />
-          ) : (
-            <ReceiptSharesCard
-              rows={shape.rows}
-              total={receipt.amount}
-              schoolId={activeSchoolId ?? ''}
-              settings={settings}
-              format={format}
-            />
-          )}
-          {payment && status !== 'completed' && (
-            <PaymentRefundsCard payment={payment} settings={settings} format={format} />
-          )}
-          {activeSchoolId && payment && (
-            <AuditTrailCard
-              schoolId={activeSchoolId}
-              entityType="PAYMENT"
-              entityId={payment.id}
-              settings={settings}
-              format={format}
-              knownStudents={knownStudents}
-            />
-          )}
-        </div>
-      </div>
-
       {voidAlert}
       {refundOpen && payment && (
-        <ReceiptRefund payment={payment} schoolId={activeSchoolId ?? ''} onClose={() => setRefundOpen(false)} />
+        <RefundSheet
+          payment={payment}
+          schoolId={activeSchoolId ?? ''}
+          receiptNumber={receipt.receiptNumber}
+          studentName={receipt.studentName}
+          payer={payment.payerName || receipt.paidBy || receipt.studentName}
+          targets={targets}
+          proposes={!approver}
+          money={formatWhole}
+          onDone={(message) => {
+            toast.success(message)
+            setRefundOpen(false)
+          }}
+          onClose={() => setRefundOpen(false)}
+        />
       )}
-    </div>
-  )
-}
-
-/** The refund dialog, mounted only while open: the refund mutation lives with it. */
-function ReceiptRefund({ payment, schoolId, onClose }: { payment: Payment; schoolId: string; onClose: () => void }) {
-  const { t } = useTranslation('payments')
-  const refundMutation = useCreateRefund(schoolId)
-  const confirm = async (data: CreateRefundDto) => {
-    // A refusal is explained inside the dialog, which stays open.
-    await refundMutation.mutateAsync({ paymentId: payment.id, data })
-    toast.success(t('paymentsList.refundSuccess'))
-    onClose()
-  }
-  return (
-    <RefundPaymentDialog
-      payment={payment}
-      schoolId={schoolId}
-      isPending={refundMutation.isPending}
-      onConfirm={confirm}
-      onCancel={onClose}
-    />
+    </>
   )
 }
 

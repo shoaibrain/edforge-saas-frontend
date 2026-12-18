@@ -1,0 +1,133 @@
+/**
+ * The refund sheet (review screen "Refund a payment", rule C-7): danger words
+ * on a gray button with the amount, and a confirm with two equal choices that
+ * repeats the consequence. An accountant asks (POST /refunds, nothing moves);
+ * the principal or an admin refunds.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { Payment } from '@edforge/types'
+import en from '@edforge/i18n/locales/en/payments.json'
+
+const h = vi.hoisted(() => ({ refund: vi.fn(), request: vi.fn(), online: true }))
+
+vi.mock('@edforge/finance-services', () => ({
+  useCreateRefund: () => ({ mutateAsync: h.refund, isPending: false }),
+  useCreateRefundRequest: () => ({ mutateAsync: h.request, isPending: false }),
+}))
+vi.mock('@edforge/ui', async (orig) => ({ ...((await orig()) as object), useOnlineStatus: () => h.online }))
+vi.mock('@edforge/i18n', () => {
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const parts = key.split('.')
+    const leaf = parts.pop() as string
+    const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
+    const text = parent[leaf] as unknown
+    if (typeof text !== 'string') return key
+    return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
+})
+
+import { RefundSheet } from '../RefundSheet'
+
+const S = en.refundSheet
+const payment = { id: 'pay-1189', amount: 6300, gateway: 'esewa', status: 'completed', refunds: [] } as unknown as Payment
+const money = (n: number) => `NPR ${n.toLocaleString('en-IN')}`
+const onDone = vi.fn()
+
+const open = (proposes: boolean) =>
+  render(
+    <RefundSheet
+      payment={payment}
+      schoolId="school-1"
+      receiptNumber="R-1189"
+      studentName="Aarav Sharma"
+      payer="Sarita Sharma"
+      targets={[
+        { invoiceId: 'inv-533', label: 'INV-2083-0533', amount: 4300 },
+        { invoiceId: 'inv-412', label: 'INV-2083-0412', amount: 2000 },
+      ]}
+      proposes={proposes}
+      money={money}
+      onDone={onDone}
+      onClose={vi.fn()}
+    />,
+  )
+
+const fill = (amount: string, why: string) => {
+  fireEvent.change(screen.getByLabelText(new RegExp(S.amount)), { target: { value: amount } })
+  fireEvent.change(screen.getByLabelText(new RegExp(S.why.replace(/[()]/g, '.'))), { target: { value: why } })
+}
+
+beforeEach(() => {
+  h.refund.mockReset().mockResolvedValue({})
+  h.request.mockReset().mockResolvedValue({ id: 'rr-1' })
+  h.online = true
+  onDone.mockReset()
+})
+afterEach(cleanup)
+
+describe('refund, for the principal or an admin', () => {
+  it('the button is danger words with the amount on a gray button', () => {
+    open(false)
+    fill('2000', 'Left the bus route')
+    const go = screen.getByRole('button', { name: 'Refund NPR 2,000…' })
+    expect(go.className).toContain('--state-danger-fg')
+    expect(go.className).toContain('--background-tertiary')
+  })
+
+  it('confirms with two equal choices and the consequence, then refunds', async () => {
+    open(false)
+    fill('2000', 'Left the bus route')
+    fireEvent.click(screen.getByRole('button', { name: 'Refund NPR 2,000…' }))
+    const dialog = screen.getByRole('dialog', { name: 'Refund NPR 2,000 to Sarita Sharma?' })
+    expect(within(dialog).getByText(/This can't be undone/)).toBeTruthy()
+    const no = within(dialog).getByRole('button', { name: S.dontRefund })
+    const yes = within(dialog).getByRole('button', { name: 'Refund NPR 2,000' })
+    expect(no.className).toContain('flex-1')
+    expect(yes.className).toContain('flex-1')
+    const shape = (b: HTMLElement) => b.className.split(/\s+/).filter((c) => c && !c.startsWith('text-[rgb')).sort().join(' ')
+    expect(shape(no)).toBe(shape(yes))
+    expect(yes.className).toContain('--state-danger-fg')
+    fireEvent.click(yes)
+    await waitFor(() => expect(h.refund).toHaveBeenCalledTimes(1))
+    expect(h.refund.mock.calls[0][0]).toMatchObject({ paymentId: 'pay-1189', data: { amount: 2000, reason: 'Left the bus route' } })
+    expect(h.request).not.toHaveBeenCalled()
+    expect(onDone).toHaveBeenCalledWith('Refund recorded. Receipt R-1189 now shows it.')
+  })
+})
+
+describe('ask to refund, for an accountant', () => {
+  it('asks for approval on the chosen bill, never refunding', async () => {
+    open(true)
+    expect(screen.getByRole('dialog', { name: S.askTitle })).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('INV-2083-0412'))
+    fill('1400', 'Exam fee charged twice')
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the principal to approve NPR 1,400…' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ask the principal to approve a NPR 1,400 refund?' })
+    expect(within(dialog).getByText(/Hand nothing over yet/)).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: S.goBack })).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: S.send }))
+    await waitFor(() => expect(h.request).toHaveBeenCalledWith({ paymentId: 'pay-1189', invoiceId: 'inv-412', amount: 1400, reason: 'Exam fee charged twice' }))
+    expect(h.refund).not.toHaveBeenCalled()
+    expect(onDone).toHaveBeenCalledWith(S.sent)
+  })
+
+  it('never asks for more than the chosen bill took', () => {
+    open(true)
+    fireEvent.click(screen.getByLabelText('INV-2083-0412'))
+    fill('3000', 'Too much')
+    expect((screen.getByRole('button', { name: /Ask the principal to approve/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('More than this receipt can give back, NPR 2,000.')).toBeTruthy()
+  })
+})
+
+describe('offline', () => {
+  it('says why and holds the button', () => {
+    h.online = false
+    open(false)
+    fill('2000', 'Left the bus route')
+    expect(screen.getByText(S.offline)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Refund NPR 2,000…' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})

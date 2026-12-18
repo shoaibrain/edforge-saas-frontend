@@ -40,10 +40,10 @@ import {
   InvoiceProvenanceCard,
   InvoicePaymentsCard,
   InvoiceStateBanner,
-  InvoiceSummaryBand,
   RecordPaymentDrawer,
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { InvoiceHero, InvoicePaper } from '../../../components/billing/records/InvoiceRecord'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
@@ -61,7 +61,7 @@ export default function InvoiceDetailPage() {
   const { generated } = useSearch({ strict: false }) as { generated?: 'issued' | 'draft' }
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
+  const { format, formatWhole } = useCurrency(settings)
   const { t, i18n } = useTranslation('payments')
   const today = useSchoolToday()
 
@@ -203,15 +203,9 @@ export default function InvoiceDetailPage() {
           }
         />
 
-        <InvoiceSummaryBand
-          invoice={invoice}
-          payments={paymentsList}
-          settings={settings}
-          format={format}
-        />
-
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
           <div className="min-w-0 space-y-4">
+            <InvoiceHero invoice={invoice} money={formatWhole} />
             <InvoiceLineItemsCard invoice={invoice} format={format} />
             <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
             <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
@@ -229,13 +223,16 @@ export default function InvoiceDetailPage() {
               </section>
             )}
           </div>
-          <InvoiceDetailAside
-            schoolId={schoolId ?? undefined}
-            invoice={invoice}
-            payments={paymentsList}
-            settings={settings}
-            format={format}
-          />
+          <div className="min-w-0 space-y-4">
+            <InvoicePaper invoice={invoice} payments={paymentsList} money={formatWhole} />
+            <InvoiceDetailAside
+              schoolId={schoolId ?? undefined}
+              invoice={invoice}
+              payments={paymentsList}
+              settings={settings}
+              format={format}
+            />
+          </div>
         </div>
 
         {/* Cancel Invoice Dialog */}
