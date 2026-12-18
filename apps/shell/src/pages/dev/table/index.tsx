@@ -189,7 +189,7 @@ export default function TableDevPage() {
     )
 
   return (
-    <PageShell as="div" className="flex flex-col gap-4">
+    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
       <PageHeader title="Students" description={sub} actions={actions} />
       {body}
     </PageShell>

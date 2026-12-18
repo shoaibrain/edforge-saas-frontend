@@ -27,8 +27,8 @@ export const GROUP_STYLE: Record<SubjectGroup, { tone: SubjectTone; icon: Lucide
 
 export const REQUIREMENT_BADGE: Record<Requirement, string> = {
   compulsory: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  optional: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
-  school_added: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  optional: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]',
+  school_added: 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]',
 }
 
 export const CHECK_ORDER: readonly CourseCheck[] = ['no_subject', 'outside_grades', 'duplicate', 'test']

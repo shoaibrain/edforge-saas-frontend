@@ -259,7 +259,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                 <button type="button" disabled={!dirty.length || saving} onClick={sheet.discard} className="h-10 rounded-xl border border-[rgb(var(--border-primary))] px-4 font-semibold text-[rgb(var(--text-primary))] disabled:opacity-50">
                   {k('discard')}
                 </button>
-                <button type="button" disabled={!dirty.length || saving || !!diff?.invalid.length} aria-busy={saving || undefined} onClick={() => void sheet.onSave()} className="h-10 rounded-xl bg-[rgb(var(--action-primary-bg))] px-4 font-semibold text-[rgb(var(--action-primary-fg))] disabled:opacity-50">
+                <button type="button" disabled={!dirty.length || saving || !!diff?.invalid.length} aria-busy={saving || undefined} onClick={() => void sheet.onSave()} className="h-10 rounded-xl bg-[rgb(var(--tint))] px-4 font-semibold text-[rgb(var(--on-tint))] disabled:opacity-50">
                   {saving ? k('saving') : k('save')}
                 </button>
               </>

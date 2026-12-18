@@ -150,7 +150,7 @@ export function FeeAssignmentsDrawer({ fee, schoolId, onClose }: { fee: FeeStruc
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{r.name}</span>
                 {r.grade && <span className="text-xs text-[rgb(var(--text-tertiary))]">{gradeLabelOf(r.grade, t)}</span>}
                 {r.since && (
-                  <span className="rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+                  <span className="rounded-full bg-[rgb(var(--area-academics-soft))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">
                     {k('since', { date: dayLabel(r.since, calendar, lang) })}
                   </span>
                 )}
