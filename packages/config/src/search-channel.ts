@@ -4,6 +4,8 @@
  * bar's search field; the search surface (the ⌘K CommandBar) registers here
  * and opens when either is pressed. Until a surface registers, the chrome
  * draws no search control, so it never offers a button that does nothing.
+ * The surface marks its root `data-search-surface`, so focus in its field
+ * does not hide the dock the way other text fields do.
  *
  * State lives on `globalThis`, so the shell and every remote share one copy.
  */

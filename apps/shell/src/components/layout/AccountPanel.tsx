@@ -19,7 +19,7 @@ import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Contrast, Languages, 
 import { Avatar } from '@edforge/ui'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { useAuthStore } from '../../stores/auth.store'
-import { useThemeStore, type Theme } from '../../stores/theme.store'
+import { useThemeStore, type Contrast as ContrastChoice, type Theme } from '../../stores/theme.store'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
@@ -31,13 +31,6 @@ import { SchoolChoiceList } from './SchoolSwitcher'
 import './account.css'
 
 export type AccountView = 'account' | 'language' | 'schools'
-
-/** Contrast (A-2) is the device's choice beside Appearance; drawn only where the theme store keeps it. */
-type ContrastChoice = 'system' | 'standard' | 'more'
-interface ContrastStore {
-  contrast?: ContrastChoice
-  setContrast?: (c: ContrastChoice) => void
-}
 
 export interface AccountPanelProps {
   /** `menu`: the desktop popover (pop-ups open to the side). `sheet`: phone and iPad, touch sizes. */
@@ -166,7 +159,8 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
   const avatarSrc = useCurrentUserAvatar()
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
-  const { contrast, setContrast } = useThemeStore((s) => s as unknown as ContrastStore)
+  const contrast = useThemeStore((s) => s.contrast)
+  const setContrast = useThemeStore((s) => s.setContrast)
   const { schools, activeSchool, activeSchoolId } = useSchoolChoices()
   const [pick, setPick] = useState<'appearance' | 'contrast' | null>(null)
   const openPick = (which: 'appearance' | 'contrast') => (open: boolean) => setPick(open ? which : null)
@@ -220,24 +214,22 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
           onPick={setTheme}
           foot={saved}
         />
-        {setContrast && (
-          <PickRow<ContrastChoice>
-            id="contrast"
-            icon={<Contrast aria-hidden="true" />}
-            label={t('account.contrast')}
-            value={contrast ?? 'system'}
-            options={[
-              { id: 'system', ...auto },
-              { id: 'standard', label: t('account.standard') },
-              { id: 'more', label: t('account.more'), sub: t('account.moreSub') },
-            ]}
-            open={pick === 'contrast'}
-            onOpen={openPick('contrast')}
-            onPick={setContrast}
-            foot={saved}
-            up={touch}
-          />
-        )}
+        <PickRow<ContrastChoice>
+          id="contrast"
+          icon={<Contrast aria-hidden="true" />}
+          label={t('account.contrast')}
+          value={contrast}
+          options={[
+            { id: 'system', ...auto },
+            { id: 'standard', label: t('account.standard') },
+            { id: 'more', label: t('account.more'), sub: t('account.moreSub') },
+          ]}
+          open={pick === 'contrast'}
+          onOpen={openPick('contrast')}
+          onPick={setContrast}
+          foot={saved}
+          up={touch}
+        />
         <button type="button" className="am-row" onClick={() => onView('language')} data-account-row="language">
           <Languages aria-hidden="true" />
           <span className="am-l">{t('language')}</span>

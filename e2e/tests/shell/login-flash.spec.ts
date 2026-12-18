@@ -29,7 +29,7 @@ test.describe('Bootstrap gate — login flash regression', () => {
     await expect(page.getByText('Add Student')).toHaveCount(0)
 
     // The student home eventually renders…
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'My Grades' })).toBeVisible({ timeout: 15_000 })
 
     // …and the admin actions still never appeared.

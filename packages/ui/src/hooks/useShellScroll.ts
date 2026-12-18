@@ -45,6 +45,15 @@ const SCROLL_EDGE_DISTANCE = 28
 export const DOCK_TOP_ZONE = 24
 /** A scroll step smaller than this changes nothing (§4.3). */
 export const DOCK_SCROLL_STEP = 3
+/**
+ * The hit-testing half of a frame (the stuck band, the looks under the dock
+ * and the bar: elementsFromPoint plus computed styles) runs at most this
+ * often while the pane scrolls, and once more when it stops. Every other
+ * frame reuses the last answer; the edge, the title and the dock's condensing
+ * stay per frame. On a slow phone the probes were most of the scroll's script.
+ */
+export const PROBE_MS = 120
+
 /** Stopped scrolling this long, the condensed dock comes back. */
 export const DOCK_RESTORE_MS = 1000
 
@@ -81,6 +90,8 @@ function surfaceOf(start: Element | null): Surface {
   return { L: -1, marked: false }
 }
 
+type Look = { look: ShellLook; frost: boolean }
+
 interface Stuck {
   el: HTMLElement
   cs: CSSStyleDeclaration
@@ -106,6 +117,9 @@ class ShellScrollStore {
   private restore: ReturnType<typeof setTimeout> | undefined
   private band: HTMLElement | null = null
   private ground: { theme: string; colour: string } | null = null
+  private probedAt = Number.NEGATIVE_INFINITY
+  private settle: ReturnType<typeof setTimeout> | undefined
+  private probed: { band: HTMLElement | null; flat: boolean; top: number; dock: Look; bar: Look; titled: boolean; theme: string } | null = null
 
   get = (): ShellScrollState => this.state
 
@@ -141,6 +155,7 @@ class ShellScrollStore {
   /** A new screen: the dock starts full and everything is measured again. */
   reset(): void {
     this.last = this.pane?.scrollTop ?? 0
+    this.probed = null
     this.set({ condensed: false })
     this.schedule()
   }
@@ -170,6 +185,8 @@ class ShellScrollStore {
     window.removeEventListener('resize', this.schedule)
     cancelAnimationFrame(this.frame)
     clearTimeout(this.restore)
+    clearTimeout(this.settle)
+    this.probed = null
     this.unband()
     this.pane.removeAttribute('data-banded')
     this.pane.removeAttribute('data-edge-flat')
@@ -183,6 +200,12 @@ class ShellScrollStore {
     this.scrolledAt = performance.now()
     clearTimeout(this.restore)
     this.restore = setTimeout(() => this.set({ condensed: false }), DOCK_RESTORE_MS)
+    // One full frame once the scroll stops, so the band and the looks end exact.
+    clearTimeout(this.settle)
+    this.settle = setTimeout(() => {
+      this.probedAt = Number.NEGATIVE_INFINITY
+      this.schedule()
+    }, PROBE_MS)
     this.schedule()
   }
 
@@ -223,9 +246,20 @@ class ShellScrollStore {
     const titled = y > Math.max(16, titleBottom)
     const edge = Math.min(1, Math.max(0, y / SCROLL_EDGE_DISTANCE)).toFixed(3)
     const theme = themeOf()
-    const { band, flat, top } = this.bands(y, pane, paneRect, bar, barRect)
-    const dockLook = this.lookOf(dock, theme)
-    const barLook = titled ? this.lookOf(bar, theme) : { look: '' as ShellLook, frost: false }
+    const now = performance.now()
+    const p = this.probed
+    const fresh = !p || p.theme !== theme || p.titled !== titled || now - this.probedAt >= PROBE_MS
+    let band: HTMLElement | null, flat: boolean, top: number, dockLook: Look, barLook: Look
+    if (fresh) {
+      ;({ band, flat, top } = this.bands(y, pane, paneRect, bar, barRect))
+      dockLook = this.lookOf(dock, theme)
+      barLook = titled ? this.lookOf(bar, theme) : { look: '', frost: false }
+      this.probed = { band, flat, top, dock: dockLook, bar: barLook, titled, theme }
+      this.probedAt = now
+    } else {
+      ;({ band, flat, top, dock: dockLook, bar: barLook } = p)
+      if (band && !band.isConnected) band = null
+    }
     const condensed = nextDockCondensed(this.state.condensed, y, y - this.last)
     this.last = y
 

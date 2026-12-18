@@ -32,7 +32,10 @@ vi.mock('@edforge/date-utils', async (importOriginal) => ({
 }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => roles.admin, useIsSchoolLead: () => roles.lead, usePermission: () => true }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return { ABACContext: createContext(null), useIsTenantAdmin: () => roles.admin, useIsSchoolLead: () => roles.lead, usePermission: (action: string) => action === 'view' || roles.admin }
+})
 vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: () => null, GiveLoginDialog: () => <div role="dialog">give-login</div>, resendFailed: vi.fn() }))
 
 import { currentAcademicYearKey, schoolConfigurationKey } from '@edforge/api-client/school-reads'

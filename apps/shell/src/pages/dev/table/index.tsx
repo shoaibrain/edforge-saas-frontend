@@ -20,6 +20,7 @@ import {
   useListSelection,
   useTableUrlState,
   useTableView,
+  type BarAction,
   type ListSearch,
   type ListStateKind,
 } from '@edforge/ui'
@@ -76,6 +77,8 @@ export default function TableDevPage() {
   const picked = useRef(false)
   useEffect(() => {
     if (picked.current || rows.length === 0 || !selection.enabled) return
+    // Wait for the Absent preset to reach the URL: a new filter starts the selection afresh.
+    if (state === 'selection' && !acct && !raw.status) return
     if (state === 'selection') {
       picked.current = true
       for (const id of ['3', '4', '6']) selection.toggle(id, true)
@@ -84,7 +87,7 @@ export default function TableDevPage() {
       selection.selectAll()
       selection.toggle('10', false)
     }
-  }, [state, rows.length, phone, selection])
+  }, [state, acct, raw.status, rows.length, phone, selection])
 
   const tableState: ListStateKind | null =
     state === 'loading' ? 'loading' : state === 'error' ? 'error' : state === 'empty' ? 'empty' : rows.length === 0 ? 'filtered' : null
@@ -101,7 +104,10 @@ export default function TableDevPage() {
     if (id !== undefined) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
   }
   const admit = persona === 'admin' || persona === 'principal'
+  // A phone selecting titles the screen by the ticks (the review's "3 selected").
+  const picks = selecting ? selection.count : 0
   const sub = teacher ? 'Your 4 classes · 7 B, 8 A, 9 A and 10 A' : state === 'empty' ? 'Second term · no students yet' : `Second term · ${total.toLocaleString('en-IN')} students`
+  const pickedSub = state === 'select-all' ? `All ${total.toLocaleString('en-IN')} except Rohan Magar` : state === 'selection' && !acct ? `Absent today · ${counts.absent} students` : sub
 
   if (openRow && pane && phone)
     return (
@@ -114,17 +120,18 @@ export default function TableDevPage() {
       </PageShell>
     )
 
-  const actions =
-    phone && !admit ? (
-      <Button variant="ghost" onClick={() => setSelecting(!selecting)}>
-        {selecting ? 'Done' : 'Select'}
-      </Button>
-    ) : admit ? (
-      <span className="flex gap-2">
-        <Button variant="ghost"><Upload className="h-4 w-4" aria-hidden="true" />{phone ? 'Import' : 'Import a spreadsheet'}</Button>
-        <Button><UserPlus className="h-4 w-4" aria-hidden="true" />{phone ? 'Admit' : 'Admit a student'}</Button>
-      </span>
-    ) : undefined
+  const actions = admit ? (
+    <span className="flex gap-2">
+      <Button variant="ghost"><Upload className="h-4 w-4" aria-hidden="true" />Import a spreadsheet</Button>
+      <Button><UserPlus className="h-4 w-4" aria-hidden="true" />Admit a student</Button>
+    </span>
+  ) : undefined
+  // A phone hands its action to the shell's bar in a short word; Import stays on wider screens (the review's phone bar has Admit alone).
+  const barActions: BarAction[] | undefined = selecting
+    ? undefined
+    : admit
+    ? [{ label: 'Admit a student', short: 'Admit', kind: 'filled', icon: UserPlus, onPress: () => undefined }]
+    : [{ label: selecting ? 'Done' : 'Select', onPress: () => setSelecting(!selecting) }]
   const body = (
     <>
       {state === 'offline' && (
@@ -176,11 +183,8 @@ export default function TableDevPage() {
   // Phone: a root screen, so the shell's bar carries the title once it scrolls under it and the toolbar sticks right below that bar.
   if (phone)
     return (
-      <MobilePageFrame chrome="root" title="Students">
-        <div className="flex items-center justify-between gap-3">
-          <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>
-          {actions}
-        </div>
+      <MobilePageFrame chrome="root" title={picks > 0 ? `${picks.toLocaleString('en-IN')} selected` : 'Students'} barActions={barActions}>
+        <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{picks > 0 ? pickedSub : sub}</p>
         {body}
       </MobilePageFrame>
     )

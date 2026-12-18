@@ -5921,6 +5921,7 @@
       "importStudents": "Import students",
       "reports": "Reports",
       "addStudent": "Admit student",
+      "admitShort": "Admit",
       "heroLabel": "Where your students stand",
       "year": "Year {{year}}",
       "gradeCount": "{{count}} grade",

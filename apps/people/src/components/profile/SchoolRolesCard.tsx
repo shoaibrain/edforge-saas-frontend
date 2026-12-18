@@ -145,7 +145,7 @@ export function AddRoleDialog({ staff, userId, schoolId, schoolName, held, onClo
         <>
           <span className="mr-auto min-w-0 flex-1 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('profile.rolesCard.addNote')}</span>
           <button type="button" className={cn(BTN, 'border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')} onClick={onClose} disabled={mutation.isPending}>{t('actions.cancel')}</button>
-          <button type="button" className={cn(BTN, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]')} onClick={submit} disabled={!role || mutation.isPending}>{t('profile.rolesCard.add')}</button>
+          <button type="button" className={cn(BTN, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')} onClick={submit} disabled={!role || mutation.isPending}>{t('profile.rolesCard.add')}</button>
         </>
       }
     >

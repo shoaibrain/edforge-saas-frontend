@@ -1,0 +1,40 @@
+/*
+ * Anek, the display face for titles and lead figures (T-1, FS-3). Two static
+ * cuts per script at width 88: 650 (large-title, title-1, figures) and 600
+ * (title-2). Subset woff2 built by packages/theme/scripts/build-anek-fonts.sh
+ * (OFL, src/fonts/OFL.txt). `swap` keeps Inter titles on a slow network,
+ * never blank ones. The unicode-range split means the Devanagari files load
+ * only when a Nepali title draws; the shell preloads the Latin 650 cut alone.
+ */
+@font-face {
+  font-family: 'Anek Latin';
+  font-style: normal;
+  font-weight: 650;
+  font-display: swap;
+  src: url('./fonts/anek-latin-650.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Anek Latin';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/anek-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Anek Devanagari';
+  font-style: normal;
+  font-weight: 650;
+  font-display: swap;
+  src: url('./fonts/anek-devanagari-650.woff2') format('woff2');
+  unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: 'Anek Devanagari';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/anek-devanagari-600.woff2') format('woff2');
+  unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC;
+}

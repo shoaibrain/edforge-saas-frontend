@@ -87,7 +87,7 @@ export function CalendarShell({
       <div data-layout="phone" className={cn('flex min-h-0 flex-col gap-3 px-4 pb-4', className)}>
         {phoneActions && <div className="-me-2 flex items-center justify-end gap-1">{phoneActions}</div>}
         <div>
-          <h1 className="m-0 text-3xl font-bold leading-tight text-[rgb(var(--text-primary))]">
+          <h1 className="large-title m-0 text-[rgb(var(--text-primary))]">
             {title ?? text.t('title', 'Calendar')}
           </h1>
           {subtitle && <p className="m-0 mt-0.5 text-base text-[rgb(var(--text-secondary))]">{subtitle}</p>}

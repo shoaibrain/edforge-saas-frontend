@@ -360,6 +360,9 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
+    "contrast": "Contrast",
+    "contrastStandard": "Standard",
+    "contrastMore": "More",
     "language": "Language",
     "languageDescription": "Choose your preferred language",
     "calendarSystem": "Calendar System",
@@ -388,10 +391,16 @@
       "saved": "Saved.",
       "thisDevice": "This device",
       "appearance": {
-        "light": "Mint page with white panes",
-        "dark": "Deep green, calm at night",
+        "light": "Warm paper page with white panes",
+        "dark": "Warm dark, calm at night",
         "system": "Follows this device, light by day"
       },
+      "contrast": {
+        "standard": "The usual lines and glass.",
+        "more": "Stronger lines and solid bars.",
+        "system": "Follows this device's contrast setting."
+      },
+      "savedOnDevice": "Appearance and contrast are saved on this device.",
       "languageSub": "Menus and messages. Names and records stay as typed.",
       "dateOrder": "Date order",
       "clock": "Clock",

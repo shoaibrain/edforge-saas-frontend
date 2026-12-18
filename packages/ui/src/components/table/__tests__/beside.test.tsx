@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { initI18n } from '@edforge/i18n'
-import { getPhoneChrome } from '@edforge/config/phone-chrome'
+import { getPageActions, getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import { useListSelection } from '../../data-table/list-selection'
 import { QuickLookCard, RecordPane, RecordSection, TableBeside } from '../Beside'
@@ -187,10 +187,11 @@ describe('Phone: selection mode (DT-4)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Diya Rai' }))
     expect(screen.getByRole('checkbox', { name: 'Select Bina Gurung' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('heading', { name: '2 selected' })).toBeInTheDocument()
     expect(screen.getByTestId('opened')).toHaveTextContent('')
     const chrome = getPhoneChrome()
-    expect(chrome?.chrome).toBe('pushed')
+    expect(chrome?.title).toBe('2 selected')
+    // A root screen keeps its own kind: its bar and you stay.
+    expect(chrome?.chrome).toBe('root')
     expect(chrome?.back?.label).toBe('Done')
     expect(chrome?.primaryAction?.label).toBe('Message 2 guardians')
     act(() => chrome!.primaryAction!.onPress())
@@ -200,12 +201,16 @@ describe('Phone: selection mode (DT-4)', () => {
   it('Select all N, then Deselect all; Done leaves the mode and the dock goes back', () => {
     render(<PhonePupils />)
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Select all 5' }))
-    expect(screen.getByRole('heading', { name: '5 selected' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Deselect all' }))
-    expect(screen.getByRole('heading', { name: '0 selected' })).toBeInTheDocument()
+    // The top bar's action: Select all, then Deselect all.
+    expect(getPageActions()?.actions.map((a) => a.label)).toEqual(['Select all 5'])
+    act(() => getPageActions()!.actions[0].onPress())
+    expect(getPhoneChrome()?.title).toBe('5 selected')
+    expect(getPageActions()?.actions.map((a) => a.label)).toEqual(['Deselect all'])
+    act(() => getPageActions()!.actions[0].onPress())
+    expect(getPhoneChrome()?.title).toBe('0 selected')
     act(() => getPhoneChrome()!.back!.onPress())
     expect(getPhoneChrome()).toBeNull()
+    expect(getPageActions()).toBeNull()
     expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument()
   })
 
@@ -219,7 +224,7 @@ describe('Phone: selection mode (DT-4)', () => {
       fireEvent.pointerDown(screen.getByRole('button', { name: /Chiran Thapa/ }))
       act(() => vi.advanceTimersByTime(520))
       expect(screen.getByRole('checkbox', { name: 'Select Chiran Thapa' })).toHaveAttribute('aria-checked', 'true')
-      expect(screen.getByRole('heading', { name: '1 selected' })).toBeInTheDocument()
+      expect(getPhoneChrome()?.title).toBe('1 selected')
     } finally {
       vi.useRealTimers()
     }

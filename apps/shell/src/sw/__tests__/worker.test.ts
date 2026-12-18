@@ -75,8 +75,11 @@ describe('startWorker (S1-17)', () => {
     startWorker(scope, { build: 'b2' })
     await fire('install')
     const keys = [...caches.get('edforge-shell-b2')!.store.keys()]
-    expect(keys).toEqual(expect.arrayContaining(['/index.html', '/offline.html', '/manifest.json', '/icon-maskable-512.png', '/static/js/index.a1.js', '/static/css/index.c1.css']))
+    expect(keys).toEqual(expect.arrayContaining(['/index.html', '/offline.html', '/manifest.json', '/icon-192.png', '/static/js/index.a1.js', '/static/css/index.c1.css']))
     expect(keys.some((k) => k.includes('/async/'))).toBe(false)
+    // The browser fetches the install-size icons itself; a first visit on a metered link should not.
+    expect(keys).not.toContain('/icon-512.png')
+    expect(keys).not.toContain('/icon-maskable-512.png')
   })
 
   it('activate deletes the other builds\' caches and keeps this one', async () => {

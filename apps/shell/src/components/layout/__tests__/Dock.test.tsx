@@ -66,6 +66,7 @@ import { shellScroll } from '@edforge/ui'
 
 const ADMIN = { userId: 'u-1', name: 'Asha Admin', displayName: 'Asha Admin', globalRole: 'TenantAdmin', assignments: {} }
 const TEACHER = { userId: 'u-2', name: 'Tara Teacher', displayName: 'Tara Teacher', globalRole: 'StandardUser', assignments: { 'school-1': 'Teacher' } }
+const PARENT = { userId: 'u-4', name: 'Pooja Parent', displayName: 'Pooja Parent', globalRole: 'StandardUser', assignments: { 'school-1': 'Parent' } }
 const STUDENT = { userId: 'u-3', name: 'Sita Student', displayName: 'Sita Student', globalRole: 'StandardUser', assignments: { 'school-1': 'Student' } }
 
 let chrome: PhoneChromeHandle | null = null
@@ -189,7 +190,8 @@ describe('Search (DK-13)', () => {
       unregister = registerSearch(handler)
     })
     const search = screen.getByRole('button', { name: 'Search' })
-    expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K /')
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K Control+K /')
+    expect(search).toHaveAttribute('aria-haspopup', 'dialog')
     const parts = [...row().children].filter((el) => el.hasAttribute('data-dock-part'))
     expect(parts.indexOf(search)).toBe(parts.length - 2)
     fireEvent.click(search)
@@ -235,7 +237,8 @@ describe('Level 2', () => {
     at('/finance/invoices')
     renderDock()
     const today = screen.getByRole('button', { name: 'Today' })
-    expect(today).toHaveAttribute('aria-description', 'Press and hold, or press the up arrow, to go to another area')
+    expect(today).toHaveAttribute('aria-haspopup', 'menu')
+    expect(today).toHaveAccessibleDescription('Press and hold, or press the up arrow, to go to another area')
     fireEvent.click(today)
     expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
   })
@@ -448,6 +451,26 @@ describe('Pushed', () => {
     expect(router.back).not.toHaveBeenCalled()
   })
 
+  it('a root list in selection mode: Done and its action replace the places, and Done leaves', () => {
+    const done = vi.fn()
+    const message = vi.fn()
+    at('/academics/students', ADMIN)
+    chrome = publishPhoneChrome({
+      chrome: 'root',
+      title: '3 selected',
+      hideTabBar: false,
+      back: { label: 'Done', onPress: done },
+      primaryAction: { label: 'Message 3 guardians', onPress: message },
+    })
+    renderDock()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Message 3 guardians' }))
+    expect(message).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(done).toHaveBeenCalledTimes(1)
+  })
+
   it('a disabled action cannot be pressed', () => {
     const take = vi.fn()
     at('/academics/classrooms/cls-1')
@@ -506,13 +529,37 @@ describe('Hidden', () => {
 })
 
 describe('Students and parents', () => {
-  it('keep their portal tabs in the same glass row, with you', () => {
+  const glyphOf = (link: HTMLElement) => link.querySelector('svg.ef-dg')
+  it('a parent: Today, Fees, Calendar with their glyphs, then search and you; no More, no Messages', () => {
+    at('/parent-portal/fees', PARENT)
+    const unregister = registerSearch(() => {})
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(linkNames(dock)).toEqual(['Today', 'Fees', 'Calendar'])
+    for (const link of within(dock).getAllByRole('link')) expect(glyphOf(link)).not.toBeNull()
+    expect(within(dock).getByRole('link', { name: 'Fees' })).toHaveAttribute('aria-current', 'page')
+    expect(within(dock).getAllByRole('link', { current: 'page' })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Messages')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Your account, Pooja Parent' })).toBeInTheDocument()
+    expect(row()).toHaveAttribute('data-dock', 'portal')
+    unregister()
+  })
+
+  it('a student: Today, Grades, Attendance, Schedule, with you', () => {
     at('/home', STUDENT)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(dock).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+    expect(linkNames(dock)).toEqual(['Today', 'Grades', 'Attendance', 'Schedule'])
+    expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Your account, Sita Student' })).toBeInTheDocument()
-    expect(document.querySelector('[data-dock="portal"]')).not.toBeNull()
+  })
+
+  it('a place the family may not open is not shown', () => {
+    at('/parent-portal', PARENT, { hidden: ['fees'] })
+    renderDock()
+    expect(linkNames(screen.getByRole('navigation', { name: 'Main' }))).toEqual(['Today', 'Calendar'])
   })
 })
 

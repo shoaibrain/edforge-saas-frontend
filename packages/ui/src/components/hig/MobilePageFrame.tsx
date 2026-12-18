@@ -34,8 +34,10 @@ import {
 } from '@edforge/config/phone-chrome'
 import { cn, focusRingInset } from '../../utils'
 import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 import { TopBar } from './TopBar'
+import { usePageActions, type BarAction } from './BarActions'
 import { Button } from '../Button'
 import { ErrorState } from '../states/ErrorState'
 import { useHigLabels } from './labels'
@@ -113,6 +115,13 @@ export interface MobilePageFrameProps {
    * one filled button for the shell's task bar. Published; the frame draws none.
    */
   task?: PhoneChromeTask
+  /**
+   * Root screens: the actions the shell's top bar carries (FS-7, kit `.pact`):
+   * on a phone at the bar's end, on a tablet in the hand in the head once the
+   * title is under it. Published on every device (`usePageActions`); the frame
+   * draws none, and on a phone `trailing` steps aside for them.
+   */
+  barActions?: BarAction[]
   /** Tablet/desktop only: the existing header (PageHeader, PageHero, …). */
   desktopHeader?: ReactNode
   className?: string
@@ -139,6 +148,38 @@ function usePublishedChrome(value: PhoneChrome | null) {
     },
     [],
   )
+}
+
+/**
+ * Where the shell draws a task screen's bar (FS-8): an upright phone, and a
+ * tablet held in the hand (touch, no hover). A desktop keeps its top bar and
+ * the page's own Cancel.
+ */
+export function useShellTaskBarShown(): boolean {
+  const portrait = useIsPhonePortrait()
+  const phone = useIsPhone()
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  return portrait || (!phone && touch)
+}
+
+export interface TaskFrame {
+  /** The task's short name, shown in the shell's task bar from the first frame: "Add staff". */
+  title: string
+  /** Leaves the task (ask first when there is unsaved work). Default: back. */
+  onCancel?: () => void
+  /** Phone only, when the task has no save bar: its one filled button. */
+  done?: PhoneChromeAction
+}
+
+/**
+ * A task screen that draws its own page (not MobilePageFrame) names itself to
+ * the shell's task bar. Returns true while the shell's bar shows, so the page
+ * leaves out its own Cancel (one Cancel per screen).
+ */
+export function useTaskFrame(task: TaskFrame): boolean {
+  const shown = useShellTaskBarShown()
+  usePublishedChrome(shown ? { title: task.title, hideTabBar: true, task: { title: task.title, onCancel: task.onCancel, done: task.done } } : null)
+  return shown
 }
 
 const SCROLLABLE = /(auto|scroll|overlay)/
@@ -172,7 +213,7 @@ export function MobilePageFrame({
   subtitle,
   back,
   leading,
-  trailing,
+  trailing: trailingProp,
   accessory,
   bottomBar,
   state = 'ready',
@@ -181,12 +222,14 @@ export function MobilePageFrame({
   primaryAction,
   secondaryAction,
   task,
+  barActions,
   desktopHeader,
   className,
   children,
 }: MobilePageFrameProps) {
   const isPhone = useIsPhone()
   const portrait = useIsPhonePortrait()
+  const taskBar = useShellTaskBarShown()
   const labels = useHigLabels()
   const chrome = chromeProp ?? (back ? 'pushed' : undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -195,8 +238,11 @@ export function MobilePageFrame({
   const root = chrome === 'root'
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
+  const actionsInBar = usePageActions(pushed ? null : barActions)
+  const trailing = actionsInBar && isPhone ? undefined : trailingProp
   usePublishedChrome(
-    isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)
+    // A tablet in the hand publishes only a task, for the shell's task bar.
+    (isPhone && (chrome !== undefined || hideTabBar !== undefined || task !== undefined)) || (taskBar && task !== undefined)
       ? {
           chrome,
           title,
@@ -274,7 +320,7 @@ export function MobilePageFrame({
             {leading && <div className="flex-none">{leading}</div>}
             <div className="min-w-0 flex-1">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
-              <h1 ref={titleRef} className="m-0 mt-0.5 text-phone-title2 font-bold leading-8 tracking-[-0.02em] text-[rgb(var(--text-primary))]">
+              <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
                 {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
               </h1>
             </div>
@@ -380,7 +426,7 @@ export function MobilePageFrame({
         <div className={cn('flex items-start gap-3 px-4 pb-1', back ? 'pt-1' : 'pt-3')}>
           {leading && <div className="flex-none">{leading}</div>}
           <div className="min-w-0 flex-1">
-            <h1 ref={titleRef} className="m-0 text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text-primary))]">
+            <h1 ref={titleRef} className="large-title m-0 text-[rgb(var(--text-primary))]">
               {title}
             </h1>
             {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}

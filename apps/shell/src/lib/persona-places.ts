@@ -21,7 +21,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
-import { basePersona, type PhonePersona } from './phone-persona'
+import { basePersona, type PhonePersona, type PortalPersona } from './phone-persona'
 
 export type DockModule = 'academics' | 'finance' | 'people'
 
@@ -95,6 +95,39 @@ export const LEVEL_1: Record<PhonePersona, PlaceDef[]> = {
     { id: 'invoices', labelKey: 'invoices', href: '/finance/invoices', icon: FileText, glyph: 'invoices', permission: BILLING_VIEW, requiresActiveSchool: true, count: 'invoicesToIssue' },
     { id: 'accounts', labelKey: 'accounts', wideLabelKey: 'sidebar.student-accounts', href: '/finance/accounts', icon: Coins, glyph: 'accounts', permission: BILLING_VIEW },
   ],
+}
+
+/**
+ * Students' and parents' places (ds ROOT.parent: Today, Fees, Messages,
+ * Calendar). Messages is left out: the family inbox is not in V1 (errata
+ * E-6), and a place with nowhere to go is not drawn. A family's Today is
+ * the family overview; its other pages (grades, attendance, schedule) open
+ * from there and keep Today lit. A student's places are their own pages.
+ */
+export const PORTAL_PLACES: Record<PortalPersona, PlaceDef[]> = {
+  parent: [
+    { id: 'home', labelKey: 'today', href: '/parent-portal', icon: Home, glyph: 'today', permission: { action: 'view', resource: 'parent-portal' } },
+    { id: 'fees', labelKey: 'fees', href: '/parent-portal/fees', icon: Wallet, glyph: 'fees', permission: { action: 'view', resource: 'parent-portal:fees' } },
+    CALENDAR,
+  ],
+  student: [
+    TODAY,
+    { id: 'grades', labelKey: 'grades', href: '/student-portal/grades', icon: GraduationCap, glyph: 'exams', permission: { action: 'view', resource: 'student-portal:grades' } },
+    { id: 'attendance', labelKey: 'attendance', href: '/student-portal/attendance', icon: ClipboardCheck, glyph: 'attendance', permission: { action: 'view', resource: 'student-portal:attendance' } },
+    { id: 'schedule', labelKey: 'schedule', href: '/student-portal/schedule', icon: CalendarDays, glyph: 'calendar', permission: { action: 'view', resource: 'student-portal:schedule' } },
+  ],
+}
+
+const PORTAL_GROUPS = new Map<PortalPersona, NavItemGroup[]>()
+
+/** A family's or a student's places as nav groups for the sidebar's ABAC filter. One stable array each. */
+export function portalNavGroups(persona: PortalPersona): NavItemGroup[] {
+  let groups = PORTAL_GROUPS.get(persona)
+  if (!groups) {
+    groups = [{ id: `portal-${persona}`, items: PORTAL_PLACES[persona].map((d) => toNavItem(d, false)) }]
+    PORTAL_GROUPS.set(persona, groups)
+  }
+  return groups
 }
 
 /** The admin and the principal go down into a module (Level 2); a teacher and an accountant stay on Level 1. */
@@ -212,6 +245,34 @@ export function wideNavGroups(persona: PhonePersona): NavItemGroup[] {
     if (persona === 'accountant') groups.push({ id: 'also-finance', label: 'Also in Finance', items: ALSO_IN_FINANCE.map((d) => toNavItem(d, true)) })
     groups.push({ id: 'more', separated: true, items: WIDE_EXTRAS[persona].map((d) => toNavItem(d, true)) })
     WIDE_GROUPS.set(persona, groups)
+  }
+  return groups
+}
+
+/** Finance's pages the sidebar adds under its four places (the kit's `more`): Fee setup, for those who set fees. */
+const MODULE_MORE: Record<DockModule, PlaceDef[]> = {
+  academics: [],
+  people: [],
+  finance: [
+    { id: 'finance:payment-plans', labelKey: 'paymentPlans', href: '/finance/agreements', icon: FileSignature, permission: BILLING_VIEW, requiresActiveSchool: true, sidebarId: 'agreements' },
+    { id: 'finance:fee-setup', labelKey: 'feeSetup', href: '/finance/configuration/fee-structures', icon: CreditCard, glyph: 'fees', permission: BILLING_MANAGE, requiresActiveSchool: true, sidebarId: 'fee-structures' },
+  ],
+}
+
+const MODULE_GROUPS = new Map<DockModule, NavItemGroup[]>()
+
+/**
+ * A module's pages in the sidebar, opened in place under its place: the same
+ * four as the dock (Overview, then three), plus the kit's extra pages, so the
+ * dock and the sidebar never disagree. Each item keeps the module sidebar's id
+ * (`sidebarId`), so a Needs you count lands on the same page everywhere.
+ */
+export function moduleNavGroups(module: DockModule): NavItemGroup[] {
+  let groups = MODULE_GROUPS.get(module)
+  if (!groups) {
+    const defs = [...MODULE_PLACES[module], ...MODULE_MORE[module]]
+    groups = [{ id: `pages-${module}`, items: defs.map((d) => ({ ...toNavItem(d, true), id: d.sidebarId ?? d.id })) }]
+    MODULE_GROUPS.set(module, groups)
   }
   return groups
 }

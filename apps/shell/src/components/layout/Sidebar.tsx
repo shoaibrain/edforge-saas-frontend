@@ -108,7 +108,7 @@ function Pages({ groups, activeId, badges }: { groups: NavItemGroup[]; activeId:
 }
 
 /** You, at the foot: your photo or initials, name and role; it opens the account menu. */
-function You() {
+function You({ folded }: { folded: boolean }) {
   const { t } = useTranslation('nav')
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -118,9 +118,10 @@ function You() {
   const label = t('userMenu.label', { name })
   return (
     <div className="acct-wrap">
-      <AccountMenu label={label} className="sb acct">
+      <AccountMenu label={label} className="sb acct" namedByContent={!folded}>
         <Avatar decorative name={user.name} src={avatarSrc} className="ef-side-av" />
         <span className="acct-tx">
+          <span className="sr-only">{t('account.title')}, </span>
           <b>{name}</b>
           <small>{roleLineOf(user, schoolId, undefined, t)}</small>
         </span>
@@ -185,7 +186,7 @@ export function Sidebar({ folded = false }: SidebarProps) {
         </>
       )}
       <span className="grow" />
-      <You />
+      <You folded={folded} />
     </aside>
   )
 }

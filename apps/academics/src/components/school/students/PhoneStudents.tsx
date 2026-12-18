@@ -19,7 +19,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import {
-  Button,
   CursorPager,
   FilterSheet,
   GroupedList,
@@ -39,7 +38,7 @@ import {
   type FilterValue,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
-import { House, Plus, UserPlus } from 'lucide-react'
+import { House, UserPlus } from 'lucide-react'
 import { useAcadFlag, useIsSchoolLead, useResourcePermissions } from '@edforge/abac'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useStudentTotal, useStudents } from '../../../hooks/useStudents'
@@ -153,12 +152,10 @@ function SchoolStudents() {
       title={t('studentsModule.phone.title')}
       chrome={portrait ? 'root' : undefined}
       titleDisplay="hidden"
-      trailing={
-        perms.create ? (
-          <Button variant="ghost" size="icon" aria-label={t('school.students.addStudent')} onClick={() => void navigate({ to: '/students/new', search: {} as never })}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        ) : undefined
+      barActions={
+        perms.create
+          ? [{ label: t('school.students.addStudent'), short: t('school.students.admitShort'), kind: 'filled', icon: UserPlus, onPress: () => void navigate({ to: '/students/new', search: {} as never }) }]
+          : undefined
       }
       accessory={
         <ListToolbar

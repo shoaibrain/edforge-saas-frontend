@@ -657,7 +657,7 @@ describe('FormSection + StickySaveBar', () => {
 
   it('is frosted glass with the summary beside the button; inline keeps the summary from wrapping above it (FS-8)', () => {
     const { container, rerender } = render(<StickySaveBar summary="3 changes" primary={{ label: 'Save' }} />)
-    const bar = () => container.firstElementChild as HTMLElement
+    const bar = () => container.querySelector('[data-save-bar]') as HTMLElement
     expect(bar().className).toContain('ef-glass')
     expect(bar().className).toContain('flex-wrap')
     const [summary, actions] = Array.from(bar().children) as HTMLElement[]

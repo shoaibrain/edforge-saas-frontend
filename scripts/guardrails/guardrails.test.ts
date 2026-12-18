@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error -- plain ESM script, no type declarations
 import { compare, formatReport, lowerBaseline } from './ratchet.mjs'
 import {
+  countCssDisplayInRows,
   countCssMicroLabels,
   findAiMentions,
   findFirstPerson,
@@ -10,14 +11,16 @@ import {
   findRollWording,
   findSlopTags,
   findTertiaryOnTertiary,
+  hasDisplayClass,
   isCountryBranch,
   isReactSpringSpecifier,
+  isRowOrControl,
   isUppercaseMicroLabel,
   lockfileVersions,
   // @ts-expect-error -- plain ESM script, no type declarations
 } from './matchers.mjs'
 // @ts-expect-error -- plain ESM script, no type declarations
-import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, parse } from './extract.mjs'
+import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, findDisplayInRows, parse } from './extract.mjs'
 
 describe('ratchet', () => {
   it('passes when every count is at or below its baseline', () => {
@@ -210,5 +213,37 @@ describe('source extraction', () => {
     const allowed = allowedLines('a\n// guardrail-allow voice/first-person: quoted legal text\nb\nc', 'voice/first-person')
     expect([...allowed].sort()).toEqual([2, 3])
     expect(allowedLines('// guardrail-allow voice: all voice rules\n', 'voice/roll').has(1)).toBe(true)
+  })
+})
+
+describe('Anek only in titles (type/display-in-rows)', () => {
+  const find = (src: string) =>
+    findDisplayInRows(parse('x.tsx', src), { isDisplay: hasDisplayClass, isRowOrControl }).map((f: { tag: string; within: string }) => `${f.tag}@${f.within}`)
+
+  it('knows the display classes, with or without a breakpoint', () => {
+    expect(hasDisplayClass('m-0 large-title md:title-1')).toBe(true)
+    expect(hasDisplayClass('figure tabular-nums')).toBe(true)
+    expect(hasDisplayClass('text-base font-semibold')).toBe(false)
+    expect(hasDisplayClass('figure-caption')).toBe(false)
+  })
+
+  it('leaves titles and figures alone', () => {
+    expect(find(`<section><h1 className="large-title">Today</h1><b className={cn('figure', x)}>94%</b></section>`)).toEqual([])
+  })
+
+  it('finds the display face on a button, in a row, in a cell or in a kit row', () => {
+    expect(find(`<button className="title-2">Save</button>`)).toEqual(['button@button'])
+    expect(find(`<tr><td><span className={cn('figure', y)}>12</span></td></tr>`)).toEqual(['span@tr'])
+    expect(find(`<div role="row"><span style={{ fontFamily: 'var(--font-display)' }}>A</span></div>`)).toEqual(['span@div'])
+    expect(find(`<ListRow title={<span className="ef-display">Aarav</span>} />`)).toEqual(['span@ListRow'])
+    expect(find(`<ListRow><span className="ef-display">Aarav</span></ListRow>`)).toEqual(['span@ListRow'])
+  })
+
+  it('counts CSS rules that put the display face on rows and controls', () => {
+    expect(countCssDisplayInRows('.t h1 { font-family: var(--font-display); }')).toBe(0)
+    expect(countCssDisplayInRows('.tbl td b { font-family: var(--font-display); }')).toBe(1)
+    expect(countCssDisplayInRows('button.big, .x { font: 650 15px/18px var(--font-display); }')).toBe(1)
+    expect(countCssDisplayInRows("li .n { font-family: 'Anek Latin', sans-serif; }")).toBe(1)
+    expect(countCssDisplayInRows('label { font-family: var(--font-sans); }')).toBe(0)
   })
 })

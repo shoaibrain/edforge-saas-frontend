@@ -12,6 +12,7 @@
  * request.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, X } from 'lucide-react'
 import { Avatar, Sheet, useFocusTrap, useSheetNavigation } from '@edforge/ui'
@@ -89,9 +90,10 @@ function IpadPanel({ open, label, onClose, children }: { open: boolean; label: s
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
   if (!open) return null
-  return (
+  // Portalled to the body: the dock's centring transform would otherwise confine the fixed scrim to the dock's box.
+  return createPortal(
     <>
-      <div aria-hidden="true" className="fixed inset-0 z-[60] bg-[rgb(var(--background-overlay))] opacity-32 dark:opacity-56" onClick={onClose} />
+      <div aria-hidden="true" data-account-scrim="" className="fixed inset-0 z-[60] bg-[rgb(var(--background-overlay))] opacity-32 dark:opacity-56" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
@@ -102,7 +104,8 @@ function IpadPanel({ open, label, onClose, children }: { open: boolean; label: s
       >
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
