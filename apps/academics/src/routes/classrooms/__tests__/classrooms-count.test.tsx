@@ -59,4 +59,16 @@ describe('Classes count line', () => {
     expect(screen.getByTestId('figure-students')).toHaveAttribute('data-value', '435')
     vi.useRealTimers()
   })
+
+  it('shows no zero before the first class: the empty state says it (FS-11)', async () => {
+    server.use(...academicsScenario('academics-classes-list:empty'))
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClassroomsModule />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('No classes yet')).toBeInTheDocument()
+    expect(screen.queryByText(/grades? ·/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('grid', { name: 'Classes' })).not.toBeInTheDocument()
+  })
 })

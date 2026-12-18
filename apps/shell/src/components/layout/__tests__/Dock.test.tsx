@@ -213,7 +213,7 @@ describe('Search (DK-13)', () => {
 
 describe('Level 2', () => {
   it('an admin in Academics on a phone: the Today circle, then Overview, Students, Classes, Exams; you are in the top bar', () => {
-    at('/academics/students/stu-1', ADMIN, { counts: { classesNotMarked: 3 } })
+    at('/academics/students', ADMIN, { counts: { classesNotMarked: 3 } })
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Academics sections' })
     expect(linkNames(dock)).toEqual(['Overview', 'Students', 'Classes 3, need you', 'Exams'])
@@ -481,6 +481,17 @@ describe('Pushed', () => {
     expect(message).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(done).toHaveBeenCalledTimes(1)
+  })
+
+  it("a student's record on a touch iPad: no back circle, the page's action in the dock", () => {
+    const add = vi.fn()
+    at('/academics/students/2f9c1a7e-0b4d-4c55-9a51-3d1e8f6a2b10')
+    chrome = publishPhoneChrome({ chrome: 'pushed', title: 'Asha Rai', hideTabBar: false, primaryAction: { label: 'Add guardian', onPress: add } })
+    renderDock('ipad')
+    expect(row()).toHaveAttribute('data-dock', 'pushed')
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add guardian' }))
+    expect(add).toHaveBeenCalledOnce()
   })
 
   it('a disabled action cannot be pressed', () => {

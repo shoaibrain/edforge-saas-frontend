@@ -16,7 +16,7 @@
 import { useCallback, useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
-import { Award, ChevronLeft, Lock, Plus } from 'lucide-react'
+import { Award, Plus } from 'lucide-react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import { navigateApp } from '@edforge/config/school-context-channel'
@@ -25,6 +25,7 @@ import {
   DataTable,
   EmptyState,
   MobilePageFrame,
+  NoAccess,
   OfflineBanner,
   PageHeader,
   PageShell,
@@ -56,7 +57,7 @@ export function ExamsPage() {
   const k = useCallback((key: string, o?: Record<string, unknown>) => t(`examModule.list.${key}`, o), [t])
   const navigate = useNavigate()
   const raw = useSearch({ strict: false }) as Record<string, unknown>
-  const ctx = useExamsContext()
+  const ctx = useExamsContext({ list: true })
   const phone = useIsPhone()
   const yearLabel = useYearLabel()
   const persona: ExamsPersona = ctx.perms.create || ctx.perms.transition ? 'lead' : ctx.perms.enterMarks ? 'teacher' : 'reader'
@@ -141,18 +142,7 @@ export function ExamsPage() {
   if (refused && !year.isLoading)
     return (
       <ExamsFrame title={k('title')} sub={k('subEmpty', { year: yearLabel(shownYear) })}>
-        <EmptyState
-          size="page"
-          icon={<Lock className="h-6 w-6" aria-hidden="true" />}
-          title={k('deny.title')}
-          description={k('deny.body')}
-          action={
-            <Button variant="ghost" onClick={() => navigateApp('/home')}>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              {k('deny.back')}
-            </Button>
-          }
-        />
+        <NoAccess level={2} title={k('deny.title')} who={k('deny.body')} back={{ label: k('deny.back'), href: '/home', onClick: () => navigateApp('/home') }} />
       </ExamsFrame>
     )
 

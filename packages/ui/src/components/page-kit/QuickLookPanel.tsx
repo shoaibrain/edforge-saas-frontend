@@ -9,7 +9,7 @@
  * (Payments), sticky so it stays in view as the list scrolls; below 1280 it
  * sits in the page flow above the table, full width. It is never a panel
  * over the page. While it is open the table keeps its key columns
- * (`fieldColumns(…, { quickLook: true })`). `fullRecord` is the footer link
+ * (`visibleFields(…, { quickLook: true })`). `fullRecord` is the footer link
  * to the record's own page. `useQuickLook` wires a list's rows to `?sel=`:
  * a row links to its quick look, clicking the open row closes it, and closing
  * hands focus back to the row.

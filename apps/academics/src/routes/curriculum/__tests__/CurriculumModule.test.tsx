@@ -10,7 +10,7 @@ const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as 
 const { academicsScenario } = (await import(/* @vite-ignore */ `${ROOT}/mocks/academics-scenarios`)) as {
   academicsScenario: (name: string) => Parameters<SetupServerApi['use']>
 }
-const { setPhone, resetViewport } = (await import(/* @vite-ignore */ `${ROOT}/phone`)) as { setPhone: () => void; resetViewport: () => void }
+const { setPhone, setLandscapePhone, resetViewport } = (await import(/* @vite-ignore */ `${ROOT}/phone`)) as { setPhone: () => void; setLandscapePhone: () => void; resetViewport: () => void }
 
 const SCHOOL = '00000001-0000-4000-8000-000000000001'
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`
@@ -28,7 +28,8 @@ vi.mock('@edforge/abac', () => ({
   useResourcePermissions: () => ({ view: who.view, create: who.create, edit: who.create }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/config/school-context-channel', () => ({
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
@@ -173,6 +174,7 @@ describe('Curriculum (AC-14) over the review school', () => {
     who.view = false
     renderModule()
     expect(screen.getByText('Curriculum is for teaching staff')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Back to Today/ })).toHaveAttribute('href', '/home')
     await new Promise((r) => setTimeout(r, 50))
     expect(asked.filter((p) => p.includes('/courses'))).toEqual([])
   })
@@ -189,8 +191,11 @@ describe('Curriculum (AC-14) over the review school', () => {
     expect(screen.getByText('standards')).toBeInTheDocument()
   })
 
-  it('on an upright phone, the same grouped list (no separate phone screen)', async () => {
-    setPhone()
+  it.each([
+    ['upright', () => setPhone()],
+    ['on its side', () => setLandscapePhone()],
+  ])('on a phone %s, the same grouped list (no separate phone screen)', async (_how, size) => {
+    size()
     scenario('default')
     renderModule()
     const seven = await grade(/^Grade 7$/)

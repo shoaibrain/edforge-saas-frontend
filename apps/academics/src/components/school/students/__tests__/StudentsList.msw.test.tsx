@@ -21,7 +21,8 @@ const { setPhone, setDesktop, resetViewport } = (await import(/* @vite-ignore */
 const TOKEN = `e30.${btoa(JSON.stringify({ 'custom:tenantId': 'tenant-review' }))}.sig`
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => TOKEN }))
 vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), schoolToday: () => '2026-12-16' }))
-vi.mock('@edforge/config/school-context-channel', () => ({
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
   onSchoolChange: () => () => undefined,
 }))
@@ -206,6 +207,25 @@ describe('Students list (AC-03) over the review school', () => {
     expect(nav.pushed).toEqual([expect.objectContaining({ to: '/students/new' })])
   })
 
+  it("on a phone, the year's exits are read only once Left this year is asked for (request budget)", { timeout: 20000 }, async () => {
+    setPhone()
+    use('default')
+    const asked: string[] = []
+    const log = ({ request }: { request: Request }) => void asked.push(new URL(request.url).pathname)
+    server.events.on('request:start', log)
+    try {
+      show()
+      expect(await screen.findByText('435 students · Second term')).toBeInTheDocument()
+      await new Promise((r) => setTimeout(r, 100))
+      expect(asked.filter((p) => p.endsWith('/movements'))).toEqual([])
+      fireEvent.click(await preset(/^Left this year/))
+      await waitFor(() => expect(asked.filter((p) => p.endsWith('/movements'))).toHaveLength(1))
+      expect(await preset(/^Left this year\s*3$/)).toBeInTheDocument()
+    } finally {
+      server.events.removeListener('request:start', log)
+    }
+  })
+
   it('on a phone, a row pushes the record instead of a quick look', async () => {
     setPhone()
     use('default')
@@ -214,5 +234,51 @@ describe('Students list (AC-03) over the review school', () => {
     fireEvent.click(await screen.findByText('Aarav Thapa'))
     await waitFor(() => expect(nav.pushed).toEqual([expect.objectContaining({ to: '/students/$studentId' })]))
     expect(screen.queryByRole('complementary', { name: 'Quick look' })).not.toBeInTheDocument()
+  })
+
+  it('a 404 for the attendance include: reads the list without it and shows no rate (uat crash)', async () => {
+    const asked: (string | null)[] = []
+    const rows = REVIEW_SCHOOL.students.map((s) => {
+      const { attendanceRate: _rate, ...row } = studentListItem(REVIEW_SCHOOL, s) as Record<string, unknown>
+      return row
+    })
+    server.use(
+      http.get('*/academics/students', ({ request }) => {
+        const include = new URL(request.url).searchParams.get('include')
+        asked.push(include)
+        if (include?.includes('attendanceRate')) return HttpResponse.json({ statusCode: 404, message: 'Cannot GET' }, { status: 404 })
+        return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
+      }),
+      ...academicsScenario('academics-students-list:default'),
+    )
+    nav.set({ q: AARAV.studentNumber })
+    show()
+    const grid = await screen.findByRole('grid')
+    fireEvent.click(await within(grid).findByText('Aarav Thapa'))
+    const look = await screen.findByRole('complementary', { name: 'Quick look' })
+    expect(within(look).queryByText(/\d%/)).not.toBeInTheDocument()
+    expect(within(grid).queryByText(/\d%/)).not.toBeInTheDocument()
+    expect(screen.queryByText("Students couldn't load")).not.toBeInTheDocument()
+    expect(asked.some((x) => x?.includes('attendanceRate'))).toBe(true)
+    expect(asked.some((x) => !x?.includes('attendanceRate'))).toBe(true)
+  })
+
+  it('a null row, a row without a rate and a page without items: the list still renders (uat crash)', async () => {
+    const aarav = { ...(studentListItem(REVIEW_SCHOOL, AARAV) as Record<string, unknown>), attendanceRate: null }
+    let page = 0
+    server.use(
+      http.get('*/academics/students', () => {
+        page += 1
+        return page % 2 === 1
+          ? HttpResponse.json({ items: [null, aarav, null], hasMore: true, lastEvaluatedKey: 'next', total: 1 })
+          : HttpResponse.json({ hasMore: false })
+      }),
+      ...academicsScenario('academics-students-list:default'),
+    )
+    show()
+    const grid = await screen.findByRole('grid')
+    expect(await within(grid).findByText('Aarav Thapa')).toBeInTheDocument()
+    expect(within(grid).queryByText(/\d%/)).not.toBeInTheDocument()
+    expect(screen.queryByText("Students couldn't load")).not.toBeInTheDocument()
   })
 })

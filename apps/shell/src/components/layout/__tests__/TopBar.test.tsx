@@ -270,6 +270,20 @@ describe('the iPad head (FS-7)', () => {
       expect(onPress).toHaveBeenCalledOnce()
     })
 
+    it.each([
+      ['/academics/students/2f9c1a7e-0b4d-4c55-9a51-3d1e8f6a2b10', 'Students'],
+      ['/academics/exams/exam-1', 'Exams'],
+      ['/academics/curriculum', 'Academics'],
+    ])("an Academics page opened from a list (%s) holds the glass pill back to it, '%s'", (path, place) => {
+      state.pathname = path
+      state.persona = 'admin'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+      expect(head).not.toHaveClass('-mb-10', 'pointer-events-none')
+      expect(within(head).getByRole('button', { name: place })).toHaveClass('ef-glass-clear-control')
+      state.persona = 'principal'
+    })
+
     it('a place keeps the empty head', () => {
       state.pathname = '/academics/students'
       const { container } = render(<TopBar kind="ipad" chrome={null} />)
@@ -330,6 +344,23 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
     const bar = container.querySelector('[data-top-bar]') as HTMLElement
     expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student', 'Your account, Ada Park'])
+  })
+
+  it('Exams on a phone: the top bar carries Plan an exam upright and on its side (AC-11)', () => {
+    state.pathname = '/academics/exams'
+    const plan = vi.fn()
+    published.push(publishPageActions({ actions: [{ label: 'Plan an exam', short: 'Plan exam', kind: 'filled', onPress: plan }] }))
+    const upright = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Exams', hideTabBar: false }} />)
+    const button = within(upright.container.querySelector('[data-top-bar]') as HTMLElement).getByRole('button', { name: 'Plan an exam' })
+    expect(button).toHaveTextContent(/^Plan exam$/)
+    expect(button).toHaveAttribute('data-bar-action', 'filled')
+    fireEvent.click(button)
+    expect(plan).toHaveBeenCalledTimes(1)
+    upright.unmount()
+    setLandscapePhone()
+    render(<TopBar kind="phone-landscape" showTabs chrome={{ chrome: 'root', title: 'Exams', hideTabBar: false }} />)
+    fireEvent.click(within(banner()).getByRole('button', { name: 'Plan an exam' }))
+    expect(plan).toHaveBeenCalledTimes(2)
   })
 
   it('iPad: inert and hidden at rest, the head takes no room; once titled they are live, in full words', () => {

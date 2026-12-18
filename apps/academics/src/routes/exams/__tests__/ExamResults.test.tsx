@@ -35,10 +35,11 @@ vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () 
 
 import { ExamResultsModule } from '../$examId.results'
 
-type Persona = 'lead' | 'teacher'
+type Persona = 'lead' | 'teacher' | 'coordinator'
 const ROLE: Record<Persona, [string, string, string[]]> = {
   lead: ['Principal', 'TenantAdmin', []],
   teacher: ['Teacher', 'TenantUser', ['exams:view', 'exam-scores:enter']],
+  coordinator: ['ExamCoordinator', 'TenantUser', ['exams:view', 'exams:transition', 'result-cards:view']],
 }
 
 function renderAs(persona: Persona = 'lead') {
@@ -124,6 +125,14 @@ describe('Result sheet (AC-13)', () => {
     expect(within(sheet).getByText(/can't be taken back/)).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Publish to 36 families' })).toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: /Not now|Cancel|Not yet/ })).toBeInTheDocument()
+  })
+
+  it('runs exams but cannot approve result cards: the sheet, and no Publish to families', async () => {
+    scenario('default')
+    renderAs('coordinator')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Unit test 2 results' })).toBeInTheDocument()
+    expect(await screen.findByRole('grid')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Publish to/ })).not.toBeInTheDocument()
   })
 
   it('a preset keeps the students who failed a subject', async () => {

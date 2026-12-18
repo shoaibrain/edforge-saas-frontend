@@ -45,3 +45,10 @@ describe('useAllSchoolSections', () => {
     expect(vi.mocked(apiGet).mock.calls.filter(([url]) => String(url).startsWith('/academics/sections'))).toHaveLength(1)
   })
 })
+
+describe('flattenSectionPages', () => {
+  it('skips a page without items and a null row, so the Classrooms page renders (uat crash)', () => {
+    const pages = [{ items: [null, { sectionId: 'a' }], hasMore: true }, { hasMore: false }] as never
+    expect(flattenSectionPages({ pages, pageParams: [] }).map((s) => s.sectionId)).toEqual(['a'])
+  })
+})

@@ -49,7 +49,7 @@ const ROUTE_LABELS: Record<string, string> = {
   students: 'Students',
   enrollment: 'Enrollment',
   'grade-levels': 'Grade Levels',
-  classrooms: 'Classrooms',
+  classrooms: 'Classes',
   schedules: 'Class Schedules',
   timetables: 'Timetables',
   curriculum: 'Curriculum',

@@ -9,6 +9,7 @@ import {
   MobilePageFrame,
   PageHeader,
   PageShell,
+  NoAccess,
   TableBeside,
   cn,
   focusRing,
@@ -38,7 +39,7 @@ import { gradeName } from '../curriculum/labels'
 import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { MoveClassDialog } from './MoveClassDialog'
 import { StudentQuickLook } from './StudentQuickLook'
-import { OfflineLine, StudentsEmpty, StudentsError, StudentsNoAccess } from './StudentsStates'
+import { OfflineLine, StudentsEmpty, StudentsError } from './StudentsStates'
 import { studentsSheet } from './students-sheet'
 import { useStudentsList, type StudentRow } from './useStudentsList'
 
@@ -130,6 +131,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const q = normalizeName(url.query.q ?? '')
   const grade = url.filter('grade')
   const preset = url.preset
+  const { loadExits } = data
+  useEffect(() => {
+    if (preset === 'left') loadExits()
+  }, [preset, loadExits])
   const searched = useMemo(
     () =>
       data.rows.filter((r) => {
@@ -237,7 +242,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   const time = data.updatedAt ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(data.updatedAt) : ''
   let body
-  if (denied) body = <StudentsNoAccess title={t('studentsList.deny.title')} body={t('studentsList.deny.body')} />
+  if (denied) body = <NoAccess level={2} title={t('studentsList.deny.title')} who={t('studentsList.deny.body')} />
   else if (err != null && total === 0)
     body = (
       <StudentsError
