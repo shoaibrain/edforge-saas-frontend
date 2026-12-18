@@ -504,7 +504,7 @@ export function DataTable<Row>({
           "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
           phone
             ? "-mx-4 flex-wrap px-4 py-2"
-            : "flex-nowrap",
+            : "@container/tb flex-wrap",
           inFrame && "col-span-full",
         )}
       >
@@ -941,7 +941,7 @@ export function DataTable<Row>({
                         tabIndex={-1}
                         onClick={() => url.cycleSort(c.sortKey!)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded",
+                          "-my-1 inline-flex min-h-6 items-center gap-1 rounded",
                           focusRing,
                         )}
                       >
@@ -1362,7 +1362,7 @@ function PhoneRows<Row>({
           )}
         </span>
         {p.value && (
-          <span className="flex-none whitespace-nowrap text-end text-phone-footnote leading-4.5 text-text-secondary">
+          <span className="flex min-w-0 max-w-[40%] justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
             {p.value(row)}
           </span>
         )}
