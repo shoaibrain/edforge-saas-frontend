@@ -196,11 +196,11 @@ describe('rows (F9, F10)', () => {
     expect(initials('A')).toBeInTheDocument()
     expect(initials('?')).toBeInTheDocument()
     // A row's subtitle is 13 in tertiary ink upright, as on the boards.
-    expect(screen.getByText('Roll 2')).toHaveClass('phone-portrait:text-phone-footnote', 'phone-portrait:text-[rgb(var(--text-tertiary))]')
+    expect(screen.getByText('Roll 2')).toHaveClass('phone:text-phone-footnote', 'phone:text-[rgb(var(--text-tertiary))]')
     const circle = initials('BT').closest('[data-avatar]') as HTMLElement
     expect(circle).toHaveAttribute('aria-hidden', 'true')
     expect(circle).toHaveClass('h-10', 'w-10', 'text-sm')
-    expect(circle.className).not.toMatch(/phone-portrait:(h|w)-9/)
+    expect(circle.className).not.toMatch(/phone:(h|w)-9/)
     expect(circle).toHaveClass('rounded-full', 'bg-[rgb(var(--background-tertiary))]')
     expect(circle.querySelector('img')).toBeNull()
   })
@@ -220,7 +220,7 @@ describe('rows (F9, F10)', () => {
         <MobileCardRow title="Asha K." leading={<RowInitials name="Asha K." />} href="/s/1" />
       </GroupedList>,
     )
-    expect(document.querySelector('[data-row-chevron]')).toHaveClass('phone-portrait:hidden')
+    expect(document.querySelector('[data-row-chevron]')).toHaveClass('phone:hidden')
   })
 })
 
@@ -244,7 +244,7 @@ describe('counts in Nepali', () => {
     expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 
-  it('a phone on its side keeps the digits it always had', async () => {
+  it('a phone on its side uses Nepali digits too', async () => {
     setLandscapePhone()
     await i18n.changeLanguage('ne')
     const chips = Array.from({ length: 12 }, (_, i) => ({ id: `class:${i}`, label: `Class ${i}` }))
@@ -254,7 +254,7 @@ describe('counts in Nepali', () => {
         <FilterSheet open onClose={vi.fn()} sections={filterSections(GROUPS)} value={{}} onApply={vi.fn()} resultCount={42} />
       </>,
     )
-    expect(screen.getByRole('button', { name: 'फिल्टर, 12 लागू' })).toHaveTextContent('12')
-    expect(screen.getByRole('button', { name: '42 नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'फिल्टर, १२ लागू' })).toHaveTextContent('१२')
+    expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
   })
 })
