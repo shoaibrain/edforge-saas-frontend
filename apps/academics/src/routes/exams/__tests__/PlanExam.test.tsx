@@ -26,7 +26,7 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearc
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => '00000001-0000-4000-8000-000000000001' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => true }))
 const schoolContext = vi.hoisted(() => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }))
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => schoolContext, onSchoolChange: () => () => undefined, navigateApp: vi.fn() }))
+vi.mock('@edforge/config/school-context-channel', async (orig) => ({ ...(await orig<Record<string, unknown>>()), getSchoolContext: () => schoolContext, onSchoolChange: () => () => undefined, navigateApp: vi.fn() }))
 
 import { ExamCreatePage } from '../new'
 
@@ -209,5 +209,66 @@ describe('Plan an exam (AC-13)', () => {
     scenario('no-access')
     renderAs('admin')
     expect(await screen.findByText("Exams are planned by the principal's office", {}, { timeout: 5000 })).toBeInTheDocument()
+  })
+  describe('when the year has no exam left to plan', () => {
+    const finished = async () => {
+      const { examDto } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school-api`)) as { examDto: (e: unknown) => Record<string, unknown> }
+      const { REVIEW_EXAMS } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school`)) as { REVIEW_EXAMS: readonly unknown[] }
+      const { gradingPeriods } = (await import(/* @vite-ignore */ `${ROOT}/fixtures/review-school-api`)) as { gradingPeriods: () => { termId: string }[] }
+      const terms = gradingPeriods()
+      const steps = terms.flatMap((t, i) => [
+        ['unit_test', 'Unit test'],
+        ...(i === terms.length - 1 ? [['pre_board', 'Pre-board exam'], ['final', 'Final exam']] : [['terminal', 'Terminal exam']]),
+      ].map(([examType, label]) => ({ termId: t.termId, examType, label })))
+      const rows = steps.map((st, i) => ({
+        ...examDto(REVIEW_EXAMS[0]),
+        examId: `00000009-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+        examName: `${st.label} ${i + 1}`,
+        examType: st.examType,
+        termId: st.termId,
+        startDate: `2026-0${(i % 9) + 1}-10`,
+        endDate: `2026-0${(i % 9) + 1}-12`,
+        status: 'published',
+      }))
+      return http.get('*/academics/exams', ({ request }) => {
+        const url = new URL(request.url)
+        return HttpResponse.json({ items: rows, hasMore: false, total: rows.length, limit: Number(url.searchParams.get('limit') ?? 100) })
+      })
+    }
+
+    it('says nothing is next and leaves the type and the term for the user to choose', async () => {
+      scenario('default', [await finished()])
+      renderAs('admin')
+      expect(await screen.findByText("No exam is left in this year's pattern. Choose the type and term for this one.", {}, { timeout: 5000 })).toBeInTheDocument()
+      for (const group of ['Kind of exam', 'Term']) {
+        for (const b of within(screen.getByRole('group', { name: group })).getAllByRole('button')) expect(b).toHaveAttribute('aria-pressed', 'false')
+      }
+      expect(screen.getByText("Choose the exam's type and term first.")).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Add \d+ papers/ })).not.toBeInTheDocument()
+    })
+
+    it('starts the papers today or later in a term still running, never on a past day', async () => {
+      scenario('default', [await finished()])
+      renderAs('admin')
+      await screen.findByText("No exam is left in this year's pattern. Choose the type and term for this one.", {}, { timeout: 5000 })
+      fireEvent.click(within(screen.getByRole('group', { name: 'Kind of exam' })).getByRole('button', { name: 'Terminal exam' }))
+      fireEvent.click(within(screen.getByRole('group', { name: 'Term' })).getByRole('button', { name: 'Second term' }))
+      fireEvent.click(await screen.findByRole('button', { name: /^Add \d+ papers/ }, { timeout: 5000 }))
+      const days = screen.getAllByRole('button', { name: /^Day for / }).map((b) => b.textContent ?? '')
+      expect(days.length).toBeGreaterThan(0)
+      expect(days[0]).toContain('Poush')
+      expect(days.join(' ')).not.toMatch(/Bhadra|Ashwin|Kartik|Mangsir/)
+    })
+
+    it('puts no paper on a day in a term that has already ended', async () => {
+      scenario('default', [await finished()])
+      renderAs('admin')
+      await screen.findByText("No exam is left in this year's pattern. Choose the type and term for this one.", {}, { timeout: 5000 })
+      fireEvent.click(within(screen.getByRole('group', { name: 'Kind of exam' })).getByRole('button', { name: 'Unit test' }))
+      fireEvent.click(within(screen.getByRole('group', { name: 'Term' })).getByRole('button', { name: 'First term' }))
+      fireEvent.click(await screen.findByRole('button', { name: /^Add \d+ papers/ }, { timeout: 5000 }))
+      expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('The papers run past the end of First term.')
+      expect(screen.queryAllByRole('button', { name: /^Day for / }).every((b) => !/Ashadh|Shrawan|Bhadra/.test(b.textContent ?? ''))).toBe(true)
+    })
   })
 })

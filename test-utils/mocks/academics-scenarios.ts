@@ -403,6 +403,14 @@ function planHandlers(school: ReviewSchool): HttpHandler[] {
       const body = (await request.json()) as { targetStatus?: string }
       return HttpResponse.json({ ...examDto(REVIEW_EXAMS[5]), examId: params.examId, status: body.targetStatus ?? 'scheduled', version: 2 })
     }),
+    // The first term's exams carry its id: planning matches each exam to its own term's step.
+    http.get(`${A}/exams`, ({ request }) => {
+      const url = new URL(request.url)
+      const status = url.searchParams.get('status')
+      const firstTerm = gradingPeriods()[0]!.termId
+      const rows = planned.exams.map((e) => ({ ...examDto(e), ...(e.examType === 'terminal' || e.en === 'Unit test 1' ? { termId: firstTerm } : {}) })).filter((e) => !status || e.status === status)
+      return HttpResponse.json(page(rows, url, 100))
+    }),
     ...readHandlers(planned),
   ]
 }

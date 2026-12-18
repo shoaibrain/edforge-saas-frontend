@@ -1,29 +1,28 @@
 /**
- * Skeleton Loading Components
- *
- * Provides animated placeholder content while data is loading.
+ * Skeleton building blocks (M-14). A page builds its skeleton from the same
+ * parts it shows when loaded: rows at the row height, avatar circles, title
+ * bars and band figures, so nothing jumps when the data arrives. Every piece
+ * is a flat `background-tertiary` fill: no shimmer and no pulse. The region
+ * around them says it is loading (SkeletonStatus, or LoadingState after its
+ * 400ms pause).
  */
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '../utils'
 
 interface SkeletonProps {
   className?: string
+  style?: CSSProperties
 }
 
-/**
- * Base skeleton element with shimmer animation.
- * Hidden from assistive tech — the container announcing the loading state
- * is SkeletonStatus (or a role="status" wrapper at the call site).
- */
-export function Skeleton({ className }: SkeletonProps) {
+/** One bar: 14px tall, radius 6, by default. Size it with classes or `style`. */
+export function Skeleton({ className, style }: SkeletonProps) {
   return (
-    <div
+    <span
       aria-hidden="true"
-      className={cn(
-        'animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]',
-        className
-      )}
+      data-skeleton=""
+      style={style}
+      className={cn('block h-3.5 rounded-[6px] bg-[rgb(var(--background-tertiary))]', className)}
     />
   )
 }
@@ -34,11 +33,7 @@ interface SkeletonStatusProps {
   children: ReactNode
 }
 
-/**
- * Accessible wrapper for a group of skeleton placeholders: announces a
- * polite loading status to screen readers while the visual shimmer
- * (aria-hidden) carries the sighted affordance.
- */
+/** Marks a group of skeleton pieces as one loading region for assistive tech. */
 export function SkeletonStatus({ label = 'Loading', className, children }: SkeletonStatusProps) {
   return (
     <div role="status" aria-live="polite" aria-busy="true" className={className}>
@@ -48,305 +43,94 @@ export function SkeletonStatus({ label = 'Loading', className, children }: Skele
   )
 }
 
-interface SkeletonTextProps {
-  lines?: number
-  className?: string
-}
-
-/**
- * Multiple lines of skeleton text
- */
-export function SkeletonText({ lines = 3, className }: SkeletonTextProps) {
-  return (
-    <div className={cn('space-y-2', className)}>
-      {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton
-          key={i}
-          className={cn('h-4', i === lines - 1 ? 'w-3/4' : 'w-full')}
-        />
-      ))}
-    </div>
-  )
-}
+const avatarSizes = {
+  sm: 'size-8',
+  md: 'size-9',
+  lg: 'size-10',
+} as const
 
 interface SkeletonAvatarProps {
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  size?: keyof typeof avatarSizes
   shape?: 'circle' | 'rounded'
   className?: string
 }
 
-const avatarSizes = {
-  xs: 'w-6 h-6',
-  sm: 'w-8 h-8',
-  md: 'w-10 h-10',
-  lg: 'w-12 h-12',
-  xl: 'w-16 h-16',
-}
-
-export function SkeletonAvatar({
-  size = 'md',
-  shape = 'circle',
-  className,
-}: SkeletonAvatarProps) {
+/** The avatar circle a row leads with (a rounded square for a tile lead). */
+export function SkeletonAvatar({ size = 'lg', shape = 'circle', className }: SkeletonAvatarProps) {
   return (
     <Skeleton
-      className={cn(
-        avatarSizes[size],
-        shape === 'circle' ? 'rounded-full' : 'rounded-xl',
-        className
-      )}
+      className={cn('flex-none', avatarSizes[size], shape === 'circle' ? 'rounded-full' : 'rounded-[10px]', className)}
     />
   )
 }
 
-interface SkeletonCardProps {
-  hasHeader?: boolean
-  hasFooter?: boolean
-  lines?: number
+/** A title bar at the height of a `title-2` line (or `title-1` with size="title-1"). */
+export function SkeletonTitle({ size = 'title-2', width = '40%', className }: { size?: 'title-1' | 'title-2'; width?: string; className?: string }) {
+  return <Skeleton className={cn(size === 'title-1' ? 'h-6.5' : 'h-5.5', className)} style={{ width }} />
+}
+
+/** A band figure: the figure bar over its caption bar. */
+export function SkeletonFigure({ width = '96px', className }: { width?: string; className?: string }) {
+  return (
+    <span className={cn('flex flex-col gap-2', className)}>
+      <Skeleton className="h-7" style={{ width }} />
+      <Skeleton className="h-3" style={{ width: '72px' }} />
+    </span>
+  )
+}
+
+interface SkeletonRowProps {
+  /** Which row of a list this is; varies the bar widths so the list reads as a list. */
+  index?: number
+  /** The lead: an avatar circle (default), a tile square, or none. */
+  lead?: 'avatar' | 'tile' | 'none'
+  /** Show the trailing value bar (rows on iPad and desktop). */
+  value?: boolean
   className?: string
 }
 
-export function SkeletonCard({
-  hasHeader = true,
-  hasFooter = false,
-  lines = 3,
-  className,
-}: SkeletonCardProps) {
+/** One list row at the list's row height (56px): lead, two lines, a value. */
+export function SkeletonRow({ index = 0, lead = 'avatar', value = true, className }: SkeletonRowProps) {
   return (
-    <div
-      className={cn(
-        'rounded-2xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] overflow-hidden',
-        className
-      )}
-    >
-      {hasHeader && (
-        <div className="px-6 py-4 border-b border-[rgb(var(--border-secondary))]">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-3 w-48" />
-            </div>
-            <Skeleton className="h-9 w-24 rounded-xl" />
-          </div>
-        </div>
-      )}
-      <div className="px-6 py-4">
-        <SkeletonText lines={lines} />
-      </div>
-      {hasFooter && (
-        <div className="px-6 py-4 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))]">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-20 rounded-lg" />
-          </div>
-        </div>
-      )}
+    <div className={cn('flex min-h-14 items-center gap-3 px-4 py-2', className)}>
+      {lead === 'none' ? null : <SkeletonAvatar shape={lead === 'tile' ? 'rounded' : 'circle'} />}
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
+        <Skeleton style={{ width: `${50 + ((index * 13) % 35)}%` }} />
+        <Skeleton className="h-3" style={{ width: `${30 + ((index * 7) % 25)}%` }} />
+      </span>
+      {value ? <Skeleton className="w-16" /> : null}
     </div>
   )
 }
 
-interface SkeletonTableProps {
+interface SkeletonRowsProps extends Omit<SkeletonRowProps, 'index'> {
   rows?: number
-  columns?: number
-  hasHeader?: boolean
-  className?: string
 }
 
-export function SkeletonTable({
-  rows = 5,
-  columns = 4,
-  hasHeader = true,
-  className,
-}: SkeletonTableProps) {
+/** A list group of skeleton rows on the page's paper, separated as the real list is. */
+export function SkeletonRows({ rows = 8, className, ...row }: SkeletonRowsProps) {
   return (
     <div
+      data-surface=""
       className={cn(
-        'rounded-2xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] overflow-hidden',
-        className
+        'overflow-hidden rounded-[var(--radius-md)] bg-[rgb(var(--background-secondary))] [&>*+*]:border-t-[0.5px] [&>*+*]:border-[rgb(var(--separator))]',
+        className,
       )}
     >
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          {hasHeader && (
-            <thead className="border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))]">
-              <tr>
-                {Array.from({ length: columns }).map((_, i) => (
-                  <th key={i} className="px-6 py-3 text-left">
-                    <Skeleton className="h-4 w-20" />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-          )}
-          <tbody className="divide-y divide-[rgb(var(--border-secondary))]">
-            {Array.from({ length: rows }).map((_, rowIndex) => (
-              <tr key={rowIndex}>
-                {Array.from({ length: columns }).map((_, colIndex) => (
-                  <td key={colIndex} className="px-6 py-4">
-                    {colIndex === 0 ? (
-                      <div className="flex items-center gap-3">
-                        <SkeletonAvatar size="sm" />
-                        <div className="space-y-1.5">
-                          <Skeleton className="h-4 w-24" />
-                          <Skeleton className="h-3 w-16" />
-                        </div>
-                      </div>
-                    ) : (
-                      <Skeleton
-                        className={cn(
-                          'h-4',
-                          colIndex === columns - 1 ? 'w-16' : 'w-24'
-                        )}
-                      />
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
-interface SkeletonListItemProps {
-  hasAvatar?: boolean
-  hasAction?: boolean
-  className?: string
-}
-
-export function SkeletonListItem({
-  hasAvatar = true,
-  hasAction = false,
-  className,
-}: SkeletonListItemProps) {
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-4 px-4 py-3 border-b border-[rgb(var(--border-secondary))] last:border-0',
-        className
-      )}
-    >
-      {hasAvatar && <SkeletonAvatar size="md" />}
-      <div className="flex-1 min-w-0 space-y-1.5">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-3 w-1/2" />
-      </div>
-      {hasAction && <Skeleton className="h-8 w-8 rounded-lg" />}
-    </div>
-  )
-}
-
-interface SkeletonListProps {
-  items?: number
-  hasAvatar?: boolean
-  hasAction?: boolean
-  className?: string
-}
-
-export function SkeletonList({
-  items = 5,
-  hasAvatar = true,
-  hasAction = false,
-  className,
-}: SkeletonListProps) {
-  return (
-    <div
-      className={cn(
-        'rounded-2xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] overflow-hidden',
-        className
-      )}
-    >
-      {Array.from({ length: items }).map((_, i) => (
-        <SkeletonListItem key={i} hasAvatar={hasAvatar} hasAction={hasAction} />
+      {Array.from({ length: rows }, (_, i) => (
+        <SkeletonRow key={i} index={i} {...row} />
       ))}
     </div>
   )
 }
 
-interface SkeletonStatsCardProps {
-  className?: string
-}
-
-export function SkeletonStatsCard({ className }: SkeletonStatsCardProps) {
+/** Faint widths for a header or toolbar line: one bar per entry. */
+export function SkeletonLine({ widths, className }: { widths: string[]; className?: string }) {
   return (
-    <div
-      className={cn(
-        'p-6 rounded-2xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))]',
-        className
-      )}
-    >
-      <div className="flex items-start justify-between">
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-3 w-16" />
-        </div>
-        <Skeleton className="w-12 h-12 rounded-xl" />
-      </div>
+    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+      {widths.map((width, i) => (
+        <Skeleton key={i} className="h-8 rounded-[16px]" style={{ width }} />
+      ))}
     </div>
   )
 }
-
-interface SkeletonPageHeaderProps {
-  hasActions?: boolean
-  className?: string
-}
-
-export function SkeletonPageHeader({
-  hasActions = true,
-  className,
-}: SkeletonPageHeaderProps) {
-  return (
-    <div className={cn('flex items-center justify-between mb-6', className)}>
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-72" />
-      </div>
-      {hasActions && (
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-10 w-24 rounded-xl" />
-          <Skeleton className="h-10 w-32 rounded-xl" />
-        </div>
-      )}
-    </div>
-  )
-}
-
-interface SkeletonModuleOverviewProps {
-  statsCount?: number
-  cardsCount?: number
-  className?: string
-}
-
-export function SkeletonModuleOverview({
-  statsCount = 4,
-  cardsCount = 6,
-  className,
-}: SkeletonModuleOverviewProps) {
-  return (
-    <div className={cn('space-y-8', className)}>
-      <SkeletonPageHeader />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {Array.from({ length: statsCount }).map((_, i) => (
-          <SkeletonStatsCard key={i} />
-        ))}
-      </div>
-      <div>
-        <Skeleton className="h-5 w-32 mb-4" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: cardsCount }).map((_, i) => (
-            <SkeletonCard
-              key={i}
-              hasHeader={false}
-              hasFooter={false}
-              lines={2}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-

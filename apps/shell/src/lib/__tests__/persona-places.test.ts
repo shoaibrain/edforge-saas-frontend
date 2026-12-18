@@ -27,14 +27,14 @@ describe('LEVEL_1: each persona its places, Today first', () => {
     expect(LEVEL_1.teacher.find((p) => p.id === 'classes')?.labelKey).toBe('classes')
   })
 
-  it('accountant: Today · Payments · Invoices · Student accounts ("Accounts" in the dock)', () => {
+  it('accountant: Today · Payments · Invoices · Accounts, everywhere', () => {
     expect(hrefs('accountant')).toEqual(['/home', '/finance/payments', '/finance/invoices', '/finance/accounts'])
     expect(LEVEL_1.accountant.find((p) => p.id === 'invoices')?.count).toBe('invoicesToIssue')
     // A standing count carries no badge.
     expect(LEVEL_1.accountant.find((p) => p.id === 'accounts')?.count).toBeUndefined()
     const accounts = LEVEL_1.accountant.find((p) => p.id === 'accounts')!
     expect(accounts.labelKey).toBe('accounts')
-    expect(accounts.wideLabelKey).toBe('sidebar.student-accounts')
+    expect(accounts.wideLabelKey).toBeUndefined()
   })
 
   it('only the admin and the principal go down into a module', () => {
@@ -60,13 +60,12 @@ describe('wideNavGroups: the rail and the sidebar', () => {
     expect(wideNavGroups('admin').find((g) => g.id === 'more')?.separated).toBe(true)
   })
 
-  it('accountant: their places, "Also in Finance" (Agreements, Fee structures), then Calendar and Settings', () => {
+  it("accountant: their places with Finance's Payment plans and Fee setup under them, then Calendar and Settings", () => {
     expect(wide('accountant')).toEqual([
-      ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts']],
-      ['also-finance', ['/finance/agreements', '/finance/configuration/fee-structures']],
+      ['places', ['/home', '/finance/payments', '/finance/invoices', '/finance/accounts', '/finance/agreements', '/finance/configuration/fee-structures']],
       ['more', ['/calendar', '/settings']],
     ])
-    expect(wideNavGroups('accountant').find((g) => g.id === 'also-finance')?.label).toBe('Also in Finance')
+    expect(wideNavGroups('accountant').some((g) => g.label)).toBe(false)
   })
 
   it('names each item by its full nav key: the dock name, or the wide one where it differs', () => {
@@ -74,10 +73,10 @@ describe('wideNavGroups: the rail and the sidebar', () => {
     expect(keys).toEqual({
       home: 'phoneTabs.today',
       payments: 'phoneTabs.payments',
-      accounts: 'sidebar.student-accounts',
+      accounts: 'phoneTabs.accounts',
       invoices: 'phoneTabs.invoices',
-      agreements: 'sidebar.agreements',
-      'fee-structures': 'sidebar.fee-structures',
+      'finance:payment-plans': 'phoneTabs.paymentPlans',
+      'finance:fee-setup': 'phoneTabs.feeSetup',
       calendar: 'sidebar.calendar',
       settings: 'sidebar.settings',
     })

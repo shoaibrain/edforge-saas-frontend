@@ -10,10 +10,10 @@
  */
 import { useCallback, useMemo } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ClipboardList, Eye, Lock, PenLine } from 'lucide-react'
+import { ClipboardList, Eye, PenLine } from 'lucide-react'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
-import { Button, EmptyState, LoadingState, useIsPhone } from '@edforge/ui'
+import { Button, EmptyState, LoadingState, NoAccess, useIsPhone } from '@edforge/ui'
 import { ExamHero } from '../../components/exams/detail/ExamHero'
 import { MarksTab } from '../../components/exams/detail/MarksTab'
 import { ExamRoutine } from '../../components/exams/routine/ExamRoutine'
@@ -55,7 +55,7 @@ export function ExamDetailPage() {
   )
 
   if (!ctx.perms.view || readApiError(examQuery.error).status === 403) {
-    return <div className="p-6"><EmptyState icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={t('examModule.list.refused.title')} description={t('examModule.list.refused.body')} /></div>
+    return <NoAccess title={t('noAccess.exam')} who={t('noAccess.examWho')} />
   }
   if (examQuery.isLoading) return <LoadingState className="py-24" label={t('examModule.detail.loading')} />
   if (!exam) return <div className="p-6"><EmptyState title={t('examModule.detail.notFoundTitle')} description={t('examModule.detail.notFoundDescription')} /></div>

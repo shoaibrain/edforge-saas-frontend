@@ -63,6 +63,19 @@ describe('the next exam in the year', () => {
     expect(nextExam(terms, [], held)).toBeNull()
   })
 
+  it("matches each exam on its own term's step, not on the first step of its type", () => {
+    const unitTestOfTerm2 = [{ examName: 'Unit test 1', examType: 'unit_test' as const, startDate: '2026-12-10', termId: 't2' as string | undefined }]
+    expect(nextExam(terms, PABSON, unitTestOfTerm2)).toEqual({ termId: 't2', type: 'terminal' })
+    expect(nextExam(terms, PABSON, [{ ...unitTestOfTerm2[0]!, termId: 't1' }])).toEqual({ termId: 't1', type: 'terminal' })
+    expect(nextExam(terms, PABSON, [{ ...unitTestOfTerm2[0]!, termId: undefined }])).toEqual({ termId: 't1', type: 'terminal' })
+  })
+
+  it('returns null once the whole sequence has been held', () => {
+    const all = yearSequence(terms, PABSON).map((s, i) => ({ examName: `Exam ${i}`, examType: s.type as ExamResponseDto['examType'], startDate: `2026-${String(i + 1).padStart(2, '0')}-10`, termId: s.termId }))
+    expect(nextExam(terms, PABSON, all)).toBeNull()
+    expect(nextExam(terms, PABSON, all.slice(0, -1))).toEqual({ termId: 't3', type: 'final' })
+  })
+
   it('names a terminal exam by its term place and never repeats a name the year has', () => {
     const base = { type: 'terminal', term: terms[1], typeLabel: 'Terminal exam', ordinals: ['First', 'Second', 'Third'], joined: (a: string, b: string) => `${a}, ${b}` }
     expect(planExamName({ ...base, existing: [] })).toBe('Second terminal exam')
@@ -119,6 +132,21 @@ describe('the days', () => {
     expect(suggestFirstDay(terms[1], '2026-12-16', cal)).toBe('2026-12-20')
     expect(suggestFirstDay({ ...terms[1], examStartDate: '2027-01-03' }, '2026-12-16', cal)).toBe('2027-01-03')
     expect(suggestFirstDay(undefined, '2026-12-16', cal)).toBeUndefined()
+  })
+
+  it('never suggests a day before today', () => {
+    const wide = calendar('2026-04-14', '2027-04-13')
+    expect(suggestFirstDay(terms[0], '2026-12-16', wide)).toBeUndefined()
+    expect(suggestFirstDay({ ...terms[1], examStartDate: '2026-11-02' }, '2026-12-16', wide)! >= '2026-12-16').toBe(true)
+    expect(suggestFirstDay(terms[1], '2026-12-16', wide)! >= '2026-12-16').toBe(true)
+    expect(suggestFirstDay(terms[2], '2026-12-16', wide)).toBe('2027-01-17')
+  })
+
+  it('starts from today when today is inside the term, and keeps an exam window that has not begun', () => {
+    const wide = calendar('2026-04-14', '2027-04-13')
+    expect(suggestFirstDay(terms[1], '2026-12-16', wide, 0)).toBe('2026-12-20')
+    expect(suggestFirstDay({ ...terms[1], examStartDate: '2026-12-16' }, '2026-12-16', wide)).toBe('2026-12-16')
+    expect(suggestFirstDay({ ...terms[1], endDate: '2026-12-16' }, '2026-12-16', wide, 0)).toBe('2026-12-16')
   })
 
   it('names the closed days inside the exam', () => {

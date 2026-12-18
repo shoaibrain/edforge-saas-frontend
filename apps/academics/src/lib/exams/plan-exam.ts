@@ -37,12 +37,19 @@ export function yearSequence(terms: readonly Term[], pattern: readonly string[])
 
 /**
  * The next exam: the year's exams are matched in date order against the
- * sequence, and the first step after the last match is the suggestion.
- * Exams sharing a name (one exam split by grade) count once.
+ * sequence, each on its own type and its own term, and the first step after
+ * the last match is the suggestion. Exams sharing a name (one exam split by
+ * grade) count once. Null when the sequence has no step left.
  */
-export function nextExam(terms: readonly Term[], pattern: readonly string[], exams: readonly Pick<ExamResponseDto, 'examName' | 'examType' | 'startDate'>[]): SequenceStep | null {
+export function nextExam(
+  terms: readonly Term[],
+  pattern: readonly string[],
+  exams: readonly (Pick<ExamResponseDto, 'examName' | 'examType' | 'startDate'> & Partial<Pick<ExamResponseDto, 'termId'>>)[],
+): SequenceStep | null {
   const seq = yearSequence(terms, pattern)
   if (seq.length === 0) return null
+  const ids = new Map(terms.map((term) => [term.id, new Set([term.id, ...(term.alsoIds ?? [])])]))
+  const inTerm = (step: SequenceStep, termId: string | undefined) => !termId || !!ids.get(step.termId)?.has(termId)
   const seen = new Set<string>()
   const held = [...exams]
     .sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''))
@@ -54,7 +61,7 @@ export function nextExam(terms: readonly Term[], pattern: readonly string[], exa
     })
   let p = 0
   for (const e of held) {
-    const j = seq.findIndex((s, i) => i >= p && s.type === e.examType)
+    const j = seq.findIndex((s, i) => i >= p && s.type === e.examType && inTerm(s, e.termId))
     if (j >= 0) p = j + 1
   }
   return seq[p] ?? null
@@ -177,14 +184,17 @@ export function laySubjects(subjects: readonly string[], days: readonly string[]
 }
 
 /**
- * The first day to suggest: the term's exam window when it has one, else the
- * first open day that starts a run of school days (the day after a day off),
- * at least `lead` days ahead and inside the term.
+ * The first day to suggest, never before today: the term's exam window when
+ * it opens today or later, else the first open day that starts a run of school
+ * days (the day after a day off), at least `lead` days ahead and inside the
+ * term. A term that has already ended has no day to suggest.
  */
 export function suggestFirstDay(term: Pick<Term, 'startDate' | 'endDate' | 'examStartDate'> | undefined, today: string, calendar: ReadonlyMap<string, SchoolCalendarDay>, lead = 3): string | undefined {
-  if (!term) return undefined
-  if (term.examStartDate) return term.examStartDate.slice(0, 10)
-  const from = term.startDate > addDays(today, lead) ? term.startDate : addDays(today, lead)
+  if (!term || term.endDate.slice(0, 10) < today) return undefined
+  const window = term.examStartDate?.slice(0, 10)
+  if (window && window >= today) return window
+  const ahead = addDays(today, lead)
+  const from = term.startDate.slice(0, 10) > ahead ? term.startDate.slice(0, 10) : ahead
   const days = openDays(calendar, from, term.endDate)
   const fresh = days.find((d) => calendar.get(addDays(d, -1))?.isInstructionalDay === false)
   return fresh ?? days[0]

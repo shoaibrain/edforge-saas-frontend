@@ -3,9 +3,8 @@
  * /exams/$examId; /exams/plan redirects here. Needs exams:create. Every state
  * (no access, loading, the calendar unread) is drawn here, in one place.
  */
-import { Lock } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
-import { Button, EmptyState, ErrorState, Skeleton, useIsPhone, useTaskFrame } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, NoAccess, Skeleton, useIsPhone, useTaskFrame } from '@edforge/ui'
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
@@ -29,17 +28,17 @@ export function ExamCreatePage() {
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view && allowed)
   const exams = year.data?.items ?? []
   const suggestion = ctx.terms.length && !year.isLoading ? nextExam(ctx.terms, ctx.pattern, exams) : null
-  const term = ctx.terms.find((tm) => tm.id === suggestion?.termId) ?? ctx.terms[0]
   const offerings = useTermOfferings(ctx.schoolId, ctx.academicYearId, allowed)
   const courses = useAllSchoolCourses(ctx.schoolId, {}, allowed && !!ctx.schoolId)
-  const from = term ? (term.startDate > ctx.today || ctx.today > term.endDate ? term.startDate : ctx.today) : ''
+  const firstTerm = ctx.terms[0]
+  const from = firstTerm ? (firstTerm.startDate > ctx.today ? firstTerm.startDate : ctx.today) : ''
   const to = ctx.terms.length ? ctx.terms[ctx.terms.length - 1]!.endDate : from ? addDays(from, 90) : ''
-  const calendar = useSchoolCalendarRange(ctx.schoolId, from, to, allowed && !!from)
+  const calendar = useSchoolCalendarRange(ctx.schoolId, from, to, allowed && !!from && from <= to)
   const profile = useSchoolProfile(ctx.schoolId || null)
 
   if (!ctx.yearLoading && !ctx.year) return <TaskState title={k('title')}><div className="p-6"><NoCurrentAcademicYearEmptyState /></div></TaskState>
   if (!allowed || readApiError(year.error).status === 403) {
-    return <TaskState title={k('title')}><div className="p-6"><EmptyState icon={<Lock className="h-6 w-6" aria-hidden="true" />} title={k('refused.title')} description={k('refused.body')} /></div></TaskState>
+    return <TaskState title={k('title')}><NoAccess title={t('noAccess.planExams')} who={t('noAccess.examsWho')} /></TaskState>
   }
   if (calendar.isError || year.isError || courses.isError) {
     return (
@@ -58,7 +57,7 @@ export function ExamCreatePage() {
       </TaskState>
     )
   }
-  const loading = ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || year.isLoading || courses.isLoading || offerings.isLoading || (!!from && calendar.isLoading)
+  const loading = ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || year.isLoading || courses.isLoading || offerings.isLoading || (!!from && from <= to && calendar.isLoading)
   if (loading) {
     return (
       <TaskState title={k('title')}>

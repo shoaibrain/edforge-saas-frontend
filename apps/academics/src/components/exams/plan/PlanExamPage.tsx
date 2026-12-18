@@ -77,14 +77,14 @@ export function PlanExamPage({ ctx, yearExams, courses, offerings, calendar, sug
   const monthDay = (d: string) => formatSchoolDate(d, 'monthDay', fmt({}))
   const weekday = (d: string, style: 'long' | 'short') => new Intl.DateTimeFormat(ctx.lang === 'ne' ? 'ne-NP' : 'en-US', { weekday: style, timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
 
-  const [type, setType] = useState(suggestion?.type ?? ctx.pattern[0] ?? '')
-  const [termId, setTermId] = useState(suggestion?.termId ?? ctx.terms[0]?.id ?? '')
+  const [type, setType] = useState(suggestion?.type ?? '')
+  const [termId, setTermId] = useState(suggestion?.termId ?? '')
   const [name, setName] = useState<string | null>(null)
   const [grades, setGrades] = useState<string[] | null>(null)
   const [firstDay, setFirstDay] = useState<string | null>(null)
   const [added, setAdded] = useState(false)
   const [moves, setMoves] = useState<Record<string, string>>({})
-  const [editing, setEditing] = useState<Editing>(null)
+  const [editing, setEditing] = useState<Editing>(suggestion ? null : 'exam')
   const [preview, setPreview] = useState(false)
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -97,7 +97,7 @@ export function PlanExamPage({ ctx, yearExams, courses, offerings, calendar, sug
   const term = ctx.terms.find((tm) => tm.id === termId)
   const typeLabel = (ty: string) => t(`examModule.typeLabels.${ty}`)
   const ordinals = ['1', '2', '3', '4'].map((n) => t(`examModule.ordinals.${n}`))
-  const suggestedName = planExamName({ type, term, existing: yearExams.map((e) => e.examName), typeLabel: typeLabel(type), ordinals, joined: (ty, tm) => k('nameJoined', { type: ty, term: tm }) })
+  const suggestedName = !type ? '' : planExamName({ type, term, existing: yearExams.map((e) => e.examName), typeLabel: typeLabel(type), ordinals, joined: (ty, tm) => k('nameJoined', { type: ty, term: tm }) })
   const examName = name ?? suggestedName
   const duplicate = yearExams.some((e) => e.examName.trim().toLowerCase() === examName.trim().toLowerCase())
 
@@ -108,7 +108,7 @@ export function PlanExamPage({ ctx, yearExams, courses, offerings, calendar, sug
   const chosen = grades ?? gradeOptions
   const gl = (codes: readonly string[]) => gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel)
 
-  const first = firstDay ?? suggestFirstDay(term, ctx.today, calendar) ?? term?.startDate ?? ''
+  const first = firstDay ?? suggestFirstDay(term, ctx.today, calendar) ?? (term ? (term.startDate > ctx.today ? term.startDate : ctx.today) : '')
   const subjects = useMemo(() => subjectOrder(pool.filter((c) => c.grades.some((g) => chosen.includes(g))), chosen), [pool, chosen])
   const open = useMemo(() => (first ? openDays(calendar, first, term?.endDate) : []), [calendar, first, term?.endDate])
   const dayOf = useMemo(() => {
@@ -133,10 +133,10 @@ export function PlanExamPage({ ctx, yearExams, courses, offerings, calendar, sug
   )
   const draft = { name: examName, type, termId, grades: chosen, startDate: span.first ?? first, endDate: span.last ?? first, papers: added ? drafts : [] }
   const rules = formRules(draft, { term, pattern: ctx.pattern, hasDefaultPolicy: !ctx.policyMissing, duplicateName: duplicate })
-  const blocked = !added || unplaced.length > 0 || rules.scheduleBlocked
+  const blocked = !type || !term || !added || unplaced.length > 0 || rules.scheduleBlocked
   const reason = !added ? k('notReady') : unplaced.length ? k('unplaced', { count: unplaced.length, term: term?.name ?? '' }) : rules.firstBlocking ? t(`examModule.checks.${rules.firstBlocking.key}`, rules.firstBlocking.values) : ''
 
-  const dirty = added || name !== null || grades !== null || firstDay !== null || type !== (suggestion?.type ?? type) || termId !== (suggestion?.termId ?? termId)
+  const dirty = added || name !== null || grades !== null || firstDay !== null || type !== (suggestion?.type ?? '') || termId !== (suggestion?.termId ?? '')
   const blocker = useBlocker({ shouldBlockFn: () => dirty && !saving && !leaving.current, withResolver: true, enableBeforeUnload: () => dirty && !saving && !leaving.current })
   const back = () => navigate({ to: '/exams', search: {} as never })
   const cancel = () => (dirty ? setAskDiscard(true) : void back())
@@ -266,14 +266,15 @@ export function PlanExamPage({ ctx, yearExams, courses, offerings, calendar, sug
           id="plan-step-exam"
           n={1}
           title={k('steps.exam')}
-          done={!!examName.trim() && !!term}
+          done={!!examName.trim() && !!type && !!term}
           compact={phone}
           answer={
             <span className="inline-flex flex-wrap items-center justify-end gap-x-1">
-              <span>{k('answer.exam', { name: examName, term: term?.name ?? '' })}</span> · {change('exam')}
+              <span>{type && term ? k('answer.exam', { name: examName, term: term.name }) : ''}</span> · {change('exam')}
             </span>
           }
         >
+          {!suggestion && <p className="m-0 mb-3 text-sm text-text-secondary">{k('nothingNext')}</p>}
           {editing === 'exam' && (
             <div className="flex flex-col gap-4">
               <ChoiceRow label={k('fields.type')} value={type} options={ctx.pattern.map((p) => ({ value: p, label: typeLabel(p) }))} onChange={(v) => { setType(v); setName(null) }} />
@@ -366,7 +367,9 @@ export function PlanExamPage({ ctx, yearExams, courses, offerings, calendar, sug
           answer={added ? k('answer.papers', { count: papers.length, value: formatNumber(papers.length) }) : undefined}
         >
           {!added ? (
-            papers.length > 0 ? (
+            !type || !term ? (
+              <p className="m-0 text-sm text-text-secondary">{k('chooseExam')}</p>
+            ) : papers.length > 0 ? (
               <Button type="button" className="min-h-11 rounded-full px-5" onClick={() => setAdded(true)}>
                 {k('add', { count: papers.length, value: formatNumber(papers.length) })}
               </Button>
