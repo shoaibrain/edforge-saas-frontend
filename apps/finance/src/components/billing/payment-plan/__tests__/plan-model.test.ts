@@ -51,6 +51,10 @@ describe('familyRhythm', () => {
     expect(r.most).toBe(4200)
     expect(r.daySpan).toEqual([5, 8])
   })
+  it('is steady only with 3 of the 5 months paid', () => {
+    expect(familyRhythm(pays, today, 'bs')).toMatchObject({ paidMonths: 4, steady: true })
+    expect(familyRhythm([{ day: bsToGregorian(2083, 6, 8), amount: 7900 }], today, 'bs')).toMatchObject({ paidMonths: 1, steady: false, usual: 7900 })
+  })
   it('says nothing came in when there are no payments', () => {
     const r = familyRhythm([], today, 'bs')
     expect(r.usual).toBeNull()

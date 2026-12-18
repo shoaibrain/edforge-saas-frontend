@@ -82,6 +82,16 @@ describe('payment plan', () => {
     expect(within(rhythm).getAllByRole('listitem')).toHaveLength(5)
   })
 
+  it('with one month paid, says what came in, not "about X a month", and makes no fit claim', () => {
+    s.payments = [pay(6, 8, 7900)]
+    render(<PaymentPlanPage />)
+    const rhythm = screen.getByRole('region', { name: P.rhythm.title })
+    expect(rhythm.textContent).toContain('Payments came in 1 of the last five months, NPR 7,900 in all.')
+    expect(rhythm.textContent).not.toContain('a month')
+    expect(screen.queryByText(/fits how they have been paying/)).toBeNull()
+    expect(screen.getByText(/There are too few months of payments to compare it with\./)).toBeTruthy()
+  })
+
   it('offers 2 to 5 parts with the amount of each, four picked, and a fit line', () => {
     render(<PaymentPlanPage />)
     const four = screen.getByRole('radio', { name: /4 parts/ })

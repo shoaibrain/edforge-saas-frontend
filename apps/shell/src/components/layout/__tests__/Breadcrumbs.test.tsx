@@ -63,6 +63,17 @@ describe('Breadcrumbs', () => {
     expect(hrefs).toContain(`/finance/invoices/${INVOICE_ID}`)
   })
 
+  it("a payment plan reads the student's name, Payment plan, New", () => {
+    pathname = '/finance/accounts/stu-200/plan/new'
+    render(<Breadcrumbs />)
+    act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: 'stu-200', label: 'Asha Karki' } })))
+
+    expect(screen.getByText('Asha Karki')).toBeInTheDocument()
+    expect(screen.getByText('Payment plan')).toBeInTheDocument()
+    expect(screen.queryByText('Plan')).toBeNull()
+    expect(screen.queryByText('Stu 200')).toBeNull()
+  })
+
   it('names a module page by its segment, not the splat param (/academics/curriculum)', () => {
     pathname = '/academics/curriculum'
     render(<Breadcrumbs />)

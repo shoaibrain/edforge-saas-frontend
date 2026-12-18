@@ -37,14 +37,17 @@
       "usual": "This family has paid about {{amount}} a month.",
       "missed": "Nothing came in {{months}}.",
       "on": "on the {{day}}",
-      "nothing": "Nothing"
+      "nothing": "Nothing",
+      "few_one": "Payments came in {{count}} of the last five months, {{amount}} in all. That is too few months to say what they usually pay.",
+      "few_other": "Payments came in {{count}} of the last five months, {{amount}} in all. That is too few months to say what they usually pay."
     },
     "fit": {
       "tooMuch": "{{amount}} a part is more than they have paid in any month lately.",
       "afterTerm": "The last part lands on {{date}}, after {{term}} begins on {{start}}.",
       "fits": "{{amount}} a part fits how they have been paying, and it is all paid before {{term}} begins.",
       "fitsNoTerm": "{{amount}} a part fits how they have been paying.",
-      "noHistory": "{{amount}} a part. There are no recent payments to compare it with."
+      "noHistory": "{{amount}} a part. There are no recent payments to compare it with.",
+      "fewHistory": "{{amount}} a part. There are too few months of payments to compare it with."
     },
     "timeline": {
       "title": "When the parts fall",

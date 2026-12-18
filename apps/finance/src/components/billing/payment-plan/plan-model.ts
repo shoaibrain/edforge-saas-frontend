@@ -75,7 +75,14 @@ export interface Rhythm {
   most: number
   /** The earliest and latest day of the month they paid on, when they paid. */
   daySpan: [number, number] | null
+  /** The months something came in. */
+  paidMonths: number
+  /** Enough months paid (3 of the 5) for "about X a month" to describe them. */
+  steady: boolean
 }
+
+/** Fewer paid months than this and a month's figure says nothing of how they pay. */
+const STEADY_MONTHS = 3
 
 function dayOfMonth(iso: string, kind: CalendarKind): number {
   if (kind === 'bs') {
@@ -114,6 +121,8 @@ export function familyRhythm(payments: readonly { day: string; amount: number }[
     usual: paid.length ? Math.round(median(paid.map((pm) => pm.amount)) / 100) * 100 : null,
     most: paid.reduce((top, pm) => Math.max(top, pm.amount), 0),
     daySpan: days.length ? [Math.min(...days), Math.max(...days)] : null,
+    paidMonths: paid.length,
+    steady: paid.length >= STEADY_MONTHS,
   }
 }
 

@@ -27,7 +27,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
-import { dayLabel, monthName, type CalendarKind } from '../../../lib/finance'
+import { dayLabel, monthName, monthShort, type CalendarKind } from '../../../lib/finance'
 import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 import { adShort } from '../../../lib/finance/calendar'
 import { PART_CHOICES, datesInRange, partAmount, partDates, partsBalance, planFit, splitParts, type Rhythm } from './plan-model'
@@ -80,6 +80,10 @@ function PaymentPlan({ schoolId, studentId }: { schoolId: string; studentId: str
   const { kind, today, account, rhythm, nextTerm, activePlan } = data
   const owed = account?.balance ?? 0
   const name = account?.studentFullName || account?.studentName || ''
+  // The shell's trail names the student, not the id in the address.
+  useEffect(() => {
+    if (name) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: studentId, label: name } }))
+  }, [studentId, name])
 
   const [count, setCount] = useState<number>(4)
   const [amounts, setAmounts] = useState<string[]>([])
@@ -331,11 +335,16 @@ function Problem({ title, body, action }: { title: string; body: string; action?
 }
 
 function FamilyRhythm({ rhythm, kind, lang, money, k, figure, ordinal }: { rhythm: Rhythm; kind: CalendarKind; lang: Lang; money: (n: number) => string; k: K; figure: (n: number) => string; ordinal: (n: number) => string }) {
+  // A 390px phone gives each of the five tiles about 50px: the short month name, and the day may wrap.
+  const phone = useIsPhone()
   const missed = rhythm.months.filter((m) => m.amount === 0).map((m) => monthName(m.month, kind, lang))
+  const total = rhythm.months.reduce((sum, m) => sum + m.amount, 0)
   const lead =
     rhythm.usual === null
       ? k('rhythm.none')
-      : rhythm.daySpan && rhythm.daySpan[0] !== rhythm.daySpan[1]
+      : !rhythm.steady
+        ? k('rhythm.few', { count: rhythm.paidMonths, amount: money(total) })
+        : rhythm.daySpan && rhythm.daySpan[0] !== rhythm.daySpan[1]
         ? k('rhythm.usualSpan', { amount: money(rhythm.usual), from: ordinal(rhythm.daySpan[0]), to: ordinal(rhythm.daySpan[1]) })
         : rhythm.daySpan
           ? k('rhythm.usualDay', { amount: money(rhythm.usual), day: ordinal(rhythm.daySpan[0]) })
@@ -356,9 +365,9 @@ function FamilyRhythm({ rhythm, kind, lang, money, k, figure, ordinal }: { rhyth
               key={`${m.month.year}-${m.month.month}`}
               className={cn('flex min-w-0 flex-col gap-px rounded-lg px-1.5 py-2 sm:px-2.5', paid ? 'bg-[rgb(var(--background-tertiary))]' : 'ring-1 ring-inset ring-[rgb(var(--separator))]')}
             >
-              <span className={cn('truncate text-xs', SOFT)}>{monthName(m.month, kind, lang)}</span>
+              <span className={cn('truncate text-xs', SOFT)}>{phone ? monthShort(m.month, kind, lang) : monthName(m.month, kind, lang)}</span>
               <b className="truncate text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">{paid ? figure(m.amount) : '—'}</b>
-              <small className={cn('truncate text-xs', SOFT)}>{paid ? k('rhythm.on', { day: ordinal(days[0]!) }) : k('rhythm.nothing')}</small>
+              <small className={cn('text-xs leading-4', SOFT)}>{paid ? k('rhythm.on', { day: ordinal(days[0]!) }) : k('rhythm.nothing')}</small>
             </li>
           )
         })}
@@ -378,6 +387,8 @@ function FitLine({ fit, rhythm, term, money, day, k }: { fit: NonNullable<Return
             'text-[rgb(var(--state-success-fg))]',
             rhythm.usual === null
               ? k('fit.noHistory', { amount: money(fit.each) })
+              : !rhythm.steady
+                ? k('fit.fewHistory', { amount: money(fit.each) })
               : fit.beforeTerm && term
                 ? k('fit.fits', { amount: money(fit.each), term: term.name })
                 : k('fit.fitsNoTerm', { amount: money(fit.each) }),

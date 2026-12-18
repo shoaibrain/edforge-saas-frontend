@@ -366,6 +366,10 @@ export function Breadcrumbs() {
       items[items.length - 1] = { ...last, label: tNav(`breadcrumb.schoolPage.${segments[2]}`, { defaultValue: last.label }) }
     }
 
+    // A student's payment plan reads "{student} › Payment plan › New": the bare "plan" segment is not a page name.
+    const planCrumb = items.findIndex((c) => /^\/finance\/accounts\/[^/]+\/plan$/.test(c.path))
+    if (planCrumb >= 0) items[planCrumb] = { ...items[planCrumb], label: tNav('breadcrumb.paymentPlan'), isNonNavigable: true }
+
     if (DROP_LAST_CRUMB.some((re) => re.test(pathname)) && items.length > 1) {
       items.pop()
       items[items.length - 1] = { ...items[items.length - 1], isCurrentPage: true }
