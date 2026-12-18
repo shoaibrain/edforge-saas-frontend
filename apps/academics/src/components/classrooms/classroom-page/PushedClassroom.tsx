@@ -1,11 +1,10 @@
 /**
- * The classroom on a phone held upright (P-5 `classroom`, S11-01).
+ * The classroom on a phone (P-5 `classroom`, S11-01).
  * "‹ Classrooms" and the title show from the first frame (SH-5); the title is
  * the classroom's name with grade and class teacher under it (L-16). The body
  * is the same band as the desktop Overview tab (ClassroomBand): today, the
  * class, four figures, then the first students by roll. The dock carries
  * back, "Take attendance" while it is still to take, and "Enter marks".
- * A phone on its side keeps the grouped screen in PhoneClassroom (§6.8).
  */
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'

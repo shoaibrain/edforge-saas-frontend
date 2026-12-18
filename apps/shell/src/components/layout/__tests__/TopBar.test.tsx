@@ -76,13 +76,12 @@ vi.mock('../../../lib/phone-persona', async (importOriginal) => ({
 vi.mock('../SchoolSwitcher', () => ({ SchoolChoiceList: () => <p>school list</p> }))
 vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button>, AccountSheet: () => null }))
 vi.mock('../Breadcrumbs', () => ({ Breadcrumbs: () => <nav aria-label="Breadcrumb navigation" /> }))
-vi.mock('../TabBar', () => ({ InlineTabs: () => <nav aria-label="Main" /> }))
 
 import { TopBar } from '../TopBar'
 
 const LONG = 'Shree Annapurna Valley Secondary English Boarding School'
 
-const show = (landscape = false) => render(<TopBar kind={landscape ? 'phone-landscape' : 'phone'} showTabs chrome={null} />)
+const show = () => render(<TopBar kind="phone" chrome={null} />)
 const banner = () => screen.getByRole('banner')
 
 beforeAll(async () => {
@@ -119,7 +118,7 @@ const publishActions = (ipadAtRest?: boolean) =>
     }),
   )
 
-describe('Today upright: a root screen titled "Today" (SH-2, FS-7)', () => {
+describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
   it('the h1 is the word Today alone, in the display face, under a clear 52px bar with no buttons', () => {
     const { container } = show()
     const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Today' })
@@ -172,73 +171,19 @@ describe('Today upright: a root screen titled "Today" (SH-2, FS-7)', () => {
   })
 })
 
-describe('Today on its side: the school is the title in the 44px bar', () => {
+describe('a phone on its side gets the same top bar (kit: one phone chrome)', () => {
   beforeEach(() => setLandscapePhone())
 
-  it('shows the school as a one-line h1, named "Today, {school}"', () => {
+  it('Today is the word Today alone, in the display face, with no buttons and no tabs', () => {
     state.schools = [schoolRow('scoggins', { name: LONG })]
-    show(true)
-    const h1 = within(banner()).getByRole('heading', { level: 1, name: `Today, ${LONG}` })
-    expect(h1).toHaveClass('truncate')
-    expect(h1).toHaveTextContent(LONG)
+    show()
+    const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Today' })
+    expect(h1).toHaveClass('ef-ltitle')
+    expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 
-  it('shows the short name when the school set one, and the h1 is named by the words on screen', () => {
-    state.schools = [{ ...schoolRow('scoggins', { name: LONG }), shortName: 'Scoggins' } as School]
-    show(true)
-    expect(within(banner()).getByRole('heading', { level: 1, name: 'Today, Scoggins' })).toHaveTextContent(/^Scoggins$/)
-  })
-
-  it('with two or more schools the title opens the school sheet', () => {
-    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
-    show(true)
-    const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Today, Scoggins Middle School' })
-    fireEvent.click(within(h1).getByRole('button', { name: 'Scoggins Middle School. Choose a school' }))
-    expect(screen.getByRole('dialog', { name: 'Choose a school' })).toBeInTheDocument()
-    expect(screen.getByText('school list')).toBeInTheDocument()
-  })
-
-  it('a one-school admin’s title opens Your school', () => {
-    state.isTenantAdmin = true
-    show(true)
-    fireEvent.click(within(banner()).getByRole('button', { name: 'Scoggins Middle School. Open your school' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/schools' })
-  })
-
-  it('a one-school principal’s title is plain: nothing to choose', () => {
-    show(true)
-    expect(within(banner()).queryByRole('button', { name: /Scoggins/ })).not.toBeInTheDocument()
-  })
-})
-
-describe('Landscape title beside the inline tabs (L-05)', () => {
-  afterEach(async () => {
-    await initI18n().changeLanguage('en')
-  })
-
-  const box = (heading: HTMLElement) => heading.parentElement as HTMLElement
-
-  it('Today keeps at least 7rem for the school before the tabs, in Nepali too', async () => {
-    setLandscapePhone()
-    await initI18n().changeLanguage('ne')
-    show(true)
-    const h1 = within(banner()).getByRole('heading', { level: 1 })
-    expect(box(h1)).toHaveClass('min-w-28', 'flex-none', 'max-w-[40%]')
-    expect(box(h1)).not.toHaveClass('min-w-0')
-  })
-
-  it('a root page title keeps at least 7rem before the tabs, in Nepali too', async () => {
-    setLandscapePhone()
-    await initI18n().changeLanguage('ne')
-    state.pathname = '/finance'
-    render(<TopBar kind="phone-landscape" showTabs chrome={{ chrome: 'root', title: 'वित्त', hideTabBar: false }} />)
-    const h1 = within(banner()).getByRole('heading', { level: 1, name: 'वित्त' })
-    expect(h1).toHaveClass('truncate')
-    expect(box(h1)).toHaveClass('min-w-28', 'flex-none', 'max-w-[40%]')
-    expect(within(banner()).getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
-  })
-
-  it('in portrait the root title keeps its large wrapping style', () => {
+  it('a root page keeps its large wrapping title', () => {
     state.pathname = '/finance'
     render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Finance', hideTabBar: false }} />)
     const h1 = within(banner()).getByRole('heading', { level: 1, name: 'Finance' })
@@ -392,14 +337,13 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('on its side, the actions sit before your account', () => {
+  it('on its side, a root screen’s actions end the bar the same way, before you', () => {
     setLandscapePhone()
+    state.pathname = '/academics/students'
     publishActions()
-    render(<TopBar kind="phone-landscape" showTabs chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
-    const names = within(banner())
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names.slice(-3)).toEqual(['Select students', 'Admit a student', 'Your account'])
+    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Students', hideTabBar: false }} />)
+    const bar = container.querySelector('[data-top-bar]') as HTMLElement
+    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Select students', 'Admit a student', 'Your account, Ada Park'])
   })
 
   it('iPad: inert and hidden at rest, the head takes no room; once titled they are live, in full words', () => {
