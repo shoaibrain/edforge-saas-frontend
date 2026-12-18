@@ -24,7 +24,7 @@ import { useTranslation } from '@edforge/i18n'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { useSidebarModule, useActiveNavItem, usePathname } from '../../hooks/useSidebarModule'
 import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
-import { UserMenu } from './UserMenu'
+import { AccountAvatarButton } from './AccountSheet'
 import { TabBar } from './TabBar'
 import { TodayHeader } from './TodayHeader'
 import { COMPACT_TITLE_BOX } from './phone-title'
@@ -213,7 +213,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
           </div>
           {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
           <TrailingSlot />
-          <UserMenu variant="sheet" />
+          <AccountAvatarButton />
         </header>
       )
     }
@@ -252,7 +252,7 @@ export function PhoneHeader({ landscape, showTabs, chrome }: { landscape: boolea
         <SectionMenu />
       </div>
       {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
-      <UserMenu variant="sheet" />
+      <AccountAvatarButton />
     </header>
   )
 }

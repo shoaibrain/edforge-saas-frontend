@@ -47,7 +47,7 @@ vi.mock('../Sidebar', () => ({ Sidebar: () => null }))
 vi.mock('../Header', () => ({ Header: () => null }))
 vi.mock('../IconRail', () => ({ IconRail: () => null }))
 vi.mock('../TabBar', () => ({ TabBar: ({ layout: variant }: { layout: string }) => <nav aria-label="Main" data-layout={variant} /> }))
-vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button> }))
 
 import { AppShell } from '../AppShell'
 import { shellScroll } from '@edforge/ui'

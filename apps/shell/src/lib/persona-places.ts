@@ -67,7 +67,7 @@ const BILLING_VIEW = { action: 'view', resource: 'billing' } as const
 const BILLING_MANAGE = { action: 'manage', resource: 'billing' } as const
 const STAFF_VIEW = { action: 'view', resource: 'staff' } as const
 
-export const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home, glyph: 'today' }
+const TODAY: PlaceDef = { id: 'home', labelKey: 'today', href: '/home', icon: Home, glyph: 'today' }
 
 const ACADEMICS: PlaceDef = { id: 'academics', labelKey: 'academics', href: '/academics', icon: GraduationCap, glyph: 'academics', permission: STUDENTS_VIEW, lead: 'academics' }
 const PEOPLE: PlaceDef = { id: 'people', labelKey: 'people', href: '/people', icon: UsersRound, glyph: 'people', permission: STAFF_VIEW, lead: 'people' }

@@ -4,8 +4,6 @@ import { shortcutLabel } from "../../lib/sidebar-collapse";
 import { useTranslation } from "@edforge/i18n";
 
 import { Breadcrumbs } from "./Breadcrumbs";
-import { SchoolSwitcher } from "./SchoolSwitcher";
-import { UserMenu } from "./UserMenu";
 
 // ============================================================================
 // MAIN HEADER COMPONENT — Shell V2 Three-Zone Layout
@@ -50,29 +48,17 @@ export function Header({
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-[45] flex items-center h-[var(--shell-topbar-h)] bg-[var(--shell-page-bg)]"
+      className={`fixed top-0 right-0 z-[45] flex items-center h-[var(--shell-topbar-h)] bg-[var(--shell-page-bg)] ${rail ? "left-[var(--shell-sidebar-w-collapsed)]" : "left-[var(--shell-sidebar-w)]"}`}
       style={{ transition: "background 0.3s" }}
       aria-label={tNav("globalHeader")}
     >
-      {/* LEFT ZONE: width tracks the sidebar for visual alignment */}
-      <div
-        className={`flex items-center gap-1 flex-shrink-0 overflow-hidden pl-4 ${rail ? "w-[var(--shell-sidebar-w-collapsed)]" : "w-[var(--shell-sidebar-w)]"}`}
-      >
-        {!rail && <SchoolSwitcher />}
-      </div>
-
       {/* CENTER ZONE: wayfinding (Round 4 C-01: no greeting; Today names the day itself) — flex:1 */}
       <div className={`flex-1 flex items-center gap-2 min-w-0 ${sidebar ? "pl-2 pr-4" : "px-4"}`}>
         {/* The toggle leads the content's own bar, so the school's name keeps the sidebar's whole width. */}
         {sidebar && <SidebarToggle collapsed={sidebar.collapsed} onToggle={sidebar.onToggle} />}
-        {rail && <SchoolSwitcher compact />}
         <Breadcrumbs />
       </div>
 
-      {/* RIGHT ZONE: the avatar menu (appearance, language, your pages, sign out) */}
-      <div className="flex items-center flex-shrink-0 pr-4">
-        <UserMenu />
-      </div>
     </header>
   );
 }

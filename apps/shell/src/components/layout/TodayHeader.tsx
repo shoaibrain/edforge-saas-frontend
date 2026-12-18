@@ -16,7 +16,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import type { SchoolRecord } from '../../services/tenant.service'
 import { SchoolChoiceList } from './SchoolSwitcher'
-import { UserMenu } from './UserMenu'
+import { AccountAvatarButton } from './AccountSheet'
 import { TabBar } from './TabBar'
 import { COMPACT_TITLE_BOX } from './phone-title'
 
@@ -81,7 +81,7 @@ export function TodayHeader({ showTabs, headerLabel }: { showTabs: boolean; head
         <SchoolTitle />
       </div>
       {showTabs ? <TabBar layout="inline" /> : <span className="flex-1" />}
-      <UserMenu variant="sheet" />
+      <AccountAvatarButton />
     </header>
   )
 }

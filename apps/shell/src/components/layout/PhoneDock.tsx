@@ -39,7 +39,7 @@ import { SWITCHER_TONE, deriveDock, dockNavGroups, type DockPlace } from '../../
 import { phonePersona } from '../../lib/phone-persona'
 import { monogramOf } from '../../lib/shell-people'
 import type { NavItemGroup } from '../../config/sidebar-modules'
-import { PhoneAccountSheet } from './PhoneAccountSheet'
+import { AccountSheet } from './AccountSheet'
 
 const NO_GROUPS: NavItemGroup[] = []
 
@@ -496,7 +496,7 @@ export function PhoneDock() {
   const [accountOpen, setAccountOpen] = useState(false)
   const account = useMemo<AccountControl>(() => ({ open: accountOpen, onOpen: () => setAccountOpen(true) }), [accountOpen])
   const sheet = user ? (
-    <PhoneAccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} label={t('userMenu.label', { name: user.displayName || user.name })} />
+    <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} label={t('userMenu.label', { name: user.displayName || user.name })} />
   ) : null
 
   if (model.level === 'hidden') return sheet

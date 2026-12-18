@@ -44,7 +44,7 @@ vi.mock('../../../hooks/useSchoolChoices', () => ({
   }),
 }))
 vi.mock('../SchoolSwitcher', () => ({ SchoolChoiceList: () => <p>school list</p> }))
-vi.mock('../UserMenu', () => ({ UserMenu: () => <button type="button">Your account</button> }))
+vi.mock('../AccountSheet', () => ({ AccountAvatarButton: () => <button type="button">Your account</button> }))
 vi.mock('../TabBar', () => ({ TabBar: () => <nav aria-label="Main" /> }))
 
 import { PhoneHeader } from '../PhoneHeader'
