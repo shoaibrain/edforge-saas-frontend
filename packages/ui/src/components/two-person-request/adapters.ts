@@ -84,9 +84,24 @@ export function signedInViewer(): RequestPersonId | null {
 
 const ID_SPACES: readonly RequestIdSpace[] = ['user', 'staff', 'cognito-sub']
 
+const FORMAT_CHARACTERS = /\p{Cf}/gu
+
+/**
+ * Close to Unicode's NFKC_Casefold: NFKC, then format characters (zero-width
+ * space and joiners, BOM, bidi marks, soft hyphen) dropped, then a full case
+ * fold by upper-then-lower casing, so "ß" equals "SS" and "ς" equals "Σ".
+ * Locale-free on purpose: a Turkish dotless "ı" never equals "i".
+ */
+function normalizeRequestPersonId(id: string | undefined): string | undefined {
+  if (id === undefined) return undefined
+  const folded = id.normalize('NFKC').replace(FORMAT_CHARACTERS, '').toUpperCase().toLowerCase()
+  const normalized = folded.normalize('NFKC').replace(FORMAT_CHARACTERS, '').trim()
+  return normalized || undefined
+}
+
 function comparableId(id: string | undefined, idSpace: RequestIdSpace | undefined): { id: string; idSpace: RequestIdSpace } | undefined {
-  const trimmed = id?.trim().toLowerCase()
-  return trimmed && idSpace && ID_SPACES.includes(idSpace) ? { id: trimmed, idSpace } : undefined
+  const normalized = normalizeRequestPersonId(id)
+  return normalized && idSpace && ID_SPACES.includes(idSpace) ? { id: normalized, idSpace } : undefined
 }
 
 /**
@@ -96,7 +111,8 @@ function comparableId(id: string | undefined, idSpace: RequestIdSpace | undefine
  *
  * - The server's `viewerIsProposer: true` wins over any ids.
  * - Ids count only when both are present and declared in the same id space;
- *   they are compared trimmed and case-insensitively.
+ *   they are compared after `normalizeRequestPersonId`, and an id that is
+ *   blank once normalized counts as absent.
  * - The server's `viewerIsProposer: false` holds unless the ids say the
  *   viewer is the proposer; the two then disagree and the answer is `undefined`.
  */

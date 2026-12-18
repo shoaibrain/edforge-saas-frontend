@@ -319,6 +319,25 @@ describe('resolveViewerIsProposer', () => {
     expect(resolveViewerIsProposer(r, asUser('u-gita'))).toBe(false)
   })
 
+  it('compares ids after NFKC, dropping format characters, in any case', () => {
+    const as = (proposer: string, viewer: string) => resolveViewerIsProposer({ ...r, proposedBy: { ...kishor, id: proposer } }, asUser(viewer))
+    expect(as('u-kishor', 'u-ki\u200Bshor')).toBe(true)
+    expect(as('u-ki\u200Cs\u200Dhor', 'u-kishor')).toBe(true)
+    expect(as('u-jos\u00E9', 'u-jose\u0301')).toBe(true)
+    expect(as('ukishor', '\uFF35\uFF2B\uFF29\uFF33\uFF28\uFF2F\uFF32')).toBe(true)
+    expect(as('u-kishor', '\uFEFFu-kishor')).toBe(true)
+    expect(as('u-kishor', '\u200Fu-kishor\u200E')).toBe(true)
+    expect(as('u-kishor', 'u-ki\u00ADshor')).toBe(true)
+    expect(as('u-strau\u00DF', 'U-STRAUSS')).toBe(true)
+    expect(as('u-kishor', 'u-ki\u200Bshar')).toBe(false)
+  })
+
+  it('fails closed on an id that is only format characters', () => {
+    expect(resolveViewerIsProposer(r, asUser('\u200B\uFEFF\u200F\u00AD'))).toBeUndefined()
+    expect(resolveViewerIsProposer({ ...r, proposedBy: { ...kishor, id: '\u200B \u200D' } }, asUser('u-gita'))).toBeUndefined()
+    expect(resolveViewerIsProposer({ ...r, viewerIsProposer: false, proposedBy: { ...kishor, id: '\uFEFF' } }, asUser('\uFEFF'))).toBe(false)
+  })
+
   it('never compares ids from different spaces', () => {
     expect(resolveViewerIsProposer(r, { id: 'u-kishor', idSpace: 'staff' })).toBeUndefined()
     expect(resolveViewerIsProposer(r, { id: 'u-gita', idSpace: 'staff' })).toBeUndefined()
@@ -356,6 +375,14 @@ describe('TwoPersonRequest, what each viewer sees', () => {
     { name: 'the proposer, same id', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('u-kishor'), decides: false, withdraws: true },
     { name: 'the proposer, other case', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('U-KISHOR'), decides: false, withdraws: true },
     { name: 'the proposer, padded id', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser(' u-kishor '), decides: false, withdraws: true },
+    { name: 'the proposer, zero-width space inside', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('u-ki\u200Bshor'), decides: false, withdraws: true },
+    { name: 'the proposer, NFD against NFC', request: { ...proposed(['approve', 'decline', 'withdraw']), proposedBy: { ...kishor, id: 'u-jos\u00E9' } }, viewer: asUser('u-jose\u0301'), decides: false, withdraws: true },
+    { name: 'the proposer, full-width letters', request: { ...proposed(['approve', 'decline', 'withdraw']), proposedBy: { ...kishor, id: 'ukishor' } }, viewer: asUser('\uFF35\uFF2B\uFF29\uFF33\uFF28\uFF2F\uFF32'), decides: false, withdraws: true },
+    { name: 'the proposer, BOM first', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('\uFEFFu-kishor'), decides: false, withdraws: true },
+    { name: 'the proposer, RTL mark', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('\u200Fu-kishor'), decides: false, withdraws: true },
+    { name: 'the proposer, soft hyphen', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('u-kis\u00ADhor'), decides: false, withdraws: true },
+    { name: 'a viewer whose id is only format characters', request: proposed(['approve', 'decline', 'withdraw']), viewer: asUser('\u200B\uFEFF\u200F'), decides: false, withdraws: false },
+    { name: 'a proposer whose id is only format characters', request: { ...proposed(['approve', 'decline', 'withdraw']), proposedBy: { ...kishor, id: '\u00AD\u200D' } }, viewer: asUser('u-gita'), decides: false, withdraws: false },
     { name: 'the proposer by the server’s word', request: { ...proposed(['approve', 'decline', 'withdraw']), viewerIsProposer: true }, viewer: asUser('u-gita'), decides: false, withdraws: true },
     { name: 'a viewer in another id space', request: proposed(['approve', 'decline', 'withdraw']), viewer: { id: 's-gita', idSpace: 'staff' }, decides: false, withdraws: false },
     { name: 'a viewer with no id', request: proposed(['approve', 'decline', 'withdraw']), viewer: null, decides: false, withdraws: false },
