@@ -342,11 +342,12 @@ export function RecordSection({ title, aside, children }: { title: ReactNode; as
  */
 export function RecordList({ children }: { children: ReactNode }) {
   const phone = useBreakpoint() === 'phone'
-  return <ul className={cn('-mx-2 m-0 list-none p-0', phone && 'overflow-hidden rounded-xl bg-background-secondary')}>{children}</ul>
+  return <ul className={cn('-mx-2 my-0 list-none p-0', phone && 'overflow-hidden rounded-xl bg-background-secondary')}>{children}</ul>
 }
 
 export function RecordListItem({ face, title, sub, href, onPress }: { face?: ReactNode; title: ReactNode; sub?: ReactNode; href?: string; onPress?: () => void }) {
-  const cls = cn('flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-start no-underline transition-colors duration-150 hover:bg-background-tertiary', focusRing)
+  const phone = useBreakpoint() === 'phone'
+  const cls = cn('flex min-h-14 w-full items-center gap-3 py-1.5 text-start no-underline transition-colors duration-150 hover:bg-background-tertiary', phone ? 'px-4' : 'rounded-xl px-2', focusRing)
   const inner = (
     <>
       {face}

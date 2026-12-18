@@ -18,8 +18,8 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useTenantContext } from '@edforge/forms'
 import { appLinkClick } from '@edforge/config/school-context-channel'
-import { personPicture } from '@edforge/ui/avatar'
-import { Avatar, Button, EmptyState, GroupedList, MobileCardRow, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
+import { Button, EmptyState, GroupedList, MobileCardRow, MobilePageFrame, PickerSheet, Sheet, StatusChoice, StickySaveBar, type StatusChoiceOption } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster, useSchoolConfig, useSchoolDays, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
@@ -172,7 +172,7 @@ export function PhoneAttendance() {
               key={l.row.id}
               leading={
                 <span className="relative block">
-                  <Avatar decorative name={l.row.name || '?'} size="md" className="ring-0" src={personPicture('staff', l.row.id)} />
+                  <StaffAvatar decorative name={l.row.name || '?'} size="md" className="ring-0" staffId={l.row.id} photoUrl={l.row.staff.photoUrl} />
                   {l.status === 'absent' && !l.leave && <i aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 block h-3.5 w-3.5 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-danger-mark))]" />}
                 </span>
               }
