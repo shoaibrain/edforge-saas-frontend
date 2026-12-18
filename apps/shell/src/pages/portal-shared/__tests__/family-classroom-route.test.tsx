@@ -24,7 +24,7 @@ vi.mock('@edforge/i18n', async () => ({
   loadNamespaces: () => Promise.resolve(),
   useTranslation: () => ({ t: (k: string) => (k === 'phoneTabs.today' ? 'Today' : k), i18n: { language: 'en' } }),
 }))
-vi.mock('../../../components/layout/AccessDenied', () => ({ AccessDenied: () => <h1>Access Denied</h1> }))
+vi.mock('../../../components/layout/AccessFallback', () => ({ AccessFallback: () => <h1>Access Denied</h1> }))
 vi.mock('../../../lib/shell-context', async () => ({
   ...(await vi.importActual<object>('../../../lib/shell-context')),
   useShell: () => ({ activeSchoolYear: { id: 'year-1' }, profileLoadFailed: false, retryProfileLoad: () => undefined }),

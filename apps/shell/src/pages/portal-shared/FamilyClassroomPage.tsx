@@ -26,7 +26,7 @@ function OwnClass({ persona, studentId, schoolId, today }: { persona: 'parent' |
   const { activeSchoolYear } = useShell()
   const { data: sections, isLoading } = useStudentSections(studentId, schoolId, { academicYearId: activeSchoolYear?.id })
   if (isLoading) return <LoadingScreen />
-  if (!sections?.some((s) => s.sectionId === sectionId)) return <AccessFallback />
+  if (!sections?.some((s) => s.sectionId === sectionId)) return <AccessFallback area="academics" />
   return (
     <Suspense fallback={<LoadingScreen />}>
       <FamilyClassroom
@@ -42,7 +42,7 @@ function OwnClass({ persona, studentId, schoolId, today }: { persona: 'parent' |
 export function ParentClassroomPage() {
   const { activeChild } = useParentPortal()
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
-  if (!activeChild) return <AccessFallback />
+  if (!activeChild) return <AccessFallback area="academics" />
   return <OwnClass persona="parent" studentId={activeChild.studentId} schoolId={activeSchoolId ?? activeChild.schoolId} today="/parent-portal" />
 }
 

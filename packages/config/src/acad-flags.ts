@@ -18,7 +18,8 @@ export const ACAD_UI_FLAGS = {
   acadPrePrimaryUnjudged: 'internal',
   acadCourseArchive: 'off',
   acadSectionClosedLock: 'internal',
-  acadSectionStaffWrite: 'internal',
+  // Off until the backend confirms enforce: in warn mode a homework post from classroom staff still answers 403.
+  acadSectionStaffWrite: 'off',
   acadRederiveLetters: 'off',
   acadRollNumbers: 'internal',
   acadTestRecords: 'off',

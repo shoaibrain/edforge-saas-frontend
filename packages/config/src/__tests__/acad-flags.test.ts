@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { ACAD_UI_FLAGS, internalTenantIds, isAcadFlagOn, withFlagOverrides, type AcadFlag, type AcadFlagState } from '../acad-flags'
 
 describe('acad flag allowlist', () => {
-  it('is internal-only until the tenant list names a school (four held flags stay off)', () => {
-    const held = ['acadTestRecords', 'acadStudentMerge', 'acadRederiveLetters', 'acadCourseArchive']
+  it('is internal-only until the tenant list names a school (five held flags stay off)', () => {
+    const held = ['acadTestRecords', 'acadStudentMerge', 'acadRederiveLetters', 'acadCourseArchive', 'acadSectionStaffWrite']
     expect(Object.entries(ACAD_UI_FLAGS).filter(([k]) => !held.includes(k)).every(([, v]) => v === 'internal')).toBe(true)
     expect(held.every((k) => ACAD_UI_FLAGS[k as AcadFlag] === 'off')).toBe(true)
     expect(isAcadFlagOn('acadRollNumbers', 't-1', [])).toBe(false)
