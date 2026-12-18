@@ -320,14 +320,15 @@ export function RecordActions({ children, record }: { children?: ReactNode; reco
   )
 }
 
-/** One part of the record under a hairline: a 13px head with a quiet aside ("24 of 25 days · 2 late"). */
+/** One part of the record under a hairline: a 13px head with a quiet aside ("24 of 25 days · 2 late"), one level under the record's name. */
 export function RecordSection({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
+  const Title = useBreakpoint() === 'phone' ? 'h2' : 'h3'
   return (
     <section className="mt-4 border-t-[0.5px] border-separator pt-4.5">
-      <h3 className="m-0 mb-2.5 flex items-baseline justify-between gap-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">
+      <Title className="m-0 mb-2.5 flex items-baseline justify-between gap-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">
         {title}
         {aside && <span className="font-normal tabular-nums">{aside}</span>}
-      </h3>
+      </Title>
       {children}
     </section>
   )

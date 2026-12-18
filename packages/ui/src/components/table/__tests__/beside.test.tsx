@@ -11,7 +11,7 @@ import { initI18n } from '@edforge/i18n'
 import { getPageActions, getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import { useListSelection } from '../../data-table/list-selection'
-import { QuickLookCard, RecordPane, RecordSection, TableBeside } from '../Beside'
+import { QuickLookCard, RecordHead, RecordPane, RecordSection, TableBeside } from '../Beside'
 import { DataTable } from '../DataTable'
 import { useTableUrlState } from '../url-state'
 import { useTableView } from '../view-memory'
@@ -107,6 +107,24 @@ describe('Quick look beside the grid', () => {
     render(<WithQuickLook kind="pane" />)
     fireEvent.click(rowOf('Diya Rai'))
     expect(screen.getByRole('region', { name: 'Diya Rai’s record' })).toHaveTextContent('Sita Rai')
+  })
+
+  it('record parts sit one heading level under the name: h2 then h3 beside a list, h1 then h2 as a phone page', () => {
+    const record = () => (
+      <RecordPane label="Diya Rai’s record">
+        <RecordHead name="Diya Rai" sub="Grade 8 A" />
+        <RecordSection title="Family">Sita Rai</RecordSection>
+      </RecordPane>
+    )
+    setDesktop()
+    const { unmount } = render(record())
+    expect(screen.getByRole('heading', { level: 2, name: 'Diya Rai' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Family' })).toBeInTheDocument()
+    unmount()
+    setPhone()
+    render(record())
+    expect(screen.getByRole('heading', { level: 1, name: 'Diya Rai' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Family' })).toBeInTheDocument()
   })
 })
 
