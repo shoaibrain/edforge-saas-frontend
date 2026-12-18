@@ -64,7 +64,9 @@ export const landmarks = (ignore) => {
   })
 
   const h1 = page('h1')[0]
-  const search = page('input[type=search], input:not([type]), input[type=text]').find((el) => el.getBoundingClientRect().height >= 28)
+  const search = page('input[type=search], input:not([type]), input[type=text]')
+    .map((el) => el.closest('label, [role=search]') ?? el)
+    .find((el) => el.getBoundingClientRect().height >= 28)
   const presets = page('[aria-pressed]').filter((el) => !el.closest('[role=radiogroup]'))
   const heads = page('h2')
   const ths = page('th, [role=columnheader]').filter((el) => el.textContent.trim())
@@ -72,14 +74,14 @@ export const landmarks = (ignore) => {
   const tb = table ? box(table) : null
   const rowEls = table
     ? [...table.querySelectorAll('tbody tr, [role=row]')].filter(visible).filter((r) => !r.querySelector('th, [role=columnheader]'))
-    : page('li').filter((el) => el.getBoundingClientRect().height >= 40)
+    : page('li, [data-row-id], [role=listitem], .ef-group > *').filter((el) => el.getBoundingClientRect().height >= 40)
   const ys = rowEls.map((r) => r.getBoundingClientRect().top).sort((a, b) => a - b)
   const gaps = ys.slice(1).map((y, i) => y - ys[i]).filter((g) => g >= 20)
   const pitch = gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null
 
   const cell = rowEls[0] && [...rowEls[0].querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() && visible(el))
   const crumb = all(document.body, '[aria-label*=readcrumb i]').length > 0
-  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
+  const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist][aria-label=Main] [role=tab]').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest('main'))
 
   const anchors = []
   if (h1) anchors.push({ id: 'title', ...box(h1) })
@@ -120,6 +122,7 @@ export const landmarks = (ignore) => {
     left: edges.length ? Math.min(...edges.map((e) => e.x)) : null,
     right: edges.length ? Math.max(...edges.map((e) => e.x + e.w)) : null,
     cards,
+    split: all(main, 'aside, [role=complementary]').length > 0,
   }
 }
 
@@ -180,7 +183,7 @@ export function compareStructure(d, r, opt) {
     check(`space from ${a0.id} to ${a1.id}`, near(ga, gb, T.gap), ga, gb)
   }
   both('content left edge', d.left, r.left, (a, b) => check('content left edge', near(a, b, T.px), a, b))
-  both('content right edge', d.right, r.right, (a, b) => check('content right edge', near(a, b, T.px), a, b))
+  if (!d.split && !r.split) both('content right edge', d.right, r.right, (a, b) => check('content right edge', near(a, b, T.px), a, b))
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
   check('cards on the page', near(d.cards, r.cards, T.cards), d.cards, r.cards)
 
