@@ -311,3 +311,181 @@ export function findDisplayInRows(sf, { isDisplay, isRowOrControl }) {
   visit(sf, null)
   return out
 }
+
+function jsxChildElements(node) {
+  if (!ts.isJsxElement(node)) return []
+  const out = []
+  for (const child of node.children) {
+    if (ts.isJsxText(child) && !child.text.trim()) continue
+    if (ts.isJsxExpression(child) && !child.expression) continue
+    out.push(child)
+  }
+  return out
+}
+
+function openingOf(node) {
+  return ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null
+}
+
+/** Nearest enclosing JSX element, and whether a `.map(…)` callback lies between. */
+function parentElement(node) {
+  let mapped = false
+  for (let p = node.parent; p && !ts.isSourceFile(p); p = p.parent) {
+    if (ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && p.expression.name.text === 'map') mapped = true
+    if (ts.isJsxElement(p) && p.openingElement !== node && p.closingElement !== node) return { parent: p, mapped }
+    if (ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p)) break
+  }
+  return { parent: null, mapped }
+}
+
+/** `x === 'a' && …` guards above a node, as [subject, literal] (and `!x` / `x` as [x, false] / [x, true]). */
+function guards(node, sf) {
+  const out = []
+  for (let n = node; n && !ts.isSourceFile(n); n = n.parent) {
+    const p = n.parent
+    if (!p || !ts.isBinaryExpression(p) || p.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken || p.right !== n) continue
+    const c = p.left
+    if (ts.isBinaryExpression(c) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken].includes(c.operatorToken.kind) && (ts.isStringLiteral(c.right) || ts.isNumericLiteral(c.right))) out.push([c.left.getText(sf), c.right.text])
+    else if (ts.isPrefixUnaryExpression(c) && c.operator === ts.SyntaxKind.ExclamationToken) out.push([c.operand.getText(sf), false])
+    else out.push([c.getText(sf), true])
+  }
+  return out
+}
+
+/** True when two nodes never render together: opposite arms of one `a ? b : c`, or `x === 'a' &&` vs `x === 'b' &&`. */
+function exclusive(a, b, sf) {
+  const ga = guards(a, sf)
+  if (guards(b, sf).some(([sb, vb]) => ga.some(([sa, va]) => sa === sb && va !== vb))) return true
+  const arm = new Map()
+  for (let n = a; n && !ts.isSourceFile(n); n = n.parent) {
+    const p = n.parent
+    if (p && ts.isConditionalExpression(p) && (p.whenTrue === n || p.whenFalse === n)) arm.set(p, p.whenTrue === n)
+  }
+  for (let n = b; n && !ts.isSourceFile(n); n = n.parent) {
+    const p = n.parent
+    if (p && arm.has(p) && (p.whenTrue === n || p.whenFalse === n) && arm.get(p) !== (p.whenTrue === n)) return true
+  }
+  return false
+}
+
+const OVERLAY = /^(?:Sheet|Modal|Dialog|Drawer|ConfirmDialog|AlertDialog|Popover|BottomSheet)$/
+
+/** The view a node renders in: the nearest sheet/modal/dialog around it, else its outermost JSX. */
+function viewOf(node) {
+  let top = node
+  for (let p = node.parent; p && !ts.isSourceFile(p); p = p.parent) {
+    const opening = openingOf(p)
+    if (opening && OVERLAY.test(jsxTag(opening))) return p
+    if (ts.isJsxElement(p) || ts.isJsxSelfClosingElement(p) || ts.isJsxFragment(p)) top = p
+    if (ts.isFunctionLike(p)) break
+  }
+  return top
+}
+
+function literalAttr(opening, name) {
+  for (const prop of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(prop) || propertyName(prop.name) !== name) continue
+    if (!prop.initializer) return true
+    if (ts.isStringLiteral(prop.initializer)) return prop.initializer.text
+    const e = prop.initializer.expression
+    if (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e))) return e.text
+    return null
+  }
+  return undefined
+}
+
+/**
+ * Layout slop read from the JSX tree (P-0): stat tiles, a card inside a card, more
+ * than one filled button on one screen, and an icon in a filled tile beside a heading.
+ * `m` supplies the class predicates (matchers.mjs).
+ */
+export function findLayoutSlop(sf, m) {
+  const out = []
+  const lucide = new Set()
+  for (const st of sf.statements) {
+    if (ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier) && st.moduleSpecifier.text === 'lucide-react') {
+      const named = st.importClause?.namedBindings
+      if (named && ts.isNamedImports(named)) for (const el of named.elements) lucide.add(el.name.text)
+    }
+  }
+  const isIcon = (tag) => lucide.has(tag) || /Icon$|^Icon$|^Glyph$/.test(tag)
+  const elements = []
+  const visit = (node) => {
+    const opening = openingOf(node)
+    if (opening) elements.push({ node, opening, tag: jsxTag(opening), cls: jsxAttr(opening, 'className') })
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  const info = new Map(elements.map((e) => [e.node, e]))
+  const isCard = (e) => m.isCardElement(e.tag, e.cls)
+  const hasFigure = (node) => {
+    let found = false
+    const walkFig = (n) => {
+      const e = info.get(n)
+      if (e && m.hasFigureClass(e.cls)) found = true
+      if (!found) ts.forEachChild(n, walkFig)
+    }
+    walkFig(node)
+    return found
+  }
+
+  const tileParents = new Set()
+  const filled = new Map()
+  for (const e of elements) {
+    const line = lineOf(sf, e.opening)
+    if (m.isStatTileTag(e.tag)) out.push({ id: 'style/stat-tiles', line, detail: `<${e.tag}> — a stat-tile row; lead with one figure in a sentence` })
+
+    if (isCard(e)) {
+      for (let p = parentElement(e.node).parent; p; p = parentElement(p).parent) {
+        const pe = info.get(p)
+        if (pe && isCard(pe)) {
+          out.push({ id: 'style/boxed-card', line, detail: `<${e.tag}> card inside <${pe.tag}> card (line ${lineOf(sf, pe.opening)})` })
+          break
+        }
+      }
+      if (hasFigure(e.node)) {
+        const { parent, mapped } = parentElement(e.node)
+        const siblings = parent ? jsxChildElements(parent).filter((c) => info.get(c) && isCard(info.get(c)) && hasFigure(c)).length : 0
+        const key = parent ?? e.node
+        if ((mapped || siblings >= 2) && !tileParents.has(key)) {
+          tileParents.add(key)
+          out.push({ id: 'style/stat-tiles', line, detail: `${mapped ? 'mapped' : siblings} figure cards side by side` })
+        }
+      }
+    }
+
+    if (e.tag === 'Button') {
+      const variant = literalAttr(e.opening, 'variant')
+      if (variant === undefined || variant === 'primary' || variant === 'danger') {
+        const root = viewOf(e.node)
+        const list = filled.get(root) ?? []
+        list.push(e)
+        filled.set(root, list)
+      }
+    }
+
+    if (m.isIconTile(e.tag, e.cls)) {
+      const kids = jsxChildElements(e.node)
+      const only = kids.length === 1 ? info.get(kids[0]) : null
+      if (only && isIcon(only.tag)) {
+        const { parent } = parentElement(e.node)
+        const head = parent && jsxChildElements(parent).some((c) => {
+          if (c === e.node) return false
+          const ce = info.get(c)
+          if (!ce) return false
+          if (m.isHeadingLike(ce.tag, ce.cls)) return true
+          return jsxChildElements(c).some((g) => info.get(g) && m.isHeadingLike(info.get(g).tag, info.get(g).cls))
+        })
+        if (head) out.push({ id: 'style/icon-in-tile-head', line, detail: `<${only.tag}> in a filled tile beside a heading` })
+      }
+    }
+  }
+
+  for (const list of filled.values()) {
+    for (let i = 1; i < list.length; i++) {
+      const clash = list.slice(0, i).find((prev) => !exclusive(prev.node, list[i].node, sf))
+      if (clash) out.push({ id: 'style/second-filled-button', line: lineOf(sf, list[i].opening), detail: `second filled <Button> (first on line ${lineOf(sf, clash.opening)}); one filled action per view` })
+    }
+  }
+  return out
+}

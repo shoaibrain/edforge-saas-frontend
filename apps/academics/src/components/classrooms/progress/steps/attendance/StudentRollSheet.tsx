@@ -87,7 +87,7 @@ export function StudentRollSheet({ studentId, onClose, roll, t }: StudentRollShe
           )}
 
           <div className="flex flex-col gap-1.5 px-4">
-            <label htmlFor={`roll-note-${student.studentId}`} className="ef-hig-section-header text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+            <label htmlFor={`roll-note-${student.studentId}`} className="ef-hig-section-header font-semibold">
               {t('p5.roll.more.note')}
             </label>
             <Textarea

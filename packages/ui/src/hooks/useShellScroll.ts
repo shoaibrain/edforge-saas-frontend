@@ -119,6 +119,7 @@ class ShellScrollStore {
   private ground: { theme: string; colour: string } | null = null
   private probedAt = Number.NEGATIVE_INFINITY
   private settle: ReturnType<typeof setTimeout> | undefined
+  private barH = -1
   private probed: { band: HTMLElement | null; flat: boolean; top: number; dock: Look; bar: Look; titled: boolean; theme: string } | null = null
 
   get = (): ShellScrollState => this.state
@@ -190,6 +191,8 @@ class ShellScrollStore {
     this.unband()
     this.pane.removeAttribute('data-banded')
     this.pane.removeAttribute('data-edge-flat')
+    this.pane.style.removeProperty('--ef-bar-h')
+    this.barH = -1
     this.pane = null
     this.ticking = false
     this.ground = null
@@ -265,6 +268,11 @@ class ShellScrollStore {
 
     // Writes: one custom property on the bar and its band, and attributes.
     bar?.style.setProperty('--edge', edge)
+    const barH = Math.max(0, Math.round(bh))
+    if (barH !== this.barH) {
+      this.barH = barH
+      pane.style.setProperty('--ef-bar-h', `${barH}px`)
+    }
     if (this.band && this.band !== band) this.unband()
     this.band = band
     if (band) {

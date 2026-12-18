@@ -51,10 +51,7 @@
     "letterheadBackground": "Letterhead Background"
   },
   "emptyField": {
-    "colorPalette": "No color palette set",
-    "logo": "No logo uploaded",
-    "principalSignature": "No signature uploaded",
-    "letterheadBackground": "No letterhead uploaded"
+    "logo": "No logo uploaded"
   },
   "empty": {
     "title": "No branding configured yet",
@@ -65,10 +62,8 @@
     "description": "Branding settings are managed by Principals and Tenant Admins. Ask your administrator if you need access.",
     "action": "Back to Settings"
   },
-  "noActiveSchool": "Select a school to view its branding.",
   "error": {
     "failedToLoad": "Failed to load branding settings",
     "retry": "Try again"
-  },
-  "versionLabel": "Branding version"
+  }
 }
