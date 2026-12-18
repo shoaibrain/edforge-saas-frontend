@@ -11,7 +11,9 @@ import { List } from 'lucide-react'
 import { Table, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useInvoice } from '@edforge/finance-services'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { invoiceWord } from '../../../lib/finance-words'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDateDual } from '../../../utils/format-date'
 import type { ReceiptShareRow } from './receipt-shape'
@@ -34,7 +36,7 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
       <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
         <List className="h-4 w-4 text-[rgb(var(--text-tertiary))]" />
         <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('receiptDetail.shares.title')}</h2>
-        <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{rows.length}</span>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{rows.length}</span>
       </div>
       <Table className="w-full min-w-max">
         <thead>
@@ -76,7 +78,7 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
                     )
                   })()}
                 </td>
-                <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
+                <td className="px-4 py-3 text-right text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
                   {format(row.amount)}
                 </td>
                 <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-tertiary))]">—</td>
@@ -88,7 +90,7 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
         <tfoot>
           <tr className="bg-[rgb(var(--background-secondary))]">
             <td className="px-4 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">{t('receiptDetail.shares.total')}</td>
-            <td className="px-4 py-3 text-right font-mono text-sm font-bold tabular-nums text-[rgb(var(--state-success-fg))]">
+            <td className="px-4 py-3 text-right text-sm font-bold tabular-nums text-[rgb(var(--state-success-fg))]">
               {format(total)}
             </td>
             <td colSpan={2} />
@@ -110,6 +112,8 @@ function InvoiceShareRow({
   schoolId: string
   format: (amount: number) => string
 }) {
+  const { t } = useTranslation('payments')
+  const today = useSchoolToday()
   const { data: invoice } = useInvoice(schoolId, invoiceId)
   const studentName = row.studentName ?? invoice?.studentName
   const studentId = row.studentId ?? invoice?.studentId
@@ -119,7 +123,7 @@ function InvoiceShareRow({
         <Link
           to="/invoices/$invoiceId"
           params={{ invoiceId }}
-          className="font-mono text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+          className="text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
         >
           {invoice?.invoiceNumber ?? row.invoiceNumber ?? invoiceId}
         </Link>
@@ -134,12 +138,12 @@ function InvoiceShareRow({
           </Link>
         )}
       </td>
-      <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
+      <td className="px-4 py-3 text-right text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
         {format(row.amount)}
       </td>
       <td
         className={cn(
-          'px-4 py-3 text-right font-mono text-xs tabular-nums',
+          'px-4 py-3 text-right text-xs tabular-nums',
           invoice && invoice.amountDue > 0
             ? 'font-semibold text-[rgb(var(--state-warning-fg))]'
             : 'text-[rgb(var(--text-secondary))]',
@@ -147,7 +151,7 @@ function InvoiceShareRow({
       >
         {invoice ? format(invoice.amountDue) : '—'}
       </td>
-      <td className="px-4 py-3 text-right">{invoice && <FinanceStatusChip status={invoice.status} />}</td>
+      <td className="px-4 py-3 text-right">{invoice && <FinanceWordMark word={invoiceWord(invoice, today, t)} />}</td>
     </tr>
   )
 }

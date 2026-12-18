@@ -28,13 +28,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
   Check,
-  FileCheck2,
   Info,
-  Landmark,
   Loader2,
-  QrCode,
   ReceiptText,
-  Smartphone,
   Wallet,
 } from 'lucide-react'
 import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
@@ -63,32 +59,13 @@ import { paidDateRefusal } from '../../../lib/finance-error-messages'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
 import { isManualMethod, isWalletMethod, manualMethodsFor } from '../../../lib/finance/manual-methods'
+import { methodName } from '../../../lib/finance-words'
 
 export interface RecordPaymentDrawerProps {
   open: boolean
   onClose: () => void
   invoice: Invoice
   schoolId: string
-}
-
-const GATEWAY_ICONS: Record<ManualPaymentGateway, typeof Wallet> = {
-  cash: Wallet,
-  bank_transfer: Landmark,
-  cheque: FileCheck2,
-  esewa: Wallet,
-  khalti: Wallet,
-  fonepay: QrCode,
-  connectips: Smartphone,
-}
-
-const GATEWAY_LABEL_KEYS: Record<ManualPaymentGateway, string> = {
-  cash: 'gateway.cash',
-  bank_transfer: 'gateway.bankTransfer',
-  cheque: 'gateway.cheque',
-  esewa: 'gateway.esewa',
-  khalti: 'gateway.khalti',
-  fonepay: 'gateway.fonepay',
-  connectips: 'gateway.connectips',
 }
 
 interface RecordedResult {
@@ -445,7 +422,6 @@ export function RecordPaymentDrawer({
                   {invoice.currency}
                 </span>
               }
-              className="font-mono"
               invalid={over}
               disabled={locked}
               value={amountText}
@@ -503,7 +479,6 @@ export function RecordPaymentDrawer({
             </p>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('recordPayment.drawer.methodLabel')}>
               {gateways.map((key) => {
-                const IconComp = GATEWAY_ICONS[key]
                 const on = gateway === key
                 return (
                   <button
@@ -520,8 +495,7 @@ export function RecordPaymentDrawer({
                         : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-strong))]'
                     )}
                   >
-                    <IconComp className="h-4 w-4 flex-none" />
-                    {t(GATEWAY_LABEL_KEYS[key])}
+                    {methodName(key, t)}
                   </button>
                 )
               })}
@@ -542,7 +516,7 @@ export function RecordPaymentDrawer({
                   {wallet
                     ? t('recordPayment.drawer.walletHint')
                     : t('recordPayment.drawer.referenceHint', {
-                        method: t(GATEWAY_LABEL_KEYS[gateway]),
+                        method: methodName(gateway, t),
                       })}
                 </span>
               </div>
@@ -677,12 +651,12 @@ function SuccessPanel({
       <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full border border-[rgb(var(--state-success-border)/0.4)] bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))] motion-safe:animate-fade-in">
         <Check className="h-6 w-6" strokeWidth={2.4} />
       </div>
-      <p className="font-mono text-2xl font-semibold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">
+      <p className="figure tabular-nums text-[rgb(var(--text-primary))]">
         {format(result.amount)}
       </p>
       <p className="mt-1.5 text-sm leading-relaxed text-[rgb(var(--text-secondary))]">
         {t('recordPayment.drawer.doneVia', {
-          method: t(GATEWAY_LABEL_KEYS[result.gateway]),
+          method: methodName(result.gateway, t),
           date: formatDate(result.paidDate, settings),
         })}
         <br />
@@ -698,7 +672,7 @@ function SuccessPanel({
         </p>
       )}
       {result.receiptNumber && (
-        <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] px-3.5 py-1.5 font-mono text-xs text-[rgb(var(--text-primary))]">
+        <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] px-3.5 py-1.5 text-xs text-[rgb(var(--text-primary))]">
           <ReceiptText className="h-3.5 w-3.5" />
           {result.receiptNumber}
         </span>
