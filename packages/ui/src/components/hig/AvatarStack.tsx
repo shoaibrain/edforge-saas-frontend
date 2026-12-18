@@ -38,8 +38,8 @@ export interface AvatarStackProps {
 
 // Portrait overlap is 4px (#756 A-5); landscape keeps the pre-#756 overlap.
 const OVERLAP = {
-  sm: '-ms-2.5 phone-portrait:-ms-1',
-  md: '-ms-3 phone-portrait:-ms-1',
+  sm: '-ms-2.5 phone:-ms-1',
+  md: '-ms-3 phone:-ms-1',
 } as const
 
 const RING = {
