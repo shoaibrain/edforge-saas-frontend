@@ -7,7 +7,7 @@
  * payment yet today the counter is open.
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, fireEvent, within } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import { sheetProblems } from '@edforge/ui'
@@ -22,15 +22,20 @@ const state = vi.hoisted(() => ({
   canReverse: true,
   print: vi.fn(),
   dueToday: [] as unknown[],
+  approver: true,
+  request: vi.fn(),
+  refund: vi.fn(),
+  waiting: [] as unknown[],
+  toast: vi.fn(),
 }))
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: state.toast, info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
     ABACContext: createContext({ user: { id: 'u-me' } }),
     useFinanceFlag: () => false,
-    useIsConcessionApprover: () => true,
+    useIsConcessionApprover: () => state.approver,
     useIsSchoolAccountant: () => state.accountant,
     usePermission: (action: string) => (action === 'delete' ? state.canReverse : true),
   }
@@ -42,7 +47,9 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useSchoolPaymentHistory: () => ({ data: state.rows, isLoading: false, isError: false, refetch: vi.fn() }),
     useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useCreateRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useCreateRefund: () => ({ mutateAsync: state.refund, isPending: false }),
+    useCreateRefundRequest: () => ({ mutateAsync: state.request, isPending: false }),
+    useWaitingRefundRequests: (schoolId: string | null) => ({ data: schoolId ? state.waiting : undefined }),
     useDownloadReceiptPdf: () => ({ mutate: state.print, isPending: false, isError: false }),
     useFamilySummary: () => ({ data: { familyId: 'fam-1', familyName: 'Sharma', members: [], totals: { balance: 3200, openAmountDue: 3200 } } }),
     useInvoices: () => ({ data: { items: state.dueToday, hasMore: false }, isLoading: false }),
@@ -126,6 +133,11 @@ beforeEach(() => {
   state.accountant = true
   state.canReverse = true
   state.dueToday = []
+  state.approver = true
+  state.request.mockReset().mockResolvedValue({})
+  state.refund.mockReset().mockResolvedValue({})
+  state.waiting = []
+  state.toast.mockReset()
 })
 afterAll(() => resetViewport())
 
@@ -198,6 +210,34 @@ describe('the accountant', () => {
     const card = within(screen.getByRole('complementary'))
     expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
     expect(card.queryByRole('button', { name: 'Void receipt' })).toBeNull()
+  })
+
+  it('asks the principal for a refund when the accountant may not approve one: nothing is recorded, the request waits', async () => {
+    state.approver = false
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.queryByRole('button', { name: 'Refund' })).toBeNull()
+    expect(card.getByText(en.paymentsTable.quick.askRefundLine)).toBeTruthy()
+    fireEvent.click(card.getByRole('button', { name: en.paymentsTable.quick.askRefund }))
+    const sheet = within(await screen.findByRole('dialog'))
+    fireEvent.change(sheet.getByLabelText(/^Why/), { target: { value: 'Paid twice' } })
+    fireEvent.click(sheet.getByRole('button', { name: /Ask the principal to approve/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.refundSheet.send }))
+    await waitFor(() => expect(state.request).toHaveBeenCalledWith({ paymentId: 'p-1', invoiceId: 'inv-1', amount: 6300, reason: 'Paid twice' }))
+    expect(state.refund).not.toHaveBeenCalled()
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith(en.refundSheet.sent))
+    expect(state.toast.mock.calls.flat().join(' ')).not.toMatch(/Refund recorded/)
+  })
+
+  it('shows a refund the accountant asked for as waiting, and offers no second ask', () => {
+    state.approver = false
+    state.waiting = [{ id: 'rr-1', paymentId: 'p-1', invoiceId: 'inv-1', amount: 2000, reason: 'Paid twice', status: 'pending_approval' }]
+    state.search = { sel: 'p-1' }
+    renderPage()
+    const card = within(screen.getByRole('complementary'))
+    expect(card.getByRole('status').textContent).toBe('A refund of NPR 2,000 waits for the principal. Hand nothing back until it is approved.')
+    expect(card.queryByRole('button', { name: en.paymentsTable.quick.askRefund })).toBeNull()
   })
 
   it('reads on a phone as the student, the method and time, and the amount', () => {

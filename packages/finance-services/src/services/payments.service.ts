@@ -7,6 +7,7 @@
  */
 
 import { api, apiGet, apiPost } from '@edforge/api-client'
+import type { CreateRefundRequestDto, RefundRequest } from '@aibrains/shared-types'
 import type {
   Payment,
   InitiatePaymentRequest,
@@ -209,6 +210,26 @@ export async function createRefund(
   )
 }
 
+/** Ask for a refund (the governed workflow): another finance user approves it before money goes back. */
+export async function createRefundRequest(schoolId: string, data: CreateRefundRequestDto): Promise<RefundRequest> {
+  return apiPost<RefundRequest, CreateRefundRequestDto>(`/finance/schools/${schoolId}/refunds`, data)
+}
+
+/** The school's refund requests in one state; the server filters by state only. */
+export async function listRefundRequests(schoolId: string, status: RefundRequest['status']): Promise<RefundRequest[]> {
+  const res = await apiGet<{ items?: RefundRequest[] }>(`/finance/schools/${schoolId}/refunds`, { status, limit: 200 })
+  return Array.isArray(res?.items) ? res.items : []
+}
+
+/**
+ * POST /refunds takes no idempotency key, so a retry after a lost answer could
+ * ask twice. Before asking again, look for the same request already waiting.
+ */
+export async function findWaitingRefundRequest(schoolId: string, data: CreateRefundRequestDto): Promise<RefundRequest | null> {
+  const waiting = await listRefundRequests(schoolId, 'pending_approval')
+  return waiting.find((r) => r.paymentId === data.paymentId && r.invoiceId === data.invoiceId && r.amount === data.amount && r.reason === data.reason) ?? null
+}
+
 // ============================================================================
 // DASHBOARD
 // ============================================================================
@@ -374,6 +395,9 @@ export const paymentsService = {
   voidPayment,
   setChequeClearance,
   createRefund,
+  createRefundRequest,
+  findWaitingRefundRequest,
+  listRefundRequests,
   getDashboardSummary,
   getPaymentsSummary,
   exportInvoicesCsv,

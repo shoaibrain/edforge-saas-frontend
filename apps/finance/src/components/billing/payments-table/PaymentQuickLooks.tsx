@@ -2,14 +2,15 @@
  * A payment beside the list (F-4b). The accountant's card is the receipt:
  * when and how it came, the bills it paid, what the family owes now, Print
  * again and Share, and Refund and Void as plain danger words for a role that
- * may reverse money. The leader's card explains a reversal: the original
+ * may reverse money. A role that may only ask (Shoaib, 17 Dec) sees "Ask to
+ * refund" and, once asked, the receipt waiting for the principal. The leader's card explains a reversal: the original
  * receipt, who took it, and how the money went back.
  */
 import { FileText, Printer, Share } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, QuickLookCard, QuickLookFacts, Quiet, SideAction, cn, focusRing } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
-import { useFamilySummary } from '@edforge/finance-services'
+import { useFamilySummary, useWaitingRefundRequests } from '@edforge/finance-services'
 import { readPaymentTargets, type Payment } from '@edforge/types'
 import { hasViewableReceipt } from '../../../lib/receipt-availability'
 import { reversalOf } from './payment-rows'
@@ -38,6 +39,8 @@ function Face({ p, name }: { p: Payment; name: string }) {
 }
 
 const DANGER_WORDS = cn('inline-flex min-h-10 touch:min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-state-danger-fg hover:bg-state-danger-bg', focusRing)
+// Asking moves no money, so it reads as a plain action, not a danger word.
+const ASK_WORDS = cn('inline-flex min-h-10 touch:min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-text-primary hover:bg-background-tertiary', focusRing)
 const GRAY = cn('inline-flex min-h-10 touch:min-h-11 items-center gap-2 rounded-xl bg-background-tertiary px-4 text-sm font-semibold text-text-primary hover:brightness-[.97] active:scale-[.96]', focusRing)
 
 interface Common {
@@ -57,6 +60,7 @@ export function AccountantQuickLook({
   onOpenReceipt,
   onOpenInvoice,
   onRefund,
+  proposesRefund,
   onVoid,
 }: Common & {
   schoolId: string
@@ -67,6 +71,8 @@ export function AccountantQuickLook({
   onOpenInvoice: (invoiceId: string) => void
   /** Left out for a role that may not reverse money. */
   onRefund?: () => void
+  /** The viewer asks the principal for a refund rather than making one. */
+  proposesRefund?: boolean
   onVoid?: () => void
 }) {
   const { t } = useTranslation('payments')
@@ -76,7 +82,9 @@ export function AccountantQuickLook({
   const targets = (readPaymentTargets(p) ?? []).flatMap((x) => (x.kind === 'invoice' ? [{ invoiceId: x.invoiceId, invoiceNumber: x.invoiceNumber }] : []))
   const invoices = targets.length > 0 ? targets : p.invoiceId ? [{ invoiceId: p.invoiceId, invoiceNumber: p.invoiceNumber ?? '' }] : []
   const owes = family.data?.totals.openAmountDue
-  const refund = onRefund && canRefund(p)
+  const waiting = useWaitingRefundRequests(proposesRefund && onRefund ? schoolId : null, p.id).data ?? []
+  const waitingAmount = waiting.reduce((sum, r) => sum + r.amount, 0)
+  const refund = onRefund && canRefund(p) && waiting.length === 0
   const voidable = onVoid && canVoid(p)
   const sub = [d.cls(p), p.receiptNumber ? k('quick.receiptNo', { receipt: p.receiptNumber }) : null].filter(Boolean).join(' · ')
   return (
@@ -108,6 +116,11 @@ export function AccountantQuickLook({
           ...(p.createdByName || p.paidBy ? [{ term: k('quick.receivedBy'), value: me && p.paidBy === me ? k('quick.you') : (p.createdByName ?? '') }] : []),
         ]}
       />
+      {waiting.length > 0 && (
+        <p role="status" className="m-0 mt-4 rounded-xl bg-state-warning-bg px-3 py-2 text-sm text-text-primary">
+          {k('quick.refundWaiting', { amount: d.money(waitingAmount) })}
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap gap-2">
         {hasViewableReceipt(p) && (
           <button type="button" onClick={onPrint} className={GRAY}>
@@ -121,11 +134,16 @@ export function AccountantQuickLook({
         {(refund || voidable) && (
           <>
             <span className="basis-full" aria-hidden="true" />
-            {refund && (
-              <button type="button" onClick={onRefund} className={DANGER_WORDS}>
-                {k('quick.refund')}
-              </button>
-            )}
+            {refund &&
+              (proposesRefund ? (
+                <button type="button" onClick={onRefund} className={ASK_WORDS} aria-describedby={`ask-refund-${p.id}`}>
+                  {k('quick.askRefund')}
+                </button>
+              ) : (
+                <button type="button" onClick={onRefund} className={DANGER_WORDS}>
+                  {k('quick.refund')}
+                </button>
+              ))}
             {voidable && (
               <button type="button" onClick={onVoid} className={DANGER_WORDS}>
                 {k('quick.void')}
@@ -134,6 +152,11 @@ export function AccountantQuickLook({
           </>
         )}
       </div>
+      {refund && proposesRefund && (
+        <p id={`ask-refund-${p.id}`} className="m-0 mt-1.5 text-phone-footnote leading-4.5 text-text-secondary">
+          {k('quick.askRefundLine')}
+        </p>
+      )}
       <button type="button" onClick={onOpenReceipt} className={cn('mt-3.5 inline-flex rounded text-sm font-medium text-tint-ink hover:underline touch:min-h-11 touch:items-center', focusRing)}>
         {k('quick.open')}
       </button>

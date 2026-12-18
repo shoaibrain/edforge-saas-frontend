@@ -223,6 +223,7 @@ function Payments({ schoolId }: { schoolId: string }) {
         onOpenReceipt={() => toReceipt(open)}
         onOpenInvoice={(invoiceId) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })}
         onRefund={canReverse ? () => actions.refund(open) : undefined}
+        proposesRefund={actions.proposesRefund}
         onVoid={canReverse ? () => actions.void(open) : undefined}
       />
     ) : (

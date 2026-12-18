@@ -2,17 +2,22 @@
  * Void, refund and bulk receipt PDFs, shared by the quick look and the
  * selection bar. Void applies to completed payments only, refund to
  * completed or part-refunded ones, as before; `dialogs` renders what is open.
+ * A refund from the list goes through the same sheet as the receipt, so an
+ * accountant's refund is a request the principal approves.
  */
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { useCreateRefund, useVoidPayment } from '@edforge/finance-services'
-import type { CreateRefundDto, Payment } from '@edforge/types'
+import { useVoidPayment } from '@edforge/finance-services'
+import type { Payment } from '@edforge/types'
+import { useIsConcessionApprover } from '@edforge/abac'
 import { useCurrency } from '@edforge/types/use-currency'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { VoidReceiptAlert } from '../payments/VoidReceiptAlert'
-import { RefundPaymentDialog } from '../payments/RefundPaymentDialog'
+import { RefundSheet } from '../payments/RefundSheet'
+import { refundTargetsOf } from '../payments/refund-rules'
+import { paymentStudentLine } from '../../../lib/payment-targets'
 import { BulkReceiptPdfExportDrawer } from '../BulkReceiptPdfExportDrawer'
 
 export const canVoid = (p: Pick<Payment, 'status'>) => p.status === 'completed'
@@ -22,7 +27,8 @@ export function usePaymentActions(schoolId: string) {
   const { t, i18n } = useTranslation('payments')
   const { format, formatWhole } = useCurrency(useFinanceSettings(), { platformLanguage: i18n.language })
   const voidMutation = useVoidPayment(schoolId)
-  const refundMutation = useCreateRefund(schoolId)
+  // The principal and an admin refund; anyone else asks them (Shoaib, 17 Dec).
+  const proposesRefund = !useIsConcessionApprover(schoolId)
   const [voidTarget, setVoidTarget] = useState<Payment | null>(null)
   const [refundTarget, setRefundTarget] = useState<Payment | null>(null)
   const [pdfTarget, setPdfTarget] = useState<Payment[] | null>(null)
@@ -39,19 +45,25 @@ export function usePaymentActions(schoolId: string) {
     }
   }
 
-  const confirmRefund = async (data: CreateRefundDto) => {
-    if (!refundTarget) return
-    // A refusal is explained inside the dialog, which stays open.
-    await refundMutation.mutateAsync({ paymentId: refundTarget.id, data })
-    toast.success(t('paymentsList.refundSuccess'))
-    setRefundTarget(null)
-  }
-
   const dialogs = (
     <>
       <VoidReceiptAlert payment={voidTarget} busy={voidMutation.isPending} format={(n) => (Number.isInteger(n) ? formatWhole(n) : format(n))} onConfirm={(reason) => void confirmVoid(reason)} onCancel={() => setVoidTarget(null)} />
       {refundTarget && (
-        <RefundPaymentDialog payment={refundTarget} schoolId={schoolId} isPending={refundMutation.isPending} onConfirm={confirmRefund} onCancel={() => setRefundTarget(null)} />
+        <RefundSheet
+          payment={refundTarget}
+          schoolId={schoolId}
+          receiptNumber={refundTarget.receiptNumber ?? ''}
+          studentName={paymentStudentLine(refundTarget, t) ?? ''}
+          payer={refundTarget.payerName || paymentStudentLine(refundTarget, t) || ''}
+          targets={refundTargetsOf(refundTarget)}
+          proposes={proposesRefund}
+          money={formatWhole}
+          onDone={(message) => {
+            toast.success(message)
+            setRefundTarget(null)
+          }}
+          onClose={() => setRefundTarget(null)}
+        />
       )}
       <BulkReceiptPdfExportDrawer open={!!pdfTarget} onClose={() => setPdfTarget(null)} onComplete={() => afterBulk?.()} schoolId={schoolId} payments={pdfTarget ?? []} />
     </>
@@ -59,6 +71,7 @@ export function usePaymentActions(schoolId: string) {
 
   return {
     dialogs,
+    proposesRefund,
     void: (p: Payment) => setVoidTarget(p),
     refund: (p: Payment) => setRefundTarget(p),
     exportPdfs: (rows: Payment[], done?: () => void) => {
