@@ -16,7 +16,7 @@ test.describe('Today on a desktop', () => {
   test('Today renders without console errors', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/home')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Today', exact: true }).getByText('Attendance', { exact: true })).toBeVisible()
     // External resources (fonts/CDNs) are unreachable in sandboxed E2E
     // environments — only application errors are the gate here.
@@ -29,7 +29,7 @@ test.describe('Role-flavored home — Student', () => {
 
   test('Student lands on the student portal home', async ({ page }) => {
     await page.goto('/home')
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'My Grades' })).toBeVisible()
   })
 })
@@ -39,7 +39,7 @@ test.describe('Role-flavored home — Parent', () => {
 
   test('Parent lands on the family portal home', async ({ page }) => {
     await page.goto('/home')
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'Fee Payments' })).toBeVisible()
   })
 })

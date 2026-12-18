@@ -30,7 +30,7 @@ test.describe('Settings on phones — organization admin', () => {
     await expect(page.getByText('Applies to every school in your organization.')).toBeVisible()
     await expect(page.getByRole('main').getByRole('link', { name: 'Today' })).toBeVisible()
     await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toHaveCount(0)
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
 
