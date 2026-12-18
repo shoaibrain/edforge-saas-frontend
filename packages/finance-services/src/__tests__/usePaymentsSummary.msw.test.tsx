@@ -13,7 +13,7 @@ import { server } from '../../../../test-utils/mocks/server'
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => 'test-token' }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
-import { usePaymentsSummary, useVoidPayment, useCreateRefund, useRecordManualPayment } from '../hooks/usePayments'
+import { usePaymentsSummary, useVoidPayment, useCreateRefund, useRecordManualPayment, useSetChequeClearance } from '../hooks/usePayments'
 import { parsePaymentsSummary } from '../services/payments.service'
 
 const SUMMARY = {
@@ -73,6 +73,8 @@ describe('usePaymentsSummary (MSW)', () => {
       h.r.mutateAsync({ paymentId: 'p-1', data: { amount: 100, reason: 'x', idempotencyKey: 'k' } as never })],
     ['manual payment', (h: { m: ReturnType<typeof useRecordManualPayment> }) =>
       h.m.mutateAsync({ invoiceId: 'i-1', amount: 100, gateway: 'cash' } as never)],
+    ['bounced cheque', (h: { c: ReturnType<typeof useSetChequeClearance> }) =>
+      h.c.mutateAsync({ paymentId: 'p-1', data: { outcome: 'bounced', reason: 'Insufficient funds' } })],
   ] as const)('a %s reloads the totals', async (_name, act1) => {
     let calls = 0
     server.use(
@@ -83,6 +85,7 @@ describe('usePaymentsSummary (MSW)', () => {
       http.post('*/finance/schools/s-1/payments/p-1/void', () => HttpResponse.json({ id: 'p-1', status: 'cancelled' })),
       http.post('*/finance/schools/s-1/payments/p-1/refund', () => HttpResponse.json({ id: 'r-1' })),
       http.post('*/finance/schools/s-1/payments/manual', () => HttpResponse.json({ id: 'p-2' })),
+      http.post('*/finance/schools/s-1/payments/p-1/clearance', () => HttpResponse.json({ id: 'p-1', status: 'cancelled', clearance: 'bounced' })),
     )
     const { result } = renderHook(
       () => ({
@@ -90,6 +93,7 @@ describe('usePaymentsSummary (MSW)', () => {
         v: useVoidPayment('s-1'),
         r: useCreateRefund('s-1'),
         m: useRecordManualPayment('s-1'),
+        c: useSetChequeClearance('s-1'),
       }),
       { wrapper: wrapper() },
     )

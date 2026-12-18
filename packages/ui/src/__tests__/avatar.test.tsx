@@ -182,8 +182,31 @@ describe('<Avatar> photo first (R-63)', () => {
     expect(photo.className).toContain('duration-[var(--duration-fast)]')
     expect(photo.className).toContain('motion-reduce:transition-none')
     fireEvent.load(photo)
-    expect(container.querySelectorAll('img')).toHaveLength(1)
-    expect(container.querySelector('img')!.className).toContain('opacity-100')
+    // The generated picture stays beneath, so the fade never dips to an empty circle.
+    expect(container.querySelectorAll('img')).toHaveLength(2)
+    expect(container.querySelector('img[data-clarity-mask]')!.className).toContain('opacity-100')
+    expect(container.querySelector('img[data-clarity-mask]')!.className).toContain('absolute')
+  })
+
+  it('keeps the initials beneath a loading photo when there is no generated picture', () => {
+    const { container } = render(<Avatar name="सीता राई" photoUrl={PHOTO} />)
+    expect(container.querySelector('[data-initials="सर"]')).not.toBeNull()
+    fireEvent.load(container.querySelector('img[data-clarity-mask]')!)
+    expect(container.querySelector('[data-initials="सर"]')).not.toBeNull()
+    expect(container.firstElementChild).toHaveAttribute('data-avatar', 'photo')
+  })
+
+  it('draws 14px initials in the 40px circle, as the review does', () => {
+    const { container } = render(<Avatar name="Nisha Bhandari" />)
+    expect(container.firstElementChild).toHaveClass('w-10', 'h-10', 'text-sm')
+  })
+
+  it('masks only real photos from session replay', () => {
+    const { container } = render(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} photoUrl={PHOTO} />)
+    const masked = Array.from(container.querySelectorAll('[data-clarity-mask]'))
+    expect(masked.map((e) => e.getAttribute('src'))).toEqual([PHOTO])
+    const { container: noPhoto } = render(<Avatar name="Sita Rai" personKind="student" personId={STUDENT} />)
+    expect(noPhoto.querySelector('[data-clarity-mask]')).toBeNull()
   })
 
   it('falls from the own photo to the school photo to the generated picture to initials', () => {

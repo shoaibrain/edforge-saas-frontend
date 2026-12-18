@@ -79,7 +79,7 @@ export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNu
         ) : undefined
       }
       footer={
-        <Link to="/accounts/$studentId" params={{ studentId: note.studentId }} className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+        <Link to="/accounts/$studentId" params={{ studentId: note.studentId }} className="text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline">
           {k('quick.account')}
         </Link>
       }
@@ -111,7 +111,7 @@ export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNu
             <QuickLookLine
               key={`${a.invoiceId}-${i}`}
               label={
-                <Link to="/invoices/$invoiceId" params={{ invoiceId: a.invoiceId }} search={{}} className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+                <Link to="/invoices/$invoiceId" params={{ invoiceId: a.invoiceId }} search={{}} className="font-semibold text-[rgb(var(--tint-ink))] hover:underline">
                   {invoiceNumbers[a.invoiceId] ?? k('quick.openInvoice')}
                 </Link>
               }

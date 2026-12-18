@@ -143,7 +143,7 @@ describe('Needs you badges (S7-09)', () => {
   it("a module place carries the module's lead count, named in the link", () => {
     const side = sidebar('/home', ADMIN, { classesNotMarked: 6, examsToPublish: 2, staffCantSignIn: 0, accountsOverdue30: 3 })
     expect(badges(side)).toEqual([['academics', '6'], ['finance', '3']])
-    expect(within(side).getByRole('link', { name: 'Academics, 6 need you' })).toBeInTheDocument()
+    expect(within(side).getByRole('link', { name: 'Academics 6, need you' })).toBeInTheDocument()
   })
 
   it('an unknown count draws no badge, never a 0', () => {

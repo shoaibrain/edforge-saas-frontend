@@ -148,7 +148,9 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   // Sections (classrooms) — some consumers read `items`, the attendance
   // fixture reads `sections`; provide both to be shape-agnostic.
   await page.route('**/api/academics/sections?**', (r) => r.fulfill(json({ items: sections, sections, total: sections.length })))
-  await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students, total: students.length })))
+  // SectionRosterResponseDto: each roster row names its student in `studentName`.
+  const roster = students.map((st) => ({ ...st, studentName: (st as { studentName?: string }).studentName ?? st.fullName }))
+  await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students: roster, total: roster.length })))
   // The class list's one-read summary (SectionsSummaryResponseDto) and its grade-mismatch report:
   // every seeded classroom with its roster count, nothing marked today, no gradebook term asked.
   await page.route('**/api/academics/sections/summary**', (r) => {

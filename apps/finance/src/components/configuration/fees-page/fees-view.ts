@@ -12,11 +12,11 @@ export type FeeFlag = (typeof FEE_FLAGS)[number]
 
 /** One hue per fee group, the same on the band, the list and the price sheet. */
 export const GROUP_TONE: Record<CatalogGroup, string> = {
-  tuition: 'bg-[rgb(var(--crayon-teal))]',
-  admission: 'bg-[rgb(var(--crayon-violet))]',
-  exam: 'bg-[rgb(var(--crayon-orange))]',
-  transport: 'bg-[rgb(var(--crayon-blue))]',
-  other: 'bg-[rgb(var(--crayon-gold))]',
+  tuition: 'bg-[rgb(var(--tint))]',
+  admission: 'bg-[rgb(var(--area-academics-mark))]',
+  exam: 'bg-[rgb(var(--state-warning-mark))]',
+  transport: 'bg-[rgb(var(--area-finance-mark))]',
+  other: 'bg-[rgb(var(--state-warning-mark))]',
 }
 
 export const GROUP_ORDER: readonly CatalogGroup[] = ['tuition', 'admission', 'exam', 'transport', 'other']
