@@ -10,7 +10,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, GroupedList } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
-import { useSchoolFamilies, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { useStudentAccountsInfinite } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
 import { WhoField } from '../bill/WhoField'
 import { gradeLabelOf } from '../generate-invoice/labels'
@@ -32,7 +32,6 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.counterOpen.${key}`, o)
   const { num } = useLocalNumbers()
   const navigate = useNavigate()
-  const families = useSchoolFamilies(schoolId)
   const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active' })
   const expected = useMemo(() => expectedToday(owing.items, today), [owing.items, today])
 
@@ -61,7 +60,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
               if (picked?.kind === 'student') pay({ studentId: picked.studentId })
               else if (picked?.kind === 'family') pay({ familyId: picked.familyId })
             }}
-            families={families.data ?? []}
+            familySearch
             grades={[]}
             gradeLabel={(g) => gradeLabelOf(g, t)}
             quick={[]}

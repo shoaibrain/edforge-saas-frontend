@@ -1,6 +1,7 @@
 /**
  * WhoField: Enter adds the highlighted child or family, and nothing when
- * nothing matches. The student search waits for typing to pause (S13-14).
+ * nothing matches. The student search waits for typing to pause (S13-14);
+ * families are read by name prefix only once two characters are typed.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
@@ -8,7 +9,13 @@ import type { FamilyResponse } from '@edforge/types'
 import { WhoField, WHO_SEARCH_DEBOUNCE_MS } from '../WhoField'
 
 const searched = vi.hoisted(() => [] as string[])
+const familyReads = vi.hoisted(() => [] as [string, string][])
 vi.mock('@edforge/finance-services', () => ({
+  useFamilySearch: (schoolId: string, prefix: string) => {
+    familyReads.push([schoolId, prefix])
+    const asked = !!schoolId && prefix.length >= 2
+    return { data: asked && 'chaudhary family'.startsWith(prefix) ? families : undefined, isFetching: false }
+  },
   useSearchStudents: (_s: string, q: string) => {
     searched.push(q)
     return {
@@ -25,20 +32,23 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   searched.length = 0
+  familyReads.length = 0
 })
 
-const families = [{ id: 'f1', name: 'Chaudhary family', primaryContact: { name: 'Santosh' } }] as unknown as FamilyResponse[]
+const families = vi.hoisted(() => [{ id: 'f1', name: 'Chaudhary family', primaryContact: { name: 'Santosh' } }]) as unknown as FamilyResponse[]
 
-function setup() {
+function setup({ familySearch = true }: { familySearch?: boolean } = {}) {
   const onChange = vi.fn()
-  render(<WhoField schoolId="s" tokens={[]} onChange={onChange} families={families} grades={[]} gradeLabel={(g) => `Grade ${g}`} quick={[]} />)
+  render(<WhoField schoolId="s" tokens={[]} onChange={onChange} familySearch={familySearch} grades={[]} gradeLabel={(g) => `Grade ${g}`} quick={[]} />)
   return { onChange, box: screen.getByRole('combobox') }
 }
 
 describe('WhoField Enter', () => {
   it('adds the first match, the family before its children', () => {
+    vi.useFakeTimers()
     const { onChange, box } = setup()
     fireEvent.change(box, { target: { value: 'chaudhary' } })
+    act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
     fireEvent.keyDown(box, { key: 'Enter' })
     expect(onChange).toHaveBeenCalledWith([{ kind: 'family', familyId: 'f1', name: 'Chaudhary family' }])
   })
@@ -98,5 +108,22 @@ describe('WhoField Enter', () => {
     expect(screen.queryByRole('status')).toBeNull()
     act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
     expect(screen.getByRole('status')).toHaveTextContent('bill.who.none')
+  })
+
+  it('reads no families until two characters are typed, and none without familySearch', () => {
+    vi.useFakeTimers()
+    const { box } = setup()
+    fireEvent.change(box, { target: { value: 'c' } })
+    act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
+    expect(familyReads.filter(([s, q]) => s && q.length >= 2)).toEqual([])
+    fireEvent.change(box, { target: { value: 'ch' } })
+    act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
+    expect(familyReads.filter(([s, q]) => s && q.length >= 2).at(-1)).toEqual(['s', 'ch'])
+    cleanup()
+    familyReads.length = 0
+    const other = setup({ familySearch: false })
+    fireEvent.change(other.box, { target: { value: 'chaudhary' } })
+    act(() => void vi.advanceTimersByTime(WHO_SEARCH_DEBOUNCE_MS))
+    expect(familyReads.every(([s]) => s === '')).toBe(true)
   })
 })

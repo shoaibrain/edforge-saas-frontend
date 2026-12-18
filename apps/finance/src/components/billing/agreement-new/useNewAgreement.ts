@@ -19,6 +19,7 @@ import {
   useCurrentAcademicYear,
   useFeeStructures,
   useGradingPeriods,
+  useFamily,
   useStudentFamily,
 } from '@edforge/finance-services'
 import { AGREEMENT_MAX_TERM_DAYS, agreementDateRefusal } from '@aibrains/shared-types'
@@ -83,9 +84,10 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
   )
   const familyTokens = who.tokens.filter((tk): tk is Extract<WhoToken, { kind: 'family' }> => tk.kind === 'family')
   const anchor = members[0]?.studentId ?? null
+  const pickedFamily = useFamily(schoolId, familyTokens.length === 1 ? familyTokens[0]!.familyId : null)
   const studentFamily = useStudentFamily(schoolId, familyTokens.length === 0 ? anchor : null).data
   const family = familyTokens.length === 1
-    ? who.families.find((f) => f.id === familyTokens[0].familyId) ?? null
+    ? pickedFamily.data ?? null
     : familyTokens.length === 0 ? studentFamily?.family ?? null : null
   const siblings = familyTokens.length === 0
     ? (studentFamily?.siblings ?? []).filter((s) => !members.some((m) => m.studentId === s.studentId) && (!s.status || s.status === 'active'))

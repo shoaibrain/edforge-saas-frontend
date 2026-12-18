@@ -45,7 +45,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
   const money = (n: number) => formatWhole(n)
   const time = (iso: string | null | undefined) => (iso ? formatTime(iso, settings) : '')
   const calendar = calendarKind(settings.calendarSystem)
-  const p = useTakePayment(schoolId, search, { phone: true })
+  const p = useTakePayment(schoolId, search)
   const timeZone = useSchoolTimeZone()
   const desk = useCounterDesk(schoolId, p.today, timeZone, { enabled: !p.payer, drawer: false })
   const download = useDownloadReceiptPdf()
