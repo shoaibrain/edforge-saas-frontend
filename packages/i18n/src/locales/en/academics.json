@@ -1,4 +1,10 @@
 {
+  "routeError": {
+    "title": "This page couldn't open",
+    "body": "Something on it failed to load. Try again, or go back to Academics.",
+    "retry": "Try again",
+    "back": "Back to Academics"
+  },
   "setupGate": {
     "title": "This school isn't open yet",
     "body": "Classes, attendance and marks open once the school is ready. Finish the steps on the school's profile, then open the school.",
@@ -1061,9 +1067,11 @@
     "coursePage": {
       "backToCurriculum": "Back to curriculum",
       "backToCourse": "Back to course",
+      "readOnly": "You can see the course catalog but can't add or change courses. Ask a principal or an organization admin.",
       "createTitle": "Add course",
       "createLede": "A course is a catalog entry the school schedules into sections each year. Most fields can change later; the code can't.",
       "editTitle": "Edit {{name}}",
+      "editTitleUnnamed": "Edit course",
       "editLede": "Changes apply to future sections, timetables and report cards. Past report cards keep what was true when they were issued.",
       "loading": "Loading the course…",
       "notFound": "This course can't be found. It may have been removed.",
@@ -3475,6 +3483,7 @@
       },
       "backToClassroom": "Back to classroom",
       "editTitle": "Edit {{name}}",
+      "editTitleUnnamed": "Edit classroom",
       "editLede": "Name, size, teachers, room and timetable can change. Attendance already taken stays with the teacher and periods it was taken under.",
       "close": {
         "title": "Close classroom",
@@ -3492,6 +3501,7 @@
         "help": "This classroom takes the daily register."
       },
       "readOnlyCreate": "You can see classrooms but can't add one. Ask a principal or an organization admin to add a classroom.",
+      "readOnlyEdit": "You can see this classroom but can't change it. Ask a principal or an organization admin.",
       "guide": {
         "title": "Class {{at}} of {{of}} from Needs your attention",
         "bodyTeachers": "Choose who teaches this class, then save. The next class opens after you save.",
@@ -3955,8 +3965,16 @@
           "future": "No attendance yet: this day hasn't come.",
           "outsideYear": "No attendance that day: it isn't in this classroom's school year.",
           "notSchoolDay": "No attendance that day: it isn't a school day.",
-          "other": "Not saved: {{reason}}",
-          "notOnRoster": "Not saved: some of these students weren't in this classroom that day. Reload attendance and try again."
+          "other": "Not saved. Try again.",
+          "notOnRoster": "Not saved: some of these students weren't in this classroom that day. Reload attendance and try again.",
+          "changedSinceSent": "Not saved: these marks changed after they were first sent. Save again.",
+          "markChanged": "Not saved: someone changed this attendance after you opened it. Check it and save again.",
+          "closed": "Not saved: this classroom is closed. Reopen it to make changes.",
+          "gone": "Not saved: this classroom is no longer there.",
+          "notAllowed": "Not saved: you can't take attendance for this classroom.",
+          "busy": "Not saved: other saves for these students landed at the same time. Save again.",
+          "rulesUnavailable": "Not saved: the school's attendance rules couldn't be read. Try again in a moment.",
+          "invalid": "Not saved: some marks weren't accepted. Check them and save again."
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",

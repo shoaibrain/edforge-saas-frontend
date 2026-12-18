@@ -18,7 +18,8 @@ describe('TaskBar', () => {
     const onCancel = vi.fn()
     const onPress = vi.fn()
     render(<TaskBar title="Grade 5 A attendance" onCancel={onCancel} done={{ label: 'Save attendance', onPress }} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Grade 5 A attendance' })).toBeInTheDocument()
+    // The bar's title is the system face, semibold, not the display face (T-1: Anek is for large titles).
+    expect(screen.getByRole('heading', { level: 1, name: 'Grade 5 A attendance' })).toHaveClass('font-sans', 'font-semibold')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: 'Save attendance' }))
