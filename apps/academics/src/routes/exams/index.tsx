@@ -8,5 +8,3 @@ import { ExamsPage } from './ExamsPage'
 export function ExamsModule() {
   return useIsPhone() ? <PhoneExams /> : <ExamsPage />
 }
-
-export default ExamsModule

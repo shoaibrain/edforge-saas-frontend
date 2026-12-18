@@ -52,14 +52,6 @@ export function useSchoolProfile(schoolId: string | null, enabled = true) {
   })
 }
 
-/**
- * Convenience hook that returns just the grade range from the school profile.
- */
-export function useSchoolGradeRange(schoolId: string | null) {
-  const { data: profile, isLoading } = useSchoolProfile(schoolId)
-  return { gradeRange: profile?.gradeRange ?? null, isLoading }
-}
-
 // ============================================================================
 // ACADEMIC YEARS
 // ============================================================================

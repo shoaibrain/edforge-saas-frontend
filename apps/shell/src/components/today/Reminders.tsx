@@ -13,9 +13,9 @@ import { useSettings } from '../../lib/shell-context'
 
 export type ReminderItem = Pick<MessageInboxItemDto, 'sendId' | 'subject' | 'body' | 'sentAt' | 'reminder'>
 
-export const remindersKey = (schoolId: string) => ['home', 'my-reminders', schoolId] as const
+const remindersKey = (schoolId: string) => ['home', 'my-reminders', schoolId] as const
 
-export async function getMyReminders(schoolId: string, signal?: AbortSignal): Promise<ReminderItem[]> {
+async function getMyReminders(schoolId: string, signal?: AbortSignal): Promise<ReminderItem[]> {
   const res = await apiGet<{ items?: ReminderItem[] }>('/messages/inbox', { schoolId, kind: 'reminder' }, signal ? { signal } : undefined)
   return (res.items ?? []).filter((i) => i.reminder)
 }

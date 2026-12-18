@@ -12,6 +12,16 @@ import type { NavItemGroup } from '../config/sidebar-modules'
 import { LEVEL_1 } from './persona-places'
 
 export type PhonePersona = 'teacher' | 'principal' | 'admin' | 'accountant' | 'vp' | 'staff'
+/** Students and parents: their own places in the same dock (ds ROOT.parent). */
+export type PortalPersona = 'parent' | 'student'
+
+/** The portal persona for a student's or a parent's role at the school; null for staff and no school. */
+export function portalPersona(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | null, schoolId: string | null): PortalPersona | null {
+  if (!user || user.globalRole === 'TenantAdmin' || !schoolId) return null
+  const role = user.assignments[schoolId]
+  return role === 'Parent' ? 'parent' : role === 'Student' ? 'student' : null
+}
+
 export type BasePersona = 'teacher' | 'principal' | 'admin' | 'accountant'
 
 /** Until the vice principal and support staff have their own Today pages, they read the principal's. */

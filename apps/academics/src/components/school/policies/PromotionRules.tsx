@@ -38,7 +38,7 @@ function archetypeDefaults(archetype: string | null): Defaults {
 }
 
 /** A refused rule write in plain words. */
-export function promotionRuleRefusal(err: unknown, t: Translate): { text: string; reload: boolean } {
+function promotionRuleRefusal(err: unknown, t: Translate): { text: string; reload: boolean } {
   const { status } = readApiError(err)
   if (status === 403) return { text: t('school.promotionRules.refusal.role'), reload: false }
   if (status === 409) return { text: t('school.promotionRules.refusal.changed'), reload: true }
@@ -135,7 +135,7 @@ function RuleRow({ grade, rule, defaults, t, canEdit, canRemove, onEdit, onRemov
       <span className="min-w-24 font-semibold text-[rgb(var(--text-primary))]">{name}</span>
       <span className="text-sm text-[rgb(var(--text-secondary))]">{t('school.promotionRules.passMark', { value: pass })}</span>
       <span className="text-sm text-[rgb(var(--text-secondary))]">{t('school.promotionRules.attendance', { value: attendance })}</span>
-      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', isDefault ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' : 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]')}>
+      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', isDefault ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' : 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]')}>
         {isDefault ? t('school.promotionRules.default') : t('school.promotionRules.custom')}
       </span>
       <span className="ml-auto flex gap-2">

@@ -40,12 +40,12 @@ export function gradeSpan(codes: readonly string[], nameOf: (code: string) => st
 export const columnName = (c: DayColumn, k: Text['k']) =>
   c.fallback ? (c.name?.trim() ? k('fallbackNamed', { name: c.name.trim() }) : k('fallbackLabel')) : c.name?.trim() || k('source.class_periods')
 
-export function columnGrades(c: DayColumn, columns: readonly DayColumn[], nameOf: (code: string) => string, k: Text['k'], form: 'gradeSpan' | 'gradeRange' = 'gradeSpan') {
+function columnGrades(c: DayColumn, columns: readonly DayColumn[], nameOf: (code: string) => string, k: Text['k'], form: 'gradeSpan' | 'gradeRange' = 'gradeSpan') {
   if (c.gradeLevels) return gradeSpan(c.gradeLevels, nameOf, k, form)
   return columns.some((o) => o.gradeLevels) ? k('everyOtherGrade') : k('wholeSchool')
 }
 
-export const TONE: Record<BellTone, { icon: LucideIcon; chip: string; ink: string }> = {
+const TONE: Record<BellTone, { icon: LucideIcon; chip: string; ink: string }> = {
   morning: { icon: Sunrise, chip: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', ink: 'text-[rgb(var(--crayon-gold-ink))]' },
   day: { icon: Sun, chip: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', ink: 'text-[rgb(var(--crayon-blue-ink))]' },
   academics: { icon: Clock, chip: 'bg-[rgb(var(--area-academics-soft))] text-[rgb(var(--area-academics-ink))]', ink: 'text-[rgb(var(--area-academics-ink))]' },

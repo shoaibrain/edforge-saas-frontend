@@ -13,17 +13,16 @@ export function catalogFor(permissions: readonly PermissionDefinition[], archety
   return permissions.filter((p) => !ARCHETYPE_ONLY[p.resource] || ARCHETYPE_ONLY[p.resource] === archetype)
 }
 
-export function grants(patterns: readonly string[], resource: string, action: string): boolean {
+function grants(patterns: readonly string[], resource: string, action: string): boolean {
   return patterns.some((pattern) => patternGrants(pattern, `${resource}:${action}`))
 }
 
 /** The catalog grouped by category, in the order the server lists them. */
-export function byCategory(permissions: readonly PermissionDefinition[]): { category: string; resources: PermissionDefinition[] }[] {
+function byCategory(permissions: readonly PermissionDefinition[]): { category: string; resources: PermissionDefinition[] }[] {
   const groups = new Map<string, PermissionDefinition[]>()
   for (const p of permissions) groups.set(p.category, [...(groups.get(p.category) ?? []), p])
   return [...groups].map(([category, resources]) => ({ category, resources }))
 }
-
 
 export const humanize = (key: string): string => {
   const words = key.replace(/[-_:]/g, ' ')
@@ -35,7 +34,7 @@ export const humanize = (key: string): string => {
 // ============================================================================
 
 /** The order the school roles are offered in; a role the server adds goes last. */
-export const ROLE_ORDER = ['Principal', 'VicePrincipal', 'Teacher', 'Accountant', 'Counselor', 'Nurse', 'Staff', 'Student', 'Parent'] as const
+const ROLE_ORDER = ['Principal', 'VicePrincipal', 'Teacher', 'Accountant', 'Counselor', 'Nurse', 'Staff', 'Student', 'Parent'] as const
 
 export function sortRoles<T extends { role: string }>(roles: readonly T[]): T[] {
   const rank = (role: string) => {

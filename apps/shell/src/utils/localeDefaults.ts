@@ -56,25 +56,6 @@ export function deriveSchoolDays(weekendDays: DayOfWeek[]): DayOfWeek[] {
 }
 
 /**
- * Convert DayOfWeek string to numeric day index (0=Sunday, 6=Saturday).
- */
-export function dayToIndex(day: DayOfWeek): number {
-  const map: Record<DayOfWeek, number> = {
-    sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
-    thursday: 4, friday: 5, saturday: 6,
-  }
-  return map[day]
-}
-
-/**
- * Convert numeric day index to DayOfWeek string.
- */
-export function indexToDay(index: number): DayOfWeek {
-  const days: DayOfWeek[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-  return days[index % 7]
-}
-
-/**
  * Check if the tenant is configured for Nepal locale.
  */
 export function isNepalLocale(regional: RegionalSettings | null | undefined): boolean {

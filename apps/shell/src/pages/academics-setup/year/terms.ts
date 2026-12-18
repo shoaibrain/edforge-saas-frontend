@@ -16,7 +16,7 @@ import { calendarKeys } from '@/hooks/useCalendar'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
 import type { PlanTerm, PlanYear } from './plan'
 
-export const gradingPeriodsKey = (schoolId: string, yearId: string) => ['grading-periods', schoolId, yearId] as const
+const gradingPeriodsKey = (schoolId: string, yearId: string) => ['grading-periods', schoolId, yearId] as const
 
 export interface TermDraft {
   name: string
@@ -66,7 +66,7 @@ function termTypeFor(terms: readonly PlanTerm[]): TermType {
 }
 
 /** POST body for a new term: after the last term's sequence. */
-export function createTermBody(draft: TermDraft, terms: readonly PlanTerm[]): CreateGradingPeriodDto {
+function createTermBody(draft: TermDraft, terms: readonly PlanTerm[]): CreateGradingPeriodDto {
   const sequence = terms.reduce((max, t, i) => Math.max(max, t.sequence ?? i + 1), 0) + 1
   return {
     name: draft.name.trim(),
@@ -79,7 +79,7 @@ export function createTermBody(draft: TermDraft, terms: readonly PlanTerm[]): Cr
 }
 
 /** PUT body for an edit: only what changed; a cleared exam week is sent as null. */
-export function updateTermBody(draft: TermDraft, term: PlanTerm): UpdateGradingPeriodDto {
+function updateTermBody(draft: TermDraft, term: PlanTerm): UpdateGradingPeriodDto {
   const body: UpdateGradingPeriodDto = {}
   if (draft.name.trim() !== term.name) body.name = draft.name.trim()
   if (draft.start !== term.start) body.startDate = draft.start

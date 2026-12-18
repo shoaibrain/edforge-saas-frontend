@@ -1,27 +1,25 @@
 import type { AttentionItem, AttentionSection } from '@/services/setup-attention.service'
 import type { SetupStepId } from '@/components/scheduling/setup-steps'
 
-export const SETUP_HREF = '/academics/setup'
-export const SCHOOL_DAY_HREF = '/academics/setup/day'
-export const SCHOOL_YEAR_HREF = '/academics/setup/year'
+const SCHOOL_DAY_HREF = '/academics/setup/day'
 /** The year planner with a new holiday open. */
-export const ADD_HOLIDAY_HREF = '/academics/setup/year?panel=holidays&select=holiday:new'
+const ADD_HOLIDAY_HREF = '/academics/setup/year?panel=holidays&select=holiday:new'
 /** Where the school's PAN and VAT (printed on receipts) are set: the profile opens the receipt details with PAN focused. */
-export const SCHOOL_PROFILE_HREF = '/settings/school?edit=tax'
+const SCHOOL_PROFILE_HREF = '/settings/school?edit=tax'
 /** Where the school's grading policies and pass mark are set. */
-export const GRADING_POLICIES_HREF = '/academics/classrooms?tab=policies'
-export const examHref = (examId: string) => `/academics/exams/${examId}`
+const GRADING_POLICIES_HREF = '/academics/classrooms?tab=policies'
+const examHref = (examId: string) => `/academics/exams/${examId}`
 
 /** Where a classroom's teacher, staff and weekly periods are changed. */
-export const classroomEditHref = (sectionId: string) => `/academics/classrooms/${sectionId}/edit`
+const classroomEditHref = (sectionId: string) => `/academics/classrooms/${sectionId}/edit`
 /**
  * A walk through several classrooms' edit pages: it opens the first with the
  * step to change in view, and after each save the next one (#1068).
  */
-export const guidedEditHref = (sectionIds: readonly string[], focus: 'teachers' | 'week') =>
+const guidedEditHref = (sectionIds: readonly string[], focus: 'teachers' | 'week') =>
   `${classroomEditHref(sectionIds[0]!)}?focus=${focus}${sectionIds.length > 1 ? `&queue=${sectionIds.join(',')}` : ''}`
 /** Where students are added to a classroom. */
-export const classroomAddStudentsHref = (sectionId: string) => `/academics/classrooms/${sectionId}?tab=people&mode=add`
+const classroomAddStudentsHref = (sectionId: string) => `/academics/classrooms/${sectionId}?tab=people&mode=add`
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 

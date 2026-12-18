@@ -6,16 +6,18 @@
 
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Ban, Check, FileText, Plus, AlertTriangle, CalendarClock } from 'lucide-react'
-import { Avatar, cn, lateSeverity } from '@edforge/ui'
+import { Avatar, cn } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
-import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion } from '@edforge/types'
+import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion, InvoiceStatus } from '@edforge/types'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatDate, formatDateTime } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
-import { FinanceStatusChip } from '../../shared'
+import { FinanceWordMark } from '../../shared'
+import { invoiceWord, planWord } from '../../../lib/finance-words'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { feeTypeLabel } from '../../shared/fee-types'
 import {
   activationOf,
@@ -24,7 +26,6 @@ import {
   daysInclusive,
   historyItems,
   renewSearch,
-  invoiceDaysLate,
   type AgreementTotals,
 } from './agreement-figures'
 
@@ -41,7 +42,6 @@ const cardTitle = 'text-sm font-semibold text-[rgb(var(--text-primary))]'
 const muted = 'text-[rgb(var(--text-tertiary))]'
 const countChip = 'rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium tabular-nums text-[rgb(var(--text-secondary))]'
 const chip = 'inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium'
-const chipLate = (days: number) => `${chip} ${lateSeverity(days) === 'danger' ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}`
 const chipWarn = `${chip} bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]`
 const linkAccent = 'inline-flex items-center gap-0.5 font-semibold text-[rgb(var(--state-success-fg))] hover:underline'
 
@@ -80,7 +80,7 @@ export function StudentIdentity({
   if (!student?.resolved || !student.name) {
     return (
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-sm font-bold text-[rgb(var(--text-tertiary))]" aria-hidden="true">?</span>
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-sm font-bold text-[rgb(var(--text-secondary))]" aria-hidden="true">?</span>
         <div className="min-w-0">
           <span className="text-sm font-semibold italic text-[rgb(var(--text-secondary))]">{t('agreement.detail.unknownStudent')}</span>
           <div className="text-xs"><UuidBadge value={studentId} /></div>
@@ -97,7 +97,7 @@ export function StudentIdentity({
             {student.name}
           </Link>
           {student.gradeLevel && (
-            <span className="inline-grid h-5 place-items-center rounded-md bg-[rgb(var(--accent-academics)/0.12)] px-2 text-xs font-semibold text-[rgb(var(--accent-academics-text))]">
+            <span className="inline-grid h-5 place-items-center rounded-md bg-[rgb(var(--area-academics-mark)/0.12)] px-2 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">
               {t('studentAccount.page.grade', { grade: student.gradeLevel })}
             </span>
           )}
@@ -192,12 +192,12 @@ function InvoiceRow({
 }) {
   const { t } = useTranslation('payments')
   const other = typeof inv.agreementShare === 'number' ? Math.round((inv.amount - inv.agreementShare) * 100) / 100 : 0
-  const daysLate = invoiceDaysLate(inv)
+  const today = useSchoolToday()
   const settled = inv.status === 'cancelled' || inv.status === 'written_off' || inv.status === 'draft'
   return (
     <tr className="border-t border-[rgb(var(--border-primary))]">
       <td className={td}>
-        <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.invoiceId }} className="font-mono font-semibold text-[rgb(var(--state-success-fg))] hover:underline">
+        <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.invoiceId }} className="font-semibold text-[rgb(var(--state-success-fg))] hover:underline">
           {inv.invoiceNumber || inv.invoiceId}
         </Link>
       </td>
@@ -213,10 +213,7 @@ function InvoiceRow({
       <td className={td}><DateCell date={inv.issuedDate} settings={settings} /></td>
       <td className={td}><DateCell date={inv.dueDate} settings={settings} /></td>
       <td className={td}>
-        <div className="flex flex-col items-start gap-1">
-          <FinanceStatusChip status={inv.status} />
-          {daysLate > 0 && <span className={chipLate(daysLate)}>{t('studentAccount.owed.late', { count: daysLate })}</span>}
-        </div>
+        <FinanceWordMark word={invoiceWord({ ...inv, status: inv.status as InvoiceStatus }, today, t)} />
       </td>
       <td className={cn(td, 'text-right font-semibold tabular-nums')}>
         {typeof inv.agreementShare === 'number' ? format(inv.agreementShare) : <span className={muted}>—</span>}
@@ -288,7 +285,7 @@ export function AgreementHistoryCard({ detail, settings }: { detail: AgreementDe
               sub = item.invoices.map((inv, j) => (
                 <span key={inv.invoiceId}>
                   {j > 0 && ' · '}
-                  <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.invoiceId }} className="font-mono text-[rgb(var(--state-success-fg))] hover:underline">
+                  <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.invoiceId }} className="text-[rgb(var(--state-success-fg))] hover:underline">
                     {inv.invoiceNumber || inv.invoiceId}
                   </Link>
                   {inv.studentId && names.get(inv.studentId) && ` ${t('agreement.page.history.to', { name: names.get(inv.studentId) })}`}
@@ -443,7 +440,7 @@ export function AgreementTermsCard({
                     {t('agreement.termsVersion', { version: v.termsVersion ?? v.version })}
                   </Link>
                 )}
-                <FinanceStatusChip status={v.status} />
+                <FinanceWordMark word={planWord(v.status, t)} />
               </li>
             ))}
           </ul>

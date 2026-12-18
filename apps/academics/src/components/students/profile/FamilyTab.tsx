@@ -23,14 +23,13 @@ import {
   Loader2,
 } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
-import { Button, ConfirmSheet, PresenceDot, presenceBandOf, type PresenceSummaryItem } from '@edforge/ui'
+import { Button, ConfirmSheet, PresenceDot, presenceBandOf, type PresenceSummaryItem, Avatar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
-import { UserAvatar } from '../../common/UserAvatar'
 
 // ============================================================================
 // TYPES
@@ -118,7 +117,7 @@ function GuardianRow({
       <div className="flex items-start justify-between gap-4">
         {/* Left: Avatar + Name + relationship */}
         <div className="flex flex-1 min-w-0 items-start gap-3">
-          <UserAvatar userId={guardian.guardianId} role="staff" userName={`${guardian.firstName} ${guardian.lastName}`} size="md" />
+          <Avatar personKind="staff" personId={guardian.guardianId} name={`${guardian.firstName} ${guardian.lastName}`} size="sm" />
           <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-text-primary">
@@ -421,33 +420,6 @@ export function FamilyTab({
         schoolId={schoolId}
         canEdit={canEdit}
       />
-    </div>
-  )
-}
-
-// ============================================================================
-// SKELETON
-// ============================================================================
-
-export function FamilyTabSkeleton() {
-  return (
-    <div className="space-y-8">
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-4 h-4 rounded bg-surface-tertiary animate-pulse" />
-          <div className="h-4 w-24 bg-surface-tertiary rounded animate-pulse" />
-        </div>
-        {[...Array(2)].map((_, i) => (
-          <div key={i} className="py-4 border-b border-border-tertiary">
-            <div className="h-5 w-36 bg-surface-tertiary rounded animate-pulse mb-2" />
-            <div className="h-4 w-20 bg-surface-tertiary rounded animate-pulse mb-2" />
-            <div className="flex gap-2">
-              <div className="h-5 w-20 bg-surface-tertiary rounded-full animate-pulse" />
-              <div className="h-5 w-20 bg-surface-tertiary rounded-full animate-pulse" />
-            </div>
-          </div>
-        ))}
-      </section>
     </div>
   )
 }

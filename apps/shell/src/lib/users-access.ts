@@ -4,7 +4,6 @@
  * and every refusal in plain words.
  */
 
-import type { MouseEvent } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { isVersionConflict, normalizeServerSearch } from '@edforge/ui'
 import { abacSchoolRoleSchema, type AbacSchoolRole, type AccountStatus } from '@aibrains/shared-types'
@@ -17,7 +16,7 @@ export const GLOBAL_ROLES: readonly GlobalRole[] = ['TenantAdmin', 'StandardUser
 export const GLOBAL_ROLE_CHOICES: readonly GlobalRole[] = ['StandardUser', 'TenantAdmin']
 
 /** An invitation's temporary password stops working this many days after it was sent. */
-export const INVITE_VALID_DAYS = 7
+const INVITE_VALID_DAYS = 7
 export const LIST_PAGE_LIMIT = 100
 export const COUNT_PAGE_CAP = 5
 /** `GET /users` refuses a longer `search` (userListQuerySchema). */
@@ -28,7 +27,7 @@ export const USER_SEARCH_MAX_LENGTH = 100
 // ============================================================================
 
 export type AccessTab = 'people' | 'roles' | 'activity'
-export const ACCESS_TABS: readonly AccessTab[] = ['people', 'roles', 'activity']
+const ACCESS_TABS: readonly AccessTab[] = ['people', 'roles', 'activity']
 
 export interface AccessSearch {
   tab?: AccessTab
@@ -91,12 +90,6 @@ export function isFilterRefusal(err: unknown): boolean {
 
 export const PERSON_DRAWER_ID = 'person-drawer'
 
-/** A row or card click opens the drawer, unless it landed on one of the row's own controls. */
-export function openUnlessControl(event: MouseEvent<HTMLElement>, open: () => void) {
-  if ((event.target as HTMLElement).closest('button, a, input, label, [role="menu"], [role="menuitem"]')) return
-  open()
-}
-
 export function hasFilters(search: AccessSearch): boolean {
   return !!(search.q || search.account || search.role || search.schoolRole || search.school)
 }
@@ -136,7 +129,7 @@ export interface RecentSignIns {
   latest: { name: string; at: string } | null
 }
 
-export const RECENT_DAYS = 30
+const RECENT_DAYS = 30
 
 export type AccountCensus =
   | { kind: 'loading' }
@@ -254,42 +247,6 @@ export function neverSignedIn(user: Pick<UserListItem, 'accountStatus' | 'lastLo
   return !user.lastLoginAt && (user.accountStatus === 'invited' || user.accountStatus === 'expired')
 }
 
-export type RowAction = 'changeRole' | 'disable' | 'enable' | 'cancelInvite'
-
-/**
- * A row's "More actions" (N3):
- * - an account still waiting on its invite (invited, expired): Change role and
- *   Cancel invitation (the server's delete, allowed only before a first sign-in);
- * - an active account: Change role and Disable;
- * - a disabled account: Enable (the server keeps its role as it is).
- * Nobody changes, disables or cancels their own account, and the last active
- * organization admin's role and account stay as they are (rule: the server
- * refuses LAST_TENANT_ADMIN; turning them off says so before the click).
- */
-export function rowActionsOf(
-  user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>,
-  isSelf: boolean,
-  isLastAdmin = false,
-): { action: RowAction; disabled: boolean }[] {
-  if (user.accountStatus === 'disabled') {
-    return [
-      { action: 'changeRole', disabled: true },
-      { action: 'enable', disabled: false },
-    ]
-  }
-  const locked = isSelf || isLastAdmin
-  if (neverSignedIn(user)) {
-    return [
-      { action: 'changeRole', disabled: locked },
-      { action: 'cancelInvite', disabled: isSelf },
-    ]
-  }
-  return [
-    { action: 'changeRole', disabled: locked },
-    { action: 'disable', disabled: locked },
-  ]
-}
-
 /**
  * The one active organization admin left, when the census could count them.
  * Defensive: today only an active admin opens this page, so that admin is
@@ -375,7 +332,7 @@ export function bulkEligible<T extends Pick<UserListItem, 'userId' | 'accountSta
 // INVITE A PERSON
 // ============================================================================
 
-export const INVITE_FIELDS = ['email', 'firstName', 'lastName'] as const
+const INVITE_FIELDS = ['email', 'firstName', 'lastName'] as const
 export type InviteField = (typeof INVITE_FIELDS)[number]
 
 export type InviteFailure = { kind: 'keyInvalid' | 'keyReused' } | { kind: 'invalid'; fields: InviteField[] }

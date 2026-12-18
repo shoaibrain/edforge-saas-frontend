@@ -86,8 +86,8 @@ export function InvoicesActions({ onExport, exporting, onTakePayment, onBill, mo
           icon: <Download className="h-4 w-4" aria-hidden="true" />,
           onSelect: onExport,
           node: (
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={onExport} aria-busy={exporting || undefined}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--area-finance-soft))] text-[rgb(var(--area-finance-ink))]')} onClick={onExport} aria-busy={exporting || undefined}>
+              <span className={cn(TILE, 'bg-[rgb(var(--area-finance-ink))] text-[rgb(var(--area-finance-soft))]')}>
                 <Download className="h-4 w-4" aria-hidden="true" />
               </span>
               {k('actions.export')}
@@ -99,8 +99,8 @@ export function InvoicesActions({ onExport, exporting, onTakePayment, onBill, mo
           icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
           onSelect: onTakePayment,
           node: (
-            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')} onClick={onTakePayment}>
-              <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}>
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]')} onClick={onTakePayment}>
+              <span className={cn(TILE, 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--state-warning-bg))]')}>
                 <Wallet className="h-4 w-4" aria-hidden="true" />
               </span>
               {k('actions.takePayment')}
@@ -111,8 +111,8 @@ export function InvoicesActions({ onExport, exporting, onTakePayment, onBill, mo
       overflow={(more ?? []).map((m) => ({ label: m.label, icon: m.icon, danger: m.danger, onSelect: m.onClick }))}
       overflowLabel={k('actions.more')}
       primary={
-        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={onBill}>
-          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={onBill}>
+          <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.18)]')}>
             <Plus className="h-4 w-4" aria-hidden="true" />
           </span>
           {k('actions.bill')}

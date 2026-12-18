@@ -10,7 +10,7 @@ const NEVER = /\/api\/|\/avatar\/|amazonaws\.com|amazoncognito\.com/
 test.describe('Service worker caches (S1-17)', () => {
   test('after five routes the caches hold the shell and used chunks, and no API, avatar, AWS or Cognito URL', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     // Production builds register the worker themselves (S1-18); registering here too keeps this test standalone.
     await page.evaluate(async () => {
       await navigator.serviceWorker.register('/sw.js')
@@ -42,7 +42,7 @@ test.describe('Service worker caches (S1-17)', () => {
 
   test('the production build registers the worker by itself and is installable (S1-18)', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await page.evaluate(() => navigator.serviceWorker.ready)
     await page.reload()
     await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null)).toMatch(/\/sw\.js$/)

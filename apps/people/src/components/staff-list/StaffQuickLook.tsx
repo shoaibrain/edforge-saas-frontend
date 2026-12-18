@@ -9,7 +9,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Mail, Phone, RefreshCw, Send, User } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { Avatar, QuickLookPanel, cn } from '@edforge/ui'
+import { QuickLookPanel, cn } from '@edforge/ui'
 import { isTaken, jobKey, staffCode, workingDaysOff, type PersonRow, type Readiness } from '../../lib/people'
 import { useStaffLeaveRequests } from '../../hooks/useStaff'
 import { useSchoolDays } from '../../hooks/usePeopleData'
@@ -18,7 +18,7 @@ import { useStaffRights } from '../../hooks/useStaffRights'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { ACTION_TONE, daysAgo, nextAction, type QuickAction } from './quick-action'
 import { TodayChip } from '../people-ui/parts'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 import { SOFT, tonal } from '../people-ui/tones'
 
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
@@ -93,7 +93,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       }
       top={
         <span className="flex min-w-0 items-start gap-3.5">
-          <Avatar decorative name={row.name || '?'} size="xl" src={personPicture('staff', row.id)} />
+          <StaffAvatar decorative name={row.name || '?'} size="xl" staffId={row.id} photoUrl={row.staff.photoUrl} />
           <span className="flex min-w-0 flex-col gap-1.5 pt-1">
             <b className="truncate text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{row.name}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">
@@ -107,7 +107,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       footer={
         <div className="-mx-5 -mb-4 flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-3">
           {shownEmail(row.staff.email) && (
-            <a href={`mailto:${shownEmail(row.staff.email)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
+            <a href={`mailto:${shownEmail(row.staff.email)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
               <Send className="h-4 w-4" aria-hidden="true" />
               {t('staffLook.message')}
             </a>

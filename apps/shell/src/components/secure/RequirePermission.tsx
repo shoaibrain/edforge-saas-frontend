@@ -35,24 +35,3 @@ export function RequirePermission({
 
   return <>{children}</>
 }
-
-/**
- * Higher-order component version for wrapping entire components
- */
-export function withPermission<P extends object>(
-  WrappedComponent: React.ComponentType<P>,
-  action: Action,
-  resource: Resource,
-  FallbackComponent?: React.ComponentType
-) {
-  return function PermissionGuardedComponent(props: P) {
-    const hasPermission = usePermission(action, resource)
-
-    if (!hasPermission) {
-      return FallbackComponent ? <FallbackComponent /> : null
-    }
-
-    return <WrappedComponent {...props} />
-  }
-}
-

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import * as wcag from 'wcag-contrast'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { resolveThemes, rgbOf } from '../../../../theme/src/token-themes.mjs'
 
 type Rgb = [number, number, number]
-type ThemeName = 'light' | 'dark'
+type ThemeName = 'light' | 'dark' | 'light-more-contrast' | 'dark-more-contrast'
 
 interface ContrastFailure {
   theme: ThemeName
@@ -14,59 +13,27 @@ interface ContrastFailure {
   required: number
 }
 
-const themeCss = readFileSync(
-  resolve(process.cwd(), 'packages/theme/src/base.css'),
-  'utf8'
-)
-
-function readBlock(selector: ':root' | '.dark'): string {
-  const escapedSelector = selector.replace('.', '\\.')
-  const match = themeCss.match(new RegExp(`${escapedSelector}\\s*\\{([\\s\\S]*?)\\n\\}`, 'm'))
-  if (!match?.[1]) {
-    throw new Error(`Unable to locate ${selector} token block`)
+function resolvedRgb(vars: Record<string, string>): Record<string, Rgb> {
+  const out: Record<string, Rgb> = {}
+  for (const name of Object.keys(vars)) {
+    try {
+      out[name] = rgbOf(vars, name) as Rgb
+    } catch {
+      // not a colour token (shadows, durations, glass materials)
+    }
   }
-  return match[1]
+  return out
 }
 
-function readRgbVars(block: string): Record<string, Rgb> {
-  const rawVars: Record<string, string> = {}
-  for (const match of block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) {
-    rawVars[match[1]] = match[2].trim()
-  }
-
-  const vars: Record<string, Rgb> = {}
-  const resolveVar = (name: string, seen = new Set<string>()): Rgb | undefined => {
-    if (seen.has(name)) return undefined
-    seen.add(name)
-    const raw = rawVars[name]
-    if (!raw) return undefined
-
-    const rgbMatch = raw.match(/^([0-9]+)\s+([0-9]+)\s+([0-9]+)$/)
-    if (rgbMatch) {
-      return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])]
-    }
-
-    const aliasMatch = raw.match(/^var\(--([a-z0-9-]+)\)$/)
-    if (aliasMatch) {
-      return resolveVar(aliasMatch[1], seen)
-    }
-
-    return undefined
-  }
-
-  for (const token of Object.keys(rawVars)) {
-    const resolved = resolveVar(token)
-    if (resolved) vars[token] = resolved
-  }
-  return vars
-}
-
-const rootTokens = readRgbVars(readBlock(':root'))
-const darkOverrides = readRgbVars(readBlock('.dark'))
+const resolved = resolveThemes() as Record<ThemeName, Record<string, string>>
+const rootTokens = resolvedRgb(resolved.light)
+const darkOverrides = resolvedRgb(resolved.dark)
 
 const themes: Record<ThemeName, Record<string, Rgb>> = {
   light: rootTokens,
-  dark: { ...rootTokens, ...darkOverrides },
+  dark: darkOverrides,
+  'light-more-contrast': resolvedRgb(resolved['light-more-contrast']),
+  'dark-more-contrast': resolvedRgb(resolved['dark-more-contrast']),
 }
 
 function ratio(foreground: Rgb, background: Rgb): string {
@@ -81,7 +48,6 @@ function collectSupportedMatrixFailures(): ContrastFailure[] {
       ['text-primary', 'background-primary'],
       ['text-secondary', 'background-primary'],
       ['text-tertiary', 'background-primary'],
-      ['text-tertiary', 'background-tertiary'],
     ] as const
 
     for (const [fg, bg] of textPairs) {

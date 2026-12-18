@@ -54,7 +54,7 @@ export const ROOM_TYPES: readonly LocationType[] = ['classroom', 'lab', 'gym', '
 const byRoomNumber = (a: RoomRow, b: RoomRow) => a.room.roomNumber.localeCompare(b.room.roomNumber, undefined, { numeric: true, sensitivity: 'base' })
 
 /** A class's name as the bubbles and chips show it. */
-export function sectionLabel(section: RoomSectionDto): string {
+function sectionLabel(section: RoomSectionDto): string {
   return section.sectionName?.trim() || section.sectionNumber?.trim() || section.courseName?.trim() || section.sectionId.slice(0, 8)
 }
 
@@ -189,8 +189,4 @@ export function roomChanges(room: LocationResponseDto, form: RoomForm): UpdateLo
   if (form.buildingName !== before.buildingName) changes.buildingName = form.buildingName || undefined
   if (form.floorNumber !== before.floorNumber) changes.floorNumber = form.floorNumber ?? undefined
   return changes
-}
-
-export function roomProblems(form: RoomForm): string[] {
-  return form.roomNumber ? [] : ['roomNumber']
 }

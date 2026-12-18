@@ -30,10 +30,6 @@ function StepIndicator({
   onClick,
   isClickable,
 }: StepIndicatorProps) {
-  const [hovered, setHovered] = React.useState(false)
-
-  const lifted = hovered && isClickable
-
   const getStatusColors = () => {
     switch (status) {
       case 'completed':
@@ -61,8 +57,8 @@ function StepIndicator({
         return {
           bg: 'bg-[rgb(var(--background-tertiary))]',
           border: 'border-[rgb(var(--border-primary))]',
-          text: 'text-[rgb(var(--text-tertiary))]',
-          title: 'text-[rgb(var(--text-tertiary))]',
+          text: 'text-[rgb(var(--text-secondary))]',
+          title: 'text-[rgb(var(--text-secondary))]',
         }
     }
   }
@@ -71,18 +67,13 @@ function StepIndicator({
 
   return (
     <div className="flex items-center">
-      <motion.button
+      <button
         type="button"
         onClick={isClickable ? onClick : undefined}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        animate={{ scale: lifted ? 1.1 : 1, y: lifted ? -2 : 0 }}
-        // react-spring's `wobbly` preset (tension 180, friction 12).
-        transition={{ type: 'spring', stiffness: 180, damping: 12 }}
         disabled={!isClickable}
         className={cn(
-          'relative flex flex-col items-center group',
-          isClickable && 'cursor-pointer',
+          'relative flex flex-col items-center group transition-transform duration-200 ease-out',
+          isClickable && 'cursor-pointer motion-safe:hover:-translate-y-0.5 motion-safe:hover:scale-110',
           !isClickable && 'cursor-default'
         )}
         aria-current={status === 'current' ? 'step' : undefined}
@@ -122,7 +113,7 @@ function StepIndicator({
         >
           {title}
         </motion.span>
-      </motion.button>
+      </button>
 
       {!isLast && (
         <div className="flex-1 mx-2 sm:mx-4">

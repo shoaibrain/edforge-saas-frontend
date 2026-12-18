@@ -15,7 +15,7 @@ export type CalendarLens = (typeof CALENDAR_LENSES)[number]
 
 const LAYER_ORDER: readonly LayerId[] = ['events', 'closures', 'terms', 'staff', 'fees', 'leave']
 
-export const LENS_LAYERS: Record<CalendarLens, readonly LayerId[]> = {
+const LENS_LAYERS: Record<CalendarLens, readonly LayerId[]> = {
   me: ['closures', 'staff', 'leave'],
   classes: ['events', 'closures', 'terms'],
   school: ['events', 'closures', 'terms', 'staff', 'fees', 'leave'],

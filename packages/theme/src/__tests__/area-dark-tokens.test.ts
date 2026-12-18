@@ -1,22 +1,17 @@
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { resolveThemes, rgbOf } from '../token-themes.mjs'
 
-const CSS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../base.css'), 'utf8')
-const dark = CSS.slice(CSS.indexOf('\n.dark {'))
-const token = (block: string, name: string) => block.match(new RegExp(`\\s${name}:\\s*([0-9 ]+);`))?.[1]
+const THEMES = resolveThemes() as Record<string, Record<string, string>>
 
 describe('landing v3.1 dark area tokens', () => {
-  it.each(['academics', 'people', 'finance'])('%s area reads the dark mark triplet', (area) => {
-    const mark = token(dark, `--area-${area}-mark`)
-    expect(mark).toBeTruthy()
-    expect(token(dark, `--area-${area}`)).toBe(mark)
+  it.each(['academics', 'people', 'finance'])('%s area reads the mark colour in every theme', (area) => {
+    for (const theme of Object.values(THEMES)) {
+      expect(rgbOf(theme, `area-${area}`)).toEqual(rgbOf(theme, `area-${area}-mark`))
+    }
   })
 
   it('keeps the light values', () => {
-    const light = CSS.slice(0, CSS.indexOf('\n.dark {'))
-    expect(token(light, '--area-academics')).toBe('92 57 169')
-    expect(token(light, '--area-finance-tile')).toBe('63 128 216')
+    expect(rgbOf(THEMES.light, 'area-academics')).toEqual([92, 57, 169])
+    expect(rgbOf(THEMES.light, 'area-finance-tile')).toEqual([63, 128, 216])
   })
 })

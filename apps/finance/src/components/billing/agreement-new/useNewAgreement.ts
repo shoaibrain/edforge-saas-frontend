@@ -26,7 +26,7 @@ import { calendarKind, looksLikeTest, termsOf, type WhoToken } from '../../../li
 import { extractApiErrorCode, extractApiMessage, extractValidationErrors } from '../../../lib/api-validation-errors'
 import { AGREEMENT_DATE_REFUSAL_KEYS, AGREEMENT_DATE_WARNING, agreementDateRefusalFromError } from '../../../lib/agreement-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
-import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { useFinanceSettings, useSchoolCurrency } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDate } from '../../../utils/format-date'
 import { useBillWho } from '../bill/useBillWho'
@@ -55,6 +55,7 @@ function overlaps(aFrom: string, aTo: string, bFrom: string, bTo: string): boole
 export function useNewAgreement(schoolId: string, fromAgreementId: string | undefined, onDone: (agreementId: string) => void) {
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
+  const currency = useSchoolCurrency()
   const today = useSchoolToday()
   const kind = calendarKind(settings.calendarSystem)
   const canManage = usePermission('manage', 'billing', schoolId)
@@ -227,7 +228,7 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
     setServerErrors([])
     let id: string
     try {
-      const created = await createMutation.mutateAsync(buildCreateDto(named, settings.currency))
+      const created = await createMutation.mutateAsync(buildCreateDto(named, currency))
       id = created.id
       if (!approve) {
         toast.success(t('agreement.created'))
@@ -261,6 +262,11 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
       if (code === 'AGREEMENT_OVERLAP') {
         const message = extractApiMessage(err)
         setServerErrors([t('agreement.wizard.overlapConflict'), ...(message ? [message] : [])])
+        return
+      }
+      const known = financeErrorMessage(err, t)
+      if (known) {
+        setServerErrors([known])
         return
       }
       const message = extractApiMessage(err)

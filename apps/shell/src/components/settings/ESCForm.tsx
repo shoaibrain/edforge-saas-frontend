@@ -239,5 +239,3 @@ export function ESCForm({ open, onClose, mode, editId }: ESCFormProps) {
     </Modal>
   )
 }
-
-export default ESCForm

@@ -314,15 +314,6 @@ export function paperBand(courseGrades: readonly string[], examGrades: readonly 
 
 const BAND_ORDER: readonly GradeGroup[] = ['pre', 'g1_5', 'g6_8', 'g9plus', 'other']
 
-export function groupPapersByBand(papers: readonly PaperDraft[], examGrades: readonly string[]): Array<{ band: GradeGroup; papers: PaperDraft[] }> {
-  const map = new Map<GradeGroup, PaperDraft[]>()
-  for (const p of papers) {
-    const b = paperBand(p.courseGrades, examGrades)
-    map.set(b, [...(map.get(b) ?? []), p])
-  }
-  return BAND_ORDER.filter((b) => map.has(b)).map((band) => ({ band, papers: map.get(band) ?? [] }))
-}
-
 export interface PaperOverlap {
   a: PaperDraft
   b: PaperDraft

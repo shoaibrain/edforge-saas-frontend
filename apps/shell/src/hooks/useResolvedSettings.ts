@@ -30,6 +30,7 @@ export function useResolvedSettings({
     return {
       currency:
         ws?.defaultCurrency ?? SYSTEM_DEFAULTS.currency,
+      currencyConfigured: !!ws?.defaultCurrency,
 
       timezone:
         ws?.defaultTimezone ??

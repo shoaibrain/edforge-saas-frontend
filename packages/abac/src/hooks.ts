@@ -9,7 +9,6 @@ import { createContext, useCallback, useContext, useMemo } from 'react'
 import type { UserIdentity } from '@edforge/types'
 import {
   can,
-  canAccess,
   getPermissions,
   getSchoolsWithPermission,
   canAccessEntity,
@@ -171,13 +170,3 @@ export function useAllPermissions(
     [abac, resource, schoolId]
   )
 }
-
-// ============================================================================
-// IMPERATIVE ACCESS (for non-React contexts)
-// ============================================================================
-
-/**
- * Re-export imperative functions for use outside React
- */
-export { can, canAccess, getPermissions, getSchoolsWithPermission, canAccessEntity, canCommunicateWith }
-

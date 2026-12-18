@@ -359,7 +359,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
                                     <div key={i} className="flex items-center gap-2">
                                         <p className="text-sm text-[rgb(var(--text-secondary))]">{mask(tel.telephoneNumber)}</p>
                                         {tel.telephoneNumberTypeDescriptor && (
-                                            <span className="px-2 py-0.5 rounded-full text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
+                                            <span className="px-2 py-0.5 rounded-full text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
                                                 {tel.telephoneNumberTypeDescriptor}
                                             </span>
                                         )}
@@ -380,7 +380,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
                                 {addresses.map((address, i) => (
                                     <div key={i} className="text-sm text-[rgb(var(--text-secondary))] space-y-0.5">
                                         {address.addressTypeDescriptor && (
-                                            <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] mb-1">
+                                            <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] mb-1">
                                                 {address.addressTypeDescriptor}
                                             </span>
                                         )}
@@ -416,7 +416,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
                                     <div className="flex items-center justify-between">
                                         <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{mask(contact.name)}</p>
                                         {contact.relationship && (
-                                            <span className="px-2 py-0.5 rounded-full text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
+                                            <span className="px-2 py-0.5 rounded-full text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
                                                 {contact.relationship}
                                             </span>
                                         )}
@@ -669,7 +669,7 @@ function AssignmentsTab({
                     </div>
                     <div className="w-full bg-[rgb(var(--background-tertiary))] rounded-full h-1.5">
                         <div
-                            className={`h-1.5 rounded-full transition-all ${totalFTE > 1 ? 'bg-[rgb(var(--state-danger-fg))]' : totalFTE > 0.8 ? 'bg-[rgb(var(--state-warning-border))]' : 'bg-[rgb(var(--action-primary-bg))]'}`}
+                            className={`h-1.5 rounded-full transition-all ${totalFTE > 1 ? 'bg-[rgb(var(--state-danger-fg))]' : totalFTE > 0.8 ? 'bg-[rgb(var(--state-warning-border))]' : 'bg-[rgb(var(--tint))]'}`}
                             style={{ width: `${Math.min(totalFTE * 100, 100)}%` }}
                         />
                     </div>
@@ -717,7 +717,7 @@ function AssignmentsTab({
                                                 {schoolName}
                                             </h4>
                                             {hasEnded && (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]  flex-shrink-0">
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]  flex-shrink-0">
                                                     {t('assignments.ended')}
                                                 </span>
                                             )}

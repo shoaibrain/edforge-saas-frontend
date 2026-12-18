@@ -201,7 +201,7 @@ function ReturnCard({
   return (
     <article aria-labelledby={`rep-${kind}-h`} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
       <header className="flex items-start gap-3">
-        <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', kind === 'census' ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--tint))]')} aria-hidden="true">
+        <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl text-[rgb(var(--on-tint))]', kind === 'census' ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--tint))]')} aria-hidden="true">
           <FileSpreadsheet className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -368,7 +368,7 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {tiles.map((tile) => (
           <div key={tile.key} className={cn('flex flex-col gap-2 rounded-2xl p-4', HUE[tile.hue][0])}>
-            <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', HUE[tile.hue][1])} aria-hidden="true"><tile.icon className="h-5 w-5" /></span>
+            <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--on-tint))]', HUE[tile.hue][1])} aria-hidden="true"><tile.icon className="h-5 w-5" /></span>
             <b className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.report.${tile.key}.title`)}</b>
             <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.report.${tile.key}.body`)}</span>
             <Button variant="outline" className="self-start" aria-expanded={open === tile.key} onClick={() => setOpen(open === tile.key ? null : tile.key)}>{t(`school.students.report.${tile.key}.action`)}</Button>

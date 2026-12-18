@@ -109,11 +109,11 @@ body {
  * ============================================================================ */
 
 :root {
-  /* Seamless shell surface — topbar, sidebar, page bg ALL identical */
+  /* RETIRED (design language §3): use rgb(var(--background-primary)). Kept as
+     an alias until FS-21; `pnpm check:hig` counts its uses (retiredTokens). */
   --shell-page-bg: rgb(var(--background-primary));
 
   /* Content pane card */
-  --shell-cp-bg: rgb(var(--background-secondary));
   --shell-cp-shadow: 0 2px 6px rgba(29,53,51,0.06), 0 0 0 0.5px rgba(29,53,51,0.06);
   --shell-cp-radius: 16px;
   --shell-cp-gap: 12px;
@@ -148,7 +148,10 @@ body {
   --shell-scroll-thumb: rgba(29,53,51,0.14);
 }
 
-.dark {
+.dark,
+[data-theme="dark"],
+[data-theme="dark-more-contrast"],
+.ef-look-dark {
   /* Text, pills, the frame and the content pane read semantic tokens, which
      already carry their dark values (base.css), so only these differ. */
   --shell-cp-shadow: 0 2px 8px rgba(0,0,0,0.45), 0 0 0 0.5px rgba(228,237,232,0.07);

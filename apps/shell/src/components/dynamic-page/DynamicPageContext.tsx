@@ -168,12 +168,3 @@ export function useDynamicPage(): DynamicPageContextValue {
   
   return context
 }
-
-/**
- * Hook to check if a specific widget is visible
- */
-export function useWidgetIsVisible(widgetId: string): boolean {
-  const { isWidgetVisible } = useDynamicPage()
-  return isWidgetVisible(widgetId)
-}
-

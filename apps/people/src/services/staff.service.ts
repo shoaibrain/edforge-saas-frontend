@@ -79,7 +79,7 @@ export type {
  * Create a new staff member
  * POST /staff
  */
-export async function createStaff(data: CreateStaffDto): Promise<StaffResponseDto> {
+async function createStaff(data: CreateStaffDto): Promise<StaffResponseDto> {
   return apiPost<StaffResponseDto>('/staff', data)
 }
 
@@ -87,7 +87,7 @@ export async function createStaff(data: CreateStaffDto): Promise<StaffResponseDt
  * Create staff member with linked user account (atomic)
  * POST /staff/with-user
  */
-export async function createStaffWithUser(
+async function createStaffWithUser(
   data: CreateStaffWithUserDto,
 ): Promise<StaffWithUserResponseDto> {
   return apiPost<StaffWithUserResponseDto>('/staff/with-user', data)
@@ -97,7 +97,7 @@ export async function createStaffWithUser(
  * Get a staff member by ID
  * GET /staff/:staffId
  */
-export async function getStaff(staffId: string): Promise<StaffResponseDto> {
+async function getStaff(staffId: string): Promise<StaffResponseDto> {
   return apiGet<StaffResponseDto>(`/staff/${staffId}`)
 }
 
@@ -105,7 +105,7 @@ export async function getStaff(staffId: string): Promise<StaffResponseDto> {
  * Update a staff member
  * PATCH /staff/:staffId
  */
-export async function updateStaff(
+async function updateStaff(
   staffId: string,
   data: UpdateStaffDto,
 ): Promise<StaffResponseDto> {
@@ -154,7 +154,7 @@ export async function changeLoginEmail(
  * GET /users?search= (TenantAdmin). The search also matches names, so the
  * email is compared exactly.
  */
-export async function findLoginByEmail(email: string): Promise<UserResponseDto | undefined> {
+async function findLoginByEmail(email: string): Promise<UserResponseDto | undefined> {
   const wanted = email.trim().toLowerCase()
   const page = await apiGet<UserListResponseDto>('/users', { search: wanted, limit: 20 })
   return (page.items ?? []).find((u) => u.email?.toLowerCase() === wanted)
@@ -164,7 +164,7 @@ export async function findLoginByEmail(email: string): Promise<UserResponseDto |
  * Send a user's invitation again, or issue a fresh one when it has lapsed.
  * POST /users/:id/invitations
  */
-export async function sendInvitation(userId: string): Promise<{ sentAt?: string }> {
+async function sendInvitation(userId: string): Promise<{ sentAt?: string }> {
   return apiPost<{ sentAt?: string }>(`/users/${userId}/invitations`, {})
 }
 
@@ -172,7 +172,7 @@ export async function sendInvitation(userId: string): Promise<{ sentAt?: string 
  * List staff with optional filters and pagination
  * GET /staff
  */
-export async function listStaff(
+async function listStaff(
   filters?: Partial<StaffFilterDto>,
 ): Promise<StaffListResponseDto> {
   const params: Record<string, unknown> = {}
@@ -191,7 +191,7 @@ export async function listStaff(
  * Directory counts for a school: by employment status, employment type and access status.
  * GET /staff/summary?schoolId= (TenantAdmin, or the school's Principal/VicePrincipal)
  */
-export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
   return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
 }
 
@@ -199,7 +199,7 @@ export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto
  * Search staff by term (name, email)
  * GET /staff/search/:term
  */
-export async function searchStaff(term: string): Promise<StaffListResponseDto> {
+async function searchStaff(term: string): Promise<StaffListResponseDto> {
   return apiGet<StaffListResponseDto>(`/staff/search/${encodeURIComponent(term)}`)
 }
 
@@ -207,7 +207,7 @@ export async function searchStaff(term: string): Promise<StaffListResponseDto> {
  * Get staff by email
  * GET /staff/by-email
  */
-export async function getStaffByEmail(email: string): Promise<StaffResponseDto> {
+async function getStaffByEmail(email: string): Promise<StaffResponseDto> {
   return apiGet<StaffResponseDto>('/staff/by-email', { email })
 }
 
@@ -219,7 +219,7 @@ export async function getStaffByEmail(email: string): Promise<StaffResponseDto> 
  * Get all school assignments for a staff member
  * GET /staff/:staffId/assignments
  */
-export async function getStaffAssignments(
+async function getStaffAssignments(
   staffId: string,
 ): Promise<StaffAssignmentResponseDto[]> {
   const response = await apiGet<{ items: StaffAssignmentResponseDto[] }>(
@@ -232,7 +232,7 @@ export async function getStaffAssignments(
  * Create a school assignment for a staff member
  * POST /staff/:staffId/assignments
  */
-export async function createAssignment(
+async function createAssignment(
   staffId: string,
   data: AssignStaffToSchoolDto,
 ): Promise<StaffAssignmentResponseDto> {
@@ -243,7 +243,7 @@ export async function createAssignment(
  * Update a staff school assignment
  * PATCH /staff/:staffId/assignments/:assignmentId
  */
-export async function updateAssignment(
+async function updateAssignment(
   staffId: string,
   assignmentId: string,
   data: UpdateStaffAssignmentDto,
@@ -258,7 +258,7 @@ export async function updateAssignment(
  * Remove a staff school assignment
  * DELETE /staff/:staffId/assignments/:assignmentId
  */
-export async function removeAssignment(
+async function removeAssignment(
   staffId: string,
   assignmentId: string,
 ): Promise<void> {
@@ -301,13 +301,13 @@ export async function previewEmploymentStatus(
 }
 
 /** GET /staff/:staffId/employment-status: the pending future-dated change, or null (TenantAdmin). */
-export async function getScheduledEmploymentChange(staffId: string): Promise<StaffScheduledChangeDto | null> {
+async function getScheduledEmploymentChange(staffId: string): Promise<StaffScheduledChangeDto | null> {
   const res = await apiGet<StaffScheduledChangeResponseDto>(`/staff/${staffId}/employment-status`)
   return res?.item ?? null
 }
 
 /** DELETE /staff/:staffId/employment-status: cancel the pending change before it runs (204). */
-export async function cancelScheduledEmploymentChange(staffId: string): Promise<void> {
+async function cancelScheduledEmploymentChange(staffId: string): Promise<void> {
   await apiDelete(`/staff/${staffId}/employment-status`)
 }
 
@@ -315,7 +315,7 @@ export async function cancelScheduledEmploymentChange(staffId: string): Promise<
  * Get employment history for a staff member
  * GET /staff/:staffId/employment-history
  */
-export async function getEmploymentHistory(
+async function getEmploymentHistory(
   staffId: string,
 ): Promise<EmploymentHistoryResponseDto[]> {
   const response = await apiGet<{ items: EmploymentHistoryResponseDto[] }>(
@@ -332,7 +332,7 @@ export async function getEmploymentHistory(
  * Get staff credentials
  * GET /staff/:staffId/credentials
  */
-export async function getStaffCredentials(staffId: string): Promise<CredentialResponseDto[]> {
+async function getStaffCredentials(staffId: string): Promise<CredentialResponseDto[]> {
   const response = await apiGet<{ items: CredentialResponseDto[] }>(`/staff/${staffId}/credentials`)
   return response.items ?? []
 }
@@ -341,7 +341,7 @@ export async function getStaffCredentials(staffId: string): Promise<CredentialRe
  * Add a credential to a staff member
  * POST /staff/:staffId/credentials
  */
-export async function addCredential(
+async function addCredential(
   staffId: string,
   data: CreateCredentialDto,
 ): Promise<CredentialResponseDto> {
@@ -352,7 +352,7 @@ export async function addCredential(
  * Update a staff credential
  * PATCH /staff/:staffId/credentials/:credentialId
  */
-export async function updateCredential(
+async function updateCredential(
   staffId: string,
   credentialId: string,
   data: UpdateCredentialDto,
@@ -364,7 +364,7 @@ export async function updateCredential(
  * Delete a staff credential
  * DELETE /staff/:staffId/credentials/:credentialId
  */
-export async function deleteCredential(
+async function deleteCredential(
   staffId: string,
   credentialId: string,
 ): Promise<void> {
@@ -379,7 +379,7 @@ export async function deleteCredential(
  * Get staff trainings.
  * GET /staff/:staffId/trainings
  */
-export async function getStaffTrainings(staffId: string): Promise<StaffTrainingResponseDto[]> {
+async function getStaffTrainings(staffId: string): Promise<StaffTrainingResponseDto[]> {
   const response = await apiGet<{ items: StaffTrainingResponseDto[] }>(`/staff/${staffId}/trainings`)
   return response.items ?? []
 }
@@ -388,7 +388,7 @@ export async function getStaffTrainings(staffId: string): Promise<StaffTrainingR
  * Add a training record to a staff member.
  * POST /staff/:staffId/trainings
  */
-export async function addStaffTraining(
+async function addStaffTraining(
   staffId: string,
   data: CreateStaffTrainingDto,
 ): Promise<StaffTrainingResponseDto> {
@@ -399,7 +399,7 @@ export async function addStaffTraining(
  * Update a staff training record.
  * PATCH /staff/:staffId/trainings/:trainingId
  */
-export async function updateStaffTraining(
+async function updateStaffTraining(
   staffId: string,
   trainingId: string,
   data: UpdateStaffTrainingDto,
@@ -411,7 +411,7 @@ export async function updateStaffTraining(
  * Delete a staff training record.
  * DELETE /staff/:staffId/trainings/:trainingId
  */
-export async function deleteStaffTraining(
+async function deleteStaffTraining(
   staffId: string,
   trainingId: string,
 ): Promise<void> {
@@ -426,7 +426,7 @@ export async function deleteStaffTraining(
  * Get leave requests for a staff member
  * GET /staff/:staffId/leave
  */
-export async function getLeaveRequests(staffId: string): Promise<LeaveRequestResponseDto[]> {
+async function getLeaveRequests(staffId: string): Promise<LeaveRequestResponseDto[]> {
   const response = await apiGet<{ items: LeaveRequestResponseDto[] }>(`/staff/${staffId}/leave`)
   return response.items ?? []
 }
@@ -435,7 +435,7 @@ export async function getLeaveRequests(staffId: string): Promise<LeaveRequestRes
  * Create a leave request
  * POST /staff/:staffId/leave
  */
-export async function createLeaveRequest(
+async function createLeaveRequest(
   staffId: string,
   data: CreateLeaveRequestDto,
 ): Promise<LeaveRequestResponseDto> {
@@ -446,7 +446,7 @@ export async function createLeaveRequest(
  * Approve a leave request
  * PATCH /staff/:staffId/leave/:leaveId/approve
  */
-export async function approveLeaveRequest(
+async function approveLeaveRequest(
   staffId: string,
   leaveId: string,
   data: ApproveLeaveDto,
@@ -458,7 +458,7 @@ export async function approveLeaveRequest(
  * Reject a leave request
  * PATCH /staff/:staffId/leave/:leaveId/reject
  */
-export async function rejectLeaveRequest(
+async function rejectLeaveRequest(
   staffId: string,
   leaveId: string,
   data: RejectLeaveDto,
@@ -470,7 +470,7 @@ export async function rejectLeaveRequest(
  * Cancel a leave request
  * PATCH /staff/:staffId/leave/:leaveId/cancel
  */
-export async function cancelLeaveRequest(
+async function cancelLeaveRequest(
   staffId: string,
   leaveId: string,
   data: CancelLeaveDto,

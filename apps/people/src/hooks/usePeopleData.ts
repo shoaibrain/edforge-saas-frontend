@@ -6,13 +6,13 @@
  */
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { LeaveRequestResponseDto, PeopleAuditEventDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import type { LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
-import type { AccountInfo, MarkStaffAttendanceBody, SchoolConfigLite, SchoolLeaveResponse, SectionLite, StaffAttendanceDay, StaffAttendanceRange } from '../lib/people'
+import type { AccountInfo, SchoolConfigLite, SectionLite } from '../lib/people'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
@@ -22,7 +22,7 @@ import { staffService } from '../services/staff.service'
 const ROSTER_PAGE = 100
 const ROSTER_MAX_PAGES = 20
 
-export const peopleKeys = {
+const peopleKeys = {
   roster: (schoolId: string) => [...staffKeys.all, 'roster', schoolId] as const,
   leave: (schoolId: string, from: string, to: string) => [...staffKeys.all, 'school-leave', schoolId, from, to] as const,
   leaveAll: (schoolId: string) => [...staffKeys.all, 'school-leave', schoolId] as const,
@@ -36,7 +36,7 @@ export const peopleKeys = {
 }
 
 /** Every staff member of the school, ended employment included (archived rows are dropped by the roster). */
-export function useSchoolRoster(schoolId: string | null | undefined) {
+function useSchoolRoster(schoolId: string | null | undefined) {
   return useQuery<{ items: StaffResponseDto[]; truncated: boolean }>({
     queryKey: peopleKeys.roster(schoolId ?? ''),
     enabled: !!schoolId,
@@ -58,16 +58,16 @@ export function useSchoolRoster(schoolId: string | null | undefined) {
 
 /** The school's leave overlapping `from`..`to` (GET /schools/:schoolId/leave). */
 export function useSchoolLeave(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
-  return useQuery<SchoolLeaveResponse>({
+  return useQuery<SchoolLeaveListResponse>({
     queryKey: peopleKeys.leave(schoolId ?? '', from, to),
     enabled: enabled && !!schoolId && !!from && !!to,
     staleTime: 30_000,
-    queryFn: () => apiGet<SchoolLeaveResponse>(`/schools/${schoolId}/leave`, { from, to }),
+    queryFn: () => apiGet<SchoolLeaveListResponse>(`/schools/${schoolId}/leave`, { from, to }),
   })
 }
 
 /** This year's active classrooms of the school, every page. */
-export function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined, enabled = true) {
+function useSchoolSections(schoolId: string | null | undefined, academicYearId: string | undefined, enabled = true) {
   return useQuery<SectionLite[]>({
     queryKey: peopleKeys.sections(schoolId ?? '', academicYearId ?? ''),
     enabled: enabled && !!schoolId && !!academicYearId,
@@ -130,19 +130,19 @@ export function useSchoolClosed(schoolId: string | null | undefined, day: string
 }
 
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
-  return useQuery<StaffAttendanceRange>({
+  return useQuery<StaffAttendanceRangeResponseDto>({
     queryKey: peopleKeys.attendance(schoolId ?? '', from, to),
     enabled: enabled && !!schoolId,
     staleTime: 15_000,
-    queryFn: () => apiGet<StaffAttendanceRange>(`/schools/${schoolId}/staff-attendance`, { from, to }),
+    queryFn: () => apiGet<StaffAttendanceRangeResponseDto>(`/schools/${schoolId}/staff-attendance`, { from, to }),
   })
 }
 
 export function useMarkStaffAttendance(schoolId: string) {
   const qc = useQueryClient()
-  return useMutation<StaffAttendanceDay, Error, MarkStaffAttendanceBody & { date: string }>({
+  return useMutation<StaffAttendanceDayDto, Error, MarkStaffAttendanceDto & { date: string }>({
     mutationFn: ({ date, entries, expectedVersion }) =>
-      apiPut<StaffAttendanceDay>(`/schools/${schoolId}/staff-attendance/${date}`, { entries, ...(expectedVersion !== undefined && { expectedVersion }) }),
+      apiPut<StaffAttendanceDayDto>(`/schools/${schoolId}/staff-attendance/${date}`, { entries, ...(expectedVersion !== undefined && { expectedVersion }) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: peopleKeys.attendanceAll(schoolId) }),
   })
 }
@@ -168,7 +168,7 @@ interface UserRow {
 }
 
 /** The school's user accounts (GET /users?schoolId): invites, last sign-in, 2-step and sign-in roles. Organization admins only: the server refuses anyone else. */
-export function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
+function useSchoolAccounts(schoolId: string | null | undefined, enabled = true) {
   return useQuery<Map<string, AccountInfo>>({
     queryKey: peopleKeys.accounts(schoolId ?? ''),
     enabled: enabled && !!schoolId,

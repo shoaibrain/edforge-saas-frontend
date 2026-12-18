@@ -17,12 +17,12 @@ import { shownEmail } from '@edforge/types'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Download, LayoutGrid, List, Plus, Send } from 'lucide-react'
+import { Download, LayoutGrid, List, Plus, Send, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
-import { InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, cn } from '@edforge/ui'
+import { InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, cn, usePageActions } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolClosed } from '../hooks/usePeopleData'
@@ -68,6 +68,8 @@ function DesktopStaff() {
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const [statusFor, setStatusFor] = useState<{ row: PersonRow; back?: boolean } | null>(null)
   const [bulkBusy, setBulkBusy] = useState(false)
+  // A tablet in the hand: once the title is under the head, the head carries Add (kit `.ih-act`).
+  usePageActions(canAddStaff && isLead ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : null)
   const n = (v: number) => localDigits(v, i18n.language)
 
   /** Any change but opening a row or paging goes back to page 1. */
@@ -355,7 +357,7 @@ function DesktopStaff() {
               {emails.length > 0 && <a className={tonal('neutral')} href={mailto(emails)}>{t('staffList.bulk.message')}</a>}
               <button type="button" className={tonal('neutral')} onClick={() => toCsv(checkedRows)}>{t('staffList.bulk.export')}</button>
               {loginable.length > 0 && (
-                <button type="button" disabled={bulkBusy} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:opacity-60')} onClick={() => void giveLogins()}>
+                <button type="button" disabled={bulkBusy} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] disabled:opacity-60')} onClick={() => void giveLogins()}>
                   <Send className="h-4 w-4" aria-hidden="true" />
                   {bulkBusy ? t('staffList.bulk.sending') : t('staffList.bulk.giveLogins', { count: loginable.length })}
                 </button>

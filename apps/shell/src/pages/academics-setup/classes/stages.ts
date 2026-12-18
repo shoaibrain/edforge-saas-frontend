@@ -23,7 +23,7 @@ export const STAGES: readonly Stage[] = [
   { id: 'higherSecondary', icon: GraduationCap, tone: 'blue', codes: ['11', '12'] },
 ]
 
-export const OTHER_STAGE: Stage = { id: 'other', icon: Layers, tone: 'neutral', codes: [] }
+const OTHER_STAGE: Stage = { id: 'other', icon: Layers, tone: 'neutral', codes: [] }
 
 export const STAGE_TONE: Record<StageTone, string> = {
   orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',

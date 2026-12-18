@@ -8,7 +8,7 @@ import { COUNTRY_OPTIONS, GRADE_LEVEL_OPTIONS, SCHOOL_TYPE_OPTIONS } from './sch
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string
 
-export const ACADEMIC_CALENDAR_TYPES = ['annual', 'semester', 'trimester', 'quarter'] as const
+const ACADEMIC_CALENDAR_TYPES = ['annual', 'semester', 'trimester', 'quarter'] as const
 
 export const ADDRESS_FIELD_KEYS = [
   'street1',

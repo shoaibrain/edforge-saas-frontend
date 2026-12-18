@@ -300,7 +300,7 @@ function ResultChip({
         tone === 'danger' &&
           'border-[rgb(var(--state-danger-border)/0.4)] bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
         !tone &&
-          'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]'
+          'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
       )}
     >
       {children}

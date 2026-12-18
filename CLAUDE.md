@@ -44,3 +44,13 @@ pnpm turbo typecheck && pnpm turbo lint && pnpm vitest run
 pnpm lint:shared-types-pin   # every @aibrains/shared-types pin must be on npm
 PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:smoke
 ```
+
+`pnpm check:guardrails` holds the design lock: anti-slop copy (no "Coming
+soon"/"Beta" tags, no "AI"), voice (no honorifics, no attendance "Roll", no
+"we"/"our"), anti-slop styles (uppercase micro-labels, decorative gradients),
+one lucide-react version, no react-spring, no cross-app `src` imports, no
+`=== 'NPL'` branches, and knip dead code (`pnpm check:dead` lists it). Each
+count is ratcheted in `scripts/guardrails/baseline.json`: it fails when a count
+rises; when one falls, run `pnpm check:guardrails --update` (only ever lowers)
+and commit the baseline. A reviewed exception in source takes
+`// guardrail-allow <rule-id>: <reason>` on or above the line.

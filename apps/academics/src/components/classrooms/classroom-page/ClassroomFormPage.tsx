@@ -692,7 +692,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                               ? 'grid h-5 place-items-center rounded bg-[rgb(var(--state-danger-bg))] text-xs font-semibold text-[rgb(var(--state-danger-fg))]'
                               : meetingDays.has(d)
                                 ? 'grid h-5 place-items-center rounded bg-[rgb(var(--tint-soft))] text-xs font-semibold text-[rgb(var(--tint-ink))]'
-                                : 'grid h-5 place-items-center rounded bg-[rgb(var(--background-tertiary))] text-xs text-[rgb(var(--text-tertiary))]'
+                                : 'grid h-5 place-items-center rounded bg-[rgb(var(--background-tertiary))] text-xs text-[rgb(var(--text-secondary))]'
                           }
                         >
                           {dayLabels[d]}
@@ -865,7 +865,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                             <span className="min-w-0 flex-1 truncate text-[rgb(var(--text-secondary))]">
                               {s.primaryTeacherName ?? (s.primaryTeacherId ? staffNames[s.primaryTeacherId] : undefined) ?? ''}
                             </span>
-                            <span className="tabular-nums text-[rgb(var(--text-tertiary))]">
+                            <span className="tabular-nums text-[rgb(var(--text-secondary))]">
                               {s.currentEnrollment} / {s.maxEnrollment}
                             </span>
                           </li>

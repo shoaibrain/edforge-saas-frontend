@@ -39,9 +39,9 @@ describe('personaTabGroup', () => {
   const tabs = (persona: PhonePersona) => personaTabGroup(persona).items.map((item) => item.href)
 
   it('gives each role 3–4 tabs, Today first, and never a Settings tab', () => {
-    expect(tabs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students'])
+    expect(tabs('teacher')).toEqual(['/home', '/academics/classrooms', '/academics/students', '/calendar'])
     expect(tabs('principal')).toEqual(['/home', '/academics', '/people'])
-    expect(tabs('accountant')).toEqual(['/home', '/finance/payments', '/finance/accounts'])
+    expect(tabs('accountant')).toEqual(['/home', '/finance/payments', '/finance/invoices', '/finance/accounts'])
     for (const persona of ['teacher', 'principal', 'admin', 'accountant'] as const) {
       expect(tabs(persona).some((href) => href.startsWith('/settings'))).toBe(false)
     }

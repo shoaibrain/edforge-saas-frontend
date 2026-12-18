@@ -23,7 +23,6 @@ import type {
   FamilyResponse,
   FamilyMembersResponse,
   CreateFamilyDto,
-  UpdateFamilyDto,
   AddFamilyMemberDto,
 } from '@edforge/types'
 import {
@@ -31,8 +30,6 @@ import {
   listFamilies,
   getFamilyMembers,
   createFamily,
-  updateFamily,
-  deactivateFamily,
   addFamilyMember,
   removeFamilyMember,
   searchFamilies,
@@ -186,41 +183,6 @@ export function useCreateFamily(schoolId: string) {
       if (parseApiError(error).statusCode === 409) return
       // A family needs someone to reach: a primary contact or the paying contact (#1625).
       if (readApiError(error).code === 'FAMILY_CONTACT_REQUIRED') return void toast.error(t('family.contactRequired'))
-      toast.error(parseApiError(error).message)
-    },
-  })
-}
-
-export function useUpdateFamily(schoolId: string) {
-  const queryClient = useQueryClient()
-  const { t } = useTranslation('academics')
-  return useMutation<
-    FamilyResponse,
-    Error,
-    { familyId: string; data: UpdateFamilyDto }
-  >({
-    mutationFn: ({ familyId, data }) => updateFamily(schoolId, familyId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: familyKeys.lists(schoolId) })
-      queryClient.invalidateQueries({ queryKey: familyKeys.all })
-      toast.success(t('family.updated'))
-    },
-    onError: (error) => {
-      toast.error(parseApiError(error).message)
-    },
-  })
-}
-
-export function useDeactivateFamily(schoolId: string) {
-  const queryClient = useQueryClient()
-  const { t } = useTranslation('academics')
-  return useMutation<void, Error, string>({
-    mutationFn: (familyId) => deactivateFamily(schoolId, familyId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: familyKeys.lists(schoolId) })
-      toast.success(t('family.deleted'))
-    },
-    onError: (error) => {
       toast.error(parseApiError(error).message)
     },
   })

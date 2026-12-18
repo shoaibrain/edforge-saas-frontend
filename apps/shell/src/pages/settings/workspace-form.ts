@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { academicYearLabel } from '@edforge/date-utils'
+import { currencyEnum } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client/errors'
 import type { FieldLockViolation, WorkspaceLockHolder, WorkspaceSettings } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
@@ -33,7 +34,20 @@ export const TIMEZONES = [
   { value: 'America/Anchorage', offset: 'UTC−09:00/−08:00' },
   { value: 'Pacific/Honolulu', offset: 'UTC−10:00' },
 ] as const
-export const CURRENCIES = ['NPR', 'INR', 'USD', 'EUR', 'GBP'] as const
+/** Only what Finance can bill in: a school set to any other currency could never write a money row. */
+export const CURRENCIES = currencyEnum.options
+
+/**
+ * A school saved in a currency the list no longer offers (EUR before Finance's
+ * list) still reads its own currency: one extra option that cannot be picked.
+ */
+export function savedCurrencyOption(
+  saved: string | null | undefined,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): { value: string; label: string; description: string; disabled: true } | null {
+  if (!saved || (CURRENCIES as readonly string[]).includes(saved)) return null
+  return { value: saved, label: t(`workspace.page.currencies.${saved}`, { defaultValue: saved }), description: t('workspace.page.currencyNotOffered'), disabled: true }
+}
 export const CALENDARS = ['bikram_sambat', 'gregorian'] as const
 export const WEEK_STARTS = ['sunday', 'monday'] as const
 export const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
@@ -50,14 +64,13 @@ export const holderText = (h: WorkspaceLockHolder) => {
 }
 
 /** Only what changed: the server checks a locked key whenever it is present. */
-export function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
+function workspacePatch(before: WorkspaceSettings, after: WorkspaceSettings): Partial<WorkspaceSettings> {
   const regional: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(after.regional)) {
     if (value !== (before.regional as Record<string, unknown>)[key]) regional[key] = value
   }
   return Object.keys(regional).length ? { regional: regional as Regional } : {}
 }
-
 
 /** The saved settings, the form being edited, and its save. */
 export function useWorkspaceForm() {

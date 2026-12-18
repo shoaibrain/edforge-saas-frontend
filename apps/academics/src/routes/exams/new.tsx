@@ -3,8 +3,8 @@
  * outranks /exams/$examId. Needs exams:create.
  */
 import { useSearch } from '@tanstack/react-router'
-import { LoadingState } from '@edforge/ui'
-import { PermissionDenied, NoCurrentAcademicYearEmptyState } from '../../components/common'
+import { LoadingState, NoAccess } from '@edforge/ui'
+import { NoCurrentAcademicYearEmptyState } from '../../components/common'
 import { ExamFormPage } from '../../components/exams/form/ExamFormPage'
 import { useExamsContext } from '../../hooks/useExamsContext'
 import { useYearExams } from '../../hooks/useExams'
@@ -18,9 +18,7 @@ export function ExamCreatePage() {
   const year = useYearExams(ctx.schoolId, ctx.academicYearId, ctx.perms.view)
 
   if (!ctx.yearLoading && !ctx.year) return <div className="p-6"><NoCurrentAcademicYearEmptyState /></div>
-  if (!ctx.perms.create) return <PermissionDenied />
+  if (!ctx.perms.create) return <NoAccess title={t('noAccess.planExams')} who={t('noAccess.examsWho')} />
   if (ctx.yearLoading || ctx.termsLoading || ctx.patternLoading || ctx.gradesLoading || year.isLoading) return <LoadingState className="py-24" label={t('examModule.form.loading')} />
   return <ExamFormPage ctx={ctx} mode="create" yearExams={year.data?.items ?? []} withMarks={new Set()} marksCount={0} prefill={search} />
 }
-
-export default ExamCreatePage

@@ -9,6 +9,7 @@
  * (PUT /schools/:id/staff-attendance/:date). The strip above shows which days
  * of the month were marked.
  */
+import type { StaffAttendanceStatus } from '@aibrains/shared-types'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
@@ -31,7 +32,6 @@ import {
   weekdayOf,
   type AttendanceSearch,
   type RegisterLine,
-  type StaffAttendanceStatus,
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
@@ -226,7 +226,6 @@ function DesktopAttendance() {
 
       <StickySaveBar
         layout="inline"
-        className="mt-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] pb-3 shadow-lg md:px-5"
         status={dirty ? t('attendance.unsaved') : undefined}
         statusTone="warning"
         primary={{ label: t('attendance.save', { date: format(date, 'monthDay') }), onPress: () => void save(), busy: saving, disabled: !ready || lines.length === 0 }}

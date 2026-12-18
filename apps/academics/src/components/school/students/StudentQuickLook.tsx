@@ -12,14 +12,13 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { AlertTriangle, ChevronRight, MessageSquare, MoreHorizontal, Phone, X } from 'lucide-react'
-import { cn } from '@edforge/ui'
+import { cn, Avatar } from '@edforge/ui'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useStudent } from '../../../hooks/useStudents'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
-import { LOW_ATTENDANCE_THRESHOLD, ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
+import { LOW_ATTENDANCE_THRESHOLD, ageOn, attendanceBand, guardianStack, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
 import type { StudentWave1 } from '../../../types/wave1'
-import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { LoginState } from '../../students/profile/ProfileHeader'
 import { ICON_BUTTON } from '../classrooms/styles'
@@ -34,8 +33,6 @@ export type StudentAction = 'change_grade' | 'transfer_out' | 'withdraw'
 const BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const OUTLINE = cn(BUTTON, 'border border-[rgb(var(--border-primary)/0.5)] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
 const GHOST = cn(BUTTON, 'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')
-const AV = 'grid h-6 w-6 place-items-center rounded-full text-2xs font-bold ring-2 ring-[rgb(var(--background-secondary))]'
-const HUES = ['bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]', 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]', 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]']
 
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -138,7 +135,7 @@ export function StudentQuickLook({
       className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg xl:max-h-[calc(100vh-var(--shell-topbar-h,4rem)-3rem)] xl:overflow-y-auto"
     >
       <div className="flex items-start gap-3.5 border-b border-[rgb(var(--border-secondary))] px-5 pb-4 pt-5">
-        <UserAvatar userId={student.studentId} userName={name} size="lg" />
+        <Avatar personKind="student" personId={student.studentId} name={name} size="md" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 id="student-quick-look-name" ref={heading} tabIndex={-1} className="text-lg font-bold text-[rgb(var(--text-primary))] !outline-none">
             {name}
@@ -189,7 +186,7 @@ export function StudentQuickLook({
             >
               <span className="flex -space-x-2" aria-hidden="true">
                 {stack.shown.map((g, i) => (
-                  <span key={`${g.firstName}-${i}`} className={cn(AV, HUES.at(i % HUES.length))}>{initials(g)}</span>
+                  <Avatar key={`${g.firstName}-${i}`} decorative personKind="user" name={`${g.firstName} ${g.lastName}`} size="xs" className="text-2xs ring-2 ring-[rgb(var(--background-secondary))]" />
                 ))}
               </span>
               <b className="ml-2 font-semibold text-[rgb(var(--text-primary))]">{t('school.students.ql.guardianCount', { count: total })}</b>
@@ -200,7 +197,7 @@ export function StudentQuickLook({
       >
         {primary ? (
           <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--background-primary))] p-3">
-            <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-full text-sm font-bold', HUES.at(0))} aria-hidden="true">{initials(primary)}</span>
+            <Avatar decorative personKind="user" name={`${primary.firstName} ${primary.lastName}`} size="md" className="text-sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-sm">
                 <b className="font-semibold text-[rgb(var(--text-primary))]">{primary.firstName} {primary.lastName}</b>{' '}

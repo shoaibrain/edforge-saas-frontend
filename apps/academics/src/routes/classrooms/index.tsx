@@ -30,6 +30,7 @@ import { PhoneClassrooms } from '../../components/school/classrooms/PhoneClassro
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
 import { AttendanceTab } from '../../components/school/attendance/AttendanceTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
+import { ScreenNoAccess } from '../../components/common/ScreenNoAccess'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useAcademicsI18n } from '../../lib/i18n'
 
@@ -49,7 +50,6 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
   policies: 'settings',
 }
 
-
 // ============================================================================
 // CLASSROOMS MODULE (main export)
 // ============================================================================
@@ -58,16 +58,9 @@ export function ClassroomsModule() {
   const isPhone = useIsPhone()
   const schoolId = useActiveSchoolId() || undefined
   const canViewClassrooms = usePermission('view', 'scheduling', schoolId)
-  const { t } = useAcademicsI18n()
   const search = useSearch({ strict: false }) as { tab?: string }
   const tab = search.tab || 'classrooms'
-  if (!canViewClassrooms) {
-    return (
-      <div className="mx-auto max-w-2xl p-6">
-        <ListState state="denied" list={t('school.tabs.classrooms')} />
-      </div>
-    )
-  }
+  if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />
   // Phones get the list as its own screen, without the tab strip.
@@ -114,7 +107,7 @@ function ClassroomsPage() {
         {t(tab.labelKey)}
       </span>
     ),
-    count: tab.id === 'classrooms' ? sectionCount : undefined,
+    count: tab.id === 'classrooms' && sectionCount ? sectionCount : undefined,
   }))
   const activeTabLabel = t(TABS.find((x) => x.id === activeTab)?.labelKey ?? 'school.tabs.classrooms')
 
@@ -126,12 +119,15 @@ function ClassroomsPage() {
           title={t('classrooms.pageTitle')}
           // "10 classrooms · Sunday 21 Mangsir" (P-4 board): the count the tab shows, then the school's today.
           description={
-            activeTab === 'classrooms' && sectionCount !== undefined
+            activeTab === 'classrooms' && sectionCount
               ? t('school.classrooms.headLine', { count: sectionCount, value: formatNumber(sectionCount), date: format(today, 'weekday') })
-              : undefined
+              : activeTab === 'classrooms' && sectionCount === 0
+                ? format(today, 'weekday')
+                : undefined
           }
           menu={
-            schedPerms.create && (
+            // With no classroom yet the empty state carries the first step itself.
+            schedPerms.create && !(activeTab === 'classrooms' && sectionCount === 0) && (
               <Button size="sm" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/classrooms/create' })}>
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('school.classrooms.newClassroom')}
@@ -176,5 +172,3 @@ function ClassroomsPage() {
     </div>
   )
 }
-
-export default ClassroomsModule

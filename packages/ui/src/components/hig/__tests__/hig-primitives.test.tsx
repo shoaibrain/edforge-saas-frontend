@@ -291,11 +291,24 @@ describe('MobilePageFrame', () => {
     )
     expect(screen.getByRole('heading', { level: 1, name: 'School day' })).toHaveClass('sr-only')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    const bar = container.querySelector('[data-compact-bar]')
-    expect(bar).toHaveAttribute('data-collapsed', 'true')
+    const bar = container.querySelector('[data-top-bar]')
+    expect(bar).toHaveAttribute('data-titled', 'true')
     expect(bar?.querySelector('[data-bar-title]')).toHaveTextContent('School day')
     expect(bar?.querySelector('[data-bar-title]')).toHaveClass('opacity-100')
     expect(screen.getByText('2 shifts · 7 periods')).toBeInTheDocument()
+  })
+
+  it('a pushed record whose own head is the title: no frame h1, and the bar waits until the head is under it', () => {
+    const { container } = render(
+      <MobilePageFrame chrome="pushed" title="Aarav Sharma" titleDisplay="content" back={{ label: 'Students', href: '/students' }}>
+        <h1>Aarav Sharma</h1>
+      </MobilePageFrame>,
+    )
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('sr-only')
+    expect(container.querySelector('[data-top-bar]')).toHaveAttribute('data-titled', 'false')
+    // The head starts right under the bar, as the review's .rec does: no extra 12 on top.
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass('pt-0')
   })
 
   it('lays the bar out as a grid so a long title moves over rather than truncating the back label (#1264)', () => {
@@ -304,7 +317,7 @@ describe('MobilePageFrame', () => {
         <p>content</p>
       </MobilePageFrame>,
     )
-    const row = container.querySelector('[data-compact-bar] > div')
+    const row = container.querySelector('[data-top-bar] > div')
     expect(row).toHaveClass('grid', 'grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)]')
     expect(screen.getByRole('link', { name: 'Academics' })).toHaveClass('max-w-[40vw]')
     const title = row?.querySelector('[data-bar-title]')
@@ -479,7 +492,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     slot.remove()
   })
 
-  it('back.chevron false draws a plain Cancel, still a 44px target with the same href and onPress', () => {
+  it('back.chevron false draws a plain Cancel, a 36px pill reaching 44px with the same href and onPress', () => {
     const onPress = vi.fn()
     const { rerender } = render(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', href: '/people/leave', chevron: false }}>
@@ -489,7 +502,7 @@ describe('MobilePageFrame chrome (#717 plan §1.3)', () => {
     const link = screen.getByRole('link', { name: 'Cancel' })
     expect(link).toHaveAttribute('href', '/people/leave')
     expect(link.querySelector('svg')).toBeNull()
-    expect(link).toHaveClass('h-11', 'min-w-11')
+    expect(link).toHaveClass('h-9', 'min-w-9', 'after:-inset-[5px]')
     rerender(
       <MobilePageFrame chrome="pushed" title="Record leave" back={{ label: 'Cancel', onPress, chevron: false }}>
         <p>form</p>
@@ -622,6 +635,31 @@ describe('FilterSheet + PickerSheet', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('shows a disabled option, announces it, and does not pick it', () => {
+    const onSelect = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <PickerSheet
+        open
+        onClose={onClose}
+        title="Currency"
+        value="EUR"
+        onSelect={onSelect}
+        options={[
+          { value: 'NPR', label: 'Nepalese rupee' },
+          { value: 'EUR', label: 'EUR', description: 'No longer offered', disabled: true },
+        ]}
+      />,
+    )
+    const saved = screen.getByRole('radio', { name: /EUR/ })
+    expect(saved).toHaveAttribute('aria-disabled', 'true')
+    expect(saved).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Nepalese rupee' })).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(saved)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('adds a search field to long lists', () => {
     const options = Array.from({ length: 13 }, (_, i) => ({ value: String(i), label: `Class ${i + 1}` }))
     render(<PickerSheet open onClose={vi.fn()} title="Class" value={null} onSelect={vi.fn()} options={options} searchPlaceholder="Find a class" />)
@@ -655,15 +693,16 @@ describe('FormSection + StickySaveBar', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
-  it('layout="inline" puts the summary and the buttons on one row from md, stacked by default (R4)', () => {
+  it('is frosted glass with the summary beside the button; inline keeps the summary from wrapping above it (FS-8)', () => {
     const { container, rerender } = render(<StickySaveBar summary="3 changes" primary={{ label: 'Save' }} />)
-    const bar = () => container.firstElementChild as HTMLElement
-    expect(bar().className).not.toContain('md:flex-row')
-    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
-    expect(bar().className).toContain('md:flex-row')
+    const bar = () => container.querySelector('[data-save-bar]') as HTMLElement
+    expect(bar().className).toContain('ef-glass')
+    expect(bar().className).toContain('flex-wrap')
     const [summary, actions] = Array.from(bar().children) as HTMLElement[]
-    expect(summary.className).toContain('md:flex-1')
-    expect(actions.className).toContain('md:flex-none')
+    expect(summary.className).toContain('flex-1')
+    expect(actions.className).toContain('flex-none')
+    rerender(<StickySaveBar layout="inline" summary="3 changes" primary={{ label: 'Save' }} />)
+    expect((bar().firstElementChild as HTMLElement).className).toContain('md:basis-0')
   })
 })
 

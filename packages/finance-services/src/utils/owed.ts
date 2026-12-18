@@ -157,7 +157,7 @@ const isPart = (p: unknown): p is { count: number; amount: number } =>
   !!p && typeof p === 'object' && isNum((p as { amount: unknown }).amount) && isNum((p as { count: unknown }).count)
 
 /** The "Current" bucket's due-later / due-today split, when sent whole and adding up to not due. */
-export function notDueSplitOf(report: readonly AgingBucket[] | null | undefined, notDue: OwedAmount): OwedFigures['notDueSplit'] {
+function notDueSplitOf(report: readonly AgingBucket[] | null | undefined, notDue: OwedAmount): OwedFigures['notDueSplit'] {
   const current = (Array.isArray(report) ? report : []).filter(isBucket).filter(isNotDue)
   if (current.length !== 1) return null
   const { notDue: later, dueToday: today } = current[0]

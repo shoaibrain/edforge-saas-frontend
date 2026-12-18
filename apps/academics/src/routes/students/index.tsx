@@ -10,8 +10,8 @@ import { useCallback } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
-import { FileText, Plus, School, Upload } from 'lucide-react'
-import { Card, PageActions, PageHero, SegmentedControl, Tabs, cn, useIsPhone } from '@edforge/ui'
+import { FileText, Plus, School, Upload, UserPlus } from 'lucide-react'
+import { Card, PageActions, PageHero, SegmentedControl, Tabs, cn, useIsPhone, usePageActions } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
@@ -76,6 +76,15 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
   const setView = useCallback((view: string) => navigate({ search: { tab: 'families', view: view === 'people' ? 'people' : undefined } as never, replace: true }), [navigate])
+  // A tablet in the hand: once the title is under the head, the head carries Import and Admit (kit `.ih-act`).
+  usePageActions(
+    perms.create
+      ? [
+          { label: t('school.students.importStudents'), icon: Upload, onPress: () => void navigate({ to: '/students/import' }) },
+          { label: t('school.students.addStudent'), kind: 'filled', icon: UserPlus, onPress: () => void navigate({ to: '/students/new', search: {} as never }) },
+        ]
+      : null,
+  )
 
   const tabs = [
     { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
@@ -100,7 +109,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
                     onSelect: () => void navigate({ to: '/students/import' }),
                     node: (
                       <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
                         {t('school.students.importStudents')}
                       </Link>
                     ),
@@ -111,15 +120,15 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
                     onSelect: () => void navigate({ to: '/students/reports' }),
                     node: (
                       <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
-                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                        <span className={cn(TILE, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
                         {t('school.students.reports')}
                       </Link>
                     ),
                   },
                 ]}
                 primary={
-                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
-                    <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
+                  <Link to="/students/new" search={{} as never} className={cn(ACTION, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
+                    <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
                     {t('school.students.addStudent')}
                   </Link>
                 }
@@ -163,5 +172,3 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
     </div>
   )
 }
-
-export default StudentsModule

@@ -23,7 +23,7 @@ import { i18n } from '@edforge/i18n'
 // before submit (see deriveSubjectAreaFromAcademicSubject). These constants stay
 // because read surfaces (the course detail page) still
 // render the stored rollup + colours.
-export const SUBJECT_AREA_OPTIONS = [
+const SUBJECT_AREA_OPTIONS = [
   { value: 'mathematics', label: 'Mathematics' },
   { value: 'english_language_arts', label: 'English Language Arts' },
   { value: 'science', label: 'Science' },
@@ -180,36 +180,6 @@ export const MATERIAL_TYPE_OPTIONS = [
   { value: 'digital', label: 'Digital Resource' },
   { value: 'other', label: 'Other' },
 ] as const
-
-// ============================================================================
-// SUBJECT AREA COLOR MAP
-// ============================================================================
-
-export const SUBJECT_AREA_COLORS: Record<string, { bg: string; text: string }> = {
-  mathematics: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  english_language_arts: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  science: { bg: 'bg-[rgb(var(--state-success-bg)/0.18)]', text: 'text-[rgb(var(--state-success-fg))]' },
-  social_studies: { bg: 'bg-amber-50', text: 'text-amber-700' },
-  world_languages: { bg: 'bg-[rgb(var(--state-danger-bg)/0.18)]', text: 'text-[rgb(var(--state-danger-fg))]' },
-  arts: { bg: 'bg-[rgb(var(--state-danger-bg)/0.18)]', text: 'text-[rgb(var(--state-danger-fg))]' },
-  physical_education: { bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]', text: 'text-[rgb(var(--state-warning-fg))]' },
-  technology: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  business: { bg: 'bg-[rgb(var(--background-tertiary))]', text: 'text-[rgb(var(--text-secondary))]' },
-  vocational: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  other: { bg: 'bg-[rgb(var(--background-tertiary))]', text: 'text-[rgb(var(--text-secondary))]' },
-}
-
-export const COURSE_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  required: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  elective: { bg: 'bg-[rgb(var(--state-success-bg)/0.18)]', text: 'text-[rgb(var(--state-success-fg))]' },
-  enrichment: { bg: 'bg-violet-50', text: 'text-violet-700' },
-  remedial: { bg: 'bg-[rgb(var(--state-warning-bg)/0.18)]', text: 'text-[rgb(var(--state-warning-fg))]' },
-  honors: { bg: 'bg-sky-50', text: 'text-sky-700' },
-  ap: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  ib: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-  dual_enrollment: { bg: 'bg-fuchsia-50', text: 'text-fuchsia-700' },
-  vocational: { bg: 'bg-[rgb(var(--state-info-bg)/0.18)]', text: 'text-[rgb(var(--state-info-fg))]' },
-}
 
 // ============================================================================
 // FORM SCHEMA

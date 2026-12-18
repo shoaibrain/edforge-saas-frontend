@@ -76,7 +76,7 @@ export function collapseFees(fees: ReadonlyArray<FeeStructure>, onDate: string):
 }
 
 /** A fee's identity across edits: its first version's id. */
-export function versionRootOf(feeId: string, allFees: ReadonlyArray<FeeStructure>): string {
+function versionRootOf(feeId: string, allFees: ReadonlyArray<FeeStructure>): string {
   return allFees.find((f) => f.id === feeId)?.versionParentId ?? feeId
 }
 
@@ -120,9 +120,4 @@ export function serverVerdict(row: CatalogFee, resolved: StudentBillableFees): B
     autoAppliedAtEnrollment: verdicts.some((v) => v.autoAppliedAtEnrollment),
     agreementCovered: verdicts.find((v) => v.agreementCovered)?.agreementCovered,
   }
-}
-
-/** Due this period: recurring fees, and annual ones not billed this year. Never one-time fees. */
-export function isDueEachPeriod(fee: FeeStructure): boolean {
-  return fee.frequency === 'monthly' || fee.frequency === 'quarterly' || fee.frequency === 'annual'
 }

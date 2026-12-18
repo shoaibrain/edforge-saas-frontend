@@ -11,7 +11,7 @@ export type DayKind = 'normal' | 'exam' | 'half'
 
 export const DAY_KINDS: readonly DayKind[] = ['normal', 'exam', 'half']
 
-export const KIND_DAY_TYPE: Record<DayKind, ScheduleDayType> = { normal: 'regular', exam: 'testing', half: 'half_day' }
+const KIND_DAY_TYPE: Record<DayKind, ScheduleDayType> = { normal: 'regular', exam: 'testing', half: 'half_day' }
 
 export interface DayColumn {
   id: string
@@ -142,7 +142,6 @@ export function rightNow(columns: readonly DayColumn[], now: string): RightNow |
     })
   return { kind: 'in', now: open, next: columns.find((c) => c.start > now) ?? null }
 }
-
 
 export interface ShiftCard {
   bell: BellScheduleResponseDto

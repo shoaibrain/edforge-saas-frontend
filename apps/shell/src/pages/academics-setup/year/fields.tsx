@@ -7,7 +7,7 @@ import type { PlanCalendar } from './plan'
 import { writeErrorKey } from './terms'
 
 /** The AD day a BS date falls on, as a hint: "Sat Jul 17". */
-export function adHint(iso: string, language: string): string {
+function adHint(iso: string, language: string): string {
   const weekday = new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()
   return `${weekdayName(weekday, language, 'short')} ${formatSchoolDate(iso, 'monthDay', { calendar: 'gregorian', language })}`
 }

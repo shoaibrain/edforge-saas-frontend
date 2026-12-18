@@ -101,7 +101,7 @@ const CURRICULUM_PREFIX: Record<CurriculumRef, string> = {
   CCSS: 'CCSS',
 }
 
-export const COURSE_CODE_MAX = 20
+const COURSE_CODE_MAX = 20
 
 export function suggestCourseCode(input: {
   academicSubject?: AcademicSubjectDescriptor

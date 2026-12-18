@@ -5,7 +5,7 @@
  *   node scripts/finance-audit/scenarios.mjs [--only S4,S7]
  */
 import { parseFlags } from '../test-personas/node.mjs'
-import { SCHOOL_CODE, TAG, client, pageAll, stableUuid } from './lib.mjs'
+import { SCHOOL_CODE, client, pageAll, stableUuid } from './lib.mjs'
 
 const { flags } = parseFlags(process.argv.slice(2))
 const only = typeof flags.only === 'string' ? new Set(flags.only.split(',')) : null
@@ -28,7 +28,6 @@ const byStudent = (stId) => fin.filter((i) => i.studentId === stId)
 const pay = (body, key) => api('POST', `${base}/payments/manual`, { gateway: 'cash', paidDate: '2026-12-15', idempotencyKey: key ?? stableUuid(`${run}${Math.random()}`), ...body })
 const getInv = async (id) => (await admin('GET', `${base}/invoices/${id}`)).body
 const ok = (r) => r.status >= 200 && r.status < 300
-const want = (cond) => cond ? '' : 'condition false'
 const S = (id, name, fn) => async () => { if (only && !only.has(id)) return; try { await fn(id, name) } catch (e) { rec(id, name, false, `threw ${e.message}`) } }
 
 const scenarios = [

@@ -25,10 +25,10 @@ import { Button } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { FeeTypeChip } from '../shared'
+import { feeTypeLabel } from '../shared/fee-types'
 
 export const OVERRIDE_REASON_MIN_LENGTH = 10
-export const OVERRIDE_REASON_MAX_LENGTH = 500
+const OVERRIDE_REASON_MAX_LENGTH = 500
 
 export interface AgreementActiveDialogProps {
   schoolId: string
@@ -120,11 +120,9 @@ export function AgreementActiveDialog({
               <span className="block text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
                 {t('agreement.coveredFeeTypes')}
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {coveredFeeTypes.map((feeType) => (
-                  <FeeTypeChip key={feeType} type={feeType} />
-                ))}
-              </div>
+              <p className="text-sm text-[rgb(var(--text-primary))]">
+                {coveredFeeTypes.map((feeType) => feeTypeLabel(t, feeType.toLowerCase())).join(', ')}
+              </p>
             </div>
           )}
 
@@ -132,7 +130,7 @@ export function AgreementActiveDialog({
             <Link
               to="/invoices/$invoiceId"
               params={{ invoiceId: existingInvoiceId }}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--action-primary-bg))] hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))] hover:underline underline-offset-4"
               onClick={onClose}
             >
               <ExternalLink className="h-3.5 w-3.5" />
@@ -176,7 +174,7 @@ export function AgreementActiveDialog({
                 if (reasonOk) onOverride(reason.trim())
               }}
               disabled={isOverriding || !reasonOk}
-              className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
+              className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--on-tint))] hover:brightness-95"
             >
               {isOverriding ? (
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -223,7 +221,7 @@ export function OverrideReasonField({
         placeholder={t('agreement.overrideReasonPlaceholder')}
         aria-invalid={showError || undefined}
         aria-describedby={`${id}-hint`}
-        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--action-primary-bg)/0.4)]"
+        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--tint)/0.4)]"
       />
       <p
         id={`${id}-hint`}

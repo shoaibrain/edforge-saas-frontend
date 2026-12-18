@@ -102,7 +102,7 @@ function rootValue(prop: string): string {
  * saves the same colour whichever theme the admin uses (the colour goes on
  * printed receipts). Null when the theme isn't loaded. Read once per crayon.
  */
-export function crayonHex(name: string): string | null {
+function crayonHex(name: string): string | null {
   if (typeof window === 'undefined') return null
   if (lightCrayons.has(name)) return lightCrayons.get(name)!
   const parts = rootValue(`--crayon-${name}`).split(/[\s,]+/).map(Number)

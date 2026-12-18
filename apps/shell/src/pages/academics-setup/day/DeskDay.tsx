@@ -70,7 +70,7 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
   )
 }
 
-export function KindControl({ kind, onKind, missing }: Pick<DayViewProps, 'kind' | 'onKind' | 'missing'>) {
+function KindControl({ kind, onKind, missing }: Pick<DayViewProps, 'kind' | 'onKind' | 'missing'>) {
   const { k } = useDayText()
   return (
     <div className="flex flex-col items-end gap-1">

@@ -6,5 +6,3 @@ import { OverviewToday } from './OverviewToday'
 export function Overview() {
   return <OverviewToday />
 }
-
-export default Overview

@@ -46,7 +46,7 @@ function Section({ n, title, children, id }: { n: number; title: string; childre
   return (
     <section id={id} aria-labelledby={`policy-sec-${n}`} className="flex flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
       <h3 id={`policy-sec-${n}`} className="flex items-center gap-2.5 text-base font-bold text-[rgb(var(--text-primary))]">
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">{n}</span>
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgb(var(--area-academics-soft))] text-xs font-bold text-[rgb(var(--area-academics-ink))]">{n}</span>
         {title}
       </h3>
       {children}
@@ -202,7 +202,7 @@ export function PolicyEditor({
                       <Input type="number" step={0.01} min={0} max={100} value={l.from} onChange={(e) => setLetter(l.key, { from: e.target.value })} aria-label={t('school.policies.fromFor', { letter: l.letter })} />
                       <Input type="number" step={0.01} min={0} max={100} value={l.to} onChange={(e) => setLetter(l.key, { to: e.target.value })} aria-label={t('school.policies.toFor', { letter: l.letter })} />
                       <Input type="number" step={0.1} min={0} max={Number(draft.gpaScale)} value={l.gpa} onChange={(e) => setLetter(l.key, { gpa: e.target.value })} aria-label={t('school.policies.gpaFor', { letter: l.letter })} />
-                      <span className={cn('inline-flex h-6 w-fit items-center rounded-md px-2 text-xs font-semibold', passing ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]')}>
+                      <span className={cn('inline-flex h-6 w-fit items-center rounded-md px-2 text-xs font-semibold', passing ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]')}>
                         {passing ? t('school.policies.pass') : t('school.policies.fail')}
                       </span>
                       <button
@@ -210,7 +210,7 @@ export function PolicyEditor({
                         onClick={() => setDraft((d) => ({ ...d, letters: d.letters.filter((x) => x.key !== l.key) }))}
                         disabled={draft.letters.length <= 1}
                         aria-label={t('school.policies.removeLetter', { letter: l.letter || '?' })}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))] disabled:opacity-40"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -275,7 +275,7 @@ export function PolicyEditor({
                             type="button"
                             onClick={() => setDraft((d) => ({ ...d, divisions: d.divisions.filter((x) => x.key !== b.key) }))}
                             aria-label={t('school.policies.removeDivision', { label: b.label || '?' })}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
+                            className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -296,7 +296,7 @@ export function PolicyEditor({
           </Section>
 
           <Section n={4} title={t('school.policies.sec.categories')} id={targetId('categories')}>
-            <p className={cn('text-sm font-semibold', Math.abs(weightsTotal(draft) - 100) > 0.001 ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--crayon-teal-ink))]')}>{t('school.policies.total', { total: Math.round(weightsTotal(draft) * 100) / 100 })}</p>
+            <p className={cn('text-sm font-semibold', Math.abs(weightsTotal(draft) - 100) > 0.001 ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--tint-ink))]')}>{t('school.policies.total', { total: Math.round(weightsTotal(draft) * 100) / 100 })}</p>
             <div role="table" aria-label={t('school.policies.categoriesTable')} className="flex flex-col gap-1.5">
               <div role="row" className="grid grid-cols-[1fr_90px_140px_90px_32px] gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
                 {['category', 'weight', 'usually', 'dropLowest'].map((k) => <span key={k} role="columnheader">{t(`school.policies.col.${k}`)}</span>)}
@@ -322,7 +322,7 @@ export function PolicyEditor({
                         type="button"
                         onClick={() => setDraft((d) => ({ ...d, categories: d.categories.filter((x) => x.key !== c.key) }))}
                         aria-label={t('school.policies.removeCategory', { name: c.name || '?' })}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -373,7 +373,7 @@ export function PolicyEditor({
               </ul>
             </div>
           ) : (
-            <p className="rounded-xl bg-[rgb(var(--crayon-teal-soft))] px-3.5 py-3 text-sm text-[rgb(var(--crayon-teal-ink))]">{t('school.policies.noProblems')}</p>
+            <p className="rounded-xl bg-[rgb(var(--tint-soft))] px-3.5 py-3 text-sm text-[rgb(var(--tint-ink))]">{t('school.policies.noProblems')}</p>
           )}
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-3">

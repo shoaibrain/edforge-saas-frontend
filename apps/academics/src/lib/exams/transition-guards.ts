@@ -14,9 +14,9 @@ import { readApiError } from '@edforge/api-client/errors'
 export const OVERRIDE_REASON_MIN = 10
 export const OVERRIDE_REASON_MAX = 500
 
-export const CLOSE_BEFORE_END_DATE = 'EXAM_CLOSE_BEFORE_END_DATE'
-export const PUBLISH_INCOMPLETE_REMARKS = 'EXAM_PUBLISH_INCOMPLETE_REMARKS'
-export const EXAM_MARKS_MISSING = 'EXAM_MARKS_MISSING'
+const CLOSE_BEFORE_END_DATE = 'EXAM_CLOSE_BEFORE_END_DATE'
+const PUBLISH_INCOMPLETE_REMARKS = 'EXAM_PUBLISH_INCOMPLETE_REMARKS'
+const EXAM_MARKS_MISSING = 'EXAM_MARKS_MISSING'
 
 /** Whether closing now is an early close: In progress and the school's today is before the last exam day. */
 export function closesEarly(exam: Pick<ExamResponseDto, 'status' | 'endDate'>, today: string): boolean {

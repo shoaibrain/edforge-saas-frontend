@@ -18,7 +18,7 @@ import type {
 } from './types'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 
-export function DataTable<TData>({
+export function LegacyDataTable<TData>({
   columns,
   data,
   getRowId,
@@ -320,7 +320,7 @@ export function DataTable<TData>({
                         scope="col"
                         aria-sort={ariaSort}
                         className={cn(
-                          'px-4 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]',
+                          'px-4 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))]',
                           'h-[var(--dt-header-h-comfortable)] [[data-density=compact]_&]:h-[var(--dt-header-h-compact)]',
                           meta?.align === 'right'
                             ? 'text-right'

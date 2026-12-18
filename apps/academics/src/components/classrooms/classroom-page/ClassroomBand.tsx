@@ -31,7 +31,7 @@ import { useEnterMarks } from './useEnterMarks'
 const FACE_TONES: readonly CrayonHue[] = ['violet', 'orange', 'teal', 'blue']
 
 /** How many students the Students panel lists, by roll. */
-export const BAND_STUDENTS = 3
+const BAND_STUDENTS = 3
 
 export type ClassroomGo = (search: Record<string, unknown>) => void
 

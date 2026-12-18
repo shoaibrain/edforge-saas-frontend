@@ -49,7 +49,6 @@ interface AppStore {
   // School transition state
   isSchoolTransitioning: boolean
 
-
   // Theme (for future use)
   theme: 'light' | 'dark' | 'system'
 
@@ -145,7 +144,4 @@ export const useAppStore = create<AppStore>()(
   )
 )
 
-// Selector hooks for common patterns
-export const useActiveSchoolId = () => useAppStore((s) => s.activeSchoolId)
-export const useActiveSchoolStatus = () => useAppStore((s) => s.activeSchoolStatus)
 export const useIsSchoolTransitioning = () => useAppStore((s) => s.isSchoolTransitioning)

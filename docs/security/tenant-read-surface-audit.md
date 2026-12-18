@@ -58,9 +58,8 @@ the Workspace Settings page.
 The sprint plan (MIDNIGHT_LOCKIN_POST_SHIP_PLAN §3, task A.3) prescribed mounting
 the `<TenantBadge />` in the global shell header. After live review this was
 walked back: a persistent header pill is visual noise because tenant identity is
-only actionable on the Workspace Settings page. The `<TenantBadge />` component
-still ships as a primitive in `@edforge/shell-components` for future contextual
-uses (e.g. tenant-scoped breadcrumbs, admin views) but is not mounted globally.
+only actionable on the Workspace Settings page. The unmounted `<TenantBadge />`
+primitive was later removed with the unused `@edforge/shell-components` package.
 Tenant identity now surfaces only through the `<TenantInfoCard />` on
 `apps/shell/src/pages/settings/workspace.tsx`.
 

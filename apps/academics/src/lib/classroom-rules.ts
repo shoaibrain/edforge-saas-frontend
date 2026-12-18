@@ -65,7 +65,7 @@ export function sectionLabel(s: Pick<SectionLike, 'sectionNumber' | 'courseName'
   return [s.sectionNumber, s.courseName].filter(Boolean).join(' ')
 }
 
-export function staffOf(s: Pick<SectionLike, 'primaryTeacherId' | 'coTeacherIds'>): string[] {
+function staffOf(s: Pick<SectionLike, 'primaryTeacherId' | 'coTeacherIds'>): string[] {
   return [s.primaryTeacherId, ...(s.coTeacherIds ?? [])].filter((id): id is string => Boolean(id))
 }
 
@@ -289,7 +289,7 @@ export function suggestMeetings(
 }
 
 /** Ed-Fi SectionIdentifier length the server accepts. */
-export const IDENTIFIER_MAX_LENGTH = 20
+const IDENTIFIER_MAX_LENGTH = 20
 
 const gradeLabel = (grade: string) => (/^\d+$/.test(grade) ? `Grade ${grade}` : grade)
 

@@ -207,7 +207,7 @@ interface BreadcrumbItem {
 // ============================================================================
 
 /** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
-export const CRUMB_EVENT = 'edforge:crumb'
+const CRUMB_EVENT = 'edforge:crumb'
 
 function useCrumbLabels(): Record<string, string> {
   const [labels, setLabels] = useState<Record<string, string>>({})

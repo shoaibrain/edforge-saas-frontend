@@ -11,7 +11,7 @@ import { readApiError } from '@edforge/api-client'
 import { apiGet } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
-export const portalFamilyKeys = {
+const portalFamilyKeys = {
   all: ['portal-family'] as const,
   detail: (schoolId: string, studentId: string) => [...portalFamilyKeys.all, schoolId, studentId] as const,
 }

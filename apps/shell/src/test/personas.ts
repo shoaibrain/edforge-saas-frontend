@@ -6,7 +6,7 @@
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import type { School } from '@edforge/types'
 
-export const TEST_TENANT_ID = 'tenant-test'
+const TEST_TENANT_ID = 'tenant-test'
 
 export const SCHOOLS = {
   scoggins: { id: 'school-sm', name: 'Scoggins Middle School', code: 'DPPSW' },
@@ -48,6 +48,8 @@ export const PERSONAS = {
   teacherAndParent: identity('user-sita', 'Sita Gurung', 'StandardUser', { scoggins: ['Teacher'], goldenGate: ['Parent'] }),
   teacher: identity('user-bikash', 'Bikash Rai', 'StandardUser', { scoggins: ['Teacher'] }),
   parent: identity('user-kamala', 'Kamala Shrestha', 'StandardUser', { goldenGate: ['Parent'] }),
+  /** A student at Scoggins, signed in to their own account. */
+  student: identity('user-maya', 'Maya Lama', 'StandardUser', { scoggins: ['Student'] }),
 } as const
 
 export type PersonaKey = keyof typeof PERSONAS

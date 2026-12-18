@@ -94,7 +94,7 @@ export function lineTax(afterDiscount: number, taxRate: number): number {
   return Math.round(Math.round(afterDiscount * taxRate) / 100 * 100) / 100
 }
 
-export function lineTotalWithTax(afterDiscount: number, taxRate: number): number {
+function lineTotalWithTax(afterDiscount: number, taxRate: number): number {
   return Math.round((afterDiscount + lineTax(afterDiscount, taxRate)) * 100) / 100
 }
 

@@ -87,9 +87,9 @@ describe('MoneyPanel record bar (S13-17)', () => {
   it('keeps Record in a sticky save bar at the foot of the panel, with the amount in words', () => {
     const props = panel({ allocation: { ...allocation, applied: 1500 } })
     const record = screen.getByRole('button', { name: 'takePayment.money.record' })
-    const bar = record.closest('.sticky')
+    const bar = record.closest('[data-save-bar]')
     expect(bar).not.toBeNull()
-    expect(bar?.className).toContain('bottom-0')
+    expect(bar?.className).toContain('ef-glass')
     // The panel itself no longer clips, so the bar can stick while the page scrolls.
     expect(screen.getByRole('region', { name: 'takePayment.money.label' }).className).not.toContain('overflow-hidden')
     expect(bar).toHaveTextContent(/fifteen hundred|one thousand five hundred/i)
@@ -99,7 +99,7 @@ describe('MoneyPanel record bar (S13-17)', () => {
 
   it('says what is missing on the button until the payment can be recorded', () => {
     panel({ blocked: 'Pick who to bill' })
-    expect(screen.getByRole('button', { name: 'Pick who to bill' }).closest('.sticky')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Pick who to bill' }).closest('[data-save-bar]')).not.toBeNull()
   })
 
   it('a blocked button is muted and described by the reason; a ready one is neither (R9)', () => {

@@ -40,14 +40,14 @@ const CREDENTIAL_TYPE_COLORS: Record<string, string> = {
   permit: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]',
   clearance: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]',
   training: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]',
-  other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
 const VERIFICATION_STATUS_COLORS: Record<string, string> = {
   pending: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]',
   verified: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]',
   rejected: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]',
-  expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   revoked: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]',
 }
 
@@ -188,7 +188,7 @@ export function CredentialsSection({ staffId, canManage = false }: {
         <button
           type="button"
           onClick={handleAdd}
-          className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors text-sm font-medium"
+          className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] rounded-lg hover:bg-[rgb(var(--tint-pressed))] transition-colors text-sm font-medium"
         >
           <Plus className="w-4 h-4" />
           {t('actions.addCredential')}

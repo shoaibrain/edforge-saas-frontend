@@ -10,7 +10,7 @@ import { getCourseGrades, type CourseGrades } from '@/lib/school/course-grades'
 import { getYearSections, type RoomSectionDto } from '@/services/section-rooms.service'
 import { buildRoomRows, unplacedClasses } from './rooms'
 
-export const roomsKeys = {
+const roomsKeys = {
   sections: (schoolId: string, yearId: string) => ['academics-setup', 'rooms', 'sections', schoolId, yearId] as const,
   courses: (schoolId: string) => ['academics-setup', 'rooms', 'courses', schoolId] as const,
 }

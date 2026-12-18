@@ -170,7 +170,7 @@ test.describe('Old school year links (QA-01)', () => {
   test('Academics › Setup lists the one School setup entry', async ({ page }) => {
     await mockYear(page)
     await page.goto('/academics/setup/year')
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'School setup' })).toHaveAttribute('href', '/academics/setup')
   })
 })

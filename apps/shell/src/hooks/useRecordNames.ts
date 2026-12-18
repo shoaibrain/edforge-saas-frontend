@@ -10,7 +10,7 @@ import { useQueries } from '@tanstack/react-query'
 import { recordRefKey, type RecordRef } from '@/lib/audit-subjects'
 import { getRecordName } from '@/services/record-names.service'
 
-export const recordNameKeys = {
+const recordNameKeys = {
   one: (ref: RecordRef) => ['record-name', ref.kind, ref.schoolId ?? '', ref.id] as const,
 }
 

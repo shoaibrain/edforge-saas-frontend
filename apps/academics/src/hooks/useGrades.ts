@@ -15,28 +15,18 @@ import {
 import { toast } from 'sonner'
 import {
   getGradingPolicies,
-  getGradingPolicy,
   createGradingPolicy,
   updateGradingPolicy,
-  recordGrade,
-  recordBulkGrades,
   getSectionGrades,
   getStudentGrades,
-  finalizeGrade,
-  bulkFinalizeGrades,
   bulkUnfinalizeGrades,
   updateAssessment,
   deleteAssessment,
-  parseApiError,
   type GradingPolicyResponse,
   type CreateGradingPolicyParams,
   type UpdateGradingPolicyParams,
-  type RecordGradeParams,
-  type RecordBulkGradesParams,
   type SectionGradebookResponse,
   type StudentGradesResponse,
-  type BulkFinalizeParams,
-  type BulkFinalizeResponse,
 } from '../services/academics.service'
 import type { AssessmentChangeResult, AssessmentRef, BulkUnfinalizeBody, BulkUnfinalizeResult, UpdateAssessmentBody } from '../types/wave1'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
@@ -84,15 +74,6 @@ export function useDefaultGradingPolicy(schoolId: string, enabled = true) {
   const policy = query.data?.find((p) => p.isDefault && p.isActive !== false)
   const scheme: 'letter_gpa' | 'division' = policy?.schemeType === 'division' ? 'division' : 'letter_gpa'
   return { ...query, policy, scheme, missing: query.isSuccess && !policy }
-}
-
-export function useGradingPolicy(policyId: string, schoolId: string, enabled = true) {
-  return useQuery<GradingPolicyResponse, Error>({
-    queryKey: gradeKeys.policy(policyId, schoolId),
-    queryFn: () => getGradingPolicy(policyId, schoolId),
-    enabled: enabled && !!policyId && !!schoolId,
-    staleTime: 5 * 60 * 1000,
-  })
 }
 
 const academicsT = (key: string, options?: Record<string, unknown>): string => String(i18n.t(`academics:${key}`, options))
@@ -199,102 +180,8 @@ export function useStudentGrades(
 }
 
 // ============================================================================
-// RECORD GRADES
-// ============================================================================
-
-export function useRecordGrade() {
-  const queryClient = useQueryClient()
-
-  return useMutation<void, Error, RecordGradeParams>({
-    mutationFn: (data) => recordGrade(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: gradeKeys.sectionGrades(),
-      })
-      queryClient.invalidateQueries({
-        queryKey: gradeKeys.studentGrades(),
-      })
-      toast.success('Grade recorded')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
-  })
-}
-
-export function useRecordBulkGrades() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    { recorded: number; errors: Array<{ studentId: string; error: string }> },
-    Error,
-    RecordBulkGradesParams
-  >({
-    mutationFn: (data) => recordBulkGrades(data),
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({
-        queryKey: gradeKeys.sectionGrades(),
-      })
-      queryClient.invalidateQueries({
-        queryKey: gradeKeys.studentGrades(),
-      })
-      if (result.errors.length > 0) {
-        toast.warning(`Grades saved with ${result.errors.length} error(s)`)
-      } else {
-        toast.success(`${result.recorded} grades recorded`)
-      }
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
-  })
-}
-
-// ============================================================================
 // FINALIZE GRADE
 // ============================================================================
-
-export function useFinalizeGrade() {
-  const queryClient = useQueryClient()
-
-  return useMutation<void, Error, string>({
-    mutationFn: (gradeId) => finalizeGrade(gradeId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
-      queryClient.invalidateQueries({ queryKey: gradeKeys.studentGrades() })
-      toast.success('Grade finalized')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
-  })
-}
-
-export function useBulkFinalizeGrades() {
-  const queryClient = useQueryClient()
-
-  return useMutation<BulkFinalizeResponse, Error, BulkFinalizeParams>({
-    mutationFn: (data) => bulkFinalizeGrades(data),
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
-      queryClient.invalidateQueries({ queryKey: gradeKeys.studentGrades() })
-      if (result.errors.length > 0) {
-        toast.warning(
-          `${result.finalized} grades finalized with ${result.errors.length} error(s)`
-        )
-      } else {
-        toast.success(`${result.finalized} grades finalized successfully`)
-      }
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
-  })
-}
 
 /** Reopens a classroom's finalized term; the caller words the outcome and any refusal. */
 export function useBulkUnfinalizeGrades() {

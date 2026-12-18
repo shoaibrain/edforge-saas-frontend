@@ -21,7 +21,7 @@ import type { StudentGradesResponseDto } from '@aibrains/shared-types'
 // QUERY KEY FACTORY
 // ============================================================================
 
-export const portalGradeKeys = {
+const portalGradeKeys = {
   all: ['portal-grades'] as const,
   lists: () => [...portalGradeKeys.all, 'list'] as const,
   list: (filters: Record<string, unknown>) =>

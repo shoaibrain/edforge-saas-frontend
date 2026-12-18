@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, CircleDashed, Clock, Check, CircleDot } from 'lucide-react'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { GroupedList, ListRow, cn } from '@edforge/ui'
+import { Figure, GroupedList, ListRow, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { gradeName } from '../school/curriculum/labels'
 import type { ExamPipeline, ExamStage, GradeRollupRow } from '../../lib/overview/academics-rollup'
@@ -34,7 +34,7 @@ function Section({ title, note, children }: { title: string; note?: ReactNode; c
 export type GradeState = 'done' | 'partly' | 'notYet'
 
 /** Done when every enrolled student is marked, Partly when some are, Not yet otherwise. */
-export function gradeState(r: GradeRollupRow): GradeState {
+function gradeState(r: GradeRollupRow): GradeState {
   const marked = r.today ? (r.today.marked ?? r.today.present + r.today.absent) : 0
   if (marked <= 0) return 'notYet'
   const base = r.enrolled ?? marked
@@ -43,7 +43,7 @@ export function gradeState(r: GradeRollupRow): GradeState {
 
 const TILE: Record<GradeState, string> = {
   done: 'bg-[rgb(var(--state-success-mark)/0.18)] text-[rgb(var(--text-primary))]',
-  partly: 'bg-[rgb(var(--crayon-gold)/0.22)] text-[rgb(var(--text-primary))]',
+  partly: 'bg-[rgb(var(--state-warning-mark)/0.22)] text-[rgb(var(--text-primary))]',
   notYet: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 const ICON = { done: Check, partly: CircleDot, notYet: CircleDashed }
@@ -52,7 +52,11 @@ export function AttendanceToday({ grades, marked, enrolled }: { grades: GradeRol
   const { t, k, n } = useText()
   if (grades.length === 0) return null
   return (
-    <Section title={k('attendance.title')} note={marked !== null && enrolled !== null ? k('attendance.marked', { marked: n(marked), enrolled: n(enrolled) }) : undefined}>
+    <Section
+      title={k('attendance.title')}
+      // Figure parity compares students marked of the school's enrolled (S3-21, #976 QA P0-2).
+      note={marked !== null && enrolled !== null ? <Figure name="marked" value={`${marked}/${enrolled}`}>{k('attendance.marked', { marked: n(marked), enrolled: n(enrolled) })}</Figure> : undefined}
+    >
       <ul className="m-0 flex list-none flex-wrap gap-2 rounded-2xl bg-[rgb(var(--background-secondary))] p-3.5">
         {grades.map((r) => {
           const state = gradeState(r)

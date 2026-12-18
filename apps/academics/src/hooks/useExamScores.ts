@@ -7,24 +7,19 @@
  */
 
 import { useCallback, useRef, useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import type {
-  BulkExamScoreDto,
-  BulkExamScoreResponseDto,
-  CreateExamScoreDto,
   ExamScoreResponseDto,
   UpdateExamScoreDto,
 } from '@aibrains/shared-types'
 import {
   getExamScores,
-  createExamScore,
   createBulkExamScores,
   updateExamScore,
   deleteExamScore,
   parseApiError,
-  type ExamScoreListResult,
   type ExamScoresFilter,
 } from '../services/academics.service'
 import { mapLimit, readAllPages } from '../lib/exams/paging'
@@ -40,17 +35,17 @@ import {
 import { scoreErrorKey, type ScoreErrorCode } from '../lib/exams/score-errors'
 import { useAcademicsI18n } from '../lib/i18n'
 
-export const examScoreKeys = {
+const examScoreKeys = {
   all: ['exam-scores'] as const,
   list: (examId: string, filter: ExamScoresFilter) =>
     [...examScoreKeys.all, examId, filter] as const,
   everything: (examId: string, schoolId: string) => [...examScoreKeys.all, examId, 'all', schoolId] as const,
 }
 
-export const SCORES_PAGE = 250
+const SCORES_PAGE = 250
 
 /** Every score of the exam, read to the end and grouped by paper (R3). */
-export async function fetchAllExamScores(examId: string, schoolId: string) {
+async function fetchAllExamScores(examId: string, schoolId: string) {
   const read = await readAllPages<ExamScoreResponseDto>((cursor) => getExamScores(examId, { schoolId, limit: SCORES_PAGE, cursor }))
   return { items: read.items, complete: read.complete, byPaper: groupScoresByPaper(read.items) }
 }
@@ -184,61 +179,7 @@ export function useSaveMarks(examId: string, schoolId: string) {
   return { save, saving }
 }
 
-export function useExamScores(
-  examId: string,
-  filter: ExamScoresFilter,
-  enabled = true,
-) {
-  return useQuery<ExamScoreListResult, Error>({
-    queryKey: examScoreKeys.list(examId, filter),
-    queryFn: () => getExamScores(examId, filter),
-    enabled: enabled && !!examId && !!filter.schoolId,
-    staleTime: 30 * 1000,
-  })
-}
-
-export function useCreateExamScore(examId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<ExamScoreResponseDto, Error, CreateExamScoreDto>({
-    mutationFn: (data) => createExamScore(examId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
-    },
-    onError: (error) => showErrorToast(parseApiError(error).message, error),
-  })
-}
-
 export interface UpdateExamScoreVars {
   scoreId: string
   data: UpdateExamScoreDto
-}
-
-export function useUpdateExamScore(examId: string, schoolId: string) {
-  const queryClient = useQueryClient()
-  return useMutation<ExamScoreResponseDto, Error, UpdateExamScoreVars>({
-    mutationFn: ({ scoreId, data }) => updateExamScore(examId, schoolId, scoreId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
-    },
-    onError: (error) => showErrorToast(parseApiError(error).message, error),
-  })
-}
-
-export function useBulkExamScores(examId: string, schoolId: string) {
-  const queryClient = useQueryClient()
-  const { t } = useAcademicsI18n()
-  return useMutation<BulkExamScoreResponseDto, Error, BulkExamScoreDto>({
-    mutationFn: (data) => createBulkExamScores(examId, schoolId, data),
-    onSuccess: (resp) => {
-      queryClient.invalidateQueries({ queryKey: [...examScoreKeys.all, examId] })
-      if (resp.alreadyProcessed) {
-        toast.success(t('examModule.marks.alreadySaved'))
-      } else if (resp.totalFailed > 0) {
-        toast.error(t('examModule.marks.savePartial', { saved: resp.totalCreated, failed: resp.totalFailed }))
-      } else {
-        toast.success(t('examModule.marks.saved', { count: resp.totalCreated }))
-      }
-    },
-    onError: (error) => showErrorToast(parseApiError(error).message, error),
-  })
 }

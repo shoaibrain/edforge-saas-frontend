@@ -15,7 +15,7 @@ import {
 import type { CreateContentStandardBody } from '../types/wave1'
 import { courseKeys } from './useCourses'
 
-export const standardsKeys = {
+const standardsKeys = {
   all: ['standards'] as const,
   frameworks: (schoolId: string) => [...standardsKeys.all, 'frameworks', schoolId] as const,
   catalogue: (schoolId: string) => [...standardsKeys.all, 'catalogue', schoolId] as const,
