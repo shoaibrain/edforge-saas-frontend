@@ -97,7 +97,7 @@ function Section({ id, n, done, title, body, optional, children }: { id: string;
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <header className="flex items-start gap-3 border-b border-[rgb(var(--border-secondary))] px-5 py-4">
-        <span className={cn('grid h-7 w-7 flex-none place-items-center rounded-full text-xs font-bold', done ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
+        <span className={cn('grid h-7 w-7 flex-none place-items-center rounded-full text-xs font-bold', done ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
           {done ? <Check className="h-4 w-4" aria-hidden="true" /> : n}
         </span>
         <div className="min-w-0 flex-1">
@@ -460,7 +460,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
 
   const stripItem = (key: 'child' | 'family' | 'start', hue: keyof typeof STRIP, n: number) => (
     <a href={`#${key}`} className={cn('flex items-center gap-2.5 rounded-xl py-2 pl-2 pr-3.5 no-underline', STRIP[hue])}>
-      <span className={cn('grid h-7 w-7 place-items-center rounded-full text-xs font-extrabold', sectionDone[key] ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-secondary))]')}>
+      <span className={cn('grid h-7 w-7 place-items-center rounded-full text-xs font-extrabold', sectionDone[key] ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-secondary))]')}>
         {sectionDone[key] ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : n}
       </span>
       <span className="flex flex-col leading-tight">
@@ -715,7 +715,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
                     aria-checked={draft.gradeLevel === g}
                     aria-label={t('school.students.add.gradeOption', { grade: gradeName(g, t), count: counts.get(g) ?? 0 })}
                     onClick={() => set({ gradeLevel: g })}
-                    className={cn('inline-flex min-w-12 flex-col items-center justify-center rounded-xl border px-2.5 py-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', draft.gradeLevel === g ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]')}
+                    className={cn('inline-flex min-w-12 flex-col items-center justify-center rounded-xl border px-2.5 py-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', draft.gradeLevel === g ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]')}
                   >
                     {g}
                     <span className="text-2xs font-medium opacity-80" aria-hidden="true">{counts.get(g) ?? 0}</span>
@@ -788,7 +788,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
         <aside aria-label={t('school.students.add.card')} className="flex flex-col gap-4 xl:sticky xl:top-4 xl:w-96 xl:flex-none">
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
             <div className="relative h-16 bg-[rgb(var(--tint-soft))]">
-              <span className="absolute -bottom-7 left-5 grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-xl font-extrabold text-[rgb(var(--action-primary-fg))] ring-4 ring-[rgb(var(--background-secondary))]" aria-hidden="true">
+              <span className="absolute -bottom-7 left-5 grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--tint))] text-xl font-extrabold text-[rgb(var(--on-tint))] ring-4 ring-[rgb(var(--background-secondary))]" aria-hidden="true">
                 {draft.firstName || draft.lastName ? `${draft.firstName.trim()[0] ?? ''}${draft.lastName.trim()[0] ?? ''}`.toUpperCase() : <Users className="h-6 w-6" />}
               </span>
               {draft.gradeLevel && <span className="absolute right-4 top-4 inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{gradeName(draft.gradeLevel, t)}</span>}
@@ -806,7 +806,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
               <span className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.students.add.checks')}</span>
               {checks.map((c) => (
                 <span key={c.key} role="listitem" className={cn('flex items-start gap-2.5 text-sm', c.state === 'ok' || c.state === 'warn' ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
-                  <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : c.state === 'warn' ? 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
+                  <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : c.state === 'warn' ? 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
                     {c.state === 'ok' ? '✓' : c.state === 'warn' ? '!' : c.state === 'info' ? 'i' : '·'}
                   </i>
                   {t(`school.students.add.check.${c.key}.${c.label ?? c.state}`, { age: String(c.values?.age ?? ''), grade: draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '' })}
