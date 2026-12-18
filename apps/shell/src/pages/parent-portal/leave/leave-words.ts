@@ -47,3 +47,14 @@ export function leaveRangeWords(from: string, to: string, opts: { bs: boolean; l
   const secondary = from === to ? `${am} ${ad(from)}` : am === bm ? `${am} ${ad(from)}–${ad(to)}` : `${am} ${ad(from)}–${bm} ${ad(to)}`
   return { primary, secondary }
 }
+
+/** "1–3 Poush", "7 Poush", "30 Poush–2 Magh": a leave's days, short, in the school's calendar. */
+export function shortSpan(from: string, to: string, language: string): string {
+  const a = formatSchoolDate(from, 'monthDay', { language })
+  if (from === to) return a
+  const b = formatSchoolDate(to, 'monthDay', { language })
+  const num = (text: string) => text.split(' ').find((w) => /^[\d०-९]+$/.test(w)) ?? ''
+  const month = (text: string) => text.split(' ').filter((w) => !/^[\d०-९]+$/.test(w)).join(' ')
+  if (month(a) !== month(b)) return `${a}–${b}`
+  return /^[\d०-९]/.test(a) ? `${num(a)}–${num(b)} ${month(a)}` : `${month(a)} ${num(a)}–${num(b)}`
+}

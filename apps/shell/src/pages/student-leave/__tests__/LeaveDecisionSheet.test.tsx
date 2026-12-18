@@ -59,7 +59,7 @@ describe('decide a student’s leave', () => {
     fireEvent.click(screen.getByRole('button', { name: 'leaveQueue.rejectSend' }))
     expect(onDecide).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('leaveQueue.noteRequired')
-    fireEvent.change(screen.getByLabelText('leaveQueue.noteLabel'), { target: { value: 'Exams that week.' } })
+    fireEvent.change(screen.getByLabelText(/leaveQueue.noteLabel/), { target: { value: 'Exams that week.' } })
     fireEvent.click(screen.getByRole('button', { name: 'leaveQueue.rejectSend' }))
     await waitFor(() => expect(onDecide).toHaveBeenCalledWith(leave, { action: 'reject', note: 'Exams that week.' }))
   })

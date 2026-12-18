@@ -39,12 +39,12 @@ export interface LeaveRangeCalendarProps {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-function shift({ year, month }: MonthRef, by: number): MonthRef {
+export function shift({ year, month }: MonthRef, by: number): MonthRef {
   const index = year * 12 + (month - 1) + by
   return { year: Math.floor(index / 12), month: (index % 12) + 1 }
 }
 
-function adMatrix({ year, month }: MonthRef, weekStartsOn: number): CalendarCell[][] {
+export function adMatrix({ year, month }: MonthRef, weekStartsOn: number): CalendarCell[][] {
   const first = new Date(Date.UTC(year, month - 1, 1))
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const lead = (first.getUTCDay() - weekStartsOn + 7) % 7
