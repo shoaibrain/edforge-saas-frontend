@@ -9,6 +9,7 @@
  * (PUT /schools/:id/staff-attendance/:date). The strip above shows which days
  * of the month were marked.
  */
+import type { StaffAttendanceStatus } from '@aibrains/shared-types'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
@@ -31,7 +32,6 @@ import {
   weekdayOf,
   type AttendanceSearch,
   type RegisterLine,
-  type StaffAttendanceStatus,
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
