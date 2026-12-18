@@ -133,7 +133,7 @@
         "role": "button",
         "name": "^Search"
       },
-      "note": "Opens search before the capture (the top bar field on iPad and desktop, the dock circle on the phone), in its before-typing state. Typed, picked and no-results are captured by typing; Today behind it is FS-18's, and the iPad dock is FS-6's."
+      "note": "Opens search before the capture (the desktop bar's field, the dock's search circle on iPad and phone), in its before-typing state. Typed, picked and no-results are captured by typing; Today behind it is FS-18's."
     },
     "shell-schools-switcher": {
       "status": "partial",

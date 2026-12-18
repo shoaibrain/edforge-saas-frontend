@@ -301,12 +301,9 @@
     "show": "Show sidebar"
   },
   "search": {
-    "label": "Search for a student, parent, teacher, class or invoice",
-    "hint": "Search for a name",
-    "button": "Search",
     "label": "Search for a student, teacher, invoice or page",
+    "hint": "Search for a name",
     "title": "Search",
-    "lead": "Search for {{example}}",
     "try": "Try {{example}}",
     "examples": {
       "name": "a name",

@@ -16,8 +16,13 @@
  * - Motion (M-9, M-10, R-15): opens from 0.98 and fades over 220ms, closes in
  *   150ms; results cross-fade from 60% in 150ms and never fly in; the picked
  *   row opens over 220ms. Reduce Motion: everything at once.
+ * - Headless UI's Dialog directly, not the kit's Modal or Sheet: Modal always
+ *   draws a titled header and a padded body over a blurred 50% scrim, centred
+ *   in the viewport; Sheet is a bottom sheet with a handle and a top gap. This
+ *   design has neither header nor handle, a 24% scrim, a column anchored 56px
+ *   from the top over the page, and focus that starts in the field.
  */
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronRight, FileText, Loader2, Search, X } from 'lucide-react'
@@ -186,6 +191,12 @@ function Body({ device, query, onQuery, scope, examples, jobs = [], needs = [], 
   const base = useId().replace(/:/g, '')
   const listId = `${base}-list`
   const typed = query.trim().length > 0
+
+  // Focus the field before the shell releases its keyboard primer (search-store): removing the focused primer first
+  // would leave focus on the dialog, with no keyboard and nowhere to type.
+  useLayoutEffect(() => {
+    inputRef.current?.focus({ preventScroll: true })
+  }, [inputRef])
 
   const rows: Row[] = useMemo(() => {
     const out: Row[] = []

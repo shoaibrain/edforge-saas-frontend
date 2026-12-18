@@ -11,7 +11,7 @@ import { initI18n } from '@edforge/i18n'
 const env = vi.hoisted(() => ({ layout: 'desktop' as 'desktop' | 'tablet', path: '/home', wide: true }))
 
 // Search has its own tests (search/__tests__); the layout only needs it out of the way.
-vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null, SearchField: () => null, SearchCircle: () => null }))
+vi.mock('../../search/GlobalSearch', () => ({ GlobalSearch: () => null }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => () => undefined,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: env.path, search: {} } }),

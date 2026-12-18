@@ -1,12 +1,10 @@
 /**
  * The shell's one search (⌘K, FS-17): the CommandBar fed with what this person
- * may find, and the two small entry points the chrome mounts.
- *
- * Mount points, kept small so the chrome (FS-6 dock, FS-7 top bar) can move them:
- *   - `<GlobalSearch />` once in AppShell (the panel and the ⌘K / Ctrl+K / "/" keys);
- *   - `<SearchField />` in the desktop and iPad top bar;
- *   - `<SearchCircle />` at the dock's trailing end, before you (DK-13), never a dock tab;
- *   - `openSearch()` for anything else, such as Today's pull-down.
+ * may find. `<GlobalSearch />` sits once in AppShell and registers with the
+ * search channel (`@edforge/config/search-channel`), so the chrome draws its
+ * entry points (the desktop bar's field, the dock's circle, DK-13) and opens it
+ * with the channel's `openSearch()`; Today's pull-down calls the same function.
+ * ⌘K / Ctrl+K, and "/" when nothing is being typed, open it on every page.
  *
  * Results follow the permission matrix: pages, settings and things to do pass
  * the sidebar's own ABAC rule; records are read only from lists the person may
@@ -14,10 +12,9 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Search } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { cn, useMediaQuery } from '@edforge/ui'
+import { useMediaQuery } from '@edforge/ui'
+import { registerSearch } from '@edforge/config/search-channel'
 import { useShellLayout } from '../../hooks/useShellLayout'
 import { SIDEBAR_MODULES, type NavItem } from '../../config/sidebar-modules'
 import { useSecureNavItems } from '../../hooks/useSecureNavItems'
@@ -45,9 +42,23 @@ import { useAppStore } from '../../stores/app.store'
 import { CommandBar, useSlowFlag, type CommandBarDevice, type CommandBarGroup, type CommandBarStatus } from './CommandBar'
 import { GROUP_MAX, MIN_RECORD_QUERY, useSearchRecords } from './useSearchRecords'
 import { useSearchNeeds } from './useSearchNeeds'
-import { closeSearch, openSearch, releaseKeyboardPrimer, useSearchStore } from './search-store'
+import { closeSearch, releaseKeyboardPrimer, showSearch, trackPresses, useSearchStore } from './search-store'
 
-export { openSearch } from './search-store'
+export { openSearch } from '@edforge/config/search-channel'
+
+/** Registers search with the channel, which shows the chrome's search controls; unregisters on unmount. */
+function useSearchChannel() {
+  useEffect(() => {
+    const untrack = trackPresses()
+    const unregister = registerSearch(() => {
+      if (!useSearchStore.getState().open) showSearch()
+    })
+    return () => {
+      unregister()
+      untrack()
+    }
+  }, [])
+}
 
 const NO_ITEMS: NavItem[] = []
 const STAFF_PAGES = collectPages(STAFF_SEARCH_MODULES.map((id) => SIDEBAR_MODULES[id]))
@@ -75,7 +86,7 @@ function useGlobalSearchShortcut() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !isSearchShortcut(e, typing)) return
       e.preventDefault()
-      if (!useSearchStore.getState().open) openSearch()
+      if (!useSearchStore.getState().open) showSearch()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -120,6 +131,7 @@ export function GlobalSearch() {
   const staff = persona !== null
   const pages = useSecureNavItems(staff ? STAFF_ITEMS : PORTAL_ITEMS)
   const actions = useSecureNavItems(staff ? (SEARCH_ACTIONS as NavItem[]) : NO_ITEMS)
+  useSearchChannel()
   useGlobalSearchShortcut()
 
   const [query, setQuery] = useState('')
@@ -277,91 +289,4 @@ function searchExamples(t: T, source: RecordSource | null, staff: boolean, finan
   const first = source === 'invoice' ? 'invoice' : source === 'staff' ? 'teacher' : source === 'student' ? 'number' : null
   const order = first ? [first, ...all.filter((k) => k !== first)] : all
   return order.map((k) => t(`search.examples.${k}`))
-}
-
-/** "⌘K" on a Mac, "Ctrl K" elsewhere. */
-function searchShortcutLabel(): string {
-  const platform = typeof navigator === 'undefined' ? '' : navigator.platform
-  return /Mac|iPhone|iPad/.test(platform) ? '⌘K' : 'Ctrl K'
-}
-
-/**
- * The top bar's search field (desktop and iPad): a 280px rounded field reading "Search for" and one example that rises
- * in every few seconds, pausing on hover and focus; Reduce Motion shows one still line. Its name never changes.
- */
-export function SearchField({ className }: { className?: string }) {
-  const { t } = useTranslation('nav')
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId)
-  const staff = !!user && phonePersona(user, schoolId) !== null
-  const reduce = useReducedMotion()
-  const examples = useMemo(() => searchExamples(t as T, listSourceFor(pathname), staff, staff), [t, pathname, staff])
-  const [i, setI] = useState(0)
-  const [paused, setPaused] = useState(false)
-  useEffect(() => setI(0), [pathname])
-  useEffect(() => {
-    if (reduce || paused || examples.length < 2) return
-    const id = window.setInterval(() => setI((n) => (n + 1) % examples.length), 2920)
-    return () => window.clearInterval(id)
-  }, [reduce, paused, examples.length])
-  const text = t('search.lead', { example: examples[reduce ? 0 : i % examples.length] })
-  return (
-    <button
-      type="button"
-      onClick={(e) => openSearch(e.currentTarget)}
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-      aria-label={t('search.label')}
-      aria-keyshortcuts="Meta+K Control+K /"
-      aria-haspopup="dialog"
-      data-search-field=""
-      className={cn(
-        'flex h-9 w-70 flex-none items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] pl-3 pr-2 text-left text-sm text-[rgb(var(--text-secondary))] transition-colors hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_80%,rgb(var(--text-primary))_6%)] pointer-coarse:h-11',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]',
-        className,
-      )}
-    >
-      <Search aria-hidden="true" className="h-4 w-4 flex-none" strokeWidth={2} />
-      <span aria-hidden="true" className="relative min-w-0 flex-1 overflow-hidden whitespace-nowrap">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={text}
-            className="block truncate"
-            initial={reduce ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } }}
-            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
-          >
-            {text}
-          </motion.span>
-        </AnimatePresence>
-      </span>
-      <kbd aria-hidden="true" className="flex-none rounded-md border border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-1.5 py-0.5 font-sans text-2xs font-semibold text-[rgb(var(--text-tertiary))]">
-        {searchShortcutLabel()}
-      </kbd>
-    </button>
-  )
-}
-
-/**
- * The dock's search circle (DK-13): a round glass button at the dock's trailing end, before you. A circle, never a dock
- * tab. The dock passes its own circle style; this only adds the glyph, the name and what a press does.
- */
-export function SearchCircle({ className }: { className?: string }) {
-  const { t } = useTranslation('nav')
-  return (
-    <button
-      type="button"
-      onClick={(e) => openSearch(e.currentTarget)}
-      aria-label={t('search.button')}
-      aria-keyshortcuts="Meta+K Control+K"
-      aria-haspopup="dialog"
-      data-dock-search=""
-      className={cn('text-[rgb(var(--text-primary))]', className)}
-    >
-      <Search aria-hidden="true" className="h-6 w-6" strokeWidth={1.9} />
-    </button>
-  )
 }

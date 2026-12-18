@@ -1,12 +1,13 @@
 /**
- * The one search (FS-17, CommandBar card): opens from ⌘K / Ctrl+K, the top bar's
- * field, the dock's circle and `openSearch()`; before typing it offers the usual
+ * The one search (FS-17, CommandBar card): opens from ⌘K / Ctrl+K and from the
+ * search channel's `openSearch()` (the chrome's bar field and dock circle,
+ * Today's pull-down); before typing it offers the usual
  * jobs, Needs you and Recently opened; typed, it groups results in everyday
  * words, at most three a group, and the picked row opens up with its next step.
  * Keyboard only and screen-reader complete; a portal user sees only portal pages.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import en from '@edforge/i18n/locales/en/nav.json'
@@ -46,7 +47,8 @@ vi.mock('../useSearchRecords', () => ({
   },
 }))
 
-import { GlobalSearch, SearchCircle, SearchField, openSearch } from '../GlobalSearch'
+import { isSearchAvailable } from '@edforge/config/search-channel'
+import { GlobalSearch, openSearch } from '../GlobalSearch'
 import { closeSearch, useSearchStore } from '../search-store'
 
 const ADMIN = { userId: 'u-1', globalRole: 'TenantAdmin', assignments: {} }
@@ -111,41 +113,80 @@ describe('opening and closing', () => {
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
   })
 
-  it('opens from the top bar field, which keeps one name and its shortcut, and Escape gives it focus back', async () => {
-    const user = userEvent.setup()
-    render(
-      <>
-        <SearchField />
-        <GlobalSearch />
-      </>,
-    )
-    const field = screen.getByRole('button', { name: 'Search for a student, teacher, invoice or page' })
-    expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K Control+K /')
-    await user.click(field)
-    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-    await act(() => new Promise((r) => requestAnimationFrame(r)))
-    expect(useSearchStore.getState().open).toBe(false)
-    expect(field).toHaveFocus()
+  it('registers with the search channel while mounted, so the chrome draws its search controls', () => {
+    expect(isSearchAvailable()).toBe(false)
+    const { unmount } = render(<GlobalSearch />)
+    expect(isSearchAvailable()).toBe(true)
+    unmount()
+    expect(isSearchAvailable()).toBe(false)
   })
 
-  it('opens from the dock circle, a button named Search and never a tab', async () => {
+  it('opens from a chrome control through the channel, and Escape gives that control focus back', async () => {
     const user = userEvent.setup()
     render(
       <>
-        <SearchCircle />
+        <button type="button" data-dock-search="" onClick={() => openSearch()}>
+          Search
+        </button>
         <GlobalSearch />
       </>,
     )
     const circle = screen.getByRole('button', { name: 'Search' })
-    expect(circle).not.toHaveAttribute('role', 'tab')
     await user.click(circle)
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(useSearchStore.getState().open).toBe(false)
+    await waitFor(() => expect(circle).toHaveFocus())
+  })
+
+  it('gives focus back to a pressed control that the browser did not focus (Safari, iOS)', async () => {
+    render(
+      <>
+        <button type="button" onClick={() => openSearch()}>
+          Search
+        </button>
+        <GlobalSearch />
+      </>,
+    )
+    const circle = screen.getByRole('button', { name: 'Search' })
+    fireEvent.pointerDown(circle)
+    fireEvent.click(circle)
+    expect(circle).not.toHaveFocus()
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
+    act(() => closeSearch())
+    await waitFor(() => expect(circle).toHaveFocus())
+  })
+
+  it('gives focus to the dock circle drawn in place of the one that opened it (the phone dock hides while typing)', async () => {
+    const user = userEvent.setup()
+    const Circle = () => (
+      <button type="button" data-dock-search="" onClick={() => openSearch()}>
+        Search
+      </button>
+    )
+    const { rerender } = render(
+      <>
+        <Circle key="a" />
+        <GlobalSearch />
+      </>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await screen.findByRole('dialog', { name: 'Search' })
+    rerender(
+      <>
+        <Circle key="b" />
+        <GlobalSearch />
+      </>,
+    )
+    act(() => closeSearch())
+    await waitFor(() => expect(document.querySelector('[data-dock-search]')).toHaveFocus())
   })
 
   it('opens from openSearch() with nothing to return to (Today\'s pull-down)', async () => {
     render(<GlobalSearch />)
-    act(() => openSearch())
+    act(() => {
+      expect(openSearch()).toBe(true)
+    })
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument()
     act(() => closeSearch())
   })
