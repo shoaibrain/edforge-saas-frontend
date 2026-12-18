@@ -91,11 +91,11 @@ describe('the persona places', () => {
 })
 
 describe('inside a module: it opens in place', () => {
-  it("the module's pages sit under its place; a pushed classroom lights Classrooms", () => {
+  it("the module's pages are the dock's four; a pushed classroom lights Classes", () => {
     const side = sidebar('/academics/classrooms/sec-7a', ADMIN)
     expect(open(side)).toEqual(['Academics'])
-    expect(pages(side)).toEqual(['Overview', 'Students', 'Classrooms', 'Exams', 'Calendar', 'School setup'])
-    expect(lit(side)).toEqual(['Classrooms'])
+    expect(pages(side)).toEqual(['Overview', 'Students', 'Classes', 'Exams'])
+    expect(lit(side)).toEqual(['Classes'])
     // The other places stay, so another area is one click away.
     expect(places(side)).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings'])
   })

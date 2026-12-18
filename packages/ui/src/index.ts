@@ -519,6 +519,9 @@ export * from './components/page-kit'
 // Apple HIG phone primitives (#717 PR-A): page frame, grouped lists, card rows,
 // search and filter sheets, forms and save bar, status choice, Today card.
 export * from './components/hig'
+
+// FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
+export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
 
 // Hooks

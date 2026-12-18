@@ -21,7 +21,7 @@ import {
   type NavItemGroup,
   type SidebarModule,
 } from '../config/sidebar-modules'
-import { hasModuleLevel, placeOwning, wideNavGroups } from '../lib/persona-places'
+import { hasModuleLevel, moduleNavGroups, placeOwning, wideNavGroups } from '../lib/persona-places'
 import { phonePersona, type PhonePersona } from '../lib/phone-persona'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
@@ -60,7 +60,8 @@ export function shellNavModel(pathname: string, user: Pick<UserIdentity, 'global
   if (base === 'settings') return { kind: 'module', moduleId: base, persona, back: true, groups: SETTINGS_WIDE_GROUPS, places }
   // Calendar is one of the places (S7-11): Level 1 stays, with Calendar lit.
   const module = (base === 'academics' || base === 'finance' || base === 'people') && hasModuleLevel(persona)
-  if (module) return { kind: 'module', moduleId: base, persona, back: true, groups: getModuleConfig(base).groups, places }
+  // The open module's pages are the dock's four (plus Finance's Fee setup), not the module's own long sidebar.
+  if (module) return { kind: 'module', moduleId: base, persona, back: true, groups: moduleNavGroups(base), places }
   return { kind: 'places', moduleId: 'home', persona, back: false, groups: places, places }
 }
 

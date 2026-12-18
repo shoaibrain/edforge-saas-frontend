@@ -352,6 +352,68 @@
     --scroll-edge-filter: none;
   }
 }
+@theme {
+  --font-display: "Anek Latin", "Anek Devanagari", "Noto Sans Devanagari", "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", "Inter Variable", Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@utility large-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+}
+@utility title-1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+  @media (min-width: 1280px) {
+    font-size: 30px;
+    line-height: 36px;
+  }
+}
+@utility title-2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+}
+@utility figure {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+}
+@utility figure-hero {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+}
+@utility title-ne {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 34px;
+  font-weight: 650;
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+}
 @theme inline {
   --color-background-primary: rgb(var(--background-primary));
   --color-background-secondary: rgb(var(--background-secondary));

@@ -159,3 +159,40 @@ export function lockfileVersions(lockfile, name) {
 export function isReactSpringSpecifier(spec) {
   return spec === 'react-spring' || spec.startsWith('react-spring/') || spec.startsWith('@react-spring/')
 }
+
+/** The classes that set the display face (Anek): the T-2 title and figure styles, `ef-display`, the portal's `font-display`. */
+const DISPLAY_CLASSES = new Set(['large-title', 'title-1', 'title-2', 'title-ne', 'figure', 'figure-hero', 'ef-display', 'font-display', 'font-display-hero'])
+
+/** A class list that sets the display face. */
+export function hasDisplayClass(classString) {
+  return classTokens(classString).some((t) => DISPLAY_CLASSES.has(t))
+}
+
+/** Where Anek never goes (T-1): rows, cells, fields and buttons. Tags, ARIA roles and the kit components that draw them. */
+const ROW_OR_CONTROL_TAGS = new Set(['tr', 'td', 'th', 'li', 'button', 'input', 'select', 'textarea', 'option', 'label'])
+const ROW_OR_CONTROL_ROLES = new Set(['row', 'gridcell', 'cell', 'columnheader', 'rowheader', 'listitem', 'option', 'button', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'tab', 'switch', 'checkbox', 'radio', 'textbox', 'combobox'])
+const ROW_OR_CONTROL_COMPONENTS = new Set([
+  'Button', 'IconButton', 'BandAction', 'ListRow', 'MobileCardRow', 'TableRow', 'TableCell', 'TableHead',
+  'Input', 'Textarea', 'Select', 'SelectItem', 'DropdownMenuItem', 'MenuItem', 'Checkbox', 'Switch', 'RadioGroupItem',
+])
+
+/** A JSX element (its tag name and role) that is a row, a cell, a field or a button. */
+export function isRowOrControl(tag, role) {
+  if (role && ROW_OR_CONTROL_ROLES.has(role)) return true
+  return ROW_OR_CONTROL_TAGS.has(tag) || ROW_OR_CONTROL_COMPONENTS.has(tag)
+}
+
+const CSS_ROW_OR_CONTROL = /(?:^|[\s>+~,(])(?:tr|td|th|li|button|input|select|textarea|option|label)(?=$|[\s.:#[>+~,)])|\[role=["']?(?:row|gridcell|cell|listitem|option|button|menuitem)["']?\]/
+
+/** CSS rules that put the display face on a row, a cell, a field or a button. */
+export function countCssDisplayInRows(css) {
+  let count = 0
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const [selector, body] = [m[1].trim(), m[2]]
+    if (selector.startsWith('@')) continue
+    if (!/font(?:-family)?\s*:[^;]*(?:--font-display|Anek)/.test(body)) continue
+    if (selector.split(',').some((s) => CSS_ROW_OR_CONTROL.test(s.trim()))) count++
+  }
+  return count
+}

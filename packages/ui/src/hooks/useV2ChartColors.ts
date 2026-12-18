@@ -3,7 +3,7 @@
  *
  * Recharts writes colours into SVG attributes, where `var()` is not reliable,
  * so the hook resolves the live token values (packages/theme/src/base.css) and
- * re-reads them when the `.dark` class on <html> flips. Series 1 is the brand
+ * re-reads them when the theme on <html> (`data-theme`) changes. Series 1 is the brand
  * tint; there are no hex copies to drift from the tokens.
  */
 
@@ -24,11 +24,16 @@ export interface V2ChartColors {
 function subscribe(onChange: () => void) {
   if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return () => {}
   const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
   return () => observer.disconnect()
 }
 
-const isDark = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+/** The theme on <html> (FS-4): one of the four, so a contrast change re-reads the colours too. */
+const currentTheme = () => {
+  if (typeof document === 'undefined') return 'light'
+  const root = document.documentElement
+  return root.dataset.theme ?? (root.classList.contains('dark') ? 'dark' : 'light')
+}
 
 function readPalette(): V2ChartColors {
   const style = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement)
@@ -57,6 +62,6 @@ function readPalette(): V2ChartColors {
 }
 
 export function useV2ChartColors(): V2ChartColors {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false)
-  return useMemo(() => readPalette(), [dark])
+  const theme = useSyncExternalStore(subscribe, currentTheme, () => 'light')
+  return useMemo(() => readPalette(), [theme])
 }
