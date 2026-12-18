@@ -1,10 +1,9 @@
 import { beforeAll, describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
-import { LegacyDataTable } from '../DataTable'
 import { MobileCardRow } from '../../hig/MobileCardRow'
 import { ListToolbar } from '../../hig/ListToolbar'
-import { cardRow, cardSlots, fieldColumns, listSpecProblems, visibleFields, LIST_PAGE_SIZES, LIST_DEFAULT_PAGE_SIZE, type FieldSpec, type ListSpec } from '../list-spec'
+import { cardRow, cardSlots, listSpecProblems, visibleFields, LIST_PAGE_SIZES, LIST_DEFAULT_PAGE_SIZE, type FieldSpec, type ListSpec } from '../list-spec'
 
 interface Student {
   id: string
@@ -20,7 +19,7 @@ interface Student {
 // The P-2 Students columns: Student, Classrooms, Guardian, Family, Attendance, Status.
 // Tablet drops Classrooms and Family (3); Quick look also drops Attendance (2).
 const fields: FieldSpec<Student>[] = [
-  { id: 'student', label: 'Student', value: (s) => s.name, text: (s) => s.name, card: 'title', priority: 1, column: { width: 240, sortKey: 'name' } },
+  { id: 'student', label: 'Student', value: (s) => s.name, text: (s) => s.name, card: 'title', priority: 1, column: { sortKey: 'name' } },
   { id: 'classrooms', label: 'Classrooms', value: (s) => `${s.classrooms} classroom`, card: 'none', priority: 3 },
   { id: 'guardian', label: 'Guardian', value: (s) => s.guardian, card: 'meta', priority: 1 },
   { id: 'family', label: 'Family', value: (s) => s.family, card: 'none', priority: 3 },
@@ -65,39 +64,6 @@ describe('visibleFields', () => {
 
   it('shows only the card slots on the phone', () => {
     expect(ids(visibleFields(fields, { layout: 'phone' }))).toEqual(['student', 'guardian', 'status'])
-  })
-})
-
-describe('fieldColumns', () => {
-  it('maps label, width, alignment and sorting onto DataTable columns', () => {
-    const cols = fieldColumns(fields, { layout: 'desktop' })
-    expect(ids(cols)).toEqual(['student', 'classrooms', 'guardian', 'family', 'attendance', 'status'])
-    const student = cols[0]!
-    expect(student.header).toBe('Student')
-    expect(student.size).toBe(240)
-    expect(student.enableSorting).toBe(true)
-    const attendance = cols.find((c) => c.id === 'attendance')!
-    expect(attendance.meta).toMatchObject({ align: 'right' })
-    expect(attendance.enableSorting).toBe(true)
-    const guardian = cols.find((c) => c.id === 'guardian')!
-    expect(guardian.enableSorting).toBe(false)
-    expect(guardian.meta).toMatchObject({ align: 'left' })
-    expect('size' in guardian).toBe(false)
-  })
-
-  it('renders the shared formatter in a DataTable, with the sort arrow on a sortable head', () => {
-    render(<LegacyDataTable columns={fieldColumns(fields, { layout: 'tablet' })} data={rows} getRowId={spec.rowId} enableSorting />)
-    const table = screen.getByRole('grid')
-    const heads = within(table).getAllByRole('columnheader').map((th) => th.textContent)
-    expect(heads).toEqual(['Student', 'Guardian', 'Attendance', 'Status'])
-    expect(within(table).getByText('Rajendra Sherpa')).toBeTruthy()
-    expect(within(table).getByText('97%')).toBeTruthy()
-    expect(within(table).getAllByTestId('pill')).toHaveLength(2)
-    const sortStudent = within(table).getByRole('button', { name: 'Student' })
-    fireEvent.click(sortStudent)
-    expect(within(table).getAllByRole('columnheader')[0]!.getAttribute('aria-sort')).toBe('ascending')
-    const names = within(table).getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent)
-    expect(names).toEqual(['Kshitiz Pandey', 'Manisha Sherpa'])
   })
 })
 

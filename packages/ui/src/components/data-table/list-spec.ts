@@ -2,16 +2,14 @@
  * ListSpec and FieldSpec: one shape for every list (audit §7.2, W3-A). A
  * module declares a list once: its fields, its filter groups, the row's id
  * and its link. The phone reads the fields as `MobileCardRow` slots, tablet
- * and desktop read them as `DataTable` columns, so both layouts show the same
+ * and desktop read them as table columns, so both layouts show the same
  * words from the same formatter.
  *
  * It is a shape, not a framework: the module still owns its reads (one query
  * key on every width) and its URL contract. Nothing here fetches.
  */
 import type { ReactNode } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
 import type { FilterGroup } from '../hig/filters'
-import type { DataTableColumnMeta } from './types'
 
 /**
  * Which layouts show a field as a column. 1: always, also while Quick look
@@ -32,8 +30,6 @@ export const TABLET_HIDDEN = 'md:max-lg:hidden'
 export type CardSlot = 'title' | 'meta' | 'trailing' | 'none'
 
 export interface FieldColumn<Row> {
-  /** Column width in px (TanStack `size`). */
-  width?: number
   /** @default 'start' */
   align?: 'start' | 'center' | 'end'
   /** The value of `sort=` in the URL; set it for a sortable column. */
@@ -96,40 +92,6 @@ export function visibleFields<Row>(fields: readonly FieldSpec<Row>[], opts: { la
   if (opts.layout === 'phone') return fields.filter((f) => f.card !== 'none')
   const max: FieldPriority = opts.quickLook ? 1 : opts.layout === 'tablet' ? 2 : 3
   return fields.filter((f) => f.priority <= max)
-}
-
-const ALIGN: Record<NonNullable<FieldColumn<unknown>['align']>, DataTableColumnMeta['align']> = {
-  start: 'left',
-  center: 'center',
-  end: 'right',
-}
-
-/**
- * `DataTable` columns for a layout. A field with a `sortKey` sorts; the head
- * shows the arrow. On `desktop` a priority-3 column also carries
- * `TABLET_HIDDEN`, so a page that renders the desktop columns at every width
- * from 768 px still drops it on a tablet.
- */
-export function fieldColumns<Row>(fields: readonly FieldSpec<Row>[], opts: { layout: Exclude<ListLayout, 'phone'>; quickLook?: boolean }): ColumnDef<Row, unknown>[] {
-  return visibleFields(fields, opts).map((field) => {
-    const sortValue = field.column?.sortValue ?? field.text
-    const sortable = !!field.column?.sortKey && !!sortValue
-    const tabletHidden = opts.layout === 'desktop' && field.priority === 3
-    const className = [field.column?.className, tabletHidden ? TABLET_HIDDEN : undefined].filter(Boolean).join(' ') || undefined
-    const meta: DataTableColumnMeta = {
-      align: ALIGN[field.column?.align ?? 'start'],
-      className,
-    }
-    return {
-      id: field.id,
-      header: field.label,
-      ...(sortable ? { accessorFn: (row: Row) => sortValue!(row) } : {}),
-      cell: ({ row }) => field.value(row.original),
-      enableSorting: sortable,
-      ...(field.column?.width !== undefined ? { size: field.column.width } : {}),
-      meta,
-    } satisfies ColumnDef<Row, unknown>
-  })
 }
 
 export interface CardSlots {

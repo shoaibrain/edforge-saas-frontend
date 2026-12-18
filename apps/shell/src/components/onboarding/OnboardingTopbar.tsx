@@ -16,8 +16,8 @@ export function OnboardingTopbar({ currentStep, totalSteps }: OnboardingTopbarPr
     >
       {/* Logo */}
       <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[rgb(var(--action-primary-bg))] to-[rgb(var(--action-primary-bg-hover))] flex items-center justify-center">
-          <span className="text-[rgb(var(--action-primary-fg))] font-bold text-xs">E</span>
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[rgb(var(--tint))] to-[rgb(var(--tint-hover))] flex items-center justify-center">
+          <span className="text-[rgb(var(--on-tint))] font-bold text-xs">E</span>
         </div>
         <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">EdForge</span>
       </div>

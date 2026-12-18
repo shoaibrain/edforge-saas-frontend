@@ -1,6 +1,5 @@
 {
   "generic": "Something went wrong",
-  "genericDescription": "This page encountered an error. Other pages should still work — try navigating away and back.",
   "notFound": {
     "code": "404",
     "title": "Page not found",
@@ -68,8 +67,6 @@
   "forbidden": "You don't have permission to perform this action",
   "validation": "Please check the form for errors",
   "loadingModule": "Loading module...",
-  "moduleLoadFailed": "Failed to load module. Please refresh the page.",
-  "developerInfo": "Developer Info",
   "tryAgain": "Try again",
   "goHome": "Go Home",
   "goBack": "Go Back",
