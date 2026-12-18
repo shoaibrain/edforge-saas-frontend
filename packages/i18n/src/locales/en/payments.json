@@ -4697,7 +4697,7 @@
       "paid": "Paid or credited",
       "balance": "Balance"
     },
-    "statementFailed": "The statement didn't load",
+    "statementFailed": "The statement didn't load. Try again in a moment.",
     "statementFailedBody": "The balance at the top is right; only the lines are missing.",
     "billsFailed": "Open bills didn't load",
     "billsFailedBody": "The balance at the top is right; only the list of bills is missing.",
