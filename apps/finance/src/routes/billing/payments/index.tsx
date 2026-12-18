@@ -13,7 +13,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Banknote, Download } from 'lucide-react'
 import { Trans, useTranslation } from '@edforge/i18n'
-import { Button, DataTable, InlineAlert, ListState, MobilePageFrame, OfflineBanner, PageHeader, PageShell, TableBeside, cn, focusRing, useBreakpoint, usePageActions, useTableUrlState, type ListSearch } from '@edforge/ui'
+import { Button, DataTable, InlineAlert, ListState, MobilePageFrame, OfflineBanner, PageHero, PageShell, TableBeside, cn, focusRing, useBreakpoint, usePageActions, useTableUrlState, type ListSearch } from '@edforge/ui'
 import { useCloseDrawer, useDownloadReceiptPdf, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -280,6 +280,8 @@ function Payments({ schoolId }: { schoolId: string }) {
             state={loading ? 'loading' : paymentsQuery.isError ? 'error' : shown.length === 0 ? (narrowedBeyondView ? 'filtered' : 'empty') : null}
             onRetry={() => void paymentsQuery.refetch()}
             stateView={paymentsQuery.isError ? failed : !loading && shown.length === 0 && !narrowedBeyondView ? emptyView : undefined}
+            view={raw.display === 'cards' ? 'cards' : 'list'}
+            onView={(v) => go({ display: v === 'cards' ? 'cards' : undefined })}
             sortOnDevice
           />
         </TableBeside>
@@ -308,24 +310,20 @@ function Payments({ schoolId }: { schoolId: string }) {
 
   return (
     <PageShell as="div" className="flex flex-col gap-2">
-      <PageHeader
+      <PageHero
+        variant="page"
+        className="pb-0 md:pb-0"
         title={k('title')}
         description={sub}
-        actions={
-          <span className="flex gap-2">
-            {breakpoint === 'desktop' && !quietDay && (
-              <button type="button" onClick={daySheet} disabled={loading} className={cn('inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-tint-ink hover:bg-tint-soft disabled:opacity-50', focusRing)}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {k('daySheet')}
-              </button>
-            )}
-            {canTake && !inBar && (
-              <Button onClick={takePayment}>
-                <Banknote className="h-4 w-4" aria-hidden="true" />
-                {k('takePayment')}
-              </Button>
-            )}
-          </span>
+        descriptionBelow
+        primary={canTake && !inBar ? { label: k('takePayment'), icon: <Banknote className="h-4 w-4" aria-hidden="true" />, onClick: takePayment } : undefined}
+        secondary={
+          !quietDay ? (
+            <Button variant="ghost" onClick={daySheet} disabled={loading}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {k('daySheet')}
+            </Button>
+          ) : undefined
         }
       />
       {body}

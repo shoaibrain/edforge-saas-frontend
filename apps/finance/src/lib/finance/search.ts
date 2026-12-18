@@ -136,10 +136,12 @@ export interface PaymentsTableSearch {
   by?: string
   sort?: string
   sel?: string
+  /** The table's layout; `view` is already the preset. */
+  display?: 'cards'
 }
 
 export function validatePaymentsTableSearch(raw: Raw): PaymentsTableSearch {
-  return { q: typed(raw.q), view: str(raw.view), method: str(raw.method), by: str(raw.by), sort: str(raw.sort), sel: str(raw.sel) }
+  return { q: typed(raw.q), view: str(raw.view), method: str(raw.method), by: str(raw.by), sort: str(raw.sort), sel: str(raw.sel), display: oneOf(raw.display, ['cards'] as const) }
 }
 
 /**

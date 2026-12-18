@@ -87,6 +87,15 @@ export function paymentsSheet(persona: PaymentsPersona, d: PaymentsSheetDeps): T
     noun: k(t, 'noun'),
     rowId: (p: Payment) => p.id,
     lead,
+    card: {
+      who: (p: Payment) => <Who face={face(p, d.name(p), 'md')} name={d.name(p)} sub={d.cls(p) || undefined} />,
+      foot: (p: Payment) => (
+        <>
+          <b className="font-semibold tabular-nums text-text-primary">{d.money(reversalOf(p, d.timeZone)?.amount ?? p.amount)}</b>
+          <span className="text-text-secondary">{`${d.word(p)?.label ?? d.method(p.gateway)} · ${d.time(p)}`}</span>
+        </>
+      ),
+    },
     search: { placeholder: k(t, 'search') },
     rowTap: 'quick' as const,
   }
