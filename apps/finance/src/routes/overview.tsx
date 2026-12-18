@@ -10,9 +10,8 @@
  * From 768 px two columns (7 : 5): the lead, the sentence, the jobs and the
  * families to call on the left; the drawer, the ageing and today on the
  * right. A phone stacks them in the order the accountant works: the lead,
- * the sentence, the jobs, the drawer, then the calls. An accountant upright
- * on a phone never lands here: their Today is their overview
- * (`phoneRedirect`). The reads are `useFinanceOverview`'s. The
+ * the sentence, the jobs, the drawer, then the calls; an accountant on a
+ * phone opens this page too. The reads are `useFinanceOverview`'s. The
  * finance audit export spans every page, so it stays in this page's head
  * until Reports takes it.
  */
@@ -97,7 +96,6 @@ function OverviewBody({ data, phone = false }: { data: FinanceOverview; phone?: 
             <Button variant="secondary" size="sm" onClick={() => void data.yearSummary.refetch()}>{k('retry')}</Button>
           </span>
         </InlineAlert>
-        <ReceivedToday data={data} />
       </div>
     )
   }

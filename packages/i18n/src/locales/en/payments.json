@@ -3820,7 +3820,7 @@
         "cash": "{{amount}} cash to count",
         "see": "See today’s payments",
         "failed": "Today’s payments didn’t load.",
-        "short": "Counted from your latest 300 payments."
+        "short": "Counted from the school’s latest 300 payments, so it may be short."
       },
       "call": {
         "title": "Families to call first",

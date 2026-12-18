@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
-import { isTaskScreen, personaTabGroup, phonePersona, phoneRedirect, type PhonePersona } from '../phone-persona'
+import { isTaskScreen, personaTabGroup, phonePersona, type PhonePersona } from '../phone-persona'
 import { LEVEL_1 } from '../persona-places'
 
 const at = (role: SchoolRole | undefined, globalRole: UserIdentity['globalRole'] = 'StandardUser') => ({
@@ -61,22 +61,6 @@ describe('personaTabGroup', () => {
     expect(personaTabGroup('accountant')).toBe(personaTabGroup('accountant'))
     for (const persona of ['teacher', 'principal', 'admin', 'accountant'] as const) {
       expect(personaTabGroup(persona).items.map((item) => item.id)).toEqual(LEVEL_1[persona].map((place) => place.id))
-    }
-  })
-})
-
-describe('phoneRedirect', () => {
-  it("sends an accountant from the Finance overview to Today, their overview", () => {
-    expect(phoneRedirect('/finance', 'accountant')).toBe('/home')
-    expect(phoneRedirect('/finance/', 'accountant')).toBe('/home')
-  })
-
-  it('keeps every other Finance route, and every route for the other personas', () => {
-    for (const path of ['/finance/payments', '/finance/accounts', '/finance/invoices', '/finance/accounts/stu-1', '/finance/configuration', '/home']) {
-      expect(phoneRedirect(path, 'accountant')).toBeNull()
-    }
-    for (const persona of ['admin', 'principal', 'teacher', null] as const) {
-      expect(phoneRedirect('/finance', persona)).toBeNull()
     }
   })
 })

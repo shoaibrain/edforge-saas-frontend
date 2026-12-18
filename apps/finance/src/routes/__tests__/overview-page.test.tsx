@@ -13,7 +13,7 @@ import { ABACContext } from '@edforge/abac'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
-import { paymentsSummaryOf, summaryOf } from '../../lib/finance/__tests__/summary-fixture'
+import { summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
 type Q = { data: unknown; isSuccess: boolean; isError: boolean; isLoading?: boolean; dataUpdatedAt: number; refetch: ReturnType<typeof vi.fn> }
 const READ_AT = Date.parse('2026-11-22T04:30:00Z')
@@ -24,7 +24,6 @@ const waiting = (): Q => ({ data: undefined, isSuccess: false, isError: false, i
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   summary: undefined as unknown as Q,
-  today: undefined as unknown as Q,
   accounts: { items: [] as unknown[], isLoading: false, error: null as unknown, refetch: vi.fn() },
   accountArgs: [] as unknown[][],
   summaryArgs: [] as unknown[][],
@@ -49,7 +48,6 @@ vi.mock('@edforge/finance-services', async () => ({
     h.summaryArgs.push(args)
     return h.summary
   },
-  usePaymentsSummary: () => h.today,
   useStudentAccountsInfinite: (...args: unknown[]) => {
     h.accountArgs.push(args)
     return h.accounts
@@ -116,7 +114,6 @@ const RANKED = [account('Maya', 45, 1580, {}), account('Dipesh', 33, 720, { phon
 beforeEach(() => {
   h.navigate.mockReset()
   h.summary = ok(YEAR)
-  h.today = ok(paymentsSummaryOf({ completed: { count: 2, amount: 2400 }, netCollected: 2400 }))
   h.accounts = { items: RANKED, isLoading: false, error: null, refetch: vi.fn() }
   h.accountArgs = []
   h.summaryArgs = []
@@ -308,6 +305,15 @@ describe('Finance overview (F-3)', () => {
     expect(rows.map((r) => r.getAttribute('href'))).toEqual(['/finance/payments/p2/receipt', '/finance/payments/p1/receipt'])
     expect(text(today)).toContain('R-10 · words.method.esewa')
     expect(text(today)).not.toContain('R-1 ·')
+  })
+
+  it("never reads another day's counter as today's: the drawer and Today offer a retry", () => {
+    h.summary = ok({ ...YEAR, cashToday: { date: '2026-11-21', total: 9000, paymentCount: 4, byMethod: { cash: 9000 }, lastPaymentAt: null } })
+    render(<Overview />)
+    const drawer = region('overviewPage.home.drawer.counter')
+    expect(within(drawer).getByRole('alert')).toHaveTextContent('overviewPage.home.drawer.failed')
+    expect(text(drawer)).not.toMatch(/9,000/)
+    expect(screen.getByText('overviewPage.home.today.failed')).toBeInTheDocument()
   })
 
   it('shows how late the money still to come in is, each age opening its list', () => {

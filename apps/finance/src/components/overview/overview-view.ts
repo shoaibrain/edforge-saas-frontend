@@ -116,6 +116,12 @@ export function methodsToday(cash: DashboardSummary['cashToday'] | undefined, to
   return out
 }
 
+/** Today's payments at the counter from `cashToday`, when it is today's; null when the server sent another day or none. */
+export function receivedToday(cash: DashboardSummary['cashToday'] | undefined, today: string): { net: number; count: number } | null {
+  if (!cash || cash.date !== today) return null
+  return { net: roundMoney(cash.total), count: cash.paymentCount }
+}
+
 /** Nothing billed and nothing collected this year: the school has not started. */
 export function notStarted(s: Pick<DashboardSummary, 'totalInvoiced' | 'totalCollected'>): boolean {
   return s.totalInvoiced === 0 && s.totalCollected === 0

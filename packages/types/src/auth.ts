@@ -56,7 +56,13 @@ export function getRoleCategory(role: SchoolRole): RoleCategory {
  * Represents a user's identity with their global role and per-school assignments
  */
 export interface UserIdentity {
+  /** The token's Cognito `sub`. It changes when a user moves user pool, so it never matches ids the API sends. */
   id: string
+  /**
+   * The id the services key rows by (`custom:edforgeUserId`, else `sub`): a
+   * payment's `paidBy`, a request's `requestedBy`. Absent until the token is read.
+   */
+  serviceUserId?: string
   email: string
   name: string
   /** User's preferred display name (e.g. first name) */

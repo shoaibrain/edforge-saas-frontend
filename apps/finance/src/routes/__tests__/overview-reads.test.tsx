@@ -1,8 +1,8 @@
 /**
  * S4-06 (#870), F-3: the Finance overview reads summaries and never drains.
  * Against the real finance services and MSW, the page reads the school's
- * years, the year's dashboard summary, today's payments summary and one
- * ranked page of late accounts (the families to call), each once, and no list
+ * years, the year's dashboard summary (which carries today at the counter,
+ * `cashToday`, so no payments summary is read) and one ranked page of late accounts (the families to call), each once, and no list
  * of invoices, payments, fee structures or agreements. The money still to
  * come in is the owed model's (`owedSummary`), from the year's dashboard
  * summary.
@@ -13,7 +13,7 @@ import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../test-utils/mocks/server'
-import { paymentsSummaryOf, summaryOf } from '../../lib/finance/__tests__/summary-fixture'
+import { summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
 const h = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
@@ -47,6 +47,7 @@ const YEAR = summaryOf({
     { label: '1-30', minDays: 1, maxDays: 30, count: 1, amount: 5000 },
     { label: '31-60', minDays: 31, maxDays: 60, count: 1, amount: 3000 },
   ],
+  cashToday: { date: '2026-11-22', total: 1500, paymentCount: 1, byMethod: { cash: 1500 }, lastPaymentAt: '2026-11-22T04:00:00Z' },
 })
 
 const paths: string[] = []
@@ -70,10 +71,6 @@ beforeEach(() => {
     http.get('*/schools/:schoolId/academic-years', () =>
       HttpResponse.json({ items: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], hasMore: false })),
     http.get('*/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(YEAR)),
-    http.get('*/finance/schools/:schoolId/payments/summary', ({ request }) => {
-      const today = new URL(request.url).searchParams.get('from') === '2026-11-22'
-      return HttpResponse.json(paymentsSummaryOf(today ? { completed: { count: 1, amount: 1500 }, netCollected: 1500, totalCount: 1 } : { completed: { count: 4, amount: 9000 }, netCollected: 9000, totalCount: 4 }))
-    }),
     http.get('*/finance/schools/:schoolId/student-accounts/summary', () =>
       HttpResponse.json({ totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 20000, totalPaid: 10000, truncated: false })),
     http.get('*/finance/*', () => HttpResponse.json({ items: [], hasMore: false })),
@@ -92,7 +89,7 @@ describe('Finance overview reads (S4-06, F-3)', () => {
 
     expect(reads('/academic-years')).toHaveLength(1)
     expect(reads('/dashboard/summary')).toEqual(['/finance/schools/sch-1/dashboard/summary?academicYear=2083'])
-    expect(reads('/payments/summary')).toEqual(['/finance/schools/sch-1/payments/summary?from=2026-11-22&to=2026-11-22'])
+    expect(reads('/payments/summary')).toEqual([])
     const accounts = paths.filter((p) => /\/student-accounts(\?|$)/.test(p))
     expect(accounts).toHaveLength(1)
     const q = new URL(accounts[0]!, 'http://x').searchParams
@@ -103,7 +100,7 @@ describe('Finance overview reads (S4-06, F-3)', () => {
     expect(paths.filter((p) => /\/payments(\?|$)/.test(p))).toEqual([])
     expect(reads('/fee-structures')).toEqual([])
     expect(reads('/agreements')).toEqual([])
-    expect(paths).toHaveLength(4)
+    expect(paths).toHaveLength(3)
   })
 
   it('the money still to come in is the owed model of the year summary', async () => {

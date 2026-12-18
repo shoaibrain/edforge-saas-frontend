@@ -150,7 +150,8 @@ export function Drawer({ data }: { data: FinanceOverview }) {
   const go = useGo()
   const money = data.currency.formatWhole
   // An accountant's drawer holds the payments they took (by `paidBy`); everyone else sees the whole counter.
-  const query = data.ownsDrawer ? data.ownDrawerQuery : data.todaySummary
+  const query = data.ownsDrawer ? data.ownDrawerQuery : data.yearSummary
+  const failed = query.isError || (!data.ownsDrawer && data.receivedUnknown)
   const figures = data.ownsDrawer
     ? data.ownDrawer && { net: data.ownDrawer.total, count: data.ownDrawer.count, cash: data.ownDrawer.cash, short: data.ownDrawer.short }
     : data.received && { net: data.received.net, count: data.received.count, cash: data.cashToCount, short: false }
@@ -161,7 +162,7 @@ export function Drawer({ data }: { data: FinanceOverview }) {
       <h2 id="ov-drawer" className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
         {title}
       </h2>
-      {query.isError ? (
+      {failed ? (
         <div role="alert" className="mt-1 flex flex-wrap items-center gap-3 text-sm text-[rgb(var(--text-secondary))]">
           {k('drawer.failed')}
           <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>{k('retry')}</Button>
@@ -317,14 +318,14 @@ export function ReceivedToday({ data }: { data: FinanceOverview }) {
   const go = useGo()
   const navigate = useNavigate()
   const money = data.currency.formatWhole
-  const { received, todaySummary } = data
+  const { received, yearSummary } = data
   const title = received && received.count > 0 ? k('today.title', { count: received.count, amount: money(received.net) }) : k('today.label')
   let body: ReactNode
-  if (todaySummary.isError) {
+  if (yearSummary.isError || data.receivedUnknown) {
     body = (
       <div role="alert" className={cn(CARD, 'flex flex-wrap items-center gap-3 text-sm text-[rgb(var(--text-secondary))]')}>
         {k('today.failed')}
-        <Button variant="secondary" size="sm" onClick={() => void todaySummary.refetch()}>{k('retry')}</Button>
+        <Button variant="secondary" size="sm" onClick={() => void yearSummary.refetch()}>{k('retry')}</Button>
       </div>
     )
   } else if (!received) {

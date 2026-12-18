@@ -12,10 +12,8 @@ import {
   createRouter,
   lazyRouteComponent,
   Outlet,
-  Navigate,
   redirect,
   useNavigate,
-  useRouterState,
   type AnyRoute,
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
@@ -34,8 +32,6 @@ import { LoginPage } from './components/layout/LoginPage'
 import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
-import { useAppStore } from './stores/app.store'
-import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
@@ -717,14 +713,7 @@ const calendarRoute = createRoute({
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
-// On a phone an accountant's Finance overview is their Today (#765).
 function FinanceRemote() {
-  const layout = useBreakpoint()
-  const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId)
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const to = layout === 'phone' ? phoneRedirect(pathname, phonePersona(user, schoolId)) : null
-  if (to) return <Navigate to={to} replace />
   return (
     <RequirePermission action="view" resource="billing" fallback={<AccessFallback area="finance" />}>
       <Suspense fallback={<ModuleLoading moduleId="finance" />}>
