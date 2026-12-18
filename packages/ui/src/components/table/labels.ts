@@ -19,6 +19,11 @@ export interface TableLabels {
   countLine: (shown: number, total: number, noun: string) => string
   showAll: string
   formatNumber: (n: number) => string
+  quickLook: string
+  close: string
+  select: string
+  done: string
+  deselectAll: string
 }
 
 /** The kit's words, `common.table` in en and ne. */
@@ -48,6 +53,11 @@ export function useTableLabels(): TableLabels {
         t('table.countLine', { shown: n(shown), total: n(total), noun, defaultValue: `${n(shown)} of ${n(total)} ${noun}` }),
       showAll: t('listState.showAll', { defaultValue: 'Show all' }),
       formatNumber: n,
+      quickLook: t('table.quickLook', { defaultValue: 'Quick look' }),
+      close: t('table.close', { defaultValue: 'Close' }),
+      select: t('table.select', { defaultValue: 'Select' }),
+      done: t('table.done', { defaultValue: 'Done' }),
+      deselectAll: t('table.deselectAll', { defaultValue: 'Deselect all' }),
     }
   }, [t, lang])
 }

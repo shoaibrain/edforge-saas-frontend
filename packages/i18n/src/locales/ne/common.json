@@ -239,6 +239,11 @@
     "selectedAllExcept": "सबै {{n}} छानियो, {{except}} बाहेक",
     "selectAll": "सबै {{n}} छान्नुहोस्",
     "cleared": "छनोट हटाइयो",
-    "countLine": "{{total}} मध्ये {{shown}} {{noun}}"
+    "countLine": "{{total}} मध्ये {{shown}} {{noun}}",
+    "quickLook": "छिटो हेराइ",
+    "close": "बन्द",
+    "select": "छान्नुहोस्",
+    "done": "सकियो",
+    "deselectAll": "सबै हटाउनुहोस्"
   }
 }

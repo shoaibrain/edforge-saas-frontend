@@ -33,7 +33,7 @@ import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
 import { preloadFor, useTabLayout } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, DOCK_RESTORE_MS, MAX_TABS, dockTapAllowed, matchActiveTab, nextDockCondensed, showContextAction } from '../../lib/tab-bar'
-import { SWITCHER_TONE, deriveDock, dockNavGroups, type DockPlace } from '../../lib/phone-dock'
+import { SWITCHER_TONE, deriveDock, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { phonePersona } from '../../lib/phone-persona'
 import { monogramOf } from '../../lib/shell-people'
 import type { NavItemGroup } from '../../config/sidebar-modules'
@@ -384,6 +384,7 @@ function PushedDock({ parent }: { parent: string }) {
   const chrome = usePhoneChrome()
   const primary = chrome?.chrome === 'pushed' ? chrome.primaryAction : undefined
   const secondary = chrome?.chrome === 'pushed' ? chrome.secondaryAction : undefined
+  const instead = chrome?.chrome === 'pushed' ? chrome.back : undefined
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   // On the account sheet's trip the dock's back is the page's "‹ Account": the opener, with the sheet again (#760).
   const back = () => {
@@ -393,9 +394,15 @@ function PushedDock({ parent }: { parent: string }) {
   }
   return (
     <>
-      <button type="button" aria-label={t('dock.back')} onClick={back} className={cn(CIRCLE, 'text-[rgb(var(--text-primary))]')}>
-        <ChevronLeft aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
-      </button>
+      {instead ? (
+        <button type="button" onClick={instead.onPress} className={cn(CIRCLE, 'w-auto px-4 text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]')}>
+          {instead.label}
+        </button>
+      ) : (
+        <button type="button" aria-label={t('dock.back')} onClick={back} className={cn(CIRCLE, 'text-[rgb(var(--text-primary))]')}>
+          <ChevronLeft aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
+        </button>
+      )}
       {primary && (
         <button
           type="button"
@@ -502,11 +509,15 @@ export function PhoneDock() {
   const groups = useSecureNavGroups(persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
   const counts = useDockCounts(persona, allowed)
-  const hideTabBar = usePhoneChrome()?.hideTabBar
-  const model = useMemo(
+  const chrome = usePhoneChrome()
+  const hideTabBar = chrome?.hideTabBar
+  // A list in selection mode turns any level's dock into Done plus its action (DT-4).
+  const selecting = chrome?.chrome === 'pushed' && !!chrome.back
+  const derived = useMemo(
     () => deriveDock(pathname, location.search as Record<string, unknown>, persona, counts, { allowed, hideTabBar }),
     [pathname, location.search, persona, counts, allowed, hideTabBar],
   )
+  const model = useMemo<DockModel>(() => (selecting && derived.level !== 'hidden' ? { level: 'pushed', parent: pathname } : derived), [selecting, derived, pathname])
   // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
   const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
   const { condensed, tapAllowed } = useDockCondensed(keeps, pathname)

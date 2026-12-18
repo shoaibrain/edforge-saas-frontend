@@ -239,6 +239,11 @@
     "selectedAllExcept": "All {{n}} selected, except {{except}}",
     "selectAll": "Select all {{n}}",
     "cleared": "Selection cleared",
-    "countLine": "{{shown}} of {{total}} {{noun}}"
+    "countLine": "{{shown}} of {{total}} {{noun}}",
+    "quickLook": "Quick look",
+    "close": "Close",
+    "select": "Select",
+    "done": "Done",
+    "deselectAll": "Deselect all"
   }
 }

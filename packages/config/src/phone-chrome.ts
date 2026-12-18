@@ -46,6 +46,8 @@ export interface PhoneChrome {
   primaryActionInView?: boolean
   /** Pushed screens: at most one secondary action, a circle beside the pill. */
   secondaryAction?: PhoneChromeAction
+  /** Pushed screens: the lead circle does this instead of going back, in words (a list's selection mode: "Done"). */
+  back?: PhoneChromeAction
 }
 
 export interface PhoneChromeHandle {
@@ -88,7 +90,8 @@ function same(a: PhoneChrome, b: PhoneChrome): boolean {
     (a.accessory ?? false) === (b.accessory ?? false) &&
     a.primaryActionInView === b.primaryActionInView &&
     sameAction(a.primaryAction, b.primaryAction) &&
-    sameAction(a.secondaryAction, b.secondaryAction)
+    sameAction(a.secondaryAction, b.secondaryAction) &&
+    sameAction(a.back, b.back)
   )
 }
 
