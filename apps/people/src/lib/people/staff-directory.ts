@@ -87,6 +87,12 @@ export function jobWords(role: string, title: string | undefined): string {
   return t?.toLowerCase().startsWith(role.toLowerCase()) ? t : [role, t].filter(Boolean).join(' · ')
 }
 
+/** The job in the school's words: the role, then the title unless the title already starts with it ("Teacher · Mathematics"). */
+export function jobWords(role: string, title: string | undefined): string {
+  const t = title?.trim()
+  return t?.toLowerCase().startsWith(role.toLowerCase()) ? t : [role, t].filter(Boolean).join(' · ')
+}
+
 /** "9 A, 10 B": each class once, in the order taught. */
 export function classesOf(row: Pick<PersonRow, 'teaching'>): string[] {
   return [...new Set(row.teaching.classrooms.map(classOf).filter(Boolean))]
