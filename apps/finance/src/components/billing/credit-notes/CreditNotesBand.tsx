@@ -41,9 +41,9 @@ export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, 
             <button
               type="button"
               onClick={onNew}
-              className={cn('inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')}
+              className={cn('inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}
             >
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--action-primary-fg)/0.18)]">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[rgb(var(--on-tint)/0.18)]">
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </span>
               {t('creditNotes.new')}

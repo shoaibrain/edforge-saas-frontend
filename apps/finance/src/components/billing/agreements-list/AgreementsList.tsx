@@ -54,7 +54,7 @@ export function AgreementsList(p: AgreementsListProps) {
       <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
         <p>{p.emptyText}</p>
         {p.onClear && (
-          <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={p.onClear}>
+          <button type="button" className="mt-3 font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={p.onClear}>
             {k('empty.clear')}
           </button>
         )}
@@ -99,7 +99,7 @@ export function AgreementsList(p: AgreementsListProps) {
                   aria-label={k('table.rowAria', { title: r.agreement.title, children: k('table.children', { count: r.kids.length }), agreed: p.money(r.agreed), standing: st.text })}
                   className={cn(
                     'grid w-full grid-cols-[240px_minmax(0,1fr)_120px] items-center gap-4 rounded-xl px-3 py-2 text-left hover:bg-[rgb(var(--background-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
-                    p.selectedId === r.agreement.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]',
+                    p.selectedId === r.agreement.id && 'bg-[rgb(var(--tint-soft)/0.45)]',
                   )}
                 >
                   <span className="min-w-0">
@@ -161,7 +161,7 @@ export function AgreementsList(p: AgreementsListProps) {
                   aria-label={k('table.rowAria', { title: a.title, children: k('table.children', { count: r.kids.length }), agreed: p.money(r.agreed), standing: st.text })}
                   className={cn(
                     'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
-                    p.selectedId === a.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+                    p.selectedId === a.id && 'bg-[rgb(var(--tint-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--tint))]',
                   )}
                 >
                   <td className={TD}>
@@ -185,7 +185,7 @@ export function AgreementsList(p: AgreementsListProps) {
                   <td className={cn(TD, side)}>
                     <span className="flex flex-wrap gap-1">
                       {fees.slice(0, 2).map((f) => (
-                        <span key={f} className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-gold-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">{feeTypeLabel(t, f)}</span>
+                        <span key={f} className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--state-warning-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{feeTypeLabel(t, f)}</span>
                       ))}
                       {fees.length > 2 && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">+{fees.length - 2}</span>}
                     </span>
@@ -196,14 +196,14 @@ export function AgreementsList(p: AgreementsListProps) {
                       <span className="truncate">{day(a.effectiveFrom)}</span>
                       <span className="truncate">{day(a.effectiveTo)}</span>
                     </span>
-                    <span className={cn('block text-xs font-semibold', r.standing.ending ? 'text-[rgb(var(--crayon-orange-ink))]' : 'text-[rgb(var(--text-secondary))]')}>{left}</span>
+                    <span className={cn('block text-xs font-semibold', r.standing.ending ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')}>{left}</span>
                   </td>
                   <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{p.money(r.agreed)}</td>
                   <td className={TD}>
                     {r.billed > 0 ? (
                       <>
-                        <span className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]" aria-hidden="true">
-                          <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+                        <span className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]" aria-hidden="true">
+                          <span className="block h-full bg-[rgb(var(--tint))]" style={{ width: `${pct}%` }} />
                         </span>
                         <span className="mt-1 block text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { collected: p.money(r.collected), billed: p.money(r.billed) })}</span>
                       </>
@@ -211,9 +211,9 @@ export function AgreementsList(p: AgreementsListProps) {
                       <span className="text-xs text-[rgb(var(--text-secondary))]">{k('table.nothingBilled')}</span>
                     )}
                     {r.outstanding > 0 && r.standing.standing !== 'ended' ? (
-                      <span className={cn('block text-xs font-semibold', r.standing.behind ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--crayon-gold-ink))]')}>{k('table.owed', { owed: p.money(r.outstanding) })}</span>
+                      <span className={cn('block text-xs font-semibold', r.standing.behind ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--state-warning-fg))]')}>{k('table.owed', { owed: p.money(r.outstanding) })}</span>
                     ) : r.toBill > 0 && r.billed > 0 ? (
-                      <span className="block text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">{k('table.toBill', { amount: p.money(r.toBill) })}</span>
+                      <span className="block text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{k('table.toBill', { amount: p.money(r.toBill) })}</span>
                     ) : null}
                   </td>
                   <td className={TD}>

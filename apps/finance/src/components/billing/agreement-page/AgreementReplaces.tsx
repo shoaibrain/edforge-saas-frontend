@@ -53,7 +53,7 @@ export function AgreementReplaces({ standard, money, gradeLabel }: { standard: P
                       {i === 0 && (
                         <>
                           <td rowSpan={span} className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{money(c.share)}</td>
-                          <td rowSpan={span} className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--crayon-violet-ink))]')}>{offText(c.off.off, c.off.percent)}</td>
+                          <td rowSpan={span} className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--area-academics-ink))]')}>{offText(c.off.off, c.off.percent)}</td>
                         </>
                       )}
                     </tr>
@@ -65,7 +65,7 @@ export function AgreementReplaces({ standard, money, gradeLabel }: { standard: P
               <td className={TD} colSpan={3}>{k('replacesCard.whole')}</td>
               <td className={cn(TD, 'text-right tabular-nums text-[rgb(var(--text-tertiary))] line-through')}>{money(standard.standard)}</td>
               <td className={cn(TD, 'text-right tabular-nums')}>{money(standard.agreed)}</td>
-              <td className={cn(TD, 'text-right tabular-nums text-[rgb(var(--crayon-violet-ink))]')}>{offText(standard.off.off, standard.off.percent)}</td>
+              <td className={cn(TD, 'text-right tabular-nums text-[rgb(var(--area-academics-ink))]')}>{offText(standard.off.off, standard.off.percent)}</td>
             </tr>
           </tbody>
         </table>

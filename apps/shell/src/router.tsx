@@ -106,6 +106,7 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
 const AttendanceDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/attendance')) : null
+const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -504,6 +505,7 @@ const devRoutes = DesignSystemDevPage && FreshDevPage && AttendanceDevPage
       createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage }),
       createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage }),
       createRoute({ getParentRoute: () => protectedRoute, path: '/dev/attendance', component: AttendanceDevPage }),
+      ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
     ]
   : []
 

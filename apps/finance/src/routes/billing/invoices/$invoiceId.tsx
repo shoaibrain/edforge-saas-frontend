@@ -153,7 +153,7 @@ export default function InvoiceDetailPage() {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] transition-colors hover:bg-[rgb(var(--action-primary-bg-hover))]"
+            className="rounded-lg bg-[rgb(var(--tint))] px-4 py-2 text-sm font-medium text-[rgb(var(--on-tint))] transition-colors hover:bg-[rgb(var(--tint-hover))]"
           >
             {t('actions.retry')}
           </button>
