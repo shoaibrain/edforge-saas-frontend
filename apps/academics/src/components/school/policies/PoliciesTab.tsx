@@ -33,7 +33,7 @@ import { problemText, ROUNDING_EXAMPLE } from './labels'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-const WEIGHT_TONES = ['bg-[rgb(var(--crayon-violet))]', 'bg-[rgb(var(--crayon-blue))]', 'bg-[rgb(var(--crayon-teal))]', 'bg-[rgb(var(--crayon-gold))]', 'bg-[rgb(var(--crayon-orange))]', 'bg-[rgb(var(--crayon-red))]']
+const WEIGHT_TONES = ['bg-[rgb(var(--area-academics-mark))]', 'bg-[rgb(var(--area-finance-mark))]', 'bg-[rgb(var(--tint))]', 'bg-[rgb(var(--state-warning-mark))]', 'bg-[rgb(var(--state-warning-mark))]', 'bg-[rgb(var(--action-danger-bg))]']
 
 export function PoliciesTab() {
   const { t } = useAcademicsI18n()
@@ -172,7 +172,7 @@ function PolicyCard({
         <div className="min-w-0 flex-1">
           <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold text-[rgb(var(--text-primary))]">
             {policy.policyName}
-            {policy.isDefault && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{t('school.policies.default')}</span>}
+            {policy.isDefault && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--area-academics-soft))] px-2 text-xs font-semibold text-[rgb(var(--area-academics-ink))]">{t('school.policies.default')}</span>}
           </h3>
           <p className="text-sm text-[rgb(var(--text-secondary))]">
             {policy.schemeType === 'division'
@@ -201,7 +201,7 @@ function PolicyCard({
             <ScaleRuler bands={[...bands].reverse()} passMark={pass} label={t('school.policies.rulerAria', { list: bands.map((b) => `${b.letter} ${b.min}–${b.max}`).join(', ') })} passLabel={t('school.policies.passLine', { mark: pass })} />
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
               {bands.map((b) => (
-                <li key={b.letter} className={cn('flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-center', b.passing ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]')}>
+                <li key={b.letter} className={cn('flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-center', b.passing ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]')}>
                   <b className="text-base font-bold">{b.letter}</b>
                   <span className="text-2xs tabular-nums">{b.min}–{b.max}</span>
                   <span className="text-2xs tabular-nums">{t('school.policies.gpa', { gpa: b.gpa })}</span>
@@ -258,7 +258,7 @@ function PolicyCard({
             </div>
           </dl>
 
-          <p className={cn('flex items-start gap-2 rounded-lg px-3 py-2 text-sm', problems.length ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
+          <p className={cn('flex items-start gap-2 rounded-lg px-3 py-2 text-sm', problems.length ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]')}>
             {problems.length ? <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />}
             {problems.length ? problems.map((p) => problemText(p, t)).join(' · ') : t('school.policies.healthy')}
           </p>
@@ -282,7 +282,7 @@ function TryScore({ policy, t }: { policy: GradingPolicyResponse; t: Translate }
         <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.policies.trySub')}</p>
       </div>
       <Input type="number" inputMode="decimal" min={0} max={100} step={0.001} value={value} onChange={(e) => setValue(e.target.value)} aria-label={t('school.policies.tryLabel')} />
-      <div aria-live="polite" className={cn('flex items-center gap-3 rounded-xl px-4 py-3', !band ? 'bg-[rgb(var(--background-tertiary))]' : band.passing ? 'bg-[rgb(var(--crayon-teal-soft))]' : 'bg-[rgb(var(--crayon-red-soft))]')}>
+      <div aria-live="polite" className={cn('flex items-center gap-3 rounded-xl px-4 py-3', !band ? 'bg-[rgb(var(--background-tertiary))]' : band.passing ? 'bg-[rgb(var(--tint-soft))]' : 'bg-[rgb(var(--state-danger-bg))]')}>
         <b className="text-3xl font-bold text-[rgb(var(--text-primary))]">{band?.letter ?? '—'}</b>
         <span className="text-sm text-[rgb(var(--text-secondary))]">
           <b className="block font-semibold text-[rgb(var(--text-primary))]">
@@ -296,7 +296,7 @@ function TryScore({ policy, t }: { policy: GradingPolicyResponse; t: Translate }
         <ol className="flex flex-col gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {[t('school.policies.how1'), t('school.policies.how2'), t(`school.policies.how3.${policy.roundingRule}`)].map((s, i) => (
             <li key={i} className="flex gap-2.5">
-              <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">{i + 1}</span>
+              <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-[rgb(var(--area-academics-soft))] text-xs font-bold text-[rgb(var(--area-academics-ink))]">{i + 1}</span>
               {s}
             </li>
           ))}

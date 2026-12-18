@@ -83,7 +83,7 @@ export function MaterialsList() {
         <button
           type="button"
           onClick={() => append({ type: 'textbook', title: '', author: '', isbn: '', isRequired: true })}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))] hover:bg-[rgb(var(--crayon-violet-soft))]"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[rgb(var(--area-academics-ink))] hover:bg-[rgb(var(--area-academics-soft))]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           {t('curriculumModule.form.addMaterial')}
