@@ -74,14 +74,14 @@ export function personaTabGroup(persona: PhonePersona): NavItemGroup {
 }
 
 /**
- * Where an upright phone sends a persona instead of a place it has no tab for
+ * Where a phone sends a persona instead of a place it has no tab for
  * (#765); null keeps the route. An accountant's Today is their Finance
  * overview: it has the student search, today's takings and Needs you, and
  * Payments and Accounts are their tabs. So `/finance` itself opens Today, where
  * the dock lights a tab, rather than a second overview no tab owns. Every
  * other Finance route (invoices, a record, setup) stays where it is.
  */
-export function uprightPhoneRedirect(pathname: string, persona: PhonePersona | null): string | null {
+export function phoneRedirect(pathname: string, persona: PhonePersona | null): string | null {
   const path = pathname.replace(/\/+$/, '')
   return persona === 'accountant' && path === '/finance' ? '/home' : null
 }
