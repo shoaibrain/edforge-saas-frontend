@@ -7,6 +7,7 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import type * as UI from '@edforge/ui'
 import { toast } from 'sonner'
 import { FakeXhr, fileOf } from '../../../../lib/__tests__/fake-xhr'
+import { initI18n } from '@edforge/i18n'
 import { AddStudentPage } from '../AddStudentPage'
 
 let search: Record<string, unknown> = {}
@@ -46,7 +47,7 @@ vi.mock('@edforge/abac', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { currency: 'NPR', calendarSystem: 'gregorian' } }) }))
+vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { currency: 'NPR', calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: vi.fn() }))
 vi.mock('../../../../hooks/useSchool', () => ({
@@ -485,10 +486,14 @@ describe('AddStudentPage', () => {
     expect(screen.queryByText(/shorter than or equal to/)).not.toBeInTheDocument()
   })
 
-  it('shows admin-only message instead of the form and skips fee-structure reads when lacking students:create (#1142)', () => {
+  it("refuses in the review's words instead of the form and skips fee-structure reads when lacking students:create (#1142, FS-11)", async () => {
+    await initI18n().changeLanguage('en')
     canCreateStudent = false
     render(<AddStudentPage />)
-    expect(screen.getByText('Only school admins can admit students.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Only the office admits students' })).toBeInTheDocument()
+    expect(screen.getByText('Your principal or school admin can admit a student, or give you access.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Admit / })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
     expect(useFeeStructuresSpy).not.toHaveBeenCalled()

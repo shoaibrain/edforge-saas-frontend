@@ -6,22 +6,50 @@
  */
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { apiGetImage } from './index'
+import { apiGetImage, isApiImagePath } from './index'
+
+const DISPLAYABLE_DATA = /^data:image\/(?:png|jpe?g|gif|webp|avif)[;,]/i
+
+/**
+ * A URL an <img> may load as it is, with no token: an https URL (a signed
+ * S3 link), a `blob:` object URL, or a raster `data:image`. Anything else
+ * that is not an API image path (http, protocol-relative, `javascript:`, SVG
+ * or other `data:`, a relative path the API does not serve) is shown as
+ * nothing.
+ */
+function displayableUrl(path: string): string | null {
+  if (DISPLAYABLE_DATA.test(path)) return path
+  if (path.includes('\\')) return null
+  let url: URL
+  try {
+    url = new URL(path)
+  } catch {
+    return null
+  }
+  if (url.protocol === 'blob:') return path
+  return url.protocol === 'https:' && !url.username && !url.password ? path : null
+}
 
 const apiImageKey = (path: string) => ['api-image', path] as const
 
 /**
- * The bytes are cached by path, and the path carries `?v=`, so a changed
- * image is a new read and an unchanged one is never read twice. Each mount
- * makes its own object URL and revokes it on unmount. Null while loading,
- * when there is no path, or when the read failed (a 404 `SCHOOL_LOGO_NOT_FOUND`
- * included): the caller shows its fallback.
+ * Only an API image path (`/users/{id}/photo`, `/staff/{id}/photo`,
+ * `/schools/{id}/logo`, see `isApiImagePath`) is read with the token. Its
+ * bytes are cached by path, and the path carries `?v=`, so a changed image is
+ * a new read and an unchanged one is never read twice. Each mount makes its
+ * own object URL and revokes it on unmount. Null while loading, when there is
+ * no path, or when the read failed (a 404 `SCHOOL_LOGO_NOT_FOUND` included):
+ * the caller shows its fallback. Any other URL is never fetched: a safe one
+ * (`displayableUrl`) comes back as it is for a plain <img src>, the rest as
+ * null.
  */
 export function useApiImage(path: string | null | undefined): string | null {
+  const apiPath = isApiImagePath(path) ? path : null
+  const display = path && !apiPath ? displayableUrl(path) : null
   const read = useQuery({
-    queryKey: apiImageKey(path ?? ''),
-    queryFn: () => apiGetImage(path!),
-    enabled: !!path,
+    queryKey: apiImageKey(apiPath ?? ''),
+    queryFn: () => apiGetImage(apiPath!),
+    enabled: !!apiPath,
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
     retry: false,
@@ -38,7 +66,7 @@ export function useApiImage(path: string | null | undefined): string | null {
     setUrl(next)
     return () => URL.revokeObjectURL(next)
   }, [blob])
-  return url
+  return display ?? (apiPath ? url : null)
 }
 
 const API_PHOTO_PATH = /^\/(users|staff)\/[^/?#]+\/photo(\?|$)/
