@@ -260,7 +260,10 @@
     "staff": "कर्मचारी",
     "leave": "बिदा",
     "attendance": "हाजिरी",
-    "agreements": "सम्झौताहरू"
+    "agreements": "सम्झौताहरू",
+    "fees": "शुल्क",
+    "grades": "नतिजा",
+    "schedule": "तालिका"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} तपाईंले हेर्नुपर्ने",

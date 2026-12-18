@@ -409,6 +409,7 @@ function SearchField() {
       type="button"
       data-bar-search=""
       aria-label={t('search.label')}
+      aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K /"
       onClick={() => openSearch()}
       className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}

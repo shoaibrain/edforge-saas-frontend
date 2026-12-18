@@ -19,10 +19,10 @@
  * first tightens, then folds its words, and never cuts one: `useDockFit`
  * measures the whole row on load and resize, never on scroll.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
-import { Check, ChevronLeft, MoreHorizontal, Search, type LucideIcon } from 'lucide-react'
-import { Avatar, PlaceGlyph, Sheet, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
+import { ChevronLeft, Search, type LucideIcon } from 'lucide-react'
+import { Avatar, PlaceGlyph, cn, shellScroll, useShellScroll, useShellScrollPart, type PlaceGlyphId } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import type { PhoneChromeAction } from '@edforge/config/phone-chrome'
@@ -34,10 +34,11 @@ import { useSecureNavGroups } from '../../hooks/useSecureNavItems'
 import { usePhoneChrome } from '../../hooks/usePhoneChrome'
 import { useDockCounts } from '../../hooks/useDockCounts'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
-import { preloadFor, useTabLayout } from '../../hooks/useTabLayout'
-import { DOCK_HOLD_MS, MAX_TABS, dockTapAllowed, matchActiveTab } from '../../lib/tab-bar'
+import { preloadFor } from '../../hooks/useTabLayout'
+import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
 import { deriveDock, dockNavGroups, type DockModel, type DockPlace } from '../../lib/phone-dock'
-import { phonePersona } from '../../lib/phone-persona'
+import { phonePersona, portalPersona } from '../../lib/phone-persona'
+import { PORTAL_PLACES, placeOwning, portalNavGroups } from '../../lib/persona-places'
 import type { NavItemGroup } from '../../config/sidebar-modules'
 import { AccountSheet } from './AccountSheet'
 
@@ -207,7 +208,7 @@ function SearchCircle() {
   const available = useSearchAvailable()
   if (!available) return null
   return (
-    <button type="button" data-dock-part="" data-dock-search="" aria-label={t('dock.search')} aria-keyshortcuts="Meta+K /" onClick={() => openSearch()} className={CIRCLE}>
+    <button type="button" data-dock-part="" data-dock-search="" aria-label={t('dock.search')} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K /" onClick={() => openSearch()} className={CIRCLE}>
       <Search aria-hidden="true" strokeWidth={1.9} />
     </button>
   )
@@ -284,6 +285,7 @@ function TodayCircle({ switcher }: { switcher: DockPlace[] }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const hintId = useId()
   const openMenu = useCallback(() => setOpen(true), [])
   const hold = useHold(openMenu)
   const close = useCallback((refocus: boolean) => {
@@ -307,7 +309,7 @@ function TodayCircle({ switcher }: { switcher: DockPlace[] }) {
         type="button"
         data-dock-home=""
         aria-label={t('phoneTabs.today')}
-        aria-description={t('dock.leadHint')}
+        aria-describedby={hintId}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-keyshortcuts="ArrowUp"
@@ -331,6 +333,10 @@ function TodayCircle({ switcher }: { switcher: DockPlace[] }) {
       >
         <PlaceGlyph id="today" />
       </button>
+      {/* aria-description is not read everywhere yet; a described-by line is. */}
+      <span id={hintId} hidden>
+        {t('dock.leadHint')}
+      </span>
       {open && switcher.length > 0 && <Switcher places={switcher} label={t('dock.switcher')} onClose={() => close(true)} />}
     </div>
   )
@@ -400,55 +406,26 @@ interface AccountControl {
   onOpen: () => void
 }
 
-/** Students and parents: their portal tabs, More, and you, in the same glass row (P10). */
+/** Students and parents: their own places, search and you, in the same glass row (ds ROOT.parent). */
 function PortalDock({ pathname, tapAllowed, account }: { pathname: string; tapAllowed: () => boolean; account: AccountControl }) {
   const { t } = useTranslation('nav')
-  const { tabs, more, layout } = useTabLayout(MAX_TABS - 1)
-  const [moreOpen, setMoreOpen] = useState(false)
-  const active = matchActiveTab(pathname, layout)
-  const views = tabs.map((tab) => ({ ...tab, badge: 0 }))
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const persona = portalPersona(user, schoolId)
+  const groups = useSecureNavGroups(persona ? portalNavGroups(persona) : NO_GROUPS)
+  const tabs = useMemo<TabView[]>(() => {
+    if (!persona) return []
+    const allowed = new Set(groups.flatMap((g) => g.items.map((item) => item.id)))
+    return PORTAL_PLACES[persona]
+      .filter((p) => allowed.has(p.id))
+      .map((p) => ({ id: p.id, href: p.href, icon: p.icon, glyph: p.glyph, label: t(`phoneTabs.${p.labelKey}`), badge: 0 }))
+  }, [persona, groups, t])
+  const activeId = placeOwning(pathname, tabs)?.id ?? null
   return (
     <>
-      <Capsule label={t('tabBar.label')} tabs={views} activeId={active} tapAllowed={tapAllowed}>
-        {more.length > 0 && (
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-current={active === 'more' ? 'page' : undefined}
-            onClick={() => setMoreOpen(true)}
-            className={cn('ef-dock-tab', FOCUS)}
-          >
-            <MoreHorizontal aria-hidden="true" strokeWidth={1.9} />
-            <span className="ef-dock-name">{t('tabBar.more')}</span>
-          </button>
-        )}
-      </Capsule>
+      {tabs.length > 0 && <Capsule label={t('tabBar.label')} tabs={tabs} activeId={activeId} tapAllowed={tapAllowed} />}
       <SearchCircle />
       <MeCircle open={account.open} onOpen={account.onOpen} />
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={t('tabBar.more')} padded={false}>
-        <ul className="pb-2">
-          {more.map((item) => {
-            const Icon = item.icon
-            const path = item.href.split('?')[0]
-            const isHere = pathname === path || pathname.startsWith(`${path}/`)
-            return (
-              <li key={item.id}>
-                <Link
-                  to={item.href}
-                  aria-current={isHere ? 'page' : undefined}
-                  onPointerDown={() => preloadFor(item.href)}
-                  onClick={() => setMoreOpen(false)}
-                  className="flex min-h-12 items-center gap-3 px-4 text-sm text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-primary))]"
-                >
-                  <Icon className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  {isHere && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-hidden="true" />}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </Sheet>
     </>
   )
 }
