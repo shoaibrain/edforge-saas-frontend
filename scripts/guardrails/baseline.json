@@ -18,7 +18,7 @@
     "dead-code/optionalPeerDependencies": 0,
     "dead-code/subpaths": 0,
     "dead-code/types": 246,
-    "dead-code/unlisted": 6,
+    "dead-code/unlisted": 0,
     "dead-code/unresolved": 0,
     "deps/lucide-single-version": 0,
     "deps/no-react-spring": 0,

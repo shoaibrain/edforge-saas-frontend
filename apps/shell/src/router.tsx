@@ -107,6 +107,7 @@ const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => impor
 const StatesDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/states')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
+const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
 
@@ -505,6 +506,7 @@ const schoolsRoute = createRoute({
 const devRoutes = [
   ...(DesignSystemDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/design-system', component: DesignSystemDevPage })] : []),
   ...(FreshDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/fresh', component: FreshDevPage })] : []),
+  ...(ImportKitDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/import', component: ImportKitDevPage })] : []),
   ...(SchoolPaperDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/paper', component: SchoolPaperDevPage })] : []),
   ...(StatesDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/states', component: StatesDevPage })] : []),
   ...(StatusWordDevPage ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/status-word', component: StatusWordDevPage })] : []),
