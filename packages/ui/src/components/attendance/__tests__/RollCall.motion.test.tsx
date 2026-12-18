@@ -2,12 +2,13 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useRef, useState } from 'react'
 import { initI18n } from '@edforge/i18n'
+import type * as FramerMotion from 'framer-motion'
 import type { AttendanceRollEntry } from '../roll-call-model'
 
 const motion = vi.hoisted(() => ({ reduced: false, animate: vi.fn() }))
 
 vi.mock('framer-motion', async (importActual) => ({
-  ...(await importActual<typeof import('framer-motion')>()),
+  ...(await importActual<typeof FramerMotion>()),
   useReducedMotion: () => motion.reduced,
   useAnimate: () => [useRef(null), motion.animate],
 }))
