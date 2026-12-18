@@ -82,6 +82,50 @@ export function findGradientClasses(classString) {
   return classTokens(classString).filter((t) => /^-?bg-(?:gradient-|linear-|radial(?:-|$)|conic(?:-|$))/.test(t))
 }
 
+/** Splits `hover:md:bg-x` into its variant prefix (`hover:md:`) and utility, ignoring colons inside `[...]`. */
+function splitVariant(token) {
+  let depth = 0
+  let cut = -1
+  for (let i = 0; i < token.length; i++) {
+    const ch = token[i]
+    if (ch === '[') depth++
+    else if (ch === ']') depth--
+    else if (ch === ':' && depth === 0) cut = i
+  }
+  return cut < 0 ? ['', token] : [token.slice(0, cut + 1), token.slice(cut + 1)]
+}
+
+const TERTIARY_BG = /^bg-(?:background-tertiary$|\[.*rgb\(var\(--background-tertiary\)\).*\]$)/
+const TERTIARY_TEXT = /^text-(?:text-tertiary(?:\/\d+)?|\[rgb\(var\(--text-tertiary\)(?:\s*\/\s*[\d.]+)?\)\])$/
+const TEXT_COLOUR = /^text-(?:text-|white$|black$|\[(?:rgb|var|#))/
+const FILL_STATES = new Set(['hover:', 'focus:', 'data-[focus]:', 'data-[selected]:'])
+
+/**
+ * text-tertiary on an opaque background-tertiary in the same class list: 4.29:1 in
+ * light, below AA, so the design language forbids it (text there is -secondary).
+ * Pairs within one variant (`hover:bg-… hover:text-…`), and a placeholder on the
+ * element's own fill. Also resting text-tertiary on an element whose hover:/focus:/
+ * data-[focus]:/data-[selected]: fill is background-tertiary, unless that state sets
+ * its own text colour. Returns the variant prefixes that pair ('' = resting state).
+ */
+export function findTertiaryOnTertiary(classString) {
+  const states = new Map()
+  for (const raw of classString.split(/\s+/).filter(Boolean)) {
+    const [prefix, utility] = splitVariant(raw.replace(/^!/, ''))
+    const state = states.get(prefix) ?? { bg: false, text: false, colour: false }
+    if (TERTIARY_BG.test(utility)) state.bg = true
+    if (TERTIARY_TEXT.test(utility)) state.text = true
+    if (TEXT_COLOUR.test(utility)) state.colour = true
+    states.set(prefix, state)
+  }
+  const hits = [...states].filter(([, s]) => s.bg && s.text).map(([prefix]) => prefix)
+  if (states.get('')?.text) {
+    for (const [prefix, s] of states) if (FILL_STATES.has(prefix) && s.bg && !s.colour && !hits.includes(prefix)) hits.push(prefix)
+  }
+  if (states.get('')?.bg && states.get('placeholder:')?.text && !states.get('placeholder:')?.bg) hits.push('placeholder:')
+  return hits
+}
+
 /** A CSS rule block that upper-cases and letter-spaces its text. */
 export function countCssMicroLabels(css) {
   let count = 0
@@ -114,4 +158,41 @@ export function lockfileVersions(lockfile, name) {
 
 export function isReactSpringSpecifier(spec) {
   return spec === 'react-spring' || spec.startsWith('react-spring/') || spec.startsWith('@react-spring/')
+}
+
+/** The classes that set the display face (Anek): the T-2 title and figure styles, `ef-display`, the portal's `font-display`. */
+const DISPLAY_CLASSES = new Set(['large-title', 'title-1', 'title-2', 'title-ne', 'figure', 'figure-hero', 'ef-display', 'font-display', 'font-display-hero'])
+
+/** A class list that sets the display face. */
+export function hasDisplayClass(classString) {
+  return classTokens(classString).some((t) => DISPLAY_CLASSES.has(t))
+}
+
+/** Where Anek never goes (T-1): rows, cells, fields and buttons. Tags, ARIA roles and the kit components that draw them. */
+const ROW_OR_CONTROL_TAGS = new Set(['tr', 'td', 'th', 'li', 'button', 'input', 'select', 'textarea', 'option', 'label'])
+const ROW_OR_CONTROL_ROLES = new Set(['row', 'gridcell', 'cell', 'columnheader', 'rowheader', 'listitem', 'option', 'button', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'tab', 'switch', 'checkbox', 'radio', 'textbox', 'combobox'])
+const ROW_OR_CONTROL_COMPONENTS = new Set([
+  'Button', 'IconButton', 'BandAction', 'ListRow', 'MobileCardRow', 'TableRow', 'TableCell', 'TableHead',
+  'Input', 'Textarea', 'Select', 'SelectItem', 'DropdownMenuItem', 'MenuItem', 'Checkbox', 'Switch', 'RadioGroupItem',
+])
+
+/** A JSX element (its tag name and role) that is a row, a cell, a field or a button. */
+export function isRowOrControl(tag, role) {
+  if (role && ROW_OR_CONTROL_ROLES.has(role)) return true
+  return ROW_OR_CONTROL_TAGS.has(tag) || ROW_OR_CONTROL_COMPONENTS.has(tag)
+}
+
+const CSS_ROW_OR_CONTROL = /(?:^|[\s>+~,(])(?:tr|td|th|li|button|input|select|textarea|option|label)(?=$|[\s.:#[>+~,)])|\[role=["']?(?:row|gridcell|cell|listitem|option|button|menuitem)["']?\]/
+
+/** CSS rules that put the display face on a row, a cell, a field or a button. */
+export function countCssDisplayInRows(css) {
+  let count = 0
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const [selector, body] = [m[1].trim(), m[2]]
+    if (selector.startsWith('@')) continue
+    if (!/font(?:-family)?\s*:[^;]*(?:--font-display|Anek)/.test(body)) continue
+    if (selector.split(',').some((s) => CSS_ROW_OR_CONTROL.test(s.trim()))) count++
+  }
+  return count
 }

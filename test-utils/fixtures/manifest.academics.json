@@ -1,0 +1,1309 @@
+[
+ {
+  "id": "academics-overview-overview",
+  "area": "academics",
+  "flow": "overview",
+  "title": "Academics overview",
+  "path": "screens/academics/overview/overview.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor",
+   "parent",
+   "student",
+   "librarian"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline",
+   "big",
+   "no-access"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "A-1",
+   "D-08",
+   "FR-1",
+   "I-9",
+   "P-0",
+   "P-1",
+   "P-2",
+   "SC-1",
+   "TodayCard"
+  ],
+  "notes": "One idea: The next 15 days run up to the second terminal exam, and three things stand in the way. Crafted moment: the road from today to results: every day of Poush with the exam span, marking and Tamu Lhosar, and each blocker pinned to its deadline with the one action that clears it. attendance today sits below as a register of every class. Without access: nurse (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "live",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "School",
+    "Session",
+    "GradingPeriod",
+    "Calendar",
+    "CalendarDate",
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "StaffSectionAssociation",
+    "StudentSectionAssociation",
+    "StudentSectionAttendanceEvent",
+    "Assessment",
+    "AssessmentAdministration (ED-Fi v5)",
+    "GradebookEntry",
+    "StudentGradebookEntry"
+   ],
+   "writes": [],
+   "descriptors": [
+    "GradeLevelDescriptor",
+    "AttendanceEventCategoryDescriptor",
+    "CalendarEventDescriptor",
+    "AssessmentCategoryDescriptor",
+    "ClassroomPositionDescriptor"
+   ],
+   "extensions": [
+    "ExamSchedule (Assessment, Section, sittings by date)",
+    "PaperSetter (Staff on an exam paper)",
+    "AdmitCard (StudentAssessmentRegistration print status)",
+    "AdmissionApplication (pre-StudentSchoolAssociation)"
+   ],
+   "derived": [
+    "classes marked today (register Sections with an attendance event today)",
+    "road to the exam (CalendarDate + ExamSchedule)",
+    "marks outstanding per Staff"
+   ]
+  }
+ },
+ {
+  "id": "academics-students-list",
+  "area": "academics",
+  "flow": "students",
+  "title": "Students",
+  "path": "screens/academics/students/list.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor",
+   "nurse",
+   "accountant",
+   "librarian"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline",
+   "big",
+   "no-access"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "A-1",
+   "C-4",
+   "DT-1",
+   "DT-2",
+   "DT-3",
+   "DT-4",
+   "P-0",
+   "P-1",
+   "SC-17"
+  ],
+  "notes": "One idea: Find one student by name in a second, then glance at them without leaving the list. Crafted moment: the quick look that opens beside the row, so the list never loses its place. The school's students in the shared DataTable: search, grade as a dropdown, status presets with counts and one alert preset (absent 5+ days). A row opens the quick look beside the list at 1280+, the checkbox selects and swaps the toolbar for the bulk bar. iPad pushes, phones get cards. Teachers start in My classes; parents get NoAccess pointing to their child's record. Review fix (Shoaib, 17 Dec): search, Grade and presets stay stuck under the bar on phone and iPad as on desktop, the column heads stick under them, and it is built on the approved data table (List/Cards switch, bulk bar, quick look on row click). No roll numbers: \"Attendance\", never \"Roll\". Without access: parent (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "live",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Student",
+    "StudentSchoolAssociation",
+    "StudentEducationOrganizationAssociation",
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "StudentSectionAssociation",
+    "StudentSchoolAttendanceEvent",
+    "Contact",
+    "StudentContactAssociation"
+   ],
+   "writes": [],
+   "descriptors": [
+    "GradeLevelDescriptor",
+    "EntryTypeDescriptor",
+    "ExitWithdrawTypeDescriptor",
+    "RelationDescriptor",
+    "StudentIdentificationSystemDescriptor (school ID, EMIS)"
+   ],
+   "extensions": [
+    "NeedsReview flag set by Import (data-quality hold on StudentSchoolAssociation)"
+   ],
+   "derived": [
+    "term attendance % (G-1)",
+    "Left = StudentSchoolAssociation exitWithdrawDate set (ED-4)"
+   ]
+  }
+ },
+ {
+  "id": "academics-students-record",
+  "area": "academics",
+  "flow": "students",
+  "title": "Student record",
+  "path": "screens/academics/students/record.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor",
+   "nurse",
+   "accountant",
+   "librarian",
+   "parent",
+   "student"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline",
+   "needs-review"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "A-1",
+   "C-2",
+   "C-5",
+   "D-19",
+   "P-0",
+   "P-5",
+   "R-09",
+   "R-13"
+  ],
+  "notes": "One idea: How is Aarav doing this term, and does anything need me? Crafted moment: the term strip: every school day since Ashwin in one line per month, with the three Mangsir absences standing out, beside each subject's mark against the class average. One student: figures, coming up, history, attendance calendar (a danger dot only for absent), results with the published report, family and health. What a role sees follows the permission matrix: health detail only for the nurse, principal, admin and the family; accountants and the librarian see no marks; families see no internal history. Add ?tab=attendance|results|family. Sweep exception (R-50): 'blank' in the loading state on phone and iPad in Nepali is by design: M-14 shows nothing for 400 ms before the skeleton, and the sweep probes at about 350 ms, when only the bar ('विद्यार्थी', 'आरव थापा', 19 characters) is drawn. At 500 ms the skeleton and 'आरवको रेकर्ड खुल्दैछ…' are there.",
+  "readiness": "live",
+  "edfi": {
+   "reads": [
+    "Student",
+    "StudentSchoolAssociation",
+    "StudentEducationOrganizationAssociation",
+    "StudentSectionAssociation",
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "StudentSchoolAttendanceEvent",
+    "Grade",
+    "ReportCard",
+    "StudentAssessment",
+    "Assessment",
+    "Contact",
+    "StudentContactAssociation",
+    "StudentProgramAssociation",
+    "Location"
+   ],
+   "writes": [
+    "Student (corrections: names, birth date)",
+    "StudentEducationOrganizationAssociation (address, languages)",
+    "StudentContactAssociation (contact order, emergency contact)"
+   ],
+   "descriptors": [
+    "GradeLevelDescriptor",
+    "SexDescriptor",
+    "RelationDescriptor",
+    "AttendanceEventCategoryDescriptor",
+    "StudentIdentificationSystemDescriptor (EMIS)",
+    "LanguageDescriptor"
+   ],
+   "extensions": [
+    "StudentHealthNote (nurse and principal only; ABAC)",
+    "StudentIdCard (print of core identities; school brand)",
+    "TransportAssignment (route and stop)",
+    "FamilyAccount (fees; Finance extension on Student)",
+    "AuditEvent (What changed)"
+   ],
+   "derived": [
+    "term strip by BS month",
+    "marks against the class average (G-2)"
+   ]
+  }
+ },
+ {
+  "id": "academics-students-admit",
+  "area": "academics",
+  "flow": "students",
+  "title": "Admit a student",
+  "path": "screens/academics/students/admit.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal"
+  ],
+  "states": [
+   "start",
+   "family",
+   "default",
+   "invalid",
+   "error",
+   "saving",
+   "done",
+   "loading",
+   "no-access"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "A-1",
+   "D-11",
+   "P-0",
+   "P-3",
+   "P-4",
+   "R-11",
+   "StepperForm"
+  ],
+  "notes": "One idea: admit one child the way the office meets a family: the guardian's mobile first, then the child, then a section chosen with its class teacher, seats and room in view, then services and papers. Crafted moment: the child's face drops into its seat in tomorrow's attendance for the chosen section. From the admission review (17 Dec): the sibling match names its evidence (the same mobile on Aarav's record) and asks Link or Different family, never by surname; numbers stay numbers and one step is current; nothing shows as chosen before someone chose it; the ID card says 'ID on admit' and carries the photo; gender, father's and mother's names, EMIS, joining type, previous school, last grade passed and papers owed are all here; the error keeps the form; the preview stays beside the form on iPad; Save for later on every size; the empty form offers 'Adding many? Import a list.' States: start, family, default (choosing the section), invalid, error (seats couldn't be checked), saving, done. The Admit button is shown disabled until the form is complete, with the reason beside it. Without access: teacher (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "needs-backend",
+  "backend": "Sibling detection needs a guardian lookup by phone.",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Contact (lookup by phone)",
+    "StudentContactAssociation (siblings)",
+    "Student (duplicate check)",
+    "School",
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "StudentSectionAssociation (seats)",
+    "Location",
+    "Program"
+   ],
+   "writes": [
+    "Student",
+    "StudentSchoolAssociation (entryDate, entryGradeLevel, entryType)",
+    "StudentEducationOrganizationAssociation",
+    "StudentSectionAssociation (register Section, begin date tomorrow)",
+    "Contact",
+    "StudentContactAssociation",
+    "StudentProgramAssociation (services)"
+   ],
+   "descriptors": [
+    "GradeLevelDescriptor",
+    "SexDescriptor",
+    "EntryTypeDescriptor (new / transfer)",
+    "RelationDescriptor",
+    "StudentIdentificationSystemDescriptor (school ID, EMIS)",
+    "ProgramTypeDescriptor"
+   ],
+   "extensions": [
+    "FamilyAccount and first Invoice (Finance extension on Student, sibling discount)",
+    "DocumentOwed (transfer certificate due by date, reminder)",
+    "StudentIdCard",
+    "PreviousSchool on StudentSchoolAssociation (or StudentAcademicRecord from the prior school)"
+   ],
+   "derived": [
+    "open seats per Section (capacity on Location vs roster)",
+    "age on the first day of Session"
+   ]
+  }
+ },
+ {
+  "id": "academics-students-import",
+  "area": "academics",
+  "flow": "students",
+  "title": "Import students",
+  "path": "screens/academics/students/import.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal"
+  ],
+  "states": [
+   "upload",
+   "sheet",
+   "waiting",
+   "matched",
+   "default",
+   "clear",
+   "plan",
+   "wrong",
+   "expired",
+   "big",
+   "running",
+   "stopped",
+   "done",
+   "partial",
+   "undone",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "A-1",
+   "P-0",
+   "P-4",
+   "SC-15",
+   "W-4"
+  ],
+  "notes": "One idea: a whole school's list comes in as a few questions answered once, never hundreds of fixed cells. Crafted moment: '23 rows say 7C. Which class is that?' answered with the school's real sections (7 A, 7 B). From the import system design (17 Dec): Bring, Match (usually automatic, 'Same columns as your import of 2 Poush'), Check (counts, questions, then only one-off rows), Add with 'Undo until Thu 9 Poush'. Phone asks one question at a time with Add in the top bar; iPad shows the list beside the chosen row; desktop shows a sheet filtered to rows to fix, typed over in place. States: upload, sheet (which tab), waiting (saved on this phone), matched, default, clear, plan (room for 120), wrong (a staff list), expired, big, running, stopped, done, partial, undone, error (can't read, says why).",
+  "readiness": "needs-backend",
+  "backend": "Dry run needs a validate-only import endpoint.",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Student",
+    "StudentSchoolAssociation",
+    "Contact",
+    "StudentContactAssociation",
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "GradeLevelDescriptor values"
+   ],
+   "writes": [
+    "Student",
+    "StudentSchoolAssociation",
+    "StudentEducationOrganizationAssociation",
+    "StudentSectionAssociation",
+    "Contact",
+    "StudentContactAssociation",
+    "Section (only when \"Add class 7 C\" is answered)"
+   ],
+   "descriptors": [
+    "GradeLevelDescriptor (school labels like LKG mapped, ED-2)",
+    "SexDescriptor",
+    "RelationDescriptor",
+    "EntryTypeDescriptor"
+   ],
+   "extensions": [
+    "ImportJob (file kept as sent, column map, answered questions, undo window)",
+    "ImportRowOutcome (added / skipped / left out with why)"
+   ],
+   "derived": [
+    "duplicates by name + birth date + contact",
+    "where they went, per Section"
+   ]
+  }
+ },
+ {
+  "id": "academics-classes-list",
+  "area": "academics",
+  "flow": "classes",
+  "title": "Classes",
+  "path": "screens/academics/classes/list.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline",
+   "big",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "C-1",
+   "DT-1",
+   "DT-4",
+   "FR-1",
+   "P-0",
+   "SC-1"
+  ],
+  "notes": "One idea: a class is a grade plus a section, so the table groups by grade (Pre-primary, then Grade 1 to 10, each heading its sections with sections, students and how many aren't marked), and each viewer sees what they act on. Leads: class teacher (or \"No class teacher\" as a preset), size against the room (\"36 of 40\", nearly full), attendance today with Remind in the row; the room is in the quick look. Teacher (Sita Gurung): no table, a card per class she teaches with the next period and its room (Lab 2, Room 207) and the one thing due, Take attendance or marks owed. Counsellor: watch-list counts, empty when none. Nurse: no Classes access (ABAC), so not in this list's personas. Crafted moment: the class code (7 B, LKG, Grade 9) leads each row the way staff say it. Runs on the kit's EdShell.table; grade groups are added locally (kgrp) until the kit has row groups.",
+  "readiness": "live",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "CourseOffering",
+    "Session",
+    "Location (room, capacity)",
+    "StaffSectionAssociation",
+    "StudentSectionAssociation",
+    "StudentSectionAttendanceEvent",
+    "BellSchedule",
+    "ClassPeriod"
+   ],
+   "writes": [
+    "Section (Add a section)",
+    "StaffSectionAssociation (class teacher)"
+   ],
+   "descriptors": [
+    "GradeLevelDescriptor",
+    "ClassroomPositionDescriptor (class teacher = Teacher of Record on the register Section)",
+    "AttendanceEventCategoryDescriptor"
+   ],
+   "extensions": [
+    "CounsellorWatch (counsellor notes count; ABAC)"
+   ],
+   "derived": [
+    "grade groups from GradeLevelDescriptor",
+    "attendance taken today",
+    "marks owed (G-13)"
+   ]
+  }
+ },
+ {
+  "id": "academics-classes-classroom-stream",
+  "area": "academics",
+  "flow": "classes",
+  "title": "Classroom (stream)",
+  "path": "screens/academics/classes/classroom-stream.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor",
+   "parent",
+   "student"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "P-0",
+   "A-1",
+   "FR-1",
+   "FR-3",
+   "TD-6",
+   "T-6",
+   "C-3",
+   "I-10",
+   "SC-1"
+  ],
+  "notes": "One idea: a class page opens on what is happening in that class, for whoever opens it. Crafted moment: the now line, where the stream and the bell share one clock. Two views (Stream, Progress) replace the four tabs; the day is the shared Schedule pattern with a Week sheet. Views by ?view=stream|progress. Without access: nurse (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "needs-backend",
+  "backend": "Section activity feed, notice receipts (#1779), guardian inbox (#1798), classwork comments, PTM slots, section progress reads, timetable with cover.",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Section",
+    "CourseOffering",
+    "Session",
+    "School",
+    "Location",
+    "Student",
+    "StudentSectionAssociation",
+    "Staff",
+    "StaffSectionAssociation",
+    "StaffLeave",
+    "StaffAbsenceEvent",
+    "BellSchedule",
+    "ClassPeriod",
+    "Calendar",
+    "CalendarDate",
+    "StudentSchoolAttendanceEvent",
+    "StudentSectionAttendanceEvent",
+    "GradebookEntry",
+    "StudentGradebookEntry",
+    "GradingPeriod",
+    "Assessment",
+    "StudentAssessment",
+    "Contact",
+    "StudentContactAssociation"
+   ],
+   "writes": [
+    "StudentSchoolAttendanceEvent (Take attendance)",
+    "StudentGradebookEntry (Enter marks)",
+    "GradebookEntry (Give homework)"
+   ],
+   "descriptors": [
+    "GradeLevelDescriptor",
+    "ClassroomPositionDescriptor",
+    "StaffLeaveEventCategoryDescriptor",
+    "AbsenceEventCategoryDescriptor",
+    "CalendarEventDescriptor",
+    "AttendanceEventCategoryDescriptor",
+    "GradebookEntryTypeDescriptor",
+    "RelationDescriptor"
+   ],
+   "extensions": [
+    "ClassPost (notice/homework post, receipts per Contact, comments) #1779 #1798",
+    "ParentTeacherMeetingSlot (Staff, Contact, Student) #1779",
+    "ExamSchedule sittings (Assessment, Section, Location)",
+    "SeatPlan (StudentSectionAssociation bench positions)"
+   ],
+   "derived": [
+    "section attendance % by day and weekday",
+    "who needs a look",
+    "subject class averages"
+   ],
+   "open": "Decided by ED-1 / POL-A5: 7 B is a set of Sections, one per course; the register Section (homeroom) is designated and the subject Sections share its roster."
+  }
+ },
+ {
+  "id": "academics-classes-rollcall",
+  "area": "academics",
+  "flow": "classes",
+  "title": "Take attendance",
+  "path": "screens/academics/classes/rollcall.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher"
+  ],
+  "states": [
+   "default",
+   "saved",
+   "empty",
+   "offline",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "M-11",
+   "M-12",
+   "P-0",
+   "P-3",
+   "R-13",
+   "R-41",
+   "RC-1",
+   "RC-2",
+   "RC-3",
+   "RC-5",
+   "RC-6",
+   "RC-7",
+   "RC-8",
+   "Segmented",
+   "T-4"
+  ],
+  "notes": "One idea: Mark the class in seconds: everyone starts here, so a full class is one tap. Crafted moment: attendance by faces (RC-1 to RC-8): seats in class order, tap whoever is missing and their face settles into the Not here tray; Came in marks late with the time. There is a Faces · List switch, a menu (long press, right click, Shift+F10) and keys (arrows, L, H). Empty: a class with no students; no save bar.",
+  "readiness": "needs-backend",
+  "backend": "Offline queue needs an idempotency key per class and day.",
+  "focused": [
+   "no-access",
+   "empty"
+  ],
+  "edfi": {
+   "reads": [
+    "Section (register Section designated per ED-1; subject Sections share its roster)",
+    "StudentSectionAssociation",
+    "Student",
+    "StudentSchoolAttendanceEvent (yesterday)",
+    "Contact",
+    "StudentContactAssociation"
+   ],
+   "writes": [
+    "StudentSchoolAttendanceEvent (one per student for the day, taken on the register Section)",
+    "StudentSectionAttendanceEvent (when a school takes attendance per period)"
+   ],
+   "descriptors": [
+    "AttendanceEventCategoryDescriptor (present, absent, late, excused)",
+    "EducationalEnvironmentDescriptor"
+   ],
+   "extensions": [
+    "FamilyNotice (absence message to Contacts, delivery receipt)",
+    "OfflineDraft (idempotency key, G-4)"
+   ],
+   "derived": [
+    "third Wednesday away and similar patterns"
+   ]
+  }
+ },
+ {
+  "area": "academics",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "P-0",
+   "A-1",
+   "FR-1",
+   "C-3",
+   "W-9"
+  ],
+  "id": "academics-classes-marks",
+  "flow": "classes",
+  "title": "Enter marks",
+  "path": "screens/academics/classes/marks.html",
+  "personas": [
+   "admin",
+   "teacher",
+   "vice-principal",
+   "principal"
+  ],
+  "states": [
+   "default",
+   "check",
+   "absent",
+   "history",
+   "offline",
+   "conflict",
+   "done",
+   "submitted",
+   "locked",
+   "reexam",
+   "unit",
+   "empty",
+   "loading",
+   "error",
+   "no-access",
+   "bring"
+  ],
+  "notes": "One idea: marks go in the way the answer copies are marked, as a ledger of one paper (Science, Grade 8, Theory and Practical parts), with every way marks get in: typing, a photo of the mark slip, a spreadsheet. Absent is a real state (leave, exempt, withheld) linked to the sitting register; more than one marker; drafts kept on the device; a changed-by-others check; submit has a lifecycle. No roll numbers (W-9); NG below 35% per the 2078 directive. Rethought from the marks review (17 Dec, https://claude.ai/artifact/P37unh93SmWJF8buosM6GZ); backend needs MK-1 to MK-17.",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Assessment (second terminal, Science, Grade 8)",
+    "ObjectiveAssessment (Theory /75, Practical /25)",
+    "StudentAssessmentRegistration (symbol number)",
+    "Section",
+    "StudentSectionAssociation",
+    "StaffSectionAssociation",
+    "StudentAssessment (last term)"
+   ],
+   "writes": [
+    "StudentAssessment",
+    "StudentAssessment.StudentObjectiveAssessments (Theory, Practical)",
+    "StudentAssessment.ReasonNotTested (absent, medical leave)"
+   ],
+   "descriptors": [
+    "AssessmentReportingMethodDescriptor (raw score, letter grade)",
+    "PerformanceLevelDescriptor (A+ … NG, 2078 directive)",
+    "ReasonNotTestedDescriptor",
+    "ResultDatatypeTypeDescriptor",
+    "AssessmentCategoryDescriptor"
+   ],
+   "extensions": [
+    "MarkEntryWorkflow (Marking, Sent for checking, Checked, Locked; who enters which part)",
+    "MarkProvenance (typed / photo / sheet, per mark history)",
+    "Retest sitting (AssessmentAdministration or ExamSchedule sitting)"
+   ],
+   "derived": [
+    "NG per part (theory under 35%, practical under 40%)",
+    "shape of the paper against last term"
+   ]
+  }
+ },
+ {
+  "area": "academics",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "P-0",
+   "A-1",
+   "FR-1",
+   "C-3",
+   "W-9"
+  ],
+  "id": "academics-classes-marks-bring",
+  "flow": "classes",
+  "title": "Bring marks in",
+  "path": "screens/academics/classes/marks-bring.html",
+  "personas": [
+   "teacher",
+   "admin",
+   "vice-principal"
+  ],
+  "states": [
+   "default",
+   "bring",
+   "reading",
+   "blurry",
+   "done",
+   "offline",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "notes": "One idea: a photo of the paper mark slip or a spreadsheet becomes marks, with each doubt asked once beside the crop it came from ('48 is crossed out and 58 written beside it'). Sources via ?source=photo|sheet. From the marks review (17 Dec).",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Assessment",
+    "ObjectiveAssessment",
+    "StudentAssessmentRegistration (symbol numbers)",
+    "StudentSectionAssociation",
+    "StudentAssessment (last term, for checks)"
+   ],
+   "writes": [
+    "StudentAssessment and StudentObjectiveAssessments (after the teacher answers the questions)"
+   ],
+   "descriptors": [
+    "ReasonNotTestedDescriptor (Ab)",
+    "PerformanceLevelDescriptor"
+   ],
+   "extensions": [
+    "MarkSlipImport (photo or file kept with the paper, read by Bedrock, MK-13)",
+    "MarkProvenance",
+    "ImportQuestion (crossed-out mark, unknown name, absent)"
+   ],
+   "derived": [
+    "matching by name + symbol number"
+   ]
+  }
+ },
+ {
+  "id": "academics-exams-list",
+  "area": "academics",
+  "flow": "exams",
+  "title": "Exams",
+  "path": "screens/academics/exams/list.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline",
+   "big",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "C-2",
+   "DT-1",
+   "P-0",
+   "R-12"
+  ],
+  "notes": "One idea: Where every exam this year is in its life, and which one needs me next. Crafted moment: each exam leads with its start date in BS, and carries the five-step lifecycle bar, so the year reads as a calendar of progress. Without access: parent (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "live",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Assessment",
+    "AssessmentAdministration",
+    "Session",
+    "GradingPeriod",
+    "Section"
+   ],
+   "writes": [],
+   "descriptors": [
+    "AssessmentCategoryDescriptor (unit test, terminal)",
+    "TermDescriptor"
+   ],
+   "extensions": [
+    "ExamLifecycle (Draft, Scheduled, Marking, Results, Published)"
+   ],
+   "derived": [
+    "papers marked of total"
+   ]
+  }
+ },
+ {
+  "id": "academics-exams-exam",
+  "area": "academics",
+  "flow": "exams",
+  "title": "Exam",
+  "path": "screens/academics/exams/exam.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "C-1",
+   "C-3",
+   "I-9",
+   "P-0",
+   "R-12"
+  ],
+  "notes": "One idea: Get this exam ready: see the routine and fill the papers that have no setter. Crafted moment: the routine laid out by day like the printed notice-board routine, with papers that have no setter outlined; on phone, each day in the strip says how many are open. One exam's papers by day (BS with AD beside), each with setter, hall and full marks. Missing setters are warnings with Assign; a teacher sees Upload paper on their own papers. Empty is a new exam with no papers: the next step adds a paper for every course in one tap (fixes the live page that said \"no papers\" after create).",
+  "readiness": "live",
+  "edfi": {
+   "reads": [
+    "Assessment",
+    "ObjectiveAssessment",
+    "AssessmentAdministration",
+    "CourseOffering",
+    "Section",
+    "StaffSectionAssociation",
+    "CalendarDate",
+    "Location"
+   ],
+   "writes": [
+    "Assessment (add a paper)",
+    "ObjectiveAssessment (parts)"
+   ],
+   "descriptors": [
+    "AcademicSubjectDescriptor",
+    "AssessmentCategoryDescriptor",
+    "CalendarEventDescriptor"
+   ],
+   "extensions": [
+    "ExamSchedule (sittings, shifts)",
+    "PaperSetter",
+    "PaperUpload (question paper file)",
+    "AdmitCard"
+   ],
+   "derived": [
+    "readiness per paper"
+   ]
+  }
+ },
+ {
+  "id": "academics-exams-new",
+  "area": "academics",
+  "flow": "exams",
+  "title": "Plan an exam",
+  "path": "screens/academics/exams/new.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal"
+  ],
+  "states": [
+   "default",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "D-11",
+   "P-0",
+   "P-3",
+   "P-4",
+   "StepperForm"
+  ],
+  "notes": "One idea: Plan an exam by choosing classes and dates; the papers follow from the courses. Crafted moment: the preview is the printed routine, so the plan is checked in the form the school will pin up. The Stepper form: exam and term inferred, all grades on (Grade 10 left out with the reason), dates that skip Saturdays and Tamu Lhosar, papers generated from courses, and the printed routine as the preview. The commit says Schedule 31 papers. Without access: teacher (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "live",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Session",
+    "GradingPeriod",
+    "Calendar",
+    "CalendarDate",
+    "CourseOffering",
+    "Section",
+    "Location",
+    "BellSchedule"
+   ],
+   "writes": [
+    "Assessment (one per course and grade: 31 papers)",
+    "ObjectiveAssessment (Theory, Practical)",
+    "AssessmentAdministration"
+   ],
+   "descriptors": [
+    "AssessmentCategoryDescriptor",
+    "GradeLevelDescriptor",
+    "CalendarEventDescriptor (holiday, revision)",
+    "AcademicSubjectDescriptor"
+   ],
+   "extensions": [
+    "ExamSchedule (how papers are sat: own room / shifts / together; sittings by date and shift)",
+    "PaperSetter request (due 3 Poush)"
+   ],
+   "derived": [
+    "shift capacity: students and rooms per shift"
+   ]
+  }
+ },
+ {
+  "area": "academics",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "sizes": [
+   "one",
+   "few",
+   "many"
+  ],
+  "rules": [
+   "P-0",
+   "A-1",
+   "FR-1",
+   "C-3",
+   "W-9"
+  ],
+  "id": "academics-exams-check-marks",
+  "flow": "exams",
+  "title": "Check marks",
+  "path": "screens/academics/exams/check-marks.html",
+  "personas": [
+   "vice-principal",
+   "principal",
+   "admin"
+  ],
+  "states": [
+   "default",
+   "paper",
+   "request",
+   "sendback",
+   "empty",
+   "offline",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "notes": "One idea: the exam coordinator's desk while an exam is being marked: which papers are in, which look odd against last term, and one tap to send a paper back with the reason. Classes follow the sample school (6, 7 A, 7 B, 8, 9, 10). From the marks review (17 Dec).",
+  "focused": [
+   "no-access",
+   "empty"
+  ],
+  "edfi": {
+   "reads": [
+    "Assessment",
+    "ObjectiveAssessment",
+    "StudentAssessment",
+    "StudentObjectiveAssessment",
+    "Section",
+    "StaffSectionAssociation"
+   ],
+   "writes": [
+    "MarkEntryWorkflow state (approve, send back)",
+    "StudentAssessment (approved change requests)"
+   ],
+   "descriptors": [
+    "PerformanceLevelDescriptor",
+    "ReasonNotTestedDescriptor"
+   ],
+   "extensions": [
+    "MarkEntryWorkflow",
+    "MarkChangeRequest (after lock, with reason)",
+    "MarkProvenance"
+   ],
+   "derived": [
+    "paper against its neighbours and last term",
+    "what to know before approving"
+   ]
+  }
+ },
+ {
+  "id": "academics-exams-results",
+  "area": "academics",
+  "flow": "exams",
+  "title": "Result sheet",
+  "path": "screens/academics/exams/results.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher"
+  ],
+  "states": [
+   "default",
+   "confirm",
+   "published",
+   "empty",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "C-5",
+   "ConfirmSheet",
+   "M-12",
+   "P-0",
+   "P-4",
+   "R-12"
+  ],
+  "notes": "One idea: Check the results, then publish them to families with confidence. Crafted moment: missing marks show grey and named, never guessed, and one honest publish confirmation. Check a class's marks beside the real report card, then publish to families with one honest confirmation: who sees it, when, and that it can be taken back until 6 PM. A missing mark is grey and named, and the student's card says Result held. Without access: parent (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "needs-backend",
+  "backend": "Publish with a take-back window needs a scheduled publish time on results.",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "StudentAssessment",
+    "StudentObjectiveAssessment",
+    "Assessment",
+    "Section",
+    "StudentSectionAssociation",
+    "Contact",
+    "StudentContactAssociation"
+   ],
+   "writes": [
+    "Grade (per course, GradingPeriod)",
+    "ReportCard",
+    "StudentAcademicRecord (GPA for the term)"
+   ],
+   "descriptors": [
+    "GradeTypeDescriptor",
+    "PerformanceLevelDescriptor (A+ … NG)",
+    "TermDescriptor"
+   ],
+   "extensions": [
+    "ResultPublication (to families, take back window)",
+    "ReportCardPrint (school brand)"
+   ],
+   "derived": [
+    "GPA, grade, lowest subject, result per student"
+   ]
+  }
+ },
+ {
+  "id": "academics-curriculum-courses",
+  "area": "academics",
+  "flow": "curriculum",
+  "title": "Curriculum",
+  "path": "screens/academics/curriculum/courses.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "admin",
+   "principal",
+   "vice-principal",
+   "teacher",
+   "counselor"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "offline"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "C-1",
+   "P-0",
+   "P-1",
+   "W-4"
+  ],
+  "notes": "One idea: What each grade studies, and who teaches it. Crafted moment: each course leads with its teacher's face; a course with no teacher shows an empty warning ring where the face would be.",
+  "readiness": "live",
+  "edfi": {
+   "reads": [
+    "Course",
+    "CourseOffering",
+    "Session",
+    "School",
+    "StaffSectionAssociation",
+    "Section"
+   ],
+   "writes": [
+    "Course",
+    "CourseOffering (copy from 2082)"
+   ],
+   "descriptors": [
+    "AcademicSubjectDescriptor",
+    "GradeLevelDescriptor",
+    "CourseIdentificationSystemDescriptor",
+    "CareerPathwayDescriptor (not used)"
+   ],
+   "extensions": [
+    "PeriodsPerWeek on CourseOffering (or derived from Section classPeriods)"
+   ],
+   "derived": [
+    "courses without a teacher"
+   ]
+  }
+ },
+ {
+  "id": "academics-library-desk",
+  "area": "academics",
+  "flow": "library",
+  "title": "Library desk",
+  "path": "screens/academics/library/desk.html",
+  "devices": [
+   "phone",
+   "ipad",
+   "desktop"
+  ],
+  "personas": [
+   "librarian",
+   "admin",
+   "principal"
+  ],
+  "states": [
+   "default",
+   "empty",
+   "loading",
+   "error",
+   "no-access"
+  ],
+  "sizes": [
+   "one"
+  ],
+  "rules": [
+   "A-1",
+   "I-9",
+   "P-0",
+   "P-7"
+  ],
+  "notes": "One idea: Lend and take back books at the desk without leaving the counter. Crafted moment: scan a card, see what the student already has, then issue or take back in one tap. Scan a card or book, see what the student has, issue or take back in one tap, remind late borrowers. Appears only where the tenant's library flag is on. Without access: teacher (nav hides it; they would see the shared no-access message, covered by the no-access state).",
+  "readiness": "planned",
+  "issue": "https://github.com/shoaibrain/edforge-saas-frontend/issues/1232",
+  "focused": [
+   "no-access"
+  ],
+  "edfi": {
+   "reads": [
+    "Student",
+    "Staff",
+    "StudentSchoolAssociation"
+   ],
+   "writes": [],
+   "descriptors": [],
+   "extensions": [
+    "LibraryItem (accession number, shelf)",
+    "LibraryLoan (references Student or Staff by Ed-Fi identity; due, returned, late)"
+   ],
+   "derived": [
+    "books due today, late"
+   ]
+  }
+ }
+]

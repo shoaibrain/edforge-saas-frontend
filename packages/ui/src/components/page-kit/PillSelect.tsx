@@ -76,7 +76,7 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
                   <>
                     <Check className={cn('h-4 w-4', isSelected ? 'text-[rgb(var(--action-primary-bg))]' : 'invisible')} aria-hidden="true" />
                     <span className="flex-1">{o.label}</span>
-                    {o.count !== undefined && <span className="pl-6 text-xs tabular-nums text-[rgb(var(--text-tertiary))]">{o.count}</span>}
+                    {o.count !== undefined && <span className="pl-6 text-xs tabular-nums text-[rgb(var(--text-secondary))]">{o.count}</span>}
                   </>
                 )}
               </ListboxOption>

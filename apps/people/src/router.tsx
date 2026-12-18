@@ -7,6 +7,7 @@
 
 import {
     createRoute,
+    lazyRouteComponent,
     createRootRoute,
     Outlet,
 } from '@tanstack/react-router'
@@ -14,13 +15,16 @@ import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { PeopleLayout } from './layouts/PeopleLayout'
 import { Overview } from './routes/overview'
-import StaffPage from './routes/staff'
-import StaffDetailPage from './routes/staff/detail'
-import StaffNewPage from './routes/staff/new'
-import StaffEditPage from './routes/staff/edit'
 import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, validateStaffEditSearch, validateStaffSearch } from './lib/people'
-import AttendancePage from './routes/attendance'
-import LeavePage from './routes/leave'
+
+// One chunk per area (named below), not one for the whole module: a phone on a slow
+// link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
+const StaffPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff'))
+const StaffDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/detail'))
+const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/new'))
+const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
+const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
+const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
 
 // ============================================================================
 // ROOT ROUTE

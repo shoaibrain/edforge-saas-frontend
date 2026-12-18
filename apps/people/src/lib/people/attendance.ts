@@ -4,10 +4,9 @@
  * when approved leave covers the day, present otherwise). Suspended people
  * are left out: they are not expected in.
  */
-import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
+import type { LeaveRequestResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, StaffAttendanceStatus } from '@aibrains/shared-types'
 import { covers, isHalfDay, isTaken } from './leave'
 import type { PersonRow } from './roster'
-import type { StaffAttendanceDay, StaffAttendanceEntry, StaffAttendanceStatus } from './types'
 
 export const ATTENDANCE_STATUSES: StaffAttendanceStatus[] = ['present', 'late', 'half_day', 'absent', 'on_leave']
 
@@ -25,7 +24,7 @@ export interface RegisterLine {
   leave?: LeaveRequestResponseDto
 }
 
-export function buildRegister(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[], day: StaffAttendanceDay | undefined, date: string): RegisterLine[] {
+export function buildRegister(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[], day: StaffAttendanceDayDto | undefined, date: string): RegisterLine[] {
   const saved = new Map((day?.entries ?? []).map((e) => [e.staffId, e]))
   return rows
     .filter((r) => r.onStaff && r.today.kind !== 'suspended' && (!r.staff.hireDate || r.staff.hireDate.slice(0, 10) <= date))
@@ -69,13 +68,13 @@ export function dayStatusOf(line: RegisterLine): DayStatus {
  * side) and the day list alike (W2-E2); null
  * until the day is saved, so nothing reads as a count no one took.
  */
-export function inToday(lines: readonly RegisterLine[], day: StaffAttendanceDay | undefined): { in: number; of: number } | null {
+export function inToday(lines: readonly RegisterLine[], day: StaffAttendanceDayDto | undefined): { in: number; of: number } | null {
   if (!day) return null
   return { in: lines.filter((l) => dayStatusOf(l) === 'in').length, of: lines.length }
 }
 
 /** The PUT body for the day: one entry per line, times only for present and late. */
-export function toEntries(lines: readonly RegisterLine[]): StaffAttendanceEntry[] {
+export function toEntries(lines: readonly RegisterLine[]): StaffAttendanceEntryDto[] {
   return lines.map((l) => ({
     staffId: l.row.id,
     status: l.status,

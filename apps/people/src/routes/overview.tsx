@@ -25,7 +25,7 @@ function OverviewBody({ data }: { data: PeopleOverview }) {
         size="card"
         title={t('peopleOverview.first.title')}
         description={t('peopleOverview.first.body')}
-        action={data.isAdmin ? <Button onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</Button> : undefined}
+        action={data.canAddStaff ? <Button onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</Button> : undefined}
       />
     )
   }
@@ -76,7 +76,7 @@ export function Overview() {
         variant="page"
         title={t('peopleOverview.title')}
         menu={
-          data.isAdmin ? (
+          data.canAddStaff ? (
             <BandAction tone="primary" icon={<Plus className="h-4 w-4" aria-hidden="true" />} href="/people/staff/new" onClick={() => void navigate({ to: '/staff/new' })}>
               {t('staffList.add')}
             </BandAction>

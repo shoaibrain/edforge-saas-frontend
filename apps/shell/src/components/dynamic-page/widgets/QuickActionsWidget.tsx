@@ -181,7 +181,7 @@ function QuickActionCard({ action }: QuickActionCardProps) {
               <Icon className="w-6 h-6" />
             </div>
 
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-tertiary))] opacity-0 group-hover:opacity-100 transition-all duration-300">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[rgb(var(--text-secondary))] bg-[rgb(var(--background-tertiary))] opacity-0 group-hover:opacity-100 transition-all duration-300">
               <ArrowRight className="w-4 h-4" />
             </div>
           </div>

@@ -73,6 +73,11 @@ export function useInvoiceActions(schoolId: string, format: (amount: number) => 
       const result = await bulkIssueMutation.mutateAsync({ invoiceIds: ids })
       const issued = result.issued ?? ids.length
       const skipped = result.failed ?? 0
+      if (issued === 0 && skipped > 0) {
+        toast.error(t('invoices.bulkIssueFailed'))
+        setBulkIssueIds(null)
+        return
+      }
       toast.success(skipped > 0 ? t('invoices.bulkIssueSuccessWithSkipped', { count: issued, skipped }) : t('invoices.bulkIssueSuccess', { count: issued }))
       afterBulk?.()
     } catch {

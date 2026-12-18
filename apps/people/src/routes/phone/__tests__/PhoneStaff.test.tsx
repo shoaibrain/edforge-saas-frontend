@@ -239,6 +239,15 @@ describe('Staff upright for a leader (board E2)', () => {
     expect(section('Teachers · 4')).toBeInTheDocument()
   })
 
+  it('gives an admin Add staff as a row above the list, since the upright frame has no trailing button (persona #6)', () => {
+    const { unmount } = render(<StaffPage />)
+    expect(screen.getByRole('link', { name: 'Add staff' })).toHaveAttribute('href', '/people/staff/new')
+    unmount()
+    h.admin = false
+    render(<StaffPage />)
+    expect(screen.queryByRole('link', { name: 'Add staff' })).not.toBeInTheDocument()
+  })
+
   it('narrows to one section with the Sign-in filter', () => {
     h.search = { filters: 'signin:signed' }
     render(<StaffPage />)
@@ -252,7 +261,8 @@ describe('Staff upright for a leader (board E2)', () => {
     h.search = { flag: 'leftlogin' }
     const user = userEvent.setup()
     const { unmount } = render(<StaffPage />)
-    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/people/staff/s7'])
+    // The rows' links; the admin's Add staff row sits above them.
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href')).filter((href) => href !== '/people/staff/new')).toEqual(['/people/staff/s7'])
     expect(screen.getByRole('link', { name: /Staff 07/ })).toHaveTextContent('Left')
     await user.click(screen.getByRole('button', { name: 'Remove filter Left, but can still sign in' }))
     expect(h.navigate.mock.calls[0][0].search(h.search)).toMatchObject({ filters: undefined, flag: undefined })
