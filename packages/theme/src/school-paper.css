@@ -1,0 +1,60 @@
+/* School paper (SP-1..SP-6): what a school hands out wears the school's brand,
+   never EdForge's: no tint, glass or app type scale inside. Every colour here is
+   a --sp-* variable the component computes from the school's brand
+   (packages/ui school-paper/brand.ts), so the paper stays white with near-black
+   ink in every theme and prints on any printer. */
+.sp-paper { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sp-pair { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.sp-card {
+  position: relative; box-sizing: border-box; overflow: hidden; flex: none;
+  display: flex; flex-direction: column; text-align: left;
+  background: var(--sp-paper); color: var(--sp-text); border-radius: 10px;
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 2px rgb(0 0 0 / .08), 0 6px 18px rgb(0 0 0 / .08);
+  font-family: var(--font-sans); font-size: 11px; line-height: 15px;
+}
+.sp-card :where(b, small, span, p) { margin: 0; }
+.sp-head { display: flex; align-items: center; gap: 9px; padding: 9px 12px; background: var(--sp-brand); color: var(--sp-on); }
+.sp-plate { flex: none; display: grid; place-items: center; background: var(--sp-paper); border-radius: 10px; overflow: hidden; }
+.sp-crest, .sp-logo { display: block; }
+.sp-logo { object-fit: contain; }
+.sp-sch { min-width: 0; display: flex; flex-direction: column; }
+.sp-sch b { font: 650 15px/18px var(--font-display); font-stretch: 88%; letter-spacing: 0; }
+.sp-sch small { font-size: 11px; line-height: 14px; opacity: .88; }
+.sp-body { flex: 1; display: flex; gap: 12px; padding: 10px 12px 6px; min-height: 0; }
+.sp-photo { width: 74px; height: 92px; object-fit: cover; border-radius: 6px; background: var(--sp-photo-box); flex: none; box-shadow: 0 0 0 1px var(--sp-brand); }
+.sp-nophoto { display: grid; place-items: center; font-size: 11px; color: var(--sp-text-muted); background: var(--sp-paper); border: 1px dashed var(--sp-rule-soft); box-shadow: none; box-sizing: border-box; }
+.sp-who { min-width: 0; display: flex; flex-direction: column; }
+.sp-name { font: 650 17px/20px var(--font-display); font-stretch: 88%; color: var(--sp-ink); overflow-wrap: anywhere; }
+.sp-name[data-empty] { color: var(--sp-text-muted); }
+.sp-alt { font-size: 12px; line-height: 16px; color: var(--sp-text-soft); }
+.sp-fs { margin-top: 6px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; }
+.sp-f { display: contents; }
+.sp-f > span { font-size: 11px; line-height: 15px; color: var(--sp-text-muted); }
+.sp-f > b { font-size: 11px; line-height: 15px; font-weight: 600; color: var(--sp-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sp-foot { display: flex; justify-content: space-between; gap: 8px; margin: 0 12px; padding: 4px 0 6px; font-size: 11px; line-height: 14px; color: var(--sp-ink); border-top: 2px solid var(--sp-rule); }
+
+.sp-tall .sp-head { flex-direction: column; text-align: center; gap: 5px; padding: 10px 10px 8px; }
+.sp-tall .sp-sch { align-items: center; }
+.sp-tall .sp-body { flex-direction: column; align-items: center; text-align: center; padding-top: 10px; gap: 6px; }
+.sp-tall .sp-photo { width: 76px; height: 92px; }
+.sp-tall .sp-who { align-items: center; }
+.sp-tall .sp-fs { text-align: left; margin-top: 4px; }
+.sp-tall .sp-foot { flex-direction: column; align-items: center; gap: 0; }
+
+.sp-back { padding: 12px; gap: 8px; }
+.sp-back .sp-bf { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 2px; }
+.sp-ret { margin: auto 0 0; font-size: 11px; line-height: 15px; color: var(--sp-text-soft); }
+.sp-ret b { color: var(--sp-ink); font-weight: 600; }
+.sp-sign { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; color: var(--sp-text-muted); }
+.sp-sign i { width: 96px; height: 0; border-top: 1px solid var(--sp-rule-soft); }
+.sp-tall.sp-back .sp-sign { align-items: center; }
+
+/* EdForge's own words beside the paper ("Add your logo in Settings") stay in the app's voice and tokens. */
+.sp-hint { margin: 0; font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); }
+
+/* Printed at its real size: ID-1, 85.6 x 54 mm. The component sets --sp-print-zoom from its preview width. */
+@media print {
+  .sp-pair { gap: 4mm; }
+  .sp-card { zoom: var(--sp-print-zoom, 1); box-shadow: none; outline: .2mm solid var(--sp-rule-soft); break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sp-hint { display: none; }
+}

@@ -226,5 +226,17 @@
     "body": "What you entered here isn't saved yet.",
     "discard": "Discard",
     "keep": "Keep editing"
+  },
+  "schoolPaper": {
+    "studentCard": "Student identity card",
+    "staffCard": "Staff identity card",
+    "back": "{{card}}, back",
+    "returnTo": "If found, please return to",
+    "principal": "Principal",
+    "logo": "{{school}} logo",
+    "photo": "Photo",
+    "name": "Name",
+    "addLogo": "Add your logo in Settings",
+    "whatThisCreates": "What this creates"
   }
 }
