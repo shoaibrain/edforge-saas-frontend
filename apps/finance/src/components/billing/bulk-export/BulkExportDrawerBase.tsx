@@ -308,7 +308,7 @@ export function BulkExportDrawerBase({
           href={downloadUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={/* allow-hardcoded-color: contrast text on --action-primary-bg button */ 'inline-flex items-center gap-2 rounded-lg bg-[rgb(var(--action-primary-bg))] px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-[rgb(var(--action-primary-bg-hover))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]'}
+          className={/* allow-hardcoded-color: contrast text on --tint button */ 'inline-flex items-center gap-2 rounded-lg bg-[rgb(var(--tint))] px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-[rgb(var(--tint-hover))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]'}
           data-testid="bulk-pdf-export-download-link"
         >
           <Download className="h-4 w-4" />

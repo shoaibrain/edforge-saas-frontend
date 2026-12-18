@@ -27,9 +27,9 @@ const TD = 'px-3 py-3 align-middle'
 const PILL = 'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold'
 
 const VERDICT_TONE = {
-  kept: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  cancel: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
-  hold: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  kept: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
+  cancel: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+  hold: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
 }
 
 export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: RepeatsListProps) {
@@ -116,7 +116,7 @@ export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: Repeat
                 {pair.copies.map((c) => {
                   const v = verdict(c)
                   return (
-                    <tr key={c.invoice.id} className={cn('border-t border-[rgb(var(--border-secondary))] text-sm', picked.has(c.invoice.id) && 'bg-[rgb(var(--crayon-red-soft)/0.3)]')}>
+                    <tr key={c.invoice.id} className={cn('border-t border-[rgb(var(--border-secondary))] text-sm', picked.has(c.invoice.id) && 'bg-[rgb(var(--state-danger-bg)/0.3)]')}>
                       <td className={TD} />
                       <td className={TD}>
                         <Link
