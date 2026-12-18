@@ -140,7 +140,9 @@ export function IdCard({
 }: IdCardProps) {
   const { t, i18n } = useTranslation('common')
   const lang: PaperLanguage = langProp ?? (i18n.language?.startsWith('ne') ? 'ne' : 'en')
-  const p = (key: string, options: Record<string, unknown> = {}) => t(`schoolPaper.${key}`, { lng: lang, ...options })
+  // `lng` also fetches the paper language's strings when the reader's is the other one (Nepali is a lazy chunk).
+  const { t: paperT } = useTranslation('common', { lng: lang })
+  const p = (key: string, options: Record<string, unknown> = {}) => paperT(`schoolPaper.${key}`, options)
   const template = templateProp ?? brand.template ?? 'band'
   const tall = template === 'tall'
   const width = widthProp ?? DEFAULT_WIDTH[template]
