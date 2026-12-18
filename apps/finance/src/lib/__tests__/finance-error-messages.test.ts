@@ -21,6 +21,8 @@ describe('finance error messages', () => {
     expect(financeErrorMessage(unknown, t)).toBe('T:financeErrors.tenantCurrencyUnknown')
     expect(financeErrorMessage(refusal('TENANT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.tenantCurrencyMismatch')
     expect(financeErrorMessage(refusal('PAYMENT_CURRENCY_MISMATCH'), t)).toBe('T:financeErrors.paymentCurrencyMismatch')
+  })
+
   it('a refused cheque clearance (#1505) reads in plain words, in English and Nepali', () => {
     const at = (status: number, code?: string) => Object.assign(new Error('x'), { response: { status, data: { code, message: 'raw' } } })
     const cases: Array<[Error, string]> = [
