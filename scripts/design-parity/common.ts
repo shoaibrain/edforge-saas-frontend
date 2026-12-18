@@ -57,7 +57,13 @@ export interface MapEntry {
   coverage?: 'built' | string[]
 }
 
-export type Step = { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } } | { fill: { label: string; text: string } }
+/**
+ * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
+ * `label` are matched as written, so a screen captured in Nepali needs `selector`.
+ */
+export type Step =
+  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
+  | { fill: ({ label: string } | { selector: string }) & { text: string } }
 
 export interface Gap {
   design: string
@@ -65,7 +71,6 @@ export interface Gap {
   reason: string
 }
 
-export const GAP_REASON = /#\d+/
 export const MASK_COLOR = '#808080'
 
 interface ParityMap {
@@ -264,11 +269,13 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
   for (const step of steps) {
     try {
-      if ('click' in step) await page.getByRole(step.click.role, { name: new RegExp(step.click.name) }).first().click({ timeout: 5_000 })
-      else await page.getByLabel(new RegExp(step.fill.label)).first().fill(step.fill.text, { timeout: 5_000 })
+      if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
-      return 'click' in step ? `could not open: ${step.click.role} /${step.click.name}/` : `could not type into /${step.fill.label}/`
+      return 'click' in step
+        ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
+        : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }
     await settle(page)
     await page.waitForTimeout(300)
@@ -278,10 +285,16 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
 
 /** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */
 export async function gapMasks(page: Page, gaps: Gap[] | undefined, side: 'design' | 'react') {
-  const out: { locator: ReturnType<Page['locator']>; selector: string; count: number; reason: string }[] = []
+  const out: { locator: ReturnType<Page['locator']>; selector: string; count: number; share: number; reason: string }[] = []
+  const vp = page.viewportSize() ?? { width: 1, height: 1 }
   for (const g of gaps ?? []) {
-    const locator = page.locator(g[side])
-    out.push({ locator, selector: g[side], count: await locator.count(), reason: g.reason })
+    const selector = g[side]
+    if (!selector) continue
+    const locator = page.locator(selector)
+    const count = await locator.count()
+    const box = count === 1 ? await locator.boundingBox().catch(() => null) : null
+    const seen = box ? Math.max(0, Math.min(box.x + box.width, vp.width) - Math.max(box.x, 0)) * Math.max(0, Math.min(box.y + box.height, vp.height) - Math.max(box.y, 0)) : 0
+    out.push({ locator, selector, count, share: seen / (vp.width * vp.height), reason: g.reason })
   }
   return out
 }

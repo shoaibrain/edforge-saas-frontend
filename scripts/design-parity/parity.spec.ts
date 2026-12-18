@@ -49,7 +49,7 @@ for (const s of screens()) {
           }
           const reactMasks = await gapMasks(page, s.gaps, 'react')
           const reactPng = await page.screenshot({ animations: 'disabled', mask: reactMasks.map((m) => m.locator), maskColor: MASK_COLOR })
-          const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, reason }) => ({ side, selector, count, reason }))
+          const masks = [...designMasks.map((m) => ({ side: 'design', ...m })), ...reactMasks.map((m) => ({ side: 'react', ...m }))].map(({ side, selector, count, share, reason }) => ({ side, selector, count, share: Math.round(share * 1000) / 1000, reason }))
 
           const tool = await context.newPage()
           const r = await tool.evaluate(composeDiff, [

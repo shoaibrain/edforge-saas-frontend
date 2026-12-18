@@ -46,6 +46,10 @@ if (OUT === ROOT || OUT.startsWith(ROOT + '/')) {
 }
 mkdirSync(OUT, { recursive: true })
 
+/** A backend ask in #2200 ("#2200 Q14") or another issue by its number ("#2215"). */
+const GAP_REASON = /#2200 Q\d+|#(?!2200\b)\d{3,}\b/
+/** A mask may cover at most this share of the viewport: it hides one element group, never a section. */
+const GAP_MAX_SHARE = 0.15
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const failures = []
@@ -184,8 +188,8 @@ if (!STATIC) {
       for (const g of e.gaps ?? []) {
         const what = `${e.key}: gap mask ${JSON.stringify(g.react ?? g.design ?? '')}`
         if (!g.design || !g.react) lines.push(`${what} needs a "design" and a "react" selector`)
-        else if (/,/.test(g.design + g.react)) lines.push(`${what} lists several selectors; one mask covers one element group`)
-        if (!/#\d+/.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask (#2200 Qnn or its row)`)
+        for (const side of ['design', 'react']) if (/,/.test(g[side] ?? '')) lines.push(`${e.key}: gap mask ${JSON.stringify(g[side])} (${side}) lists several selectors; one mask covers one element group`)
+        if (!GAP_REASON.test(g.reason ?? '')) lines.push(`${what} has no reason naming the backend ask ("#2200 Q14" or an issue number such as "#2215")`)
       }
       const devices = e.devices ?? []
       for (const d of ['phone', 'ipad', 'desktop']) if (!devices.includes(d) && (screen.devices ?? []).includes(d)) lines.push(`${e.key}: device ${d} is in the manifest but not mapped`)
@@ -209,8 +213,9 @@ if (!STATIC) {
         for (const t of ['light', 'dark']) {
           const r = last.get(`${k}|${d}|${t}`)
           for (const m of r?.masks ?? []) {
-            maskLines.push(`${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched): ${m.reason}`)
+            maskLines.push(`${k} ${d} ${t} ${m.side} \`${m.selector}\` (${m.count} matched, ${Math.round((m.share ?? 0) * 100)}% of the view): ${m.reason}`)
             if (m.count !== 1) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` matched ${m.count} elements on the ${m.side} side; it must match exactly one`)
+            else if (m.share > GAP_MAX_SHARE) lines.push(`${k} ${d} ${t}: gap mask \`${m.selector}\` covers ${Math.round(m.share * 100)}% of the ${m.side} viewport; a mask hides one element group, at most ${GAP_MAX_SHARE * 100}%`)
           }
           if (!r) lines.push(`${k} ${d} ${t}: no capture (see the run above)`)
           else if (r.error) lines.push(`${k} ${d} ${t}: ${String(r.error).replace(ANSI, '').slice(0, 160)}`)
