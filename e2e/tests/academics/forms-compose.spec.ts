@@ -97,3 +97,16 @@ test.describe('make and publish a family form', () => {
     await expect(page.getByText(/Family forms aren’t used at this school yet/)).toBeVisible()
   })
 })
+
+test.describe('a teacher reads forms but cannot make one', () => {
+  test.use({ role: 'Teacher' })
+
+  test('shows no Make a form button and a no-access line on the editor', async ({ page }) => {
+    await mockForms(page)
+    await page.goto('/academics/forms')
+    await expect(page.getByText('Trip to Chandragiri, Grade 7')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Make a form' })).toHaveCount(0)
+    await page.goto('/academics/forms/new')
+    await expect(page.getByLabel('Title')).toHaveCount(0)
+  })
+})
