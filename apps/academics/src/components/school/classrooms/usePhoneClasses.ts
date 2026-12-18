@@ -24,6 +24,7 @@ import { schoolToday } from '@edforge/date-utils'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { useAcademicYears } from '../../../hooks/useSchool'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useAttendanceOverview } from '../../../hooks/useAttendance'
@@ -51,6 +52,8 @@ export interface PhoneClassRow extends ClassroomRow {
 export interface PhoneClasses {
   schoolId: string
   yearId: string
+  /** The current year as the school names it ("2083"), for a line with no term to name. */
+  yearLabel: string
   /** The school's today, "YYYY-MM-DD", and its weekday (0 = Sunday). */
   today: string
   weekday: number
@@ -89,7 +92,9 @@ export function usePhoneClasses(): PhoneClasses {
   const userId = useContext(ABACContext)?.user?.id
 
   const years = useAcademicYears(schoolId)
-  const yearId = (years.data ?? []).find((y) => y.isCurrent)?.yearId ?? ''
+  const currentYear = (years.data ?? []).find((y) => y.isCurrent)
+  const yearId = currentYear?.yearId ?? ''
+  const yearLabel = useYearLabel()(currentYear)
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
   const courses = useAllSchoolCourses(schoolId)
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
@@ -162,6 +167,7 @@ export function usePhoneClasses(): PhoneClasses {
   return {
     schoolId,
     yearId,
+    yearLabel,
     today,
     weekday,
     timeZone,
