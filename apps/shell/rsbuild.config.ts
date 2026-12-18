@@ -122,6 +122,10 @@ export default defineConfig({
   },
   dev: {
     hmr: true,
+    // Rsbuild 1.x compiles dynamic imports lazily in dev by default. A module two lazy
+    // chunks share (packages/config remote-router, used by every module's router) could
+    // then be required before its chunk arrived: "factory is undefined" on a first load.
+    lazyCompilation: false,
     // Serve /avatar/* with the Vercel function's own handler (api/_avatar.mjs),
     // so local dev and the e2e suite render the same pictures as a deploy.
     setupMiddlewares: [

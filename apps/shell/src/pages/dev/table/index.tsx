@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronLeft, Upload, UserPlus, WifiOff } from 'lucide-react'
+import { Upload, UserPlus, WifiOff } from 'lucide-react'
 import {
   Button,
   DataTable,
@@ -111,13 +111,10 @@ export default function TableDevPage() {
 
   if (openRow && pane && phone)
     return (
-      <PageShell as="div" className="flex flex-col gap-2">
-        <button type="button" onClick={closeOpen} className="-ms-1 inline-flex min-h-11 items-center gap-0.5 self-start text-base text-tint-ink">
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          Students
-        </button>
+      // A phone pushes the record (DT-5): the frame's bar carries the glass back, the name is the record's head.
+      <MobilePageFrame chrome="pushed" title={openRow.name} titleDisplay="content" back={{ label: 'Students', onPress: closeOpen }}>
         <StudentRecord row={openRow} persona={persona} />
-      </PageShell>
+      </MobilePageFrame>
     )
 
   const actions = admit ? (
@@ -190,7 +187,7 @@ export default function TableDevPage() {
     )
 
   return (
-    <PageShell as="div" className="flex flex-col gap-4">
+    <PageShell as="div" variant="dataTable" className="flex flex-col gap-4">
       <PageHeader title="Students" description={sub} actions={actions} />
       {body}
     </PageShell>
