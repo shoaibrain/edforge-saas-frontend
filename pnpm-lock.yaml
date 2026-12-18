@@ -537,6 +537,9 @@ importers:
       '@edforge/auth':
         specifier: workspace:*
         version: link:../auth
+      '@edforge/config':
+        specifier: workspace:*
+        version: link:../config
       '@tanstack/react-query':
         specifier: 5.99.2
         version: 5.99.2(react@19.2.5)
