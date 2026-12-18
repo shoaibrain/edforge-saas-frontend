@@ -295,6 +295,8 @@ export default function StudentAccountsPage() {
           onOpen={onOpen}
           selecting={selecting}
           onSelecting={setSelecting}
+          view={search.view === 'cards' ? 'cards' : 'list'}
+          onView={(v) => go({ view: v === 'cards' ? 'cards' : undefined })}
           sortOnDevice={false}
           state={state}
           onRetry={retry}

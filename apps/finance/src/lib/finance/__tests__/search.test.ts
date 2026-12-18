@@ -58,6 +58,8 @@ describe('agreements and accounts search', () => {
     expect(validateAgreementsSearch({ chip: 'superseded', flag: 'x', view: 'grid' })).toMatchObject({ chip: undefined, flag: undefined, view: undefined })
     expect(validateAccountsSearch({ q: 'aakash kumar', show: 'promised', grade: '4', sel: 'a1', focus: 'search' })).toEqual({ q: 'aakash kumar', show: 'promised', grade: '4', sel: 'a1', focus: 'search' })
     expect(validateAccountsSearch({ show: 'credit', chip: 'late' })).toEqual({ q: undefined, show: undefined, grade: undefined, sel: undefined, focus: undefined })
+    expect(validateAccountsSearch({ view: 'cards' }).view).toBe('cards')
+    expect(validateAccountsSearch({ view: 'map' }).view).toBeUndefined()
   })
 })
 
