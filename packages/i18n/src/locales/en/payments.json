@@ -4145,7 +4145,8 @@
         "staff_child": "Staff child",
         "manual": "Manual"
       },
-      "named": "{{count}} named students"
+      "named_one": "{{count}} named student",
+      "named_other": "{{count}} named students"
     },
     "tags": {
       "notApplied": "{{kind}} · not applied",
@@ -4706,6 +4707,7 @@
       "everyone": "everyone",
       "chosen": "students who take it",
       "new": "new students only",
+      "returning": "returning students only",
       "some": "some students only"
     },
     "addFee": "Add a fee",

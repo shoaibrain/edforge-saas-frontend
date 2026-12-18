@@ -11,14 +11,15 @@ import { kindOf } from '../discount-rules/discount-rule-model'
 
 const RHYTHM_ORDER: Record<FeeStructure['frequency'], number> = { monthly: 0, quarterly: 1, annual: 2, one_time: 3 }
 
-export type FeeWho = 'everyone' | 'chosen' | 'new' | 'some'
+export type FeeWho = 'everyone' | 'chosen' | 'new' | 'returning' | 'some'
 
-/** Who a fee is billed to: everyone in its classes, the students assigned to it, new students, or some kinds of enrolment. */
+/** Who a fee is billed to: everyone in its classes, the students assigned to it, new or returning students, or some kinds of enrolment. */
 export function whoPays(fee: Pick<FeeStructure, 'assignmentMode' | 'enrollmentTypes'>): FeeWho {
   if (fee.assignmentMode === 'opt_in') return 'chosen'
   const kinds = fee.enrollmentTypes ?? []
   if (kinds.length === 0) return 'everyone'
-  return kinds.every((k) => k === 'new_admission') ? 'new' : 'some'
+  if (kinds.every((k) => k === 'new_admission')) return 'new'
+  return kinds.every((k) => k === 'returning' || k === 're_enrollment') ? 'returning' : 'some'
 }
 
 function live(e: CatalogEntry): boolean {

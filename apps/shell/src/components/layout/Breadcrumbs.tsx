@@ -68,7 +68,7 @@ const ROUTE_LABELS: Record<string, string> = {
   'accounts-receivable': 'Accounts Receivable',
   billing: 'Billing',
   'tuition-fees': 'Tuition & Fees',
-  'fee-structures': 'Fee Structures',
+  'fee-structures': 'Fee setup',
   collections: 'Collections',
   expenses: 'Expenses',
   approvals: 'Approvals',

@@ -48,6 +48,8 @@ describe('whoPays', () => {
     expect(whoPays({ assignmentMode: 'opt_in' })).toBe('chosen')
     expect(whoPays({ enrollmentTypes: ['new_admission'] })).toBe('new')
     expect(whoPays({ enrollmentTypes: ['transfer', 'new_admission'] })).toBe('some')
+    expect(whoPays({ enrollmentTypes: ['returning'] })).toBe('returning')
+    expect(whoPays({ enrollmentTypes: ['returning', 're_enrollment'] })).toBe('returning')
   })
 })
 
