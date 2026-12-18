@@ -16,7 +16,7 @@ import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { VoidReceiptAlert } from '../payments/VoidReceiptAlert'
 import { RefundSheet } from '../payments/RefundSheet'
-import { refundTargetsOf } from '../payments/refund-targets'
+import { refundTargetsOf } from '../payments/refund-rules'
 import { paymentStudentLine } from '../../../lib/payment-targets'
 import { BulkReceiptPdfExportDrawer } from '../BulkReceiptPdfExportDrawer'
 

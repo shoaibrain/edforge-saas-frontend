@@ -134,7 +134,7 @@ describe('offline', () => {
 
 describe('refundTargetsOf', () => {
   it('lists the invoices the payment paid, never a previous balance', async () => {
-    const { refundTargetsOf } = await import('../refund-targets')
+    const { refundTargetsOf } = await import('../refund-rules')
     const paid = {
       ...payment,
       targets: [
@@ -146,8 +146,20 @@ describe('refundTargetsOf', () => {
   })
 
   it('names a single invoice from the payment when there are no targets', async () => {
-    const { refundTargetsOf } = await import('../refund-targets')
+    const { refundTargetsOf } = await import('../refund-rules')
     const older = { ...payment, invoiceId: 'inv-9', invoiceNumber: 'INV-9', applications: [] } as unknown as Payment
     expect(refundTargetsOf(older)).toEqual([{ invoiceId: 'inv-9', label: 'INV-9', amount: 6300 }])
+  })
+})
+
+describe('refundableOf', () => {
+  it('is the amount less completed refunds, never below zero', async () => {
+    const { refundableOf } = await import('../refund-rules')
+    const refunds = [
+      { amount: 1000, status: 'completed' },
+      { amount: 500, status: 'pending' },
+    ]
+    expect(refundableOf({ amount: 6300, refunds } as unknown as Payment)).toBe(5300)
+    expect(refundableOf({ amount: 100, refunds: [{ amount: 300, status: 'completed' }] } as unknown as Payment)).toBe(0)
   })
 })

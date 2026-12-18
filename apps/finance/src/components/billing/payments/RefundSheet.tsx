@@ -17,7 +17,7 @@ import { useCreateRefund, useCreateRefundRequest } from '@edforge/finance-servic
 import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
 import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 import { methodName } from '../../../lib/finance-words'
-import { REFUSAL_KEYS, refundableOf } from './RefundPaymentDialog'
+import { REFUSAL_KEYS, refundableOf } from './refund-rules'
 
 export interface RefundTarget {
   invoiceId: string
