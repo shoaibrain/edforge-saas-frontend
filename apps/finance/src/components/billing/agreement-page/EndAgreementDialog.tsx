@@ -129,7 +129,7 @@ export function EndAgreementDialog({
                   onClick={() => { if (!w.off) pick(w.id) }}
                   className={cn(
                     'rounded-lg border p-3 text-left text-sm',
-                    when === w.id ? 'border-[rgb(var(--action-primary-bg))] bg-[rgb(var(--action-primary-bg)/0.06)]' : 'border-[rgb(var(--border-primary))]',
+                    when === w.id ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint)/0.06)]' : 'border-[rgb(var(--border-primary))]',
                     w.off && 'cursor-not-allowed opacity-60',
                   )}
                 >
@@ -220,7 +220,7 @@ export function EndAgreementDialog({
               {REASONS.map((r) => {
                 const text = e(`reason.${r}`)
                 return (
-                  <button key={r} type="button" aria-pressed={reason === text} onClick={() => setReason(text)} className={cn('rounded-full border px-3 py-1 text-sm', reason === text ? 'border-[rgb(var(--action-primary-bg))] bg-[rgb(var(--action-primary-bg)/0.08)] text-[rgb(var(--text-primary))]' : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))]')}>
+                  <button key={r} type="button" aria-pressed={reason === text} onClick={() => setReason(text)} className={cn('rounded-full border px-3 py-1 text-sm', reason === text ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint)/0.08)] text-[rgb(var(--text-primary))]' : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))]')}>
                     {text}
                   </button>
                 )

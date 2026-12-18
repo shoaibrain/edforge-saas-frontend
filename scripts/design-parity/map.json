@@ -1000,7 +1000,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-overview-home:default",
+        "empty": "finance-overview-home:empty",
+        "loading": "finance-overview-home:loading",
+        "error": "finance-overview-home:error",
+        "offline": "finance-overview-home:offline",
+        "big": "finance-overview-home:big"
+      },
+      "task": "F-3",
+      "route": "/finance"
     },
     "finance-counter-take-payment": {
       "status": "not built yet",
@@ -1009,7 +1019,20 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-counter-take-payment:default",
+        "student": "finance-counter-take-payment:student",
+        "paid": "finance-counter-take-payment:paid",
+        "duplicate": "finance-counter-take-payment:duplicate",
+        "error": "finance-counter-take-payment:error",
+        "offline": "finance-counter-take-payment:offline",
+        "empty": "finance-counter-take-payment:empty",
+        "loading": "finance-counter-take-payment:loading",
+        "big": "finance-counter-take-payment:big"
+      },
+      "task": "F-5, F-5b",
+      "route": "/finance/payments/record"
     },
     "finance-billing-invoices": {
       "status": "not built yet",
@@ -1018,7 +1041,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-billing-invoices:default",
+        "selected": "finance-billing-invoices:selected",
+        "bulk": "finance-billing-invoices:bulk",
+        "empty": "finance-billing-invoices:empty",
+        "loading": "finance-billing-invoices:loading",
+        "error": "finance-billing-invoices:error",
+        "offline": "finance-billing-invoices:offline",
+        "big": "finance-billing-invoices:big"
+      },
+      "task": "F-4a",
+      "route": "/finance/invoices"
     },
     "finance-billing-invoice": {
       "status": "not built yet",
@@ -1027,7 +1062,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-billing-invoice:default",
+        "paid": "finance-billing-invoice:paid",
+        "voided": "finance-billing-invoice:voided",
+        "loading": "finance-billing-invoice:loading",
+        "error": "finance-billing-invoice:error",
+        "offline": "finance-billing-invoice:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/invoices/00000006-0000-4000-8000-000000000001"
     },
     "finance-billing-bill-students": {
       "status": "not built yet",
@@ -1036,7 +1081,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-billing-bill-students:default",
+        "empty": "finance-billing-bill-students:empty",
+        "error": "finance-billing-bill-students:error",
+        "issuing": "finance-billing-bill-students:issuing",
+        "issued": "finance-billing-bill-students:issued",
+        "loading": "finance-billing-bill-students:loading",
+        "offline": "finance-billing-bill-students:offline",
+        "big": "finance-billing-bill-students:big"
+      },
+      "task": "F-8",
+      "route": "/finance/invoices/generate"
     },
     "finance-payments-payments": {
       "status": "not built yet",
@@ -1045,7 +1102,18 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-payments-payments:default",
+        "selected": "finance-payments-payments:selected",
+        "empty": "finance-payments-payments:empty",
+        "loading": "finance-payments-payments:loading",
+        "error": "finance-payments-payments:error",
+        "offline": "finance-payments-payments:offline",
+        "big": "finance-payments-payments:big"
+      },
+      "task": "F-4b",
+      "route": "/finance/payments"
     },
     "finance-payments-receipt": {
       "status": "not built yet",
@@ -1054,7 +1122,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-payments-receipt:default",
+        "refunded": "finance-payments-receipt:refunded",
+        "voided": "finance-payments-receipt:voided",
+        "loading": "finance-payments-receipt:loading",
+        "error": "finance-payments-receipt:error",
+        "offline": "finance-payments-receipt:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-payments-refund": {
       "status": "not built yet",
@@ -1063,7 +1141,16 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-payments-refund:default",
+        "confirm": "finance-payments-refund:confirm",
+        "error": "finance-payments-refund:error",
+        "offline": "finance-payments-refund:offline",
+        "loading": "finance-payments-refund:loading"
+      },
+      "task": "F-6",
+      "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-accounts-accounts": {
       "status": "not built yet",
@@ -1072,7 +1159,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-accounts:default",
+        "selected": "finance-accounts-accounts:selected",
+        "bulk": "finance-accounts-accounts:bulk",
+        "empty": "finance-accounts-accounts:empty",
+        "loading": "finance-accounts-accounts:loading",
+        "error": "finance-accounts-accounts:error",
+        "offline": "finance-accounts-accounts:offline",
+        "big": "finance-accounts-accounts:big"
+      },
+      "task": "F-4c",
+      "route": "/finance/accounts"
     },
     "finance-accounts-statement": {
       "status": "not built yet",
@@ -1081,7 +1180,19 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-statement:default",
+        "waiting": "finance-accounts-statement:waiting",
+        "plan": "finance-accounts-statement:plan",
+        "credit": "finance-accounts-statement:credit",
+        "empty": "finance-accounts-statement:empty",
+        "loading": "finance-accounts-statement:loading",
+        "error": "finance-accounts-statement:error",
+        "offline": "finance-accounts-statement:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/accounts/00000003-0000-4000-8000-000000000001"
     },
     "finance-accounts-payment-plan": {
       "status": "not built yet",
@@ -1090,7 +1201,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-payment-plan:default",
+        "approval": "finance-accounts-payment-plan:approval",
+        "agreed": "finance-accounts-payment-plan:agreed",
+        "error": "finance-accounts-payment-plan:error",
+        "offline": "finance-accounts-payment-plan:offline",
+        "loading": "finance-accounts-payment-plan:loading"
+      },
+      "task": "F-7",
+      "route": "/finance/agreements/create"
     },
     "finance-accounts-credit-note": {
       "status": "not built yet",
@@ -1099,7 +1220,15 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-accounts-credit-note:default",
+        "confirm": "finance-accounts-credit-note:confirm",
+        "error": "finance-accounts-credit-note:error",
+        "offline": "finance-accounts-credit-note:offline"
+      },
+      "task": "F-6",
+      "route": "/finance/credit-notes/new"
     },
     "finance-setup-fees": {
       "status": "not built yet",
@@ -1108,7 +1237,18 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-setup-fees:default",
+        "discounts": "finance-setup-fees:discounts",
+        "methods": "finance-setup-fees:methods",
+        "empty": "finance-setup-fees:empty",
+        "loading": "finance-setup-fees:loading",
+        "error": "finance-setup-fees:error",
+        "offline": "finance-setup-fees:offline"
+      },
+      "task": "F-9",
+      "route": "/finance/configuration/fee-structures"
     },
     "finance-reports-collections": {
       "status": "not built yet",
@@ -1117,7 +1257,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-reports-collections:default",
+        "loading": "finance-reports-collections:loading",
+        "empty": "finance-reports-collections:empty",
+        "error": "finance-reports-collections:error",
+        "offline": "finance-reports-collections:offline",
+        "big": "finance-reports-collections:big"
+      },
+      "task": "F-10",
+      "route": "/finance/reports"
     },
     "finance-parent-fees": {
       "status": "not built yet",
@@ -1126,7 +1276,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-parent-fees:default",
+        "paid": "finance-parent-fees:paid",
+        "empty": "finance-parent-fees:empty",
+        "loading": "finance-parent-fees:loading",
+        "error": "finance-parent-fees:error",
+        "offline": "finance-parent-fees:offline"
+      },
+      "task": "F-11",
+      "route": "/parent-portal/fees"
     },
     "finance-parent-pay": {
       "status": "not built yet",
@@ -1135,7 +1295,17 @@
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "scenarios": {
+        "default": "finance-parent-pay:default",
+        "paying": "finance-parent-pay:paying",
+        "checking": "finance-parent-pay:checking",
+        "paid": "finance-parent-pay:paid",
+        "error": "finance-parent-pay:error",
+        "offline": "finance-parent-pay:offline"
+      },
+      "task": "F-11",
+      "route": "/parent-portal/fees"
     },
     "fs12-fresh-stream-offline": {
       "design": "screens/academics/classes/classroom-stream.html",
@@ -1174,6 +1344,44 @@
       ],
       "lang": "en",
       "size": "few"
+    },
+    "dev-status-word-en": {
+      "status": "partial",
+      "design": "screens/finance/billing/invoices.html",
+      "route": "/dev/status-word?lang=en",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "few",
+      "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
+    },
+    "dev-status-word-ne": {
+      "status": "partial",
+      "design": "screens/finance/billing/invoices.html",
+      "route": "/dev/status-word?lang=ne",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "ne",
+      "state": "default",
+      "size": "few",
+      "note": "SK-1 StatusWord fixture (dev only): the invoice, leave and student status words, compared against the invoices list's badges"
     }
   }
 }

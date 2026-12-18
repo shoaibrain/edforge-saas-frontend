@@ -98,7 +98,7 @@ export function FeeQuickLook({ row, schoolId, grades, calendar, lang, money, gra
                 {money(perBill(v))}{v.effectiveFrom ? ` · ${k('quick.from', { date: dayLabel(v.effectiveFrom, calendar, lang) })}` : ''}
                 {i > 0 && versions[i - 1].effectiveFrom ? ` · ${k('quick.replaced', { date: dayLabel(versions[i - 1].effectiveFrom as string, calendar, lang) })}` : v.effectiveTo ? ` – ${dayLabel(v.effectiveTo, calendar, lang)}` : ''}
               </span>
-              {i === 0 && v.isActive && <span className="text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{k('quick.now')}</span>}
+              {i === 0 && v.isActive && <span className="text-xs font-semibold text-[rgb(var(--area-academics-ink))]">{k('quick.now')}</span>}
             </li>
           ))}
         </ol>
