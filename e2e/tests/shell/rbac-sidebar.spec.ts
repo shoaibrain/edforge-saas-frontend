@@ -137,24 +137,22 @@ for (const role of ['TenantAdmin', 'Teacher'] as const) {
   }
 }
 
-// The breadcrumb is the way back from 768 px (P-4, S7-07): staff trails start
-// at Today, and a persona without a module level has no module crumb.
-const TRAILS: Array<{ role: E2ERole; path: string; trail: Array<string | RegExp> }> = [
-  { role: 'TenantAdmin', path: '/academics/students', trail: ['Today', 'Academics', 'Students'] },
-  { role: 'Teacher', path: '/academics/classrooms', trail: ['Today', /^Class(es|rooms)$/] },
-  { role: 'Accountant', path: '/finance/accounts', trail: ['Today', 'Student accounts'] },
+// A page the sidebar, dock or module places open draws no trail (the approved frames); a trail is
+// only for a deeper page, and none starts at Today.
+const TOP_PAGES: Array<{ role: E2ERole; path: string }> = [
+  { role: 'TenantAdmin', path: '/academics/students' },
+  { role: 'Teacher', path: '/academics/classrooms' },
+  { role: 'Accountant', path: '/finance/accounts' },
 ]
-for (const { role, path, trail } of TRAILS) {
+for (const { role, path } of TOP_PAGES) {
   for (const size of WIDTHS) {
     test.describe(`Breadcrumb — ${role} (${size.width})`, () => {
       test.use({ role, viewport: { width: size.width, height: size.height } })
 
-      test(`${role} on ${path} reads ${trail.join(' › ')}`, async ({ page }) => {
+      test(`${role} on ${path} has no trail`, async ({ page }) => {
         await page.goto(path)
-        const crumbs = crumbsOf(page)
-        await expect(crumbs).toHaveCount(trail.length)
-        await expect(crumbs).toHaveText(trail)
-        await expect(crumbs.first().getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
+        await expect(topBar(page)).toBeVisible()
+        await expect(topBar(page).getByRole('navigation', { name: 'Breadcrumb navigation' })).toHaveCount(0)
       })
     })
   }
@@ -179,15 +177,15 @@ for (const size of WIDTHS) {
         await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
         expect(names).not.toContain('Your profile')
       }
-      await expect(crumbsOf(page)).toHaveText(['Today', 'Settings', 'School profile'])
+      await expect(crumbsOf(page)).toHaveText(['Settings', 'School profile'])
     })
 
-    test('Calendar keeps the places with Calendar lit and reads Today › Calendar', async ({ page }) => {
+    test('Calendar keeps the places with Calendar lit and draws no trail', async ({ page }) => {
       await page.goto('/calendar')
       const nav = sidebar(page)
       await expect(nav.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
       await expect(nav.getByRole('link', { name: 'Back to Today' })).toHaveCount(0)
-      await expect(crumbsOf(page)).toHaveText(['Today', 'Calendar'])
+      await expect(topBar(page).getByRole('navigation', { name: 'Breadcrumb navigation' })).toHaveCount(0)
     })
   })
 }
