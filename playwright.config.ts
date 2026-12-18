@@ -146,7 +146,8 @@ export default defineConfig({
   ],
   webServer: shouldStartServer
     ? {
-        command: 'pnpm dev:mvp',
+        // A fresh checkout has no package dist/ yet; dev:mvp's watchers race the shell and it never recovers.
+        command: 'pnpm build:packages && pnpm dev:mvp',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
