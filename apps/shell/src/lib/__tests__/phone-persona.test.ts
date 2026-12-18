@@ -99,6 +99,9 @@ describe('isTaskScreen', () => {
     ['/academics/students/new', {}, true],
     ['/academics/classrooms/create', {}, true],
     ['/academics/classrooms/sec-1/edit', {}, true],
+    ['/dev/attendance', { kind: 'everyday' }, true],
+    ['/dev/attendance', { kind: 'everyday', saved: 1 }, false],
+    ['/dev/attendance', { kind: 'safety' }, false],
     ['/home', {}, false],
     ['/finance/payments', {}, false],
   ] as const)('%s %j → %s', (path, search, expected) => {

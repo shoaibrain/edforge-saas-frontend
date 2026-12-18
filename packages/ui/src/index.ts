@@ -398,9 +398,6 @@ export {
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'
-export { GpaRing, type GpaRingProps, type GpaRingSize } from './components/GpaRing'
-export { CategoryBar, type CategoryBarProps } from './components/CategoryBar'
-export { CourseCard, type CourseCardProps, type CourseCardCategory } from './components/CourseCard'
 export {
   AttendanceMonthHeat,
   gregorianMonthCells,
@@ -532,6 +529,9 @@ export * from './components/hig'
 // FR-1..FR-3 (FS-12): how fresh a block's figures are, and a save waiting in place.
 export * from './components/fresh'
 export type { StatusTone as HigStatusTone } from './components/hig/tones'
+
+// Attendance by faces (RollCall RC-1..RC-8)
+export * from './components/attendance'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
