@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { OfflineBanner, TaskBar, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
-import { TopBar, usePageTitle } from './TopBar'
+import { TopBar } from './TopBar'
 import { Dock } from './Dock'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
@@ -52,14 +52,36 @@ const DESKTOP_STYLE = { transition: 'background 0.3s' }
  * name and, on a phone without a save bar, the one filled button; no dock.
  * The page names the task through its frame; Cancel goes back by default.
  */
+/**
+ * The page's own heading, for a task screen that names itself no other way.
+ * Read once the page has rendered and again whenever it changes (a lazy page
+ * mounts after the shell), never from the task bar's own h1.
+ */
+export function usePageHeading(enabled: boolean): string {
+  const [heading, setHeading] = useState('')
+  useEffect(() => {
+    const pane = document.getElementById('main-content')
+    if (!enabled || !pane) return
+    const read = () => {
+      const h1 = [...pane.querySelectorAll('h1')].find((h) => !h.closest('[data-task-bar]'))
+      setHeading(h1?.getAttribute('aria-label') || h1?.textContent?.trim() || '')
+    }
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(pane, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [enabled])
+  return enabled ? heading : ''
+}
+
 function ShellTaskBar({ variant, chrome }: { variant: 'phone' | 'tablet'; chrome: ReturnType<typeof usePhoneChrome> }) {
   const router = useRouter()
-  const pageTitle = usePageTitle(!chrome?.task?.title && !chrome?.title)
+  const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const done = chrome?.task?.done
   return (
     <TaskBar
       variant={variant}
-      title={chrome?.task?.title ?? chrome?.title ?? pageTitle}
+      title={chrome?.task?.title || chrome?.title || pageTitle}
       onCancel={chrome?.task?.onCancel ?? (() => router.history.back())}
       done={done && { label: done.label, onPress: done.onPress, enabled: done.enabled }}
     />

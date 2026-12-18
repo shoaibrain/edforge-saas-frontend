@@ -210,7 +210,7 @@ export function PolicyEditor({
                         onClick={() => setDraft((d) => ({ ...d, letters: d.letters.filter((x) => x.key !== l.key) }))}
                         disabled={draft.letters.length <= 1}
                         aria-label={t('school.policies.removeLetter', { letter: l.letter || '?' })}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))] disabled:opacity-40"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -275,7 +275,7 @@ export function PolicyEditor({
                             type="button"
                             onClick={() => setDraft((d) => ({ ...d, divisions: d.divisions.filter((x) => x.key !== b.key) }))}
                             aria-label={t('school.policies.removeDivision', { label: b.label || '?' })}
-                            className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
+                            className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -322,7 +322,7 @@ export function PolicyEditor({
                         type="button"
                         onClick={() => setDraft((d) => ({ ...d, categories: d.categories.filter((x) => x.key !== c.key) }))}
                         aria-label={t('school.policies.removeCategory', { name: c.name || '?' })}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
+                        className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-secondary))]"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

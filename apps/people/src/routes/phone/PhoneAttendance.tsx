@@ -9,6 +9,7 @@
  * attendance", back to the day list, which it returns to once saved. On its
  * side it is still the page at /people/attendance, back to People.
  */
+import type { StaffAttendanceStatus } from '@aibrains/shared-types'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, Lock } from 'lucide-react'
@@ -34,7 +35,6 @@ import {
   weekdayOf,
   type AttendanceSearch,
   type RegisterLine,
-  type StaffAttendanceStatus,
 } from '../../lib/people'
 import { usePush } from './push'
 import { useSaveStaffDay } from '../../hooks/useSaveStaffDay'

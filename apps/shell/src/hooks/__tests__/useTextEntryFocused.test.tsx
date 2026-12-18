@@ -51,4 +51,15 @@ describe('useTextEntryFocused', () => {
     })
     expect(result.current).toBe(false)
   })
+
+  it('a field inside the search surface keeps the dock: search lives in it (DK-13)', () => {
+    const { getByRole } = render(
+      <div data-search-surface="">
+        <input type="search" aria-label="Search" />
+      </div>,
+    )
+    const { result } = renderHook(() => useTextEntryFocused())
+    act(() => getByRole('searchbox').focus())
+    expect(result.current).toBe(false)
+  })
 })

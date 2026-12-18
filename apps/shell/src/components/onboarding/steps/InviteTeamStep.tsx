@@ -101,14 +101,14 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="First name"
           />
           <input
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Last name"
           />
         </div>
@@ -117,7 +117,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
             type="email"
             value={email}
             onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
-            className="flex-1 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="flex-1 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Email address"
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
           />
@@ -157,7 +157,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
                 </div>
                 <div>
                   <p className="text-sm text-[rgb(var(--text-primary))]">{inv.firstName} {inv.lastName}</p>
-                  <p className="text-xs text-[rgb(var(--text-tertiary))]">{inv.email}</p>
+                  <p className="text-xs text-[rgb(var(--text-secondary))]">{inv.email}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">

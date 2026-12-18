@@ -20,6 +20,7 @@
   "profile": "Profile",
   "preferences": "Preferences",
   "appearance": "Appearance",
+  "contrast": "Contrast",
   "language": "Language",
   "languageEnglish": "English",
   "languageNepali": "Nepali",
@@ -260,7 +261,12 @@
     "staff": "Staff",
     "leave": "Leave",
     "attendance": "Attendance",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "fees": "Fees",
+    "grades": "Grades",
+    "schedule": "Schedule",
+    "paymentPlans": "Payment plans",
+    "feeSetup": "Fee setup"
   },
   "dock": {
     "needYou_one": "{{label}}, {{n}} needs you",

@@ -18,7 +18,7 @@ test.describe('People overview', () => {
 
     // Remote mounted inside the authenticated shell (not the "Loading…"
     // Suspense fallback, not RemoteModuleError).
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
     // On /people the shell sidebar switches to the People sub-nav — its
@@ -57,7 +57,7 @@ test.describe('People overview — empty roster', () => {
 
   test('renders cleanly with no staff', async ({ page }) => {
     await page.goto('/people')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     await expect(page.getByText('Anita Gurung')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Add the people who work here' })).toBeVisible()

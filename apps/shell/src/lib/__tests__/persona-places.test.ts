@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { getModuleConfig } from '../../config/sidebar-modules'
-import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideBadges, wideNavGroups } from '../persona-places'
+import { LEVEL_1, MODULE_NEEDS, MODULE_PLACES, MODULES, dockNavGroups, moduleNavGroups, hasModuleLevel, moduleLead, moduleOfPath, placeOwning, wideBadges, wideNavGroups } from '../persona-places'
 import type { PhonePersona } from '../phone-persona'
 
 const PERSONAS: PhonePersona[] = ['admin', 'principal', 'teacher', 'accountant']
@@ -166,5 +166,19 @@ describe('wideBadges (S7-09)', () => {
   it('Settings, Calendar and the portals draw none', () => {
     expect(wideBadges(inModule('settings'), { classesNotMarked: 6 }).size).toBe(0)
     expect(wideBadges({ kind: 'places', moduleId: 'home-student', persona: null }, { classesNotMarked: 6 }).size).toBe(0)
+  })
+})
+
+describe("moduleNavGroups: a module's sidebar pages are the dock's places (FS-9)", () => {
+  const labels = (m: Parameters<typeof moduleNavGroups>[0]) => moduleNavGroups(m).flatMap((g) => g.items.map((i) => i.label))
+  it("Academics: the kit's four, Classes named Classes, no Calendar or School setup", () => {
+    expect(labels('academics')).toEqual(['overview', 'students', 'classes', 'exams'])
+    expect(moduleNavGroups('academics')[0].items.map((i) => i.id)).toEqual(['academics-home', 'students', 'classrooms', 'exams'])
+  })
+  it("Finance: the dock's four, then the kit's more pages that have a route", () => {
+    expect(labels('finance')).toEqual(['overview', 'payments', 'invoices', 'accounts', 'paymentPlans', 'feeSetup'])
+  })
+  it('People: the dock\'s four', () => {
+    expect(labels('people')).toEqual(['overview', 'staff', 'leave', 'attendance'])
   })
 })

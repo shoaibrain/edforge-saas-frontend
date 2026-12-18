@@ -7,6 +7,7 @@
  * goes back to the page the sheet was opened over, with the sheet showing
  * again (CA-6).
  */
+import { useState } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -40,7 +41,8 @@ vi.mock('../../../services/users.service', () => ({ usersService: { updatePrefer
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }))
 
-import { AccountAvatarButton } from '../AccountSheet'
+import { AccountAvatarButton, AccountSheet } from '../AccountSheet'
+import { AccountMenu } from '../AccountMenu'
 
 const ALL: School[] = [schoolRow('goldenGate'), schoolRow('himalayan'), schoolRow('scoggins')]
 
@@ -74,14 +76,14 @@ function SetupPage({ path }: { path: string }) {
 }
 
 /** The sheet over a module page, as on a phone: the avatar in the chrome, the page under it. */
-async function openSheet(user: UserIdentity, activeSchoolId: string = SCHOOLS.scoggins.id) {
+async function openSheet(user: UserIdentity, activeSchoolId: string = SCHOOLS.scoggins.id, Host: () => JSX.Element = AccountAvatarButton) {
   state.user = user
   state.activeSchoolId = activeSchoolId
   window.history.replaceState(null, '', '/finance/payments')
   const root = createRootRoute({
     component: () => (
       <>
-        <AccountAvatarButton />
+        <Host />
         <Outlet />
       </>
     ),
@@ -143,11 +145,6 @@ describe('AccountSheet: the rows', () => {
     expect(within(sheet).queryByRole('button', { name: /^School/ })).not.toBeInTheDocument()
   })
 
-  it('Contrast stays hidden while the theme has no contrast setting', async () => {
-    const sheet = await openSheet(PERSONAS.teacher)
-    expect(within(sheet).queryByRole('button', { name: /^Contrast/ })).not.toBeInTheDocument()
-  })
-
   it('with several schools the School row opens the list, switches and closes', async () => {
     const sheet = await openSheet(PERSONAS.principalOfTwo)
     fireEvent.click(await within(sheet).findByRole('button', { name: /^School/ }))
@@ -160,6 +157,69 @@ describe('AccountSheet: the rows', () => {
     await i18n.changeLanguage('ne')
     const sheet = await openSheet(PERSONAS.teacher)
     expect(within(sheet).getByRole('heading', { level: 2, name: 'तपाईंको खाता' })).toBeInTheDocument()
+  })
+})
+
+/** The iPad's dock: centred by a transform, which would trap a fixed scrim inside its own box. */
+function IpadDock() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div data-testid="dock" style={{ transform: 'translateX(-50%)' }}>
+      <button type="button" aria-haspopup="dialog" aria-label="Your account, Prem" onClick={() => setOpen(true)} />
+      <AccountSheet open={open} onClose={() => setOpen(false)} placement="ipad" label="Your account, Prem" />
+    </div>
+  )
+}
+
+describe('AccountSheet: the iPad panel', () => {
+  it('draws its panel and scrim on the body, outside the dock, so the whole page dims', async () => {
+    const panel = await openSheet({ ...PERSONAS.principal, displayName: 'Prem' }, SCHOOLS.scoggins.id, IpadDock)
+    const dock = screen.getByTestId('dock')
+    const scrim = document.querySelector('[data-account-scrim]')!
+    expect(scrim.parentElement).toBe(document.body)
+    expect(dock.contains(panel)).toBe(false)
+    expect(dock.contains(scrim)).toBe(false)
+  })
+})
+
+function SidebarAccount() {
+  return <AccountMenu label="Your account, Prem">Prem</AccountMenu>
+}
+
+describe('AccountMenu: the desktop menu', () => {
+  it('opening it moves focus into the menu, so the keyboard carries on there', async () => {
+    const menu = await openSheet({ ...PERSONAS.principal, displayName: 'Prem' }, SCHOOLS.scoggins.id, SidebarAccount)
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true))
+  })
+})
+
+describe('AccountSheet: Contrast pop-up', () => {
+  it('Contrast sits under Appearance as the same pop-up with a check, saved on this device (FS-4)', async () => {
+    useThemeStore.getState().setContrast('system')
+    try {
+      const sheet = await openSheet(PERSONAS.teacher)
+      const appearance = within(sheet).getByRole('button', { name: /^Appearance/ })
+      const row = within(sheet).getByRole('button', { name: /^Contrast/ })
+      expect(appearance.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(row).toHaveAttribute('aria-haspopup', 'menu')
+      expect(row).toHaveTextContent('Automatic')
+      fireEvent.click(row)
+      const menu = within(sheet).getByRole('menu', { name: 'Contrast' })
+      expect(within(menu).getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual([
+        'AutomaticFollows this device',
+        'Standard',
+        'MoreStronger lines and solid bars',
+      ])
+      expect(within(menu).getByRole('menuitemradio', { name: /^Automatic/ })).toHaveAttribute('aria-checked', 'true')
+      expect(within(menu).getByText('Saved on this device.')).toBeInTheDocument()
+      fireEvent.click(within(menu).getByRole('menuitemradio', { name: /^More/ }))
+      expect(useThemeStore.getState().contrast).toBe('more')
+      expect(document.documentElement.dataset.theme).toMatch(/-more-contrast$/)
+      expect(JSON.parse(localStorage.getItem('edforge-theme')!).state.contrast).toBe('more')
+      expect(row).toHaveTextContent('More')
+    } finally {
+      useThemeStore.getState().setContrast('standard')
+    }
   })
 })
 

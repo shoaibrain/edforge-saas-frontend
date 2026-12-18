@@ -17,6 +17,13 @@
  * handler that changes between renders is swapped in place without telling
  * the listeners: only what the dock draws (label, icon, enabled) notifies.
  *
+ * Separately, a screen publishes the actions its top bar carries (FS-7; kit
+ * `phoneBar()` `.pact`, `ipadHead()` `.ih-act`): on a phone they sit at the
+ * bar's end, before you; on a tablet in the hand the head shows them once the
+ * title is under it (or at rest, when the page leaves them out of its own
+ * head); a desktop bar carries none, they live in the page head. Every device
+ * publishes, so this is its own stack beside the phone chrome.
+ *
  * State lives on `globalThis`, so the shell and every remote see one stack
  * even if a remote ever bundles its own copy of this module.
  */
@@ -70,12 +77,45 @@ export interface PhoneChromeHandle {
   release: () => void
 }
 
+/** One action in the top bar. */
+export interface BarAction extends PhoneChromeAction {
+  /** The phone bar's short word ("Admit"), where `label` ("Admit a student") is too long; `label` stays its name. */
+  short?: string
+  /**
+   * `filled`: the screen's one filled button (P-2; a second is drawn plain).
+   * `plain`: tint words. `circle`: a 36px glass circle with the icon, named by `label`.
+   * @default 'plain'
+   */
+  kind?: 'filled' | 'plain' | 'circle'
+}
+
+export interface PageActions {
+  /** At most two, in reading order: the filled one last. */
+  actions: BarAction[]
+  /**
+   * A tablet in the hand: the head carries the actions at rest, and the page
+   * leaves them out of its own head (kit `ipadAction`). Otherwise the head
+   * shows them, inert until then, once the title is under it (kit `action`).
+   */
+  ipadAtRest?: boolean
+}
+
+export interface PageActionsHandle {
+  update: (next: PageActions) => void
+  release: () => void
+}
+
 interface Entry {
   value: PhoneChrome
 }
 
+interface ActionsEntry {
+  value: PageActions
+}
+
 interface Store {
   stack: Entry[]
+  actions?: ActionsEntry[]
   slot: HTMLElement | null
   listeners: Set<() => void>
 }
@@ -100,6 +140,18 @@ function sameAction(a: PhoneChromeAction | undefined, b: PhoneChromeAction | und
 function sameTask(a: PhoneChromeTask | undefined, b: PhoneChromeTask | undefined): boolean {
   if (!a || !b) return a === b
   return a.title === b.title && !a.onCancel === !b.onCancel && sameAction(a.done, b.done)
+}
+
+function sameBarAction(a: BarAction, b: BarAction): boolean {
+  return sameAction(a, b) && a.short === b.short && (a.kind ?? 'plain') === (b.kind ?? 'plain')
+}
+
+function sameActions(a: PageActions, b: PageActions): boolean {
+  return (
+    (a.ipadAtRest ?? false) === (b.ipadAtRest ?? false) &&
+    a.actions.length === b.actions.length &&
+    a.actions.every((action, i) => sameBarAction(action, b.actions[i]))
+  )
 }
 
 function same(a: PhoneChrome, b: PhoneChrome): boolean {
@@ -159,4 +211,37 @@ export function setPhoneChromeSlot(slot: HTMLElement | null): void {
 
 export function getPhoneChromeSlot(): HTMLElement | null {
   return store().slot
+}
+
+function actionsStack(): ActionsEntry[] {
+  const s = store()
+  s.actions ??= []
+  return s.actions
+}
+
+/** While a screen shows, publish the actions its top bar carries; the last published wins. */
+export function publishPageActions(value: PageActions): PageActionsHandle {
+  const entry: ActionsEntry = { value }
+  actionsStack().push(entry)
+  notify()
+  return {
+    update: (next) => {
+      const quiet = sameActions(entry.value, next)
+      entry.value = next
+      if (!quiet) notify()
+    },
+    release: () => {
+      const stack = actionsStack()
+      const index = stack.indexOf(entry)
+      if (index === -1) return
+      stack.splice(index, 1)
+      notify()
+    },
+  }
+}
+
+/** The actions the screen on show published for its top bar, or null. */
+export function getPageActions(): PageActions | null {
+  const stack = actionsStack()
+  return stack.length > 0 ? stack[stack.length - 1].value : null
 }

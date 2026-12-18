@@ -9,19 +9,23 @@
  *   the 36px avatar, DK-10), then the large title (Anek 30 / 36) and, with
  *   several schools, the school's name to switch. No search: search lives in
  *   the dock (DK-13). A pushed screen's page draws its own bar
- *   (MobilePageFrame), "‹ Previous screen" from the first frame.
+ *   (MobilePageFrame), "‹ Previous screen" from the first frame. The
+ *   screen's own actions (`usePageActions`: Admit, Select) sit at the bar's
+ *   end, before you (kit `.pact`).
  * - Phone on its side: one 44px bar with the tabs inline (§6.8).
  * - Tablet in the hand (iPad): the head takes no room at rest; once the title
  *   is under it, it carries the title (and the school's name with several
- *   schools) in its middle.
+ *   schools) in its middle and the screen's actions on the right, inert
+ *   until then (kit `.ih-act`). A screen that leaves its actions to the head
+ *   (`ipadAtRest`, kit `ipadAction`) gets a head that holds them at rest.
  * - Desktop and a tablet with a pointer: the sidebar toggle (⌘\), the trail
  *   (or the title once scrolled, when there is no trail), then the search
- *   field (FS-17).
+ *   field (FS-17). It carries no page actions: those stay in the page head.
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react'
-import { Avatar, Sheet, TopBar as PhoneBar, Tooltip, cn, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BarActionButtons, Sheet, TopBar as PhoneBar, Tooltip, cn, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { setPhoneChromeSlot, type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -85,7 +89,7 @@ function useYouInBar(): boolean {
 }
 
 /** The heading the wide bars carry once it is under them: the page's first h1, read when it scrolls under. */
-export function usePageTitle(titled: boolean): string {
+function usePageTitle(titled: boolean): string {
   const pathname = usePathname()
   const [title, setTitle] = useState('')
   useLayoutEffect(() => {
@@ -281,7 +285,15 @@ function PhonePortraitBar({ chrome }: { chrome: PhoneChrome | null }) {
   const sections = useSections()
   const rootTitle = useRootTitle(chrome)
   const you = useYouInBar()
-  const trailing = you ? <YouButton /> : undefined
+  const published = usePublishedPageActions()
+  const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
+  const trailing =
+    actions || you ? (
+      <span className="flex items-center gap-2">
+        {actions}
+        {you && <YouButton />}
+      </span>
+    ) : undefined
   if (chrome?.chrome === 'pushed') return null
 
   if (rootTitle !== null) {
@@ -299,7 +311,7 @@ function PhonePortraitBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (moduleId === 'settings' && pathname !== '/settings') {
     return <PhoneBar title={sections?.section ?? ''} titled back={backToSettings(t('root.back'))} trailing={trailing} />
   }
-  if (!sections && !you) return null
+  if (!sections && !trailing) return null
   // A page that declares nothing draws its own bar; the shell names the section above it, as words, not a menu:
   // the dock carries the module's places (SH-4).
   return (
@@ -319,6 +331,7 @@ function PhoneLandscapeBar({ chrome, showTabs }: { chrome: PhoneChrome | null; s
   const sections = useSections()
   const rootTitle = useRootTitle(chrome)
   const onHome = pathname === '/home'
+  const published = usePublishedPageActions()
   const bar = 'flex h-[calc(44px+var(--safe-top))] flex-none items-center gap-1 bg-[var(--shell-page-bg)] pt-[var(--safe-top)] pl-[max(0.5rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))]'
   const tabs = showTabs ? <InlineTabs /> : <span className="flex-1" />
 
@@ -356,16 +369,27 @@ function PhoneLandscapeBar({ chrome, showTabs }: { chrome: PhoneChrome | null; s
       <div className={COMPACT_TITLE_BOX}>{title}</div>
       {tabs}
       {rootTitle !== null && <span ref={setPhoneChromeSlot} data-phone-bar-slot="trailing" className="flex flex-none items-center empty:hidden" />}
+      {published && <BarActionButtons actions={published.actions} variant="phone" />}
       <AccountAvatarButton />
     </header>
   )
 }
 
-/** iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle. */
+/**
+ * iPad: no room at rest; once the title is under it, the title (and the school, with several) in its middle and
+ * the screen's actions on the right. With `ipadAtRest` the head holds the actions from the first frame.
+ */
 function TabletHead() {
   const ref = useRef<HTMLElement>(null)
   useShellScrollPart('bar', ref)
   const titled = useShellScroll((s) => s.titled)
+  const published = usePublishedPageActions()
+  const atRest = !!published?.ipadAtRest
+  const live = titled || atRest
+  // The title stays centred, clear of the actions on its right: both sides give way by the actions' width (kit `fit()`).
+  const acts = useRef<HTMLSpanElement>(null)
+  const [actsWidth, setActsWidth] = useState(0)
+  useLayoutEffect(() => setActsWidth(acts.current?.offsetWidth ?? 0), [published])
   const look = useShellScroll((s) => s.barLook)
   const frost = useShellScroll((s) => s.barFrost)
   const title = usePageTitle(titled)
@@ -377,14 +401,16 @@ function TabletHead() {
       data-top-bar="ipad"
       data-titled={titled ? 'true' : 'false'}
       className={cn(
-        'ef-bar sticky top-0 z-30 -mb-10 flex h-14 flex-none items-center px-6',
-        !titled && 'pointer-events-none',
+        'ef-bar sticky top-0 z-30 flex h-14 flex-none items-center px-6',
+        !atRest && '-mb-10',
+        !live && 'pointer-events-none',
         look && `ef-look-${look}`,
         frost && 'ef-frost',
       )}
     >
       <span
         aria-hidden="true"
+        style={actsWidth ? { insetInline: `max(10rem, ${actsWidth + 36}px)` } : undefined}
         className={cn(
           'pointer-events-none absolute inset-x-40 flex flex-col items-center text-center',
           'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
@@ -394,6 +420,20 @@ function TabletHead() {
         <b className="max-w-full truncate text-base font-semibold leading-5 text-[rgb(var(--text-primary))]">{title}</b>
         {school && <i className="max-w-full truncate text-xs not-italic leading-4 text-[rgb(var(--text-secondary))]">{school}</i>}
       </span>
+      {published && (
+        <span
+          ref={acts}
+          data-head-actions={atRest ? 'rest' : 'titled'}
+          inert={!live}
+          className={cn(
+            'relative ms-auto flex',
+            'transition-[opacity,translate] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none',
+            live ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0 motion-reduce:translate-y-0',
+          )}
+        >
+          <BarActionButtons actions={published.actions} variant="ipad" />
+        </span>
+      )}
     </header>
   )
 }
@@ -409,6 +449,7 @@ function SearchField() {
       type="button"
       data-bar-search=""
       aria-label={t('search.label')}
+      aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K /"
       onClick={() => openSearch()}
       className={cn('ef-glass-clear-control ef-press flex h-9 w-70 flex-none items-center gap-2 rounded-full pe-2 ps-3 text-start text-sm text-[rgb(var(--text-secondary))]', FOCUS)}

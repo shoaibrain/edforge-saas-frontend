@@ -40,14 +40,14 @@ const CREDENTIAL_TYPE_COLORS: Record<string, string> = {
   permit: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]',
   clearance: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]',
   training: 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]',
-  other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  other: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
 const VERIFICATION_STATUS_COLORS: Record<string, string> = {
   pending: 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]',
   verified: 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]',
   rejected: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]',
-  expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+  expired: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
   revoked: 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]',
 }
 
@@ -132,7 +132,11 @@ const asList = (value: unknown): string[] =>
 // COMPONENT
 // ============================================================================
 
-export function CredentialsSection({ staffId }: { staffId: string }) {
+export function CredentialsSection({ staffId, canManage = false }: {
+  staffId: string
+  /** Add, edit and delete. Off: the records read only (edit:staff manages them: the Principal or a TenantAdmin). */
+  canManage?: boolean
+}) {
   const { t } = useTranslation('people')
   const { ask, sheet: confirmSheet } = useConfirm()
   const { data: credentials, isLoading } = useStaffCredentials(staffId)
@@ -180,13 +184,16 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
             {t('credentials.description')}
           </p>
         </div>
+        {canManage && (
         <button
+          type="button"
           onClick={handleAdd}
-          className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors text-sm font-medium"
+          className="flex items-center gap-2 px-3.5 py-2 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] rounded-lg hover:bg-[rgb(var(--tint-pressed))] transition-colors text-sm font-medium"
         >
           <Plus className="w-4 h-4" />
           {t('actions.addCredential')}
         </button>
+        )}
       </motion.div>
 
       {/* Content */}
@@ -204,13 +211,16 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
             <p className="text-sm text-[rgb(var(--text-tertiary))] max-w-sm mx-auto">
               {t('credentials.emptyDescription')}
             </p>
+            {canManage && (
             <button
+              type="button"
               onClick={handleAdd}
               className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-secondary-fg))] hover:text-[rgb(var(--text-primary))] transition-colors"
             >
               <Plus className="w-4 h-4" />
               {t('credentials.addFirst')}
             </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-4">
@@ -309,11 +319,14 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2">
+                  {canManage && (
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity flex-shrink-0 ml-2">
                     <button
                       onClick={() => handleEdit(credential)}
                       className="p-2 rounded-lg hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
                       title={t('credentials.edit')}
+                      aria-label={t('credentials.edit')}
+                      type="button"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
@@ -322,6 +335,8 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
                       onClick={() => handleDelete(credential.credentialId)}
                       className="p-2 rounded-lg hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
                       title={t('credentials.delete')}
+                      aria-label={t('credentials.delete')}
+                      type="button"
                       disabled={deletingId === credential.credentialId}
                     >
                       {deletingId === credential.credentialId ? (
@@ -332,6 +347,7 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
                     </button>
                     )}
                   </div>
+                  )}
                 </div>
               </motion.div>
               )
