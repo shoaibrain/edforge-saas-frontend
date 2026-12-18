@@ -128,6 +128,20 @@ export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
   }
 }
 
+/** The Payments table's address (F-4b): the kit's search, preset, filters and sort, and the open row. */
+export interface PaymentsTableSearch {
+  q?: string
+  view?: string
+  method?: string
+  by?: string
+  sort?: string
+  sel?: string
+}
+
+export function validatePaymentsTableSearch(raw: Raw): PaymentsTableSearch {
+  return { q: typed(raw.q), view: str(raw.view), method: str(raw.method), by: str(raw.by), sort: str(raw.sort), sel: str(raw.sel) }
+}
+
 /**
  * Patch the list URL: any change to what is listed goes back to page 1, while
  * opening a row or turning a page keeps the page.

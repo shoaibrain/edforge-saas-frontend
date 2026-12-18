@@ -16,7 +16,7 @@ import { createRemoteRouter } from '@edforge/config/remote-router'
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
-import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
+import { validateInvoicesSearch, validatePaymentsTableSearch } from './lib/finance/search'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
@@ -120,7 +120,7 @@ const paymentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments',
     component: PaymentsPage,
-    validateSearch: validatePaymentsSearch,
+    validateSearch: validatePaymentsTableSearch,
 })
 
 // Record Payment

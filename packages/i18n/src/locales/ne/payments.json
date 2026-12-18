@@ -4668,5 +4668,112 @@
       "chequeNotCleared": "चेक साटिएको छैन",
       "bounced": "चेक फिर्ता आयो"
     }
+  },
+  "paymentsTable": {
+    "title": "भुक्तानी",
+    "label": "भुक्तानी",
+    "noun": "भुक्तानी",
+    "sub_one": "आज · {{count}} भुक्तानी, {{amount}}",
+    "sub_other": "आज · {{count}} भुक्तानी, {{amount}}",
+    "subQuiet": "आज · {{day}}",
+    "daySheet": "दैनिक पाना",
+    "takePayment": "भुक्तानी लिनुहोस्",
+    "search": "नाम वा रसिद",
+    "views": {
+      "mine": "आज, मेरो",
+      "today": "आज, सबैको",
+      "todayLeader": "आज",
+      "reversed": "फिर्ता र रद्द"
+    },
+    "filters": {
+      "method": "माध्यम",
+      "methodAll": "सबै",
+      "takenBy": "लिने",
+      "takenByAll": "जो कोही"
+    },
+    "columns": {
+      "student": "विद्यार्थी",
+      "receipt": "रसिद",
+      "method": "माध्यम",
+      "amount": "रकम",
+      "happened": "के भयो",
+      "takenBy": "लिने",
+      "action": "कार्य"
+    },
+    "print": "प्रिन्ट",
+    "printAria": "{{receipt}} फेरि प्रिन्ट",
+    "noReceipt": "रसिद नम्बर छैन",
+    "count": {
+      "payments_one": "{{count}} भुक्तानी, {{amount}}",
+      "payments_other": "{{count}} भुक्तानी, {{amount}}",
+      "byYou": "{{line}}, सबै तपाईंले लिएको",
+      "byOne": "{{line}}, सबै {{name}}ले लिएको",
+      "reversed_one": "यो महिना {{count}}, जम्मा {{amount}}",
+      "reversed_other": "यो महिना {{count}}, जम्मा {{amount}}",
+      "showAll": "सबै देखाउनुहोस्"
+    },
+    "happened": {
+      "refund": "फिर्ता",
+      "partRefund": "आंशिक फिर्ता",
+      "void": "रद्द",
+      "received": "प्राप्त"
+    },
+    "facts": {
+      "month": "यो महिना <b>{{amount}}</b>",
+      "drawer": "आज दराजमा {{amount}} नगद",
+      "other": "{{methods}}बाट {{amount}}"
+    },
+    "quick": {
+      "received": "प्राप्त · {{time}} · {{method}}",
+      "from": "{{name}}बाट",
+      "paid": "तिरेको",
+      "owes": "परिवारको बाँकी",
+      "owesNothing": "केही छैन",
+      "receivedBy": "प्राप्तकर्ता",
+      "you": "तपाईं",
+      "printAgain": "फेरि प्रिन्ट",
+      "share": "सेयर",
+      "shared": "रसिदको लिंक कपी भयो",
+      "refund": "फिर्ता",
+      "void": "रसिद रद्द",
+      "open": "रसिद खोल्नुहोस्",
+      "when": "{{what}} · {{day}}",
+      "receipt": "रसिद",
+      "takenBy": "लिने",
+      "moneyBack": "फिर्ता रकम",
+      "backBy": "{{method}} बाट अभिभावकलाई",
+      "backBySameDay": "सोही दिन {{method}} बाट अभिभावकलाई",
+      "drawerUntouched": "दराजबाट केही गएन",
+      "nothingBack": "केही फिर्ता गरिएन",
+      "openStatement": "विवरण खोल्नुहोस्",
+      "invoices_one": "{{count}} बिल",
+      "invoices_other": "{{count}} बिल",
+      "receiptNo": "रसिद {{receipt}}"
+    },
+    "empty": {
+      "title": "काउन्टर खुला छ",
+      "body": "आज अहिलेसम्म भुक्तानी छैन।",
+      "due_one": "आज अहिलेसम्म भुक्तानी छैन। आज एउटा बिल तिर्नुपर्ने छ।",
+      "due_other": "आज अहिलेसम्म भुक्तानी छैन। आज {{count}} बिल तिर्नुपर्ने छन्।",
+      "find": "विद्यार्थी खोज्नुहोस्",
+      "expected": "आज अपेक्षित",
+      "dueToday": "{{invoice}} आज तिर्नुपर्ने",
+      "take": "{{amount}} लिनुहोस्"
+    },
+    "error": {
+      "title": "भुक्तानी लोड भएनन्",
+      "body": "जडान जाँच गरी फेरि प्रयास गर्नुहोस्।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
+    },
+    "sheet": {
+      "receipt": "रसिद",
+      "time": "समय",
+      "student": "विद्यार्थी",
+      "class": "कक्षा",
+      "method": "माध्यम",
+      "amount": "रकम",
+      "takenBy": "लिने",
+      "state": "अवस्था"
+    }
   }
 }

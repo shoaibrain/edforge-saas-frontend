@@ -4668,5 +4668,112 @@
       "chequeNotCleared": "Cheque not cleared",
       "bounced": "Cheque bounced"
     }
+  },
+  "paymentsTable": {
+    "title": "Payments",
+    "label": "Payments",
+    "noun": "payments",
+    "sub_one": "Today · {{count}} payment, {{amount}}",
+    "sub_other": "Today · {{count}} payments, {{amount}}",
+    "subQuiet": "Today · {{day}}",
+    "daySheet": "Day sheet",
+    "takePayment": "Take payment",
+    "search": "Name or receipt",
+    "views": {
+      "mine": "Today, mine",
+      "today": "Today, everyone",
+      "todayLeader": "Today",
+      "reversed": "Refunds and voids"
+    },
+    "filters": {
+      "method": "Paid by",
+      "methodAll": "All",
+      "takenBy": "Taken by",
+      "takenByAll": "Anyone"
+    },
+    "columns": {
+      "student": "Student",
+      "receipt": "Receipt",
+      "method": "Paid by",
+      "amount": "Amount",
+      "happened": "What happened",
+      "takenBy": "Taken by",
+      "action": "Action"
+    },
+    "print": "Print",
+    "printAria": "Print again {{receipt}}",
+    "noReceipt": "No receipt number",
+    "count": {
+      "payments_one": "{{count}} payment, {{amount}}",
+      "payments_other": "{{count}} payments, {{amount}}",
+      "byYou": "{{line}}, all taken by you",
+      "byOne": "{{line}}, all taken by {{name}}",
+      "reversed_one": "{{count}} this month, {{amount}} in all",
+      "reversed_other": "{{count}} this month, {{amount}} in all",
+      "showAll": "Show all"
+    },
+    "happened": {
+      "refund": "Refunded",
+      "partRefund": "Part refunded",
+      "void": "Voided",
+      "received": "Received"
+    },
+    "facts": {
+      "month": "<b>{{amount}}</b> this month",
+      "drawer": "{{amount}} cash in the drawer today",
+      "other": "{{amount}} by {{methods}}"
+    },
+    "quick": {
+      "received": "Received · {{time}} · {{method}}",
+      "from": "from {{name}}",
+      "paid": "Paid",
+      "owes": "Family owes now",
+      "owesNothing": "Nothing",
+      "receivedBy": "Received by",
+      "you": "You",
+      "printAgain": "Print again",
+      "share": "Share",
+      "shared": "Receipt link copied",
+      "refund": "Refund",
+      "void": "Void receipt",
+      "open": "Open the receipt",
+      "when": "{{what}} · {{day}}",
+      "receipt": "Receipt",
+      "takenBy": "Taken by",
+      "moneyBack": "Money back",
+      "backBy": "To the guardian by {{method}}",
+      "backBySameDay": "To the guardian by {{method}}, same day",
+      "drawerUntouched": "Nothing left the drawer",
+      "nothingBack": "Nothing was paid back",
+      "openStatement": "Open statement",
+      "invoices_one": "{{count}} bill",
+      "invoices_other": "{{count}} bills",
+      "receiptNo": "Receipt {{receipt}}"
+    },
+    "empty": {
+      "title": "The counter is open",
+      "body": "No payments yet today.",
+      "due_one": "No payments yet today. One bill is due today.",
+      "due_other": "No payments yet today. {{count}} bills are due today.",
+      "find": "Find a student",
+      "expected": "Expected today",
+      "dueToday": "{{invoice}} due today",
+      "take": "Take {{amount}}"
+    },
+    "error": {
+      "title": "Payments didn’t load",
+      "body": "Check the connection, then try again.",
+      "retry": "Try again"
+    },
+    "sheet": {
+      "receipt": "Receipt",
+      "time": "Time",
+      "student": "Student",
+      "class": "Class",
+      "method": "Paid by",
+      "amount": "Amount",
+      "takenBy": "Taken by",
+      "state": "State"
+    }
   }
 }

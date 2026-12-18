@@ -13,7 +13,6 @@ import { StatusBadge, cn, type FieldSpec, type ListSpec } from '@edforge/ui'
 import type { Payment } from '@edforge/types'
 import { completedRefunds, isVoided, paymentMethodLabel, paymentMoment } from '../../../lib/finance'
 import { METHOD_CHIP, statusPillClass } from '../../shared/finance-status'
-import { isPartRefunded } from './payment-view'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -35,9 +34,6 @@ export function timeOf(iso: string, timeZone: string | undefined): string {
   if (!iso || Number.isNaN(at.getTime())) return '—'
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(at)
 }
-
-/** The sort keys the list offers, as in `PaymentsSearch.sort`; the column they order shows the arrow. */
-export const PAYMENT_SORT_COLUMN: Record<'newest' | 'largest', string> = { newest: 'receipt', largest: 'amount' }
 
 export function paymentsListSpec(c: PaymentsSpecContext): ListSpec<Payment> {
   const k = (key: string, o?: Record<string, unknown>) => c.t(`paymentsMonth.${key}`, o)
@@ -145,9 +141,4 @@ export function paymentsListSpec(c: PaymentsSpecContext): ListSpec<Payment> {
 /** The fields a table shows: the card-only ones (the phone's line and amount) never become columns. */
 export function paymentColumns(spec: ListSpec<Payment>, quickLook: boolean): FieldSpec<Payment>[] {
   return spec.fields.filter((f) => f.column && (quickLook ? f.priority === 1 : f.priority <= 2))
-}
-
-/** A payment's flags in the phone's words: part refunded, maybe recorded twice. */
-export function paymentFlagWords(p: Payment, twins: ReadonlyMap<string, string>, k: Translate): string[] {
-  return [isPartRefunded(p) ? k('refunded') : '', twins.has(p.id) ? k('twice') : ''].filter(Boolean)
 }
