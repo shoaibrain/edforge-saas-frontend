@@ -10,7 +10,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Download, Plus, UserPlus } from 'lucide-react'
+import { Plus, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolSettings } from '@edforge/date-utils'
@@ -24,12 +24,10 @@ import {
   PageActions,
   PageHero,
   TableBeside,
-  createBackendPending,
   cn,
   focusRing,
   listQueryKey,
   useIsPhone,
-  useIsPhonePortrait,
   useListSelection,
   usePageActions,
   useTableUrlState,
@@ -68,7 +66,6 @@ import { GiveLoginDialog } from '../components/staff'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { usePush } from './phone/push'
 
-const { backendPending } = createBackendPending<'POST /staff/import'>()
 
 const mailto = (emails: readonly string[]) => (emails.length === 1 ? `mailto:${emails[0]}` : `mailto:?bcc=${emails.join(',')}`)
 
@@ -80,7 +77,6 @@ export default function StaffPage() {
   const push = usePush()
   const qc = useQueryClient()
   const phone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const raw = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
   const admin = useIsTenantAdmin()
@@ -175,7 +171,6 @@ export default function StaffPage() {
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
   }
   const addStaff = () => void navigate({ to: '/staff/new' })
-  const importStaff = () => backendPending(t('staffDir.import'), ['POST /staff/import'], { everyClick: true, description: { title: t('staffDir.importPending') } })
 
   usePageActions(!phone && canAddStaff && leader ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : null)
 
@@ -194,10 +189,6 @@ export default function StaffPage() {
             <Button onClick={addStaff}>
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               {t('staffList.add')}
-            </Button>
-            <Button variant="ghost" onClick={importStaff}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {t('staffDir.empty.import')}
             </Button>
           </div>
         )}
@@ -275,8 +266,7 @@ export default function StaffPage() {
     return (
       <MobilePageFrame
         title={t('staffList.title')}
-        chrome={portrait ? 'root' : 'pushed'}
-        subtitle={portrait ? undefined : people}
+        chrome="root"
         back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
         barActions={canAddStaff ? [{ label: t('staffList.add'), short: t('staffList.phone.add'), kind: 'filled', icon: UserPlus, onPress: addStaff }] : undefined}
         trailing={
@@ -290,7 +280,7 @@ export default function StaffPage() {
         onRetry={refetch}
         errorTitle={t('staffList.error')}
       >
-        {portrait && people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
+        {people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
         {top}
         {table}
         {giveDialog}
@@ -315,17 +305,7 @@ export default function StaffPage() {
         description={people}
         menu={
           canAddStaff && (
-            <PageActions
-              secondary={[
-                {
-                  label: t('staffDir.import'),
-                  icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                  onSelect: importStaff,
-                  node: <TileButton icon={<Download />} onClick={importStaff}>{t('staffDir.import')}</TileButton>,
-                },
-              ]}
-              primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>}
-            />
+            <PageActions primary={<TileButton solid icon={<UserPlus />} onClick={addStaff}>{t('staffList.add')}</TileButton>} />
           )
         }
       />

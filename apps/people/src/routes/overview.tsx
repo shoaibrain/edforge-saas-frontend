@@ -2,8 +2,7 @@
  * People overview (/people, P5, the approved `overview/people-overview`):
  * the sentence lead and its As of line, the staff room as faces seated by
  * department beside Away today and Waiting on you. On a phone it sits in the
- * root frame, one column; on its side, with no dock, the People places follow
- * as rows. Every figure comes from the roster People › Staff reads.
+ * root frame, one column. Every figure comes from the roster People › Staff reads.
  *
  * The approved phone and iPad pages add Hostel and buses tiles; People has no
  * Residence or Transport pages yet, so the tiles wait for them.
@@ -12,10 +11,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { UserPlus, Users } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, FreshLine, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, cn, focusRing, useIsPhone, useIsPhonePortrait, usePageActions } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, FreshLine, InlineAlert, MobilePageFrame, PageHero, cn, focusRing, useIsPhone, usePageActions } from '@edforge/ui'
 import { AwayToday, OverviewLead, StaffRoomWall, WaitingOnYou } from '../components/overview/StaffRoom'
 import { usePeopleOverview, type PeopleOverview } from '../components/overview/usePeopleOverview'
-import { usePush } from './phone/push'
 
 function OverviewBody({ data }: { data: PeopleOverview }) {
   const { t } = useTranslation('people')
@@ -65,9 +63,7 @@ function OverviewBody({ data }: { data: PeopleOverview }) {
 export function Overview() {
   const { t } = useTranslation('people')
   const navigate = useNavigate()
-  const push = usePush()
   const isPhone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const data = usePeopleOverview()
   const { format } = useSchoolDate()
 
@@ -84,14 +80,6 @@ export function Overview() {
         barActions={data.canAddStaff ? [{ label: t('staffList.add'), short: t('peopleOverview.phone.add'), icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : undefined}
         state={data.error ? 'error' : 'ready'} onRetry={data.refetch} errorTitle={t('peopleOverview.error')}>
         <OverviewBody data={data} />
-        {/* On its side a phone has no dock: the People places as rows. */}
-        {!portrait && data.rows.length > 0 && (
-          <GroupedList aria-label={t('peopleOverview.phone.sections')} className="mt-4">
-            <ListRow title={t('staffList.title')} {...push({ to: '/staff', search: {} })} />
-            {data.isLead && <ListRow title={t('leaveBoard.title')} {...push({ to: '/leave', search: {} })} />}
-            {data.attendanceOn && <ListRow title={t('peopleOverview.phone.staffAttendance')} {...push({ to: '/attendance', search: {} })} />}
-          </GroupedList>
-        )}
       </MobilePageFrame>
     )
   }
