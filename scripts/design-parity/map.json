@@ -1615,7 +1615,8 @@
       "route": "/finance/payments/00000007-0000-4000-8000-000000000002/receipt"
     },
     "finance-accounts-accounts": {
-      "status": "not built yet",
+      "status": "mapped",
+      "persona": "accountant",
       "design": "screens/finance/accounts/accounts.html",
       "devices": [
         "phone",

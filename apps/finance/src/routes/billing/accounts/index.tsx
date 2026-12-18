@@ -149,11 +149,19 @@ export default function StudentAccountsPage() {
     go({ focus: undefined })
   }, [search.focus, go])
 
+  // The summary counts no 30+ days late accounts (its `late` is every late account): the chip counts the
+  // 30+ list once it is read to the end, and keeps that count while another preset is on.
+  const [late30, setLate30] = useState<number | null>(null)
+  const late30Read = preset === 'late30' && !searching && !grade && !list.isLoading && !list.error && !list.hasMore ? rows.length : null
+  useEffect(() => {
+    if (late30Read !== null) setLate30(late30Read)
+  }, [late30Read])
+
   // Counts add up only for the whole list: with a search or a class on, the presets go without them (DT-1).
   const counts =
     counted && !searching && !grade
       ? persona === 'accountant'
-        ? { ...(contract ? { plan: counted.accounts?.onAgreement } : {}), owes: owing, everyone }
+        ? { ...(late30 !== null ? { '': late30 } : {}), ...(contract ? { plan: counted.accounts?.onAgreement } : {}), owes: owing, everyone }
         : { ...(counted.accounts ? { '': counted.accounts.over60 } : {}), owes: owing, everyone }
       : undefined
   const presetTotal = searching || grade ? undefined : (counts as Record<string, number | null | undefined> | undefined)?.[url.preset ?? '']

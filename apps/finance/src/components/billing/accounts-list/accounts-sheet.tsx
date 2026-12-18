@@ -124,6 +124,8 @@ export function accountsSheet(c: AccountsSheetContext): TableSheet<AccountRow> {
         </span>
       ),
     },
+    // Design gap: the approved screen says "Name or guardian", but the accounts search (edforge finance-search
+    // matchStudents) matches a student's name or number only, so the field says what it finds.
     search: { placeholder: t('accountsTable.search'), maxLength: 100 },
     presets,
     filters: [{ key: 'grade', label: t('accountsTable.class'), all: t('accountsTable.all'), choices: c.grades.map((g) => ({ value: g, label: c.gradeLabel(g) })) }],

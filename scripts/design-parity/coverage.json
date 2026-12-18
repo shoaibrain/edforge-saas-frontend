@@ -5582,7 +5582,7 @@
       "title": "Student accounts",
       "task": "F-4c",
       "route": "/finance/accounts",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {

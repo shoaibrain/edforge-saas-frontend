@@ -49,6 +49,7 @@ const h = vi.hoisted(() => ({
   search: {} as Record<string, unknown>,
   lead: false,
   contract: true,
+  more: false,
   listArgs: [] as unknown[][],
   summary: null as unknown,
   notes: vi.fn(),
@@ -66,7 +67,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAccountsInfinite: (...args: unknown[]) => {
     h.listArgs.push(args)
     const filters = args[1] as { familyId?: string }
-    return { items: filters?.familyId ? [] : ACCOUNTS, isLoading: false, error: null, hasMore: false, loadMore: vi.fn(), isFetchingNextPage: false, refetch: vi.fn() }
+    return { items: filters?.familyId ? [] : ACCOUNTS, isLoading: false, error: null, hasMore: h.more, loadMore: vi.fn(), isFetchingNextPage: false, refetch: vi.fn() }
   },
   useStudentAccountSummary: () => ({ data: h.summary }),
   useStudentFamily: (_s: string, id: string) => ({ data: { family: { id: 'f', name: 'Sharma' }, siblings: [{ studentId: id }, { studentId: 'aditi', studentName: 'Aditi Sharma', gradeLevel: '2' }] } }),
@@ -93,6 +94,7 @@ beforeEach(() => {
   h.search = {}
   h.lead = false
   h.contract = true
+  h.more = false
   h.listArgs = []
   h.summary = SUMMARY
   setDesktop()
@@ -112,8 +114,15 @@ describe('Student accounts, the accountant', () => {
     render(<Page />)
     expect(listRead()).toEqual({ enrollment: 'active', include: 'payerContact', late: true, minDaysLate: 31, sort: 'daysLate' })
     expect(heads()).toEqual(['accountsTable.col.student', 'accountsTable.col.guardian', 'accountsTable.col.owes', 'accountsTable.col.late', 'accountsTable.col.lastContact'])
-    expect(presets().map((b) => b.textContent)).toEqual(['accountsTable.presets.late30', 'accountsTable.presets.promised', 'accountsTable.presets.plan12', 'accountsTable.presets.owes214', 'accountsTable.presets.everyone272'])
+    // The summary has no 30+ count: the chip counts the 30+ list, read to its end.
+    expect(presets().map((b) => b.textContent)).toEqual(['accountsTable.presets.late303', 'accountsTable.presets.promised', 'accountsTable.presets.plan12', 'accountsTable.presets.owes214', 'accountsTable.presets.everyone272'])
     expect(presets()[0]).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('gives 30+ days late no count while more of its pages are unread', () => {
+    h.more = true
+    render(<Page />)
+    expect(presets()[0]!.textContent).toBe('accountsTable.presets.late30')
   })
 
   it("the guardian's number is the call button, and there is no other row action", () => {
