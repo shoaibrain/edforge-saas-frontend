@@ -66,6 +66,8 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   TENANT_CURRENCY_UNKNOWN: 'financeErrors.tenantCurrencyUnknown',
   TENANT_CURRENCY_MISMATCH: 'financeErrors.tenantCurrencyMismatch',
   PAYMENT_CURRENCY_MISMATCH: 'financeErrors.paymentCurrencyMismatch',
+  CHEQUE_ALREADY_SETTLED: 'financeErrors.chequeAlreadySettled',
+  PAYMENT_NOT_A_CHEQUE: 'financeErrors.paymentNotACheque',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */
@@ -109,4 +111,20 @@ export function cancelRefusal(err: unknown, t: (key: string) => string): string 
   if (status === 404) return t('financeErrors.cancelRefused.gone')
   if (status === 409) return t('financeErrors.cancelRefused.changed')
   return t('financeErrors.cancelRefused.failed')
+}
+
+/**
+ * Why a cheque could not be marked cleared or bounced (#1505), in plain words.
+ * FEATURE_DISABLED and a not-completed payment mean something only here.
+ */
+export function chequeClearanceRefusal(err: unknown, t: (key: string) => string): string {
+  const known = financeErrorMessage(err, t)
+  if (known) return known
+  const { status, code } = readApiError(err)
+  if (code === 'FEATURE_DISABLED') return t('financeErrors.chequeClearance.off')
+  if (code === 'PAYMENT_VOID_NOT_COMPLETED') return t('financeErrors.chequeClearance.notCompleted')
+  if (status === 403) return t('financeErrors.chequeClearance.notAllowed')
+  if (status === 404) return t('financeErrors.chequeClearance.gone')
+  if (status === 409) return t('financeErrors.chequeClearance.changed')
+  return t('financeErrors.chequeClearance.failed')
 }
