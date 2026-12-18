@@ -128,25 +128,13 @@
     "afternoon": "शुभ दिउँसो",
     "evening": "शुभ सन्ध्या"
   },
-  "recentlyVisited": "भर्खरै भ्रमण गरिएको",
-  "upcomingEvents": "आगामी कार्यक्रमहरू",
-  "noUpcomingEvents": "कुनै आगामी कार्यक्रम छैन",
-  "enjoyFreeTime": "आफ्नो खाली समयको आनन्द लिनुहोस्!",
   "quickActions": "द्रुत कार्यहरू",
   "today": "आज",
   "tomorrow": "भोलि",
   "yesterday": "हिजो",
-  "widgets": {
-    "customize": "ड्यासबोर्ड अनुकूलन गर्नुहोस्",
-    "showWidget": "देखाउनुहोस्",
-    "hideWidget": "लुकाउनुहोस्"
-  },
   "events": {
     "calendars": "पात्रोहरू",
-    "includeEvents": "कार्यक्रम समावेश गर्नुहोस्",
     "days": "{{count}} दिन",
-    "allDayEvents": "दिनभरका कार्यक्रमहरू",
-    "hideFromHome": "गृहपृष्ठबाट लुकाउनुहोस्",
     "back": "पछाडि",
     "join": "सामेल हुनुहोस्"
   },
@@ -168,41 +156,17 @@
     "attendanceUnavailable": "आजको हाजिरी लोड गर्न सकिएन।",
     "unavailable": "उपलब्ध छैन",
     "teacher": {
-      "toTake": "हाजिरी लिन बाँकी",
-      "partial": "{{total}} मध्ये {{recorded}} को हाजिरी भयो",
-      "students_one": "{{n}} विद्यार्थी",
-      "students_other": "{{n}} विद्यार्थी",
       "takeAttendance": "हाजिरी लिनुहोस्",
       "allMarked": "तपाईंका सबै कक्षाको हाजिरी भयो",
       "allMarkedSub": "आजको हाजिरी पूरा भयो।",
-      "today": "आजको हाजिरी",
       "noClasses": "अहिलेसम्म कुनै कक्षाकोठा छैन",
-      "noClassesSub": "प्रधानाध्यापकले कक्षाकोठा तोकेपछि यहाँ देखिन्छ।",
-      "yourClasses": "तपाईंका कक्षाकोठाहरू",
-      "classes_one": "{{n}} कक्षा",
-      "classes_other": "{{n}} कक्षा",
-      "marked": "हाजिरी भयो",
-      "notMarked": "हाजिरी बाँकी"
-    },
-    "school": {
-      "attendanceTitle": "आजको हाजिरी",
-      "owedNow": "बाँकी",
-      "urgent": "जरुरी"
+      "noClassesSub": "प्रधानाध्यापकले कक्षाकोठा तोकेपछि यहाँ देखिन्छ।"
     },
     "accountant": {
-      "search": "नाम वा नम्बरले विद्यार्थी खोज्नुहोस्",
-      "results": "विद्यार्थीहरू",
-      "noMatch": "“{{query}}” सँग मिल्ने विद्यार्थी छैन",
-      "searchFailed": "खोज्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
-      "paidUp": "चुक्ता",
-      "grade": "कक्षा {{grade}}",
       "collectedToday": "आजको संकलन",
       "payments_one": "{{n}} भुक्तानी",
       "payments_other": "{{n}} भुक्तानी",
-      "noPaymentsYet": "आज अहिलेसम्म भुक्तानी छैन",
-      "justNow": "भर्खरै",
-      "toFollowUp": "पछ्याउनुपर्ने",
-      "late": "ढिलो"
+      "justNow": "भर्खरै"
     },
     "deck": {
       "label": "आज एक नजरमा",
@@ -359,35 +323,6 @@
   },
   "homeV2": {
     "selectSchoolTeacher": "तपाईंको ड्यासबोर्ड हेर्न साइडबारबाट विद्यालय छान्नुहोस्।",
-    "refresh": "रिफ्रेस",
-    "kpi": {
-      "aboveTarget": "+{{diff}}% लक्ष्यभन्दा माथि",
-      "belowThreshold": "सीमाभन्दा तल",
-      "critical": "गम्भीर",
-      "owedUnknown": {
-        "mismatch": "अङ्क मिलेनन्। वित्त खोल्नुहोस्।",
-        "truncated": "आंशिक जोड। वित्त खोल्नुहोस्।",
-        "incomplete": "सबै अङ्क आएनन्। वित्त खोल्नुहोस्।"
-      }
-    },
-    "alerts": {
-      "overdueTitle": "ढिलो बिल — {{amount}} उठ्न बाँकी",
-      "overdueDescription": "सङ्कलन दर {{rate}}% छ। ढिलो रकम पछ्याउनुपर्छ।",
-      "overdueNoRate": "सङ्कलन दर अझै थाहा छैन। ढिलो रकम पछ्याउनुपर्छ।",
-      "lowAttendance_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
-      "lowAttendance_other": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका {{students}} विद्यार्थी",
-      "lowAttendanceAtLeast_one": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका कम्तीमा {{students}} विद्यार्थी",
-      "lowAttendanceAtLeast_other": "पछिल्ला {{days}} दिनमा {{threshold}}% भन्दा कम उपस्थिति भएका कम्तीमा {{students}} विद्यार्थी",
-      "todayRate": "आज {{rate}}% उपस्थित",
-      "averageRate": "{{days}} दिनको औसत {{rate}}%",
-      "invitesExpired_one": "{{n}} निमन्त्रणाको म्याद सकियो",
-      "invitesExpired_other": "{{n}} निमन्त्रणाको म्याद सकियो",
-      "invitesExpiredSub": "यी मानिसहरूले साइन इन गर्न सकून् भनेर फेरि पठाउनुहोस्।",
-      "reviewInvites": "निमन्त्रणाहरू हेर्नुहोस्",
-      "twoStepOff": "तपाईंको दुई-चरण साइन इन बन्द छ",
-      "twoStepOffSub": "खाता सुरक्षित राख्न यसलाई चालु गर्नुहोस्।",
-      "turnOnTwoStep": "चालु गर्नुहोस्"
-    },
     "student": {
       "welcomeTitle": "तपाईंको पोर्टलमा स्वागत छ",
       "welcomeDescription": "आफ्नो शैक्षिक प्रगति ट्र्याक गर्नुहोस्, असाइनमेन्टहरू हेर्नुहोस्, र अद्यावधिक रहनुहोस्।",
@@ -399,19 +334,7 @@
       "scheduleDesc": "आफ्नो कक्षा तालिका हेर्नुहोस्"
     },
     "errors": {
-      "unableToLoadDetails": "विवरणहरू लोड गर्न असमर्थ",
-      "unableToLoadAttendance": "उपस्थिति डाटा लोड गर्न असमर्थ",
-      "unableToLoadDashboard": "ड्यासबोर्ड लोड गर्न असमर्थ",
-      "somethingWentWrong": "केही गलत भयो"
-    },
-    "headerZone": {
-      "domains": {
-        "access": "पहुँच",
-        "security": "साइन इन"
-      }
-    },
-    "scope": {
-      "thisSchoolYear": "यो विद्यालय · {{year}}"
+      "unableToLoadDashboard": "ड्यासबोर्ड लोड गर्न असमर्थ"
     }
   },
   "todayWide": {

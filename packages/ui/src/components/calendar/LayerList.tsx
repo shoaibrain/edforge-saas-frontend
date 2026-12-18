@@ -148,7 +148,7 @@ export function LayerList({ layers, onToggle, variant = 'sidebar', footer, showK
 
   return (
     <section aria-labelledby={headingId} className={cn('flex flex-col', className)}>
-      <h2 id={headingId} className="ef-hig-section-header m-0 px-1 pb-1.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+      <h2 id={headingId} className="ef-hig-section-header m-0 px-1 pb-1.5 font-semibold">
         {title}
       </h2>
       <ul className="m-0 flex list-none flex-col p-0">

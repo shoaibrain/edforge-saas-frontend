@@ -30,6 +30,7 @@ import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
   Button,
   EmptyState,
+  NoAccess,
   ErrorState,
   FilterSheet,
   GroupedList,
@@ -37,11 +38,12 @@ import {
   ListToolbar,
   MobileCardRow,
   MobilePageFrame,
-  StatusBadge,
+  StatusWord,
   decodeFilters,
   encodeFilters,
   useListFilters,
 } from '@edforge/ui'
+import { OfflineFresh } from '../../components/people-ui/OfflineFresh'
 import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rosterLeaveWindow, usePeopleRoster, useSchoolConfig, useSchoolLeave, useStaffAttendance } from '../../hooks/usePeopleData'
@@ -112,7 +114,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
     return (
       <Frame>
         {!isLead ? (
-          <EmptyState size="card" title={t('attendance.leadsOnly')} />
+          <NoAccess level={2} title={t('attendance.noAccess')} who={t('attendance.leadsOnly')} />
         ) : (
           <EmptyState
             size="card"
@@ -154,8 +156,8 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
   }
   const pill = (l: RegisterLine) => {
     const s = dayStatusOf(l)
-    if (s === 'notIn') return <StatusBadge tone="danger" className="py-1 font-semibold">{t('attendance.phone.day.notInPill')}</StatusBadge>
-    if (s === 'leave') return <StatusBadge tone="warning" className="py-1 font-semibold">{t('attendance.phone.leave')}</StatusBadge>
+    if (s === 'notIn') return <StatusWord tone="danger" label={t('attendance.phone.day.notInPill')} />
+    if (s === 'leave') return <StatusWord tone="warning" label={t('attendance.phone.leave')} />
     return undefined
   }
 
@@ -239,6 +241,7 @@ export function PortraitAttendance({ frame = 'phone' }: { frame?: 'phone' | 'des
 
   return (
     <MobilePageFrame chrome="root" title={title} accessory={toolbar} state={failed ? 'error' : loading ? 'loading' : 'ready'} onRetry={retry} errorTitle={t('staffList.error')}>
+      <OfflineFresh asOf={att.dataUpdatedAt || null} className="m-0 mb-3 px-4" />
       {!day && lines.length > 0 && (
         <Button size="lg" className="mb-4 w-full" onClick={take}>
           {t('attendance.phone.take')}

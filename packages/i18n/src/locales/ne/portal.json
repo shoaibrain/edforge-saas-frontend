@@ -135,6 +135,51 @@
     "daysUntilDue": "{{count}} दिन",
     "receipt": "रसिद"
   },
+  "home": {
+    "greeting": "नमस्ते, {{name}}।",
+    "todayFor": "आज {{name}}को लागि",
+    "thisWeekAssignments": "यो हप्ताको कार्यहरू",
+    "viewAll": "सबै हेर्नुहोस्",
+    "noAssignmentsThisWeek": "यो हप्ता कुनै कार्य छैन।"
+  },
+  "empty": {
+    "noData": "अझै यहाँ केही देखाउने छैन।",
+    "selectChild": "उनीहरूको जानकारी हेर्न बच्चा चयन गर्नुहोस्।",
+    "errorRetry": "केही गलत भयो। कृपया पुन: प्रयास गर्नुहोस्।",
+    "retry": "पुन: प्रयास"
+  },
+  "familyToday": {
+    "title": "आज",
+    "grade": "कक्षा {{grade}}",
+    "atSchool": "{{time}} देखि विद्यालयमा",
+    "late": "ढिलो, {{time}} देखि विद्यालयमा",
+    "absent": "आज अनुपस्थित",
+    "excused": "आज बिदामा",
+    "notMarked": "आज अझै हाजिरी लागेको छैन",
+    "homeworkDay_one": "{{day}} {{n}} गृहकार्य बुझाउनुपर्ने",
+    "homeworkDay_other": "{{day}} {{n}} गृहकार्य बुझाउनुपर्ने",
+    "homeworkWeek_one": "यो हप्ता {{n}} गृहकार्य बुझाउनुपर्ने",
+    "homeworkWeek_other": "यो हप्ता {{n}} गृहकार्य बुझाउनुपर्ने",
+    "paidUp": "शुल्क चुक्ता",
+    "due": "{{amount}} बाँकी",
+    "dueLate_one": "{{what}} · {{n}} दिन ढिला",
+    "dueLate_other": "{{what}} · {{n}} दिन ढिला",
+    "dueOn": "{{what}} · {{day}} सम्म",
+    "fees": "शुल्क",
+    "pay": "शुल्क हेर्नुहोस्",
+    "dayError": "{{name}}को दिन खुल्न सकेन। फेरि प्रयास गर्नुहोस्।",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्",
+    "comingUp": "आउँदै",
+    "forKids": "{{names}}का लागि।",
+    "and": " र ",
+    "allDay": "दिनभर",
+    "nothingSoon": "अर्को ७ दिनमा विद्यालय पात्रोमा केही छैन।",
+    "inWeek_one": "अर्को ७ दिनमा {{n}} कार्यक्रम",
+    "inWeek_other": "अर्को ७ दिनमा {{n}} कार्यक्रम",
+    "seeCalendar": "पात्रो हेर्नुहोस्",
+    "calendarError": "पात्रो अहिले खुल्न सकेन।",
+    "loading": "आज खुल्दै…"
+  },
   "forms": {
     "pageTitle": "फारम",
     "back": "फारम",
@@ -188,19 +233,6 @@
     "todayRow_one": "{{n}} फारमको जवाफ बाँकी",
     "todayRow_other": "{{n}} फारमको जवाफ बाँकी",
     "todayRowSub": "विद्यालयका अनुमति पत्र र सर्वेक्षण"
-  },
-  "home": {
-    "greeting": "नमस्ते, {{name}}।",
-    "todayFor": "आज {{name}}को लागि",
-    "thisWeekAssignments": "यो हप्ताको कार्यहरू",
-    "viewAll": "सबै हेर्नुहोस्",
-    "noAssignmentsThisWeek": "यो हप्ता कुनै कार्य छैन।"
-  },
-  "empty": {
-    "noData": "अझै यहाँ केही देखाउने छैन।",
-    "selectChild": "उनीहरूको जानकारी हेर्न बच्चा चयन गर्नुहोस्।",
-    "errorRetry": "केही गलत भयो। कृपया पुन: प्रयास गर्नुहोस्।",
-    "retry": "पुन: प्रयास"
   },
   "leave": {
     "pageTitle": "{{name}}को बिदा",

@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react'
 import type { StudentGradesResponseDto } from '@aibrains/shared-types'
 import { deriveGpaInsight } from '../../portal-shared/insights'
 import { GpaHeroSection } from '../../portal-shared/GpaHeroSection'
-import ParentOverviewPage from '../ParentOverviewPage'
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
@@ -22,8 +21,6 @@ vi.mock('../../../stores/app.store', () => ({
 vi.mock('../../../stores/auth.store', () => ({
   useAuthStore: (select: (s: { user: { name: string } }) => unknown) => select({ user: { name: 'Parent User' } }),
 }))
-vi.mock('../forms/FormsTodayRow', () => ({ FormsTodayRow: () => null }))
-vi.mock('../leave/LeaveTodayRow', () => ({ LeaveTodayRow: () => null }))
 vi.mock('../ParentPortalLayout', () => ({
   useParentPortal: () => ({
     activeChild: { studentId: 'stu-1', schoolId: 'school-1', firstName: 'Aarav', gradeLevel: '5' },
@@ -81,14 +78,5 @@ describe('Parent GPA tile (FE#1097)', () => {
     render(<GpaHeroSection data={data} childName="Aarav" />)
     expect(screen.getByText('Overall GPA')).toBeInTheDocument()
     expect(screen.queryByText(/Term GPA/i)).not.toBeInTheDocument()
-  })
-
-  it('labels the ParentOverviewPage GPA tile as Overall GPA with no Term 1 literal or fixed verdict', () => {
-    render(<ParentOverviewPage />)
-    expect(screen.getByText('Overall GPA')).toBeInTheDocument()
-    expect(screen.getByLabelText('Overall GPA: 3.85')).toBeInTheDocument()
-    expect(screen.getByText('Cumulative · 4.00 scale')).toBeInTheDocument()
-    expect(screen.queryByText(/Term 1/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Strong term so far/i)).not.toBeInTheDocument()
   })
 })

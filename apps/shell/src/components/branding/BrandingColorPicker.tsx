@@ -64,19 +64,29 @@ function normalize(raw: string): string {
   return raw // hand back original; RHF validation surfaces the error
 }
 
-/** One-click swatches (owner walk): the app's crayons, read from the theme so no colour is hard-coded. */
-const SWATCHES = ['teal', 'blue', 'green', 'violet', 'gold', 'orange', 'red'] as const
-const SWATCH_BG: Record<(typeof SWATCHES)[number], string> = {
-  teal: 'bg-[rgb(var(--crayon-teal))]',
-  blue: 'bg-[rgb(var(--crayon-blue))]',
-  green: 'bg-[rgb(var(--crayon-green))]',
-  violet: 'bg-[rgb(var(--crayon-violet))]',
-  gold: 'bg-[rgb(var(--crayon-gold))]',
-  orange: 'bg-[rgb(var(--crayon-orange))]',
-  red: 'bg-[rgb(var(--crayon-red))]',
+/**
+ * One-click swatches (owner walk): role tokens read from the theme, so no colour
+ * is hard-coded. Each name is the colour a person sees, not the token's role.
+ */
+const SWATCH_TOKEN = {
+  teal: 'tint',
+  blue: 'area-finance-mark',
+  green: 'state-success-mark',
+  violet: 'area-academics-mark',
+  gold: 'state-warning-mark',
+  red: 'state-danger-mark',
+} as const
+const SWATCHES = Object.keys(SWATCH_TOKEN) as (keyof typeof SWATCH_TOKEN)[]
+const SWATCH_BG: Record<keyof typeof SWATCH_TOKEN, string> = {
+  teal: 'bg-[rgb(var(--tint))]',
+  blue: 'bg-[rgb(var(--area-finance-mark))]',
+  green: 'bg-[rgb(var(--state-success-mark))]',
+  violet: 'bg-[rgb(var(--area-academics-mark))]',
+  gold: 'bg-[rgb(var(--state-warning-mark))]',
+  red: 'bg-[rgb(var(--state-danger-mark))]',
 }
 
-const lightCrayons = new Map<string, string | null>()
+const lightSwatches = new Map<string, string | null>()
 
 /** The `:root` (light theme) value of a CSS custom property, from the loaded stylesheets. */
 function rootValue(prop: string): string {
@@ -98,19 +108,19 @@ function rootValue(prop: string): string {
 }
 
 /**
- * `#RRGGBB` of a crayon token as the light theme defines it, so the same swatch
- * saves the same colour whichever theme the admin uses (the colour goes on
- * printed receipts). Null when the theme isn't loaded. Read once per crayon.
+ * `#RRGGBB` of a swatch's token as the light theme defines it, so the same
+ * swatch saves the same colour whichever theme the admin uses (the colour goes
+ * on printed receipts). Null when the theme isn't loaded. Read once per swatch.
  */
-function crayonHex(name: string): string | null {
+function swatchHex(name: keyof typeof SWATCH_TOKEN): string | null {
   if (typeof window === 'undefined') return null
-  if (lightCrayons.has(name)) return lightCrayons.get(name)!
-  const parts = rootValue(`--crayon-${name}`).split(/[\s,]+/).map(Number)
+  if (lightSwatches.has(name)) return lightSwatches.get(name)!
+  const parts = rootValue(`--${SWATCH_TOKEN[name]}`).split(/[\s,]+/).map(Number)
   const hex =
     parts.length === 3 && parts.every((n) => Number.isFinite(n))
       ? `#${parts.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
       : null
-  if (hex) lightCrayons.set(name, hex)
+  if (hex) lightSwatches.set(name, hex)
   return hex
 }
 
@@ -150,7 +160,7 @@ export function BrandingColorPicker({
             </label>
             <div role="group" aria-label={t('brandingPage.swatches.label', { name: label })} className="flex flex-wrap items-center gap-1.5">
               {SWATCHES.map((swatch) => {
-                const hex = crayonHex(swatch)
+                const hex = swatchHex(swatch)
                 const chosen = !!hex && hex === value.toUpperCase()
                 return (
                   <button

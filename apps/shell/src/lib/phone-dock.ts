@@ -137,7 +137,9 @@ export function deriveDock(
   if (isTaskScreen(path, search) || env.keyboardOpen || env.hideTabBar) return { level: 'hidden' }
 
   const parent = pushedFor(path, persona)
-  if (parent) return { level: 'pushed', parent }
+  // The calendar is pushed from Today, yet keeps the dock with Today lit; the bar carries "‹ Today" (kit cal.js, D5).
+  const keepsDock = !!persona && parent === '/home' && owns(path, '/calendar')
+  if (parent && !keepsDock) return { level: 'pushed', parent }
   if (!persona) return { level: 'portal' }
 
   const allowed = allowedBy(env)
@@ -155,7 +157,7 @@ export function deriveDock(
   }
 
   const defs = LEVEL_1[persona].filter(allowed)
-  const activeId = activeOf(path, defs)
+  const activeId = activeOf(keepsDock ? parent : path, defs)
   // The Schools hub spans every school, and a module badge counts one school's work: none there (P-6, S12-05).
   const badgeOf = isSchoolsHub(path)
     ? () => 0
