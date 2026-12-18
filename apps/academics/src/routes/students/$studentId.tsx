@@ -2,8 +2,8 @@
  * The student record (/students/$studentId, AC-04): one student, everything
  * the school knows, shown only to the roles that need each part. Four tabs:
  * Overview (the Term strip beside the marks against the class), Attendance,
- * Results and Family and health. Edit, enrollment, transfer, re-enroll and
- * remove sit in the actions menu.
+ * Results and Family and health. Edit, documents, demographics, enrollment,
+ * transfer, re-enroll and remove sit in the actions menu.
  */
 import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -39,6 +39,8 @@ import { OverviewPane, type ReviewReason } from '../../components/students/recor
 import { AttendancePane } from '../../components/students/record/AttendancePane'
 import { ResultsPane } from '../../components/students/record/ResultsPane'
 import { FamilyPane } from '../../components/students/record/FamilyPane'
+import { DocumentsSheet } from '../../components/students/record/DocumentsSheet'
+import { DemographicsSheet } from '../../components/students/record/DemographicsSheet'
 import { usePublishedCards } from '../../components/students/record/results'
 import { useRecordClass } from '../../components/students/record/useRecordClass'
 import { useStudentTerm } from '../../components/students/record/useStudentTerm'
@@ -197,6 +199,7 @@ function Record({ student, schoolId, tab, cardId, offline, back, historical, onT
   const [reEnrolling, setReEnrolling] = useState(false)
   const [moving, setMoving] = useState<'transfer' | 'no_show' | null>(null)
   const [removing, setRemoving] = useState(false)
+  const [sheet, setSheet] = useState<'documents' | 'demographics' | null>(null)
 
   const current = useCurrentAcademicYear(schoolId, !!schoolId)
   const yearId = student.currentEnrollment?.academicYearId || current.data?.yearId || ''
@@ -235,6 +238,8 @@ function Record({ student, schoolId, tab, cardId, offline, back, historical, onT
   const p = student as StudentProfileWave1
   const more: MoreMenuItem[] = [
     ...(canEdit && phone ? [{ label: k('actions.edit'), onSelect: actions.openEdit }] : []),
+    ...(sees.history && schoolId ? [{ label: k('actions.documents'), onSelect: () => setSheet('documents') }] : []),
+    ...(canEdit && schoolId ? [{ label: k('actions.demographics'), onSelect: () => setSheet('demographics') }] : []),
     ...(canEdit && !(student.classrooms ?? []).length ? [{ label: k('actions.addClass'), onSelect: actions.openAddToSection }] : []),
     ...(canEdit ? [{ label: k('actions.addGuardian'), onSelect: actions.openAddGuardian }] : []),
     ...(canEdit ? [{ label: k('actions.enrollment'), onSelect: actions.openEnroll }] : []),
@@ -338,6 +343,8 @@ function Record({ student, schoolId, tab, cardId, offline, back, historical, onT
           {reEnrolling && schoolId && <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={() => setReEnrolling(false)} onDone={() => setReEnrolling(false)} />}
         </>
       )}
+      {sheet === 'documents' && <DocumentsSheet studentId={student.studentId} schoolId={schoolId} canEdit={canEdit} onClose={() => setSheet(null)} />}
+      {sheet === 'demographics' && canEdit && <DemographicsSheet student={student} schoolId={schoolId} onClose={() => setSheet(null)} />}
       {canDelete && removing && (
         <RemoveStudentDialog
           studentId={student.studentId}

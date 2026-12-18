@@ -7464,7 +7464,9 @@
       "callWho": "{{name}}लाई फोन",
       "addClass": "कक्षामा थप्नुहोस्",
       "addGuardian": "अभिभावक थप्नुहोस्",
-      "enrollment": "विद्यालय भर्ना"
+      "enrollment": "विद्यालय भर्ना",
+      "documents": "कागजात",
+      "demographics": "जनसांख्यिक विवरण सम्पादन"
     },
     "review": {
       "title": "यो रेकर्ड हेर्नुपर्छ",
@@ -7572,6 +7574,31 @@
       "home": "घर",
       "emergency": "आपतकालीन सम्पर्क",
       "emergencyLine": "{{relation}} · {{phone}}"
+    },
+    "demographics": {
+      "title": "जनसांख्यिक विवरण",
+      "body": "IEMIS प्रतिवेदनमा प्रयोग हुन्छ। हरेक परिवर्तन अभिलेख हुन्छ।",
+      "person": "व्यक्ति",
+      "sex": "लिङ्ग",
+      "language": "पहिलो भाषा",
+      "motherTongue": "मातृभाषा",
+      "ethnicity": "जातजाति",
+      "notSet": "तोकिएको छैन",
+      "disabilities": "अपांगता",
+      "noDisabilities": "कुनै अपांगता अभिलेख छैन।",
+      "disability": "अपांगता",
+      "chooseDisability": "अपांगता रोज्नुहोस्",
+      "notes": "टिप्पणी, कर्मचारीले मात्र देख्छन्",
+      "addDisability": "अपांगता थप्नुहोस्",
+      "removeDisability": "यो अपांगता हटाउनुहोस्",
+      "reporting": "प्रतिवेदन",
+      "transferredIn": "अर्को विद्यालयबाट सरुवा भई आएको",
+      "belowPovertyLine": "गरिबीको रेखामुनिको परिवार",
+      "scholarship": "छात्रवृत्ति वर्ग",
+      "scholarshipHelp": "छात्रवृत्ति पत्रमा लेखिएअनुसार।",
+      "cancel": "रद्द",
+      "save": "सुरक्षित गर्नुहोस्",
+      "saved": "जनसांख्यिक विवरण सुरक्षित भयो"
     }
   },
   "curriculum": {

@@ -7464,7 +7464,9 @@
       "callWho": "Call {{name}}",
       "addClass": "Add to a class",
       "addGuardian": "Add a guardian",
-      "enrollment": "School enrollment"
+      "enrollment": "School enrollment",
+      "documents": "Documents",
+      "demographics": "Edit demographics"
     },
     "review": {
       "title": "This record needs a look",
@@ -7572,6 +7574,31 @@
       "home": "Home",
       "emergency": "Emergency contact",
       "emergencyLine": "{{relation}} · {{phone}}"
+    },
+    "demographics": {
+      "title": "Demographics",
+      "body": "Used for the IEMIS returns. Each change is recorded.",
+      "person": "Person",
+      "sex": "Sex",
+      "language": "First language",
+      "motherTongue": "Mother tongue",
+      "ethnicity": "Ethnicity",
+      "notSet": "Not set",
+      "disabilities": "Disabilities",
+      "noDisabilities": "No disabilities recorded.",
+      "disability": "Disability",
+      "chooseDisability": "Choose a disability",
+      "notes": "Notes, seen only by staff",
+      "addDisability": "Add a disability",
+      "removeDisability": "Remove this disability",
+      "reporting": "Reporting",
+      "transferredIn": "Transferred in from another school",
+      "belowPovertyLine": "Family below the poverty line",
+      "scholarship": "Scholarship category",
+      "scholarshipHelp": "As the scholarship letter names it.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Demographics saved"
     }
   },
   "curriculum": {

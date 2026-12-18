@@ -27,6 +27,8 @@ import {
   getStudentProfile,
   createStudent,
   updateStudent,
+  updateStudentDescriptors,
+  type StudentDescriptorPatchInput,
   deleteStudent,
   createEnrollment,
   checkDuplicateStudents,
@@ -358,6 +360,21 @@ export function useUpdateStudent() {
       const parsed = parseApiError(error)
       showErrorToast(parsed.message, error)
     },
+  })
+}
+
+/** PATCH /academics/students/:id/descriptors?schoolId= — the demographics; the server audits each edit. */
+export function useUpdateStudentDescriptors() {
+  const queryClient = useQueryClient()
+  return useMutation<StudentResponseDto, Error, { studentId: string; schoolId: string; data: StudentDescriptorPatchInput }>({
+    mutationFn: ({ studentId, schoolId, data }) => updateStudentDescriptors(studentId, schoolId, data),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+      queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
+      queryClient.invalidateQueries({ queryKey: studentKeys.profile(variables.studentId) })
+      toast.success(i18n.t('academics:studentRecord.demographics.saved'))
+    },
+    onError: (error) => showErrorToast(parseApiError(error).message, error),
   })
 }
 

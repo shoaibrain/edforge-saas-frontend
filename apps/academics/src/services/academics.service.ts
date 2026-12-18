@@ -599,9 +599,10 @@ export interface StudentDescriptorPatchInput {
  */
 export async function updateStudentDescriptors(
   studentId: string,
+  schoolId: string,
   data: StudentDescriptorPatchInput,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors`, data)
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${schoolId}`, data)
 }
 
 /**

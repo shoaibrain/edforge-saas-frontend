@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { HttpHandler } from 'msw'
+import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { SetupServerApi } from 'msw/node'
 import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
@@ -56,6 +56,9 @@ const nav = vi.hoisted(() => {
     pushed: [] as { to: string }[],
   }
 })
+const flags = vi.hoisted(() => ({ on: {} as Record<string, boolean> }))
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useAcadFlag: (flag: string) => flags.on[flag] ?? false }))
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search: _s, params: _p, ...rest }: { children: ReactNode; to: string; search?: unknown; params?: unknown }) => (
     <a href={to} {...rest}>
@@ -204,5 +207,127 @@ describe('Student record (AC-04) over the review school', () => {
     use('default')
     show()
     expect(await tab('Family')).toBeInTheDocument()
+  })
+})
+
+describe('Student record: documents and demographics in More', () => {
+  const A = '/api/academics'
+  const birth = {
+    documentId: 'd1', studentId: AARAV.id, schoolId: SCHOOL, documentType: 'birth_certificate', fileName: 'birth.pdf', fileType: 'application/pdf', fileSize: 2048,
+    issuerDocumentIdentificationCode: 'BC-77', status: 'ready', uploadedAt: '2026-11-20T04:00:00.000Z', uploadedBy: 'u1', downloadUrl: 'https://storage.example/d1',
+  }
+  const writes: { method: string; url: string; body: unknown }[] = []
+  const documents = () => [
+    http.get(`${A}/students/:studentId/documents`, () => HttpResponse.json({ items: [birth] })),
+    http.post(`${A}/students/:studentId/documents`, async ({ request }) => {
+      writes.push({ method: 'POST', url: request.url, body: await request.json() })
+      return HttpResponse.json({ document: { ...birth, documentId: 'd2', status: 'pending', fileName: 'tc.pdf' }, uploadUrl: 'https://storage.example/put/d2', uploadExpiresIn: 600 })
+    }),
+    http.put('https://storage.example/put/:id', ({ request }) => {
+      writes.push({ method: 'PUT', url: request.url, body: null })
+      return new HttpResponse(null, { status: 200 })
+    }),
+    http.post(`${A}/students/:studentId/documents/:documentId/complete`, ({ request }) => {
+      writes.push({ method: 'POST', url: request.url, body: null })
+      return HttpResponse.json({ ...birth, documentId: 'd2', fileName: 'tc.pdf' })
+    }),
+    http.patch(`${A}/students/:studentId/descriptors`, async ({ request }) => {
+      writes.push({ method: 'PATCH', url: request.url, body: await request.json() })
+      return HttpResponse.json({ studentId: AARAV.id })
+    }),
+  ]
+  const record = (state = 'default') => server.use(...documents(), ...academicsScenario(`academics-students-record:${state}`))
+  const more = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+    return screen.getByRole('menu', { name: 'More actions' })
+  }
+
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  beforeEach(() => {
+    nav.open(AARAV.id)
+    writes.length = 0
+    flags.on = {}
+    setDesktop()
+  })
+  afterEach(() => resetViewport())
+
+  it('a principal has Documents and Edit demographics next to Edit', async () => {
+    record()
+    show(at('Principal'))
+    expect(await screen.findByRole('button', { name: /Edit/ })).toBeInTheDocument()
+    const menu = await more()
+    expect(within(menu).getByRole('menuitem', { name: 'Documents' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Edit demographics' })).toBeInTheDocument()
+  })
+
+  it('a teacher reads the documents but cannot add one or edit demographics', async () => {
+    flags.on = { acadStudentDocuments: true }
+    record()
+    show(at('Teacher'))
+    const menu = await more()
+    expect(within(menu).queryByRole('menuitem', { name: 'Edit demographics' })).toBeNull()
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Documents' }))
+    expect(await screen.findByText('Birth certificate · No. BC-77')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download birth.pdf' })).toHaveAttribute('href', 'https://storage.example/d1')
+    expect(screen.queryByRole('button', { name: /Add document/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove birth.pdf' })).toBeNull()
+  })
+
+  it('a parent has neither', async () => {
+    record()
+    show(at('Parent'))
+    await screen.findByText(/^Grade 7.* · SMS-2081-0434$/)
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
+  })
+
+  it('no Add document while acadStudentDocuments is off', async () => {
+    record()
+    show(at('Principal'))
+    fireEvent.click(within(await more()).getByRole('menuitem', { name: 'Documents' }))
+    await screen.findByText('Birth certificate · No. BC-77')
+    expect(screen.queryByRole('button', { name: /Add document/ })).toBeNull()
+  })
+
+  it('phone: Documents and Edit demographics are in the More menu', async () => {
+    setPhone()
+    record()
+    show(at('Principal'))
+    const menu = await more()
+    expect(within(menu).getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Documents' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Edit demographics' })).toBeInTheDocument()
+  })
+
+  it('upload: announces at the school, puts the file to the signed link, then completes it', async () => {
+    flags.on = { acadStudentDocuments: true }
+    record()
+    show(at('Principal'))
+    fireEvent.click(within(await more()).getByRole('menuitem', { name: 'Documents' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Add document/ }))
+    const scan = new File([new Uint8Array(1024)], 'tc.pdf', { type: 'application/pdf' })
+    fireEvent.change(await screen.findByLabelText('Choose file', { selector: 'input' }), { target: { files: [scan] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload' }))
+    await screen.findByText('Birth certificate · No. BC-77')
+    expect(writes.map((w) => `${w.method} ${new URL(w.url).pathname}${new URL(w.url).search}`)).toEqual([
+      `POST /api/academics/students/${AARAV.id}/documents?schoolId=${SCHOOL}`,
+      'PUT /put/d2',
+      `POST /api/academics/students/${AARAV.id}/documents/d2/complete?schoolId=${SCHOOL}`,
+    ])
+    expect(writes[0]!.body).toMatchObject({ documentType: 'birth_certificate', fileName: 'tc.pdf', fileType: 'application/pdf', fileSize: 1024 })
+  })
+
+  it('demographics: saves the descriptors at the school', async () => {
+    record()
+    show(at('Principal'))
+    fireEvent.click(within(await more()).getByRole('menuitem', { name: 'Edit demographics' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Demographics' })
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Transferred in from another school' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(writes).toHaveLength(1))
+    const [w] = writes
+    expect(`${w!.method} ${new URL(w!.url).pathname}${new URL(w!.url).search}`).toBe(`PATCH /api/academics/students/${AARAV.id}/descriptors?schoolId=${SCHOOL}`)
+    expect(w!.body).toMatchObject({ isTransferred: true })
   })
 })
