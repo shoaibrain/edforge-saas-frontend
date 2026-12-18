@@ -21,8 +21,8 @@ test.describe('Settings navigation', () => {
   test('/settings opens Your profile, with the sidebar as the Settings list @smoke', async ({ page }) => {
     await page.goto('/settings')
     await expect(page).toHaveURL(/\/settings\/account/)
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
-    // People, roles and activity are one People & access row under Settings › Organization (#1160).
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
+    // The Settings pages sit under the Settings place; people, roles and activity are one People & access page (#1160).
     for (const item of ['Your profile', 'Preferences', 'Sign-in & security', 'Workspace', 'Organization', 'People & access', 'Activity log']) {
       await expect(nav.getByRole('link', { name: item, exact: true })).toBeVisible()
     }
@@ -41,7 +41,7 @@ test.describe('Settings navigation', () => {
       // sandboxed environments can stall the full load event indefinitely
       await page.goto(route, { waitUntil: 'domcontentloaded' })
       await expect(
-        page.getByRole('navigation', { name: 'Sidebar navigation' }),
+        page.getByRole('complementary', { name: 'Navigation', exact: true }),
         `expected the authenticated shell on ${route}`,
       ).toBeVisible()
       expect(new URL(page.url()).pathname, `bounced off ${route}`).not.toBe('/login')
@@ -59,7 +59,7 @@ const DEV_SERVER = process.env.PLAYWRIGHT_START_SERVER === '1'
 test.describe('Settings gating — TenantAdmin', () => {
   test('Auth Debug is visible for TenantAdmin on a dev server, and on no production build', async ({ page }) => {
     await page.goto('/settings')
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'Your profile' })).toBeVisible()
     if (DEV_SERVER) await expect(nav.getByRole('link', { name: 'Auth Debug' })).toBeVisible()
     else await expect(nav.getByRole('link', { name: 'Auth Debug' })).toHaveCount(0)
@@ -71,7 +71,7 @@ test.describe('Settings gating — Teacher', () => {
 
   test('Auth Debug is hidden for Teacher', async ({ page }) => {
     await page.goto('/settings')
-    const nav = page.getByRole('navigation', { name: 'Sidebar navigation' })
+    const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'Your profile' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Auth Debug' })).toHaveCount(0)
   })

@@ -14,7 +14,7 @@ test.describe('Academics classrooms', () => {
   test('loads with its three ARIA tabs @smoke', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/classrooms')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     // ClassroomsModule renders a real ARIA tablist with 3 tabs (classrooms /
     // gradebook / policies); attendance moved to the Academics overview (S10-01). Scope to the module tablist —

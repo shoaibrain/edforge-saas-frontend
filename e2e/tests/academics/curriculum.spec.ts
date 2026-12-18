@@ -14,7 +14,7 @@ test.describe('Academics curriculum', () => {
   test('loads and shows the seeded course', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/curriculum')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     // Seeded course renders in the courses tab (default).
     await expect(page.getByText('Mathematics').first()).toBeVisible()

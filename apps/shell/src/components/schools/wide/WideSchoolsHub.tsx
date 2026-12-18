@@ -475,7 +475,7 @@ export function WideSchoolsHub() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{[group, date].filter(Boolean).join(' · ')}</p>
-          <h1 className="m-0 text-phone-title1 font-bold leading-8.5 tracking-[-0.02em] text-[rgb(var(--text-primary))]">{tNav('phoneTabs.schools')}</h1>
+          <h1 className="ef-ltitle">{tNav('phoneTabs.schools')}</h1>
         </div>
         <a
           href={ADD_SCHOOL}

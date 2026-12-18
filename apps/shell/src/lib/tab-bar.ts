@@ -74,8 +74,3 @@ const DOCK_STILL_MS = 120
 export function dockTapAllowed(now: number, lastScrollAt: number): boolean {
   return now - lastScrollAt >= DOCK_STILL_MS
 }
-
-/** The round button becomes the page's primary action only when the page says that action has scrolled out of view. */
-export function showContextAction(chrome: { chrome?: string; primaryAction?: unknown; primaryActionInView?: boolean } | null | undefined): boolean {
-  return !!chrome && chrome.chrome === 'root' && !!chrome.primaryAction && chrome.primaryActionInView === false
-}

@@ -26,7 +26,7 @@ unauthedTest.describe('Protected-route guard', () => {
 test.describe('Seeded session', () => {
   test('Seeded TenantAdmin session lands on the dashboard @smoke', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/home')
   })
 })
@@ -34,7 +34,7 @@ test.describe('Seeded session', () => {
 test.describe('Shared device (S1-10, H5)', () => {
   test('signing out leaves no draft or user-scoped key on the device; the theme stays', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
     await page.evaluate(() => {
       const owner = { userId: 'e2e-tenant-admin', tenantId: 'tenant-e2e' }
       localStorage.setItem('attendance:school-e2e:sec-1:2026-12-06', JSON.stringify({ entries: [], lastSavedAt: 1, dirty: false, owner }))
