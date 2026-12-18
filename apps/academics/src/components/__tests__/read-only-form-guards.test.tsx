@@ -7,6 +7,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
 
 const h = vi.hoisted(() => ({ perms: { view: true, create: false, edit: false, delete: false, manage: false } }))
 
@@ -60,10 +61,12 @@ describe('read-only roles see why, not a form', () => {
     expect(screen.getByRole('heading', { name: 'Edit classroom' })).toBeInTheDocument()
   })
 
-  it('Import students', () => {
+  it('Import students', async () => {
+    await initI18n().changeLanguage('en')
     render(<ImportStudentsPage />)
-    expect(screen.getByText('Only school admins can admit students.')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /students/i })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Import students' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Only the office imports students' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /choose/i })).not.toBeInTheDocument()
   })
 })
