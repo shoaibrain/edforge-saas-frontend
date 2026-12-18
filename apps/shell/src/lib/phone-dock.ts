@@ -20,7 +20,6 @@ import { isSchoolsHub } from '../components/schools/hub'
 import {
   LEVEL_1,
   MODULE_PLACES,
-  TODAY,
   dockNavGroups,
   hasModuleLevel,
   moduleLead,
@@ -96,9 +95,6 @@ export function pushedParent(pathname: string): string | null {
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null
 }
 
-/** The accountant's Invoices: a screen pushed from Today, not a place in their dock. */
-const ACCOUNTANT_INVOICES = '/finance/invoices'
-
 function allowedBy(env: DockEnv) {
   return (def: PlaceDef) => !env.allowed || env.allowed.has(def.id)
 }
@@ -125,8 +121,6 @@ export function deriveDock(
   const parent = pushedParent(path)
   if (parent) return { level: 'pushed', parent }
   if (!persona) return { level: 'portal' }
-  // Invoices is not one of the accountant's places: Today's "invoices not issued yet" opens it pushed (#777 QA A-2).
-  if (persona === 'accountant' && path === ACCOUNTANT_INVOICES) return { level: 'pushed', parent: TODAY.href }
 
   const allowed = allowedBy(env)
   const module = hasModuleLevel(persona) ? moduleOfPath(path) : null

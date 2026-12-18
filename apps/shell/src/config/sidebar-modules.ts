@@ -47,6 +47,7 @@ import {
   Bell,
   FileSignature,
 } from 'lucide-react'
+import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
 import type { CrayonHue } from '@edforge/ui'
 import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
@@ -68,6 +69,8 @@ export interface NavItem {
   /** The full `nav:` key of the name, when it is not `sidebar.<id>` (a persona place, lib/persona-places). */
   labelKey?: string
   icon: LucideIcon
+  /** EdForge's own place glyph (DK-14); the rail and the sidebar draw it in place of `icon`. */
+  glyph?: PlaceGlyphId
   href?: string
   onClick?: () => void
 

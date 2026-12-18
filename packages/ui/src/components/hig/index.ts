@@ -67,3 +67,4 @@ export { AreaTile, OverviewTile, StatTile, type AreaTileProps, type OverviewTile
 export { SetupRow, type SetupRowProps } from './SetupRow'
 export { useChartColors } from '../../hooks/useChartColors'
 export { lateSeverity, lateLabel, type LateSeverity, type LateLabelT } from '../../lib/severity'
+export { PlaceGlyph, hasPlaceGlyph, type PlaceGlyphId, type PlaceGlyphProps } from './PlaceGlyph'

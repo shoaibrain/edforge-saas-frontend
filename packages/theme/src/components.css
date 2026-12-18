@@ -114,6 +114,35 @@
   --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
 }
 
+/* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
+   fills with ink and its details are cut from the fill. The two forms
+   crossfade as the lens arrives. */
+.ef-dg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ef-dg .ef-dg-l {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ef-dg .ef-dg-f {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ef-dg .ef-dg-rest,
+.ef-dg .ef-dg-on {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.ef-dg .ef-dg-on,
+.ef-dg[data-on] .ef-dg-rest {
+  opacity: 0;
+}
+.ef-dg[data-on] .ef-dg-on {
+  opacity: 1;
+}
+
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
 .ef-press {
   transition: scale 280ms var(--ease-spring);
