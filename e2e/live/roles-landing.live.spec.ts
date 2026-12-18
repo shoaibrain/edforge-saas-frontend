@@ -104,7 +104,7 @@ test.describe('@wave-r1 roles landing - break-it refusals', () => {
   test.describe('accountant', () => {
     test.use({ persona: 'accountant' })
 
-    test('exam creation - accountant - no create exam heading and student accounts API allowed', async ({
+    test('exam creation - accountant - no plan an exam heading and student accounts API allowed', async ({
       page,
       request,
     }) => {
@@ -112,7 +112,7 @@ test.describe('@wave-r1 roles landing - break-it refusals', () => {
 
       await open(page, '/academics/exams/new')
       await expect(page.locator('main').first()).toBeVisible({ timeout: 20_000 })
-      await expect(page.getByRole('heading', { name: /Create exam/i })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: /Plan an exam/i })).toHaveCount(0)
 
       expect(errors).toEqual([])
 

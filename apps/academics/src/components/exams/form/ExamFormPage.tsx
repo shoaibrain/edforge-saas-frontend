@@ -1,12 +1,12 @@
 /**
- * Create and edit exam as a full page (4 steps):
+ * Edit an exam as a full page (Plan an exam, AC-13, creates one):
  * 1. Kind of exam & term (plain type names with coloured icons)
  * 2. Who is sitting (layout cards: Whole school / Grade group / One grade + student counts)
  * 3. Name & dates (auto-filled name from term, type & grades until edited; calendar & overlap warnings)
  * 4. Papers, timetable & notes (pre-filled grid by grade band, search, presets, bulk apply, timetable preview)
  */
 import { readDomainCode } from '@edforge/api-client/errors'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -43,18 +43,14 @@ import { useSchoolCalendarRange } from '../../../hooks/useDayStatus'
 import { examKeys, useDeleteExam } from '../../../hooks/useExams'
 import { examCourseKeys } from '../../../hooks/useExamCourses'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
-import { defaultTerm, examDays, examLength, findOverlaps, termById } from '../../../lib/exams/dates'
+import { examDays, examLength, findOverlaps, termById } from '../../../lib/exams/dates'
 import { archetypePassPct, examGradeGroups, gradeListLabel } from '../../../lib/exams/grades'
 import { suggestExamName } from '../../../lib/exams/name'
 import {
   diffPapers,
-  eligibleCourses,
-  paperDraftFromCourse,
   paperDraftFromSaved,
-  papersFromSource,
   paperStandards,
   paperTotals,
-  pickCopySource,
   sittingOf,
   type PaperDraft,
 } from '../../../lib/exams/papers'
@@ -62,21 +58,15 @@ import { dateProblem, formRules, type ExamDraft } from '../../../lib/exams/readi
 import { deleteAllowed } from '../../../lib/exams/abilities'
 import { mapLimit } from '../../../lib/exams/paging'
 import {
-  createExam,
   createExamCourse,
   deleteExamCourse,
   getExam,
-  getExamCourses,
   parseApiError,
-  transitionExamStatus,
   updateExam,
   updateExamCourse,
   type ExamCourseWarning,
 } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
-
-/** Papers that did not save on create, shown once on the edit page it lands on. */
-const pendingFailures = new Map<string, ErrorSummaryItem[]>()
 
 type LayoutMode = 'whole' | 'group' | 'one'
 
@@ -100,17 +90,15 @@ const TYPE_ICON: Record<string, typeof ClipboardCheck> = {
 
 export interface ExamFormPageProps {
   ctx: ExamsContext
-  mode: 'create' | 'edit'
-  exam?: ExamResponseDto
+  exam: ExamResponseDto
   savedPapers?: ExamCourseResponseDto[]
   yearExams: readonly ExamResponseDto[]
   /** Saved papers with marks (edit of a Scheduled exam); null while the full score read is running. */
   withMarks: ReadonlySet<string> | null
   marksCount: number | null
-  prefill?: { type?: string; term?: string; copyFrom?: string }
 }
 
-export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, withMarks, marksCount, prefill }: ExamFormPageProps) {
+export function ExamFormPage({ ctx, exam, savedPapers = [], yearExams, withMarks, marksCount }: ExamFormPageProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.form.${key}`, o)
   const navigate = useNavigate()
@@ -120,11 +108,10 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the hook rebuilds its array every render; the ids say when it changed
   const courses = useMemo(() => coursesQuery.courses as unknown as CourseResponseDto[], [courseKey])
   const passPct = archetypePassPct(ctx.archetype)
-  const isEdit = mode === 'edit' && !!exam
-  const scheduled = isEdit && exam?.status === 'scheduled'
+  const scheduled = exam.status === 'scheduled'
 
-  const initialTerm = termById(ctx.terms, exam?.termId)?.id ?? exam?.termId ?? (prefill?.term && ctx.terms.some((tm) => tm.id === prefill.term) ? prefill.term : defaultTerm(ctx.terms, ctx.today)?.id) ?? ''
-  const initialType = exam?.examType ?? (prefill?.type && ctx.pattern.includes(prefill.type) ? prefill.type : ctx.pattern.includes('terminal') ? 'terminal' : (ctx.pattern[0] ?? ''))
+  const initialTerm = termById(ctx.terms, exam.termId)?.id ?? exam.termId
+  const initialType = exam.examType
   const term0 = ctx.terms.find((tm) => tm.id === initialTerm)
   const initial = useRef<ExamDraft & { description: string }>({
     name: exam?.examName ?? '',
@@ -137,18 +124,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     description: exam?.description ?? '',
   })
   const [draft, setDraft] = useState(initial.current)
-  const [nameEdited, setNameEdited] = useState(isEdit)
   const [layout, setLayout] = useState<LayoutMode>(() => {
     const g = exam?.gradeLevels ?? []
     if (g.length === 1) return 'one'
     if (g.length > 0 && g.length === ctx.gradeChoices.length) return 'whole'
     return 'group'
   })
-  const untickedRef = useRef<Set<string>>(new Set())
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [conflict, setConflict] = useState(false)
-  const [serverErrors, setServerErrors] = useState<ErrorSummaryItem[]>(() => (exam ? (pendingFailures.get(exam.examId) ?? []) : []))
+  const [serverErrors, setServerErrors] = useState<ErrorSummaryItem[]>([])
   const [serverWarnings, setServerWarnings] = useState<Map<string, ExamCourseWarning[]>>(() => new Map())
 
   const announceSetupWarnings = (warnings: ExamResponseDto['warnings']) => {
@@ -157,12 +142,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   }
   const [askDiscard, setAskDiscard] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
-  const [copying, setCopying] = useState(false)
   const deleteExam = useDeleteExam()
 
-  useEffect(() => {
-    if (exam) pendingFailures.delete(exam.examId)
-  }, [exam])
 
   // Course grades arrive after the papers: fill them in once (a no-op returns the same draft).
   useEffect(() => {
@@ -225,39 +206,8 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     termTypeCount,
   })
 
-  // Auto-fill exam name on create until the admin manually edits it.
-  useEffect(() => {
-    if (isEdit || nameEdited || !suggestion) return
-    setDraft((d) => (d.name === suggestion ? d : { ...d, name: suggestion }))
-  }, [isEdit, nameEdited, suggestion])
 
-  // On create, pre-add all eligible courses for the chosen grades (unless the user unticked them).
-  useEffect(() => {
-    if (isEdit || courses.length === 0) return
-    setDraft((d) => {
-      if (d.grades.length === 0) {
-        return d.papers.length === 0 ? d : { ...d, papers: [] }
-      }
-      const nextEligible = eligibleCourses(courses, d.grades, [])
-      const eligibleIds = new Set(nextEligible.map((e) => e.course.courseId))
-      const kept = d.papers.filter((p) => eligibleIds.has(p.courseId))
-      const keptIds = new Set(kept.map((p) => p.courseId))
-      const added = nextEligible
-        .filter((e) => !keptIds.has(e.course.courseId) && !untickedRef.current.has(e.course.courseId))
-        .map((e) => paperDraftFromCourse(e.course, passPct))
-      if (kept.length === d.papers.length && added.length === 0) return d
-      return { ...d, papers: [...kept, ...added] }
-    })
-  }, [isEdit, courses, draft.grades, passPct])
-
-  const handlePapersChange = (next: PaperDraft[]) => {
-    const nextIds = new Set(next.map((p) => p.courseId))
-    for (const p of draft.papers) {
-      if (!nextIds.has(p.courseId)) untickedRef.current.add(p.courseId)
-    }
-    for (const p of next) untickedRef.current.delete(p.courseId)
-    set({ papers: next })
-  }
+  const handlePapersChange = (next: PaperDraft[]) => set({ papers: next })
 
   const calendarQuery = useSchoolCalendarRange(
     ctx.schoolId,
@@ -275,8 +225,6 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
 
   const overlaps = findOverlaps({ examId: exam?.examId, startDate: draft.startDate, endDate: draft.endDate, gradeLevels: draft.grades }, yearExams)
   const secondFinal = draft.type === 'final' && yearExams.some((e) => e.examId !== exam?.examId && e.examType === 'final' && (e.gradeLevels ?? []).some((g) => draft.grades.includes(g)))
-  const eligible = eligibleCourses(courses, draft.grades, draft.papers)
-  const sourceExam = mode === 'create' ? (prefill?.copyFrom ? yearExams.find((e) => e.examId === prefill.copyFrom) : pickCopySource(yearExams, draft.grades, draft.type, exam?.examId)) : undefined
 
   const selectedStudentsCount = useMemo(() => {
     if (!ctx.studentsByGrade) return null
@@ -312,42 +260,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     set({ grades: nextGrades })
   }
 
-  const copyPapers = async () => {
-    if (!sourceExam) return
-    setCopying(true)
-    try {
-      const src = await getExamCourses(sourceExam.examId, ctx.schoolId)
-      const copied = papersFromSource(src.items, eligible, passPct)
-      handlePapersChange([...draft.papers, ...copied])
-      toast.success(k('papers.copied', { count: copied.length }))
-    } catch (error) {
-      toast.error(parseApiError(error).message)
-    } finally {
-      setCopying(false)
-    }
-  }
-
-  const wizard = !isEdit
-  const STEPS = 4
-  const [active, setActive] = useState(1)
-  const stepProps = (n: number, summary: ReactNode) => ({
-    collapsed: wizard && active !== n,
-    summary,
-    onOpen: () => setActive(n),
-    editLabel: k('wizard.change'),
-  })
   const step = (ids: string[]): FormStepState => {
     const cs = rules.checks.filter((c) => ids.includes(c.id))
     if (tried && cs.some((c) => c.status === 'error')) return 'error'
     return cs.every((c) => c.status === 'ok') ? 'done' : 'idle'
   }
-  useEffect(() => {
-    if (!wizard || !tried) return
-    const groups: string[][] = [['type', 'policy'], ['grades'], ['name', 'dates'], ['papers', 'parts']]
-    const first = groups.findIndex((ids) => rules.checks.some((c) => ids.includes(c.id) && c.status === 'error'))
-    if (first >= 0) setActive(first + 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tried])
   const errorItems: ErrorSummaryItem[] = tried
     ? [
         ...(!draft.type || !ctx.pattern.includes(draft.type) ? [{ fieldId: 'sec-type', message: k('errors.type') }] : []),
@@ -385,69 +302,14 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     setServerErrors([{ fieldId: 'sec-type', message: known || parsed.message }])
   }
 
-  const finish = async (examId: string, to: 'detail' | 'edit', made?: { exam: ExamResponseDto; papers: ExamCourseResponseDto[] }) => {
+  const finish = async (examId: string) => {
     await queryClient.invalidateQueries({ queryKey: examKeys.all })
     await queryClient.invalidateQueries({ queryKey: examCourseKeys.list(examId) })
-    if (made) {
-      queryClient.setQueryData(examKeys.detail(examId, ctx.schoolId), made.exam)
-      queryClient.setQueryData(examCourseKeys.list(examId), { items: made.papers, hasMore: false })
-    }
     initial.current = draft
-    if (to === 'edit') navigate({ to: '/exams/$examId/edit', params: { examId } })
-    else navigate({ to: '/exams/$examId', params: { examId }, search: {} as never })
-  }
-
-  const saveCreate = async (schedule: boolean) => {
-    setTried(true)
-    if (rules.saveBlocked || (schedule && rules.scheduleBlocked)) return
-    setSaving(true)
-    setServerErrors([])
-    try {
-      const created = await createExam({
-        examName: draft.name.trim(),
-        schoolId: ctx.schoolId,
-        academicYearId: ctx.academicYearId,
-        termId: draft.termId,
-        examType: draft.type as ExamResponseDto['examType'],
-        gradeLevels: draft.grades,
-        startDate: draft.startDate,
-        endDate: draft.endDate,
-        ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
-        ...(gradingPolicyId ? { gradingPolicyId } : {}),
-      })
-      const failures: ErrorSummaryItem[] = []
-      const warningsMap = new Map<string, ExamCourseWarning[]>()
-      const made: ExamCourseResponseDto[] = []
-      await mapLimit(draft.papers, 3, async (p) => {
-        try {
-          const res = await createExamCourse(created.examId, papersPayload(p))
-          made.push(res)
-          if (res.warnings?.length) warningsMap.set(p.courseId, res.warnings)
-        } catch (error) {
-          failures.push(failureItem(p, error))
-        }
-      })
-      if (warningsMap.size > 0) setServerWarnings(warningsMap)
-      if (failures.length) {
-        pendingFailures.set(created.examId, failures)
-        toast.error(k('saved.partial', { count: failures.length }))
-        await finish(created.examId, 'edit')
-        return
-      }
-      const latest = schedule ? await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled') : created
-      toast.success(schedule ? k('saved.scheduled') : k('saved.draft'))
-      announceSetupWarnings(created.warnings)
-      if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
-      await finish(created.examId, 'detail', { exam: latest, papers: made })
-    } catch (error) {
-      examError(error)
-    } finally {
-      setSaving(false)
-    }
+    navigate({ to: '/exams/$examId', params: { examId }, search: {} as never })
   }
 
   const saveEdit = async () => {
-    if (!exam) return
     setTried(true)
     if (rules.saveBlocked) return
     setSaving(true)
@@ -524,7 +386,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       toast.success(k('saved.changes'))
       announceSetupWarnings(updated?.warnings)
       if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
-      await finish(exam.examId, 'detail')
+      await finish(exam.examId)
     } catch (error) {
       examError(error)
     } finally {
@@ -532,7 +394,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     }
   }
 
-  const back = () => (isEdit && exam ? navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: {} as never }) : navigate({ to: '/exams', search: {} as never }))
+  const back = () => navigate({ to: '/exams/$examId', params: { examId: exam.examId }, search: {} as never })
   const cancel = () => (dirty ? setAskDiscard(true) : back())
 
   const checks: CheckItem[] = rules.checks.map((c) => ({
@@ -541,30 +403,27 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     label: c.id === 'type' ? k('checks.type', { type: typeLabel(draft.type), pattern: ctx.archetype ?? k('allTypes') }) : t(`examModule.checks.${c.key}`, c.values),
   }))
   const statusLabels = { ok: t('examModule.checks.statusLabels.ok'), warn: t('examModule.checks.statusLabels.warn'), error: t('examModule.checks.statusLabels.error'), pending: t('examModule.checks.statusLabels.pending') }
-  const changes = isEdit
-    ? [
+  const changes = [
         ...(draft.name !== initial.current.name ? [{ field: 'name', label: k('fields.name'), before: initial.current.name, after: draft.name }] : []),
         ...(draft.startDate !== initial.current.startDate || draft.endDate !== initial.current.endDate ? [{ field: 'dates', label: k('fields.dates'), before: `${day(initial.current.startDate)} – ${day(initial.current.endDate)}`, after: `${day(draft.startDate)} – ${day(draft.endDate)}` }] : []),
         ...(draft.papers.length !== initial.current.papers.length || JSON.stringify(draft.papers) !== JSON.stringify(initial.current.papers) ? [{ field: 'papers', label: k('fields.papers'), before: k('papers.count', { count: initial.current.papers.length }), after: k('papers.count', { count: draft.papers.length }) }] : []),
         ...(draft.description !== initial.current.description ? [{ field: 'notes', label: k('fields.notes'), before: initial.current.description || '—', after: draft.description || '—' }] : []),
       ]
-    : []
   const totalMarks = draft.papers.reduce((n, p) => n + paperTotals(p).maxMarks, 0)
   const range = draft.startDate && draft.endDate ? schoolDateRangeParts(draft.startDate, draft.endDate, 'medium', { calendar: ctx.calendar, language: ctx.lang, secondary: true }) : null
-  const canDelete = isEdit && ctx.perms.delete && exam && deleteAllowed(exam.status, exam.status === 'draft' ? 0 : marksCount)
-  const scheduleReasonId = 'exam-schedule-reason'
+  const canDelete = ctx.perms.delete && deleteAllowed(exam.status, exam.status === 'draft' ? 0 : marksCount)
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-6">
       <button type="button" onClick={cancel} className="inline-flex items-center gap-1.5 rounded-md text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {isEdit ? k('backToExam') : k('backToExams')}
+        {k('backToExam')}
       </button>
       <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
-        {isEdit ? k('editTitle') : k('createTitle')}
-        {exam ? <ExamStatusChip status={exam.status} /> : <ExamStatusChip status="draft" label={k('newDraft')} />}
+        {k('editTitle')}
+        <ExamStatusChip status={exam.status} />
       </h1>
-      <p className="mt-1 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{isEdit ? k('lede.edit') : k('lede.create')}</p>
+      <p className="mt-1 max-w-3xl text-sm text-[rgb(var(--text-secondary))]">{k('lede.edit')}</p>
 
       {scheduled && (
         <InlineAlert className="mt-4" variant="info" title={k('scheduledTitle')}>
@@ -582,11 +441,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
 
       <form
         noValidate
-        className={cn('mt-6', wizard && 'pb-24 lg:pb-0')}
-        aria-label={isEdit ? k('editTitle') : k('createTitle')}
+        className="mt-6"
+        aria-label={k('editTitle')}
         onSubmit={(e) => {
           e.preventDefault()
-          void (isEdit ? saveEdit() : saveCreate(false))
+          void saveEdit()
         }}
         onKeyDown={(e) => {
           const target = e.target as HTMLElement
@@ -616,10 +475,10 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                   <span>{k('rail.papers', { count: draft.papers.length, marks: formatNumber(totalMarks) })}</span>
                 </div>
               }
-              checksTitle={isEdit ? k('rail.stillValid') : k('rail.ready')}
-              checks={<CheckList label={isEdit ? k('rail.stillValid') : k('rail.ready')} items={checks} statusLabels={statusLabels} />}
-              changesTitle={isEdit ? k('rail.changes') : undefined}
-              changes={isEdit ? <ChangeDiff rows={changes} emptyLabel={k('rail.noChanges')} wasLabel={k('rail.was')} nowLabel={k('rail.now')} /> : undefined}
+              checksTitle={k('rail.stillValid')}
+              checks={<CheckList label={k('rail.stillValid')} items={checks} statusLabels={statusLabels} />}
+              changesTitle={k('rail.changes')}
+              changes={<ChangeDiff rows={changes} emptyLabel={k('rail.noChanges')} wasLabel={k('rail.was')} nowLabel={k('rail.now')} />}
               recordTitle={k('rail.record')}
               record={
                 <SummaryRecord
@@ -636,34 +495,21 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               actions={
                 <>
                   <Button type="submit" isLoading={saving} disabled={saving}>
-                    {isEdit ? k('rail.saveChanges') : k('rail.saveDraft')}
+                    {k('rail.saveChanges')}
                   </Button>
-                  {!isEdit && ctx.perms.transition && (
-                    <Button type="button" variant="outline" disabled={saving || rules.scheduleBlocked} aria-describedby={rules.scheduleBlocked ? scheduleReasonId : undefined} onClick={() => saveCreate(true)}>
-                      {k('rail.openForMarks')}
-                    </Button>
-                  )}
                   <Button type="button" variant="ghost" onClick={cancel} disabled={saving}>
                     {t('examModule.confirm.cancel')}
                   </Button>
                 </>
               }
-              footnote={
-                <span id={scheduleReasonId}>
-                  {isEdit
-                    ? k('rail.editNote')
-                    : rules.scheduleBlocked && rules.firstBlocking
-                      ? k('rail.notReady', { rule: checks.find((c) => c.id === rules.firstBlocking?.id)?.label as string })
-                      : k('rail.readyNote')}
-                </span>
-              }
+              footnote={<span>{k('rail.editNote')}</span>}
             />
           }
         >
           {allErrors.length > 0 && <ErrorSummary title={k('errors.summary', { count: allErrors.length })} errors={allErrors} />}
 
           {/* Step 1: What and when (Type & Term) */}
-          <FormStep id="sec-type" number={1} icon={ClipboardCheck} iconHue="violet" {...stepProps(1, [draft.type ? typeLabel(draft.type) : null, term?.name].filter(Boolean).join(' · ') || '—')} title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-type" number={1} icon={ClipboardCheck} iconHue="violet" title={k('steps.type.title')} description={k('steps.type.description')} state={step(['type', 'policy'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {scheduled ? (
               <LockedValue label={k('fields.type')} value={typeLabel(draft.type)} reason={k('locks.type')} />
             ) : (
@@ -692,7 +538,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             )}
             <div className="grid gap-4 md:grid-cols-2">
               <LockedValue label={k('fields.year')} value={k('yearValue', { year: ctx.yearLabel })} reason={k('locks.year')} />
-              {ctx.policy && (!isEdit || exam?.status === 'draft' || exam?.status === 'scheduled') ? (
+              {ctx.policy && (exam.status === 'draft' || exam.status === 'scheduled') ? (
                 <ExamPolicyField
                   schoolId={ctx.schoolId}
                   label={k('fields.policy')}
@@ -709,31 +555,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 </InlineAlert>
               )}
             </div>
-            {isEdit ? (
-              <LockedValue label={k('fields.term')} value={term ? `${term.name} · ${schoolDateRangeParts(term.startDate, term.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })?.primary ?? ''}` : '—'} reason={k('locks.term')} />
-            ) : (
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('fields.term')}</p>
-                <OptionCardGroup
-                  shape="pill"
-                  label={k('fields.term')}
-                  value={draft.termId}
-                  onChange={(termId) => {
-                    const next = ctx.terms.find((tm) => tm.id === termId)
-                    set({ termId, ...(next?.examStartDate && next.examEndDate && !dirtyDates(draft, initial.current) ? { startDate: next.examStartDate, endDate: next.examEndDate } : {}) })
-                  }}
-                  options={ctx.terms.map((tm) => {
-                    const r = schoolDateRangeParts(tm.startDate, tm.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang, secondary: true })
-                    return { value: tm.id, title: tm.name, icon: Calendar, iconHue: 'gold' as const, hint: r ? [r.primary, r.secondary].filter(Boolean).join(' · ') : '' }
-                  })}
-                />
-                <p className="text-xs text-[rgb(var(--text-tertiary))]">{k('termHelp')}</p>
-              </div>
-            )}
+            <LockedValue label={k('fields.term')} value={term ? `${term.name} · ${schoolDateRangeParts(term.startDate, term.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })?.primary ?? ''}` : '—'} reason={k('locks.term')} />
           </FormStep>
 
           {/* Step 2: Who is sitting (Layout cards + Grades with student counts) */}
-          <FormStep id="sec-grades" number={2} icon={Users} iconHue="blue" {...stepProps(2, draft.grades.length ? gl(draft.grades) : '—')} title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-grades" number={2} icon={Users} iconHue="blue" title={k('steps.grades.title')} description={k('steps.grades.description')} state={step(['grades'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {!scheduled && ctx.gradeChoices.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{k('layout.label')}</p>
@@ -821,7 +647,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           </FormStep>
 
           {/* Step 3: Name & Dates */}
-          <FormStep id="sec-name" number={3} icon={CalendarDays} iconHue="gold" {...stepProps(3, [draft.name.trim(), range?.primary].filter(Boolean).join(' · ') || '—')} title={k('steps.nameDates.title')} description={k('steps.nameDates.description', { term: term?.name ?? '' })} state={step(['name', 'dates'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-name" number={3} icon={CalendarDays} iconHue="gold" title={k('steps.nameDates.title')} description={k('steps.nameDates.description', { term: term?.name ?? '' })} state={step(['name', 'dates'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             <div className="flex flex-col gap-1">
               <label htmlFor="exam-name" className="text-sm font-medium text-[rgb(var(--text-primary))]">
                 {k('fields.name')} <span aria-hidden="true" className="text-[rgb(var(--state-danger-fg))]">*</span>
@@ -831,10 +657,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 value={draft.name}
                 invalid={(tried && nameLength < 2) || nameLong}
                 aria-describedby="exam-name-help"
-                onChange={(e) => {
-                  setNameEdited(true)
-                  set({ name: e.target.value })
-                }}
+                onChange={(e) => set({ name: e.target.value })}
               />
               <p id="exam-name-help" className="text-xs text-[rgb(var(--text-secondary))]">
                 {nameLong ? (
@@ -848,10 +671,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                   <button
                     type="button"
                     className="font-semibold text-[rgb(var(--tint-ink))] hover:underline"
-                    onClick={() => {
-                      setNameEdited(false)
-                      set({ name: suggestion })
-                    }}
+                    onClick={() => set({ name: suggestion })}
                   >
                     {k('useSuggestion', { name: suggestion })}
                   </button>
@@ -907,7 +727,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           </FormStep>
 
           {/* Step 4: Papers, timetable & notes */}
-          <FormStep id="sec-subjects" number={4} icon={BookOpen} iconHue="teal" {...stepProps(4, k('rail.papers', { count: draft.papers.length, marks: formatNumber(totalMarks) }))} title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
+          <FormStep id="sec-subjects" number={4} icon={BookOpen} iconHue="teal" title={k('steps.papers.title')} description={k('steps.papers.description')} state={step(['papers', 'parts'])} stateLabels={{ done: t('examModule.checks.statusLabels.ok'), error: t('examModule.checks.statusLabels.error') }}>
             {coursesQuery.isLoading ? (
               <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">{k('papers.loadingCourses')}</p>
             ) : (
@@ -927,7 +747,6 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 shifts={ctx.shifts}
                 serverWarnings={serverWarnings}
                 withMarks={withMarks ?? new Set()}
-                copySource={sourceExam && draft.grades.length > 0 ? { name: sourceExam.examName, onCopy: copyPapers, busy: copying } : undefined}
               />
             )}
             {scheduled && withMarks === null && <p role="status" className="text-xs text-[rgb(var(--text-tertiary))]">{k('papers.checkingMarks')}</p>}
@@ -954,25 +773,6 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
             </section>
           )}
         </GuidedFormLayout>
-        {wizard && (
-          <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-2 border-t border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-primary))] px-4 py-3 lg:static lg:mt-4 lg:justify-end lg:border-0 lg:bg-transparent lg:px-0 lg:py-0" data-testid="exam-dock">
-            <span className="mr-auto text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('wizard.progress', { n: active, total: STEPS })}</span>
-            {active > 1 && (
-              <Button type="button" variant="outline" className="min-h-11 rounded-full px-5" onClick={() => setActive(active - 1)}>
-                {k('wizard.back')}
-              </Button>
-            )}
-            {active < STEPS ? (
-              <Button type="button" className="min-h-11 rounded-full px-6" onClick={() => setActive(active + 1)}>
-                {k('wizard.next')}
-              </Button>
-            ) : (
-              <Button type="submit" className="min-h-11 rounded-full px-6 lg:hidden" isLoading={saving} disabled={saving}>
-                {k('rail.saveDraft')}
-              </Button>
-            )}
-          </div>
-        )}
       </form>
 
       <ConfirmSheet
@@ -1022,6 +822,3 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   )
 }
 
-function dirtyDates(d: Pick<ExamDraft, 'startDate' | 'endDate'>, i: Pick<ExamDraft, 'startDate' | 'endDate'>): boolean {
-  return d.startDate !== i.startDate || d.endDate !== i.endDate
-}

@@ -56,12 +56,8 @@ test.describe('Exam papers on a phone', () => {
 
   // #1222: the end-time box ran past the paper card and the band's Pass box was cut.
   test('E4 paper cards keep every field inside the card @phone', async ({ page }) => {
-    await page.goto('/academics/exams/new')
-    await page.getByRole('button', { name: 'Next' }).click()
-    const secondary = page.getByRole('group', { name: 'Secondary' })
-    await secondary.getByRole('button', { name: /Grade 9/ }).click()
-    await secondary.getByRole('button', { name: /Grade 10/ }).click()
-    await page.getByRole('region', { name: /Papers and timetable/ }).getByRole('button', { name: 'Change' }).click()
+    await page.goto(`/academics/exams/${EXAM_IDS.final}/edit`)
+    await page.getByRole('checkbox', { name: 'Include Mathematics' }).check({ timeout: 20_000 })
     const step = page.locator('#sec-subjects')
     await expect(step.getByLabel('Mathematics end time', { exact: true })).toBeVisible()
     const clipped = await step.evaluate((root) => {

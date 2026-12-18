@@ -3,7 +3,7 @@
  * a new paper's defaults, Theory/Practical splits, grade coverage, the
  * grade-fit rule (R28) and the save diff.
  */
-import type { CourseResponseDto, ExamComponentDto, ExamCourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
+import type { CourseResponseDto, ExamComponentDto, ExamCourseResponseDto } from '@aibrains/shared-types'
 import { examDays } from './dates'
 import { gradeGroupOf, type GradeGroup } from './grades'
 
@@ -236,31 +236,6 @@ export function diffPapers(saved: readonly ExamCourseResponseDto[], drafts: read
   }
   for (const p of saved) if (!kept.has(p.examCourseId)) out.remove.push(p)
   return out
-}
-
-/** Copy-from source: this year's most recent exam sharing a grade, preferring the same type. */
-export function pickCopySource<E extends Pick<ExamResponseDto, 'examId' | 'examType' | 'startDate' | 'gradeLevels'>>(
-  exams: readonly E[],
-  grades: readonly string[],
-  type: string,
-  excludeId?: string,
-): E | undefined {
-  const g = new Set(grades)
-  const candidates = exams
-    .filter((e) => e.examId !== excludeId && (e.gradeLevels ?? []).some((x) => g.has(x)))
-    .sort((a, b) => b.startDate.localeCompare(a.startDate))
-  return candidates.find((e) => e.examType === type) ?? candidates[0]
-}
-
-/** The source exam's papers whose course is still eligible, as new drafts. */
-export function papersFromSource(source: readonly ExamCourseResponseDto[], eligible: readonly EligibleCourse[], passPct: number): PaperDraft[] {
-  const ok = new Map(eligible.map((e) => [e.course.courseId, e.course]))
-  return source
-    .filter((p) => ok.has(p.courseId))
-    .map((p) => {
-      const d = paperDraftFromSaved(p, ok.get(p.courseId), passPct)
-      return { ...d, key: `new:${p.courseId}`, examCourseId: undefined, learningStandardIds: undefined, sittingDate: undefined, startTime: undefined, endTime: undefined }
-    })
 }
 
 export type MarkPresetId = 'ecd_50' | 'std_100' | 'split_75_25'

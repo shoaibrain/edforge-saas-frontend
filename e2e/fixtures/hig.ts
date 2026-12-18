@@ -44,10 +44,15 @@ export async function expectTapTargets(scope: Page | Locator, min = 44): Promise
             return lr.width < minPx || lr.height < minPx
           }
         }
-        // A switch draws its 44px hit area as a ::before around the track (#717 F0b).
-        const before = getComputedStyle(el, '::before')
-        const hitW = before.content !== 'none' && before.position === 'absolute' ? Math.max(r.width, parseFloat(before.width) || 0, parseFloat(before.minWidth) || 0) : r.width
-        const hitH = before.content !== 'none' && before.position === 'absolute' ? Math.max(r.height, parseFloat(before.height) || 0) : r.height
+        // A switch draws its 44px hit area as a ::before around the track (#717 F0b); the glass back pill as an ::after.
+        let hitW = r.width
+        let hitH = r.height
+        for (const pseudo of ['::before', '::after']) {
+          const p = getComputedStyle(el, pseudo)
+          if (p.content === 'none' || p.position !== 'absolute') continue
+          hitW = Math.max(hitW, parseFloat(p.width) || 0, parseFloat(p.minWidth) || 0)
+          hitH = Math.max(hitH, parseFloat(p.height) || 0)
+        }
         return Math.round(hitW) < minPx || Math.round(hitH) < minPx
       })
       .map((el) => {

@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import type * as DateUtils from '@edforge/date-utils'
@@ -200,15 +201,17 @@ describe('Leave on a phone (P5, P6)', () => {
     expect(h.approve).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'anita', leaveId: 'new-1' }))
   })
 
-  it('gives an admin Record leave as a row above the list when upright, where the frame drops its trailing button (persona #5)', async () => {
-    const user = userEvent.setup()
+  it('puts Record at the top bar\'s end for an admin, filled, and leaves it out of the list (kit `.pact`)', () => {
     const { unmount } = render(<LeavePage />)
-    await user.click(screen.getByRole('button', { name: 'Record leave' }))
+    const [record] = getPageActions()?.actions ?? []
+    expect(record).toMatchObject({ label: 'Record leave', short: 'Record', kind: 'filled' })
+    record.onPress?.()
     expect(h.navigate.mock.calls.at(-1)![0].search({})).toMatchObject({ rec: true })
+    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
     unmount()
     h.admin = false
     render(<LeavePage />)
-    expect(screen.queryByRole('button', { name: 'Record leave' })).not.toBeInTheDocument()
+    expect(getPageActions()).toBeNull()
   })
 
   it('keeps Record leave for admins only', () => {

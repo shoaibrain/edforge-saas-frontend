@@ -22,9 +22,10 @@ import {
     lazyRouteComponent,
     createRootRoute,
     Outlet,
+    redirect,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
-import { MfeNotFoundBoundary } from '@edforge/ui'
+import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary } from '@edforge/ui'
 import { AcademicsRouteError } from './components/common/AcademicsRouteError'
 import { z } from 'zod'
 import { AcademicsLayout } from './layouts/AcademicsLayout'
@@ -32,7 +33,7 @@ import { Overview } from './routes/overview'
 import { parseStudentsSearch } from './lib/school/students-search'
 import { RECORD_TABS, type RecordTab } from './lib/school/student-record-search'
 import { parseCurriculumSearch } from './lib/school/curriculum-search'
-import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch } from './lib/exams/search'
+import { validateExamsSearch, validateExamDetailSearch } from './lib/exams/search'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { parseClassroomsSearch } from './lib/school/classrooms-search'
@@ -51,7 +52,6 @@ const CurriculumModule = lazyRouteComponent(() => import(/* webpackChunkName: "a
 const ExamsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams'), 'ExamsModule')
 const ExamDetailModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId'), 'ExamDetailModule')
 const ExamCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/new'), 'ExamCreatePage')
-const ExamPlanPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/plan'), 'ExamPlanPage')
 const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.edit'), 'ExamEditPage')
 const ExamResultsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.results'), 'ExamResultsModule')
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
@@ -192,19 +192,20 @@ const examsRoute = createRoute({
     validateSearch: validateExamsSearch,
 })
 
-// Wave 4: full-page create and edit. Static /exams/new outranks /exams/$examId;
-// the routes always exist (safe to deep-link).
+// Plan an exam (AC-13). Static /exams/new outranks /exams/$examId; the old
+// "Plan this year's exams" URL lands on it.
 const examCreateRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/new',
     component: ExamCreatePage,
-    validateSearch: validateExamFormSearch,
 })
 
 const examPlanRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/exams/plan',
-    component: ExamPlanPage,
+    beforeLoad: () => {
+        throw redirect({ to: '/exams/new', replace: true })
+    },
 })
 
 const examEditRoute = createRoute({
@@ -304,6 +305,8 @@ export const router = createRemoteRouter({
     basepath: '/academics', // IMPORTANT: Matches Shell mount point
     defaultNotFoundComponent: () => <MfeNotFoundBoundary mfe="academics" />, // M0.5 — was () => null which hid cross-MFE nav bugs
     defaultErrorComponent: AcademicsRouteError,
+    defaultPendingMs: LOADING_DELAY_MS,
+    defaultPendingComponent: () => <LoadingState delayMs={0} className="px-4 py-6 sm:px-6" />,
 })
 
 declare module '@tanstack/react-router' {

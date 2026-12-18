@@ -85,7 +85,7 @@ export function ProfileHeader({ row, schoolName, today, onFact, factLeads, onLog
       <div className="flex flex-wrap items-start gap-4">
         <StaffAvatar decorative name={row.name || '?'} size="xl" className="h-18 w-18 rounded-2xl text-xl" staffId={row.id} photoUrl={row.staff.photoUrl} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{row.name}</h1>
+          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{row.name}</h1>
           <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">
             {[job, teaches(s.role) ? s.title : undefined].filter(Boolean).join(' · ')}
             {staffCode(s) && <> · <b className="font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{staffCode(s)}</b></>}

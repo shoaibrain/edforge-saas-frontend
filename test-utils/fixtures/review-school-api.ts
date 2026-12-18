@@ -10,9 +10,11 @@
  */
 
 import type {
+  AcademicSessionResponseDto,
   AttendanceBacklogResponseDto,
   AttendanceOverviewResponseDto,
   ClassPeriodListResponseDto,
+  CourseOfferingResponseDto,
   CourseResponseDto,
   DailyAttendanceSummaryDto,
   EnrollmentResponseDto,
@@ -34,6 +36,7 @@ import {
   EXAM_DAYS,
   REVIEW_HOLIDAYS,
   REVIEW_IDS,
+  SECOND_TERMINAL,
   REVIEW_NOW,
   REVIEW_TODAY,
   UNIT_TEST_2_PAPERS,
@@ -456,6 +459,45 @@ export function gradingPeriods() {
     sequence: t.n,
     isCurrent: t.n === 2,
     isActive: true,
+  }))
+}
+
+/** One academic session per term, tied to its grading period. */
+export function academicSessions(): AcademicSessionResponseDto[] {
+  return gradingPeriods().map((t, i) => ({
+    academicSessionId: reviewUuid(130, i + 1),
+    schoolId,
+    academicYearId,
+    sessionName: t.name,
+    beginDate: t.startDate,
+    endDate: t.endDate,
+    totalInstructionalDays: 100,
+    termDescriptor: (['first_quarter', 'second_quarter', 'third_quarter'] as const)[i] ?? 'year_round',
+    gradingPeriodIds: [t.termId],
+    createdAt: STAMP,
+    updatedAt: STAMP,
+  }))
+}
+
+/** Course offerings: every course in the first term; in the second, the courses sat as terminal papers. */
+export function courseOfferings(school: ReviewSchool): CourseOfferingResponseDto[] {
+  const [first, second] = academicSessions()
+  const terminal = new Set(school.papers.filter((p) => p.examId === SECOND_TERMINAL.id).map((p) => p.courseId))
+  const rows = [
+    ...school.courses.map((c) => ({ course: c, session: first! })),
+    ...school.courses.filter((c) => terminal.has(c.id)).map((c) => ({ course: c, session: second! })),
+  ]
+  return rows.map(({ course, session }, i) => ({
+    courseOfferingId: reviewUuid(140, i + 1),
+    tenantId,
+    courseId: course.id,
+    academicSessionId: session.academicSessionId,
+    schoolId,
+    courseName: course.en,
+    courseCode: course.code,
+    sessionName: session.sessionName,
+    createdAt: STAMP,
+    updatedAt: STAMP,
   }))
 }
 

@@ -6,9 +6,9 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, CalendarClock, Copy, Search } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Search } from 'lucide-react'
 import type { CourseResponseDto } from '@aibrains/shared-types'
-import { BandAction, EmptyState, InlineAlert, SchedulePreview, Switch, cn } from '@edforge/ui'
+import { EmptyState, InlineAlert, SchedulePreview, Switch, cn } from '@edforge/ui'
 import { Input } from '@edforge/ui/forms'
 import {
   MARK_PRESETS,
@@ -47,7 +47,6 @@ export interface PapersEditorProps {
   policyName?: string
   /** Saved papers that already have marks (examCourseId). */
   withMarks: ReadonlySet<string>
-  copySource?: { name: string; onCopy: () => void; busy?: boolean }
   locked?: boolean
   /** The exam's first and last day, for the paper's sitting day. */
   exam?: { startDate: string; endDate: string }
@@ -81,7 +80,6 @@ export function PapersEditor({
   passPct,
   policyName,
   withMarks,
-  copySource,
   locked,
   exam,
   dayLabel = (d) => d,
@@ -431,11 +429,6 @@ export function PapersEditor({
               className="pl-9"
             />
           </div>
-          {copySource && (
-            <BandAction tone="gold" icon={<Copy className="h-4 w-4" />} onClick={copySource.onCopy} busy={copySource.busy}>
-              {k('copy', { name: copySource.name })}
-            </BandAction>
-          )}
           {exam && papers.length > 0 && (
             <button
               type="button"
