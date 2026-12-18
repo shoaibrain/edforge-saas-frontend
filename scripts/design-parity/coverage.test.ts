@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
 const SCRIPT = fileURLToPath(new URL('./coverage.mjs', import.meta.url))
-const AREAS = ['shell', 'onboarding', 'academics', 'people', 'finance']
+const AREAS = ['shell', 'onboarding', 'academics', 'people', 'finance', 'final']
 const ROUTER = `
 const devRoutes = [
   ...(A ? [createRoute({ getParentRoute: () => protectedRoute, path: '/dev/stream', component: A })] : []),

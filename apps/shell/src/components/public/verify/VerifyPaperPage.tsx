@@ -42,6 +42,11 @@ function issuedDates(issuedOn: string, language: string): { first: string; secon
   }
 }
 
+const PAPER_BODY: CSSProperties = { background: PAPER.paper, color: PAPER.ink }
+const INK_SOFT: CSSProperties = { color: PAPER.inkSoft }
+const INK_MUTED: CSSProperties = { color: PAPER.inkMuted }
+const RULE: CSSProperties = { borderColor: PAPER.ink, color: PAPER.inkSoft }
+
 const SEAL = 'grid size-14 shrink-0 place-items-center rounded-full'
 
 function Verdict({ seal, title, note }: { seal: ReactNode; title: string; note: string }) {
@@ -96,14 +101,13 @@ export function VerifyPaperPage({ token }: { token: string }) {
     const withdrawn = phase.kind === 'revoked'
     const copy = !withdrawn && phase.duplicateNumber !== undefined
     const dates = issuedDates(phase.issuedOn, language)
-    const brand = { '--sp-ink': PAPER.ink } as CSSProperties
     const strike = withdrawn ? 'line-through decoration-2 decoration-[rgba(180,30,30,0.7)]' : ''
     body = (
       <>
         <Verdict
           seal={
             <span
-              className={`${SEAL} ${withdrawn ? 'bg-[rgb(var(--state-danger-mark))]' : 'bg-[rgb(var(--state-success-mark))]'} text-white`}
+              className={`${SEAL} ${withdrawn ? 'bg-[rgb(var(--state-danger-mark))]' : 'bg-[rgb(var(--state-success-mark))]'} text-[rgb(var(--text-on-accent))]`}
               aria-hidden="true"
             >
               {withdrawn ? <X className="size-7" strokeWidth={2.4} /> : <Check className="size-7" strokeWidth={2.4} />}
@@ -126,7 +130,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
         />
         <figure
           className="m-0 overflow-hidden rounded-[10px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.14),0_1px_2px_rgba(0,0,0,0.08),0_8px_24px_rgba(0,0,0,0.08)]"
-          style={{ ...brand, background: PAPER.paper, color: PAPER.ink }}
+          style={PAPER_BODY}
           role="group"
           aria-label={t('verify.paperLabel', 'The paper, as the school issued it')}
         >
@@ -136,25 +140,25 @@ export function VerifyPaperPage({ token }: { token: string }) {
           <div className={`flex flex-wrap items-baseline justify-between gap-3 px-4 pb-1.5 pt-4 ${strike}`}>
             <b className="title-2">{documentTypeLabel(phase.documentType)}</b>
             {copy ? (
-              <span className="text-sm" style={{ color: PAPER.inkSoft }}>
+              <span className="text-sm" style={INK_SOFT}>
                 {t('verify.copyTag', 'Copy {{n}}', { n: phase.duplicateNumber })}
               </span>
             ) : null}
           </div>
           <dl className={`m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 pb-3.5 pt-1.5 ${strike}`}>
-            <dt className="text-sm" style={{ color: PAPER.inkMuted }}>
+            <dt className="text-sm" style={INK_MUTED}>
               {t('verify.issued', 'Issued on')}
             </dt>
             <dd className="m-0 font-semibold tabular-nums">
               {dates.first}
               {dates.second ? (
-                <small className="block text-xs font-normal" style={{ color: PAPER.inkMuted }}>
+                <small className="block text-xs font-normal" style={INK_MUTED}>
                   {dates.second}
                 </small>
               ) : null}
             </dd>
           </dl>
-          <div className="mx-4 flex items-center justify-between gap-2 border-t-2 py-2 text-xs" style={{ borderColor: PAPER.ink, color: PAPER.inkSoft }}>
+          <div className="mx-4 flex items-center justify-between gap-2 border-t-2 py-2 text-xs" style={RULE}>
             <span>{t('verify.checkedNow', 'Checked just now')}</span>
           </div>
         </figure>
@@ -225,7 +229,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
   return (
     <main
       id="main-content"
-      className="mx-auto w-full max-w-[520px] bg-[rgb(var(--background-primary))] px-6 pb-12 pt-8 text-[rgb(var(--text-primary))]"
+      className="mx-auto w-full max-w-lg bg-[rgb(var(--background-primary))] px-6 pb-12 pt-8 text-[rgb(var(--text-primary))]"
       lang={language}
       aria-live="polite"
     >

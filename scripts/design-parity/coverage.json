@@ -4,12 +4,13 @@
     "manifest.onboarding.json",
     "manifest.academics.json",
     "manifest.people.json",
-    "manifest.finance.json"
+    "manifest.finance.json",
+    "manifest.final.json"
   ],
-  "screens": 92,
+  "screens": 121,
   "built": 0,
   "partlyBuilt": 11,
-  "states": 631,
+  "states": 909,
   "builtStates": 16,
   "rows": [
     {
@@ -6068,6 +6069,2549 @@
           "expectedScenario": "finance-parent-pay:offline",
           "scenario": "finance-parent-pay:offline",
           "expectedCapture": "finance-parent-pay--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-sign-in-find-school",
+      "area": "final",
+      "title": "Find your school to sign in",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:default",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--default",
+          "capture": null
+        },
+        {
+          "state": "first-time",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:first-time",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--first-time",
+          "capture": null
+        },
+        {
+          "state": "typing",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:typing",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--typing",
+          "capture": null
+        },
+        {
+          "state": "found",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:found",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--found",
+          "capture": null
+        },
+        {
+          "state": "not-found",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:not-found",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--not-found",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:loading",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:error",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-sign-in-find-school:offline",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-find-school--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-sign-in-school",
+      "area": "final",
+      "title": "Sign in at the school's own page",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:default",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--default",
+          "capture": null
+        },
+        {
+          "state": "returning",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:returning",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--returning",
+          "capture": null
+        },
+        {
+          "state": "signing-in",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:signing-in",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--signing-in",
+          "capture": null
+        },
+        {
+          "state": "wrong",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:wrong",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--wrong",
+          "capture": null
+        },
+        {
+          "state": "too-many",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:too-many",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--too-many",
+          "capture": null
+        },
+        {
+          "state": "switched-off",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:switched-off",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--switched-off",
+          "capture": null
+        },
+        {
+          "state": "admin-needs-code",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:admin-needs-code",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--admin-needs-code",
+          "capture": null
+        },
+        {
+          "state": "new-password",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:new-password",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--new-password",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:loading",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:error",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-sign-in-school:offline",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-school--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-sign-in-code",
+      "area": "final",
+      "title": "Two-step sign-in: the code",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:default",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--default",
+          "capture": null
+        },
+        {
+          "state": "typing",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:typing",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--typing",
+          "capture": null
+        },
+        {
+          "state": "checking",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:checking",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--checking",
+          "capture": null
+        },
+        {
+          "state": "wrong",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:wrong",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--wrong",
+          "capture": null
+        },
+        {
+          "state": "timed-out",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:timed-out",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--timed-out",
+          "capture": null
+        },
+        {
+          "state": "lost-phone",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:lost-phone",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--lost-phone",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-sign-in-code:offline",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-code--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-sign-in-set-up",
+      "area": "final",
+      "title": "Set up two-step sign-in (account)",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:default",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--default",
+          "capture": null
+        },
+        {
+          "state": "phone-link",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:phone-link",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--phone-link",
+          "capture": null
+        },
+        {
+          "state": "wrong",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:wrong",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--wrong",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:done",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--done",
+          "capture": null
+        },
+        {
+          "state": "on",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:on",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--on",
+          "capture": null
+        },
+        {
+          "state": "required",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:required",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--required",
+          "capture": null
+        },
+        {
+          "state": "again",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:again",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--again",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:loading",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:error",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-sign-in-set-up:offline",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-set-up--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-sign-in-reset-password",
+      "area": "final",
+      "title": "Forgot the password",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "ask",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:ask",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--ask",
+          "capture": null
+        },
+        {
+          "state": "sent",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:sent",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--sent",
+          "capture": null
+        },
+        {
+          "state": "wrong-code",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:wrong-code",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--wrong-code",
+          "capture": null
+        },
+        {
+          "state": "too-many",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:too-many",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--too-many",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:done",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--done",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:error",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-sign-in-reset-password:offline",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-reset-password--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-sign-in-admins",
+      "area": "final",
+      "title": "Admins' sign-in and resetting someone's sign-in (Settings)",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:default",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--default",
+          "capture": null
+        },
+        {
+          "state": "reset",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:reset",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--reset",
+          "capture": null
+        },
+        {
+          "state": "reset-self",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:reset-self",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--reset-self",
+          "capture": null
+        },
+        {
+          "state": "sent",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:sent",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--sent",
+          "capture": null
+        },
+        {
+          "state": "all-set",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:all-set",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--all-set",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:loading",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:error",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-sign-in-admins:offline",
+          "scenario": null,
+          "expectedCapture": "final-sign-in-admins--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-verify-paper",
+      "area": "final",
+      "title": "Check a printed school paper (QR)",
+      "task": "unassigned",
+      "route": "/verify/demo-token",
+      "mapStatus": "mapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "genuine",
+          "built": false,
+          "expectedScenario": "final-verify-paper:genuine",
+          "scenario": null,
+          "expectedCapture": "final-verify-paper--genuine",
+          "capture": null
+        },
+        {
+          "state": "copy",
+          "built": false,
+          "expectedScenario": "final-verify-paper:copy",
+          "scenario": null,
+          "expectedCapture": "final-verify-paper--copy",
+          "capture": "final-verify-paper--copy"
+        },
+        {
+          "state": "withdrawn",
+          "built": false,
+          "expectedScenario": "final-verify-paper:withdrawn",
+          "scenario": null,
+          "expectedCapture": "final-verify-paper--withdrawn",
+          "capture": "final-verify-paper--withdrawn"
+        },
+        {
+          "state": "not-verified",
+          "built": false,
+          "expectedScenario": "final-verify-paper:not-verified",
+          "scenario": null,
+          "expectedCapture": "final-verify-paper--not-verified",
+          "capture": "final-verify-paper--not-verified"
+        },
+        {
+          "state": "try-again",
+          "built": false,
+          "expectedScenario": "final-verify-paper:try-again",
+          "scenario": null,
+          "expectedCapture": "final-verify-paper--try-again",
+          "capture": "final-verify-paper--try-again"
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-verify-paper:loading",
+          "scenario": null,
+          "expectedCapture": "final-verify-paper--loading",
+          "capture": "final-verify-paper--loading"
+        }
+      ]
+    },
+    {
+      "id": "final-inquiries-desk",
+      "area": "final",
+      "title": "Inquiries desk and one-click admit",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:default",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--default",
+          "capture": null
+        },
+        {
+          "state": "lead",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:lead",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--lead",
+          "capture": null
+        },
+        {
+          "state": "missing",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:missing",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--missing",
+          "capture": null
+        },
+        {
+          "state": "admitted",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:admitted",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--admitted",
+          "capture": null
+        },
+        {
+          "state": "stale",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:stale",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--stale",
+          "capture": null
+        },
+        {
+          "state": "add",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:add",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--add",
+          "capture": null
+        },
+        {
+          "state": "duplicate",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:duplicate",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--duplicate",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:empty",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:loading",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:error",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:offline",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:off",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--off",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "final-inquiries-desk:big",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-desk--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-inquiries-public-link",
+      "area": "final",
+      "title": "The school's inquiry link",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "made",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:made",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--made",
+          "capture": null
+        },
+        {
+          "state": "none",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:none",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--none",
+          "capture": null
+        },
+        {
+          "state": "on",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:on",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--on",
+          "capture": null
+        },
+        {
+          "state": "rotate",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:rotate",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--rotate",
+          "capture": null
+        },
+        {
+          "state": "switch-off",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:switch-off",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--switch-off",
+          "capture": null
+        },
+        {
+          "state": "switched-off",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:switched-off",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--switched-off",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:loading",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:error",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:offline",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-link:off",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-link--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-inquiries-public-form",
+      "area": "final",
+      "title": "A family asks about a place (public page)",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:default",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--default",
+          "capture": null
+        },
+        {
+          "state": "invalid",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:invalid",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--invalid",
+          "capture": null
+        },
+        {
+          "state": "sent",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:sent",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--sent",
+          "capture": null
+        },
+        {
+          "state": "limited",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:limited",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--limited",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:error",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:offline",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--offline",
+          "capture": null
+        },
+        {
+          "state": "gone",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:gone",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--gone",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-inquiries-public-form:loading",
+          "scenario": null,
+          "expectedCapture": "final-inquiries-public-form--loading",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-office-inbox",
+      "area": "final",
+      "title": "School office inbox",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-office-inbox:default",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--default",
+          "capture": null
+        },
+        {
+          "state": "thread",
+          "built": false,
+          "expectedScenario": "final-office-inbox:thread",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--thread",
+          "capture": null
+        },
+        {
+          "state": "sending",
+          "built": false,
+          "expectedScenario": "final-office-inbox:sending",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--sending",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-office-inbox:empty",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-office-inbox:loading",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-office-inbox:error",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-office-inbox:off",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--off",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "final-office-inbox:big",
+          "scenario": null,
+          "expectedCapture": "final-office-inbox--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-office-write",
+      "area": "final",
+      "title": "Write to the school office",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-office-write:default",
+          "scenario": null,
+          "expectedCapture": "final-office-write--default",
+          "capture": null
+        },
+        {
+          "state": "new",
+          "built": false,
+          "expectedScenario": "final-office-write:new",
+          "scenario": null,
+          "expectedCapture": "final-office-write--new",
+          "capture": null
+        },
+        {
+          "state": "sending",
+          "built": false,
+          "expectedScenario": "final-office-write:sending",
+          "scenario": null,
+          "expectedCapture": "final-office-write--sending",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-office-write:empty",
+          "scenario": null,
+          "expectedCapture": "final-office-write--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-office-write:loading",
+          "scenario": null,
+          "expectedCapture": "final-office-write--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-office-write:error",
+          "scenario": null,
+          "expectedCapture": "final-office-write--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-office-write:off",
+          "scenario": null,
+          "expectedCapture": "final-office-write--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-notices-board",
+      "area": "final",
+      "title": "Notice board",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-notices-board:default",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--default",
+          "capture": null
+        },
+        {
+          "state": "open",
+          "built": false,
+          "expectedScenario": "final-notices-board:open",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--open",
+          "capture": null
+        },
+        {
+          "state": "scheduled",
+          "built": false,
+          "expectedScenario": "final-notices-board:scheduled",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--scheduled",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-notices-board:empty",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-notices-board:loading",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-notices-board:error",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-notices-board:offline",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-notices-board:off",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--off",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "final-notices-board:big",
+          "scenario": null,
+          "expectedCapture": "final-notices-board--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-notices-compose",
+      "area": "final",
+      "title": "Write a notice",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-notices-compose:default",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--default",
+          "capture": null
+        },
+        {
+          "state": "scheduled",
+          "built": false,
+          "expectedScenario": "final-notices-compose:scheduled",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--scheduled",
+          "capture": null
+        },
+        {
+          "state": "staff",
+          "built": false,
+          "expectedScenario": "final-notices-compose:staff",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--staff",
+          "capture": null
+        },
+        {
+          "state": "too-large",
+          "built": false,
+          "expectedScenario": "final-notices-compose:too-large",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--too-large",
+          "capture": null
+        },
+        {
+          "state": "conflict",
+          "built": false,
+          "expectedScenario": "final-notices-compose:conflict",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--conflict",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-notices-compose:empty",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-notices-compose:loading",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-notices-compose:error",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-notices-compose:offline",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-notices-compose:off",
+          "scenario": null,
+          "expectedCapture": "final-notices-compose--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-notices-read",
+      "area": "final",
+      "title": "Reading a notice",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-notices-read:default",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--default",
+          "capture": null
+        },
+        {
+          "state": "open",
+          "built": false,
+          "expectedScenario": "final-notices-read:open",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--open",
+          "capture": null
+        },
+        {
+          "state": "acknowledged",
+          "built": false,
+          "expectedScenario": "final-notices-read:acknowledged",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--acknowledged",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-notices-read:offline",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--offline",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-notices-read:empty",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-notices-read:loading",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-notices-read:error",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--error",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-notices-read:off",
+          "scenario": null,
+          "expectedCapture": "final-notices-read--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-whatsapp-absence-notes",
+      "area": "final",
+      "title": "Today's absence notes",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:default",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--default",
+          "capture": null
+        },
+        {
+          "state": "changed",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:changed",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--changed",
+          "capture": null
+        },
+        {
+          "state": "queued",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:queued",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--queued",
+          "capture": null
+        },
+        {
+          "state": "no-template",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:no-template",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--no-template",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:empty",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:loading",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:error",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:offline",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--offline",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:denied",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--denied",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-whatsapp-absence-notes:off",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-absence-notes--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-whatsapp-queue",
+      "area": "final",
+      "title": "WhatsApp queue",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:default",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--default",
+          "capture": null
+        },
+        {
+          "state": "opened",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:opened",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--opened",
+          "capture": null
+        },
+        {
+          "state": "arriving",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:arriving",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--arriving",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:done",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--done",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:empty",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:loading",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:error",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:offline",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--offline",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:denied",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--denied",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:off",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--off",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "final-whatsapp-queue:big",
+          "scenario": null,
+          "expectedCapture": "final-whatsapp-queue--big",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-conversations-attachments",
+      "area": "final",
+      "title": "Photos and files in conversations",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:default",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--default",
+          "capture": null
+        },
+        {
+          "state": "attaching",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:attaching",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--attaching",
+          "capture": null
+        },
+        {
+          "state": "scanning",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:scanning",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--scanning",
+          "capture": null
+        },
+        {
+          "state": "ready",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:ready",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--ready",
+          "capture": null
+        },
+        {
+          "state": "rejected",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:rejected",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--rejected",
+          "capture": null
+        },
+        {
+          "state": "too-many",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:too-many",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--too-many",
+          "capture": null
+        },
+        {
+          "state": "received",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:received",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--received",
+          "capture": null
+        },
+        {
+          "state": "gone",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:gone",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--gone",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:empty",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:loading",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:error",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:offline",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-conversations-attachments:off",
+          "scenario": null,
+          "expectedCapture": "final-conversations-attachments--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-diary-diary",
+      "area": "final",
+      "title": "Class diary",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-diary-diary:default",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--default",
+          "capture": null
+        },
+        {
+          "state": "saved",
+          "built": false,
+          "expectedScenario": "final-diary-diary:saved",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--saved",
+          "capture": null
+        },
+        {
+          "state": "conflict",
+          "built": false,
+          "expectedScenario": "final-diary-diary:conflict",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--conflict",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-diary-diary:empty",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-diary-diary:loading",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-diary-diary:error",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-diary-diary:offline",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-diary-diary:off",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-diary-diary:denied",
+          "scenario": null,
+          "expectedCapture": "final-diary-diary--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-lessons-lessons",
+      "area": "final",
+      "title": "Lesson plan and coverage",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:default",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--default",
+          "capture": null
+        },
+        {
+          "state": "taught",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:taught",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--taught",
+          "capture": null
+        },
+        {
+          "state": "add",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:add",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--add",
+          "capture": null
+        },
+        {
+          "state": "conflict",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:conflict",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--conflict",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:empty",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--empty",
+          "capture": null
+        },
+        {
+          "state": "full",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:full",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--full",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:loading",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:error",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:offline",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-lessons-lessons:off",
+          "scenario": null,
+          "expectedCapture": "final-lessons-lessons--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-papers-school-paper",
+      "area": "final",
+      "title": "School paper",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:default",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--default",
+          "capture": null
+        },
+        {
+          "state": "letterhead",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:letterhead",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--letterhead",
+          "capture": null
+        },
+        {
+          "state": "uploading",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:uploading",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--uploading",
+          "capture": null
+        },
+        {
+          "state": "id-card",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:id-card",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--id-card",
+          "capture": null
+        },
+        {
+          "state": "versions",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:versions",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--versions",
+          "capture": null
+        },
+        {
+          "state": "standard",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:standard",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--standard",
+          "capture": null
+        },
+        {
+          "state": "conflict",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:conflict",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--conflict",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:denied",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--denied",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:loading",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:error",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-papers-school-paper:offline",
+          "scenario": null,
+          "expectedCapture": "final-papers-school-paper--offline",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-papers-id-cards",
+      "area": "final",
+      "title": "Print ID cards",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:default",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--default",
+          "capture": null
+        },
+        {
+          "state": "backs",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:backs",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--backs",
+          "capture": null
+        },
+        {
+          "state": "staff",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:staff",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--staff",
+          "capture": null
+        },
+        {
+          "state": "choose",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:choose",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--choose",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:loading",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:error",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:offline",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:off",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-papers-id-cards:denied",
+          "scenario": null,
+          "expectedCapture": "final-papers-id-cards--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-papers-exam-papers",
+      "area": "final",
+      "title": "Exam papers: admit cards, seat plan, invigilation",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:default",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--default",
+          "capture": null
+        },
+        {
+          "state": "seat-plan",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:seat-plan",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--seat-plan",
+          "capture": null
+        },
+        {
+          "state": "not-enough-seats",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:not-enough-seats",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--not-enough-seats",
+          "capture": null
+        },
+        {
+          "state": "invigilation",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:invigilation",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--invigilation",
+          "capture": null
+        },
+        {
+          "state": "not-scheduled",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:not-scheduled",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--not-scheduled",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:loading",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:error",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:offline",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:off",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-papers-exam-papers:denied",
+          "scenario": null,
+          "expectedCapture": "final-papers-exam-papers--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-grade-sheets-class-print",
+      "area": "final",
+      "title": "Print a class's grade-sheets",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "ready",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:ready",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--ready",
+          "capture": null
+        },
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:default",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--default",
+          "capture": null
+        },
+        {
+          "state": "stopped",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:stopped",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--stopped",
+          "capture": null
+        },
+        {
+          "state": "partial",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:partial",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--partial",
+          "capture": null
+        },
+        {
+          "state": "skipped",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:skipped",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--skipped",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:done",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--done",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:loading",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:error",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:offline",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:off",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-grade-sheets-class-print:denied",
+          "scenario": null,
+          "expectedCapture": "final-grade-sheets-class-print--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-scan-match",
+      "area": "final",
+      "title": "File a folder of scans",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "drop",
+          "built": false,
+          "expectedScenario": "final-scan-match:drop",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--drop",
+          "capture": null
+        },
+        {
+          "state": "reading",
+          "built": false,
+          "expectedScenario": "final-scan-match:reading",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--reading",
+          "capture": null
+        },
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-scan-match:default",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--default",
+          "capture": null
+        },
+        {
+          "state": "answered",
+          "built": false,
+          "expectedScenario": "final-scan-match:answered",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--answered",
+          "capture": null
+        },
+        {
+          "state": "filing",
+          "built": false,
+          "expectedScenario": "final-scan-match:filing",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--filing",
+          "capture": null
+        },
+        {
+          "state": "stopped",
+          "built": false,
+          "expectedScenario": "final-scan-match:stopped",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--stopped",
+          "capture": null
+        },
+        {
+          "state": "done",
+          "built": false,
+          "expectedScenario": "final-scan-match:done",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--done",
+          "capture": null
+        },
+        {
+          "state": "big",
+          "built": false,
+          "expectedScenario": "final-scan-match:big",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--big",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-scan-match:error",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-scan-match:offline",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-scan-match:off",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--off",
+          "capture": null
+        },
+        {
+          "state": "denied",
+          "built": false,
+          "expectedScenario": "final-scan-match:denied",
+          "scenario": null,
+          "expectedCapture": "final-scan-match--denied",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-documents-school-papers",
+      "area": "final",
+      "title": "The school's papers and what runs out",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:default",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--default",
+          "capture": null
+        },
+        {
+          "state": "renew",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:renew",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--renew",
+          "capture": null
+        },
+        {
+          "state": "checking",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:checking",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--checking",
+          "capture": null
+        },
+        {
+          "state": "nothing-due",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:nothing-due",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--nothing-due",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:empty",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:loading",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:error",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:offline",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-documents-school-papers:off",
+          "scenario": null,
+          "expectedCapture": "final-documents-school-papers--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-documents-staff-papers",
+      "area": "final",
+      "title": "A staff member's papers",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:default",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--default",
+          "capture": null
+        },
+        {
+          "state": "add",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:add",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--add",
+          "capture": null
+        },
+        {
+          "state": "checking",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:checking",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--checking",
+          "capture": null
+        },
+        {
+          "state": "quarantined",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:quarantined",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--quarantined",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:empty",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:loading",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:error",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:offline",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-documents-staff-papers:off",
+          "scenario": null,
+          "expectedCapture": "final-documents-staff-papers--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-transport-route-fee",
+      "area": "final",
+      "title": "A route's fee",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:default",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--default",
+          "capture": null
+        },
+        {
+          "state": "add-rider",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:add-rider",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--add-rider",
+          "capture": null
+        },
+        {
+          "state": "added",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:added",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--added",
+          "capture": null
+        },
+        {
+          "state": "move",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:move",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--move",
+          "capture": null
+        },
+        {
+          "state": "move-blocked",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:move-blocked",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--move-blocked",
+          "capture": null
+        },
+        {
+          "state": "set-fee",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:set-fee",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--set-fee",
+          "capture": null
+        },
+        {
+          "state": "fee-gone",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:fee-gone",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--fee-gone",
+          "capture": null
+        },
+        {
+          "state": "no-fee",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:no-fee",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--no-fee",
+          "capture": null
+        },
+        {
+          "state": "pending",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:pending",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--pending",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:empty",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:loading",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:error",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:offline",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-transport-route-fee:off",
+          "scenario": null,
+          "expectedCapture": "final-transport-route-fee--off",
+          "capture": null
+        }
+      ]
+    },
+    {
+      "id": "final-hostel-part-month",
+      "area": "final",
+      "title": "Bill a boarder for part of a month",
+      "task": "unassigned",
+      "route": null,
+      "mapStatus": "unmapped",
+      "status": "not built",
+      "states": [
+        {
+          "state": "default",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:default",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--default",
+          "capture": null
+        },
+        {
+          "state": "before-stay",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:before-stay",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--before-stay",
+          "capture": null
+        },
+        {
+          "state": "issued",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:issued",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--issued",
+          "capture": null
+        },
+        {
+          "state": "already-billed",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:already-billed",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--already-billed",
+          "capture": null
+        },
+        {
+          "state": "unavailable",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:unavailable",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--unavailable",
+          "capture": null
+        },
+        {
+          "state": "empty",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:empty",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--empty",
+          "capture": null
+        },
+        {
+          "state": "loading",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:loading",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--loading",
+          "capture": null
+        },
+        {
+          "state": "error",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:error",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--error",
+          "capture": null
+        },
+        {
+          "state": "offline",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:offline",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--offline",
+          "capture": null
+        },
+        {
+          "state": "off",
+          "built": false,
+          "expectedScenario": "final-hostel-part-month:off",
+          "scenario": null,
+          "expectedCapture": "final-hostel-part-month--off",
           "capture": null
         }
       ]

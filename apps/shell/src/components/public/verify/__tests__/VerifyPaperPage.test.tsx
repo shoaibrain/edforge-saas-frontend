@@ -15,9 +15,9 @@ describe('VerifyPaperPage', () => {
     const fetchMock = reply(200, { status: 'valid', schoolName: 'Scoggins Academy', documentType: 'transfer_certificate', issuedOn: '2026-12-01' })
     vi.stubGlobal('fetch', fetchMock)
     render(<VerifyPaperPage token="abc/def" />)
-    expect(await screen.findByRole('heading', { name: 'Scoggins Academy' })).toBeInTheDocument()
-    expect(screen.getByText('Genuine paper')).toBeInTheDocument()
-    expect(screen.getByText(/Transfer certificate/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Genuine paper' })).toBeInTheDocument()
+    expect(screen.getByText('Scoggins Academy')).toBeInTheDocument()
+    expect(screen.getByText('Transfer certificate')).toBeInTheDocument()
     expect(screen.getByText(/December 1, 2026/)).toBeInTheDocument()
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/tenants/verify/abc%2Fdef')
@@ -28,46 +28,49 @@ describe('VerifyPaperPage', () => {
   it('names the duplicate copy', async () => {
     vi.stubGlobal('fetch', reply(200, { status: 'valid', schoolName: 'S', documentType: 'id_card', issuedOn: '2026-12-01', duplicateNumber: 2 }))
     render(<VerifyPaperPage token="t" />)
-    expect(await screen.findByText(/Duplicate copy/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Copy/)).toBeInTheDocument()
   })
 
   it('says a revoked paper is no longer valid', async () => {
     vi.stubGlobal('fetch', reply(200, { status: 'revoked', schoolName: 'S', documentType: 'certificate', issuedOn: '2026-12-01' }))
     render(<VerifyPaperPage token="t" />)
-    expect(await screen.findByText('No longer valid')).toBeInTheDocument()
-    expect(screen.getByText(/Do not accept it/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Withdrawn' })).toBeInTheDocument()
+    expect(screen.getByText(/Don’t accept it/)).toBeInTheDocument()
+    expect(screen.queryByText('Compare with the paper in your hand')).not.toBeInTheDocument()
   })
 
   it('answers 404 with one neutral state', async () => {
     vi.stubGlobal('fetch', reply(404, { message: 'x' }))
     render(<VerifyPaperPage token="t" />)
-    expect(await screen.findByRole('heading', { name: 'Could not verify this paper' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'We couldn’t verify this paper' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Check again' })).not.toBeInTheDocument()
   })
 
   it('never calls an outage a forgery, and retries', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'valid', schoolName: 'S', documentType: 'id_card', issuedOn: '2026-12-01' }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 'valid', schoolName: 'S', documentType: 'id_card', issuedOn: '2026-12-01' }), { status: 200 }),
+      )
     vi.stubGlobal('fetch', fetchMock)
     render(<VerifyPaperPage token="t" />)
-    expect(await screen.findByRole('heading', { name: 'Try again later' })).toBeInTheDocument()
-    expect(screen.getByText(/does not mean the paper is false/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('Genuine paper')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'The check didn’t run' })).toBeInTheDocument()
+    expect(screen.getByText(/says nothing about the paper/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    expect(await screen.findByRole('heading', { name: 'Genuine paper' })).toBeInTheDocument()
   })
 
   it('shows an offline state when the request cannot be made', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     render(<VerifyPaperPage token="t" />)
-    expect(await screen.findByRole('heading', { name: 'No connection' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'The check didn’t run' })).toBeInTheDocument()
   })
 
   it('shows loading first and asks search engines to skip the page', async () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)))
     const { unmount } = render(<VerifyPaperPage token="t" />)
-    expect(screen.getByText('Checking this paper')).toBeInTheDocument()
+    expect(screen.getByText(/Checking with the school/)).toBeInTheDocument()
     await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow'))
     unmount()
     expect(document.querySelector('meta[name="robots"]')).toBeNull()

@@ -30,7 +30,8 @@
     "warden": "Staff",
     "driver": "Staff",
     "helper": "Staff",
-    "librarian": "Staff"
+    "librarian": "Staff",
+    "visitor": "Visitor"
   },
   "screens": {
     "shell-today-today": {
@@ -2401,6 +2402,121 @@
       "state": "default",
       "size": "few",
       "note": "FS-16 dev fixture of the attendance control (safety kind)."
+    },
+    "final-verify-paper": {
+      "status": "mapped",
+      "design": "screens/final/verify/paper.html",
+      "route": "/verify/demo-token",
+      "persona": "visitor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "genuine",
+      "size": "one",
+      "note": "#1366: 200 valid. Public page, no sign-in. Holder initials and paper number rows and the school brand are left out until the backend sends them (edforge#2200)."
+    },
+    "final-verify-paper--copy": {
+      "status": "mapped",
+      "design": "screens/final/verify/paper.html",
+      "route": "/verify/demo-token",
+      "persona": "visitor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "copy",
+      "size": "one",
+      "note": "#1366: 200 valid with duplicateNumber. Public page, no sign-in. Holder initials and paper number rows and the school brand are left out until the backend sends them (edforge#2200)."
+    },
+    "final-verify-paper--withdrawn": {
+      "status": "mapped",
+      "design": "screens/final/verify/paper.html",
+      "route": "/verify/demo-token",
+      "persona": "visitor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "withdrawn",
+      "size": "one",
+      "note": "#1366: 200 revoked. Public page, no sign-in. Holder initials and paper number rows and the school brand are left out until the backend sends them (edforge#2200)."
+    },
+    "final-verify-paper--not-verified": {
+      "status": "mapped",
+      "design": "screens/final/verify/paper.html",
+      "route": "/verify/demo-token",
+      "persona": "visitor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "not-verified",
+      "size": "one",
+      "note": "#1366: 404, one neutral state. Public page, no sign-in. Holder initials and paper number rows and the school brand are left out until the backend sends them (edforge#2200)."
+    },
+    "final-verify-paper--try-again": {
+      "status": "mapped",
+      "design": "screens/final/verify/paper.html",
+      "route": "/verify/demo-token",
+      "persona": "visitor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "try-again",
+      "size": "one",
+      "note": "#1366: 503 or no connection. Public page, no sign-in. Holder initials and paper number rows and the school brand are left out until the backend sends them (edforge#2200)."
+    },
+    "final-verify-paper--loading": {
+      "status": "mapped",
+      "design": "screens/final/verify/paper.html",
+      "route": "/verify/demo-token",
+      "persona": "visitor",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "size": "one",
+      "note": "#1366: request held. Public page, no sign-in. Holder initials and paper number rows and the school brand are left out until the backend sends them (edforge#2200).",
+      "score": false
     }
   }
 }

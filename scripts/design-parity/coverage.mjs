@@ -39,7 +39,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DIR = fileURLToPath(new URL('.', import.meta.url))
-const AREAS = ['shell', 'onboarding', 'academics', 'people', 'finance']
+const AREAS = ['shell', 'onboarding', 'academics', 'people', 'finance', 'final']
 const MANIFESTS = join(DIR, 'manifests')
 const ROUTER = process.env.DESIGN_COVERAGE_ROUTER || join(DIR, '../../apps/shell/src/router.tsx')
 /** States the capture's persona reaches with the parity school as it is: no scenario needed. */
