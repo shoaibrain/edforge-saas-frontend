@@ -1174,7 +1174,7 @@
       "route": "/finance/credit-notes/new"
     },
     "finance-setup-fees": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/finance/setup/fees.html",
       "devices": [
         "phone",

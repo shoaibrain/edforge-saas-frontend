@@ -12,7 +12,7 @@ import { methodName } from '../../../lib/finance-words'
 import { OFFLINE_METHODS } from '../../../lib/finance'
 import { ONLINE_METHODS, type OnlineMethod } from './gateway-fields'
 
-export function isConnected(config: PaymentGatewayConfig | null | undefined): config is PaymentGatewayConfig {
+function isConnected(config: PaymentGatewayConfig | null | undefined): config is PaymentGatewayConfig {
   return !!config && Object.keys(config.credentials ?? {}).length > 0
 }
 

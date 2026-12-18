@@ -242,7 +242,7 @@ export function validateOverviewSearch(raw: Raw): OverviewSearch {
   return { year: str(raw.year) }
 }
 
-export const FEE_SETUP_TABS = ['discounts', 'methods'] as const
+const FEE_SETUP_TABS = ['discounts', 'methods'] as const
 
 export interface FeesSearch {
   /** Absent: Fees. */

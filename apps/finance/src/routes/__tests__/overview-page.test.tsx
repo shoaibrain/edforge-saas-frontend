@@ -276,7 +276,7 @@ describe('Finance overview (S10-02)', () => {
     expect(within(also).getByRole('link', { name: /links\.repeats/ })).toHaveAttribute('href', '/finance/invoices/repeats')
     const setUp = screen.getByRole('list', { name: 'overviewPage.hero.links.setUp' })
     expect(within(setUp).getByRole('link', { name: /links\.fees/ })).toHaveAttribute('href', '/finance/configuration/fee-structures')
-    expect(within(setUp).getByRole('link', { name: /links\.discounts/ })).toHaveAttribute('href', '/finance/configuration/discount-rules')
+    expect(within(setUp).getByRole('link', { name: /links\.discounts/ })).toHaveAttribute('href', '/finance/configuration/fee-structures?tab=discounts')
   })
 
   it('links Agreements for anyone who views billing (Round 4, C-08)', () => {

@@ -5226,7 +5226,7 @@
       "title": "Fee setup",
       "task": "F-9",
       "route": "/finance/configuration/fee-structures",
-      "mapStatus": "not built yet",
+      "mapStatus": "mapped",
       "status": "not built",
       "states": [
         {

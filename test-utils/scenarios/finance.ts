@@ -40,6 +40,10 @@ import {
 import type { Invoice, Payment } from '@aibrains/shared-types'
 
 const SCHOOL = REVIEW_IDS.schoolId
+const MASKED_KEYS: Partial<Record<string, Record<string, string>>> = {
+  esewa: { merchantCode: '****', secretKey: '****' },
+  fonepay: { merchantCode: '****', secretKey: '****' },
+}
 const API = '/api'
 const fin = `${API}/finance/schools/:schoolId`
 
@@ -296,7 +300,9 @@ export function financeHandlers(w: ReviewWorld, extra: { initiate?: 'redirect'; 
       const p = paymentById(String(params.paymentId))
       return p ? HttpResponse.json(p) : notFound('Payment')
     }),
-    http.get(`${fin}/payment-gateways/admin`, () => HttpResponse.json(w.gateways.map((g) => ({ ...g, schoolId: SCHOOL, credentials: {}, createdAt: stamp, updatedAt: stamp })))),
+    // A method the school turned on has its keys stored (masked, as the server sends them); Khalti was never connected.
+    http.get(`${fin}/payment-gateways/admin`, () =>
+      HttpResponse.json(w.gateways.map((g) => ({ ...g, schoolId: SCHOOL, credentials: g.isEnabled ? MASKED_KEYS[g.gateway] ?? {} : {}, createdAt: stamp, updatedAt: stamp })))),
     http.get(`${fin}/payment-gateways`, () => HttpResponse.json(w.gateways.filter((g) => g.isEnabled !== false))),
 
     // Accounts
