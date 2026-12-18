@@ -27,17 +27,26 @@ beforeEach(() => {
 })
 
 describe('useLeaveDecisions', () => {
-  it('approves with a note when there is one, and runs after only on success', async () => {
-    const after = vi.fn()
+  it('approves with a note when there is one, and says whether the write went through', async () => {
     const { result } = renderHook(() => useLeaveDecisions())
-    await act(async () => { result.current.approve(row, after, 'Get well') })
-    await vi.waitFor(() => expect(after).toHaveBeenCalled())
+    let ok: boolean | undefined
+    await act(async () => { ok = await result.current.approve(row, 'Get well') })
+    expect(ok).toBe(true)
     expect(h.approve).toHaveBeenCalledWith({ staffId: 'anita', leaveId: 'lv-1', data: { approvalNotes: 'Get well' } })
     h.reject.mockRejectedValue(new Error('no'))
-    const after2 = vi.fn()
-    await act(async () => { result.current.turnDown(row, 'Exams week', after2) })
-    await vi.waitFor(() => expect(h.error).toHaveBeenCalled())
-    expect(after2).not.toHaveBeenCalled()
+    await act(async () => { ok = await result.current.turnDown(row, 'Exams week') })
+    expect(ok).toBe(false)
+    expect(h.error).toHaveBeenCalled()
+  })
+
+  it('approves several one after another, naming any that did not go through', async () => {
+    h.approve.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('no'))
+    const { result } = renderHook(() => useLeaveDecisions())
+    const other = { ...row, leave: { ...row.leave, leaveId: 'lv-2', staffId: 'bikash', staffName: 'Bikash' } }
+    await act(async () => { await result.current.approveAll([row, other]) })
+    expect(h.approve).toHaveBeenCalledTimes(2)
+    expect(h.success).toHaveBeenCalledWith('leaveBoard.done.approvedMany')
+    expect(h.error).toHaveBeenCalledWith('leaveBoard.done.approveFailed')
   })
 
   it('approves with no data when there is no note', async () => {

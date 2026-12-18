@@ -1,355 +1,373 @@
 /**
- * People › Leave (/people/leave?f&day&month&sel&rec&who&q).
+ * People › Leave (/people/leave), the approved Leave board (P6): one page at
+ * every width. Whose leave waits on me, and who is away this month.
  *
- * A band led by the month as a strip of days (who is away each day, coloured
- * by type; waiting requests hatched), then Away today, This month and
- * Waiting. The list board's toolbar (search, Type, Role, Sort), the month,
- * and Record leave; chips Waiting · Away now · Approved · Turned down · All;
- * the Leave ListSpec, waiting first, 25 rows a page (`page`, `size`), a row
- * per request with inline Approve (or Review when someone is already away
- * then) and Turn down, each row a link to its quick look (#790 S8-08); the
- * request or the Record leave form in the quick-look slot. The school's leave is read twice
- * (GET /schools/:schoolId/leave): the month on show, and the roster's window
- * around today so requests waiting for later days show too. Each read stays
- * inside the server's 400-day range however far back the month is.
+ * - iPad and desktop open on the Month view (`LeaveMonth`): waiting requests,
+ *   away today, and the month as a calendar of first names with closed days.
+ *   List (`view=list`) is the shared DataTable with the sheet for whoever is
+ *   looking (`leaveSheet`). A phone gets the list only, grouped by when.
+ * - Whoever decides leave (manage:staff, useStaffRights) gets Waiting on you,
+ *   bulk Approve for requests that don't overlap, and the Decide panel's
+ *   answers; a vice principal reads the same requests and decides nothing.
+ *   Anyone who is not one of the school's leaders gets No access (D-19).
+ * - A row, a name on the calendar or a waiting request opens the one Decide
+ *   panel (`?sel=`, a sheet on phone); there is no inline answer, so who else
+ *   is away is seen first.
+ * - The school's leave is read twice (GET /schools/:schoolId/leave): the
+ *   window around today and the month on show (useBoardLeave).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
+import { CalendarPlus, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { StaffAvatar } from '../components/people-ui/StaffAvatar'
 import { useIsSchoolLead } from '@edforge/abac'
-import { ErrorState, Flag, InlineAlert, ListToolbar, NoAccess, PageHero, PillSelect, PulseBand, PulseSection, cn, usePageActions } from '@edforge/ui'
+import {
+  Button,
+  DataTable,
+  ErrorState,
+  FilterPill,
+  InlineAlert,
+  LoadingState,
+  MobilePageFrame,
+  NoAccess,
+  PageHero,
+  listQueryKey,
+  useIsPhone,
+  useIsPhonePortrait,
+  useListSelection,
+  usePageActions,
+  useTableUrlState,
+  type ListSearch,
+  type ListStateKind,
+} from '@edforge/ui'
 import { useActiveSchoolId } from '../stores/app.store'
-import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
+import { useMonthClosures, usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
 import { useLeaveDecisions, useRecordLeave } from '../hooks/useLeaveDecisions'
 import { useStaffRights } from '../hooks/useStaffRights'
 import {
-  BOARD_CHIPS,
-  buildLeaveBoard,
   calendarKindOf,
-  JOB_FAMILIES,
-  LEAVE_SERIES,
-  othersOff,
+  departmentsOf,
+  inDepartment,
+  inLeavePreset,
   jobKey,
-  leaveSeries,
-  offeredLeaveTypes,
+  leaveGroupStarts,
+  leavePresetCounts,
+  leaveRows,
+  leaveSummary,
   leaveTypeKey,
   monthLabel,
+  monthWeeks,
+  offeredLeaveTypes,
+  orderLeaveRows,
+  presetsFor,
   schoolMonthOf,
   shiftMonth,
-  type BoardChip,
+  type LeaveGroup,
+  type LeavePreset,
   type LeaveRow,
   type LeaveSearch,
 } from '../lib/people'
-import { DayStrip } from '../components/leave/DayStrip'
-import { LeaveList } from '../components/leave/LeaveList'
-import { leaveListSpec } from '../components/leave/leave-spec'
-import { LeaveQuickLook } from '../components/leave/LeaveQuickLook'
+import { leaveSheet } from '../components/leave/leave-sheet'
+import { LeaveMonth } from '../components/leave/LeaveMonth'
+import { DecidePanel } from '../components/leave/DecidePanel'
 import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
-import { SERIES_FILL } from '../components/people-ui/tones'
-import { SeriesBar, TileButton } from '../components/people-ui/kit'
-import { useIsPhone } from '@edforge/ui'
-import { PhoneLeave } from './phone/PhoneLeave'
+import { Segmented } from '../components/people-ui/choices'
+import { TileButton } from '../components/people-ui/kit'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
+import { usePush } from './phone/push'
 
-const CHIP = 'inline-flex h-8 touch:h-11 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
-const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
-const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
-const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
-const PAGE_RESETS = ['q', 'f', 'day', 'month', 'type', 'job', 'sort', 'size'] as const
+/** The Month view lists this many waiting requests, the oldest asks; List shows them all. */
+const WAITING_SHOWN = 3
 
-function DesktopLeave() {
+function LeaveBoard() {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
-  const search = useSearch({ strict: false }) as LeaveSearch
+  const push = usePush()
+  const phone = useIsPhone()
+  const portrait = useIsPhonePortrait()
+  const raw = useSearch({ strict: false }) as LeaveSearch
   const schoolId = useActiveSchoolId()
   const isLead = useIsSchoolLead(schoolId)
-  const { canDecideLeave } = useStaffRights(schoolId)
+  const { canDecideLeave: decides } = useStaffRights(schoolId)
   const archetype = useTenantContext().archetype ?? null
-  const { today, calendar, format, formatRange } = useSchoolDate()
+  const { today, calendar } = useSchoolDate()
   const kind = calendarKindOf(calendar)
-  const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const n = (v: number) => localDigits(v, i18n.language)
+  const month = useMemo(() => schoolMonthOf(raw.month ?? today, kind), [raw.month, today, kind])
+  const current = useMemo(() => schoolMonthOf(today, kind), [today, kind])
+  const view = phone ? 'list' : (raw.view ?? 'month')
   const schoolDays = useSchoolDays(schoolId)
   const roster = usePeopleRoster(schoolId, { leave: true, classrooms: true })
-  // The window around today and the month on show, merged (W2-E3, S3-18).
   const leaveQuery = useBoardLeave(schoolId, month, today, isLead)
-  const leaves = leaveQuery.leaves
-  const chip: BoardChip = (search.f && ([...BOARD_CHIPS, 'back'] as readonly string[]).includes(search.f) ? search.f : 'wait') as BoardChip
-  const jobOf = useCallback((staffId: string) => roster.rows.find((r) => r.id === staffId)?.staff.role, [roster.rows])
-  const board = useMemo(
-    () => buildLeaveBoard({ leaves, month, today, schoolDays, chip, day: search.day, q: search.q, type: search.type, job: search.job, jobOf, sort: search.sort }),
-    [leaves, month, today, schoolDays, chip, search.day, search.q, search.type, search.job, jobOf, search.sort],
-  )
+  const closures = useMonthClosures(schoolId, month.from, month.to, isLead && view === 'month')
   const decisions = useLeaveDecisions()
-  const [turnDownId, setTurnDownId] = useState<string>()
   const recorder = useRecordLeave()
   const { forget } = recorder
   useEffect(() => {
-    if (!search.rec) forget()
-  }, [search.rec, forget])
+    if (!raw.rec) forget()
+  }, [raw.rec, forget])
 
-  /**
-   * Opening or closing Record leave drops the person a profile handed in, unless the patch names one.
-   * A new search, filter, month, sort or page size goes back to page 1; opening a row keeps the page.
-   */
-  const set = (patch: Partial<LeaveSearch>) => {
-    const resets = PAGE_RESETS.some((k) => k in patch) && !('page' in patch)
-    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...('rec' in patch && !('who' in patch) && { who: undefined }), ...(resets && { page: undefined }), ...patch }), replace: true })
+  const all = useMemo(() => leaveRows({ leaves: leaveQuery.leaves, month, today, schoolDays }), [leaveQuery.leaves, month, today, schoolDays])
+  const people = useMemo(() => new Map(roster.rows.map((r) => [r.id, r])), [roster.rows])
+  const personOf = useCallback((id: string) => people.get(id), [people])
+  const jobOf = useCallback(
+    (id: string) => {
+      const p = people.get(id)
+      return p ? [t(jobKey(p.staff.role), { defaultValue: p.staff.role }), p.staff.title].filter(Boolean).join(' · ') : ''
+    },
+    [people, t],
+  )
+  const departments = useMemo(() => departmentsOf(roster.rows.filter((r) => r.onStaff)), [roster.rows])
+  const types = useMemo(() => {
+    const offered = offeredLeaveTypes(archetype) as string[]
+    return [...new Set([...offered, ...all.map((r) => r.leave.leaveType as string)])].map((k) => ({ value: k, label: t(leaveTypeKey(k, archetype)) }))
+  }, [archetype, all, t])
+  const months = useMemo(() => {
+    const out: Array<{ value: string; label: string }> = []
+    let m = current
+    for (let i = 0; i < 6; i++) {
+      m = schoolMonthOf(shiftMonth(m, -1), kind)
+      out.unshift({ value: m.from, label: monthLabel(m, lang) })
+    }
+    m = current
+    for (let i = 0; i < 2; i++) {
+      m = schoolMonthOf(shiftMonth(m, 1), kind)
+      out.push({ value: m.from, label: monthLabel(m, lang) })
+    }
+    if (month.from !== current.from && !out.some((o) => o.value === month.from)) out.push({ value: month.from, label: monthLabel(month, lang) })
+    return out
+  }, [current, month, kind, lang])
+
+  const sheet = useMemo(
+    () =>
+      leaveSheet({
+        t,
+        decides,
+        today,
+        personOf,
+        jobOf,
+        types,
+        departments,
+        months,
+        monthAll: monthLabel(current, lang),
+        onApprove: (rows) => void decisions.approveAll(rows).then(() => bulk.clear()),
+      }),
+    // bulk is read when the action runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, decides, today, personOf, jobOf, types, departments, months, current, lang],
+  )
+  const go = useCallback(
+    (next: ListSearch | Partial<LeaveSearch>) => void navigate({ to: '/leave', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }),
+    [navigate],
+  )
+  const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
+  const presets = presetsFor(decides)
+  const preset = presets.includes(url.preset as LeavePreset) ? (url.preset as LeavePreset) : undefined
+  const type = url.filter('type')
+  const dept = decides ? url.filter('dept') : undefined
+  const q = url.query.q?.trim().toLowerCase()
+  const searched = useMemo(
+    () =>
+      all.filter((r) => {
+        if (q && !`${r.leave.staffName} ${r.leave.reason ?? ''}`.toLowerCase().includes(q)) return false
+        if (type && r.leave.leaveType !== type) return false
+        const p = people.get(r.leave.staffId)
+        return !dept || (!!p && inDepartment(p, dept))
+      }),
+    [all, q, type, dept, people],
+  )
+  const counts = useMemo(() => leavePresetCounts(searched, today, decides), [searched, today, decides])
+  const rows = useMemo(() => orderLeaveRows(preset ? searched.filter((r) => inLeavePreset(r, preset, today, decides)) : searched, today), [searched, preset, today, decides])
+  const groupLabel = (g: LeaveGroup) => (g === 'wait' ? (decides ? t('leaveBoard.board.waitingYou') : t('leaveBoard.board.waitingPrincipal')) : t(`leaveBoard.group.${g}`))
+  const groups = url.query.sort ? undefined : leaveGroupStarts(rows, today).map(({ at, group }) => ({ at, label: groupLabel(group) }))
+  const bulk = useListSelection({ pageIds: rows.map((r) => r.leave.leaveId), allIds: rows.map((r) => r.leave.leaveId), enabled: decides, resetKey: JSON.stringify(listQueryKey(url.query)) })
+  const waiting = useMemo(() => orderLeaveRows(searched.filter((r) => r.state === 'wait'), today), [searched, today])
+  const weeks = useMemo(() => monthWeeks(month, schoolDays, today, closures), [month, schoolDays, today, closures])
+  const summary = leaveSummary(all, month)
+  const open = raw.sel ? all.find((r) => r.leave.leaveId === raw.sel) : undefined
+  const principal = roster.rows.find((r) => r.onStaff && r.staff.role === 'principal')?.name
+
+  const openRow = (r: LeaveRow) => go({ sel: r.leave.leaveId, rec: undefined })
+  const closeOpen = () => {
+    const id = raw.sel
+    go({ sel: undefined })
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
   }
-  const selected = search.sel ? board.rows.find((r) => r.leave.leaveId === search.sel) ?? null : null
-  const personOf = (staffId: string) => roster.rows.find((r) => r.id === staffId)
-  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
-  const weekdayName = (w: number) => t(`leaveBoard.weekday.${WEEKDAYS[w]}`)
-  const n = (v: number) => localDigits(v, i18n.language)
-  const offDays = [0, 1, 2, 3, 4, 5, 6].filter((w) => !schoolDays.includes(w)).map((w) => weekdayName(w).slice(0, 3))
-
-  const onApprove = (row: LeaveRow, note = '') => decisions.approve(row, undefined, note)
-  const onTurnDown = (row: LeaveRow, reason: string) => decisions.turnDown(row, reason)
-  const onCancel = (row: LeaveRow, reason: string) => decisions.cancel(row, reason)
-
+  const decided = (ok: boolean) => {
+    if (ok) go({ sel: undefined })
+    return ok
+  }
+  const setMonth = (delta: -1 | 1 | 0) => {
+    const next = delta === 0 ? current : schoolMonthOf(shiftMonth(month, delta), kind)
+    go({ month: next.from === current.from ? undefined : next.from, sel: undefined })
+  }
   const record = async (input: RecordLeaveInput) => {
-    const made = await recorder.submit(
-      { staffId: input.staffId, leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.durationType, reason: input.reason },
-      true,
-    )
-    if (made) set({ rec: undefined, sel: made.leaveId, f: 'all' })
+    const made = await recorder.submit({ staffId: input.staffId, leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.durationType, reason: input.reason }, true)
+    if (made) go({ rec: undefined, who: undefined, sel: made.leaveId })
   }
+  const openRecord = () => go({ rec: true, sel: undefined })
 
-  // A tablet in the hand: once the title is under the head, the head carries Record (kit `.ih-act`).
-  usePageActions(isLead && canDecideLeave ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: () => set({ rec: true, sel: undefined }) }] : null)
+  usePageActions(!phone && isLead && decides ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: openRecord }] : null)
 
   if (!schoolId) return null
-  if (!isLead) {
+  if (!isLead) return <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
+
+  const ready = leaveQuery.isSuccess
+  const sub = ready ? t('leaveBoard.board.sub', { waiting: n(summary.waiting), away: n(summary.awayToday), month: n(summary.month) }) : undefined
+  const emptyLine = decides ? t('leaveBoard.board.emptyYou', { month: monthLabel(month, lang) }) : t('leaveBoard.board.emptyViewer', { month: monthLabel(month, lang) })
+  const state: ListStateKind | null = leaveQuery.isError ? 'error' : !ready ? 'loading' : all.length === 0 ? 'empty' : rows.length === 0 ? 'filtered' : null
+  const viewSwitch = !phone && (
+    <Segmented
+      label={t('leaveBoard.board.view')}
+      value={view}
+      options={[{ value: 'month', label: t('leaveBoard.board.month') }, { value: 'list', label: t('leaveBoard.board.list') }]}
+      onChange={(v) => go({ view: v === 'month' ? undefined : 'list', sel: undefined })}
+    />
+  )
+  const deptFilter = sheet.filters?.find((f) => f.key === 'dept')
+  const panel = open && (
+    <DecidePanel
+      key={open.leave.leaveId}
+      row={open}
+      person={personOf(open.leave.staffId)}
+      canDecide={decides}
+      principal={principal}
+      busy={decisions.busy === open.leave.leaveId}
+      today={today}
+      schoolDays={schoolDays}
+      schoolId={schoolId}
+      yearStart={roster.yearStart}
+      personOf={personOf}
+      onClose={closeOpen}
+      onApprove={async () => decided(await decisions.approve(open))}
+      onTurnDown={async (reason) => decided(await decisions.turnDown(open, reason))}
+      onCancel={async (reason) => decided(await decisions.cancel(open, reason))}
+    />
+  )
+  const table = (
+    <DataTable
+      sheet={sheet}
+      rows={rows}
+      url={url}
+      counts={counts}
+      total={all.length}
+      selection={decides ? bulk : undefined}
+      openId={open?.leave.leaveId}
+      onOpen={(r) => (r ? (open?.leave.leaveId === r.leave.leaveId ? closeOpen() : openRow(r)) : closeOpen())}
+      groups={groups}
+      state={state === 'error' ? 'error' : state}
+      onRetry={leaveQuery.refetch}
+      stateView={state === 'empty' ? <p role="status" className="m-0 px-1 py-4 text-base text-[rgb(var(--text-secondary))]">{emptyLine}</p> : undefined}
+    />
+  )
+  const top = (
+    <>
+      <OfflineFresh asOf={leaveQuery.asOf} className={phone ? 'm-0' : undefined} />
+      {leaveQuery.truncated && <InlineAlert variant="warning">{t('leaveBoard.truncated')}</InlineAlert>}
+    </>
+  )
+
+  if (phone) {
     return (
-      <NoAccess page={t('leaveBoard.title')} title={t('leaveBoard.noAccess')} who={t('leaveBoard.leadsOnly')} />
+      <MobilePageFrame
+        title={t('leaveBoard.title')}
+        chrome={portrait ? 'root' : 'pushed'}
+        subtitle={portrait ? undefined : sub}
+        back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
+        barActions={decides ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: openRecord }] : undefined}
+        trailing={
+          decides ? (
+            <Button variant="ghost" size="icon" aria-label={t('leaveBoard.record.open')} onClick={openRecord}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          ) : undefined
+        }
+      >
+        {portrait && sub && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
+        {top}
+        {table}
+        {panel}
+      </MobilePageFrame>
     )
   }
 
-  const othersFor = (row: LeaveRow) => othersOff(leaves, row.leave)
-  const spec = leaveListSpec(t, {
-    today,
-    canDecide: canDecideLeave,
-    busyId: decisions.busy,
-    onApprove: (r) => void onApprove(r),
-    onReview: (r) => set({ sel: r.leave.leaveId, rec: undefined }),
-    onTurnDown: (r) => {
-      setTurnDownId(r.leave.leaveId)
-      set({ sel: r.leave.leaveId, rec: undefined })
-    },
-    classesOf: (id) => {
-      const p = personOf(id)
-      return !p || p.readiness.classrooms === null ? null : p.teaching.classrooms.length
-    },
-    photoOf: (id) => personOf(id)?.staff.photoUrl,
-  })
-  const searching = !!search.q?.trim()
-  const ready = leaveQuery.isSuccess
-  const panelOpen = !!selected || !!search.rec
+  const body =
+    view === 'list' ? (
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex justify-end">{viewSwitch}</div>
+        {table}
+      </div>
+    ) : leaveQuery.isError ? (
+      <ErrorState size="page" title={t('leaveBoard.error')} onRetry={leaveQuery.refetch} />
+    ) : !ready ? (
+      <LoadingState label={t('leaveBoard.loading')} size="page" />
+    ) : (
+      <div className="flex min-w-0 flex-col gap-4">
+        {all.length === 0 && <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{emptyLine}</p>}
+        {waiting.length > WAITING_SHOWN && (
+          <p className="m-0 text-base text-[rgb(var(--text-secondary))]">
+            {t('leaveBoard.board.big', { waiting: n(waiting.length), away: n(summary.awayToday), shown: n(WAITING_SHOWN) })}{' '}
+            <button type="button" className="font-semibold text-[rgb(var(--tint-ink))] hover:underline" onClick={() => go({ view: 'list', show: decides ? 'wait' : undefined })}>
+              {t('leaveBoard.board.seeAll')}
+            </button>
+          </p>
+        )}
+        <LeaveMonth
+          rows={searched}
+          weeks={weeks}
+          today={today}
+          decides={decides}
+          waiting={waiting.slice(0, WAITING_SHOWN)}
+          waitingTotal={waiting.length}
+          label={monthLabel(month, lang)}
+          bs={kind === 'bs'}
+          thisMonth={month.from === current.from}
+          selectedId={open?.leave.leaveId}
+          personOf={personOf}
+          onOpen={openRow}
+          onMonth={setMonth}
+          onToday={() => setMonth(0)}
+          tools={
+            <>
+              {deptFilter && <FilterPill filter={deptFilter} value={dept} onChange={(v) => url.setFilter('dept', v)} />}
+              {viewSwitch}
+            </>
+          }
+        />
+      </div>
+    )
 
   return (
-    <div className="flex flex-col gap-5 p-6">
+    <div className="flex flex-col gap-5 p-6 pb-24">
       <PageHero
         variant="page"
         title={t('leaveBoard.title')}
-        menu={canDecideLeave && <TileButton icon={<CalendarPlus />} onClick={() => set({ rec: true, sel: undefined })}>{t('leaveBoard.record.open')}</TileButton>}
+        description={sub}
+        menu={decides && <TileButton solid icon={<CalendarPlus />} onClick={openRecord}>{t('leaveBoard.record.open')}</TileButton>}
       />
-      {leaveQuery.isError && (
-        <ErrorState size="inline" title={t('leaveBoard.error')} onRetry={() => void leaveQuery.refetch()} />
-      )}
-      <OfflineFresh asOf={leaveQuery.asOf} />
-      {leaveQuery.truncated && <InlineAlert variant="warning">{t('leaveBoard.truncated')}</InlineAlert>}
-
-      <PulseBand
-        label={t('leaveBoard.band')}
-        head={
-          <>
-            <span className="flex items-center rounded-xl border border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))]">
-              <button type="button" className="grid h-9 w-9 place-items-center rounded-l-xl hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('leaveBoard.prevMonth')} onClick={() => set({ month: shiftMonth(month, -1), day: undefined, sel: undefined })}>
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <b className="min-w-32 text-center text-base text-[rgb(var(--text-primary))]" aria-live="polite">{monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en')}</b>
-              <button type="button" className="grid h-9 w-9 place-items-center rounded-r-xl hover:bg-[rgb(var(--background-tertiary))]" aria-label={t('leaveBoard.nextMonth')} onClick={() => set({ month: shiftMonth(month, 1), day: undefined, sel: undefined })}>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </span>
-            <span className="min-w-0 text-sm text-[rgb(var(--text-secondary))]">
-              {t('leaveBoard.showingA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('leaveBoard.showingB', { month: monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en').split(' ')[0] })}</b>
-              {kind === 'bs' && <> · {formatRange(month.from, month.to, 'monthDay', { calendar: 'gregorian' })}</>}
-            </span>
-            {search.month && (
-              <button type="button" className="text-sm font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={() => set({ month: undefined, day: undefined })}>{t('leaveBoard.thisMonth')}</button>
-            )}
-          </>
-        }
-        lead={
-          <DayStrip
-            days={board.strip}
-            selected={search.day}
-            onPick={(day) => set({ day, sel: undefined, f: day ? 'all' : undefined })}
-            weekdayName={weekdayName}
-            total={<><b className="text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{ready ? n(board.monthDays) : '—'}</b><span className="text-xs text-[rgb(var(--text-secondary))]">{t('leaveBoard.daysOff')}</span></>}
-            legend={
-              <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]" aria-hidden="true">
-                {LEAVE_SERIES.map((k) => (
-                  <span key={k} className="inline-flex items-center gap-1.5"><i className={cn('block h-2 w-2 rounded-full', SERIES_FILL[k])} />{t(`leaveBoard.key.${k}`)}</span>
-                ))}
-                <span>{t('leaveBoard.key.hatched')}</span>
-                {offDays.length > 0 && <span>{t('leaveBoard.dayOffKey', { days: offDays.join(', ') })}</span>}
-              </span>
-            }
-          />
-        }
-      >
-        <PulseSection tone="blue" label={t('leaveBoard.awayToday')} value={ready ? n(board.awayToday) : '—'} unit={t('leaveBoard.awayUnit', { count: board.awayToday, date: format(today, 'weekday').split(' · ')[0] })}>
-          <span className="flex flex-wrap items-center gap-3">
-            {board.awayIds.length > 0 && (
-              <span className="flex -space-x-1">
-                {board.awayIds.slice(0, 6).map((id) => {
-                  const p = personOf(id)
-                  return <StaffAvatar key={id} name={p?.name ?? '?'} staffId={id} photoUrl={p?.staff.photoUrl} size="sm" className="ring-2 ring-[rgb(var(--background-primary))]" />
-                })}
-              </span>
-            )}
-          </span>
-        </PulseSection>
-        <PulseSection
-          tone="orange"
-          label={t('leaveBoard.thisMonthDays')}
-          value={ready ? n(board.monthDays) : '—'}
-          unit={t('leaveBoard.monthUnit', { count: board.monthPeople, n: n(board.monthPeople) })}
-          caption={board.mostly ? t('leaveBoard.mostly', { name: board.mostly.name, type: t(leaveTypeKey(board.mostly.type, archetype)).toLowerCase() }) : undefined}
-        >
-          <SeriesBar
-            label={board.monthByType.map((x) => `${t(leaveTypeKey(x.type, archetype))} ${x.days}`).join(', ')}
-            parts={board.monthByType.map((x) => ({ value: x.days, fill: SERIES_FILL[leaveSeries(x.type)] }))}
-          />
-        </PulseSection>
-        <PulseSection tone="orange" label={t('leaveBoard.toAnswerT')} value={leaveQuery.isError ? '—' : undefined} caption={leaveQuery.isError ? t('staffList.leaveUnknown') : board.waiting || board.backSoon ? t('leaveBoard.pickOne') : t('leaveBoard.allAnswered')}>
-          {!leaveQuery.isError && <span className="flex flex-wrap gap-2" role="group" aria-label={t('leaveBoard.toAnswerT')}>
-            {(board.waiting > 0 || chip === 'wait') && <Flag tone="orange" count={n(board.waiting)} label={t('leaveBoard.flag.wait')} pressed={!searching && chip === 'wait'} onClick={() => set({ f: undefined, q: undefined, sel: undefined, day: undefined })} />}
-            {(board.backSoon > 0 || chip === 'back') && <Flag tone="teal" count={n(board.backSoon)} label={t('leaveBoard.flag.back')} pressed={!searching && chip === 'back'} onClick={() => set({ f: chip === 'back' ? undefined : 'back', q: undefined, sel: undefined, day: undefined })} />}
-          </span>}
-        </PulseSection>
-      </PulseBand>
-
-      <ListToolbar
-        layout="desktop"
-        listName={t('leaveBoard.title')}
-        placeholder={t('leaveBoard.search2')}
-        search={search.q ?? ''}
-        onSearch={(q) => set({ q: q || undefined, sel: undefined })}
-        debounceMs={0}
-        minChars={1}
-        chips={[]}
-        onRemoveChip={() => undefined}
-        controls={
-          <>
-            <PillSelect
-              label={t('leaveBoard.type')}
-              value={search.type ?? ''}
-              active={!!search.type}
-              options={[{ value: '', label: t('leaveBoard.anyType') }, ...offeredLeaveTypes(archetype).map((k) => ({ value: k, label: t(leaveTypeKey(k, archetype)) }))]}
-              onChange={(v) => set({ type: v || undefined, sel: undefined })}
-            />
-            <PillSelect
-              label={t('leaveBoard.role')}
-              value={search.job ?? ''}
-              active={!!search.job}
-              options={[{ value: '', label: t('leaveBoard.anyRole') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
-              onChange={(v) => set({ job: v || undefined, sel: undefined })}
-            />
-            {search.day && (
-              <button type="button" className={cn(CHIP, CHIP_ON)} onClick={() => set({ day: undefined })} aria-label={t('leaveBoard.clearDay')}>
-                {format(search.day, 'monthDay')} ×
-              </button>
-            )}
-          </>
-        }
-        end={
-          <PillSelect
-            label={t('leaveBoard.sort')}
-            value={search.sort ?? ''}
-            options={[{ value: '', label: t('leaveBoard.sortSoon') }, { value: 'asked', label: t('leaveBoard.sortAsked') }, { value: 'name', label: t('leaveBoard.sortName') }]}
-            onChange={(v) => set({ sort: (v || undefined) as LeaveSearch['sort'] })}
-          />
-        }
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label={t('chips.label')} className="flex flex-wrap gap-2">
-          {BOARD_CHIPS.map((c) => {
-            const on = !searching && chip === c
-            return (
-              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ f: c === 'wait' ? undefined : c, q: undefined, sel: undefined })}>
-                {t(`leaveBoard.chips.${c}`)} <b className="font-semibold tabular-nums">{ready ? board.chips[c] : '—'}</b>
-              </button>
-            )
-          })}
+      {top}
+      {raw.rec && decides ? (
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]">
+          {body}
+          <div className="xl:sticky xl:top-4">
+            <RecordLeave key={raw.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={raw.day} defaultStaffId={raw.who} onClose={() => go({ rec: undefined, who: undefined })} onSave={(input) => void record(input)} />
+          </div>
         </div>
-        <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-live="polite">
-          {searching ? t('leaveBoard.showingWhat.match') : search.day ? t('leaveBoard.showingWhat.day', { date: format(search.day, 'monthDay') }) : t(`leaveBoard.showingWhat.${chip}`)}
-          {kind === 'bs' && <> · {t('leaveBoard.datesNote')}</>}
-        </span>
-      </div>
-
-      {!ready && !leaveQuery.isError ? (
-        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{t('leaveBoard.loading')}</p>
       ) : (
-        <div className={cn(panelOpen && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_384px]')}>
-          <LeaveList
-            spec={spec}
-            rows={board.rows}
-            selectedId={selected?.leave.leaveId}
-            compact={panelOpen}
-            onOpen={(r) => set({ sel: selected?.leave.leaveId === r.leave.leaveId ? undefined : r.leave.leaveId, rec: undefined })}
-            page={search.page ?? 1}
-            size={search.size ?? 25}
-            onPage={(page) => set({ page: page > 1 ? page : undefined })}
-            onSize={(size) => set({ size: size === 25 ? undefined : size })}
-            emptyText={leaveQuery.isError ? t('staffList.leaveUnknown') : chip === 'wait' && !searching && !search.day ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered')}
-            onClear={!leaveQuery.isError && (searching || search.day || chip !== 'wait') ? () => set({ q: undefined, day: undefined, f: undefined }) : undefined}
-          />
-          {search.rec && canDecideLeave && (
-            <div className="xl:sticky xl:top-4">
-              <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={search.day} defaultStaffId={search.who} onClose={() => set({ rec: undefined })} onSave={(input) => void record(input)} />
-            </div>
-          )}
-          {selected && !search.rec && (
-            <div className="xl:sticky xl:top-4">
-              <LeaveQuickLook
-                key={`${selected.leave.leaveId}-${turnDownId === selected.leave.leaveId}`}
-                startTurningDown={turnDownId === selected.leave.leaveId}
-                row={selected}
-                person={personOf(selected.leave.staffId)}
-                today={today}
-                schoolDays={schoolDays}
-                yearStart={roster.yearStart}
-                others={othersFor(selected)}
-                canDecide={canDecideLeave}
-                busy={decisions.busy === selected.leave.leaveId}
-                onClose={() => set({ sel: undefined })}
-                returnFocus={() => focusRow(selected.leave.leaveId)}
-                onApprove={(note) => onApprove(selected, note)}
-                onTurnDown={(reason) => onTurnDown(selected, reason)}
-                onCancel={(reason) => onCancel(selected, reason)}
-                onOpenPerson={() => void navigate({ to: '/staff/$staffId', params: { staffId: selected.leave.staffId }, search: { tab: 'leave' } })}
-              />
-            </div>
-          )}
-        </div>
+        body
       )}
+      {panel}
     </div>
   )
 }
 
 export default function LeavePage() {
-  const isPhone = useIsPhone()
+  const phone = useIsPhone()
   const rec = (useSearch({ strict: false }) as LeaveSearch).rec
-  if (!isPhone) return <DesktopLeave />
-  return rec ? <PhoneRecordLeave /> : <PhoneLeave />
+  return phone && rec ? <PhoneRecordLeave /> : <LeaveBoard />
 }

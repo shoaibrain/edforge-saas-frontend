@@ -1172,8 +1172,8 @@
       ],
       "task": "P6",
       "route": "/people/leave",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx: phone -> PhoneLeave (or PhoneRecordLeave when ?rec); else DesktopLeave -> DayStrip, LeaveList, LeaveQuickLook / RecordLeave panel",
-      "note": "Live page today; P6 makes the month board with BS dates and closed days.",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx LeaveBoard: phone with ?rec -> PhoneRecordLeave; desktop view=month -> components/leave/LeaveMonth.tsx; view=list and phone -> @edforge/ui DataTable with components/leave/leave-sheet.tsx; RecordLeave side panel",
+      "note": "P6 built the month board (BS dates, closed days from calendar-dates) and the list sheet; no captures or MSW scenarios registered yet.",
       "school": "review"
     },
     "people-leave-decide-leave": {
@@ -1186,8 +1186,8 @@
       ],
       "task": "P6",
       "route": "/people/leave?sel=<leaveId>",
-      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?sel -> desktop LeaveQuickLook actions; phone PhoneLeave -> routes/phone/LeaveDecisionSheet.tsx (also from PhonePersonRecord)",
-      "note": "Two deciders today; P6 makes one Decide panel. Principals decide since batch 2.",
+      "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' ?sel -> components/leave/DecidePanel.tsx (Drawer presentation auto: side drawer on desktop, sheet on phone)",
+      "note": "P6 made the one Decide panel; cover suggestions and Change/Pick cover are not built (no per-period cover endpoint). Principals decide since batch 2.",
       "school": "review"
     },
     "people-leave-record-leave": {

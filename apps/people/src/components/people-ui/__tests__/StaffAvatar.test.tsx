@@ -10,7 +10,7 @@ import { initI18n } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { StaffAvatar } from '../StaffAvatar'
 import { PersonCell } from '../parts'
-import { leaveListSpec } from '../../leave/leave-spec'
+import { leaveSheet } from '../../leave/leave-sheet'
 import { leave, roster, staff } from '../../../routes/phone/__tests__/phone'
 
 const read = vi.hoisted(() => vi.fn((path: string | null | undefined) => (path ? `blob:${path}` : null)))
@@ -58,19 +58,11 @@ describe('staff rows pass the photo', () => {
     expect(imgOf(container, ROW_PHOTO)).not.toBeNull()
   })
 
-  it('the leave list’s person cell takes the photo from the roster', () => {
-    const spec = leaveListSpec((k) => k, {
-      today: '2026-12-01',
-      canDecide: false,
-      onApprove: vi.fn(),
-      onReview: vi.fn(),
-      onTurnDown: vi.fn(),
-      classesOf: () => null,
-      photoOf: (id) => (id === STAFF ? PHOTO : undefined),
-    })
-    const row = { leave: leave({ leaveId: 'l1', staffId: STAFF, staffName: 'Anita Gurung' }), state: 'away' as const, days: 1, overlaps: 0 }
-    const person = spec.fields.find((f) => f.id === 'person')!
-    const { container } = render(<>{person.value(row)}</>)
+  it('the leave sheet’s person cell takes the photo from the roster', () => {
+    const [person] = roster([staff({ staffId: STAFF, firstName: 'Anita', lastSurname: 'Gurung', photoUrl: PHOTO })]).rows
+    const sheet = leaveSheet({ t: (k) => k, decides: false, today: '2026-12-01', personOf: (id) => (id === STAFF ? person : undefined), jobOf: () => '', types: [], departments: [], months: [], monthAll: '', onApprove: vi.fn() })
+    const row = { leave: leave({ leaveId: 'l1', staffId: STAFF, staffName: 'Anita Gurung' }), state: 'away' as const, days: 1, others: [], overlaps: 0 }
+    const { container } = render(<>{sheet.lead.cell(row)}</>)
     expect(imgOf(container, ROW_PHOTO)).not.toBeNull()
   })
 })

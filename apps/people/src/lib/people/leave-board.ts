@@ -1,38 +1,38 @@
 /**
- * The Leave board, as data: one row per request in the month (or waiting for
- * an answer), the chip counts, the day strip and the band. A request waiting
- * for an answer is never counted as away; it shows hatched on the strip.
+ * The Leave board, as data (P6, plan §7 "Leave requests and the board"): one
+ * row per request in the month (or waiting for an answer), who else is away
+ * those days, the presets by who is looking, the groups the rows read in, and
+ * the month as weeks with its closed days. A waiting request is never counted
+ * as away. No allowance and no days left anywhere: the school keeps no leave
+ * policy (A9).
  */
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { addDays, covers, isHalfDay, isTaken, isWaiting, leaveSeries, weekdayOf, workingDaysOff, type LeaveSeries } from './leave'
+import { addDays, covers, isTaken, isWaiting, weekdayOf, workingDaysOff } from './leave'
 import { dayNumber, type SchoolMonth } from './month'
 
 export type LeaveState = 'wait' | 'away' | 'ok' | 'taken' | 'no' | 'cancelled'
-export const BOARD_CHIPS = ['wait', 'away', 'ok', 'no', 'all'] as const
-export type BoardChip = (typeof BOARD_CHIPS)[number] | 'back'
-export const LEAVE_SORTS = ['soon', 'asked', 'name'] as const
-export type LeaveSort = (typeof LEAVE_SORTS)[number]
 
 export interface LeaveRow {
   leave: LeaveRequestResponseDto
   state: LeaveState
   /** Working days it takes (half a day = 0.5). */
   days: number
-  /** Other people already away on at least one of its days: a waiting request with any says Review. */
+  /** Other people's approved leave on at least one of its days. */
+  others: LeaveRequestResponseDto[]
+  /** How many other people are away on those days. */
   overlaps: number
 }
 
-export interface StripDay {
-  day: string
-  num: number
-  weekday: number
-  off: boolean
-  today: boolean
-  /** Approved leave covering the day. */
-  away: number
-  waiting: number
-  marks: Array<{ series: LeaveSeries; waiting: boolean; half: boolean; leaveId: string }>
-}
+/** Principal and admin: Waiting on you · Coming up · Earlier. A vice principal: Coming up · Earlier. */
+export const LEAVE_PRESETS = ['wait', 'soon', 'past'] as const
+export type LeavePreset = (typeof LEAVE_PRESETS)[number]
+export const presetsFor = (decides: boolean): LeavePreset[] => (decides ? ['wait', 'soon', 'past'] : ['soon', 'past'])
+
+export const LEAVE_GROUPS = ['wait', 'now', 'week', 'later', 'past'] as const
+export type LeaveGroup = (typeof LEAVE_GROUPS)[number]
+
+const endOf = (l: LeaveRequestResponseDto) => l.endDate.slice(0, 10)
+const startOf = (l: LeaveRequestResponseDto) => l.startDate.slice(0, 10)
 
 function leaveState(l: LeaveRequestResponseDto, today: string): LeaveState {
   if (isWaiting(l.status)) return 'wait'
@@ -40,135 +40,122 @@ function leaveState(l: LeaveRequestResponseDto, today: string): LeaveState {
   if (l.status === 'cancelled') return 'cancelled'
   if (isTaken(l.status)) {
     if (covers(l, today)) return 'away'
-    return l.endDate.slice(0, 10) < today ? 'taken' : 'ok'
+    return endOf(l) < today ? 'taken' : 'ok'
   }
   return 'ok'
 }
 
-function inChip(r: LeaveRow, chip: BoardChip, today = ''): boolean {
-  switch (chip) {
-    case 'back': {
-      const back = r.leave.endDate.slice(0, 10)
-      return (r.state === 'away' || r.state === 'ok') && back >= today && back < addDays(today, 7)
-    }
-    case 'wait':
-      return r.state === 'wait'
-    case 'away':
-      return r.state === 'away'
-    case 'ok':
-      return r.state === 'ok' || r.state === 'away' || r.state === 'taken'
-    case 'no':
-      return r.state === 'no'
-    case 'all':
-      return r.state !== 'cancelled'
-  }
-}
-
-export interface LeaveBoard {
-  rows: LeaveRow[]
-  chips: Record<(typeof BOARD_CHIPS)[number], number>
-  strip: StripDay[]
-  awayToday: number
-  waiting: number
-  /** Working days off in the month by leave type (approved only). */
-  monthByType: Array<{ type: string; days: number }>
-  monthDays: number
-  /** People with approved leave in the month. */
-  monthPeople: number
-  /** The person who takes most of the month's days, when it is more than half. */
-  mostly?: { staffId: string; name: string; type: string }
-  /** People away today, by staff ID. */
-  awayIds: string[]
-  /** Approved leave that ends within the week: back next week. */
-  backSoon: number
-  /** Requests in the month (or waiting), cancelled left out. */
-  total: number
-}
-
-export function buildLeaveBoard(input: {
-  leaves: readonly LeaveRequestResponseDto[]
-  month: SchoolMonth
-  today: string
-  schoolDays: readonly number[]
-  chip?: BoardChip
-  day?: string
-  q?: string
-  type?: string
-  /** Only people with this job; `jobOf` reads it from the roster. */
-  job?: string
-  jobOf?: (staffId: string) => string | undefined
-  sort?: LeaveSort
-}): LeaveBoard {
+/** The month's requests and every waiting one, cancelled left out. */
+export function leaveRows(input: { leaves: readonly LeaveRequestResponseDto[]; month: Pick<SchoolMonth, 'from' | 'to'>; today: string; schoolDays: readonly number[] }): LeaveRow[] {
   const { month, today, schoolDays } = input
-  const open = new Set(schoolDays)
-  const inMonth = (l: LeaveRequestResponseDto) => l.startDate.slice(0, 10) <= month.to && l.endDate.slice(0, 10) >= month.from
-  const relevant = input.leaves.filter((l) => inMonth(l) || isWaiting(l.status))
-  const approved = relevant.filter((l) => isTaken(l.status))
+  const inMonth = (l: LeaveRequestResponseDto) => startOf(l) <= month.to && endOf(l) >= month.from
+  const approved = input.leaves.filter((l) => isTaken(l.status))
+  return input.leaves
+    .filter((l) => l.status !== 'cancelled' && (inMonth(l) || isWaiting(l.status)))
+    .map((l) => {
+      const others = approved.filter((o) => o.leaveId !== l.leaveId && o.staffId !== l.staffId && startOf(o) <= endOf(l) && endOf(o) >= startOf(l))
+      return { leave: l, state: leaveState(l, today), days: workingDaysOff(l, schoolDays), others, overlaps: new Set(others.map((o) => o.staffId)).size }
+    })
+}
 
-  const all: LeaveRow[] = relevant.map((l) => {
-    const others = approved.filter((o) => o.leaveId !== l.leaveId && o.staffId !== l.staffId && o.startDate <= l.endDate && o.endDate >= l.startDate)
-    return { leave: l, state: leaveState(l, today), days: workingDaysOff(l, schoolDays), overlaps: new Set(others.map((o) => o.staffId)).size }
-  })
+/**
+ * The presets add up to All. Whoever decides keeps every waiting request
+ * under Waiting on you, however old; a vice principal reads them by date.
+ */
+export function inLeavePreset(row: LeaveRow, preset: LeavePreset, today: string, decides: boolean): boolean {
+  const waiting = row.state === 'wait'
+  if (preset === 'wait') return waiting
+  if (decides && waiting) return false
+  return preset === 'past' ? endOf(row.leave) < today : endOf(row.leave) >= today
+}
 
-  const chips = Object.fromEntries(BOARD_CHIPS.map((c) => [c, all.filter((r) => inChip(r, c, today)).length])) as Record<(typeof BOARD_CHIPS)[number], number>
-  const text = input.q?.trim().toLowerCase()
+export function leavePresetCounts(rows: readonly LeaveRow[], today: string, decides: boolean): Record<string, number> {
+  const out: Record<string, number> = { '': rows.length }
+  for (const p of presetsFor(decides)) out[p] = rows.filter((r) => inLeavePreset(r, p, today, decides)).length
+  return out
+}
+
+export function groupOf(row: LeaveRow, today: string): LeaveGroup {
+  if (row.state === 'wait') return 'wait'
+  if (endOf(row.leave) < today) return 'past'
+  if (startOf(row.leave) <= today) return 'now'
+  return startOf(row.leave) <= addDays(today, 7) ? 'week' : 'later'
+}
+
+/** Waiting first, the oldest ask first; then away now, this week, later, each soonest first; then earlier, latest first. */
+export function orderLeaveRows(rows: readonly LeaveRow[], today: string): LeaveRow[] {
+  const rank = (r: LeaveRow) => LEAVE_GROUPS.indexOf(groupOf(r, today))
   const byName = (a: LeaveRow, b: LeaveRow) => a.leave.staffName.localeCompare(b.leave.staffName)
-  const sorters: Record<LeaveSort, (a: LeaveRow, b: LeaveRow) => number> = {
-    // Waiting first (S8-08), then the soonest.
-    soon: (a, b) => Number(b.state === 'wait') - Number(a.state === 'wait') || a.leave.startDate.localeCompare(b.leave.startDate) || byName(a, b),
-    asked: (a, b) => (a.leave.createdAt ?? '').localeCompare(b.leave.createdAt ?? '') || byName(a, b),
-    name: (a, b) => byName(a, b) || a.leave.startDate.localeCompare(b.leave.startDate),
-  }
-  const rows = all
-    .filter((r) => (text ? `${r.leave.staffName} ${r.leave.reason ?? ''}`.toLowerCase().includes(text) : inChip(r, input.chip ?? 'wait', today)))
-    .filter((r) => !input.day || covers(r.leave, input.day))
-    .filter((r) => !input.type || r.leave.leaveType === input.type)
-    .filter((r) => !input.job || input.jobOf?.(r.leave.staffId) === input.job)
-    .sort(sorters[input.sort ?? 'soon'])
-
-  const strip: StripDay[] = month.days.map((day) => {
-    const on = relevant.filter((l) => (isTaken(l.status) || isWaiting(l.status)) && covers(l, day))
-    const off = !open.has(weekdayOf(day))
-    return {
-      day,
-      num: dayNumber(day, month.kind),
-      weekday: weekdayOf(day),
-      off,
-      today: day === today,
-      away: off ? 0 : on.filter((l) => isTaken(l.status)).length,
-      waiting: off ? 0 : on.filter((l) => isWaiting(l.status)).length,
-      marks: off ? [] : on.map((l) => ({ series: leaveSeries(l.leaveType), waiting: isWaiting(l.status), half: isHalfDay(l.durationType), leaveId: l.leaveId })),
-    }
+  return [...rows].sort((a, b) => {
+    const g = rank(a) - rank(b)
+    if (g) return g
+    const group = groupOf(a, today)
+    if (group === 'wait') return (a.leave.createdAt ?? '').localeCompare(b.leave.createdAt ?? '') || byName(a, b)
+    if (group === 'past') return startOf(b.leave).localeCompare(startOf(a.leave)) || byName(a, b)
+    return startOf(a.leave).localeCompare(startOf(b.leave)) || byName(a, b)
   })
+}
 
-  const byType = new Map<string, number>()
-  for (const l of approved) byType.set(l.leaveType, (byType.get(l.leaveType) ?? 0) + workingDaysOff(l, schoolDays, month.from, month.to))
-  const monthByType = [...byType].map(([type, days]) => ({ type, days })).filter((x) => x.days > 0).sort((a, b) => b.days - a.days)
+/** Where each group starts in rows already in `orderLeaveRows` order. */
+export function leaveGroupStarts(rows: readonly LeaveRow[], today: string): Array<{ at: number; group: LeaveGroup }> {
+  const out: Array<{ at: number; group: LeaveGroup }> = []
+  rows.forEach((r, at) => {
+    const group = groupOf(r, today)
+    if (out[out.length - 1]?.group !== group) out.push({ at, group })
+  })
+  return out
+}
 
-  const byPerson = new Map<string, { name: string; days: number; type: string }>()
-  for (const l of approved) {
-    const d = workingDaysOff(l, schoolDays, month.from, month.to)
-    if (d <= 0) continue
-    const p = byPerson.get(l.staffId) ?? { name: l.staffName, days: 0, type: l.leaveType }
-    p.days += d
-    byPerson.set(l.staffId, p)
+/**
+ * Why the picked requests can't be approved together, or nothing when they
+ * can: only waiting requests, none with someone else already away those days,
+ * and no two on the same days. Each of those opens its own panel instead, so
+ * the overlap is seen before the answer.
+ */
+export function bulkApproveBlock(rows: readonly LeaveRow[]): 'notWaiting' | 'othersAway' | 'eachOther' | undefined {
+  if (rows.some((r) => r.state !== 'wait')) return 'notWaiting'
+  if (rows.some((r) => r.overlaps > 0)) return 'othersAway'
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i]!.leave
+      const b = rows[j]!.leave
+      if (startOf(a) <= endOf(b) && endOf(a) >= startOf(b)) return 'eachOther'
+    }
   }
-  const monthTotal = monthByType.reduce((n, x) => n + x.days, 0)
-  const top = [...byPerson].sort((a, b) => b[1].days - a[1].days)[0]
-  const awayIds = [...new Set(approved.filter((l) => covers(l, today)).map((l) => l.staffId))]
+  return undefined
+}
 
+/** The line under the title: waiting, away today, and people with leave this month. */
+export function leaveSummary(rows: readonly LeaveRow[], month: Pick<SchoolMonth, 'from' | 'to'>): { waiting: number; awayToday: number; month: number } {
+  const counted = rows.filter((r) => r.state !== 'no')
   return {
-    rows,
-    chips,
-    strip,
-    monthPeople: byPerson.size,
-    mostly: top && top[1].days * 2 > monthTotal ? { staffId: top[0], name: top[1].name, type: top[1].type } : undefined,
-    awayIds,
-    backSoon: all.filter((r) => inChip(r, 'back', today)).length,
-    total: chips.all,
-    awayToday: awayIds.length,
-    waiting: chips.wait,
-    monthByType,
-    monthDays: monthByType.reduce((n, x) => n + x.days, 0),
+    waiting: rows.filter((r) => r.state === 'wait').length,
+    awayToday: new Set(rows.filter((r) => r.state === 'away').map((r) => r.leave.staffId)).size,
+    month: new Set(counted.filter((r) => startOf(r.leave) <= month.to && endOf(r.leave) >= month.from).map((r) => r.leave.staffId)).size,
   }
+}
+
+export interface MonthDay {
+  day: string
+  /** The day of the month in the school's calendar. */
+  num: number
+  inMonth: boolean
+  today: boolean
+  /** The weekly day off, or a holiday or closure (with its name when the calendar has one). */
+  closed: false | { name?: string }
+}
+
+/** The month as weeks from Sunday, padded with the days around it. */
+export function monthWeeks(month: SchoolMonth, schoolDays: readonly number[], today: string, closures: ReadonlyMap<string, string | undefined>): MonthDay[][] {
+  const first = addDays(month.from, -weekdayOf(month.from))
+  const last = addDays(month.to, 6 - weekdayOf(month.to))
+  const open = new Set(schoolDays)
+  const weeks: MonthDay[][] = []
+  for (let day = first; day <= last; day = addDays(day, 1)) {
+    if (weekdayOf(day) === 0) weeks.push([])
+    const inMonth = day >= month.from && day <= month.to
+    const closed = !open.has(weekdayOf(day)) ? { name: closures.get(day) } : closures.has(day) ? { name: closures.get(day) } : false
+    weeks[weeks.length - 1]!.push({ day, num: dayNumber(day, month.kind), inMonth, today: day === today, closed: inMonth ? closed : false })
+  }
+  return weeks
 }

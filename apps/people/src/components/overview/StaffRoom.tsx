@@ -209,7 +209,7 @@ export function WaitingOnYou({ data }: { data: PeopleOverview }) {
       title: k('waiting.leave', { count: data.waiting.length, n: n(data.waiting.length) }),
       subtitle: first.createdAt ? k('waiting.leaveFirst', { name: first.staffName, when: daysAgo(t, first.createdAt, data.today, i18n.language) }) : undefined,
       act: k('waiting.reviewLeave'),
-      link: push({ to: '/leave', search: { f: 'wait' } }),
+      link: push({ to: '/leave', search: { view: 'list', show: 'wait' } }),
     })
   }
   if (data.attendanceOn && !data.closed && (!data.attendanceTaken || data.unmarked > 0)) {
