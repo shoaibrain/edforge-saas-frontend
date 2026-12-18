@@ -12,25 +12,28 @@ import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { useUserDisplayNames } from '@edforge/finance-services'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DateInput, EmptyState, InlineAlert, PillSelect } from '@edforge/ui'
+import { Button, DataTable, EmptyState, InlineAlert, useTableUrlState, type ListSearch } from '@edforge/ui'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
-import { AuditFeed, type AuditQuery } from '@/components/settings/audit/AuditFeed'
+import { activitySheet } from '@/components/settings/audit/activity-sheet'
 import { academicAuditItems, financeAuditItems, peopleAuditItems, type AuditItemContext } from '@/components/settings/audit/audit-items'
 import {
+  AUDIT_EMPTY_PAGES_FOLLOWED,
   auditKeys,
+  useFollowEmptyPages,
   useAcademicAudit,
   useFinanceAudit,
   usePeopleAudit,
   type AcademicAuditFilters,
+  type AuditQuery,
   type FinanceAuditFilters,
   type PeopleAuditFilters,
 } from '@/hooks/useAudit'
 import { useRecordNames } from '@/hooks/useRecordNames'
 import { academicRecordRefs, peopleRecordRefs } from '@/lib/audit-subjects'
-import { dayRangeInstants, mergeAuditEntries, personFilter, type AuditArea, type AuditSearch } from '@/lib/audit-trail'
+import { auditSince, dayHeading, dayRangeInstants, groupByDay, mergeAuditEntries, personFilter, validateAuditSearch, type AuditArea } from '@/lib/audit-trail'
 import { schoolsWithRole } from '@/lib/school-roles'
 import { useShell } from '@/lib/shell-context'
-import type { Translate } from '@/lib/users-access'
+import { isFilterRefusal, type Translate } from '@/lib/users-access'
 import { useAuthStore } from '@/stores/auth.store'
 
 const CLASS_ACTIVITY_ACTION = /^(SECTION_|SCHOOL_ATTENDANCE_|GRADE_)/
@@ -41,23 +44,24 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
   const language = i18n.language ?? 'en'
   const user = useAuthStore((s) => s.user)
   const { availableSchools, activeSchoolId } = useShell()
-  const { today, calendar } = useSchoolDate()
+  const { today } = useSchoolDate()
   const timeZone = useSchoolSettings()?.timezone
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const search = useSearch({ strict: false }) as AuditSearch
-
-  const area: AuditArea = search.area ?? (search.tab === 'academics' ? 'academics' : 'all')
-
-  const setSearch = useCallback(
-    (patch: Partial<AuditSearch>) =>
+  const raw = useSearch({ strict: false }) as Record<string, unknown>
+  const search = validateAuditSearch(raw)
+  const go = useCallback(
+    (patch: ListSearch) =>
       void navigate({
         to: embedded ? '/settings/organization/access' : '/settings/audit',
-        search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never,
+        search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch, tab: embedded ? 'activity' : undefined })) as never,
         replace: true,
       }),
     [navigate, embedded],
   )
+  const urlSheet = useMemo(() => activitySheet({ t, label: '', areas: [], classes: true, schools: { all: '', choices: [] }, people: [] }), [t])
+  const url = useTableUrlState({ ...raw, area: search.area ?? (search.tab === 'academics' ? 'academics' : undefined) }, go, urlSheet)
+  const area: AuditArea = (url.preset as AuditArea | undefined) ?? 'all'
 
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
   const leaderSchools = useMemo(
@@ -70,7 +74,7 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
   const isLeader = isTenantAdmin || leaderSchools.length > 0
   const isMineOnly = !isLeader
   const isTeacher = isMineOnly && teacherSchools.length > 0
-  const myClasses = isTeacher && !!search.myClasses
+  const myClasses = isTeacher && area === 'classes'
   const canReadFinance = isTenantAdmin || leaderSchools.length > 0 || financeSchools.length > 0
 
   const schools = useMemo(
@@ -100,11 +104,10 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
         : undefined
   const academicSchoolId = schoolId ?? fallbackSchool ?? ''
 
-  const rangeInverted = !!(search.from && search.to && search.from > search.to)
-  const range = useMemo(() => dayRangeInstants({ from: search.from, to: search.to }, timeZone), [search.from, search.to, timeZone])
+  const range = useMemo(() => dayRangeInstants({ from: auditSince(search.when, today) }, timeZone), [search.when, today, timeZone])
 
   const wantPeople = !myClasses && (area === 'all' || area === 'people' || area === 'signins')
-  const wantAcademics = (area === 'all' || area === 'academics') && !!academicSchoolId
+  const wantAcademics = (area === 'all' || area === 'academics' || myClasses) && !!academicSchoolId
   const wantFinance = !myClasses && canReadFinance && (area === 'all' || area === 'finance')
 
   const scope = isMineOnly ? ('mine' as const) : undefined
@@ -126,9 +129,9 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
     [schoolId, search.person, range],
   )
 
-  const people = usePeopleAudit(peopleFilters, !!user && wantPeople && !rangeInverted)
-  const academics = useAcademicAudit(academicFilters, !!user && wantAcademics && !rangeInverted)
-  const finance = useFinanceAudit(financeFilters, !!user && wantFinance && !rangeInverted)
+  const people = usePeopleAudit(peopleFilters, !!user && wantPeople)
+  const academics = useAcademicAudit(academicFilters, !!user && wantAcademics)
+  const finance = useFinanceAudit(financeFilters, !!user && wantFinance)
 
   const peopleEvents = useMemo(() => people.data?.pages.flatMap((p) => p.items) ?? [], [people.data])
   const academicEvents = useMemo(() => academics.data?.pages.flatMap((p) => p.items) ?? [], [academics.data])
@@ -173,6 +176,22 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
     [peopleItems, academicItems, financeItems],
   )
 
+  const groups = useMemo(() => {
+    let at = 0
+    return groupByDay(mergedItems, timeZone).map(({ day, entries }) => {
+      const head = { at, label: dayHeading(day, { today, language, t }) }
+      at += entries.length
+      return head
+    })
+  }, [mergedItems, timeZone, today, language, t])
+
+  const activeQueries: AuditQuery[] = [
+    ...(wantPeople ? [people] : []),
+    ...(wantAcademics ? [academics] : []),
+    ...(wantFinance ? [finance] : []),
+  ]
+  const trailingEmpty = useFollowEmptyPages(activeQueries[0] ?? people)
+
   if (!user) return <Navigate to="/login" />
 
   const selectedPerson = search.person?.startsWith('user:') ? search.person.slice('user:'.length) : undefined
@@ -186,37 +205,11 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
     .map((id) => ({ value: `user:${id}`, label: names[id] ?? t('audit.toolbar.unnamed') }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
-  const filtered = !!(area !== 'all' || search.person || search.from || search.to || (isTenantAdmin && schoolId) || myClasses)
-  const clearFilters = () =>
-    setSearch({
-      area: undefined,
-      tab: undefined,
-      person: undefined,
-      from: undefined,
-      to: undefined,
-      school: isTenantAdmin ? undefined : search.school,
-      myClasses: undefined,
-    })
-
-  const areaOptions = [
-    { value: 'all', label: t('audit.activity.areas.all') },
-    { value: 'people', label: t('audit.activity.areas.people') },
-    { value: 'academics', label: t('audit.activity.areas.academics') },
-    ...(canReadFinance ? [{ value: 'finance', label: t('audit.activity.areas.finance') }] : []),
-    { value: 'signins', label: t('audit.activity.areas.signins') },
-  ]
-
-  const activeQueries: AuditQuery[] = [
-    ...(wantPeople ? [people] : []),
-    ...(wantAcademics ? [academics] : []),
-    ...(wantFinance ? [finance] : []),
-  ]
 
   const refusalOf = (err: unknown) => {
     const { code, status } = readApiError(err)
     if (code === 'PEOPLE_AUDIT_FORBIDDEN') return t('audit.activity.peopleForbidden')
     if (code === 'ACADEMIC_AUDIT_SCHOOL_ONLY' || (status === 403 && !code)) return t('audit.academics.forbidden')
-    if (code === 'AUDIT_QUERY_INVALID') return t('audit.rangeInverted')
     return null
   }
 
@@ -226,112 +219,111 @@ export function AuditTrailContent({ embedded = false }: { embedded?: boolean }) 
     if (wantFinance) void queryClient.resetQueries({ queryKey: auditKeys.finance(financeFilters) })
   }
 
-  const emptyMessage = filtered
-    ? t('audit.emptyFiltered')
-    : myClasses
-      ? t('audit.activity.myClassesEmpty')
-      : isMineOnly
-        ? t('audit.activity.myActivityEmpty')
-        : t('audit.activity.empty')
-
+  const emptyMessage = myClasses ? t('audit.activity.myClassesEmpty') : isMineOnly ? t('audit.activity.myActivityEmpty') : t('audit.activity.empty')
   const feedLabel = isMineOnly ? (myClasses ? t('audit.activity.myClasses') : t('audit.activity.myActivity')) : t('audit.activity.title')
 
-  return (
-    <>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {isTeacher && (
-            <Button
-              type="button"
-              variant={myClasses ? 'primary' : 'outline'}
-              size="sm"
-              aria-pressed={myClasses}
-              onClick={() => setSearch({ myClasses: myClasses ? undefined : true })}
-            >
-              {t('audit.activity.myClasses')}
-            </Button>
-          )}
-          <PillSelect
-            label={t('audit.activity.area')}
-            value={area}
-            active={area !== 'all'}
-            hue="teal"
-            options={areaOptions}
-            onChange={(v) => setSearch({ area: v === 'all' ? undefined : (v as AuditArea), tab: undefined })}
-          />
-          {!isMineOnly && schools.length > 0 && (
-            <PillSelect
-              label={t('audit.toolbar.school')}
-              value={schoolId ?? ''}
-              active={!!schoolId && isTenantAdmin}
-              hue="teal"
-              options={[...(isTenantAdmin ? [{ value: '', label: t('audit.toolbar.allSchools') }] : []), ...schools.map((s) => ({ value: s.id, label: s.name }))]}
-              onChange={(v) => setSearch({ school: v || undefined, person: undefined })}
-            />
-          )}
-          {!isMineOnly && (
-            <PillSelect
-              label={t('audit.toolbar.person')}
-              value={search.person ?? ''}
-              active={!!search.person}
-              hue="teal"
-              options={[{ value: '', label: t('audit.toolbar.everyone') }, ...personOptions]}
-              onChange={(v) => setSearch({ person: v || undefined })}
-            />
-          )}
-          <DateInput
-            compact
-            label={t('audit.toolbar.from')}
-            placeholder={t('audit.toolbar.anyDay')}
-            value={search.from ?? ''}
-            max={search.to ?? today}
-            today={today}
-            calendarSystem={calendar}
-            onChange={(d) => setSearch({ from: d || undefined })}
-            className="w-56"
-          />
-          <DateInput
-            compact
-            label={t('audit.toolbar.to')}
-            placeholder={t('audit.toolbar.anyDay')}
-            value={search.to ?? ''}
-            max={today}
-            today={today}
-            calendarSystem={calendar}
-            onChange={(d) => setSearch({ to: d || undefined })}
-            className="w-56"
-          />
-          {filtered && (
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
-              {t('audit.toolbar.clear')}
-            </Button>
-          )}
-        </div>
-        {isMineOnly && (
-          <p className="px-1 text-xs text-[rgb(var(--text-tertiary))]">{myClasses ? t('audit.activity.myClasses') : t('audit.activity.myActivity')}</p>
-        )}
-      </div>
+  const sheet = activitySheet({
+    t,
+    label: feedLabel,
+    areas: ['people', 'academics', ...(canReadFinance ? (['finance'] as const) : []), 'signins'],
+    classes: isTeacher,
+    schools: isMineOnly
+      ? undefined
+      : isTenantAdmin
+        ? { all: t('audit.toolbar.allSchools'), choices: schools.map((s) => ({ value: s.id, label: s.name })) }
+        : schools.length > 1
+          ? { all: schoolName(fallbackSchool ?? '') ?? t('audit.toolbar.allSchools'), choices: schools.filter((s) => s.id !== fallbackSchool).map((s) => ({ value: s.id, label: s.name })) }
+          : undefined,
+    people: isMineOnly ? undefined : personOptions,
+  })
 
-      {rangeInverted ? (
-        <InlineAlert variant="warning">{t('audit.rangeInverted')}</InlineAlert>
-      ) : area === 'academics' && !academicSchoolId ? (
-        <EmptyState className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)]" title={t('audit.noSchool')} />
+  const allPending = activeQueries.length > 0 && activeQueries.every((q) => q.isPending)
+  const firstError = activeQueries.find((q) => q.isError && !q.data)?.error
+  const allFailed = activeQueries.length > 0 && activeQueries.every((q) => q.isError && !q.data)
+  const staleCursor = activeQueries.some((q) => q.isFetchNextPageError && readApiError(q.error).code === 'INVALID_CURSOR')
+  const hasMore = activeQueries.some((q) => q.hasNextPage && !(q.isFetchNextPageError && readApiError(q.error).code === 'INVALID_CURSOR'))
+  const fetchingMore = activeQueries.some((q) => q.isFetchingNextPage)
+  const olderFailed = activeQueries.some((q) => q.isFetchNextPageError)
+  const loadOlder = () => {
+    for (const q of activeQueries) if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage()
+  }
+
+  const noSchool = area === 'academics' && !academicSchoolId
+  const stillLooking = mergedItems.length === 0 && hasMore && trailingEmpty >= AUDIT_EMPTY_PAGES_FOLLOWED
+  const state = noSchool
+    ? 'empty'
+    : mergedItems.length > 0
+      ? null
+      : allFailed
+        ? 'error'
+        : stillLooking
+          ? 'empty'
+          : allPending || hasMore
+            ? 'loading'
+            : url.narrowed
+              ? 'filtered'
+              : 'empty'
+  const refusal = allFailed && firstError ? refusalOf(firstError) : null
+  const stateView =
+    state === 'error' ? (
+      refusal ? (
+        <InlineAlert variant="warning">{refusal}</InlineAlert>
+      ) : isFilterRefusal(firstError) ? (
+        <InlineAlert variant="warning">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            {t('listFilters.invalid')}
+            <Button variant="outline" size="sm" onClick={url.clear}>{t('audit.toolbar.clear')}</Button>
+          </span>
+        </InlineAlert>
       ) : (
-        <AuditFeed
-          label={feedLabel}
-          queries={activeQueries}
-          items={mergedItems}
-          refusalOf={refusalOf}
-          empty={emptyMessage}
-          onRestart={restartAll}
-          onClearFilters={clearFilters}
-          t={t}
-          language={language}
-          today={today}
-          timeZone={timeZone}
-        />
-      )}
-    </>
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            {t('audit.activity.loadFailed')}
+            <Button variant="outline" size="sm" onClick={() => activeQueries.forEach((q) => void q.refetch())}>{t('usersAccess.error.retry')}</Button>
+          </span>
+        </InlineAlert>
+      )
+    ) : state === 'empty' ? (
+      <EmptyState
+        className="rounded-2xl bg-background-secondary"
+        title={noSchool ? t('audit.noSchool') : stillLooking ? t('audit.noneYet') : emptyMessage}
+        action={stillLooking ? <Button variant="outline" size="sm" onClick={loadOlder}>{t('audit.showOlder')}</Button> : undefined}
+      />
+    ) : state === 'filtered' ? (
+      <EmptyState
+        className="rounded-2xl bg-background-secondary"
+        title={t('audit.emptyFiltered')}
+        action={<Button variant="outline" size="sm" onClick={url.clear}>{t('audit.toolbar.clear')}</Button>}
+      />
+    ) : undefined
+
+  return (
+    <div className="flex flex-col gap-3">
+      <DataTable
+        sheet={sheet}
+        rows={mergedItems}
+        groups={groups}
+        url={url}
+        sortOnDevice={false}
+        state={state}
+        stateView={stateView}
+        foot={state ? undefined : t('audit.activity.shown', { count: mergedItems.length })}
+        onEndReached={hasMore && !fetchingMore && !olderFailed ? loadOlder : undefined}
+        loadingMoreLabel={fetchingMore ? t('audit.activity.reading') : undefined}
+      />
+      {olderFailed &&
+        (staleCursor ? (
+          <p className="m-0 text-xs text-text-secondary">
+            {t('audit.staleCursor')}{' '}
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={restartAll}>{t('audit.startAgain')}</Button>
+          </p>
+        ) : (
+          <p className="m-0 flex items-center gap-2 text-xs text-state-danger-fg">
+            {t('audit.olderFailed')}
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={loadOlder}>{t('usersAccess.error.retry')}</Button>
+          </p>
+        ))}
+    </div>
   )
 }
 
