@@ -305,7 +305,7 @@ function NextStep({ row, t, canEdit, canRemove, onRemove }: { row: Row; t: Trans
           <Button variant="ghost" size="sm" onClick={onRemove}>{t('school.students.enrollments.remove')}</Button>
         )}
         {canEdit && (
-          <Link to="/students/new" search={{ finish: row.studentId } as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]')}>
+          <Link to="/students/new" search={{ finish: row.studentId } as never} className={cn(ACTION, 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')}>
             {t('school.students.enrollments.finish')}
           </Link>
         )}

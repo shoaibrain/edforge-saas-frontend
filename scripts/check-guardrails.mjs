@@ -15,6 +15,8 @@
  *                               `var(--font-display)` on or inside a row, cell, field or button (JSX
  *                               and CSS). The parity sweep's display-font-in-row-or-control is the
  *                               same rule on the rendered page.
+ *   style/tertiary-on-tertiary  text-tertiary on background-tertiary on one element (4.29:1 in light);
+ *                               text on that fill is text-secondary
  *   deps/lucide-single-version  extra lucide-react versions in pnpm-lock.yaml
  *   deps/no-react-spring        react-spring imports and package.json declarations
  *   boundaries/cross-app-import a file in apps/<a>/ importing apps/<b>/src
@@ -49,6 +51,7 @@ import {
   findHonorifics,
   findRollWording,
   findSlopTags,
+  findTertiaryOnTertiary,
   hasDisplayClass,
   isCountryBranch,
   isReactSpringSpecifier,
@@ -56,7 +59,7 @@ import {
   isUppercaseMicroLabel,
   lockfileVersions,
 } from './guardrails/matchers.mjs'
-import { allowedLines, extractClassGroups, extractCopy, extractSpecifiers, findDisplayInRows, flattenLocale, parse, walk } from './guardrails/extract.mjs'
+import { allowedLines, extractClassGroups, extractClassVariants, extractCopy, extractSpecifiers, findDisplayInRows, flattenLocale, parse, walk } from './guardrails/extract.mjs'
 import { compare, formatReport, lowerBaseline } from './guardrails/ratchet.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -83,6 +86,7 @@ ensure(
   'style/uppercase-microlabel',
   'style/decorative-gradient',
   'type/display-in-rows',
+  'style/tertiary-on-tertiary',
   'deps/lucide-single-version',
   'deps/no-react-spring',
   'boundaries/cross-app-import',
@@ -179,6 +183,12 @@ for (const file of sourceFiles) {
 
   for (const { line, tag, within } of findDisplayInRows(sf, { isDisplay: hasDisplayClass, isRowOrControl })) {
     if (!isAllowed('type/display-in-rows', line)) add('type/display-in-rows', `${rel(file)}:${line}`, `display face on <${tag}>${tag === within ? '' : ` inside <${within}>`}`)
+  }
+
+  for (const { line, variants } of extractClassVariants(sf)) {
+    if (isAllowed('style/tertiary-on-tertiary', line)) continue
+    const states = [...new Set(variants.flatMap(findTertiaryOnTertiary))]
+    if (states.length) add('style/tertiary-on-tertiary', `${rel(file)}:${line}`, states.map((s) => s || 'resting').join(', '))
   }
 
   for (const { line, spec } of extractSpecifiers(sf)) {

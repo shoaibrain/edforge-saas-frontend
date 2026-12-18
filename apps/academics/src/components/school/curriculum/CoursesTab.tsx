@@ -73,7 +73,7 @@ function chip(on: boolean): string {
   return cn(
     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm',
     on
-      ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet-soft))] font-semibold text-[rgb(var(--crayon-violet-ink))]'
+      ? 'border-[rgb(var(--area-academics-mark))] bg-[rgb(var(--area-academics-soft))] font-semibold text-[rgb(var(--area-academics-ink))]'
       : 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
   )
 }
@@ -87,7 +87,7 @@ function seg(on: boolean): string {
 
 const NO_USAGE: ReadonlyMap<string, { students: number }> = new Map()
 
-const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
+const GO = 'text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function CoursesTab() {
   const { t } = useAcademicsI18n()
@@ -431,7 +431,7 @@ export function CoursesTab() {
       {facts.length > 0 && <ColourKey t={t} />}
 
       {view === 'list' && selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--area-academics-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--area-academics-ink))]">
           <span>{t('school.curriculum.selectedCount', { count: selected.size })}</span>
           <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
@@ -524,8 +524,8 @@ export function CoursesTab() {
 
       {facts.length > 0 && (
         <ul aria-label={t('school.curriculum.notes.label')} className="flex flex-col gap-2">
-          <li className="rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-blue-ink))]">{t('school.curriculum.notes.offered')}</li>
-          <li className="rounded-xl bg-[rgb(var(--crayon-teal-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-teal-ink))]">{t('school.curriculum.notes.gradeNames')}</li>
+          <li className="rounded-xl bg-[rgb(var(--area-finance-soft))] px-4 py-2.5 text-sm text-[rgb(var(--area-finance-ink))]">{t('school.curriculum.notes.offered')}</li>
+          <li className="rounded-xl bg-[rgb(var(--tint-soft))] px-4 py-2.5 text-sm text-[rgb(var(--tint-ink))]">{t('school.curriculum.notes.gradeNames')}</li>
         </ul>
       )}
 

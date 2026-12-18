@@ -130,7 +130,7 @@ export function CourseQuickLook({
             <span
               className={cn(
                 'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold',
-                c.isActive !== false ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+                c.isActive !== false ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
               )}
             >
               {c.isActive !== false ? t('school.curriculum.statusOption.active') : t('school.curriculum.inactive')}
@@ -181,7 +181,7 @@ export function CourseQuickLook({
           </ul>
         )}
         {canOpenClassroom && c.isActive !== false && !archived && (
-          <Link to="/classrooms/create" className="self-start text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+          <Link to="/classrooms/create" className="self-start text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline">
             {t('school.curriculum.ql.openClassroom')}
           </Link>
         )}
@@ -197,7 +197,7 @@ export function CourseQuickLook({
 
       <Block title={t('school.curriculum.ql.standards')}>
         <p className="text-sm text-[rgb(var(--text-secondary))]">{standards.join(' · ') || t('school.curriculum.ql.standardsNone')}</p>
-        <Link to="/curriculum" search={{ tab: 'standards' }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+        <Link to="/curriculum" search={{ tab: 'standards' }} className="self-start text-sm font-semibold text-[rgb(var(--area-academics-ink))] hover:underline">
           {t('school.curriculum.ql.openStandards')}
         </Link>
       </Block>

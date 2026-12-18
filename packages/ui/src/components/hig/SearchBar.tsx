@@ -134,8 +134,8 @@ export function SearchBar({
           placeholder={placeholder}
           onChange={(e) => setDraft(e.target.value)}
           className={cn(
-            'min-w-0 flex-1 border-0 bg-transparent px-2 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden',
-            pill ? 'h-10 text-sm touch:h-11' : 'h-11 text-base',
+            'min-w-0 flex-1 border-0 bg-transparent px-2 text-[rgb(var(--text-primary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden',
+            pill ? 'h-10 text-sm touch:h-11 placeholder:text-[rgb(var(--text-tertiary))]' : 'h-11 text-base placeholder:text-[rgb(var(--text-secondary))]',
           )}
         />
         {draft.length > 0 && (

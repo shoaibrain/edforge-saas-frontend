@@ -13,7 +13,6 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import * as XLSX from 'xlsx'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
@@ -108,6 +107,8 @@ const SOURCE_HUE: Record<Source, [string, string]> = {
 }
 
 async function readSheet(file: File): Promise<Sheet> {
+  // SheetJS is ~100 KB gzipped: fetched when a file is chosen, not with the page.
+  const XLSX = await import('xlsx')
   const book = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: false, cellDates: false })
   const sheet = book.Sheets[book.SheetNames[0] ?? '']
   if (!sheet) throw new Error('empty')
@@ -125,7 +126,7 @@ function StepStrip({ step, t }: { step: Step; t: Translate }) {
     <ol className="flex flex-wrap items-center gap-2" aria-label={t('school.students.import.steps')}>
       {steps.map((s, i) => (
         <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('inline-flex h-8 items-center gap-2 rounded-full pl-1 pr-3 text-sm font-semibold', i < at ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : i === at ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]')}>
-          <span className={cn('grid h-6 w-6 place-items-center rounded-full text-xs font-bold', i < at ? 'bg-[rgb(var(--tint))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-primary))]')}>
+          <span className={cn('grid h-6 w-6 place-items-center rounded-full text-xs font-bold', i < at ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-primary))]')}>
             {i < at ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
           </span>
           {t(`school.students.import.step.${s}`)}
@@ -370,7 +371,7 @@ function ImportStudents() {
                   onClick={() => choose(s)}
                   className={cn('flex flex-col gap-2 rounded-2xl border-2 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-not-allowed disabled:opacity-60', source === s ? 'border-[rgb(var(--tint))] bg-[rgb(var(--background-secondary))]' : 'border-transparent bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-primary)/0.5)]')}
                 >
-                  <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', SOURCE_HUE[s][1])} aria-hidden="true"><Icon className="h-5 w-5" /></span>
+                  <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--on-tint))]', SOURCE_HUE[s][1])} aria-hidden="true"><Icon className="h-5 w-5" /></span>
                   <b className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.import.source.${s}`)}</b>
                   <span className="text-sm text-[rgb(var(--text-secondary))]">{off ? t('school.students.import.source.registerNeedsCode') : t(`school.students.import.source.${s}Body`)}</span>
                 </button>
@@ -578,7 +579,7 @@ function ImportStudents() {
           )}
           {finished && (
             <div className="flex flex-wrap gap-2">
-              <Link to="/students" search={{} as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))]">{t('school.students.import.viewStudents')}</Link>
+              <Link to="/students" search={{} as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))]">{t('school.students.import.viewStudents')}</Link>
               <Link to="/students" search={{ tab: 'families' } as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 text-sm font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.import.reviewSiblings')}</Link>
               <Button variant="outline" onClick={another}>{t('school.students.import.another')}</Button>
             </div>
