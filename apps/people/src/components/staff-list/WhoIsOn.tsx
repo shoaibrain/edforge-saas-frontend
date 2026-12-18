@@ -7,7 +7,7 @@
  */
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits } from '@edforge/date-utils'
-import { useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { cn, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import type { PersonRow } from '../../lib/people'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
 
@@ -28,7 +28,10 @@ export function WhoIsOn({ online, asOf, leader, earlier }: { online: readonly Pe
   return (
     <section
       aria-label={t('staffDir.strip.label')}
-      className="flex w-fit max-w-full items-center gap-3.5 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] py-3.5 pl-4.5 pr-6 phone:w-auto phone:flex-col phone:items-start phone:gap-2.5 phone:pr-3.5"
+      className={cn(
+        'flex max-w-full items-center gap-3.5 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] py-3.5 pl-4.5 pr-6 phone:w-auto phone:flex-col phone:items-start phone:gap-2.5 phone:pr-3.5',
+        leader ? 'w-full' : 'w-fit',
+      )}
     >
       {shown.length > 0 && (
         <span className="flex flex-none items-center -space-x-2" aria-hidden="true">

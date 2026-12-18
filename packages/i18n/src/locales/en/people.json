@@ -2091,7 +2091,8 @@
       "since": "Not since {{date}}",
       "noLogin": "No login yet",
       "giveOne": "Give one",
-      "giveOneName": "Give {{name}} a login"
+      "giveOneName": "Give {{name}} a login",
+      "wasOn": "On at {{time}}"
     },
     "strip": {
       "label": "Who is on now",

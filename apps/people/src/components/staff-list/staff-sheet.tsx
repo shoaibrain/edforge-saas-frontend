@@ -26,6 +26,8 @@ export interface StaffSheetOptions {
   wordOf: (row: PersonRow) => DayWord
   seenOf: (row: PersonRow) => LastSeen
   activeOf: (row: PersonRow) => ActiveWord | undefined
+  /** Whether the classrooms were read: a role without the Academics view reads none, and says nothing rather than None. */
+  classesKnown: boolean
   /** "Give one" beside No login yet, on the rows the server would give one to. */
   giveOne?: (row: PersonRow) => (() => void) | undefined
   /** Rows of the selection that can be given a login. */
@@ -45,7 +47,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
   const face = (r: PersonRow) => <StaffFace row={r} on={leader ? o.seenOf(r).kind === 'now' : o.activeOf(r) === 'now'} />
   const seen = (r: PersonRow, short?: boolean) => <LastSeenText seen={o.seenOf(r)} name={r.name} onGive={short ? undefined : o.giveOne?.(r)} short={short} />
   const active: SheetColumn<PersonRow> = { id: 'active', label: t('staffDir.col.active'), cell: (r) => <ActiveText word={o.activeOf(r)} /> }
-  const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} />, quiet: true }
+  const classes: SheetColumn<PersonRow> = { id: 'classes', label: t('staffDir.col.classes'), cell: (r) => <ClassesText row={r} known={o.classesKnown} />, quiet: true }
   const today: SheetColumn<PersonRow> = { id: 'today', label: t('staffDir.col.today'), cell: (r) => <DayWordCell row={r} word={o.wordOf(r)} /> }
   const lastSeen: SheetColumn<PersonRow> = { id: 'seen', label: t('staffDir.col.seen'), cell: (r) => seen(r) }
   const email: SheetColumn<PersonRow> = { id: 'email', label: t('staffDir.col.email'), cell: (r) => <span data-clarity-mask="true">{shownEmail(r.staff.email) ?? '—'}</span>, quiet: true }
@@ -114,7 +116,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
           </span>
         ) : (
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <ClassesText row={r} />
+            <ClassesText row={r} known={o.classesKnown} />
             <span className="text-sm">
               <ActiveText word={o.activeOf(r)} short />
             </span>

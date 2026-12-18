@@ -33,6 +33,8 @@ export function DayWordCell({ row, word }: { row: PersonRow; word: DayWord }) {
   const clock = (at?: string) => (at ? periodClockLabel(at, i18n.language) : undefined)
   switch (word.kind) {
     case 'plain':
+      if (row.today.kind === 'working') return <StatusWord tone="success" label={t('staffDir.day.in')} />
+      if (row.today.kind === 'leave' || row.today.kind === 'long') return <StatusWord tone="neutral" glyph={<PlaneTakeoff />} label={t('staffDir.day.leave')} />
       return <TodayChip today={row.today} compact />
     case 'in':
       return <StatusWord tone="success" label={t('staffDir.day.in')} />
@@ -73,6 +75,8 @@ export function LastSeenText({ seen, name, onGive, short }: { seen: LastSeen; na
           {t('staffDir.seen.now')}
         </span>
       )
+    case 'wasOn':
+      return <span>{t('staffDir.seen.wasOn', { time: time(seen.at) })}</span>
     case 'minutes':
       return <span>{t('staffDir.seen.minutes', { count: seen.n, n: localDigits(seen.n, lang) })}</span>
     case 'hour':
@@ -127,8 +131,8 @@ export function ActiveText({ word, short }: { word: ActiveWord | undefined; shor
   return <span className={word === 'earlier' ? undefined : FAINT}>{t(`staffDir.active.${word}`)}</span>
 }
 
-export function ClassesText({ row }: { row: PersonRow }) {
+export function ClassesText({ row, known = true }: { row: PersonRow; known?: boolean }) {
   const { t, i18n } = useTranslation('people')
   const list = classesOf(row)
-  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : t('staffDir.none')}</span>
+  return <span className="text-[rgb(var(--text-secondary))]">{list.length ? localDigits(list.join(', '), i18n.language) : known ? t('staffDir.none') : null}</span>
 }

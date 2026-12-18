@@ -106,6 +106,7 @@ export function maskMobile(phone: string | undefined): string | undefined {
  */
 export type LastSeen =
   | { kind: 'now' }
+  | { kind: 'wasOn'; at: string }
   | { kind: 'minutes'; n: number }
   | { kind: 'hour' }
   | { kind: 'morning'; at: string }

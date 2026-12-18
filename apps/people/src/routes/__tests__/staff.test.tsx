@@ -179,8 +179,8 @@ describe('People › Staff directory', () => {
     it('without staff attendance, Today is working or the leave, as the roster says', async () => {
       renderPage()
       await screen.findByText('sita Rai')
-      expect(within(row(/sita Rai/)).getByText('Working')).toBeTruthy()
-      expect(within(row(/ramesh Rai/)).getByText('Sick')).toBeTruthy()
+      expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy()
+      expect(within(row(/ramesh Rai/)).getByText('On leave')).toBeTruthy()
     })
 
     it('with staff attendance, Today is the saved word: In, Late with the time, Not marked', async () => {
@@ -275,7 +275,7 @@ describe('People › Staff directory', () => {
       expect(strip.textContent).toContain('1 more was on earlier today')
       expect(screen.queryByText(/min ago|since|Last seen/)).toBeNull()
       expect(screen.queryByText('No login yet')).toBeNull()
-      expect(screen.queryByText('Working')).toBeNull()
+      expect(screen.queryByText('In')).toBeNull()
       expect(screen.queryByRole('checkbox')).toBeNull()
       expect(screen.queryByRole('button', { name: /^In today/ })).toBeNull()
       expect(calls(`/schools/${SCHOOL}/leave`)).toHaveLength(0)
@@ -304,6 +304,16 @@ describe('People › Staff directory', () => {
       expect(within(look).queryByRole('button', { name: 'Record leave' })).toBeNull()
       expect(apiGet.mock.calls.some(([u]) => String(u).endsWith('/leave') && String(u).startsWith('/staff/'))).toBe(false)
     })
+  })
+
+  it('an empty school is one card: no strip, no presets, no table', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, p?: unknown) => (url === '/staff' ? { items: [], hasMore: false } : base(url, p)))
+    renderPage()
+    expect(await screen.findByText('No staff added yet')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Who is on now' })).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText(/^All/)).toBeNull()
   })
 
   it('offers a Department pill from the departments on file and narrows to one', async () => {
@@ -361,7 +371,7 @@ describe('People › Staff directory', () => {
       await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('button')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
       const sita = screen.getByText('sita Rai').closest('button')!
       expect(sita.textContent).toContain('On now')
-      expect(sita.textContent).toContain('Working')
+      expect(sita.textContent).toContain('In')
       expect(screen.queryByRole('table')).toBeNull()
       fireEvent.click(sita)
       expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId', params: { staffId: 'sita' }, search: {} })
@@ -374,7 +384,7 @@ describe('People › Staff directory', () => {
       await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('button')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
       const sita = screen.getByText('sita Rai').closest('button')!
       expect(sita.textContent).toContain('On now')
-      expect(sita.textContent).not.toContain('Working')
+      expect(sita.textContent).not.toContain('In ')
       expect(sita.textContent).not.toMatch(/ago|since/)
     })
   })

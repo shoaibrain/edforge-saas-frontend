@@ -11,7 +11,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Plus, UserPlus } from 'lucide-react'
+import { Plus, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolSettings } from '@edforge/date-utils'
@@ -19,6 +19,7 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import {
   Button,
   DataTable,
+  EmptyState,
   ErrorState,
   InlineAlert,
   MobilePageFrame,
@@ -29,6 +30,7 @@ import {
   focusRing,
   listQueryKey,
   useIsPhone,
+  useOnlineStatus,
   useListSelection,
   usePageActions,
   useTableUrlState,
@@ -55,6 +57,7 @@ import {
   matchesSearch,
   presetCounts,
   type DayWord,
+  type LastSeen,
   type PersonRow,
   type StaffPreset,
   type StaffSearch,
@@ -85,7 +88,7 @@ export default function StaffPage() {
   const leader = useIsSchoolLead(schoolId)
   const { canAddStaff, canDecideLeave } = useStaffRights(schoolId)
   const timeZone = useSchoolSettings()?.timezone
-  const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
+  const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf, classroomsReady } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
   const attendanceOn = leader && config.data?.features?.staffAttendance === true
@@ -99,13 +102,21 @@ export default function StaffPage() {
   const wordOf = useCallback((r: PersonRow): DayWord => dayWordOf(lines.get(r.id), attendanceOn), [lines, attendanceOn])
   // Presence is read once a minute or so; "now" is the read's own time, so the words don't drift between rows.
   const now = presence.dataUpdatedAt || Date.now()
+  // Offline the read is old: someone who was on then was on at that time, not on now.
+  const connected = useOnlineStatus()
   const seenOf = useCallback(
-    (r: PersonRow) => lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone }),
-    [presence.data, now, timeZone],
+    (r: PersonRow): LastSeen => {
+      const seen = lastSeenOf({ item: r.staff.userId ? presence.data?.[r.staff.userId] : undefined, row: r, now, timeZone })
+      return !connected && seen.kind === 'now' ? { kind: 'wasOn', at: new Date(now).toISOString() } : seen
+    },
+    [presence.data, now, timeZone, connected],
   )
   const activeOf = useCallback(
-    (r: PersonRow) => activeWordOf(r.staff.userId ? presence.data?.[r.staff.userId] : undefined, now, timeZone),
-    [presence.data, now, timeZone],
+    (r: PersonRow) => {
+      const word = activeWordOf(r.staff.userId ? presence.data?.[r.staff.userId] : undefined, now, timeZone)
+      return !connected && word === 'now' ? 'earlier' : word
+    },
+    [presence.data, now, timeZone, connected],
   )
   const jobOf = useCallback((r: PersonRow) => [t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · '), [t])
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
@@ -140,6 +151,7 @@ export default function StaffPage() {
         wordOf,
         seenOf,
         activeOf,
+        classesKnown: classroomsReady,
         giveOne: admin ? (r) => (r.login === 'none' && canGiveLogin(r.staff) ? () => setGiveLoginFor(r) : undefined) : undefined,
         loginable,
         onGiveLogins: (rows) => void giveLogins(rows),
@@ -149,7 +161,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, loginable],
+    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable],
   )
 
   const go = useCallback(
@@ -184,22 +196,26 @@ export default function StaffPage() {
   if (!schoolId) return null
 
   const empty = ready && onStaff.length === 0
-  const state: ListStateKind | null = !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
+  const state: ListStateKind | null = error ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
   const q = url.query.q
+  const emptyCard = (
+    <EmptyState
+      icon={<Users />}
+      title={t('staffDir.empty.title')}
+      description={t('staffDir.empty.body')}
+      action={
+        canAddStaff ? (
+          <Button onClick={addStaff}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {t('staffList.add')}
+          </Button>
+        ) : undefined
+      }
+    />
+  )
   const stateView =
-    state === 'empty' ? (
-      <div role="status" className="flex flex-col items-center gap-2 rounded-2xl bg-[rgb(var(--background-secondary))] px-6 py-10 text-center">
-        <p className="m-0 text-base font-semibold text-[rgb(var(--text-primary))]">{t('staffDir.empty.title')}</p>
-        <p className="m-0 max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('staffDir.empty.body')}</p>
-        {canAddStaff && (
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <Button onClick={addStaff}>
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              {t('staffList.add')}
-            </Button>
-          </div>
-        )}
-      </div>
+    state === 'error' ? (
+      <ErrorState title={t('staffList.error')} onRetry={refetch} />
     ) : state === 'filtered' ? (
       <p role="status" className="m-0 px-1 py-4 text-sm text-[rgb(var(--text-secondary))]">
         {q ? (
@@ -221,7 +237,7 @@ export default function StaffPage() {
       </p>
     ) : undefined
 
-  const online = presence.isSuccess ? onStaff.filter((r) => (leader ? seenOf(r).kind === 'now' : activeOf(r) === 'now')) : null
+  const online = ready && !empty && presence.isSuccess ? onStaff.filter((r) => (leader ? seenOf(r).kind === 'now' : activeOf(r) === 'now')) : null
   const earlier = leader ? 0 : onStaff.filter((r) => activeOf(r) === 'earlier').length
   const top = (
     <>
@@ -242,6 +258,7 @@ export default function StaffPage() {
             today={today}
             leader={leader ? { word: wordOf(open), seen: seenOf(open) } : undefined}
             active={leader ? undefined : activeOf(open)}
+            classesKnown={classroomsReady}
             onClose={closeOpen}
             onOpen={() => openProfile(open)}
             onRecordLeave={canDecideLeave && leader ? () => void navigate({ to: '/leave', search: { rec: true, who: open.id } }) : undefined}
@@ -253,7 +270,7 @@ export default function StaffPage() {
         sheet={sheet}
         rows={rows}
         url={url}
-        counts={leader ? counts : undefined}
+        counts={leader && ready ? counts : undefined}
         total={onStaff.length}
         selection={leader ? selection : undefined}
         openId={open?.id}
@@ -263,6 +280,7 @@ export default function StaffPage() {
           keepView(v)
           go({ view: undefined })
         }}
+        onRetry={() => void refetch()}
         state={state}
         stateView={stateView}
       />
@@ -290,19 +308,14 @@ export default function StaffPage() {
         errorTitle={t('staffList.error')}
       >
         {people && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{people}</p>}
-        {top}
-        {table}
+        {empty ? emptyCard : (
+          <>
+            {top}
+            {table}
+          </>
+        )}
         {giveDialog}
       </MobilePageFrame>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <PageHero variant="page" title={t('staffList.title')} />
-        <ErrorState size="page" title={t('staffList.error')} onRetry={refetch} />
-      </div>
     )
   }
 
@@ -318,8 +331,12 @@ export default function StaffPage() {
           )
         }
       />
-      {top}
-      {table}
+      {empty ? emptyCard : (
+        <>
+          {top}
+          {table}
+        </>
+      )}
       {giveDialog}
     </div>
   )

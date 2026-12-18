@@ -2091,7 +2091,8 @@
       "since": "{{date}}देखि छैन",
       "noLogin": "लगइन छैन",
       "giveOne": "दिनुहोस्",
-      "giveOneName": "{{name}}लाई लगइन दिनुहोस्"
+      "giveOneName": "{{name}}लाई लगइन दिनुहोस्",
+      "wasOn": "{{time}} मा अनलाइन"
     },
     "strip": {
       "label": "अहिले को अनलाइन",

@@ -29,6 +29,7 @@ export function StaffQuickLook({
   today,
   leader,
   active,
+  classesKnown = true,
   onClose,
   onOpen,
   onRecordLeave,
@@ -39,6 +40,7 @@ export function StaffQuickLook({
   leader?: StaffLeaderFacts
   /** A colleague's presence in a coarse word (R-64); a leader reads Last seen instead. */
   active?: ActiveWord
+  classesKnown?: boolean
   onClose: () => void
   onOpen: () => void
   /** Whoever decides leave (manage:staff). */
@@ -65,7 +67,7 @@ export function StaffQuickLook({
   const mobile = maskMobile(row.staff.phone)
 
   const facts = [
-    { term: t('staffDir.look.classes'), value: <ClassesText row={row} /> },
+    { term: t('staffDir.look.classes'), value: <ClassesText row={row} known={classesKnown} /> },
     ...(email ? [{ term: t('staffDir.look.email'), value: <span className="break-all">{email}</span> }] : []),
     ...(hiredYear
       ? [{ term: t('staffDir.look.since'), value: `${n(hiredYear)} ${years > 0 ? t('staffDir.look.years', { count: years, n: n(years) }) : t('staffDir.look.thisYear')}` }]
