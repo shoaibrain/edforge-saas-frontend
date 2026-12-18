@@ -98,7 +98,15 @@ export function OverviewToday() {
         ? () => openExam(b.exam.examId, {})
         : undefined
 
-  const loading = data.loading || (examPerms.view && !!yearId && examRead.isLoading)
+  // Every section shows in the same frame (UAT F3): the Register and the road's closures
+  // wait with the rest instead of landing above what is already drawn.
+  const attendanceShown = canAttendance && persona !== 'teacher'
+  const loading =
+    data.loading ||
+    (examPerms.view && !!yearId && examRead.isLoading) ||
+    (attendanceShown && !!data.dayLoading) ||
+    (!!next && calendar.isLoading) ||
+    (data.dayKnown && !data.schoolDay && closed === undefined)
   const empty = !loading && !data.error && data.hasYear && rows.length === 0 && persona !== 'teacher'
   const overview = useAcademicsOverview(empty ? schoolId : null, empty ? yearId : undefined)
 
@@ -155,7 +163,7 @@ export function OverviewToday() {
         ) : (
           <>
             {next && <RoadCard exam={next} today={today} days={days} bands={bands} blockers={blockers} phone={phone} actionOf={actionOf} />}
-            {canAttendance && persona !== 'teacher' && data.dayKnown && (
+            {attendanceShown && data.dayKnown && (
               <AttendanceToday
                 rows={rows}
                 open={data.schoolDay}
