@@ -22,6 +22,7 @@ import { GradeChips } from '../../components/scheduling/GradeChips'
 import { useSchoolGradeChips } from '../../components/scheduling/useSchoolGradeChips'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
+import { useCanMakeForms } from './use-can-make-forms'
 import {
   EMPTY_DRAFT,
   canAddQuestion,
@@ -62,6 +63,7 @@ export default function ComposeFormPage() {
   const switches = useFeatureSwitches()
   const on = switches.isOn('acadGuardianForms')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const canMake = useCanMakeForms(schoolId)
   const today = useSchoolToday()
   const settings = useSettings()
   const bs = settings?.calendarSystem === 'bikram_sambat'
@@ -183,7 +185,7 @@ export default function ComposeFormPage() {
   if (switches.status === 'loading' || existing.isLoading) return frame(<GroupedListSkeleton rows={4} label={title} />)
   if (!on) return frame(<p className="m-0 max-w-prose text-base text-[rgb(var(--text-secondary))]">{t('forms.off')}</p>)
   if (formId && (existing.isError || !form)) return frame(<ErrorState size="card" title={title} action={<Button variant="secondary" onClick={() => void existing.refetch()}>{t('forms.tryAgain')}</Button>} />)
-  if (problem === 'denied') return frame(<InlineAlert variant="warning">{t('forms.compose.denied')}</InlineAlert>)
+  if (problem === 'denied' || !canMake) return frame(<InlineAlert variant="warning">{t('forms.compose.denied')}</InlineAlert>)
 
   const statusWord = frozen ? { tone: 'neutral' as const, label: t('forms.status.closed') } : locked ? { tone: 'success' as const, label: t('forms.status.published') } : { tone: 'neutral' as const, label: t('forms.status.draft') }
   const presets = [3, 7, 14].map((n) => addIsoDays(today, n))
