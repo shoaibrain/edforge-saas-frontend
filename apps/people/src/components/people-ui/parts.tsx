@@ -84,7 +84,7 @@ export function TodayChip({ today, compact = false, joined = false }: { today: T
   const back = useBackLabel()
   switch (today.kind) {
     case 'working':
-      return <span className="text-sm text-[rgb(var(--text-secondary))]">{t('today.working')}</span>
+      return <StatusWord tone="success" label={t('today.working')} />
     case 'leave':
     case 'long': {
       const label = today.kind === 'long' ? t('today.longLeave') : t(leaveTypeKey(today.leave.leaveType, archetype))

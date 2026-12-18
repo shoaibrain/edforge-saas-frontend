@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { localDigits } from '@edforge/date-utils'
-import { useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 
 /**
  * Every word the HIG primitives show on their own. Read from the `common`
@@ -10,8 +10,8 @@ import { useIsPhonePortrait } from '../../hooks/useBreakpoint'
  */
 export interface HigLabels {
   /**
-   * A count in the language's digits ("३" in Nepali) on a phone held
-   * upright; other layouts keep the digits they always had.
+   * A count in the language's digits ("३" in Nepali) on a phone; other
+   * layouts keep the digits they always had.
    */
   number: (n: number) => string
   back: string
@@ -50,8 +50,8 @@ export interface HigLabels {
 
 export function useHigLabels(overrides?: Partial<HigLabels>): HigLabels {
   const { t, i18n } = useTranslation('common')
-  const upright = useIsPhonePortrait()
-  const lang = upright ? i18n.language : 'en'
+  const phone = useIsPhone()
+  const lang = phone ? i18n.language : 'en'
   return useMemo(
     () => ({
       number: (n: number) => localDigits(n, lang),

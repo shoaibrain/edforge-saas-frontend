@@ -10,10 +10,9 @@ import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { readApiError } from '@edforge/api-client'
 import type { LocationResponseDto } from '@aibrains/shared-types'
-import { InlineAlert, Select, useConfirm } from '@edforge/ui'
+import { InlineAlert, Select, useConfirm, useBreakpoint } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
-import { useShellLayout } from '@/hooks/useShellLayout'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
 import { useSetupBack } from '@/pages/settings/phone/shared'
@@ -60,8 +59,8 @@ interface RoomsProps {
 function Rooms({ schoolId, canCreate, canEdit, canDelete, back }: RoomsProps) {
   const { k, n, language } = useRoomsText()
   const { calendarSystem } = useSettings()
-  const layout = useShellLayout()
-  const phone = layout === 'phone-portrait' || layout === 'phone-landscape'
+  const layout = useBreakpoint()
+  const phone = layout === 'phone'
   const data = useRoomsData(schoolId)
   const [filter, setFilter] = useState<RoomFilter>('all')
   const [inspector, setInspector] = useState<{ room: LocationResponseDto | null } | null>(null)

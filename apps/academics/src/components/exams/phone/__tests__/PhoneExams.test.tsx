@@ -138,13 +138,12 @@ describe('Exams on a phone', () => {
     expect(row).not.toHaveTextContent('Results ready')
   })
 
-  it('on its side keeps the term picker and the status word on each row', () => {
+  it('on its side reads the same: the stage sections, no term picker, no status word on a row', () => {
     setLandscapePhone()
     render(<PhoneExams />)
-    expect(screen.getByRole('button', { name: /Term/ })).toBeInTheDocument()
-    expect(screen.getByText('In progress')).toBeInTheDocument()
-    // One tone per stage on every width (S13-01): the desktop's chip, in progress on the warning tone.
-    expect(screen.getByText('In progress').className).toContain('--state-warning-bg')
+    expect(screen.getByRole('region', { name: 'Entering marks' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Term/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('In progress')).not.toBeInTheDocument()
   })
 
   it('says so when search and filters leave nothing, and Clear filters clears both', async () => {

@@ -2474,8 +2474,6 @@
     "people_one": "{{n}} person",
     "people_other": "{{n}} people",
     "noun": "staff",
-    "import": "Import",
-    "importPending": "Bringing in a spreadsheet of staff isn't ready yet",
     "search": "Name, job or class",
     "department": "Department",
     "all": "All",
@@ -2555,8 +2553,7 @@
     },
     "empty": {
       "title": "No staff added yet",
-      "body": "Add people one at a time, or bring in the spreadsheet you already keep. Each person can be given a login later.",
-      "import": "Import a spreadsheet"
+      "body": "Add people one at a time. Each person can be given a login later."
     },
     "filtered": {
       "match": "No staff match “{{q}}”. Try a name, or ",

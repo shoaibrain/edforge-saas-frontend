@@ -12,7 +12,6 @@ const row = (over: Partial<ClassroomRow> & { id: string }): ClassroomRow => ({
   recorded: 0,
   meetsToday: true,
   due: true,
-  meetsLater: false,
   register: false,
   mine: false,
   ...over,
