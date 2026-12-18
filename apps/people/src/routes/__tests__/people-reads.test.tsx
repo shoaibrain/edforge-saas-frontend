@@ -171,9 +171,9 @@ describe('People reads per route, desktop (S4-02)', () => {
   it('/people/staff/new: Add staff and its Add-another switch sit in the shared sticky save bar (S13-17)', async () => {
     renderAt(<StaffNewPage />)
     const save = await screen.findByRole('button', { name: 'Add staff' })
-    const bar = save.closest('.sticky') as HTMLElement
+    const bar = save.closest('[data-save-bar]') as HTMLElement
     expect(bar).not.toBeNull()
-    expect(bar.className).toContain('bottom-0')
+    expect(bar.className).toContain('ef-glass')
     expect(within(bar).getByRole('switch', { name: 'Add another after this' })).toBeInTheDocument()
   })
 
