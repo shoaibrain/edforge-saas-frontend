@@ -24,11 +24,11 @@ export function TileButton({ icon, children, onClick, solid = false, href, disab
 }) {
   const cls = cn(
     'inline-flex h-10 shrink-0 items-center gap-2 max-lg:h-11 whitespace-nowrap rounded-xl py-1 pl-1 pr-3.5 text-sm font-semibold transition-shadow disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4',
-    solid ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]' : cn(SOFT.action, 'hover:shadow-[inset_0_0_0_1.5px_currentColor]'),
+    solid ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]' : cn(SOFT.action, 'hover:shadow-[inset_0_0_0_1.5px_currentColor]'),
     FOCUS,
   )
   const tile = (
-    <span className={cn('grid h-8 w-8 place-items-center rounded-lg', solid ? 'bg-[rgb(var(--action-primary-fg)/0.18)] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true">
+    <span className={cn('grid h-8 w-8 place-items-center rounded-lg', solid ? 'bg-[rgb(var(--on-tint)/0.18)] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} aria-hidden="true">
       {icon}
     </span>
   )
@@ -145,7 +145,7 @@ export function SelectionDock({ count, what, actions, onClear, label, clearLabel
 }) {
   return (
     <div role="toolbar" aria-label={label} className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] py-2 pl-4 pr-2 shadow-lg">
-      <span className="grid h-5 w-5 place-items-center rounded-md bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]" aria-hidden="true">
+      <span className="grid h-5 w-5 place-items-center rounded-md bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]" aria-hidden="true">
         <Check className="h-3.5 w-3.5" strokeWidth={3} />
       </span>
       <b className="whitespace-nowrap text-sm font-semibold text-[rgb(var(--text-primary))]">{count}</b>

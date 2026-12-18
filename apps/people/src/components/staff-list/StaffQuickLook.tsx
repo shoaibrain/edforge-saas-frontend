@@ -103,7 +103,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       footer={
         <div className="-mx-5 -mb-4 flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-3">
           {shownEmail(row.staff.email) && (
-            <a href={`mailto:${shownEmail(row.staff.email)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
+            <a href={`mailto:${shownEmail(row.staff.email)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
               <Send className="h-4 w-4" aria-hidden="true" />
               {t('staffLook.message')}
             </a>
