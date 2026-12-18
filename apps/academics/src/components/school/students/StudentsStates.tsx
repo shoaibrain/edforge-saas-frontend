@@ -64,7 +64,7 @@ export function StudentsError({ title, body, retryLabel, onRetry, offline }: { t
   )
 }
 
-export function StudentsNoAccess({ title, body }: { title: string; body: string }) {
+export function StudentsNoAccess({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className={cn(CARD, 'mx-auto flex max-w-md flex-col items-center gap-2 px-6 py-10 text-center')} data-list-state="denied">
       <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-background-tertiary text-text-secondary">
@@ -72,6 +72,7 @@ export function StudentsNoAccess({ title, body }: { title: string; body: string 
       </span>
       <h2 className="m-0 mt-1 text-lg font-semibold text-text-primary">{title}</h2>
       <p className="m-0 text-sm text-text-secondary">{body}</p>
+      {action}
     </div>
   )
 }

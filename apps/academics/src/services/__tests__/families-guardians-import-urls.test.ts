@@ -1,6 +1,6 @@
 /**
  * Service-URL guard for the families, guardians and import slice: the
- * generic import (dry run, now, background), its jobs and saved mappings, the
+ * generic import (dry run, background job, undo), its jobs and saved mappings, the
  * guardian directory, family search, sibling dismissals and shared contacts.
  * Pins the exact URL and params each call sends.
  */
@@ -24,12 +24,12 @@ import {
   getSiblingDismissals,
   getStudentImportJob,
   getStudentImportJobs,
-  importStudents,
   linkSharedContact,
   previewStudentImport,
   saveImportMapping,
   searchFamilies,
   startStudentImport,
+  undoStudentImport,
 } from '../academics.service'
 
 const get = apiGet as unknown as ReturnType<typeof vi.fn>
@@ -49,9 +49,9 @@ describe('generic import URLs', () => {
     expect(post).toHaveBeenLastCalledWith('/academics/students/import', { students: ROWS, schoolId: SCHOOL, enrollInAcademicYearId: 'y83', dryRun: true })
   })
 
-  it('importStudents → POST /academics/students/import with neither dryRun nor background', async () => {
-    await importStudents({ students: ROWS, schoolId: SCHOOL })
-    expect(post).toHaveBeenCalledWith('/academics/students/import', { students: ROWS, schoolId: SCHOOL })
+  it('undoStudentImport → POST /academics/students/import/jobs/:jobId/undo with the school and the row to start from', async () => {
+    await undoStudentImport('job-1', { schoolId: SCHOOL, fromRow: 26 })
+    expect(post).toHaveBeenCalledWith('/academics/students/import/jobs/job-1/undo', { schoolId: SCHOOL, fromRow: 26 })
   })
 
   it('startStudentImport → POST /academics/students/import with background and the year', async () => {

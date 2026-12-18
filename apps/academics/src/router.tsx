@@ -101,6 +101,9 @@ const studentImportRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/import',
     component: ImportStudentsPage,
+    validateSearch: (search: Record<string, unknown>): { step?: 'match' | 'check' } => ({
+        step: z.enum(['match', 'check']).optional().catch(undefined).parse(search.step),
+    }),
 })
 
 const studentReportsRoute = createRoute({

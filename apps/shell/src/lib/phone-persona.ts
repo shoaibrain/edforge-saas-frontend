@@ -97,6 +97,8 @@ export function isTaskScreen(pathname: string, search: Record<string, unknown>):
   if (/^\/academics\/classrooms\/[^/]+$/.test(path) && typeof search.mode === 'string' && search.mode !== '') return true
   // Exam mark entry.
   if (/^\/academics\/exams\/[^/]+$/.test(path) && search.tab === 'marks') return true
+  // Matching and checking a list of students to import.
+  if (path === '/academics/students/import' && (search.step === 'match' || search.step === 'check')) return true
   // Take a payment.
   if (path === '/finance/payments/record') return true
   // Billing students: its own pinned bar holds Save and Issue.

@@ -36,8 +36,8 @@ import {
   createStudentAccount,
   linkSharedContact,
   previewStudentImport,
-  importStudents,
   startStudentImport,
+  undoStudentImport,
   getStudentImportJob,
   getStudentImportJobs,
   getImportMappings,
@@ -74,6 +74,7 @@ import type {
   GenericImportJobAck,
   GenericImportResult,
   GenericStudentImportBody,
+  ImportUndoResult,
   ImportMapping,
   SaveImportMappingBody,
   SharedContact,
@@ -551,12 +552,32 @@ export function usePreviewStudentImport() {
   return useMutation<GenericImportResult, Error, ImportRows>({ mutationFn: previewStudentImport })
 }
 
-/** Import now (small files) or queue a background job (large files, or enrolling). */
-export function useImportStudents() {
+/** Queue the import as a background job (up to 1000 rows, enrolling into the year when given). */
+export function useStartStudentImport() {
   const queryClient = useQueryClient()
-  return useMutation<GenericImportResult | GenericImportJobAck, Error, ImportRows & { background: boolean }>({
-    mutationFn: ({ background, ...body }) => (background ? startStudentImport(body) : importStudents(body)),
-    onSuccess: (_result, { schoolId }) => {
+  return useMutation<GenericImportJobAck, Error, ImportRows>({
+    mutationFn: startStudentImport,
+    onSuccess: (_ack, { schoolId }) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.importJobs(schoolId) })
+    },
+  })
+}
+
+/** Undo a background import, page by page until the server has checked every student the job created. */
+export function useUndoStudentImport(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<ImportUndoResult[], Error, string>({
+    mutationFn: async (jobId) => {
+      const pages: ImportUndoResult[] = []
+      let fromRow: number | undefined
+      do {
+        const page = await undoStudentImport(jobId, { schoolId, ...(fromRow && { fromRow }) })
+        pages.push(page)
+        fromRow = page.nextFromRow
+      } while (fromRow)
+      return pages
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.invalidateQueries({ queryKey: studentKeys.importJobs(schoolId) })
     },

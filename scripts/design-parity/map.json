@@ -522,13 +522,23 @@
       ]
     },
     "academics-students-import": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/import.html",
+      "route": "/academics/students/import",
+      "persona": "admin",
       "devices": [
         "phone",
         "ipad",
         "desktop"
-      ]
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "upload",
+      "size": "few",
+      "note": "The first step (Bring). Match, Check and Add need a file brought; the mocked school answers the import endpoints only in test-utils/mocks/academics-scenarios.ts."
     },
     "kit-import-default": {
       "status": "partial",

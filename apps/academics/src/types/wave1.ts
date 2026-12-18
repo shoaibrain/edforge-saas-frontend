@@ -679,8 +679,6 @@ export interface MovementsResponse {
 
 /** A dry run reads up to this many rows; a background job takes as many. */
 export const GENERIC_IMPORT_MAX_ROWS = 1000
-/** An import without `background` takes at most this many rows. */
-export const GENERIC_IMPORT_SYNC_MAX_ROWS = 200
 
 /** Rows as the template names them: firstName, lastName, birthDate (YYYY-MM-DD), gender, gradeLevel, guardianName, guardianPhone, guardianEmail. */
 export interface GenericStudentImportBody {
@@ -712,6 +710,10 @@ export type ImportRowReasonCode =
   | 'returning_needs_year'
   | 'ambiguous_match'
   | 'reenroll_failed'
+  | 'section_needs_year'
+  | 'section_not_found'
+  | 'section_enroll_failed'
+  | 'relationship_unknown'
 
 export interface ImportRowReason {
   code: ImportRowReasonCode
@@ -740,6 +742,8 @@ export interface GenericImportResult {
   errors: Array<{ row: number; field: string; message: string }>
   rows: ImportRowResult[]
   counts: Record<ImportRowOutcome, number>
+  /** Students placed in their section's classrooms. */
+  placed?: number
 }
 
 export interface GenericImportJobAck {
@@ -750,7 +754,7 @@ export interface GenericImportJobAck {
   enrollInAcademicYearId?: string
 }
 
-export type ImportJobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
+type ImportJobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
 
 /** GET /academics/students/import/jobs/:jobId; the list leaves `rowOutcomes` out. */
 export interface GenericImportJob {
@@ -776,7 +780,19 @@ export interface GenericImportJobList {
   nextCursor?: string
 }
 
-export type ImportMappingField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
+export type ImportMappingField =
+  | 'firstName'
+  | 'lastName'
+  | 'fullName'
+  | 'dateOfBirth'
+  | 'gender'
+  | 'gradeLevel'
+  | 'section'
+  | 'reportingId'
+  | 'guardianName'
+  | 'guardianPhone'
+  | 'guardianEmail'
+  | 'guardianRelationship'
 
 /** PUT /academics/schools/:schoolId/import-mappings/:source — the file header each field reads from. */
 export interface SaveImportMappingBody {
@@ -794,6 +810,45 @@ export interface ImportMapping {
 
 export interface ImportMappingList {
   items: ImportMapping[]
+}
+
+export interface ImportUndoBody {
+  schoolId: string
+  dryRun?: boolean
+  /** The job row to start from (1-based). */
+  fromRow?: number
+}
+
+type ImportUndoReasonCode =
+  | 'not_created_by_job'
+  | 'already_removed'
+  | 'has_attendance'
+  | 'has_marks'
+  | 'has_exam_records'
+  | 'has_money'
+  | 'money_unchecked'
+  | 'check_incomplete'
+  | 'remove_failed'
+
+export interface ImportUndoRow {
+  /** The job's row number. */
+  row: number
+  studentId: string
+  /** remove: removed; keep: refused; skip: already removed. */
+  outcome: 'remove' | 'keep' | 'skip'
+  reasons: Array<{ code: ImportUndoReasonCode; message: string }>
+}
+
+/** importUndoResultSchema (@aibrains/shared-types 0.126). */
+export interface ImportUndoResult {
+  jobId: string
+  dryRun: boolean
+  removed: number
+  rows: ImportUndoRow[]
+  counts: { remove: number; keep: number; skip: number }
+  /** More of the job's created students remain from this row. */
+  nextFromRow?: number
+  outcomesTruncated: boolean
 }
 
 // ---------------------------------------------------------------------------

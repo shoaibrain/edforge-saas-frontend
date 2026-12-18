@@ -10,7 +10,13 @@
  */
 import { describe, it, expect } from 'vitest'
 import * as XLSX from 'xlsx'
-import { parseIemisXlsx } from '../iemis-parser'
+import { iemisRows } from '../iemis-parser'
+import { FileReadError, readWorkbook } from '../../../../lib/school/import-file'
+
+async function parseIemisXlsx(file: File) {
+  const [tab] = await readWorkbook(file)
+  return iemisRows(file.name, tab.headers, tab.cells)
+}
 
 /** Build a File object containing an xlsx workbook with the given sheet rows. */
 function makeXlsxFile(
@@ -159,7 +165,7 @@ describe('parseIemisXlsx', () => {
   describe('structural errors', () => {
     it('throws when the file has no data rows', async () => {
       const file = makeXlsxFile(['Student Id', 'FullName', 'Gender', 'CurrentClass', 'DOB'], [])
-      await expect(parseIemisXlsx(file)).rejects.toThrow(/no data rows/i)
+      await expect(parseIemisXlsx(file)).rejects.toBeInstanceOf(FileReadError)
     })
     // Note: can't test the "no sheets" branch directly — `XLSX.write()`
     // refuses to write a sheetless workbook. That defensive branch in the

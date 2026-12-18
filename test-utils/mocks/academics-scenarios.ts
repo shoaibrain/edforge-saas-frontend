@@ -312,56 +312,116 @@ function streamHandlers(school: ReviewSchool, recorded: boolean): HttpHandler[] 
 // ---------------------------------------------------------------------------
 // Import and admit: the writes these two screens make.
 
-const IMPORT_ROWS = { usual: { rows: 412, ready: 398, fix: 4, dup: 5 }, big: { rows: 2412, ready: 2371, fix: 14, dup: 15 } } as const
+type ImportMode = 'check' | 'running' | 'stopped' | 'done' | 'partial' | 'undone'
+type ImportReason = { code: string; message: string; otherRow?: number }
+type ImportStudent = { firstName?: string; lastName?: string; birthDate?: string; gender?: string; gradeLevel?: string; section?: string }
 
-function dryRun(kind: 'usual' | 'big' | 'clear') {
-  const c = kind === 'clear' ? { rows: 412, ready: 412, fix: 0, dup: 0 } : IMPORT_ROWS[kind]
-  const skip = c.rows - c.ready - c.fix
-  return {
-    dryRun: true,
-    imported: 0,
-    enrolled: 0,
-    skipped: skip,
-    errors: [] as Array<{ row: number; field: string; message: string }>,
-    duplicates: [] as unknown[],
-    rows: Array.from({ length: c.fix }, (_, i) => ({ row: 17 + i * 31, outcome: 'fix' as const, reasons: [{ code: 'grade_required' as const, field: 'gradeLevel', message: 'The class is not one of the school\'s classes.' }] })),
-    counts: { new: c.ready, update: 0, fix: c.fix, skip },
-  }
+const IMPORT_JOB_ID = '00000098-0000-4000-8000-000000000001'
+const GENDERS = ['m', 'f', 'male', 'female', 'other', 'prefer_not_to_say']
+
+/** The server's dry run, as generic-import.ts classifies: required fields, the school's grades and sections, the same child twice. */
+function classifyImport(school: ReviewSchool, students: readonly ImportStudent[]) {
+  const grades = new Set(school.grades.map((g) => g.key))
+  const sections = new Set(school.sections.map((s) => `${s.grade.key}|${s.section}`))
+  const seen = new Map<string, number>()
+  const rows = students.map((st, i) => {
+    const row = i + 1
+    const reasons: ImportReason[] = []
+    if (!st.firstName?.trim()) reasons.push({ code: 'first_name_required', message: 'First name is required.' })
+    if (!st.lastName?.trim()) reasons.push({ code: 'last_name_required', message: 'Last name is required.' })
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(st.birthDate ?? '')) reasons.push({ code: 'birth_date_invalid', message: 'Birth date must be YYYY-MM-DD.' })
+    if (!GENDERS.includes((st.gender ?? '').toLowerCase())) reasons.push({ code: 'gender_unknown', message: `Gender "${st.gender ?? ''}" is not recognised.` })
+    if (!st.gradeLevel || !grades.has(st.gradeLevel)) reasons.push({ code: 'grade_required', message: 'Grade level is required and must be one of the school\'s grades.' })
+    else if (st.section && !sections.has(`${st.gradeLevel}|${st.section}`)) reasons.push({ code: 'section_not_found', message: `There is no section ${st.section} in ${st.gradeLevel} this year.` })
+    if (reasons.length) return { row, outcome: 'fix' as const, reasons }
+    const key = `${st.firstName}|${st.lastName}|${st.birthDate}`.toLowerCase()
+    const first = seen.get(key)
+    seen.set(key, first ?? row)
+    return { row, outcome: 'new' as const, reasons: first ? [{ code: 'repeated_in_file', message: `Same name and birth date as row ${first}.`, otherRow: first }] : [] }
+  })
+  const counts = { new: 0, update: 0, fix: 0, skip: 0 }
+  for (const r of rows) counts[r.outcome]++
+  return { dryRun: true, imported: 0, enrolled: 0, skipped: 0, errors: [], rows, counts }
 }
 
-function job(status: 'queued' | 'running' | 'succeeded', created: number, failed = 0) {
+function importJob(status: 'queued' | 'running' | 'succeeded' | 'failed', outcomes: ReturnType<typeof classifyImport>['rows'], total: number, error?: string) {
+  const created = outcomes.filter((r) => r.outcome === 'new').length
   return {
-    jobId: '00000098-0000-4000-8000-000000000001',
+    jobId: IMPORT_JOB_ID,
     schoolId: REVIEW_IDS.schoolId,
     status,
-    totalRows: 412,
+    totalRows: total,
     enrollInAcademicYearId: REVIEW_IDS.academicYearId,
     studentsCreated: created,
     studentsEnrolled: created,
-    failed,
-    skipped: 0,
+    failed: outcomes.filter((r) => r.outcome === 'fix').length,
+    skipped: outcomes.filter((r) => r.outcome === 'skip').length,
     createdAt: '2026-12-16T04:30:00.000Z',
-    ...(status === 'succeeded' ? { completedAt: '2026-12-16T04:33:00.000Z' } : {}),
+    ...(status === 'succeeded' || status === 'failed' ? { completedAt: '2026-12-16T04:33:00.000Z' } : {}),
+    ...(error && { error }),
+    rowOutcomes: outcomes,
   }
 }
 
-const MAPPING = { source: 'students-2083.xlsx', label: 'School list', columns: { fullName: 'Name', gradeLevel: 'Class', dateOfBirth: 'DOB' }, updatedBy: 'admin', updatedAt: '2026-12-01T04:00:00.000Z' }
+const IMPORT_MAPPING = {
+  source: 'saved',
+  label: 'students-2083.xlsx',
+  columns: { fullName: 'Student Name', dateOfBirth: 'DOB', gender: 'Gender', gradeLevel: 'Class', guardianPhone: 'Parent Mobile' },
+  updatedBy: 'admin',
+  updatedAt: '2026-12-16T04:00:00.000Z',
+}
 
-function importHandlers(opts: { mappings?: boolean; dry?: ReturnType<typeof dryRun> | 'wrong'; job?: ReturnType<typeof job> }): HttpHandler[] {
-  const hs: HttpHandler[] = [
-    http.get(`${A}/schools/:schoolId/import-mappings`, () => HttpResponse.json({ items: opts.mappings ? [MAPPING] : [] })),
-    http.get(`${A}/students/import/jobs`, () => HttpResponse.json({ items: opts.job ? [opts.job] : [] })),
-    http.get(`${A}/students/import/jobs/:jobId`, () => HttpResponse.json(opts.job ?? job('queued', 0))),
-  ]
-  hs.push(
+/**
+ * The import's endpoints over the review school: the dry run classifies what
+ * is sent; the job ends the way the state names (running half way, stopped
+ * part way, done, two rows not saved); undo keeps the first two students
+ * because they already have attendance.
+ */
+function importHandlers(mode: ImportMode, opts: { mappings?: boolean; checkDelay?: boolean } = {}): HttpHandler[] {
+  let sent: ImportStudent[] = []
+  const outcomesNow = () => {
+    const all = classifyImport(REVIEW_SCHOOL, sent).rows
+    if (mode === 'running') return all.slice(0, Math.floor(all.length / 2))
+    if (mode === 'stopped') return all.slice(0, Math.max(1, Math.floor(all.length * 0.6)))
+    if (mode === 'partial') {
+      const added = all.filter((r) => r.outcome === 'new').slice(-2).map((r) => r.row)
+      return all.map((r) => (added.includes(r.row) ? { row: r.row, outcome: 'fix' as const, reasons: [{ code: 'create_failed', message: 'The student could not be saved.' }] } : r))
+    }
+    return all
+  }
+  const currentJob = () => {
+    if (!sent.length) return importJob(mode === 'running' ? 'running' : 'queued', [], 412)
+    const outcomes = outcomesNow()
+    if (mode === 'running') return importJob('running', outcomes, sent.length)
+    if (mode === 'stopped') return importJob('failed', outcomes, sent.length, 'The connection to the database dropped.')
+    return importJob('succeeded', outcomes, sent.length)
+  }
+  return [
+    http.get(`${A}/schools/:schoolId/import-mappings`, () => HttpResponse.json({ items: opts.mappings ? [IMPORT_MAPPING] : [] })),
+    http.put(`${A}/schools/:schoolId/import-mappings/:source`, async ({ request, params }) => HttpResponse.json({ ...((await request.json()) as object), source: params.source, updatedBy: 'admin', updatedAt: '2026-12-16T04:00:00.000Z' })),
+    http.get(`${A}/students/import/jobs`, () => HttpResponse.json({ items: mode === 'running' ? [currentJob()] : [] })),
+    http.get(`${A}/students/import/jobs/:jobId`, () => HttpResponse.json(currentJob())),
     http.post(`${A}/students/import`, async ({ request }) => {
-      const body = (await request.json()) as { dryRun?: boolean; background?: boolean }
-      if (opts.dry === 'wrong') return failure(422, 'Unprocessable Entity', 'IMPORT_NOT_STUDENTS', 'This looks like a staff list: it has Role, Hire date and PAN columns, and no birthdays.', '/academics/students/import')
-      if (body.background) return HttpResponse.json({ jobId: job('queued', 0).jobId, status: 'queued', totalRows: 412, schoolId: REVIEW_IDS.schoolId, enrollInAcademicYearId: REVIEW_IDS.academicYearId }, { status: 202 })
-      return HttpResponse.json(opts.dry ?? dryRun('usual'))
+      const body = (await request.json()) as { dryRun?: boolean; background?: boolean; students: ImportStudent[] }
+      if (body.background) {
+        sent = body.students
+        return HttpResponse.json({ jobId: IMPORT_JOB_ID, status: 'queued', totalRows: sent.length, schoolId: REVIEW_IDS.schoolId, enrollInAcademicYearId: REVIEW_IDS.academicYearId }, { status: 202 })
+      }
+      if (opts.checkDelay) await delay('infinite')
+      return HttpResponse.json(classifyImport(REVIEW_SCHOOL, body.students))
     }),
-  )
-  return hs
+    http.post(`${A}/students/import/jobs/:jobId/undo`, () => {
+      const added = outcomesNow().filter((r) => r.outcome === 'new')
+      const rows = added.map((r, i) =>
+        i < 2
+          ? { row: r.row, studentId: `00000099-0000-4000-8000-${String(r.row).padStart(12, '0')}`, outcome: 'keep' as const, reasons: [{ code: 'has_attendance', message: 'Has attendance this year.' }] }
+          : { row: r.row, studentId: `00000099-0000-4000-8000-${String(r.row).padStart(12, '0')}`, outcome: 'remove' as const, reasons: [] },
+      )
+      const kept = rows.filter((r) => r.outcome === 'keep').length
+      return HttpResponse.json({ jobId: IMPORT_JOB_ID, dryRun: false, removed: rows.length - kept, rows, counts: { remove: rows.length - kept, keep: kept, skip: 0 }, outcomesTruncated: false })
+    }),
+    ...readHandlers(REVIEW_SCHOOL),
+  ]
 }
 
 function admitWrites(mode: 'ok' | 'invalid' | 'error' | 'saving'): HttpHandler[] {
@@ -407,7 +467,6 @@ const NO_LIBRARY = 'There is no library backend: LibraryItem and LibraryLoan do 
 const NO_WORKFLOW = 'MarkEntryWorkflow (Marking, Sent for checking, Checked, Locked) is not in the backend yet, so there is nothing to check or lock.'
 const NO_BEDROCK = 'Reading a photographed mark slip is MarkSlipImport on Bedrock, which V1 hides (errata E-6).'
 const NO_PROVENANCE = 'Who entered a mark and when (MarkProvenance, MarkChangeRequest) is not in the backend yet.'
-const NO_UNDO = 'Import jobs have no undo window, no stop, and no per-grade "where they went" outcomes yet (ImportJob extension).'
 
 interface ScreenSpec {
   states: readonly string[]
@@ -450,22 +509,23 @@ export const SCREENS: Readonly<Record<string, ScreenSpec>> = {
     pending: {
       plan: 'The plan\'s student limit ("room for 120 more") is a billing-plan check with no endpoint yet.',
       expired: 'A stored check from 32 days ago needs saved dry-run answers; the import has none.',
-      stopped: NO_UNDO,
-      undone: NO_UNDO,
     },
     custom: {
-      upload: () => importHandlers({}),
-      sheet: () => importHandlers({}),
-      waiting: () => importHandlers({ job: job('queued', 0) }),
-      matched: () => importHandlers({ mappings: true }),
-      default: () => importHandlers({ mappings: true, dry: dryRun('usual') }),
-      clear: () => importHandlers({ mappings: true, dry: dryRun('clear') }),
-      wrong: () => importHandlers({ dry: 'wrong' }),
-      big: () => importHandlers({ mappings: true, dry: dryRun('big') }),
-      running: () => importHandlers({ mappings: true, job: job('running', 120) }),
-      done: () => importHandlers({ mappings: true, job: job('succeeded', 398) }),
-      partial: () => importHandlers({ mappings: true, job: job('succeeded', 390, 8) }),
+      upload: () => importHandlers('check'),
+      sheet: () => importHandlers('check'),
+      waiting: () => importHandlers('check', { checkDelay: true }),
+      matched: () => importHandlers('check', { mappings: true }),
+      default: () => importHandlers('check', { mappings: true }),
+      clear: () => importHandlers('check', { mappings: true }),
+      wrong: () => importHandlers('check'),
+      big: () => importHandlers('check'),
+      running: () => importHandlers('running', { mappings: true }),
+      stopped: () => importHandlers('stopped', { mappings: true }),
+      done: () => importHandlers('done', { mappings: true }),
+      partial: () => importHandlers('partial', { mappings: true }),
+      undone: () => importHandlers('undone', { mappings: true }),
     },
+    note: 'The dry run classifies the rows sent the way the server does; what the screen shows in each state depends on the file brought (sheet: several tabs; wrong: a staff list, read on the device; big: over 1,000 rows, refused on the device). The undo route is in @aibrains/shared-types 0.126 but not in the deployed contract. Add class 7 C, Import staff instead, an undo deadline and the kept original file are not served.',
   },
   'academics-classes-list': { states: GENERIC },
   'academics-classes-classroom-stream': {

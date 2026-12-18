@@ -1,25 +1,13 @@
 /**
- * Client-side xlsx parser for IEMIS bulk student imports.
+ * IEMIS register rows for bulk student imports, from a sheet already read
+ * (lib/school/import-file.ts reads the file).
  *
- * Responsibilities:
- *   1. Read the uploaded xlsx/xls file (first sheet only).
- *   2. Normalize header row to IEMIS column names (case-insensitive match,
- *      whitespace-tolerant).
- *   3. Build row dicts keyed by canonical column names.
- *   4. Report which columns matched, missed, and which extras the sheet
- *      contains (for operator feedback).
- *
- * The parse is pure — no DOM, no fetch, no React. Invoked from a React
- * hook (`useXlsxParser`) that wraps it with async state for the UI.
- *
- * Non-goals:
- *   - Per-cell validation (transformer on the backend does that with
- *     archetype + school context).
- *   - BS→Gregorian date conversion (backend-only to keep one source of truth).
- *   - Any side effects. This function never calls the backend.
+ * Normalises the headings to IEMIS column names (case-insensitive,
+ * whitespace-tolerant), builds row dicts keyed by those names and reports
+ * which columns matched, are missing, or are extra. Pure: per-cell checks and
+ * BS dates stay with the backend transformer.
  */
 
-import * as XLSX from 'xlsx'
 import {
   IEMIS_COLUMN_NAMES,
   IEMIS_REQUIRED_COLUMNS,
@@ -28,37 +16,8 @@ import {
   type IemisRow,
 } from './iemis-import.types'
 
-/**
- * Parse an IEMIS xlsx/xls file. Throws on structural failure (empty sheet,
- * no header row, unreadable buffer); returns a result with `missingRequired`
- * populated when the sheet is readable but unusable.
- */
-export async function parseIemisXlsx(file: File): Promise<IemisParseResult> {
-  const buffer = await file.arrayBuffer()
-  const workbook = XLSX.read(buffer, { type: 'array', cellDates: false })
-  if (!workbook.SheetNames.length) {
-    throw new Error('The file has no sheets. Export from IEMIS again and re-upload.')
-  }
-  const firstSheetName = workbook.SheetNames[0]
-  const sheet = workbook.Sheets[firstSheetName]
-  if (!sheet) {
-    throw new Error(`Sheet "${firstSheetName}" is empty.`)
-  }
-
-  // header: 1 ⇒ return as array of arrays; header[0] is the column row.
-  const rawRows: unknown[][] = XLSX.utils.sheet_to_json(sheet, {
-    header: 1,
-    defval: undefined,
-    blankrows: false,
-    raw: true,
-  })
-  if (rawRows.length < 2) {
-    throw new Error('The file has no data rows. Confirm you exported the student list, not a summary sheet.')
-  }
-
-  const headerRow = rawRows[0].map((c) => (c == null ? '' : String(c).trim()))
-  const dataRows = rawRows.slice(1)
-
+/** A sheet already read (headings and data rows) as an IEMIS register. */
+export function iemisRows(fileName: string, headerRow: string[], dataRows: unknown[][]): IemisParseResult {
   // Case-insensitive + whitespace-collapsed match from sheet header → canonical
   // IEMIS column name. `columnMap[<sheet col index>] = canonical name OR null`.
   const normalize = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -94,7 +53,7 @@ export async function parseIemisXlsx(file: File): Promise<IemisParseResult> {
   }
 
   return {
-    fileName: file.name,
+    fileName,
     rowCount: rows.length,
     rows,
     detectedColumns: headerRow,

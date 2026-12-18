@@ -1,136 +1,191 @@
 import { describe, expect, it } from 'vitest'
-import { guessMatches, importPayload, kindCounts, mappingColumns, missingRequired, readDate, readGender, readGrade, readRows, reasonNote, registerRows, rowsToFixCsv, savedMatches, serverRows, templateCsv } from './import'
-import type { ImportRowResult } from '../../types/wave1'
+import {
+  DATES_QUESTION,
+  LEAVE,
+  checkCounts,
+  classQuestionId,
+  dupQuestionId,
+  fileRows,
+  fixProblem,
+  genderQuestionId,
+  guessMatches,
+  latinDigits,
+  leftOutCsv,
+  mappingColumns,
+  mappingSource,
+  missingRequired,
+  outcomesByRow,
+  placements,
+  questionsOf,
+  readClass,
+  readDate,
+  readGender,
+  readGrade,
+  rowsToFix,
+  sameColumns,
+  savedMatches,
+  sentRows,
+  setColumnField,
+  staffColumns,
+  templateCsv,
+  undoSummary,
+  unreachedRows,
+  unsavedRows,
+  type ImportClass,
+  type ReadContext,
+} from './import'
+import type { ImportMapping, ImportRowResult } from '../../types/wave1'
 
-const grades = ['NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+const grades = ['Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+const classes: ImportClass[] = [
+  { sectionId: 's7a', grade: '7', sectionName: 'A', letter: 'A' },
+  { sectionId: 's7b', grade: '7', sectionName: 'B', letter: 'B' },
+  { sectionId: 's9', grade: '9', sectionName: 'A', letter: '' },
+]
+const ctx: ReadContext = { grades, classes, today: '2026-12-18' }
+const plan = { answers: {}, edits: {}, leftOut: new Set<number>() }
+
+const headers = ['Student Name', 'DOB', 'Gender', 'Class', 'Parent Mobile', 'Remarks']
+const m = guessMatches(headers, { fullName: 'Name' })
+
+const result = (row: number, outcome: ImportRowResult['outcome'], ...codes: string[]): ImportRowResult =>
+  ({ row, outcome, reasons: codes.map((code) => ({ code, message: `${code} message` })) }) as ImportRowResult
 
 describe('matching columns', () => {
-  it('guesses by header names and synonyms, each column once', () => {
-    const m = guessMatches(['S.N', 'FullName', 'DOB', 'Sex', 'Class', 'Guardian Contact Number', 'Phone'])
-    expect(m.fullName).toBe(1)
-    expect(m.dateOfBirth).toBe(2)
-    expect(m.gender).toBe(3)
-    expect(m.gradeLevel).toBe(4)
-    expect(m.guardianPhone).toBe(5)
-    expect(m.firstName).toBeNull()
+  it('guesses by heading and leaves unknown columns out', () => {
+    expect(m.fullName).toBe(0)
+    expect(m.dateOfBirth).toBe(1)
+    expect(m.gender).toBe(2)
+    expect(m.gradeLevel).toBe(3)
+    expect(m.guardianPhone).toBe(4)
     expect(missingRequired(m)).toEqual([])
   })
-  it('matches the template headers by their labels', () => {
-    const m = guessMatches(['First name', 'Last name', 'Birthday'], { firstName: 'First name', lastName: 'Last name', dateOfBirth: 'Birthday' })
-    expect([m.firstName, m.lastName, m.dateOfBirth]).toEqual([0, 1, 2])
-    expect(missingRequired(m)).toEqual(['gender', 'gradeLevel'])
+  it('names what is missing, and moves a field from one column to another', () => {
+    const none = setColumnField(m, 1, null)
+    expect(missingRequired(none)).toEqual(['dateOfBirth'])
+    const moved = setColumnField(m, 5, 'dateOfBirth')
+    expect([moved.dateOfBirth, missingRequired(moved)]).toEqual([5, []])
   })
-  it('matches a saved mapping first, then guesses the rest; unnamed columns are not saved', () => {
-    const headers = ['Roll', 'Pupil', 'Born on', 'Sex', 'Std', '']
-    const m = savedMatches(headers, { fullName: 'pupil', dateOfBirth: 'Born On', gradeLevel: 'Std', guardianPhone: 'Not in this file' })
-    expect([m.fullName, m.dateOfBirth, m.gradeLevel, m.gender, m.guardianPhone]).toEqual([1, 2, 4, 3, null])
-    expect(missingRequired(m)).toEqual([])
-    expect(mappingColumns(headers, { ...m, guardianEmail: 5 })).toEqual({ fullName: 'Pupil', dateOfBirth: 'Born on', gender: 'Sex', gradeLevel: 'Std' })
+  it('finds a saved mapping whose columns are all in the file, and saves by heading', () => {
+    const saved: ImportMapping = { source: 'x', columns: { fullName: 'Student Name', dateOfBirth: 'DOB', gradeLevel: 'Class', gender: 'Gender' }, updatedBy: 'u', updatedAt: '2026-12-16T00:00:00Z' }
+    const other: ImportMapping = { ...saved, columns: { fullName: 'Pupil' } }
+    expect(sameColumns(headers, [other, saved])).toBe(saved)
+    const back = savedMatches(headers, saved.columns)
+    expect([back.fullName, back.dateOfBirth, back.guardianPhone]).toEqual([0, 1, 4])
+    expect(mappingColumns(headers, m)).toMatchObject({ fullName: 'Student Name', dateOfBirth: 'DOB' })
+    expect(mappingSource(headers)).toBe(mappingSource([...headers]))
+  })
+  it('spots a staff list', () => {
+    const staff = ['Name', 'Designation', 'Date of joining', 'PAN']
+    expect(staffColumns(staff, guessMatches(staff))).toEqual(['Designation', 'Date of joining', 'PAN'])
+    expect(staffColumns(headers, m)).toBeNull()
   })
 })
 
 describe('reading cells', () => {
-  it('reads AD, BS and Excel birthdays', () => {
-    expect(readDate('2015-08-28')).toBe('2015-08-28')
-    expect(readDate('2015/8/5')).toBe('2015-08-05')
-    expect(readDate('2072-05-12')).toBe('2015-08-29')
-    expect(readDate(42244)).toBe('2015-08-28')
-    expect(readDate('28/08/2015')).toBeNull()
-    expect(readDate('2015-02-30')).toBeNull()
+  it('reads Devanagari digits and Nepali words', () => {
+    expect(latinDigits('२०७१/०४/१२')).toBe('2071/04/12')
+    expect(readGender('छात्रा')).toBe('female')
+    expect(readGender('M')).toBe('male')
+    expect(readGender('?')).toBeNull()
   })
-  it('reads gender and grade labels', () => {
-    expect(readGender('F')).toBe('female')
-    expect(readGender('Boy')).toBe('male')
-    expect(readGender('x')).toBeNull()
-    expect(readGrade('Class 9', grades)).toBe('9')
-    expect(readGrade('grade 04', grades)).toBe('4')
-    expect(readGrade('ukg', grades)).toBe('UKG')
-    expect(readGrade('11', grades)).toBeNull()
+  it('reads grades and classes', () => {
+    expect(readGrade('Class 7', grades)).toBe('7')
+    expect(readGrade('कक्षा ९', grades)).toBe('9')
+    expect(readClass('7 B', '', grades, classes)).toEqual({ grade: '7', section: 'B' })
+    expect(readClass('7C', '', grades, classes)).toEqual({ grade: '7', section: 'C' })
+    expect(readClass('9', '', grades, classes)).toEqual({ grade: '9', section: 'A' })
+    expect(readClass('7', 'A', grades, classes)).toEqual({ grade: '7', section: 'A' })
+  })
+  it('reads BS birthdays with the real month lengths, AD when answered, and Excel serials', () => {
+    expect(readDate('2071/04/12', null, 'bs', ctx.today)).toEqual({ iso: '2014-07-28', bs: true, problem: null })
+    expect(readDate('2071/13/02', null, 'bs', ctx.today).problem).toEqual({ key: 'month', month: 13 })
+    expect(readDate('2071/04/33', null, 'bs', ctx.today).problem).toMatchObject({ key: 'day' })
+    expect(readDate('2015-08-28', null, 'bs', ctx.today)).toEqual({ iso: '2015-08-28', bs: false, problem: null })
+    expect(readDate('', 42244, 'bs', ctx.today).iso).toBe('2015-08-28')
+    expect(readDate('2090/01/01', null, 'bs', ctx.today).problem).toEqual({ key: 'future' })
+    expect(readDate('28/08/2015', null, 'bs', ctx.today).problem).toEqual({ key: 'format' })
   })
 })
 
-describe('the server dry run as Check rows', () => {
-  const m = guessMatches(['First name', 'Last name', 'Birthday', 'Gender', 'Grade', 'Guardian name'])
-  const cells = [
-    ['Sujal', 'Shrestha', '2071-09-04', 'M', 'Grade 6', 'Ram Shrestha'],
-    ['Priya', 'Adhikari', '2015-08-28', 'F', '6', ''],
-    ['Kabita', 'Rai', '2011-07-19', 'F', 'Class 11', ''],
-    ['Sujal', 'Shrestha', '2071-09-04', 'M', '6', ''],
-    ['', '', '', '', '', ''],
-    ['Hari', 'Lama', 'soon', 'Boy?', '1', ''],
-    ['Manisha', 'Chaudhary', '2017-02-14', 'F', '4', ''],
-    ['Asha', 'Tamang', '2016-01-01', 'F', '3', ''],
-  ]
-  const read = readRows(cells, m, grades)
-  const results: ImportRowResult[] = [
-    { row: 1, outcome: 'new', reasons: [] },
-    { row: 2, outcome: 'skip', studentId: 'p', reasons: [{ code: 'already_here', message: 'Same name and birthday', studentIds: ['p'] }] },
-    { row: 3, outcome: 'fix', reasons: [{ code: 'grade_required', field: 'gradeLevel', message: 'Grade level is required' }] },
-    { row: 4, outcome: 'new', reasons: [{ code: 'repeated_in_file', message: 'The same child as row 1', otherRow: 1 }, { code: 'possible_duplicate', message: 'Similar name', studentIds: ['zz'] }] },
-    { row: 5, outcome: 'skip', reasons: [{ code: 'empty_row', message: 'The row is empty' }] },
-    { row: 6, outcome: 'fix', reasons: [{ code: 'birth_date_invalid', field: 'birthDate', message: 'Birth date is required' }] },
-    { row: 7, outcome: 'update', studentId: 'm', reasons: [{ code: 'returning_student', message: 'A student who left', studentIds: ['m'] }] },
-    { row: 8, outcome: 'fix', reasons: [{ code: 'reenroll_failed' as never, message: 'Could not re-enroll' }] },
-  ]
-  const numbers: Record<string, string> = { p: 'S-267', m: 'S-253' }
-  const rows = serverRows(read, results, (id) => numbers[id])
+const cells = [
+  ['Aayusha Rai', '2071/04/12', 'F', '7 A', '9841000001', 'Bus'],
+  ['', '', '', '', '', ''],
+  ['Bibek Thapa', '2071/13/02', 'M', '7C', '9841000002', ''],
+  ['Kiran Yadav', '2072/01/05', 'Boy', '7 B', '9841000003', ''],
+  ['Kiran Yadav', '2072/01/05', 'Boy', '7 B', '9841000004', ''],
+  ['Anjali', '2072/01/05', 'X', '9', '', ''],
+]
 
-  it("takes each row's outcome from the server and its reasons in our words, with what the file held", () => {
-    expect(rows.map((r) => [r.row, r.kind, r.notes.map((n) => n.key)])).toEqual([
-      [2, 'new', []],
-      [3, 'skip', ['alreadyHere']],
-      [4, 'fix', ['grade']],
-      [5, 'new', ['sameInFile', 'possibleDuplicateAny']],
-      [6, 'skip', ['empty']],
-      [7, 'fix', ['birthday']],
-      [8, 'update', ['returning']],
-      [9, 'fix', ['server']],
+describe('the rows sent, the questions and the rows to fix', () => {
+  const rows = fileRows({ headers, cells }, m)
+  it('drops empty rows and numbers rows as the sheet shows them', () => {
+    expect(rows.map((r) => r.row)).toEqual([2, 4, 5, 6, 7])
+  })
+  const sent = sentRows(rows, ctx, plan)
+  it('builds the body the server takes', () => {
+    expect(sent[0].body).toEqual({ firstName: 'Aayusha', lastName: 'Rai', birthDate: '2014-07-28', gender: 'female', gradeLevel: '7', section: 'A', guardianPhone: '9841000001' })
+    expect(sent[1].body.birthDate).toBe('')
+  })
+  const results = [
+    result(1, 'new'),
+    result(2, 'fix', 'birth_date_invalid', 'section_not_found'),
+    result(3, 'new'),
+    result(4, 'fix', 'repeated_in_file'),
+    result(5, 'fix', 'gender_unknown', 'last_name_required'),
+  ]
+  results[3].reasons[0].otherRow = 3
+  const byRow = outcomesByRow(sent, results)
+  const qs = questionsOf(sent, byRow)
+  it('groups questions by value and asks once', () => {
+    expect(qs.map((q) => q.id)).toEqual([classQuestionId('7C'), genderQuestionId('X'), DATES_QUESTION, dupQuestionId(5, 6)])
+    expect(qs.find((q) => q.kind === 'dates')).toMatchObject({ rows: [2, 4, 5, 6, 7], example: { raw: '2071/04/12', iso: '2014-07-28' }, invalid: 1 })
+    expect(qs.find((q) => q.kind === 'dup')).toMatchObject({ name: 'Kiran Yadav', sameClass: '7', samePhone: false, bothKept: false })
+  })
+  it('leaves rows a question covers out of the rows to fix', () => {
+    expect(rowsToFix(sent, byRow)).toEqual([])
+    expect(fixProblem(sent[1], results[1])).toEqual({ column: 'dateOfBirth', key: 'month', values: { month: 13 } })
+    expect(checkCounts(rows.length, results)).toEqual({ total: 5, ready: 2, alreadyHere: 0, held: 3 })
+  })
+  it('applies answers, fixes and rows left out', () => {
+    const next = sentRows(rows, ctx, {
+      answers: { [classQuestionId('7C')]: 's7b', [genderQuestionId('X')]: LEAVE, [dupQuestionId(5, 6)]: 'first', [DATES_QUESTION]: 'bs' },
+      edits: { 4: { dateOfBirth: '2071/12/02' } },
+      leftOut: new Set([2]),
+    })
+    expect(next.map((s) => s.row)).toEqual([4, 5])
+    expect(next[0].body).toMatchObject({ section: 'B', gradeLevel: '7', birthDate: '2015-03-16' })
+  })
+})
+
+describe('after Add', () => {
+  const rows = fileRows({ headers, cells }, m)
+  const sent = sentRows(rows, ctx, plan)
+  const results = [result(1, 'new'), result(3, 'new'), result(4, 'fix', 'create_failed')]
+  it('counts where they went and what was not saved or reached', () => {
+    expect(placements(sent, results, classes)).toEqual([
+      { grade: '7', letter: 'A', count: 1, failed: 0 },
+      { grade: '7', letter: 'B', count: 1, failed: 1 },
     ])
-    expect(rows[0].dateOfBirth).toBe('2014-12-19')
-    expect(rows[1].notes[0].values).toEqual({ id: 'S-267' })
-    expect(rows[2].notes[0].values).toEqual({ value: 'Class 11' })
-    expect(rows[3].notes[0].values).toEqual({ row: 2 })
-    expect(rows[5].notes[0].values).toEqual({ value: 'soon' })
-    expect(rows[7].notes[0].values).toEqual({ message: 'Could not re-enroll' })
-    expect(kindCounts(rows)).toEqual({ new: 2, update: 1, fix: 3, skip: 2 })
+    expect(unsavedRows(sent, results)).toEqual([6])
+    expect(unreachedRows(sent, results)).toEqual([4, 7])
   })
-
-  it('keeps the server message for a code it does not know, and for a match it cannot name', () => {
-    expect(reasonNote({ code: 'brand_new' as never, message: 'Something new' }, read[0], () => undefined)).toEqual({ key: 'server', values: { message: 'Something new' } })
-    expect(reasonNote({ code: 'already_here', message: 'Same name and birthday', studentIds: ['x'] }, read[0], () => undefined)).toEqual({ key: 'server', values: { message: 'Same name and birthday' } })
+  it('summarises an undo, with who was kept and why', () => {
+    const s = undoSummary(sent, [
+      { row: 1, studentId: 'a', outcome: 'remove', reasons: [] },
+      { row: 3, studentId: 'k', outcome: 'keep', reasons: [{ code: 'has_attendance', message: 'Has attendance' }] },
+    ], classes)
+    expect(s.removed).toBe(1)
+    expect(s.kept).toEqual([{ row: 5, studentId: 'k', name: 'Kiran Yadav', reasons: [{ code: 'has_attendance', message: 'Has attendance' }] }])
+    expect(s.places).toEqual([
+      { grade: '7', letter: 'A', kept: 0 },
+      { grade: '7', letter: 'B', kept: 1 },
+    ])
   })
-
-  it('builds the import row (an unread gender goes as typed) and the rows-to-fix CSV', () => {
-    expect(importPayload(read[0])).toEqual({ firstName: 'Sujal', lastName: 'Shrestha', birthDate: '2014-12-19', gender: 'male', gradeLevel: '6', guardianName: 'Ram Shrestha' })
-    expect(importPayload(read[5])).toMatchObject({ birthDate: '', gender: 'Boy?' })
-    const csv = rowsToFixCsv(rows, ['Row', 'Student', 'Fix'], (r) => r.notes.map((n) => n.key).join(' '))
-    expect(csv.split('\n')).toEqual(['Row,Student,Fix', '4,Kabita Rai,grade', '7,Hari Lama,birthday', '9,Asha Tamang,server'])
-  })
-
-  it('splits a full name into first and last', () => {
-    const fm = guessMatches(['Name', 'DOB', 'Gender', 'Class'])
-    expect(readRows([['Ram Bahadur Thapa', '2015-01-01', 'M', '3']], fm, grades)[0]).toMatchObject({ firstName: 'Ram Bahadur', lastName: 'Thapa' })
-  })
-})
-
-describe('register dry run', () => {
-  it('turns findings and duplicates into rows', () => {
-    const rows = registerRows(
-      [{ FullName: 'Sujal Shrestha', 'Student Id': '1', DOB: '2071-09-04', CurrentClass: '6' }, { FullName: 'Ritesh Yadav', 'Student Id': '2', DOB: '2090-03-31', CurrentClass: '2' }, { FullName: 'Priya', 'Student Id': '3', CurrentClass: '6' }, {}],
-      { findings: [{ row: 2, level: 'error', message: 'DOB in the future' }, { row: 1, level: 'warn', message: 'No guardian' }], duplicates: [{ row: 3, emisStudentId: '3' }] },
-      grades,
+  it('writes rows left out with a Why column, and the template with the classes filled in', () => {
+    expect(leftOutCsv({ headers, cells }, [{ row: 4, why: 'No month 13' }], 'Why')).toBe(
+      'Student Name,DOB,Gender,Class,Parent Mobile,Remarks,Why\nBibek Thapa,2071/13/02,M,7C,9841000002,,No month 13',
     )
-    expect(rows.map((r) => [r.row, r.kind, r.notes[0]?.values?.message ?? r.notes[0]?.key ?? null])).toEqual([
-      [2, 'new', 'No guardian'],
-      [3, 'fix', 'DOB in the future'],
-      [4, 'skip', 'alreadyHereReporting'],
-      [5, 'skip', 'empty'],
-    ])
-  })
-})
-
-describe('csv helpers', () => {
-  it('writes the template', () => {
-    expect(templateCsv(['First name', 'Notes'], ['Asha', 'a, b'])).toBe('First name,Notes\nAsha,"a, b"')
+    expect(templateCsv(['Name', 'Class'], 1, ['7 A', '7 B'])).toBe('Name,Class\n,7 A\n,7 B')
   })
 })

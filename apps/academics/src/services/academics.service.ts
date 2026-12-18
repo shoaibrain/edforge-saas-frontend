@@ -156,6 +156,8 @@ import type {
   GradingPolicySchemeFields,
   HistoricalStudent,
   ImportMapping,
+  ImportUndoBody,
+  ImportUndoResult,
   ImportMappingList,
   MoveSectionStudentBody,
   MovementsResponse,
@@ -701,11 +703,6 @@ export async function previewStudentImport(body: ImportRows): Promise<GenericImp
   return apiPost<GenericImportResult>('/academics/students/import', { ...body, dryRun: true })
 }
 
-/** Import at once (up to 200 rows, no enrollment). */
-export async function importStudents(body: Omit<ImportRows, 'enrollInAcademicYearId'>): Promise<GenericImportResult> {
-  return apiPost<GenericImportResult>('/academics/students/import', body)
-}
-
 /** Queue the import as a background job (up to 1000 rows, optionally enrolling); 202 with the job id. */
 export async function startStudentImport(body: ImportRows): Promise<GenericImportJobAck> {
   return apiPost<GenericImportJobAck>('/academics/students/import', { ...body, background: true })
@@ -719,6 +716,14 @@ export async function getStudentImportJobs(schoolId: string, limit: number): Pro
 /** One job, with every row's outcome once it ends. GET /academics/students/import/jobs/:jobId */
 export async function getStudentImportJob(jobId: string, schoolId: string): Promise<GenericImportJob> {
   return apiGet<GenericImportJob>(`/academics/students/import/jobs/${jobId}`, { schoolId })
+}
+
+/**
+ * Removes the students the job created while nothing hangs off them, up to 25 a call from `fromRow`;
+ * `nextFromRow` continues. POST /academics/students/import/jobs/:jobId/undo (@aibrains/shared-types 0.126).
+ */
+export async function undoStudentImport(jobId: string, body: ImportUndoBody): Promise<ImportUndoResult> {
+  return apiPost<ImportUndoResult>(`/academics/students/import/jobs/${jobId}/undo`, body)
 }
 
 /** GET /academics/schools/:schoolId/import-mappings */
