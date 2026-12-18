@@ -956,13 +956,22 @@
       "route": "/finance"
     },
     "finance-counter-take-payment": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/finance/counter/take-payment.html",
+      "route": "/finance/payments/record",
+      "persona": "accountant",
       "devices": [
         "phone",
         "ipad",
         "desktop"
       ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "size": "many",
       "scenarios": {
         "default": "finance-counter-take-payment:default",
         "student": "finance-counter-take-payment:student",
@@ -975,7 +984,7 @@
         "big": "finance-counter-take-payment:big"
       },
       "task": "F-5, F-5b",
-      "route": "/finance/payments/record"
+      "note": "F-5 built: the workspace before anyone is picked (expected today, who owes, the drawer). The student, paid and duplicate states need a picked student; F-5b (offline, queued) is not built."
     },
     "finance-billing-invoices": {
       "status": "not built yet",

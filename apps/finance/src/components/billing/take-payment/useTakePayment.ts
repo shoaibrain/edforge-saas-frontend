@@ -12,10 +12,10 @@ import { schoolDayOf } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
   useFamiliesMembers,
+  useFamilyOpenInvoices,
   useFeeStructures,
   useInvoice,
   usePayerPayments,
-  usePaymentsSummary,
   useRecordManualPayment,
   useSchoolFamilies,
   useStudentFamily,
@@ -24,12 +24,13 @@ import {
 import { type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { manualMethodsFor, manualMethodWord, paymentMethod, receivedOf, referenceRequired, type ManualMethod, type WhoToken } from '../../../lib/finance'
+import { manualMethodsFor, manualMethodWord, paymentMethod, referenceRequired, type ManualMethod, type WhoToken } from '../../../lib/finance'
 import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
-import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
+import { parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import { isFuturePaidDate } from '../../../utils/school-date'
+import { recentPayment } from './counter-desk'
 import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor, type Child } from './pay-model'
 import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from './counter-discount'
 
@@ -51,9 +52,9 @@ export interface PayResult {
 
 /**
  * `phone` keeps the counter inside the phone budget (spec §5.2, P6): no
- * school-wide family drain, no day summary and no payment history. On both,
- * "already paid today" reads the payer's account; the desktop shows the
- * payer's last 10 payments from one filtered read, never the school's list.
+ * school-wide family drain. On both, "already paid today" reads the payer's
+ * account, and the ten-minute warning reads the payer's last 3 payments from
+ * one filtered read, never the school's list.
  */
 export function useTakePayment(schoolId: string, search: PaySearch, { phone = false }: { phone?: boolean } = {}) {
   const carried = useCarriedName()
@@ -85,16 +86,25 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const familyId = payer?.kind === 'family' ? payer.familyId : (family.data?.family?.id ?? null)
   const familyInfo = families.data?.find((f) => f.id === familyId) ?? family.data?.family ?? null
   const members = useFamiliesMembers(schoolId, payer?.kind === 'family' ? [payer.familyId] : [])
+  // A student's brothers and sisters are offered unticked ("Also in this family"); a ticked bill brings its student in.
+  const familyOpen = useFamilyOpenInvoices(schoolId, payer?.kind === 'student' ? familyId : null)
+  const [siblingPicks, setSiblingPicks] = useState<Set<string>>(new Set())
+  const siblingBills = useMemo(() => {
+    const own = new Set(tokens.filter((tk) => tk.kind === 'student').map((tk) => (tk as { studentId: string }).studentId))
+    return (familyOpen.data?.openInvoices ?? []).filter((inv) => !own.has(inv.studentId) && inv.amountDue > 0)
+  }, [familyOpen.data, tokens])
+  const pickedSiblings = useMemo(() => new Set(siblingBills.filter((b) => siblingPicks.has(b.invoiceId)).map((b) => b.studentId)), [siblingBills, siblingPicks])
 
   const people = useMemo(() => {
     const list = new Map<string, { studentId: string; name: string; grade?: string }>()
     if (payer?.kind === 'student') list.set(payer.studentId, { studentId: payer.studentId, name: payer.name, grade: payer.grade })
-    for (const s of family.data?.siblings ?? []) if (!list.has(s.studentId)) list.set(s.studentId, { studentId: s.studentId, name: s.studentName, grade: s.gradeLevel })
+    for (const s of family.data?.siblings ?? []) if (pickedSiblings.has(s.studentId) && !list.has(s.studentId)) list.set(s.studentId, { studentId: s.studentId, name: s.studentName, grade: s.gradeLevel })
+    for (const b of siblingBills) if (pickedSiblings.has(b.studentId) && !list.has(b.studentId)) list.set(b.studentId, { studentId: b.studentId, name: b.studentName, grade: b.gradeLevel })
     for (const m of members[0]?.data ?? []) if (!list.has(m.studentId)) list.set(m.studentId, { studentId: m.studentId, name: m.studentName })
     for (const tk of tokens.slice(1)) if (tk.kind === 'student' && !list.has(tk.studentId)) list.set(tk.studentId, { studentId: tk.studentId, name: tk.name, grade: tk.grade })
     return [...list.values()]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- members is a new array each render
-  }, [tokens, family.data, members[0]?.data])
+  }, [tokens, family.data, members[0]?.data, pickedSiblings, siblingBills])
 
   const [left, setLeft] = useState<Set<string>>(new Set())
   const payables = useStudentsPayables(schoolId, people.map((p) => p.studentId))
@@ -132,8 +142,8 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const included = useMemo(() => {
     if (chosen) return chosen
     if (fromInvoice.current && search.invoiceId && owed.some((l) => l.key === search.invoiceId)) return new Set([search.invoiceId])
-    return defaultIncluded(owed)
-  }, [chosen, owed, search.invoiceId])
+    return defaultIncluded(owed.filter((l) => !pickedSiblings.has(l.studentId) || siblingPicks.has(l.key)))
+  }, [chosen, owed, search.invoiceId, pickedSiblings, siblingPicks])
   // Only a ticked row's discount counts or goes out; an unticked row keeps it for when it is ticked again.
   const ticked = useMemo(() => new Map([...discounts].filter(([invoiceId]) => included.has(invoiceId))), [discounts, included])
   const discountIssues = owed
@@ -156,19 +166,22 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const [reference, setReference] = useState('')
   const [paidDate, setPaidDate] = useState(today)
   const [notes, setNotes] = useState('')
-  const amount = parseAmountInput(received)
+  // Amount received fills itself with what the ticked rows owe until the money is typed.
+  const ownedTicked = roundMoney(lines.filter((l) => included.has(l.key)).reduce((n, l) => n + l.owed, 0))
+  const amount = received === '' ? ownedTicked : parseAmountInput(received)
   const allocation = allocate(lines, included, amount, paymentMethod(method))
   const plan = receiptPlan(lines, allocation.paying, multiLeg)
 
-  const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: !phone })
   // "Already paid today", on both counters (S3-11, W2-D1): the payer's account, from the read that
   // brings what they owe, carries the day of its last payment; no payment list is read.
   const payerAccount = payables[people.findIndex((p) => p.studentId === firstStudent)]?.data?.account ?? undefined
   const paidTodayOnAccount = !!payerAccount?.lastPaymentDate && schoolDayOf(payerAccount.lastPaymentDate, timeZone) === today
-  // The desktop counter's last 10 payments of the payer (Q9): the family's when there is one, else the
-  // child's, in one read once the family lookup has answered. The phone keeps its budget and reads none.
+  // The payer's last payments, for the ten-minute warning: the family's when there is one, else the
+  // child's, in one read once the family lookup has answered.
   const historyBy = !payer || (payer.kind === 'student' && family.isLoading) ? null : familyId ? { familyId } : firstStudent ? { studentId: firstStudent } : null
-  const history = usePayerPayments(schoolId, historyBy, { enabled: !phone })
+  const history = usePayerPayments(schoolId, historyBy, { limit: 3 })
+  const duplicate = recentPayment(history.data, Date.now())
+  const contact = familyInfo?.primaryContact
 
   const record = useRecordManualPayment(schoolId)
   const keys = useRef(new Map<string, string>())
@@ -236,6 +249,7 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
 
   const reset = () => {
     setTokens([])
+    setSiblingPicks(new Set())
     setLeft(new Set())
     setChosen(null)
     setDiscounts(new Map())
@@ -255,8 +269,18 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     setTokens: (next: WhoToken[]) => {
       fromInvoice.current = false
       setLeft(new Set())
+      setSiblingPicks(new Set())
       setTokens(next)
     },
+    siblingBills,
+    siblingPicks,
+    toggleSibling: (invoiceId: string) => {
+      const on = !siblingPicks.has(invoiceId)
+      setSiblingPicks((prev) => (on ? new Set([...prev, invoiceId]) : new Set([...prev].filter((x) => x !== invoiceId))))
+      setChosen((prev) => (prev ? (on ? new Set([...prev, invoiceId]) : new Set([...prev].filter((x) => x !== invoiceId))) : prev))
+    },
+    guardian: contact?.name ? { name: contact.name, phone: contact.phone } : null,
+    duplicate,
     payer,
     familyInfo,
     people,
@@ -294,21 +318,8 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     allocation,
     plan,
     presets: presets(lines, included, children.filter((c) => !left.has(c.studentId))),
-    todayTotals: {
-      received: todaySummary.data ? receivedOf(todaySummary.data) : undefined,
-      truncated: !!todaySummary.data?.truncated,
-      failed: todaySummary.isError,
-      retry: () => void todaySummary.refetch(),
-    },
     paidTodayOnAccount,
     payerAccount,
-    history: {
-      payments: history.data,
-      loading: !phone && !!historyBy && history.isLoading,
-      failed: history.isError,
-      retry: () => void history.refetch(),
-      family: !!historyBy && 'familyId' in historyBy,
-    },
     blocked,
     busy,
     submit,

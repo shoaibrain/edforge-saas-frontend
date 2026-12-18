@@ -1,7 +1,9 @@
 /**
- * FIT-6 — Take a payment (desktop money panel): the wallets show only when
- * the counter offers them (PABSON), FonePay QR picks `fonepay`, and a wallet
- * asks for an optional transaction id with a short "recorded only" hint.
+ * FIT-6, F-5 — Take a payment (money panel): methods are words, in the
+ * counter's order; the wallets show only when the counter offers them
+ * (PABSON), Fonepay QR picks `fonepay`, and a wallet asks for an optional
+ * transaction id with a short "recorded only" hint. The amount fills itself
+ * with what the ticked bills owe.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -22,7 +24,7 @@ function panel(over: Partial<MoneyPanelProps> = {}) {
     onReceived: vi.fn(),
     presets: [],
     onPreset: vi.fn(),
-    ticked: 0,
+    nameOf: () => '',
     method: 'cash',
     onMethod: vi.fn(),
     reference: '',
@@ -35,13 +37,7 @@ function panel(over: Partial<MoneyPanelProps> = {}) {
     notes: '',
     onNotes: vi.fn(),
     allocation,
-    children: [],
-    plan: { kind: 'none' },
-    blocked: null,
-    busy: false,
-    onRecord: vi.fn(),
     amount: 0,
-    lang: 'en',
     money: (n: number) => String(n),
     currency: 'NPR',
     ...over,
@@ -55,22 +51,21 @@ const radios = () => screen.getAllByRole('radio').map((r) => r.textContent)
 describe('MoneyPanel wallets (FIT-6)', () => {
   it('a non-PABSON counter shows cash, bank transfer and cheque only (unchanged)', () => {
     panel({ methods: manualMethodsFor('GENERIC') })
-    expect(radios()).toEqual(['paymentsMonth.methods.cash', 'paymentsMonth.methods.bank_transfer', 'paymentsMonth.methods.cheque'])
-    expect(screen.queryByRole('group', { name: 'takePayment.money.wallets' })).toBeNull()
+    expect(radios()).toEqual(['words.method.cash', 'words.method.bank', 'words.method.cheque'])
   })
 
-  it('a PABSON counter adds eSewa, Khalti, FonePay QR and ConnectIPS; FonePay QR picks `fonepay`', () => {
+  it('a PABSON counter offers the QR and wallets after cash, then the bank; Fonepay QR picks `fonepay`', () => {
     const props = panel({ methods: manualMethodsFor('PABSON') })
     expect(radios()).toEqual([
-      'paymentsMonth.methods.cash',
-      'paymentsMonth.methods.bank_transfer',
-      'paymentsMonth.methods.cheque',
-      'gateway.esewa',
-      'gateway.khalti',
-      'gateway.fonepay',
-      'gateway.connectips',
+      'words.method.cash',
+      'words.method.fonepay',
+      'words.method.esewa',
+      'words.method.khalti',
+      'words.method.bank',
+      'words.method.connectips',
+      'words.method.cheque',
     ])
-    fireEvent.click(screen.getByRole('radio', { name: 'gateway.fonepay' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'words.method.fonepay' }))
     expect(props.onMethod).toHaveBeenCalledWith<[ManualMethod]>('fonepay')
   })
 
@@ -79,38 +74,19 @@ describe('MoneyPanel wallets (FIT-6)', () => {
     const input = screen.getByLabelText(/takePayment\.money\.walletReference/)
     expect(input.getAttribute('aria-describedby')).toBe('take-payment-wallet-hint')
     expect(screen.getByText('takePayment.money.walletHint')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'gateway.khalti' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'words.method.khalti' }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('shows what the ticked bills owe until the money is typed, and what stays on the account', () => {
+    panel({ amount: 6300, allocation: { ...allocation, toCollect: 8500, applied: 6300, leftAfter: 2200 } })
+    expect(screen.getByLabelText('takePayment.money.amount')).toHaveValue('6300')
+    expect(screen.getByText('takePayment.counter.stays')).toBeInTheDocument()
+  })
+
+  it('says a cheque waits to clear when cheques are on', () => {
+    panel({ methods: manualMethodsFor('GENERIC'), method: 'cheque', chequeClears: true })
+    expect(screen.getByText('takePayment.counter.chequePending')).toBeInTheDocument()
   })
 })
 
-describe('MoneyPanel record bar (S13-17)', () => {
-  it('keeps Record in a sticky save bar at the foot of the panel, with the amount in words', () => {
-    const props = panel({ allocation: { ...allocation, applied: 1500 } })
-    const record = screen.getByRole('button', { name: 'takePayment.money.record' })
-    const bar = record.closest('[data-save-bar]')
-    expect(bar).not.toBeNull()
-    expect(bar?.className).toContain('ef-glass')
-    // The panel itself no longer clips, so the bar can stick while the page scrolls.
-    expect(screen.getByRole('region', { name: 'takePayment.money.label' }).className).not.toContain('overflow-hidden')
-    expect(bar).toHaveTextContent(/fifteen hundred|one thousand five hundred/i)
-    fireEvent.click(record)
-    expect(props.onRecord).toHaveBeenCalledTimes(1)
-  })
 
-  it('says what is missing on the button until the payment can be recorded', () => {
-    panel({ blocked: 'Pick who to bill' })
-    expect(screen.getByRole('button', { name: 'Pick who to bill' }).closest('[data-save-bar]')).not.toBeNull()
-  })
-
-  it('a blocked button is muted and described by the reason; a ready one is neither (R9)', () => {
-    panel({ blocked: 'Pick who to bill' })
-    const blocked = screen.getByRole('button', { name: 'Pick who to bill' })
-    expect(blocked).toHaveAccessibleDescription('Pick who to bill')
-    expect(blocked.className).toContain('bg-[rgb(var(--background-tertiary))]')
-    cleanup()
-    panel()
-    const ready = screen.getByRole('button', { name: 'takePayment.money.record' })
-    expect(ready).not.toHaveAttribute('aria-describedby')
-    expect(ready.className).not.toContain('bg-[rgb(var(--background-tertiary))]')
-  })
-})

@@ -1,12 +1,14 @@
 /**
- * S3-11 (W2-D1, Q9): picking a payer at the counter reads the payer's
+ * S3-11 (W2-D1, Q9, F-5): picking a payer at the counter reads the payer's
  * account once, with what they owe, and "already paid today" comes from it;
- * the school's payment list is never read. The desktop reads the payer's
- * last 10 payments with one filtered read (#854); the phone reads none.
+ * the school's payment list is never read. Both counters read the payer's
+ * last 3 payments with one filtered read, for the ten-minute warning. A
+ * student's brothers and sisters are offered unticked from the family's open
+ * invoices; ticking one brings that bill in, ticked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
@@ -44,26 +46,34 @@ beforeEach(() => {
 })
 afterEach(() => server.events.removeListener('request:start', record))
 
-describe('useTakePayment reads (S3-11)', () => {
-  it("on the desktop, a picked payer reads their account once and only their last 10 payments", async () => {
-    const pay = (id: string, paidAt: string) => ({ id, amount: 1000, gateway: 'cash', status: 'completed', paidAt, createdAt: paidAt, receiptNumber: `RCP-${id}`, metadata: {}, refunds: [] })
-    server.use(http.get('*/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [pay('a', '2026-11-01'), pay('b', '2026-12-06')], hasMore: true })))
+describe('useTakePayment reads (S3-11, F-5)', () => {
+  const pay = (id: string, at: string) => ({ id, amount: 1000, gateway: 'cash', status: 'completed', paidAt: at, createdAt: at, receiptNumber: `RCP-${id}`, metadata: {}, refunds: [] })
+
+  it('a picked payer reads their account once and only their last 3 payments; one 4 minutes ago warns', async () => {
+    const recent = new Date(Date.now() - 4 * 60_000).toISOString()
+    server.use(http.get('*/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [pay('a', '2026-11-01'), pay('b', recent)], hasMore: true })))
     const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never), { wrapper })
     await waitFor(() => expect(result.current.paidTodayOnAccount).toBe(true))
-    await waitFor(() => expect(result.current.history.payments).toHaveLength(2))
+    await waitFor(() => expect(result.current.duplicate?.payment.id).toBe('b'))
+    expect(result.current.duplicate?.minutes).toBe(4)
     expect(paths.filter((p) => p.includes('/finance/schools/sch-1/student-accounts?'))).toEqual([expect.stringMatching(/\/finance\/schools\/sch-1\/student-accounts\?studentId=stu-1$/)])
     const payments = paths.filter((p) => /\/payments(\?|$)/.test(p))
     expect(payments).toHaveLength(1)
-    expect(payments[0]).toMatch(/\/finance\/schools\/sch-1\/payments\?studentId=stu-1&limit=10$/)
-    // Newest first, whatever order the page came in.
-    expect(result.current.history.payments?.map((p) => p.id)).toEqual(['b', 'a'])
-    expect(result.current.history.family).toBe(false)
+    expect(payments[0]).toMatch(/\/finance\/schools\/sch-1\/payments\?studentId=stu-1&limit=3$/)
   })
 
-  it("a family payer's last 10 payments are the family's, in one read", async () => {
+  it('a payment more than ten minutes ago does not warn', async () => {
+    server.use(http.get('*/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [pay('a', new Date(Date.now() - 11 * 60_000).toISOString())], hasMore: false })))
+    const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never), { wrapper })
+    await waitFor(() => expect(paths.some((p) => /\/payments\?/.test(p))).toBe(true))
+    await waitFor(() => expect(result.current.payerAccount?.studentId).toBe('stu-1'))
+    expect(result.current.duplicate).toBeNull()
+  })
+
+  it("a family payer's last payments are the family's, in one read", async () => {
     renderHook(() => useTakePayment('sch-1', { familyId: 'fam-1' } as never), { wrapper })
     await waitFor(() => expect(paths.filter((p) => /\/payments(\?|$)/.test(p))).toHaveLength(1))
-    expect(paths.filter((p) => /\/payments(\?|$)/.test(p))[0]).toMatch(/\/finance\/schools\/sch-1\/payments\?familyId=fam-1&limit=10$/)
+    expect(paths.filter((p) => /\/payments(\?|$)/.test(p))[0]).toMatch(/\/finance\/schools\/sch-1\/payments\?familyId=fam-1&limit=3$/)
   })
 
   it('says nothing was paid today when the account last paid another day', async () => {
@@ -75,10 +85,40 @@ describe('useTakePayment reads (S3-11)', () => {
     expect(paths.filter((p) => /\/payments(\?|$)/.test(p)).every((p) => p.includes('studentId=stu-1'))).toBe(true)
   })
 
-  it('on a phone, the same one account read and no payment list', async () => {
+  it('on a phone, the same one account read and the payer\'s last 3 payments', async () => {
     const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never, { phone: true }), { wrapper })
     await waitFor(() => expect(result.current.paidTodayOnAccount).toBe(true))
     expect(paths.filter((p) => p.includes('/student-accounts?'))).toHaveLength(1)
-    expect(paths.some((p) => /\/payments(\?|$)/.test(p))).toBe(false)
+    await waitFor(() => expect(paths.filter((p) => /\/payments\?/.test(p))).toEqual([expect.stringMatching(/payments\?studentId=stu-1&limit=3$/)]))
+  })
+
+  it("offers a brother's or sister's bill unticked, and ticking it brings it in ticked", async () => {
+    const invoice = (id: string, studentId: string, dueDate: string, amountDue: number) => ({ id, invoiceNumber: id.toUpperCase(), studentId, studentName: studentId, status: 'issued', amountDue, amountPaid: 0, totalAmount: amountDue, dueDate, lineItems: [] })
+    server.use(
+      http.get('*/academics/students/:studentId/family', () => HttpResponse.json({ family: { id: 'fam-1', name: 'Karki family', primaryContact: { name: 'Sita Karki', phone: '9800000000' } }, siblings: [{ studentId: 'stu-2', studentName: 'Aditi Karki', gradeLevel: '3' }] })),
+      http.get('*/finance/schools/:schoolId/families/:familyId/open-invoices', () =>
+        HttpResponse.json({ familyId: 'fam-1', familyName: 'Karki family', students: [], openInvoices: [{ invoiceId: 'inv-1', invoiceNumber: 'INV-1', studentId: 'stu-1', studentName: 'Asha Karki', status: 'issued', amountDue: 1000, dueDate: '2026-11-01', currency: 'NPR' }, { invoiceId: 'inv-2', invoiceNumber: 'INV-2', studentId: 'stu-2', studentName: 'Aditi Karki', status: 'issued', amountDue: 1200, dueDate: '2026-12-20', currency: 'NPR' }], totalDue: 2200, suggestedAllocation: [] }),
+      ),
+      http.get('*/finance/schools/:schoolId/invoices', ({ request }) => {
+        const who = new URL(request.url).searchParams.get('studentId')
+        return HttpResponse.json({ items: who === 'stu-2' ? [invoice('inv-2', 'stu-2', '2026-12-20', 1200)] : [invoice('inv-1', 'stu-1', '2026-11-01', 1000)], hasMore: false })
+      }),
+    )
+    const { result } = renderHook(() => useTakePayment('sch-1', { studentId: 'stu-1' } as never), { wrapper })
+    await waitFor(() => expect(result.current.siblingBills.map((b) => b.invoiceId)).toEqual(['inv-2']))
+    await waitFor(() => expect(result.current.included.has('inv-1')).toBe(true))
+    expect(result.current.guardian?.name).toBe('Sita Karki')
+    expect(result.current.people.map((p) => p.studentId)).toEqual(['stu-1'])
+    expect(result.current.included.has('inv-2')).toBe(false)
+    expect(result.current.siblingPicks.has('inv-2')).toBe(false)
+    expect(result.current.amount).toBe(1000)
+
+    act(() => result.current.toggleSibling('inv-2'))
+    await waitFor(() => expect(result.current.included.has('inv-2')).toBe(true))
+    expect(result.current.included.has('inv-1')).toBe(true)
+    expect(result.current.amount).toBe(2200)
+    act(() => result.current.toggleSibling('inv-2'))
+    await waitFor(() => expect(result.current.people.map((p) => p.studentId)).toEqual(['stu-1']))
+    expect(result.current.included.has('inv-2')).toBe(false)
   })
 })

@@ -197,6 +197,18 @@ export interface StudentAccount {
   followUp?: FollowUp
   lastNotice?: { sentAt: string; channel: CollectionChannel }
   promise?: CollectionPromise
+  /** The live instalment plan (edforge#1875); list view only, absent on an older server. */
+  instalmentPlan?: InstalmentPlan
+}
+
+export type InstalmentState = 'kept' | 'upcoming' | 'due' | 'late'
+/** A dated promise to pay an account's balance in parts (`instalmentPlanSchema`); days are AD school days. */
+export interface InstalmentPlan {
+  id: string
+  studentId: string
+  state: 'active' | 'completed' | 'broken' | 'cancelled' | 'superseded'
+  instalments: Array<{ seq: number; dueDate: string; amount: number; state?: InstalmentState; owed?: number }>
+  remaining?: number
 }
 
 export type FollowUpPriority = 'high' | 'medium' | 'low' | 'none'
