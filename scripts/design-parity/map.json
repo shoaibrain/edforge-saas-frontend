@@ -1163,7 +1163,7 @@
       "school": "review"
     },
     "people-leave-leave-board": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/people/leave/leave-board.html",
       "devices": [
         "phone",
@@ -1174,7 +1174,37 @@
       "route": "/people/leave",
       "trace": "/people/$ (apps/shell/src/router.tsx peopleRoute, RequirePermission view staff) -> PeopleModule -> apps/people/src/router.tsx '/leave' -> routes/leave.tsx LeaveBoard: phone with ?rec -> PhoneRecordLeave; desktop view=month -> components/leave/LeaveMonth.tsx; view=list and phone -> @edforge/ui DataTable with components/leave/leave-sheet.tsx; RecordLeave side panel",
       "note": "P6 built the month board (BS dates, closed days from calendar-dates) and the list sheet; no captures or MSW scenarios registered yet.",
-      "school": "review"
+      "school": "review",
+      "captures": {
+        "default": "people-leave-leave-board--default",
+        "empty": "people-leave-leave-board--empty",
+        "loading": "people-leave-leave-board--loading",
+        "error": "people-leave-leave-board--error",
+        "offline": "people-leave-leave-board--offline",
+        "big": "people-leave-leave-board--big"
+      },
+      "scenarios": {
+        "default": "people-leave-leave-board:default",
+        "empty": "people-leave-leave-board:empty",
+        "loading": "people-leave-leave-board:loading",
+        "error": "people-leave-leave-board:error",
+        "offline": "people-leave-leave-board:offline",
+        "big": "people-leave-leave-board:big"
+      },
+      "coverage": [
+        "default",
+        "empty",
+        "loading",
+        "error",
+        "offline",
+        "big"
+      ],
+      "persona": "admin",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en"
     },
     "people-leave-decide-leave": {
       "status": "not built yet",
@@ -3161,6 +3191,151 @@
       "status": "mapped",
       "design": "screens/people/overview/people-overview.html",
       "route": "/people",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-leave-leave-board--default": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-leave-leave-board--empty": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "empty",
+      "school": "review"
+    },
+    "people-leave-leave-board--loading": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "loading",
+      "school": "review",
+      "score": false
+    },
+    "people-leave-leave-board--error": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "error",
+      "school": "review"
+    },
+    "people-leave-leave-board--offline": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "offline",
+      "school": "review"
+    },
+    "people-leave-leave-board--big": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "big",
+      "school": "review"
+    },
+    "people-leave-leave-board--as-principal": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "state": "default",
+      "school": "review"
+    },
+    "people-leave-leave-board--as-vp": {
+      "status": "mapped",
+      "design": "screens/people/leave/leave-board.html",
+      "route": "/people/leave",
       "persona": "vp",
       "devices": [
         "phone",

@@ -78,7 +78,7 @@ export function LeaveManagement({
   const rows = useMemo<LeaveRow[]>(
     () =>
       (leave.data ?? [])
-        .map((l) => ({ leave: l, state: stateOf(l, today), days: workingDaysOff(l, schoolDays), overlaps: 0 }))
+        .map((l) => ({ leave: l, state: stateOf(l, today), days: workingDaysOff(l, schoolDays), others: [], overlaps: 0 }))
         .sort((a, b) => a.leave.startDate.localeCompare(b.leave.startDate)),
     [leave.data, today, schoolDays],
   )

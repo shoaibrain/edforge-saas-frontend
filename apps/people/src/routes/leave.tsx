@@ -35,7 +35,6 @@ import {
   PageHero,
   listQueryKey,
   useIsPhone,
-  useIsPhonePortrait,
   useListSelection,
   usePageActions,
   useTableUrlState,
@@ -88,7 +87,6 @@ function LeaveBoard() {
   const navigate = useNavigate()
   const push = usePush()
   const phone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const raw = useSearch({ strict: false }) as LeaveSearch
   const schoolId = useActiveSchoolId()
   const isLead = useIsSchoolLead(schoolId)
@@ -276,8 +274,8 @@ function LeaveBoard() {
     return (
       <MobilePageFrame
         title={t('leaveBoard.title')}
-        chrome={portrait ? 'root' : 'pushed'}
-        subtitle={portrait ? undefined : sub}
+        chrome={phone ? 'root' : 'pushed'}
+        subtitle={phone ? undefined : sub}
         back={{ label: t('peopleOverview.title'), ...push({ to: '/', search: {} }) }}
         barActions={decides ? [{ label: t('leaveBoard.record.open'), short: t('leaveBoard.record.short'), kind: 'filled', icon: CalendarPlus, onPress: openRecord }] : undefined}
         trailing={
@@ -288,7 +286,7 @@ function LeaveBoard() {
           ) : undefined
         }
       >
-        {portrait && sub && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
+        {phone && sub && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
         {top}
         {table}
         {panel}
