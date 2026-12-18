@@ -1,41 +1,10 @@
 /**
- * What the People overview lists, from the same roster rows as Staff: who
- * is away today, what is coming up, and the week's leave.
+ * What the People overview shows, from the same roster rows as Staff: who
+ * is away today, and the staff room as faces seated by department.
  */
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { dayStatusOf, type RegisterLine } from './attendance'
-import { isTaken } from './leave'
 import type { PersonRow } from './roster'
-
-export interface ComingUp {
-  kind: 'leaveStarts' | 'returns' | 'starts'
-  date: string
-  name: string
-  staffId: string
-  leave?: LeaveRequestResponseDto
-}
-
-/** The next `days` days: approved leave that starts, people who come back, and new starters. */
-export function comingUp(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[], today: string, until: string): ComingUp[] {
-  const out: ComingUp[] = []
-  const nameOf = new Map(rows.map((r) => [r.id, r.name]))
-  for (const l of leaves) {
-    if (!isTaken(l.status)) continue
-    const name = nameOf.get(l.staffId) ?? l.staffName
-    if (l.startDate > today && l.startDate <= until) out.push({ kind: 'leaveStarts', date: l.startDate, name, staffId: l.staffId, leave: l })
-    const back = nextDay(l.endDate)
-    if (l.startDate <= today && back > today && back <= until) out.push({ kind: 'returns', date: back, name, staffId: l.staffId, leave: l })
-  }
-  for (const r of rows) {
-    const hire = r.staff.hireDate?.slice(0, 10)
-    if (hire && hire > today && hire <= until && r.onStaff) out.push({ kind: 'starts', date: hire, name: r.name, staffId: r.id })
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
-}
-
-function nextDay(day: string): string {
-  return new Date(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
-}
 
 /** People away today, longest absence last. */
 export function awayToday(rows: readonly PersonRow[]): PersonRow[] {
@@ -56,7 +25,7 @@ export interface AwayPerson {
 }
 
 /**
- * Who is away today on the phone overview (#756 §6.4, board E1): approved
+ * Who is away today on the overview (#756 §6.4, board E1): approved
  * leave from the roster, soonest back first; then, once today's staff
  * attendance is saved (`lines` is that day's register, null until then),
  * anyone marked on leave without approved leave and anyone marked not in.
@@ -74,43 +43,29 @@ export function awayPeople(rows: readonly PersonRow[], lines: readonly RegisterL
   ]
 }
 
-export interface WeekLeaveItem {
-  kind: 'away' | 'leaveStarts' | 'returns'
-  name: string
-  staffId: string
-  leave?: LeaveRequestResponseDto
-}
+export type SeatMark = 'in' | 'away' | 'unmarked'
 
-export interface WeekLeaveDay {
-  date: string
-  items: WeekLeaveItem[]
+export interface RoomDesk {
+  /** The department as staff records name it; null for people without one. */
+  department: string | null
+  seats: Array<{ row: PersonRow; mark: SeatMark }>
 }
 
 /**
- * The week's leave as a timeline (P-3 People board, "Leave this week"):
- * today, who is away; then each day of the next `days` on which approved
- * leave starts or someone comes back. Days with nothing are left out; at
- * most `limit` days, soonest first.
+ * The staff room as faces (P5): everyone on staff and not suspended, seated
+ * by department (A to Z, those without one last), by name within each. Whoever
+ * is away leaves an empty seat; whoever today's saved attendance has not
+ * marked yet waits.
  */
-export function weekLeave(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[], today: string, days = 7, limit = 4): WeekLeaveDay[] {
-  const out: WeekLeaveDay[] = []
-  const away = awayToday(rows)
-  if (away.length > 0) {
-    out.push({
-      date: today,
-      items: away.map((r) => ({ kind: 'away' as const, name: r.name, staffId: r.id, leave: r.today.kind === 'leave' || r.today.kind === 'long' ? r.today.leave : undefined })),
-    })
+export function staffRoom(rows: readonly PersonRow[], awayIds: ReadonlySet<string>, unmarkedIds: ReadonlySet<string>): RoomDesk[] {
+  const desks = new Map<string | null, RoomDesk['seats']>()
+  const seated = rows.filter((r) => r.onStaff && r.today.kind !== 'suspended').sort((a, b) => a.name.localeCompare(b.name))
+  for (const row of seated) {
+    const department = row.staff.departmentName?.trim() || null
+    const mark: SeatMark = awayIds.has(row.id) ? 'away' : unmarkedIds.has(row.id) ? 'unmarked' : 'in'
+    desks.set(department, [...(desks.get(department) ?? []), { row, mark }])
   }
-  const until = new Date(Date.parse(`${today}T00:00:00Z`) + (days - 1) * 86_400_000).toISOString().slice(0, 10)
-  for (const c of comingUp(rows, leaves, today, until)) {
-    if (c.kind === 'starts') continue
-    const date = c.date.slice(0, 10)
-    let day = out.find((d) => d.date === date)
-    if (!day) {
-      day = { date, items: [] }
-      out.push(day)
-    }
-    day.items.push({ kind: c.kind, name: c.name, staffId: c.staffId, leave: c.leave })
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit)
+  return [...desks]
+    .map(([department, seats]) => ({ department, seats }))
+    .sort((a, b) => (a.department === null ? 1 : b.department === null ? -1 : a.department.localeCompare(b.department)))
 }

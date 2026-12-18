@@ -9,7 +9,7 @@
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
-import { familyOf, teaches, type JobFamily } from './jobs'
+import { teaches } from './jobs'
 import type { SectionLite } from './types'
 
 const ENDED: ReadonlySet<string> = new Set(['terminated', 'resigned', 'retired'])
@@ -256,15 +256,11 @@ export interface RosterCounts {
   chips: Record<StaffChip, number>
   /** Teachers by classroom count: none, 1–2, 3–4, 5–6, 7+. */
   load: [number, number, number, number, number]
-  /** People on staff by job family. */
-  families: Record<JobFamily, number>
-  /** Left since the start of the year. */
-  leftThisYear: number
   /** Signs in with 2-step on, of those who sign in; null unless some account says whether 2-step is on. */
   mfaOn: number | null
 }
 
-export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): RosterCounts {
+export function rosterCounts(rows: readonly PersonRow[]): RosterCounts {
   const on = rows.filter((r) => r.onStaff)
   const flags = Object.fromEntries(FLAGS.map((f) => [f, rows.filter((r) => hasFlag(r, f)).length])) as Record<StaffFlag, number>
   const chips = Object.fromEntries(CHIPS.map((c) => [c, rows.filter((r) => inChip(r, c)).length])) as Record<StaffChip, number>
@@ -275,12 +271,8 @@ export function rosterCounts(rows: readonly PersonRow[], yearStart = ''): Roster
     const n = r.teaching.classrooms.length
     load[n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4] += 1
   }
-  const families: Record<JobFamily, number> = { teaching: 0, leadership: 0, office: 0, care: 0 }
-  for (const r of on) families[familyOf(r.staff.role)] += 1
   const mfaKnown = rows.some((r) => typeof r.account?.mfaEnabled === 'boolean')
   return {
-    families,
-    leftThisYear: rows.filter((r) => r.today.kind === 'left' && (!r.today.on || r.today.on.slice(0, 10) >= yearStart)).length,
     mfaOn: mfaKnown ? on.filter((r) => r.login === 'active' && r.account?.mfaEnabled).length : null,
     onStaff: on.length,
     working: chips.working,

@@ -1,17 +1,19 @@
 /**
- * People overview (/people, S10-03, P-3 board 3; Round 4 C-07): the staff
- * room band (Can't sign in and Leave to decide first, then Working today or In
- * today and Logins), Who's in today as faces (not on a phone), Leave this week
- * and the teams under it, and
- * Set up: users, access and roles live in Settings. On a phone it sits in the
- * root frame; on its side, with no dock, the People places follow as rows.
- * Every figure comes from the roster People › Staff reads.
+ * People overview (/people, P5, the approved `overview/people-overview`):
+ * the sentence lead and its As of line, the staff room as faces seated by
+ * department beside Away today and Waiting on you. On a phone it sits in the
+ * root frame, one column; on its side, with no dock, the People places follow
+ * as rows. Every figure comes from the roster People › Staff reads.
+ *
+ * The approved phone and iPad pages add Hostel and buses tiles; People has no
+ * Residence or Transport pages yet, so the tiles wait for them.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { Plus, UserPlus } from 'lucide-react'
+import { UserPlus, Users } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { BandAction, Button, EmptyState, ErrorState, FreshLine, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, useIsPhone, useIsPhonePortrait, usePageActions } from '@edforge/ui'
-import { PeopleSetUp, StaffRoomBand, TeamsPanel, WeekLeavePanel, WhoIsInPanel } from '../components/overview/StaffRoom'
+import { useSchoolDate } from '@edforge/date-utils'
+import { Button, EmptyState, ErrorState, FreshLine, GroupedList, InlineAlert, ListRow, MobilePageFrame, PageHero, cn, focusRing, useIsPhone, useIsPhonePortrait, usePageActions } from '@edforge/ui'
+import { AwayToday, OverviewLead, StaffRoomWall, WaitingOnYou } from '../components/overview/StaffRoom'
 import { usePeopleOverview, type PeopleOverview } from '../components/overview/usePeopleOverview'
 import { usePush } from './phone/push'
 
@@ -23,24 +25,39 @@ function OverviewBody({ data }: { data: PeopleOverview }) {
     return (
       <EmptyState
         size="card"
+        icon={<Users />}
         title={t('peopleOverview.first.title')}
         description={t('peopleOverview.first.body')}
         action={data.canAddStaff ? <Button onClick={() => void navigate({ to: '/staff/new' })}>{t('staffList.add')}</Button> : undefined}
       />
     )
   }
+  const side = (
+    <div className="flex min-w-0 flex-col gap-6">
+      <AwayToday data={data} />
+      <WaitingOnYou data={data} />
+    </div>
+  )
   return (
-    <div data-page="people-overview-body" className="flex flex-col gap-4">
+    <div data-page="people-overview-body" className="flex flex-col gap-5">
       {data.leaveMissing && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
-      <StaffRoomBand data={data} />
-      {data.ready && <FreshLine asOf={data.asOf} className="-mt-2 sm:pl-5" />}
-      {/* A phone keeps to the figures and actions; the faces need the width. */}
-      {!isPhone && <WhoIsInPanel data={data} />}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
-        <WeekLeavePanel data={data} />
-        <TeamsPanel data={data} />
-      </div>
-      <PeopleSetUp data={data} />
+      {data.ready && (
+        <div className="flex flex-col gap-1">
+          <OverviewLead data={data} />
+          <FreshLine asOf={data.asOf} />
+        </div>
+      )}
+      {isPhone ? (
+        <>
+          <StaffRoomWall data={data} />
+          {side}
+        </>
+      ) : (
+        <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <StaffRoomWall data={data} />
+          {side}
+        </div>
+      )}
     </div>
   )
 }
@@ -52,6 +69,7 @@ export function Overview() {
   const isPhone = useIsPhone()
   const portrait = useIsPhonePortrait()
   const data = usePeopleOverview()
+  const { format } = useSchoolDate()
 
   // A tablet in the hand: once the title is under the head, the head carries Add staff (kit `.ih-act`). A phone's frame publishes its own.
   usePageActions(!isPhone && data.canAddStaff ? [{ label: t('staffList.add'), icon: UserPlus, onPress: () => void navigate({ to: '/staff/new' }) }] : null)
@@ -83,11 +101,20 @@ export function Overview() {
       <PageHero
         variant="page"
         title={t('peopleOverview.title')}
+        description={format(data.today, 'weekday')}
         menu={
           data.canAddStaff ? (
-            <BandAction tone="primary" icon={<Plus className="h-4 w-4" aria-hidden="true" />} href="/people/staff/new" onClick={() => void navigate({ to: '/staff/new' })}>
+            <a
+              href="/people/staff/new"
+              onClick={(e) => {
+                e.preventDefault()
+                void navigate({ to: '/staff/new' })
+              }}
+              className={cn('inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[rgb(var(--tint))] no-underline', focusRing)}
+            >
+              <UserPlus className="h-4.5 w-4.5" aria-hidden="true" />
               {t('staffList.add')}
-            </BandAction>
+            </a>
           ) : undefined
         }
       />

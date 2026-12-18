@@ -1,18 +1,21 @@
-// People on a phone: the same staff room page as the desktop (S10-03), in the root frame.
+// People on a phone: the same overview as the desktop (P5), in the root frame, one column.
 // Runs in the phone projects (@phone). Remote route — requires served remotes.
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
+
+// Open every day, so the run's weekday never makes it a closed day.
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('People on a phone (S10-03)', () => {
   test('the staff room, who works today (attendance off), and the places on its side @phone', async ({ page }) => {
-    await mockPeopleApi(page)
+    await mockPeopleApi(page, { schoolDays: EVERY_DAY })
     await page.goto('/people')
-    const band = page.getByRole('region', { name: 'The staff room today' })
-    await expect(band.getByText('Working today')).toBeVisible()
-    await expect(band.getByText(/Anita Gurung \(sick\)/)).toBeVisible()
-    await expect(page.getByText('In today')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 2, name: /are working today\./ })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Staff room today' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Away today' }).getByRole('link', { name: /Anita Gurung/ })).toContainText('Sick leave')
+    await expect(page.getByRole('region', { name: 'Waiting on you' }).getByRole('button')).toHaveCount(0)
     await expect(page.getByText(/Coming soon|Teaching load|Not set up yet/)).toHaveCount(0)
     if ((page.viewportSize()?.height ?? 0) <= 500) {
       // On its side there is no dock: the People places follow as rows.
@@ -29,9 +32,9 @@ test.describe('People on a phone (S10-03)', () => {
     page.on('request', (r) => {
       if (r.url().includes('/staff-attendance')) asked.push(r.url())
     })
-    await mockPeopleApi(page)
+    await mockPeopleApi(page, { schoolDays: EVERY_DAY })
     await page.goto('/people')
-    await expect(page.getByRole('region', { name: 'The staff room today' }).getByText('Working today')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: /are working today\./ })).toBeVisible()
     expect(asked).toHaveLength(0)
   })
 })

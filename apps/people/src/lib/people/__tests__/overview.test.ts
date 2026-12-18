@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
-import { awayPeople, awayToday, buildRegister, buildRoster, comingUp, weekLeave } from '..'
+import { awayPeople, awayToday, buildRegister, buildRoster, staffRoom } from '..'
 
 const TODAY = '2026-11-27'
 const s = (id: string, over: Partial<StaffResponseDto> = {}) =>
@@ -22,30 +22,12 @@ describe('overview lists', () => {
     today: TODAY,
   })
 
-  it('lists leave that starts, people who come back, and new starters, by date', () => {
-    expect(comingUp(rows, leaves, TODAY, '2026-12-27').map((c) => [c.kind, c.date, c.staffId])).toEqual([
-      ['returns', '2026-11-29', 'anita'],
-      ['leaveStarts', '2026-12-04', 'ram'],
-      ['starts', '2026-12-16', 'sabina'],
-    ])
-  })
-
   it('lists who is away today, soonest back first', () => {
     expect(awayToday(rows).map((r) => r.id)).toEqual(['anita', 'manisha'])
   })
-
-  it('gives the week of leave by day: who is away today, then leave that starts and who comes back (S10-03)', () => {
-    expect(weekLeave(rows, leaves, TODAY).map((d) => [d.date, d.items.map((i) => [i.kind, i.staffId])])).toEqual([
-      [TODAY, [['away', 'anita'], ['away', 'manisha']]],
-      ['2026-11-29', [['returns', 'anita']]],
-    ])
-    expect(weekLeave(rows, leaves, TODAY, 14).map((d) => d.date)).toEqual([TODAY, '2026-11-29', '2026-12-04'])
-    expect(weekLeave(rows, leaves, TODAY, 14, 2)).toHaveLength(2)
-    expect(weekLeave([], [], TODAY)).toEqual([])
-  })
 })
 
-describe('the phone overview (board E1)', () => {
+describe('the overview (board E1, P5)', () => {
   const team = buildRoster({
     staff: [s('s1', { role: 'teacher' }), s('s2', { role: 'teacher' }), s('s3'), s('s4')],
     schoolId: 'sch',
@@ -61,6 +43,28 @@ describe('the phone overview (board E1)', () => {
       ['s1', false, true],
       ['s3', false, false],
       ['s2', true, false],
+    ])
+  })
+
+  it('seats the staff room by department, A to Z with those without one last, and marks who is away or not marked yet', () => {
+    const rows = buildRoster({
+      staff: [
+        s('zara', { departmentName: 'Science' }),
+        s('amit', { departmentName: 'Science' }),
+        s('bina', { departmentName: 'Office ' }),
+        s('chet'),
+        s('susp', { departmentName: 'Office', employmentStatus: 'suspended' }),
+        s('gone', { departmentName: 'Office', employmentStatus: 'terminated' }),
+      ],
+      schoolId: 'sch',
+      leaves: [],
+      today: TODAY,
+    })
+    const desks = staffRoom(rows, new Set(['amit']), new Set(['bina']))
+    expect(desks.map((d) => [d.department, d.seats.map((x) => [x.row.id, x.mark])])).toEqual([
+      ['Office', [['bina', 'unmarked']]],
+      ['Science', [['amit', 'away'], ['zara', 'in']]],
+      [null, [['chet', 'in']]],
     ])
   })
 })

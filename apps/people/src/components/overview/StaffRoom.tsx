@@ -1,302 +1,262 @@
 /**
- * The People overview's band and panels (S10-03, P-3 board 3, L-24), the
- * same at every width:
+ * The People overview (P5, the approved `overview/people-overview`), the same
+ * at every width: one idea, who is here today.
  *
- * - the band: "Staff room · today · N on staff", then the columns with what
- *   needs doing first (Round 4 C-07): Can't sign in and Leave to decide, then
- *   the figures, Working today (or In today, where staff attendance is kept,
- *   opening the day list at /people/attendance) and Logins;
- * - Who's in today: the staff room as faces (away outlined in orange, can't
- *   sign in marked with a red dot), on iPad and desktop only;
- * - Leave this week as a timeline, and the teams as one bar;
- * - Set up: users, access and roles are set up in Settings.
+ * - the lead says it in a sentence ("44 of 48 are in. Three are away.");
+ * - the staff room as faces seated by department: whoever is away leaves an
+ *   empty seat and is lifted out into Away today; whoever today's saved
+ *   attendance has not marked yet waits with a dashed ring;
+ * - Waiting on you, holding the page's one filled button.
  *
- * Every figure comes from the roster People › Staff reads, so the two pages
- * agree. A figure whose read is not in (logins for a non-leader, leave on an
- * older server, today's attendance before it is saved) is left out, never a 0.
+ * Leave, away and attendance marks are the school's leaders' only (D-19);
+ * anyone else sees the faces. Who covers an absent teacher's classes waits on
+ * cover data (gap A5), so nothing here says classes are covered.
  */
-import type { MouseEvent, ReactNode } from 'react'
-import { ShieldCheck } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { CalendarCheck, ClipboardCheck, KeyRound } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { localDigits, useSchoolDate } from '@edforge/date-utils'
+import { addIsoDays, localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { LoadingState, OverviewLinks, OverviewPanel, PulseBand, PulseSection, SkeletonAvatar, StackBar, cn, focusRing } from '@edforge/ui'
+import { Button, GroupedList, ListRow, LoadingState, SectionHead, SkeletonAvatar, cn, useIsPhone } from '@edforge/ui'
 import { StaffAvatar } from '../people-ui/StaffAvatar'
-import { CANT_SIGN_IN_STATES } from '@edforge/types'
-import { JOB_FAMILIES, isWaiting, leaveTypeKey, type PersonRow, type WeekLeaveDay, type WeekLeaveItem } from '../../lib/people'
-import { FAMILY_FILL } from '../people-ui/tones'
-import { Legend, SeriesBar } from '../people-ui/kit'
+import { leaveTypeKey, type AwayPerson, type RoomDesk, type SeatMark } from '../../lib/people'
+import { daysAgo } from '../staff-list/quick-action'
 import { usePush } from '../../routes/phone/push'
 import type { PeopleOverview } from './usePeopleOverview'
 
-/** On a phone the page is the grouped background, so the band and the panels take the cell surface. */
-const PHONE_SURFACE = 'max-md:bg-[rgb(var(--background-secondary))]'
-/** Faces drawn in the strip; past this the strip ends with "+N", which opens Staff. */
-const FACE_LIMIT = 48
+/** Past this many on staff the seats shrink, so a big school's room still fits beside the lists. */
+const BIG_ROOM = 80
 
-function Face({ row, away, cantSignIn, label, link }: { row: PersonRow; away: boolean; cantSignIn: boolean; label: string; link: { href: string; onPress: () => void } }) {
+function useOverviewText() {
+  const { t, i18n } = useTranslation('people')
+  const n = (v: number) => localDigits(v, i18n.language)
+  const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.${key}`, o)
+  return { t, i18n, n, k }
+}
+
+export function OverviewLead({ data }: { data: PeopleOverview }) {
+  const { n, k } = useOverviewText()
+  const { lead } = data
+  const word = (v: number) => (v >= 1 && v <= 9 ? k(`lead.word.${v}`) : n(v))
+  const away = (v: number) => (v === 0 ? k('lead.nobodyAway') : k('lead.away', { count: v, w: word(v) }))
+  const text =
+    lead.kind === 'closed'
+      ? k('lead.closed')
+      : lead.kind === 'staff'
+        ? k('lead.staff', { count: lead.onStaff, n: n(lead.onStaff) })
+        : lead.kind === 'in'
+          ? `${k('lead.in', { in: n(lead.in), of: n(lead.of) })} ${away(lead.away)}`
+          : `${k('lead.working', { working: n(lead.working), of: n(lead.of) })} ${away(lead.away)}`
+  return <h2 className="title-1 m-0 max-w-[32ch] text-[rgb(var(--text-primary))] max-md:text-phone-title3 max-md:leading-7 md:text-phone-title2 md:leading-8">{text}</h2>
+}
+
+function Seat({ row, mark, big, name }: { row: RoomDesk['seats'][number]['row']; mark: SeatMark; big: boolean; name: string }) {
+  const phone = useIsPhone()
+  const size = big ? (phone ? 'xs' : 'sm') : phone ? 'sm' : 'md'
+  const box = size === 'xs' ? 'h-6 w-6' : size === 'sm' ? 'h-8 w-8' : 'h-10 w-10'
   return (
-    <li>
-      <a
-        {...anchor(link)}
-        aria-label={label}
-        title={row.name}
-        className={cn(
-          'relative grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--tint-soft))] text-2xs font-bold text-[rgb(var(--tint-ink))] no-underline',
-          away && 'bg-transparent text-[rgb(var(--state-warning-fg))] shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]',
-          focusRing,
-        )}
-      >
-        <StaffAvatar decorative name={row.name} size="sm" staffId={row.id} photoUrl={row.staff.photoUrl} />
-        {cantSignIn && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 block h-2.5 w-2.5 rounded-full bg-[rgb(var(--state-warning-mark))] ring-2 ring-[rgb(var(--background-primary))] max-md:ring-[rgb(var(--background-secondary))]" />}
-      </a>
+    <li title={name} className="flex">
+      <span className="sr-only">{name}</span>
+      {mark === 'away' ? (
+        <span aria-hidden="true" className={cn('block rounded-full border-[1.5px] border-dashed border-[rgb(var(--separator))]', box)} />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={cn('block rounded-full', mark === 'unmarked' && 'opacity-45 grayscale-[0.7] outline-dashed outline-[1.5px] outline-offset-2 outline-[rgb(var(--text-secondary))]')}
+        >
+          <StaffAvatar decorative name={row.name} size={size} staffId={row.id} photoUrl={row.staff.photoUrl} />
+        </span>
+      )}
     </li>
   )
 }
 
-function Key({ children, mark }: { children: ReactNode; mark: 'working' | 'away' | 'cant' }) {
+function KeyMark({ mark }: { mark: SeatMark }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <i
-        aria-hidden="true"
-        className={cn(
-          'block h-2.5 w-2.5 rounded-[3px]',
-          mark === 'working' && 'bg-[rgb(var(--tint-soft))] shadow-[inset_0_0_0_1px_rgb(var(--tint))]',
-          mark === 'away' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-mark))]',
-          mark === 'cant' && 'rounded-full bg-[rgb(var(--action-danger-bg))]',
-        )}
-      />
-      {children}
-    </span>
+    <i
+      aria-hidden="true"
+      className={cn(
+        'block h-3 w-3 rounded-full',
+        mark === 'in' && 'bg-[rgb(var(--text-tertiary))]',
+        mark === 'away' && 'border-[1.5px] border-dashed border-[rgb(var(--separator))]',
+        mark === 'unmarked' && 'shadow-[inset_0_0_0_1.5px_rgb(var(--text-tertiary))]',
+      )}
+    />
   )
 }
 
-function BandSkeleton({ label }: { label: string }) {
+/** The staff room as faces, seated by department. */
+export function StaffRoomWall({ data }: { data: PeopleOverview }) {
+  const { t, n, k } = useOverviewText()
+  const phone = useIsPhone()
+  const seats = data.desks.reduce((sum, d) => sum + d.seats.length, 0)
+  const big = seats > BIG_ROOM
+  const nameOf = (row: RoomDesk['seats'][number]['row'], mark: SeatMark) =>
+    mark === 'away' ? k('room.seatAway', { name: row.name }) : mark === 'unmarked' ? k('room.seatUnmarked', { name: row.name }) : row.name
   return (
-    <LoadingState label={label} size="inline">
-      <span className="flex flex-wrap gap-2">
-        {Array.from({ length: 12 }, (_, i) => <SkeletonAvatar key={i} size="sm" />)}
-      </span>
-    </LoadingState>
-  )
-}
-
-export function StaffRoomBand({ data }: { data: PeopleOverview }) {
-  const { t, i18n } = useTranslation('people')
-  const { format, formatRange } = useSchoolDate()
-  const archetype = useTenantContext().archetype ?? null
-  const push = usePush()
-  const n = (v: number) => localDigits(v, i18n.language)
-  const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.room.${key}`, o)
-  const { counts, leaves, today, ready, isLead, leaveKnown, closed, loginsKnown, attendanceOn, tally } = data
-  const away = data.away.map((a) => a.row)
-  const leaveType = (r: PersonRow) => (r.today.kind === 'leave' || r.today.kind === 'long' ? t(leaveTypeKey(r.today.leave.leaveType, archetype)).toLowerCase() : '')
-  const awayNames = away.slice(0, 2).map((r) => (leaveType(r) ? k('awayName', { name: r.name, type: leaveType(r) }) : r.name))
-  const awayCaption = away.length === 0 ? undefined : away.length > 2 ? `${awayNames.join(' · ')} · ${k('more', { n: n(away.length - 2) })}` : awayNames.join(' · ')
-  const waiting = leaveKnown ? leaves.filter((l) => isWaiting(l.status)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : []
-  const first = waiting[0]
-  const login = counts.login
-
-  const working = closed ? (
-    <PulseSection tone="teal" label={k('working')} value={k('closedToday')} caption={awayCaption} />
-  ) : attendanceOn ? (
-    tally ? (
-      <PulseSection
-        tone="teal"
-        label={k('inToday')}
-        value={n(tally.in)}
-        unit={k('of', { n: n(tally.of) })}
-        caption={awayCaption}
-        go={{ label: k('attendance'), ...goTo(push({ to: '/attendance', search: {} })) }}
-      >
-        <StackBar label={k('inBar', { in: n(tally.in), of: n(tally.of) })} parts={[{ value: tally.in, tone: 'done' }, { value: tally.of - tally.in, tone: 'orange' }]} />
-      </PulseSection>
-    ) : (
-      <PulseSection tone="teal" label={k('inToday')} value={k('notTaken')} caption={awayCaption} go={{ label: k('takeAttendance'), ...goTo(push({ to: '/attendance', search: {} })) }} />
-    )
-  ) : (
-    <PulseSection tone="teal" label={k('working')} value={n(counts.working)} unit={k('of', { n: n(counts.onStaff) })} caption={awayCaption}>
-      <StackBar label={k('workingBar', { working: n(counts.working), of: n(counts.onStaff) })} parts={[{ value: counts.working, tone: 'done' }, { value: counts.onStaff - counts.working, tone: 'orange' }]} />
-    </PulseSection>
-  )
-
-  return (
-    <PulseBand
-      label={k('band')}
-      className={PHONE_SURFACE}
-      head={
-        <>
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>
-          <span>
-            <span aria-hidden="true">· </span>
-            {format(today, 'weekday')}
+    <section aria-label={k('room.label')} className="flex min-w-0 flex-col gap-2.5">
+      {!data.ready ? (
+        <LoadingState label={t('staffList.loading')} size="inline">
+          <span className="flex flex-wrap gap-2 rounded-2xl bg-[rgb(var(--background-secondary))] p-4">
+            {Array.from({ length: 16 }, (_, i) => <SkeletonAvatar key={i} size="md" />)}
           </span>
-          {ready && (
-            <span>
-              <span aria-hidden="true">· </span>
-              {k('onStaff', { count: counts.onStaff, n: n(counts.onStaff) })}
-            </span>
+        </LoadingState>
+      ) : (
+        <>
+          <div
+            data-clarity-mask="true"
+            className={cn('flex flex-wrap rounded-2xl bg-[rgb(var(--background-secondary))]', phone ? 'gap-x-4 gap-y-3.5 p-3.5' : 'gap-x-5.5 gap-y-4 p-4.5')}
+          >
+            {data.desks.map((desk) => {
+              const label = desk.department ?? k('room.noDepartment')
+              return (
+                <div key={desk.department ?? ''} className="flex flex-col gap-1.5">
+                  <span aria-hidden="true" className="text-phone-footnote text-[rgb(var(--text-secondary))]">
+                    {label}
+                  </span>
+                  <ul aria-label={label} className={cn('m-0 flex list-none flex-wrap p-0', big ? 'max-w-65 gap-1' : phone ? 'max-w-40 gap-1.25' : 'max-w-58 gap-1.5')}>
+                    {desk.seats.map(({ row, mark }) => (
+                      <Seat key={row.id} row={row} mark={mark} big={big} name={nameOf(row, mark)} />
+                    ))}
+                  </ul>
+                </div>
+              )
+            })}
+          </div>
+          {data.leaveKnown && (
+            <p className="m-0 mx-0.5 flex flex-wrap gap-x-4 gap-y-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">
+              {!data.closed && (
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyMark mark="in" />
+                  {data.attendanceTaken ? k('room.keyIn') : k('room.keyWorking')}
+                </span>
+              )}
+              {data.away.length > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyMark mark="away" />
+                  {phone ? k('room.keyAwayBelow') : k('room.keyAway')}
+                </span>
+              )}
+              {data.unmarked > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyMark mark="unmarked" />
+                  {k('room.keyUnmarked', { count: data.unmarked, n: n(data.unmarked) })}
+                </span>
+              )}
+            </p>
           )}
         </>
-      }
-    >
-      {ready && isLead && data.cantSignIn !== undefined && (
-        <PulseSection
-          tone="red"
-          label={k('cant')}
-          value={n(data.cantSignIn)}
-          unit={k('staffUnit', { count: data.cantSignIn })}
-          caption={loginsKnown ? [login.invited > 0 && k('invited', { n: n(login.invited) }), login.none > 0 && k('noLogin', { n: n(login.none) }), login.disabled > 0 && k('loginOff', { n: n(login.disabled) })].filter(Boolean).join(' · ') || undefined : undefined}
-          go={data.cantSignIn > 0 ? { label: k('inviteThem'), ...goTo(push({ to: '/staff', search: {} })) } : undefined}
-        />
       )}
-      {ready && data.canDecideLeave && leaveKnown && (
-        <PulseSection
-          tone="blue"
-          label={k('decide')}
-          value={n(waiting.length)}
-          unit={k('requestUnit', { count: waiting.length })}
-          caption={first ? `${first.staffName} · ${formatRange(first.startDate, first.endDate, 'monthDay')}` : undefined}
-          go={first ? { label: k('decideGo'), ...goTo(push({ to: '/leave', search: {} })) } : undefined}
-        />
-      )}
-      {ready && working}
-      {ready && isLead && loginsKnown && (
-        <PulseSection tone="violet" label={k('logins')} value={n(login.active)} unit={k('signInOf', { n: n(counts.onStaff) })} caption={k('loginLine', { active: n(login.active), invited: n(login.invited), none: n(login.none) })}>
-          <StackBar label={k('loginLine', { active: n(login.active), invited: n(login.invited), none: n(login.none) })} parts={[{ value: login.active, tone: 'done' }, { value: login.invited, tone: 'gold' }, { value: login.none + login.disabled, tone: 'rest' }]} />
-        </PulseSection>
-      )}
-    </PulseBand>
+    </section>
+  )
+}
+
+/** Away today: who is away and until when, for the school's leaders. */
+export function AwayToday({ data }: { data: PeopleOverview }) {
+  const { t, k } = useOverviewText()
+  const { format } = useSchoolDate()
+  const archetype = useTenantContext().archetype ?? null
+  const push = usePush()
+  if (!data.ready || !data.leaveKnown || data.away.length === 0) return null
+  const line = (a: AwayPerson) => {
+    if (!a.leave) return a.notIn ? k('away.notIn') : k('away.onLeave')
+    const type = k('away.type', { type: t(leaveTypeKey(a.leave.leaveType, archetype)) })
+    const end = a.leave.endDate.slice(0, 10)
+    const half = a.row.today.kind === 'leave' && a.row.today.half
+    const when = half ? k('away.half') : end <= data.today ? k('away.today') : end === addIsoDays(data.today, 1) ? k('away.tomorrow') : k('away.until', { date: format(end, 'monthDay') })
+    return `${type} · ${when}`
+  }
+  return (
+    <section aria-labelledby="people-away-today" className="flex flex-col">
+      <SectionHead id="people-away-today" className="mt-0" title={k('away.title')} more={{ label: k('away.board'), ...goTo(push({ to: '/leave', search: {} })) }} />
+      <GroupedList>
+        {data.away.map((a) => (
+          <ListRow
+            key={a.row.id}
+            leading={<StaffAvatar decorative name={a.row.name} size="md" staffId={a.row.id} photoUrl={a.row.staff.photoUrl} />}
+            title={a.row.name}
+            subtitle={line(a)}
+            {...push({ to: '/staff', search: { sel: a.row.id } })}
+          />
+        ))}
+      </GroupedList>
+    </section>
+  )
+}
+
+interface Need {
+  id: string
+  icon: LucideIcon
+  title: string
+  subtitle?: string
+  /** The words of the filled button, for the first need that has one. */
+  act?: string
+  link: { href: string; onPress: () => void }
+}
+
+/** What waits on this viewer, one list; the first need with an action holds the page's one filled button. */
+export function WaitingOnYou({ data }: { data: PeopleOverview }) {
+  const { t, i18n, n, k } = useOverviewText()
+  const push = usePush()
+  const phone = useIsPhone()
+  if (!data.ready || !data.isLead) return null
+  const needs: Need[] = []
+  const first = data.waiting[0]
+  if (first) {
+    needs.push({
+      id: 'leave',
+      icon: CalendarCheck,
+      title: k('waiting.leave', { count: data.waiting.length, n: n(data.waiting.length) }),
+      subtitle: first.createdAt ? k('waiting.leaveFirst', { name: first.staffName, when: daysAgo(t, first.createdAt, data.today, i18n.language) }) : undefined,
+      act: k('waiting.reviewLeave'),
+      link: push({ to: '/leave', search: { f: 'wait' } }),
+    })
+  }
+  if (data.attendanceOn && !data.closed && (!data.attendanceTaken || data.unmarked > 0)) {
+    needs.push({
+      id: 'attendance',
+      icon: ClipboardCheck,
+      title: data.attendanceTaken ? k('waiting.unmarked', { count: data.unmarked, n: n(data.unmarked) }) : k('waiting.notTaken'),
+      act: k('waiting.takeAttendance'),
+      link: push({ to: '/attendance', search: {} }),
+    })
+  }
+  if (data.cantSignIn) {
+    const names = data.cantSignInRows.map((r) => r.name)
+    needs.push({
+      id: 'cantSignIn',
+      icon: KeyRound,
+      title: k('waiting.cant', { count: data.cantSignIn, n: n(data.cantSignIn) }),
+      subtitle: names.length === 0 ? undefined : names.length <= 2 ? names.join(k('waiting.and')) : k('waiting.cantMore', { names: names.slice(0, 2).join(', '), n: n(names.length - 2) }),
+      link: push({ to: '/staff', search: { show: 'cantSignIn' } }),
+    })
+  }
+  if (needs.length === 0) return null
+  const filled = phone ? undefined : needs.find((x) => x.act)?.id
+  return (
+    <section aria-labelledby="people-waiting" className="flex flex-col">
+      <SectionHead id="people-waiting" className="mt-0" title={k('waiting.title')} />
+      <GroupedList>
+        {needs.map((need) =>
+          need.id === filled ? (
+            <ListRow
+              key={need.id}
+              icon={need.icon}
+              title={need.title}
+              subtitle={need.subtitle}
+              control={
+                <Button onClick={need.link.onPress} className="whitespace-nowrap">
+                  {need.act}
+                </Button>
+              }
+            />
+          ) : (
+            <ListRow key={need.id} icon={need.icon} title={need.title} subtitle={need.subtitle} href={need.link.href} onPress={need.link.onPress} />
+          ),
+        )}
+      </GroupedList>
+    </section>
   )
 }
 
 const goTo = (link: { href: string; onPress: () => void }) => ({ href: link.href, onClick: link.onPress })
-const anchor = (link: { href: string; onPress: () => void }) => ({
-  href: link.href,
-  onClick: (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return
-    e.preventDefault()
-    link.onPress()
-  },
-})
-
-/** Who's in today (Round 4 C-07): the staff room as faces, below the band. A phone leaves it out. */
-export function WhoIsInPanel({ data }: { data: PeopleOverview }) {
-  const { t, i18n } = useTranslation('people')
-  const push = usePush()
-  const n = (v: number) => localDigits(v, i18n.language)
-  const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.room.${key}`, o)
-  const { rows, ready, loginsKnown, awayIds } = data
-  const onStaff = rows.filter((r) => r.onStaff)
-  const cant = (r: PersonRow) => loginsKnown && (CANT_SIGN_IN_STATES as readonly string[]).includes(r.login)
-  const shown = onStaff.slice(0, FACE_LIMIT)
-  const more = onStaff.length - shown.length
-  return (
-    <OverviewPanel title={k('whoIn')} more={{ label: t('staffList.title'), ...goTo(push({ to: '/staff', search: {} })) }}>
-      {!ready ? (
-        <BandSkeleton label={t('staffList.loading')} />
-      ) : (
-        <div className="flex flex-col gap-2.5">
-          <ul aria-label={k('faces')} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-            {shown.map((r) => {
-              const isAway = awayIds.has(r.id)
-              const label = [r.name, isAway && k('awayMark'), cant(r) && k('cantMark')].filter(Boolean).join(', ')
-              return <Face key={r.id} row={r} away={isAway} cantSignIn={cant(r)} label={label} link={push({ to: '/staff', search: { sel: r.id } })} />
-            })}
-            {more > 0 && (
-              <li>
-                <a {...anchor(push({ to: '/staff', search: {} }))} className={cn('grid h-8 min-w-8 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] px-2 text-2xs font-bold text-[rgb(var(--text-secondary))] no-underline', focusRing)}>
-                  {k('moreFaces', { n: n(more) })}
-                </a>
-              </li>
-            )}
-          </ul>
-          <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
-            <Key mark="working">{k('keyWorking')}</Key>
-            <Key mark="away">{k('keyAway')}</Key>
-            {loginsKnown && <Key mark="cant">{k('keyCant')}</Key>}
-          </span>
-        </div>
-      )}
-    </OverviewPanel>
-  )
-}
-
-export function WeekLeavePanel({ data }: { data: PeopleOverview }) {
-  const { t } = useTranslation('people')
-  const { format } = useSchoolDate()
-  const archetype = useTenantContext().archetype ?? null
-  const push = usePush()
-  const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.room.${key}`, o)
-  if (!data.isLead || !data.ready) return null
-  const more = { label: k('leave'), ...goTo(push({ to: '/leave', search: {} })) }
-  const what = (item: WeekLeaveItem) => {
-    const type = item.leave ? t(leaveTypeKey(item.leave.leaveType, archetype)).toLowerCase() : ''
-    return item.kind === 'returns' ? k('back') : type
-  }
-  const body = !data.leaveKnown ? (
-    <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{t('staffList.leaveUnknown')}</p>
-  ) : data.week.length === 0 ? (
-    <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('noLeave')}</p>
-  ) : (
-    <ol className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
-      {data.week.map((day: WeekLeaveDay) => (
-        <li key={day.date} className="relative flex min-w-0 flex-col gap-0.5 border-l-[1.5px] border-[rgb(var(--tint)/0.4)] pl-3">
-          <i aria-hidden="true" className="absolute -left-1 top-0.5 block h-2 w-2 rounded-full bg-[rgb(var(--background-primary))] shadow-[inset_0_0_0_1.5px_rgb(var(--tint))]" />
-          <span className="text-2xs font-bold uppercase tracking-[0.05em] text-[rgb(var(--tint))]">{day.date === data.today ? k('today') : format(day.date, 'monthDay')}</span>
-          <b className="text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{day.items.map((i) => i.name).join(', ')}</b>
-          <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{[...new Set(day.items.map(what).filter(Boolean))].join(' · ')}</span>
-        </li>
-      ))}
-    </ol>
-  )
-  return (
-    <OverviewPanel className={PHONE_SURFACE} title={k('week')} more={more}>
-      {body}
-    </OverviewPanel>
-  )
-}
-
-export function TeamsPanel({ data }: { data: PeopleOverview }) {
-  const { t, i18n } = useTranslation('people')
-  const push = usePush()
-  const n = (v: number) => localDigits(v, i18n.language)
-  const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.room.${key}`, o)
-  if (!data.ready) return null
-  const { counts } = data
-  const families = JOB_FAMILIES.filter((f) => counts.families[f.family] > 0)
-  const name = (f: (typeof JOB_FAMILIES)[number]) => t(`addStaff.job.family.${f.family}`)
-  return (
-    <OverviewPanel
-      className={PHONE_SURFACE}
-      title={k('teams')}
-      note={k('joinedLeft', { joined: n(counts.isNew), left: n(counts.leftThisYear) })}
-      more={{ label: t('staffList.title'), ...goTo(push({ to: '/staff', search: {} })) }}
-    >
-      <SeriesBar label={families.map((f) => `${name(f)} ${counts.families[f.family]}`).join(', ')} parts={families.map((f) => ({ value: counts.families[f.family], fill: FAMILY_FILL[f.family] }))} />
-      <Legend items={families.map((f) => ({ fill: FAMILY_FILL[f.family], label: name(f), count: n(counts.families[f.family]) }))} />
-    </OverviewPanel>
-  )
-}
-
-export function PeopleSetUp({ data }: { data: PeopleOverview }) {
-  const { t, i18n } = useTranslation('people')
-  const n = (v: number) => localDigits(v, i18n.language)
-  const k = (key: string, o?: Record<string, unknown>) => t(`peopleOverview.room.${key}`, o)
-  if (!data.isAdmin) return null
-  return (
-    <OverviewLinks
-      label={k('setUp')}
-      items={[
-        {
-          id: 'access',
-          label: k('settings'),
-          icon: ShieldCheck,
-          tone: 'teal',
-          count: data.ready && data.loginsKnown ? k('signIns', { active: n(data.counts.login.active), of: n(data.counts.onStaff) }) : null,
-          href: '/settings/organization/access',
-        },
-      ]}
-    />
-  )
-}

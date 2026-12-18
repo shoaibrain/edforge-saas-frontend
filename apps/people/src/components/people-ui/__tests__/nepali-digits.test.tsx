@@ -31,7 +31,7 @@ describe('Nepali digits', () => {
   })
 
   it('writes "n more" in Devanagari', () => {
-    expect(t('peopleOverview.room.more', { n: localDigits(8, 'ne') })).toBe('थप ८')
+    expect(t('peopleOverview.waiting.cantMore', { names: 'क', n: localDigits(8, 'ne') })).toBe('क र थप ८')
   })
 
   it('writes the Set-up count in Devanagari', () => {

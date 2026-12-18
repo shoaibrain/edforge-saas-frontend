@@ -266,7 +266,7 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
       }),
     [roster.data, leave.data, sections.data, schoolId, today, year?.startDate, accounts.data],
   )
-  const counts = useMemo(() => rosterCounts(rows, year?.startDate?.slice(0, 10) ?? ''), [rows, year?.startDate])
+  const counts = useMemo(() => rosterCounts(rows), [rows])
   return {
     rows,
     counts,

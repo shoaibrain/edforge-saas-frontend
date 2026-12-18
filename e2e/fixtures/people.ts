@@ -115,6 +115,8 @@ export interface PeopleMockOptions {
   leave?: Array<Record<string, unknown>>
   /** The school has staff attendance turned on. */
   staffAttendance?: boolean
+  /** The school's open weekdays (0 = Sunday); Sunday to Friday by default. */
+  schoolDays?: number[]
   /** Override the presence summary (GET /users/summary?view=presence). */
   presence?: Array<Record<string, unknown>>
 }
@@ -172,7 +174,7 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
   await page.route('**/api/schools/*/academic-years/current', (r) => r.fulfill(json({ yearId: 'ay-e2e', schoolId: SCHOOL_ID, name: '2083', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' })))
   await page.route('**/api/academics/sections?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: opts.empty ? [] : PEOPLE_SECTIONS, hasMore: false })) : r.fallback()))
   await page.route('**/api/schools/*/configuration', (r) =>
-    r.request().method() === 'GET' ? r.fulfill(json({ schoolId: SCHOOL_ID, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: !!opts.staffAttendance } })) : r.fallback(),
+    r.request().method() === 'GET' ? r.fulfill(json({ schoolId: SCHOOL_ID, schoolDays: opts.schoolDays ?? [0, 1, 2, 3, 4, 5], features: { staffAttendance: !!opts.staffAttendance } })) : r.fallback(),
   )
   await page.route('**/api/schools/*/staff-attendance?**', (r) => r.fulfill(json({ enabled: !!opts.staffAttendance, days: [] })))
   const presence = opts.presence ?? (opts.empty ? [] : PEOPLE_PRESENCE())
