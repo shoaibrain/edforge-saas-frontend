@@ -28,17 +28,21 @@ const state = vi.hoisted(() => ({
   isTenantAdmin: false,
   persona: 'principal' as string,
   titled: false,
+  canGoBack: false,
 }))
+const historyBack = vi.hoisted(() => vi.fn())
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
+  useRouter: () => ({ history: { canGoBack: () => state.canGoBack, back: historyBack } }),
+  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => unknown }) => select({ location: { pathname: state.pathname } }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
     </a>
   ),
 }))
-vi.mock('@edforge/config/account-sheet', () => ({ openAccountSheet }))
+vi.mock('@edforge/config/account-sheet', () => ({ openAccountSheet, returnToAccount: () => false }))
 // The shell's scroll owner decides when the title is under the bar; these tests set it.
 vi.mock('@edforge/ui', async (importOriginal) => {
   const ui = await importOriginal<typeof UiModule>()
@@ -286,6 +290,61 @@ describe('the iPad head (FS-7)', () => {
     expect(head).toHaveAttribute('data-titled', 'false')
     expect(head).toHaveClass('pointer-events-none', '-mb-10')
   })
+
+  describe('a pushed screen (kit ipadHead() .pback)', () => {
+    afterEach(() => {
+      state.pathname = '/home'
+      state.canGoBack = false
+    })
+
+    it('holds the glass "‹ Settings" pill at rest, named for the place it returns to; with no history it goes there', () => {
+      state.pathname = '/settings/account'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+      expect(head).not.toHaveClass('-mb-10', 'pointer-events-none')
+      const pill = within(head).getByRole('button', { name: 'Settings' })
+      expect(pill).toHaveClass('ef-glass-clear-control', 'rounded-full')
+      fireEvent.click(pill)
+      expect(navigate).toHaveBeenCalledWith({ to: '/settings' })
+    })
+
+    it('goes back through history when there is some', () => {
+      state.pathname = '/academics/setup/year'
+      state.canGoBack = true
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      fireEvent.click(within(container.querySelector('[data-top-bar="ipad"]') as HTMLElement).getByRole('button', { name: 'Academics' }))
+      expect(historyBack).toHaveBeenCalledOnce()
+    })
+
+    it("uses the page's own words when its frame names them", () => {
+      state.pathname = '/academics/setup/year'
+      const onPress = vi.fn()
+      const chrome = { chrome: 'pushed' as const, title: '2083', hideTabBar: false, pageBack: { label: 'School setup', onPress } }
+      const { container } = render(<TopBar kind="ipad" chrome={chrome} />)
+      fireEvent.click(within(container.querySelector('[data-top-bar="ipad"]') as HTMLElement).getByRole('button', { name: 'School setup' }))
+      expect(onPress).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['/academics/students/2f9c1a7e-0b4d-4c55-9a51-3d1e8f6a2b10', 'Students'],
+      ['/academics/exams/exam-1', 'Exams'],
+      ['/academics/curriculum', 'Academics'],
+    ])("an Academics page opened from a list (%s) holds the glass pill back to it, '%s'", (path, place) => {
+      state.pathname = path
+      state.persona = 'admin'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
+      expect(head).not.toHaveClass('-mb-10', 'pointer-events-none')
+      expect(within(head).getByRole('button', { name: place })).toHaveClass('ef-glass-clear-control')
+      state.persona = 'principal'
+    })
+
+    it('a place keeps the empty head', () => {
+      state.pathname = '/academics/students'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      expect(container.querySelector('[data-back-pill]')).toBeNull()
+    })
+  })
 })
 
 describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', () => {
@@ -341,6 +400,23 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label') ?? b.textContent)
     expect(names.slice(-3)).toEqual(['Select students', 'Admit a student', 'Your account'])
+  })
+
+  it('Exams on a phone: the top bar carries Plan an exam upright and on its side (AC-11)', () => {
+    state.pathname = '/academics/exams'
+    const plan = vi.fn()
+    published.push(publishPageActions({ actions: [{ label: 'Plan an exam', short: 'Plan exam', kind: 'filled', onPress: plan }] }))
+    const upright = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Exams', hideTabBar: false }} />)
+    const button = within(upright.container.querySelector('[data-top-bar]') as HTMLElement).getByRole('button', { name: 'Plan an exam' })
+    expect(button).toHaveTextContent(/^Plan exam$/)
+    expect(button).toHaveAttribute('data-bar-action', 'filled')
+    fireEvent.click(button)
+    expect(plan).toHaveBeenCalledTimes(1)
+    upright.unmount()
+    setLandscapePhone()
+    render(<TopBar kind="phone-landscape" showTabs chrome={{ chrome: 'root', title: 'Exams', hideTabBar: false }} />)
+    fireEvent.click(within(banner()).getByRole('button', { name: 'Plan an exam' }))
+    expect(plan).toHaveBeenCalledTimes(2)
   })
 
   it('iPad: inert and hidden at rest, the head takes no room; once titled they are live, in full words', () => {

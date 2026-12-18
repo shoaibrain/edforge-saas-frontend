@@ -122,7 +122,7 @@ export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: Repeat
                         <Link
                           to="/invoices/$invoiceId"
                           params={{ invoiceId: c.invoice.id }}
-                          className="font-mono text-xs font-semibold text-[rgb(var(--text-primary))] hover:underline"
+                          className="text-xs font-semibold text-[rgb(var(--text-primary))] hover:underline"
                         >
                           {c.invoice.invoiceNumber}
                         </Link>
