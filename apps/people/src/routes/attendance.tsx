@@ -35,7 +35,7 @@ import {
 } from '../lib/people'
 import { PersonCell, Tile } from '../components/people-ui/parts'
 import { Segmented } from '../components/people-ui/choices'
-import { useIsPhone, useIsPhonePortrait } from '@edforge/ui'
+import { useIsPhone } from '@edforge/ui'
 import { PhoneAttendance } from './phone/PhoneAttendance'
 import { PortraitAttendance } from './phone/PortraitAttendance'
 import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
@@ -235,14 +235,12 @@ function DesktopAttendance() {
 }
 
 /**
- * On a phone held upright, and on a tablet or desktop (S2-16), the address is
- * the day list and `?mode=mark` the register (#756 D6). A phone on its side
- * keeps the register at both, as before.
+ * On every device (S2-16) the address is the day list and `?mode=mark` the
+ * register (#756 D6).
  */
 export default function AttendancePage() {
   const phone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const { mode } = useSearch({ strict: false }) as AttendanceSearch
   if (!phone) return mode === 'mark' ? <DesktopAttendance /> : <PortraitAttendance frame="desktop" />
-  return portrait && mode !== 'mark' ? <PortraitAttendance /> : <PhoneAttendance />
+  return mode === 'mark' ? <PhoneAttendance /> : <PortraitAttendance />
 }

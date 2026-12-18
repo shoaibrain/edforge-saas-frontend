@@ -148,11 +148,11 @@ describe('People › Staff directory', () => {
     await vi.waitFor(() => expect(calls('/staff').length).toBeGreaterThan(before))
   })
 
-  it('heads the page with the count, and Import and Add staff for whoever adds staff', async () => {
+  it('heads the page with the count and one filled Add staff for whoever adds staff', async () => {
     renderPage()
     expect(await screen.findByText('4 people')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /Add staff/ }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('button', { name: /Import/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull()
   })
 
   describe('a leader', () => {
@@ -329,12 +329,13 @@ describe('People › Staff directory', () => {
     expect(navigate.mock.calls.at(-1)![0].search({ q: 'Hostel' }).q).toBeUndefined()
   })
 
-  it('says no staff are added yet, with Add staff and Import a spreadsheet for whoever adds', async () => {
+  it('says no staff are added yet, with Add staff for whoever adds', async () => {
     const base = apiGet.getMockImplementation()!
     apiGet.mockImplementation(async (url: string, p?: unknown) => (url === '/staff' ? { items: [], hasMore: false } : base(url, p)))
     renderPage()
     expect(await screen.findByText('No staff added yet')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Import a spreadsheet' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Add staff/ }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull()
   })
 
   describe('on a phone', () => {

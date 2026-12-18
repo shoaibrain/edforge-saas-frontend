@@ -4,26 +4,22 @@
  * and the children unchanged, so a module adopts it without touching its
  * desktop layout.
  *
- * Phone, upright (#756 §5, boards D3, D7, L4): the grouped page background;
+ * Phone, held either way (#756 §5, boards D3, D7, L4): the grouped page background;
  * the glass top bar (TopBar), which on a pushed screen carries
  * "‹ {previous screen}" from the first frame; a lean large title at 28 / 34
  * (26 / 32 under a 13 / 600 line on a pushed screen) that scrolls away under
  * the bar; a sticky accessory (the list toolbar) that joins the bar's glass
  * when stuck (the shell's scroll owner marks it); the content; the bottom bar
  * (StickySaveBar) last.
- * A phone on its side keeps the 44px back row and the 30px title. Bars inside
- * it must not sit under an ancestor with overflow or transform, or `sticky`
+ * Bars inside it must not sit under an ancestor with overflow or transform, or `sticky`
  * stops working.
  *
  * `chrome` tells the shell which kind of screen this is (#717 plan §1.3), so a
  * page never shows the shell header above its own bar. A pushed screen also
  * publishes its primary action, and at most one secondary, for the dock.
  */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
-import { ChevronLeft } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import {
-  getPhoneChromeSlot,
   getShellTaskBar,
   publishPhoneChrome,
   subscribePhoneChrome,
@@ -33,8 +29,8 @@ import {
   type PhoneChromeKind,
   type PhoneChromeTask,
 } from '@edforge/config/phone-chrome'
-import { cn, focusRingInset } from '../../utils'
-import { useIsPhone, useIsPhonePortrait } from '../../hooks/useBreakpoint'
+import { cn } from '../../utils'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 import { TopBar } from './TopBar'
@@ -55,15 +51,15 @@ export interface MobilePageBack {
 export interface MobilePageFrameProps {
   /**
    * The screen's name. Always the page's <h1>. A pushed screen whose record
-   * is still on its way passes '' with `state="loading"`: upright, its bar and
+   * is still on its way passes '' with `state="loading"`: its bar and
    * a title placeholder show from the first frame (SH-5).
    */
   title: string
   /**
    * The kind of phone screen.
    * `root`: the shell header shows the title as the page's h1, alone (#756
-   * §5); on its side the phone also shows `trailing` there. The frame draws
-   * no bar or title (`subtitle` is not drawn).
+   * §5). The frame draws no bar or title (`subtitle` and `trailing` are not
+   * drawn: a root screen's actions go in `barActions`).
    * `pushed`: the frame draws its own bar and the shell header hides.
    * Absent: `pushed` when `back` is set (#752 UI-14: one bar per screen),
    * otherwise the shell keeps its own header.
@@ -96,7 +92,7 @@ export interface MobilePageFrameProps {
   leading?: ReactNode
   /**
    * At most one control at the trailing edge: an IconButton or a MoreMenu.
-   * Not drawn on an upright root screen, whose title stands alone (#756 §5).
+   * Not drawn on a root screen, whose title stands alone (#756 §5).
    */
   trailing?: ReactNode
   /** Sticky under the title: a SearchBar, or a SegmentedControl of ≤ 3 views. */
@@ -155,15 +151,14 @@ function usePublishedChrome(value: PhoneChrome | null) {
 }
 
 /**
- * Where the shell draws a task screen's bar (FS-8): an upright phone, and a
+ * Where the shell draws a task screen's bar (FS-8): a phone, and a
  * tablet held in the hand (touch, no hover). A desktop keeps its top bar and
  * the page's own Cancel.
  */
 export function useShellTaskBarShown(): boolean {
-  const portrait = useIsPhonePortrait()
   const phone = useIsPhone()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
-  return portrait || (!phone && touch)
+  return phone || touch
 }
 
 export interface TaskFrame {
@@ -232,13 +227,11 @@ export function MobilePageFrame({
   children,
 }: MobilePageFrameProps) {
   const isPhone = useIsPhone()
-  const portrait = useIsPhonePortrait()
   const taskBar = useShellTaskBarShown()
   const labels = useHigLabels()
   const chrome = chromeProp ?? (back ? 'pushed' : undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const topRef = useRef<HTMLSpanElement>(null)
-  const [collapsedRow, setCollapsedRow] = useState(false)
   const root = chrome === 'root'
   const pushed = chrome === 'pushed'
   const large = titleDisplay === 'large' && !root
@@ -264,23 +257,12 @@ export function MobilePageFrame({
         }
       : null,
   )
-  // On its side, the shell's root header keeps a slot for `trailing` and shows the title as the h1.
-  const slot = useSyncExternalStore(subscribePhoneChrome, getPhoneChromeSlot, () => null)
-  // Upright: the bar carries the name once the large title is under it (the
+  // The bar carries the name once the large title is under it (the
   // shell's one scroll owner decides, FS-5). A root screen's title is in the
   // shell header above the frame and registers there.
   const titled = useShellScroll((s) => s.titled)
-  useShellScrollPart('title', titleRef, isPhone && portrait && large)
-  const atTop = useAtScrollTop(topRef, isPhone && portrait && !root && !pushed)
-
-  // On its side the phone keeps the back row, whose compact title follows the large one.
-  useEffect(() => {
-    const el = titleRef.current
-    if (!isPhone || portrait || !large || !el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => setCollapsedRow(!entry.isIntersecting), { threshold: 0 })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [isPhone, portrait, large])
+  useShellScrollPart('title', titleRef, isPhone && large)
+  const atTop = useAtScrollTop(topRef, isPhone && !root && !pushed)
 
   if (!isPhone) {
     return (
@@ -315,8 +297,7 @@ export function MobilePageFrame({
     </div>
   )
 
-  if (portrait) {
-    return (
+  return (
       <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
         <span ref={topRef} aria-hidden="true" data-frame-top="" className="block h-0" />
         {shellTask ? null : pushed ? (
@@ -377,87 +358,5 @@ export function MobilePageFrame({
           </div>
         )}
       </div>
-    )
-  }
-
-  const onBack = back?.onPress
-    ? (e: MouseEvent<HTMLAnchorElement>) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey) return
-        e.preventDefault()
-        back.onPress?.()
-      }
-    : undefined
-
-  return (
-    <div className={cn('flex min-h-full flex-col bg-[rgb(var(--background-primary))]', className)}>
-      {back && !root && (
-        <div
-          className={cn(
-            'sticky top-0 z-20 grid h-11 grid-cols-[1fr_auto_1fr] items-center bg-[rgb(var(--background-primary)/0.92)] px-1 backdrop-blur',
-            'border-b transition-colors',
-            collapsedRow ? 'border-[rgb(var(--border-primary)/0.15)]' : 'border-transparent',
-          )}
-        >
-          {back.href !== undefined ? (
-            <a
-              href={back.href}
-              onClick={onBack}
-              className={cn('flex h-11 min-w-11 items-center gap-0.5 justify-self-start rounded-lg pe-2 ps-1 text-base font-medium text-[rgb(var(--tint))] no-underline', back.chevron === false && 'ps-3', focusRingInset)}
-            >
-              {back.chevron !== false && <ChevronLeft aria-hidden="true" className="h-6 w-6" />}
-              <span className="truncate">{back.label}</span>
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={back.onPress}
-              className={cn('flex h-11 min-w-11 items-center gap-0.5 justify-self-start rounded-lg border-0 bg-transparent pe-2 ps-1 text-base font-medium text-[rgb(var(--tint))]', back.chevron === false && 'ps-3', focusRingInset)}
-            >
-              {back.chevron !== false && <ChevronLeft aria-hidden="true" className="h-6 w-6" />}
-              <span className="truncate">{back.label}</span>
-            </button>
-          )}
-          <span
-            aria-hidden="true"
-            className={cn(
-              'max-w-[50vw] truncate text-base font-semibold text-[rgb(var(--text-primary))] transition-opacity motion-reduce:transition-none',
-              collapsedRow || !large ? 'opacity-100' : 'opacity-0',
-            )}
-          >
-            {title}
-          </span>
-          <span className="justify-self-end">{trailing}</span>
-        </div>
-      )}
-
-      {root && slot ? (
-        trailing && createPortal(trailing, slot)
-      ) : large ? (
-        <div className={cn('flex items-start gap-3 px-4 pb-1', back ? 'pt-1' : 'pt-3')}>
-          {leading && <div className="flex-none">{leading}</div>}
-          <div className="min-w-0 flex-1">
-            <h1 ref={titleRef} className="large-title m-0 text-[rgb(var(--text-primary))]">
-              {title}
-            </h1>
-            {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
-          </div>
-          {!back && trailing && <div className="flex-none pt-1">{trailing}</div>}
-        </div>
-      ) : (
-        <>
-          <h1 className="sr-only">{title}</h1>
-          {!back && trailing && <div className="flex justify-end px-2 pt-1">{trailing}</div>}
-          {!root && subtitle && <div className="px-4 pt-1 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
-        </>
-      )}
-
-      {accessory && (
-        <div className={cn('sticky z-10 bg-[rgb(var(--background-primary))] px-4 py-2', back && !root ? 'top-11' : 'top-0')}>{accessory}</div>
-      )}
-
-      {body}
-
-      {bottomBar}
-    </div>
   )
 }
