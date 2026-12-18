@@ -5,9 +5,10 @@
  * which drops EXIF (camera, time, GPS position) and any other metadata. The
  * orientation EXIF carried is applied first, so the photo stays upright.
  *
- * `studentPhotoUploadAllowed` keeps uploads of a student aged 13 to 18 off
- * unless the school has turned them on.
+ * `studentPhotoUploadAllowed` says whether a student may upload their own
+ * photo: only aged 13 to 18, and only where the school turned it on.
  */
+import { studentSelfPhotoUploadAllowed } from '@aibrains/shared-types'
 
 const REENCODED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 const JPEG_QUALITY = 0.92
@@ -52,36 +53,21 @@ async function drawToBlob(bitmap: ImageBitmap, width: number, height: number, ty
   )
 }
 
-export const PROTECTED_STUDENT_AGE = { from: 13, to: 18 } as const
-
-/** Whole years between a birth date and `on`, or undefined without a valid date. */
-export function ageOn(birthDate: string | Date | null | undefined, on: Date = new Date()): number | undefined {
-  if (!birthDate) return undefined
-  const born = typeof birthDate === 'string' ? new Date(birthDate) : birthDate
-  if (Number.isNaN(born.getTime())) return undefined
-  let age = on.getFullYear() - born.getFullYear()
-  const beforeBirthday =
-    on.getMonth() < born.getMonth() || (on.getMonth() === born.getMonth() && on.getDate() < born.getDate())
-  if (beforeBirthday) age -= 1
-  return age
-}
-
 export interface StudentPhotoPolicy {
-  /** The student's birth date (Ed-Fi Student.birthDate), ISO `YYYY-MM-DD`. */
-  birthDate?: string | Date | null
-  /** The school allows photos of students aged 13 to 18. */
-  schoolAllowsTeenPhotos?: boolean
-  on?: Date
+  /** The student's birth date (Ed-Fi Student.birthDate, the API's `dateOfBirth`), `YYYY-MM-DD`. */
+  birthDate?: string | null
+  /** The school's `features.studentSelfPhotoUpload`; off when absent. */
+  schoolAllowsSelfPhotos?: boolean | null
+  /** The school's today, `YYYY-MM-DD`. */
+  today: string
 }
 
 /**
- * May a photo of this student be uploaded? Off for ages 13 to 18 unless the
- * school allows it; also off when the age is unknown and the school does not
- * allow it, so a missing birth date never opens the gate.
+ * May a student upload their own photo (A-1, edforge#2200 Q16)? Only when the
+ * school turned it on and they are 13 to 18 in whole years; younger children's
+ * photos come from the school or a guardian. A missing or unreadable birth date
+ * answers no. The upload path on the server applies the same rule.
  */
-export function studentPhotoUploadAllowed({ birthDate, schoolAllowsTeenPhotos = false, on }: StudentPhotoPolicy): boolean {
-  if (schoolAllowsTeenPhotos) return true
-  const age = ageOn(birthDate, on)
-  if (age === undefined) return false
-  return age < PROTECTED_STUDENT_AGE.from || age > PROTECTED_STUDENT_AGE.to
+export function studentPhotoUploadAllowed({ birthDate, schoolAllowsSelfPhotos, today }: StudentPhotoPolicy): boolean {
+  return studentSelfPhotoUploadAllowed({ enabled: schoolAllowsSelfPhotos, birthDate, today })
 }

@@ -46,7 +46,7 @@ export function MissingPrimaryBanner({ staff, repair, schoolName }: {
         <span className="min-w-0 flex-1">{t('profile.primaryFix.body', { job, school })}</span>
         <button
           type="button"
-          className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1 disabled:opacity-50"
+          className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[rgb(var(--tint))] px-3.5 text-sm font-semibold text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-1 disabled:opacity-50"
           onClick={() => void fix()}
           disabled={busy}
         >

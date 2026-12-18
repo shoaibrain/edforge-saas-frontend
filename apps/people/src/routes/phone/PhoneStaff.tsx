@@ -21,7 +21,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Plus, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
@@ -30,13 +30,13 @@ import {
   Button,
   FilterSheet,
   GroupedList,
+  ListRow,
   ListFilterEmpty,
   ListToolbar,
   MobileCardList,
   MobileCardRow,
   MobilePageFrame,
   Pager,
-  RowInitials,
   StatusBadge,
   cn,
   decodeFilters,
@@ -45,7 +45,7 @@ import {
   focusRing,
   useListFilters,
 } from '@edforge/ui'
-import { personPicture } from '@edforge/ui/avatar'
+import { StaffAvatar } from '../../components/people-ui/StaffAvatar'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSendInvitation } from '../../hooks/useStaff'
@@ -191,6 +191,12 @@ export function PhoneStaff() {
       onRetry={refetch}
       errorTitle={t('staffList.error')}
     >
+      {/* Upright, the frame drops `trailing` (#756 §5), so Add staff is a row above the list, as Add school on Schools. */}
+      {portrait && isAdmin && (
+        <GroupedList aria-label={t('staffList.add')}>
+          <ListRow icon={UserPlus} title={t('staffList.add')} {...push({ to: '/staff/new', search: {} })} />
+        </GroupedList>
+      )}
       {portrait && !bySignIn && summary && <p className="m-0 -mb-3 px-4 text-sm text-[rgb(var(--text-secondary))]">{summary}</p>}
 
       {listState === 'empty' && (filters.on || !!search.q) ? (
@@ -207,7 +213,7 @@ export function PhoneStaff() {
               return (
                 <MobileCardRow
                   key={r.id}
-                  leading={<RowInitials name={r.name} src={personPicture('staff', r.id)} />}
+                  leading={<StaffAvatar decorative name={r.name} size="md" staffId={r.id} photoUrl={r.staff.photoUrl} />}
                   title={r.name}
                   meta={[t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title].filter(Boolean).join(' · ')}
                   trailing={badge ? <StatusBadge tone={badge.tone} size="sm">{t(badge.key)}</StatusBadge> : undefined}

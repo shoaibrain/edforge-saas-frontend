@@ -20,3 +20,19 @@ describe("lazy module namespaces", () => {
     expect(i18n.hasResourceBundle("en", "payments")).toBe(false);
   });
 });
+
+describe("Nepali core namespaces", () => {
+  it("bundles English only and fetches the Nepali core when Nepali is chosen", async () => {
+    vi.resetModules();
+    const { initI18n, i18nReady } = await import("./config");
+    const i18n = initI18n();
+    await i18nReady();
+    await i18n.changeLanguage("en");
+    expect(i18n.hasResourceBundle("en", "common")).toBe(true);
+    expect(i18n.hasResourceBundle("ne", "common")).toBe(false);
+
+    await i18n.changeLanguage("ne");
+    for (const ns of ["common", "nav", "settings", "dashboard"]) expect(i18n.hasResourceBundle("ne", ns)).toBe(true);
+    expect(i18n.t("common:language", { lng: "ne" })).toBe("भाषा");
+  });
+});

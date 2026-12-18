@@ -13,7 +13,8 @@ import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client/errors'
 import { parseApiError } from '../services/people.service'
-import { STAFF_ATTENDANCE_VERSION_CONFLICT, toEntries, type RegisterLine, type StaffAttendanceDay } from '../lib/people'
+import type { StaffAttendanceDayDto } from '@aibrains/shared-types'
+import { STAFF_ATTENDANCE_VERSION_CONFLICT, toEntries, type RegisterLine } from '../lib/people'
 import { useMarkStaffAttendance } from './usePeopleData'
 
 export type SaveDayResult = 'saved' | 'conflict' | 'failed'
@@ -23,7 +24,7 @@ export function isAttendanceConflict(err: unknown): boolean {
   return readApiError(err).status === 409 && parseApiError(err).code === STAFF_ATTENDANCE_VERSION_CONFLICT
 }
 
-export function useSaveStaffDay(schoolId: string | null | undefined, date: string, savedDay: StaffAttendanceDay | undefined, reread: () => unknown) {
+export function useSaveStaffDay(schoolId: string | null | undefined, date: string, savedDay: StaffAttendanceDayDto | undefined, reread: () => unknown) {
   const { t } = useTranslation('people')
   const { format } = useSchoolDate()
   const mark = useMarkStaffAttendance(schoolId ?? '')

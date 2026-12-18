@@ -6,6 +6,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { SetupServerApi } from 'msw/node'
 import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
+import { getPageActions } from '@edforge/config/phone-chrome'
 
 const ROOT = '../../../../../../../test-utils'
 const { server } = (await import(/* @vite-ignore */ `${ROOT}/mocks/server`)) as { server: SetupServerApi }
@@ -90,6 +91,7 @@ describe('Students list (AC-03) over the review school', () => {
     show()
     expect(screen.getByRole('heading', { name: 'Students' })).toBeInTheDocument()
     expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
+    expect(screen.getByTestId('figure-students')).toHaveAttribute('data-value', '438')
     await preset(/^All\s*438$/)
     expect(await preset(/^Needs review\s*4$/)).toBeInTheDocument()
     expect(await preset(/^Left this year\s*3$/)).toBeInTheDocument()
@@ -186,6 +188,19 @@ describe('Students list (AC-03) over the review school', () => {
     expect(await preset(/^Grade 7 A\s*27$/)).toBeInTheDocument()
     expect(await preset(/^Grade 8\s*36$/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Admit a student' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('figure-students')).not.toBeInTheDocument()
+  })
+
+  it('on a phone, hands Admit to the top bar as its one filled button, in a short word (FS-7, kit .pact)', async () => {
+    setPhone()
+    use('default')
+    show()
+    expect(await screen.findByText('438 students · Second term')).toBeInTheDocument()
+    const actions = getPageActions()?.actions ?? []
+    expect(actions).toEqual([expect.objectContaining({ label: 'Admit a student', short: 'Admit', kind: 'filled' })])
+    expect(screen.queryByRole('link', { name: /Admit/ })).not.toBeInTheDocument()
+    actions[0].onPress()
+    expect(nav.pushed).toEqual([expect.objectContaining({ to: '/students/new' })])
   })
 
   it('on a phone, a row pushes the record instead of a quick look', async () => {

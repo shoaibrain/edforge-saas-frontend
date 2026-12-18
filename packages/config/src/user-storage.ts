@@ -1,7 +1,8 @@
 /**
  * Every key the app persists in the browser on behalf of the signed-in user
  * (H5, S1-09): unsent roll calls and mark sheets, the onboarding run, the
- * payment-callback cache, wizard drafts and the school someone last worked in.
+ * payment-callback cache, wizard drafts, the school someone last worked in and
+ * the records they last opened from search.
  * The modules build their keys here, so a sign-out or a switch to another
  * user or tenant can remove all of them with `purgeUserScopedStorage()` and
  * the next person on a shared phone sees none of it.
@@ -21,6 +22,15 @@ export function attendanceDraftKey(schoolId: string, sectionId: string, date: st
 export const MARK_DRAFT_PREFIX = 'exam-marks:'
 export function markDraftKey(examId: string, examCourseId: string, grade: string): string {
   return `${MARK_DRAFT_PREFIX}${examId}:${examCourseId}:${grade}`
+}
+
+/**
+ * Saves waiting to send through the shared save queue, one key per person:
+ * `edforge-save-queue:<tenantId>:<userId>` (localStorage), owner-stamped.
+ */
+export const SAVE_QUEUE_PREFIX = 'edforge-save-queue:'
+export function saveQueueKey(who: StorageOwner): string {
+  return `${SAVE_QUEUE_PREFIX}${who.tenantId}:${who.userId}`
 }
 
 /** The onboarding run in progress, per tenant (sessionStorage). */
@@ -53,6 +63,12 @@ export function activeSchoolKey(userId: string): string {
   return `${ACTIVE_SCHOOL_PREFIX}${userId}`
 }
 
+/** The records someone last opened from global search, per school: names, grades and links (localStorage). */
+export const SEARCH_RECENT_PREFIX = 'edforge-search-recent:'
+export function searchRecentKey(schoolId: string): string {
+  return `${SEARCH_RECENT_PREFIX}${schoolId}`
+}
+
 /** Whose school context this tab resolved (sessionStorage). */
 export const SCHOOL_SESSION_KEY = 'edforge-school-session'
 
@@ -60,11 +76,13 @@ export const SCHOOL_SESSION_KEY = 'edforge-school-session'
 export const USER_SCOPED_KEY_PREFIXES: readonly string[] = [
   ATTENDANCE_DRAFT_PREFIX,
   MARK_DRAFT_PREFIX,
+  SAVE_QUEUE_PREFIX,
   ONBOARDING_SESSION_PREFIX, // also covers ONBOARDING_COMPLETED_PREFIX
   ONBOARDING_COMPLETED_PREFIX,
   PAYMENT_CALLBACK_PREFIX,
   WIZARD_DRAFT_PREFIX,
   ACTIVE_SCHOOL_PREFIX,
+  SEARCH_RECENT_PREFIX,
   SCHOOL_SESSION_KEY,
 ]
 
@@ -72,8 +90,8 @@ export function isUserScopedKey(key: string): boolean {
   return USER_SCOPED_KEY_PREFIXES.some((p) => key.startsWith(p))
 }
 
-/** Drafts of work not yet on the server: the roll calls and mark sheets. */
-export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX]
+/** Drafts of work not yet on the server: the roll calls, mark sheets and queued saves. */
+export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX, SAVE_QUEUE_PREFIX]
 
 function isDraftKey(key: string): boolean {
   return DRAFT_KEY_PREFIXES.some((p) => key.startsWith(p))
@@ -147,6 +165,27 @@ function readJson(store: Storage, key: string): unknown {
   }
 }
 
+// Whatever holds user-scoped data in memory (the save queue, the waiting-saves
+// count) listens here and drops it whenever the stored copy is purged.
+const purgeListeners = new Set<() => void>()
+
+export function onUserScopePurge(listener: () => void): () => void {
+  purgeListeners.add(listener)
+  return () => {
+    purgeListeners.delete(listener)
+  }
+}
+
+function announcePurge(): void {
+  for (const listener of [...purgeListeners]) {
+    try {
+      listener()
+    } catch {
+      // one listener's failure never stops a sign-out
+    }
+  }
+}
+
 /** Remove every draft this user did not write (a switch of user or tenant). */
 export function purgeForeignDrafts(who: StorageOwner | null = storageOwner()): string[] {
   const store = storage('localStorage')
@@ -157,6 +196,8 @@ export function purgeForeignDrafts(who: StorageOwner | null = storageOwner()): s
     return doomed
   } catch {
     return []
+  } finally {
+    announcePurge()
   }
 }
 
@@ -179,6 +220,7 @@ export function purgeUserScopedStorage(opts: { keepDrafts?: boolean } = {}): str
       // a store that refuses access mid-scan: leave it
     }
   }
+  announcePurge()
   return removed
 }
 
@@ -218,12 +260,30 @@ export function unsentRollCallKeys(who: StorageOwner | null = storageOwner()): s
   }
 }
 
+interface StoredSaveQueue {
+  items?: unknown[]
+  owner?: StorageOwner | null
+}
+
+/** Saves this user queued through the shared save queue and the server has not confirmed. */
+export function queuedSaveCount(who: StorageOwner | null = storageOwner()): number {
+  const store = storage('localStorage')
+  if (!store || !who) return 0
+  const q = readJson(store, saveQueueKey(who)) as StoredSaveQueue | null
+  return q && isOwnDraft(q, who) && Array.isArray(q.items) ? q.items.length : 0
+}
+
+/** Everything this user kept on the device that the server does not have yet, waiting or parked. */
+export function unsentSaveCount(who: StorageOwner | null = storageOwner()): number {
+  return unsentRollCallKeys(who).length + queuedSaveCount(who)
+}
+
 /**
  * Try every registered sender (bounded by `timeoutMs`), then return how many
- * roll calls are still not sent.
+ * saves are still not sent: roll calls and queued saves, waiting or parked.
  */
 export async function sendUnsentDrafts(timeoutMs = 8000): Promise<number> {
-  if (unsentRollCallKeys().length > 0 && senders.size > 0) {
+  if (unsentSaveCount() > 0 && senders.size > 0) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<void>((resolve) => {
       timer = setTimeout(resolve, timeoutMs)
@@ -231,5 +291,5 @@ export async function sendUnsentDrafts(timeoutMs = 8000): Promise<number> {
     await Promise.race([Promise.allSettled([...senders].map((send) => send())), timeout])
     clearTimeout(timer)
   }
-  return unsentRollCallKeys().length
+  return unsentSaveCount()
 }

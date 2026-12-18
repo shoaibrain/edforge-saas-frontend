@@ -16,7 +16,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.122.0",
+    "@aibrains/shared-types": "~0.126.0",
     "@edforge/abac": "workspace:*",
     "@edforge/api-client": "workspace:*",
     "@edforge/archetype": "workspace:*",
